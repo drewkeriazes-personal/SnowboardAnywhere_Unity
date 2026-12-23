@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Sim
             double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
             double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);
             double aero = aeroK * spd * spd * (r.Boost ? 0.55 : 1) + pressDrag;
-            double sinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
+            double sinkSpeed = r.SinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
             double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
             r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
             double snowDrag = snow.drag0 + snow.drag1 * spd
@@ -119,6 +119,12 @@ namespace SnowboardAnywhere.Sim
             {
                 ax += hx * 2.0; ay += hy * 2.0;
             }
+            // and sent downhill he gets going from a stop, however flat it is
+            else if (r.Triggers.Going > 0 && spd < 3 && r.BrakeAmt == 0)
+            {
+                double push = 2 * r.Triggers.Going * (1 - Geom2D.SmoothStep(r.SlopeDeg, 6, 10));
+                ax += hx * push; ay += hy * push;
+            }
             // FEAT-085 / BUG-054: skate with the back foot out, a stroke every SkatePeriod s
             if (r.Skate == SkateState.On)
             {
@@ -138,7 +144,7 @@ namespace SnowboardAnywhere.Sim
                 if (across > 0.75 && held) { r.Vx = r.Vy = 0; ax = ay = 0; }
             }
             // FEAT-139: going backwards along the heading, the steering axis turns round to the direction of travel
-            if (F.Fakie && vAlong < -FakieSpeed && r.BrakeAmt == 0) r.TurnRound();
+            if (F.Fakie && vAlong < -FakieSpeed && Swing.Straight(r)) r.TurnRound();
             else if (!F.Fakie && vAlong < -1 && spd > 2) { r.Vx *= 0.97; r.Vy *= 0.97; } // skis sliding backwards scrub speed
 
             r.Vx += ax * dt; r.Vy += ay * dt;

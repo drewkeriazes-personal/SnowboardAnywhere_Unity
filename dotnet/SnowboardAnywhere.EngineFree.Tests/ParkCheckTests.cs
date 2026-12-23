@@ -84,12 +84,25 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void AJumpAmongMogulsIsBuiltAndDoesNotLand()
+        public void AJumpAmongMogulsStandsOnGroomedSnowAndLands()
         {
             var (code, report, _) = Run(Repo.PackDir("synth"), Parks(Jump("medium", TestLine("Fall Line", onMoguls: true)[1])));
             var jump = Features(report).Single();
+            Assert.That(code, Is.Zero);
+            Assert.That(((bool)jump["built"], (bool)jump["ok"]), Is.EqualTo((true, true)), jump.ToString());
+        }
+
+
+        /// <summary>a Large turned across the hill: he points it and comes to the lip at little over half the speed it needs</summary>
+        [Test]
+        public void AJumpTheHillGivesNoSpeedForDoesNotLand()
+        {
+            var (code, report, _) = Run(Repo.PackDir("synth"), Parks(Jump("large", TestLine()[0], turn: 70)));
+            var jump = Features(report).Single();
             Assert.That(code, Is.EqualTo(1));
-            Assert.That(((bool)jump["built"], (bool)jump["ok"], (string)jump["reason"]), Is.EqualTo((true, false, "doesNotLand")), jump.ToString());
+            Assert.That(((bool)jump["built"], (bool)jump["ok"], (string)jump["reason"]), Is.EqualTo((true, false, "doesNotLand")),
+                jump.ToString());
+            Assert.That((double)jump["jump"]["pointed"]["speed"], Is.LessThan(0.7 * (double)jump["jump"]["sign"]["speed"]));
         }
 
         [Test]

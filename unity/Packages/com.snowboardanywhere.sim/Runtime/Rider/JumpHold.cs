@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Sim
     /// What holding jump costs. A held ollie or nollie is a load: a press on the press balance (<see cref="Press"/>,
     /// <see cref="Rider.Loading"/>) whose balance at the release scales the ollie's flex. A flat charge sat full for
     /// <see cref="JumpHoldTune.Hold"/> s bleeds away, so a jump is a timing choice. A press button pressed while jump is
-    /// held cancels the jump into a press. Unity-only (no TS twin).
+    /// held cancels the jump into a press, except where it loads a flip (<see cref="Flips"/>). Unity-only (no TS twin).
     /// </summary>
     public static class JumpHold
     {
@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Sim
             bool down = press != 0 && press != r.PressButtonWas;
             r.PressButtonWas = press;
             if (!input.JumpHeld) { r.JumpCancelled = false; r.JumpFullT = 0; return; }
-            if (!down || r.JumpCancelled || r.Unstrapped) return;
+            if (!down || r.JumpCancelled || r.Unstrapped || Swing.On(r) && !r.Grinding) return;
             r.JumpCancelled = true;
             r.SpendJump();
             r.SpinCharge = 0;

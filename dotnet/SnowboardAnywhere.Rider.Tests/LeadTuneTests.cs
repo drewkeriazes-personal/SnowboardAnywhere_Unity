@@ -33,6 +33,15 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That((t.Upper, t.Hips, t.Lag), Is.EqualTo((0f, 0f, 0f)));
         }
 
+        [TestCase(null, 1f)]
+        [TestCase("balance=0.5", 0.5f)]
+        [TestCase("balance=9", 2f)]
+        [TestCase("balance=-1", 0f)]
+        public void HowMuchHisBalancingShows(string text, float share)
+        {
+            Assert.That(LeadTune.Parse(text).Balance, Is.EqualTo(share));
+        }
+
         [TestCase("arms=0.2")]
         [TestCase("upper=fast")]
         [TestCase("upper")]

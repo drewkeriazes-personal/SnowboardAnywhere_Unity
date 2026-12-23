@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// The ride HUD's pieces that follow the rider and the camera (TS RideFrame.cameras' press meter and hudAndMap's key
-    /// hints and horizon labels): the press balance meter over the head, the corner key hints at 4 Hz with the
+    /// hints and horizon labels): the balance meter over the head, the corner key hints at 4 Hz with the
     /// once-a-session note about the new key layout, and the peak and town names.
     /// </summary>
     sealed class RideHud
@@ -24,6 +24,12 @@ namespace SnowboardAnywhere.Game.App
         readonly Camera _cam;
         readonly RideHints _hints;
         readonly Sim.JumpAhead _ahead = new Sim.JumpAhead();
+        /// <summary>the Rider HUD setting, and the saved word it was read from</summary>
+        RiderHud _shows;
+        string _saved;
+
+        /// <summary>a made-up moment shown instead of the rider's own, for the stills (<see cref="GaugeStills"/>)</summary>
+        public GaugePose Pose { get; set; }
 
         /// <summary>the session's start cleared Settings' key layout note (it shows once): save the settings</summary>
         public event Action KeysNoteShown;
@@ -55,14 +61,18 @@ namespace SnowboardAnywhere.Game.App
             var session = _scene.Session;
             if (session == null) return;
             var r = session.Rider;
-            Meters(r, eating);
             var lift = session.Lift;
-            Speed(dt, r, session.Ground, outrunRunning || eating || replaying || _scene.Detached || lift != null && lift.riding);
+            bool his = !(eating || replaying || _scene.Detached || lift != null && lift.riding);
+            ReadShows();
+            // for the setting and never the moment, so the view stays put as the gauge comes and goes
+            _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
+            Speed(dt, r, session.Ground, his, outrunRunning);
+            Balance(dt, Pose != null ? Pose.Balance : his ? BalanceReading.Of(r) : default);
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
                 LiftNearby = lift?.nearby != null,
-                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r),
+                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r), Swings = Sim.Swing.On(r),
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);
@@ -70,39 +80,41 @@ namespace SnowboardAnywhere.Game.App
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
         }
 
+        void ReadShows()
+        {
+            string saved = _settings.str("riderHud");
+            if (ReferenceEquals(saved, _saved)) return;
+            _saved = saved;
+            _shows = Sim.WireText.ParseOr(saved, RiderHud.Full);
+        }
+
         /// <summary>
-        /// the press meter while a press is held and the rail's while grinding, which carries a press held there too; a press
-        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top
+        /// the speed, and round it the gauge while `his` own hands ride; not for a park jump ahead in Outrun
         /// </summary>
-        void Meters(Sim.Rider r, bool eating)
+        void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool his, bool outrun)
         {
-            bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
-            Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
-            Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
-        }
-
-        /// <summary>the speed, and the gauge for a park jump ahead while he rides at one himself</summary>
-        void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool noGauge)
-        {
-            if (noGauge) _ahead.Clear();
+            if (Pose is GaugePose p) { _hud.speed.Update(dt, p.Speed, _settings.metric, p.Ahead, p.Now); return; }
+            if (_shows == RiderHud.Off) { _hud.speed.Hide(); return; }
+            bool gauge = his && _shows == RiderHud.Full;
+            if (!gauge || outrun) _ahead.Clear();
             else _ahead.Look(r, _scene.ParkJumps, ground);
-            _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead);
+            _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead, gauge ? RideReading.Of(r, ground.groundHeight(r.X, r.Y)) : default);
         }
 
-        /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
-        void Meter(PressMeter meter, bool on, double balance, double dir, float lift, double haste = 1)
+        /// <summary>
+        /// the balance meter over his head while his own hands ride; where the head is out of the view, and in first person, low in
+        /// the middle, so there is never a balance to hold and no meter
+        /// </summary>
+        void Balance(double dt, in BalanceReading now)
         {
             var size = _hud.el.layout.size;
-            Vector2? at = null;
-            var rig = _scene.Rig;
-            if (on && rig != null && rig.FirstPerson) at = new Vector2(size.x * 0.5f, size.y * FirstPersonY);
-            else if ((on || meter.Visible) && _scene.Driver.Eye(out var eye))
+            var at = new Vector2(size.x * 0.5f, size.y * FirstPersonY);
+            if ((now.On || _hud.balance.State.Visible) && _scene.Rig?.FirstPerson != true && _scene.Driver.Eye(out var eye))
             {
                 var v = _cam.WorldToViewportPoint(eye + Vector3.up * OverHead);
-                if (v.z > 0 && v.z <= _cam.farClipPlane) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
+                if (v.z > 0) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
             }
-            if (at is Vector2 p) at = new Vector2(p.x, p.y - lift);
-            meter.Update(on && at != null, balance, dir, at, haste);
+            _hud.balance.Update(dt, now, at, size);
         }
     }
 }

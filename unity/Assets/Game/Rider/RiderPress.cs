@@ -213,7 +213,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var a = Rig.body.InverseTransformPoint((tail ? Rig.ankleL : Rig.ankleR).position);
             float reach = Rig[B.LeftLeg].localPosition.magnitude + Rig[B.LeftFoot].localPosition.magnitude;
             float dx = a.x - s.x, dz = a.z - s.z, dy = s.y - a.y;
-            float c0 = Mathf.Sqrt(dx * dx + dy * dy + dz * dz), c = c0 + (PRESS_REACH * reach - c0) * w;
+            float c0 = Mathf.Sqrt(dx * dx + dy * dy + dz * dz), c = c0 + (PRESS_REACH * reach - balance.Now.Drop - c0) * w; // working for it, no leg is that straight
             float r2 = c * c - dx * dx - dz * dz;
             if (r2 <= 0) return;
             Rig[B.Hips].localPosition += new Vector3(0, Mathf.Sqrt(r2) - dy, 0);
@@ -233,6 +233,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             flex = flexV = 0; flexDir = -1;
             tipF.Snap(0); hipZF.Snap(0); balF.Snap(0); slideF.Snap(0);
+            balance.Reset();
         }
     }
 }

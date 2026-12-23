@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.AreEqual(x, r.X, "the sim's rider back after the camera");
                 r.Pressing = false;
             }
-            Assert.False(_app.Hud.pressMeter.Visible, "no press meter in the viewer");
+            Assert.False(_app.Hud.balance.State.Visible, "no balance meter in the viewer");
             Assert.AreEqual(DisplayStyle.None, _app.Hud.input.el.style.display.value, "no input display in the viewer");
             Assert.True(_app.Hud.replayBar.Visible);
             StringAssert.Contains("REPLAY", _app.Hud.replayBar.HeadText);

@@ -10,30 +10,27 @@
 #hud { position: absolute; left: 16px; bottom: 16px; }
 #hud Label { height: 30px; font-size: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); -unity-text-align: middle-left; white-space: nowrap; }
 
-/* the speed at the bottom middle: boxes of one width, so no digit moves when another changes; the gauge over it fades with a jump ahead */
-#speed { position: absolute; left: 50%; bottom: 14px; width: 260px; margin-left: -130px; align-items: center; }
+/* the speed at the bottom middle: boxes of one width, so no digit moves when another changes; the gauge fades in round it, its dark fan in the dial's place */
+#speed { position: absolute; left: 50%; bottom: 14px; width: 320px; margin-left: -160px; align-items: center; }
 #speed #dial {
     flex-direction: row; justify-content: center; width: 156px; height: 70px;
-    background-color: rgba(20, 24, 34, 0.62); border-radius: 14px;
+    background-color: rgba(20, 24, 34, 0.62); border-radius: 14px; transition-property: background-color; transition-duration: 0.2s;
 }
+#speed.gauge #dial { background-color: rgba(20, 24, 34, 0); }
 #speed #digit { width: 40px; height: 70px; font-size: 64px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; }
 #speed #unit { position: absolute; left: 164px; bottom: 6px; font-size: 18px; -unity-font-style: bold; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
-#speed #gauge {
-    width: 280px; height: 46px; margin-bottom: 6px; padding: 5px 10px; border-radius: 10px; background-color: rgba(20, 24, 34, 0.62);
-    opacity: 0; transition-property: opacity; transition-duration: 0.2s;
-}
-#speed #gauge.show { opacity: 1; }
-#speed #words { flex-direction: row; justify-content: center; height: 19px; }
-#speed #words Label { font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
-#speed #end { width: 44px; opacity: 0.85; }
-#speed #word { width: 72px; color: #fbbf24; }
-#speed #gauge.good #word { color: #4ade80; }
-#speed #track { height: 8px; margin-top: 5px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.28); }
-#speed #lands { position: absolute; top: 0; bottom: 0; background-color: #22c55e; }
-#speed #marker { position: absolute; left: -3px; top: -4px; width: 6px; height: 16px; border-radius: 3px; background-color: #ffffff; border-width: 1px; border-color: rgba(20, 24, 34, 0.9); }
+/* the size is RideGauge's W and H */
+#speed #gauge { position: absolute; left: 0; bottom: 0; width: 320px; height: 164px; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#speed.gauge #gauge { opacity: 1; }
+#speed #gauge Label { position: absolute; bottom: 86px; height: 24px; font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; }
+#speed #word { left: 60px; right: 60px; }
+#speed #from { left: 82px; width: 52px; }
+#speed #to { right: 82px; width: 52px; }
+#speed #word.good { color: #4ade80; }
+#speed #word.caution { color: #fbbf24; }
 
 #toast {
-    position: absolute; left: 50%; bottom: 146px; translate: -50% 10px; opacity: 0;
+    position: absolute; left: 50%; bottom: 184px; translate: -50% 10px; opacity: 0;
     transition-property: opacity, translate; transition-duration: 0.3s, 0.3s;
     font-size: 14px; background-color: rgba(20, 24, 34, 0.8); border-radius: 10px; padding: 8px 14px;
 }
@@ -122,7 +119,8 @@
 #run-card .row .v { -unity-font-style: bold; }
 #run-card #today { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.15); opacity: 0.8; }
 
-#input-view { position: absolute; left: 50%; bottom: 188px; translate: -50% 0; width: 300px; height: 108px; }
+/* the one corner with nothing else in it, clear of the rider, the gauge, the minimap and the hints */
+#input-view { position: absolute; left: 16px; top: 16px; width: 300px; height: 108px; }
 #input-view .t { position: absolute; width: 80px; -unity-text-align: upper-center; color: rgba(255, 255, 255, 0.75); }
 
 /* the key hints in the corner (TS #help), on a half-clear box so they read over bright snow */
@@ -132,9 +130,9 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
-/* the press and rail balance meters over the head (TS .press-meter); TS's drop shadow is left out */
-.balance-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
-.balance-meter.show { opacity: 1; }
+/* the balance meter over the head (TS .press-meter) */
+#balance-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#balance-meter.show { opacity: 1; }
 
 /* peak and town names on the horizon (TS #labels); each label's bottom centre is its point */
 #labels { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
