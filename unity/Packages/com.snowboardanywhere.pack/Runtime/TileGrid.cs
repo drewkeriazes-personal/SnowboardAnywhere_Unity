@@ -26,7 +26,8 @@ namespace SnowboardAnywhere.Pack
         /// <summary>a decoded tile in, or null to drop it</summary>
         public void Set(int tx, int ty, T data)
         {
-            if (!Inside(tx, ty)) throw new ArgumentOutOfRangeException(nameof(tx), $"tile {tx}_{ty} is outside the {tilesX} x {tilesY} grid");
+            if (!Inside(tx, ty))
+                throw new ArgumentOutOfRangeException(nameof(tx), $"tile {tx}_{ty} is outside the {tilesX} x {tilesY} grid");
             Volatile.Write(ref tiles[ty * tilesX + tx], data); // release: the samples are written before the tile can be seen
         }
 
