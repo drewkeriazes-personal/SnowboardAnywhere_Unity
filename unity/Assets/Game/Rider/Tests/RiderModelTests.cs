@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -180,6 +181,27 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             RiderRig.SetOutfit(rig.mats, "#00ff00", "#0000ff", "#ffffff", "#ff00ff", "#ffff00");
             Assert.AreEqual(Color.green, rig.core.sharedMaterials[(int)M.Jacket].GetColor("_BaseColor"));
             Assert.AreEqual(Color.blue, Part(rig, "body limbs").sharedMaterials[(int)M.Pants].GetColor("_BaseColor"));
+        }
+
+        [Test]
+        public void EveryBodyWearsTheLens([Values] RiderModel model)
+        {
+            var v = View(RiderLook.Default);
+            var seen = new HashSet<Color>();
+            foreach (string lens in Lenses.Specs.Keys.Where(l => l != "off"))
+            {
+                v.SetLens(lens);
+                v.SetLook(RiderLook.Default); // a new body keeps the lens worn
+                v.SetLook(RiderLook.Default.WithModel(model));
+                var goggles = v.Group.GetComponentsInChildren<SkinnedMeshRenderer>(true).SelectMany(r => r.sharedMaterials)
+                    .Where(m => m != null && m.name == "goggles").Distinct().Single();
+                int rgb = Lenses.Swatch(lens);
+                var want = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                Assert.AreEqual(want, goggles.GetColor("_BaseColor"), lens);
+                Assert.AreEqual(Lenses.Finish(lens), (goggles.GetFloat("_Metallic"), goggles.GetFloat("_Smoothness")), lens);
+                seen.Add(want);
+            }
+            Assert.AreEqual(Lenses.Specs.Count - 1, seen.Count, "each lens its own colour");
         }
 
         [Test]

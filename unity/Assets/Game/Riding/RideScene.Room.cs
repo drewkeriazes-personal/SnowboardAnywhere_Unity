@@ -28,6 +28,9 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.Apply();
         }
 
+        /// <summary>the lens worn now, Auto picked for the weather and the sun drawn</summary>
+        string WornLens => Lenses.Resolve(_lens.Setting, _lens.Weather, _lens.SunHeight);
+
         /// <summary>the goggles as the ride wears them now: what Auto picks from, and the lens itself</summary>
         public void WearLens(GoggleLens lens)
         {
@@ -41,7 +44,7 @@ namespace SnowboardAnywhere.Game.Riding
             string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
             view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
             view.SetLook(RiderLook.FromOutfit(o));
-            view.SetLens(Lenses.Swatch(Lenses.Resolve(_lens.Setting, _lens.Weather, _lens.SunHeight)));
+            view.SetLens(WornLens);
         }
     }
 }

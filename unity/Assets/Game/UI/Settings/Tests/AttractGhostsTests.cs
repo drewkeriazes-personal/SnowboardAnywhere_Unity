@@ -106,6 +106,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(Drawn(ski, "ski left") && Drawn(ski, "pole left"), "skis and poles on the ski take");
             Assert.False(Drawn(ski, "deck"), "no board under a skier");
             Assert.True(Wears(ski, "#d6ff00"), "Neon 90s' jacket");
+            Assert.True(Wears(ski, "#ffd23f"), "and the yellow lens it comes with");
             var board = g.View(1);
             Assert.True(Drawn(board, "deck") && !Drawn(board, "ski left"), "a board under the board take");
             Assert.True(Wears(board, "#15171c"), "an unknown outfit picks the preset by its place, as TS: All black for the 2nd");

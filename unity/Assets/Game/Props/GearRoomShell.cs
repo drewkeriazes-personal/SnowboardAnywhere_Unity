@@ -30,7 +30,8 @@ namespace SnowboardAnywhere.Game.Props
         const float Course = 0.19f, Gap = 0.006f;
 
         readonly SolidMesh _wood = new SolidMesh(), _iron = new SolidMesh(), _lit = new SolidMesh(), _board = new SolidMesh(),
-            _outside = new SolidMesh(), _mug = new SolidMesh();
+            _outside = new SolidMesh(), _mug = new SolidMesh(),
+            _beer = new SolidMesh(), _lens = new SolidMesh();
         readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         Color32[] _pixels;
         int _seed;
@@ -83,6 +84,9 @@ namespace SnowboardAnywhere.Game.Props
             var wood = PropMaterial.Lit("gear room wood", "#ffffff", 0.72f, 0, texture);
             Part(parent, "wood", _wood, true, wood);
             Mug = Part(parent, "mug", _mug, true, wood).transform;
+            // the fire and the lamp shine through it, which URP Lit's opaque glass can only show as a little light of its own
+            Part(Mug, "beer", _beer, true, PropMaterial.Lit("gear room beer", "#e8930c", 0.12f, 0, null, "#c26a00", null, 0.3f));
+            Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "iron", _iron, true, PropMaterial.Lit("gear room iron", "#ffffff", 0.5f, 0.35f, texture));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
             Board = PropMaterial.Lit("gear room board", "#1d4ed8", 0.3f, 0.1f);
