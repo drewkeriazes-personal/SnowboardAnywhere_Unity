@@ -30,8 +30,8 @@ namespace SnowboardAnywhere.Game.UI
     /// the game, the per-category and Reset all double press, the key and controller slots (SettingsSlots.cs), and the
     /// FEAT-285 draft: the held graphics rows edit a copy until Apply, and leaving with changes waiting asks Apply, Discard
     /// or Keep editing. Every row says its default and can be put back (SettingsScreen.Defaults.cs), and Feature flags lists
-    /// again the rows marked as one. Every row comes from SettingsRows; rows whose system the Unity version does not have yet say so in
-    /// the detail panel (`Waiting`, `NotNeeded`: SettingsNotes.cs). One instance, reused; `Tick` runs it each frame while open.
+    /// again the rows marked as one. Every row comes from SettingsRows; rows whose system the Unity version does not have
+    /// yet say so in the detail panel (`Waiting`, `NotNeeded`: SettingsNotes.cs). One instance, reused; `Tick` runs it each frame while open.
     /// </summary>
     public sealed partial class SettingsScreen
     {

@@ -70,12 +70,12 @@ namespace SnowboardAnywhere.Game.App
             Outrun = OutrunOf(s.obj("outrun")),
         };
 
-        /// <summary>the live command-line options <see cref="ApplyTo(Rider, GameOptions, Action{string})"/> and its yeti twin read</summary>
+        /// <summary>the live command-line options the two ApplyTo read</summary>
         static readonly HashSet<string> Read = new HashSet<string> { "lineAssist", "jumpHold", "airTrick", "grind", "yetiodds" };
         /// <summary>the option changed mid-game is one the ride reads, so it wants the settings applied again</summary>
         public static bool Reads(string option) => Read.Contains(option);
 
-        /// <summary>the rider's feel and stance. An option that does not parse is ignored, with a line to <paramref name="warn"/>.</summary>
+        /// <summary>the rider's feel and stance; an option that does not parse is ignored, with a <paramref name="warn"/></summary>
         public void ApplyTo(Rider r, GameOptions o, Action<string> warn)
         {
             r.PressMode = PressMode;
@@ -85,7 +85,8 @@ namespace SnowboardAnywhere.Game.App
             r.LineAssist = Assist(o, warn);
             r.HoldKnobs = Tune("jumpHold", "", o.JumpHold, JumpHoldTune.Parse, warn);
             r.AirKnobs = Tune("airTrick", "", o.AirTrick, AirTune.Parse, warn);
-            string slow = GrindSlow > 0 && JumpMode == JumpMode.Real ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
+            string slow = GrindSlow > 0 && JumpMode == JumpMode.Real
+                ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);
             r.Discipline = Discipline;
         }

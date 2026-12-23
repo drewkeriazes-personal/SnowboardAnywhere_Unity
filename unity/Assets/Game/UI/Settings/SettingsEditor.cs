@@ -172,7 +172,8 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>a category's reset button and hint: "Reset camera", or the second-press prompt while armed</summary>
         public static string ResetLabel(string cat, bool armed) =>
-            armed ? "Press again to reset" : cat == SettingsRows.Flags ? "All to default" : $"Reset {SettingsRows.CatLabel(cat).ToLowerInvariant()}";
+            armed ? "Press again to reset" : cat == SettingsRows.Flags ? "All to default"
+                : $"Reset {SettingsRows.CatLabel(cat).ToLowerInvariant()}";
 
         /// <summary>Graphics > Apply's status: how many held changes wait</summary>
         public static string ApplyStatus(int pending) =>

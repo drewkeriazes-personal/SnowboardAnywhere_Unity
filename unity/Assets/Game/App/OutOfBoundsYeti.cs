@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.App
         readonly IGround ground;
         readonly YetiSounds sounds;
 
-        /// <param name="boundary">the pack's rope (null: no boundary, so it never wakes); its odds come with the settings (RideSettings)</param>
+        /// <param name="boundary">the pack's rope (null: no boundary, so it never wakes); RideSettings sets its odds</param>
         /// <param name="chase">the chase sounds it is heard through (null: silent)</param>
         /// <param name="puffs">the bursts its snow and its exit cloud go into (null: none)</param>
         public OutOfBoundsYeti(RideSession ride, Boundary boundary, string slug, ISaveStore store, Action<string, int> toast,

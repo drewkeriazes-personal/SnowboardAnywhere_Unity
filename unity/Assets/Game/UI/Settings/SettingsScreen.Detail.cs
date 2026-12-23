@@ -35,18 +35,24 @@ namespace SnowboardAnywhere.Game.UI
             else if (f?.userData is string c && c.StartsWith("reset:"))
             {
                 Text(detail, "h3", $"RESET {SettingsRows.CatLabel(c.Substring(6)).ToUpperInvariant()}");
-                Text(detail, "p", c.EndsWith(SettingsRows.Flags) ? "Puts every feature on this page back to its default, here and in its own category. Press twice."
+                Text(detail, "p", c.EndsWith(SettingsRows.Flags)
+                    ? "Puts every feature on this page back to its default, here and in its own category. Press twice."
                     : "Puts every setting in this category back to its default. Press twice.");
             }
             else if (f?.userData is string cc)
             {
                 Text(detail, "eyebrow", "CATEGORY");
                 Text(detail, "h3", SettingsRows.CatLabel(cc).ToUpperInvariant());
-                Text(detail, "p", cc == SettingsRows.Flags ? "The features you can switch on and off, in one place. Each also lives in its own category, with the same value."
+                Text(detail, "p", cc == SettingsRows.Flags
+                    ? "The features you can switch on and off, in one place. Each also lives in its own category, with the same value."
                     : string.Join(", ", SettingsRows.SectionsOf(cc).Select(x => x.title)) + ".");
             }
             else if (f?.name == "reset-all") { Text(detail, "h3", "RESET ALL"); Text(detail, "p", "Puts every setting back to its default, keys and controller buttons included. Press twice."); }
-            else if (f == changedB) { Text(detail, "h3", "CHANGED"); Text(detail, "p", "Lists only the settings that differ from their defaults."); }
+            else if (f == changedB)
+            {
+                Text(detail, "h3", "CHANGED");
+                Text(detail, "p", "Lists only the settings that differ from their defaults.");
+            }
             else if (f == search) { Text(detail, "h3", "SEARCH"); Text(detail, "p", "Type to find a setting in any category by its name or description."); }
             detail.style.display = detail.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }

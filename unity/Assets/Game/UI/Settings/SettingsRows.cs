@@ -118,7 +118,8 @@ namespace SnowboardAnywhere.Game.UI
         static Row Over(this Row r, Func<GameOptions, string> over) { r.over = over; return r; }
         /// <summary>a seg of named numbers; a saved word this build does not know shows as the default, the first</summary>
         static Row Choice(string k, string label, FlagChoice[] choices, string desc) =>
-            Seg(k, label, choices.Select(c => new Opt(c.Word, c.Label)).ToArray(), desc).With(r => r.get = s => FlagOptions.Pick(choices, s.str(k)).Word);
+            Seg(k, label, choices.Select(c => new Opt(c.Word, c.Label)).ToArray(), desc)
+                .With(r => r.get = s => FlagOptions.Pick(choices, s.str(k)).Word);
 
         /// <summary>JS Math.round(v * 100) + "%"</summary>
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
@@ -449,7 +450,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a page's sections; Feature flags has one per category that has a flag</summary>
         public static IEnumerable<Section> SectionsOf(string cat) => cat != Flags ? SECTIONS.Where(s => s.cat == cat)
             : CATEGORIES.Where(c => c.id != Flags)
-                .Select(c => new Section { cat = Flags, title = c.label, rows = RowsOf(c.id).Where(r => r.flag).ToArray() }).Where(s => s.rows.Length > 0);
+                .Select(c => new Section { cat = Flags, title = c.label, rows = RowsOf(c.id).Where(r => r.flag).ToArray() })
+                .Where(s => s.rows.Length > 0);
         public static IEnumerable<Row> RowsOf(string cat) => SectionsOf(cat).SelectMany(s => s.rows);
 
         /// <summary>String(v) in JS: how values compare and show</summary>

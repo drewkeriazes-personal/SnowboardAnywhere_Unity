@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// FEAT-455 (U-72): the settings and pause stills beside TS's (menucheck.mjs --shots). `-uiStill &lt;dir&gt;`: once the
-    /// menu has been live 8 s, Settings over the menu on Camera as menucheck shoots it (settings-menu.png) and the Feature flags page (settings-flags.png), then RIDE free ride, 3 s down the hill, the
-    /// pause menu (pause.png), then Settings over the game (settings-game.png), and quit.
+    /// menu has been live 8 s, Settings over the menu on Camera as menucheck shoots it (settings-menu.png)
+    /// and the Feature flags page (settings-flags.png), then RIDE free ride, 3 s down the hill, the pause menu (pause.png), then Settings over the game (settings-game.png), and quit.
     /// </summary>
     sealed class UiStill
     {
