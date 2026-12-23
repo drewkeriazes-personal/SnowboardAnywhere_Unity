@@ -199,7 +199,7 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var j in jumps)
             {
                 j.Local(p[0], p[1], out double s, out double t);
-                if (s > -j.Lead && s < j.EndS + JumpShape.LaneTail && Math.Abs(t) < j.Spec.LandingWidth / 2 + LaneClear) return true;
+                if (s > -j.LaneLead && s < j.EndS + JumpShape.LaneTail && Math.Abs(t) < j.Spec.LandingWidth / 2 + LaneClear) return true;
                 if (OnSnow(j, p[0], p[1], SnowClear)) return true;
             }
             foreach (var j in jibs)

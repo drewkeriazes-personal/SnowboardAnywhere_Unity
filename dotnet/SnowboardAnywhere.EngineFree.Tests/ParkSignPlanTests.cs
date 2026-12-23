@@ -67,6 +67,31 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         [TestCase("vail")]
         [TestCase("breckenridge")]
+        public void EveryJumpsLaneReachesItsSpeedCheckMark(string slug)
+        {
+            Signs(slug, out var parks, out var edges);
+            var row = new double[JumpShape.PackedLength];
+            Assert.Multiple(() =>
+            {
+                foreach (var j in parks.Jumps)
+                {
+                    j.Pack(row, 0);
+                    string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}): lane from {j.LaneLead:F1} m (in-run {j.Lead:F1}), mark {j.DropMark:F1}";
+                    TestContext.Out.WriteLine(what);
+                    Assert.That(row[JumpShape.LaneRow + 2], Is.EqualTo(-j.LaneLead), what + ": the shader's lane");
+                    if (!double.IsNaN(j.DropMark)) Assert.That(j.LaneLead, Is.GreaterThanOrEqualTo(j.DropMark), what);
+                    foreach (var f in edges.SelectMany(e => e.Spans))
+                        foreach (double u in new[] { 0, 0.5, 1 })
+                        {
+                            j.Local(f.X0 + (f.X1 - f.X0) * u, f.Y0 + (f.Y1 - f.Y0) * u, out double s, out double t);
+                            Assert.That(s > -j.LaneLead && s < 0 && Math.Abs(t) < j.Spec.LandingWidth / 2, Is.False, what + ": a fence across it");
+                        }
+                }
+            });
+        }
+
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
         public void NoSignStandsInAnybodysWay(string slug)
         {
             var signs = Signs(slug, out var parks, out var edges);

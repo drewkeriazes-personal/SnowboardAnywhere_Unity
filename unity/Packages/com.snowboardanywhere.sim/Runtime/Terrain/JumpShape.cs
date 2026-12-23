@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Sim
         public const double DyeWidth = 0.3;
         /// <summary>the groomed lane: how far it reaches past a jump's sides and its run-out's end (m)</summary>
         public const double LaneSide = 4, LaneTail = 15;
+        /// <summary>the lane's soft edge (m), TerrainPark.hlsl's PARK_LANE_EDGE: it starts this far above a mark, which is then all in it</summary>
+        public const double LaneEdge = 1.5;
         /// <summary>the in-run lane's bounds (m along the line before the run-in): a rider needs room to reach the clear speed</summary>
         public const double MinLead = 15, MaxLead = 60;
         /// <summary>the longest gap (m) a lane is groomed across to join the jump above it in a line</summary>
@@ -83,8 +85,12 @@ namespace SnowboardAnywhere.Sim
         /// glides straight down groomed snow reaches <see cref="ClearSpeed"/> at the lip.
         /// </summary>
         public double DropMark { get; private set; }
-        /// <summary>how far before the run-in its groomed lane starts (m): its <see cref="Lead"/>, or up to the jump above</summary>
-        public double LaneLead { get; private set; }
+        /// <summary>
+        /// how far before the run-in its groomed lane starts (m): up to the feature above; else its <see cref="Lead"/>, or its
+        /// <see cref="DropMark"/> when that is further up, whose glide is one on groomed snow
+        /// </summary>
+        public double LaneLead => !double.IsNaN(_joined) ? _joined : double.IsNaN(DropMark) ? Lead : Math.Max(Lead, DropMark + LaneEdge);
+        double _joined = double.NaN;
         /// <summary>half the groomed lane's width (m)</summary>
         public double LaneHalf => _reach + LaneSide;
         public double MinX { get; private set; }
@@ -141,7 +147,6 @@ namespace SnowboardAnywhere.Sim
         void SetSpeeds(Func<double, double> ground)
         {
             ClearSpeed = SpeedToClear();
-            LaneLead = Lead;
             DropMark = GlideTo(ClearSpeed, ground);
         }
 
@@ -240,7 +245,7 @@ namespace SnowboardAnywhere.Sim
         {
             above.LaneEnd(out double ex, out double ey);
             double gap = -((ex - X) * _ux + (ey - Y) * _uy);
-            if (gap > Lead && gap <= MaxJoin) LaneLead = gap;
+            if (gap > Lead && gap <= MaxJoin) _joined = gap;
             if (gap <= DropMark) DropMark = double.NaN; // he comes off the one above, not from a stop
         }
 
