@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Pack
             if (iw != w || ih != h) throw new InvalidDataException($"canopy image is {iw} x {ih}, meta says {w} x {h}");
             var p = new byte[w * h];
             for (int i = 0; i < p.Length; i++) p[i] = rgba[i * 4];
-            px = p;
+            System.Threading.Volatile.Write(ref px, p); // release: the tree workers read it as soon as it is there
         }
 
         /// <summary>bilinear canopy score 0..1 at pack (x, y); 0 outside the grid or before it loads</summary>
