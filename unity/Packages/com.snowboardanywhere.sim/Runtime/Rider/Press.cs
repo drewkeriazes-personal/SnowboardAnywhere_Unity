@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Sim
             var (e, u) = PbLevel(r.PressMode == PressMode.Off ? PressMode.On : r.PressMode);
             if (r.Loading) e *= r.HoldTune.Drift;
             // a load's W / S picked its end: they balance it only once that key is let go (a pad's stick back inside half)
-            if (r.Loading && Geom2D.Sign(input.Lean) != r.PressDir) r.LoadArmed = true;
+            // loaded with R1 or L1 the stick was never the load, so it balances from the start
+            if (r.Loading && (Geom2D.Sign(input.Lean) != r.PressDir || Swing.On(r) && input.PressButton != 0)) r.LoadArmed = true;
             double ask = r.Loading && !r.LoadArmed ? 0 : input.Balance;
             double spd = r.Speed;
             r.PressT += dt; r.PressDist += spd * dt;

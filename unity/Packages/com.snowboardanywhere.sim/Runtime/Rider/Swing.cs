@@ -37,6 +37,9 @@ namespace SnowboardAnywhere.Sim
         public double Pushed;
         /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
         public double FallX, FallY, Going;
+        /// <summary>how long R1 or L1 has been down on the snow with no jump held (s), and that it is a press until let up (<see cref="Flips"/>)</summary>
+        public double PressFor;
+        public bool Kept;
         /// <summary>the side the board is asked to now (+1 right, -1 left, 0 none), and how far across and how deep the squeeze is (0..1)</summary>
         public double Side, Want, Depth;
         /// <summary>the board is across, or on its way back, from a trigger and not from the brake's own key</summary>
@@ -50,17 +53,24 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>how fast his weight is going onto a pressed end (of a full press, 1/s)</summary>
         public double Shift;
-        /// <summary>the depth the edge has had time to take, behind the squeeze's (0..1)</summary>
+        /// <summary>the depth the edge has had time to take, behind the squeeze's (0..1), and that it has caught the finger up</summary>
         public double Load;
+        public bool Set;
+        /// <summary>how fast the board goes across (of all the way, 1/s)</summary>
+        public double Pace;
+        /// <summary>what he means by the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
+        public bool Top, Threw, Checking;
+        public double Deepest;
 
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = 0; }
+        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = Pace = 0; Set = false; }
 
         public void Clear()
         {
             Square();
             Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = Whirl = 0;
-            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = 0;
+            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
+            Top = Threw = Checking = Kept = false;
         }
     }
 
@@ -77,8 +87,6 @@ namespace SnowboardAnywhere.Sim
         const double Faint = 0.3;
         /// <summary>the depth of a tuck all the way down, from where a trigger counts as pulled: light to hold</summary>
         const double TuckFull = 0.6;
-        /// <summary>how long the board takes from straight to all the way across, or back (s)</summary>
-        const double Sweep = 0.14;
         /// <summary>a lone trigger waits this long (s) for the other, so a tuck starts with the board still</summary>
         internal const double Wait = 0.08;
         /// <summary>till then it brings the board this share of the way, so the finger is answered at once</summary>
@@ -92,24 +100,27 @@ namespace SnowboardAnywhere.Sim
         /// <summary>a key has no depth: it starts here and is all the way in after this long (s)</summary>
         const double KeyFrom = 0.4, KeyIn = 0.45;
         /// <summary>pushed this far fore or aft the stick was meant so</summary>
-        const double Push = 0.5;
+        internal const double Push = 0.5;
         /// <summary>the stick all the way back is this much weight on the tail: he sits back, and nothing lifts (a press is from 0.5)</summary>
         const double SitBack = 0.2;
         /// <summary>a swing this small (of BrakeAmt) is a touch: the board still rides, turns round and catches as a straight one</summary>
         const double Touch = 0.25;
-        /// <summary>the share of the snow's bite a light squeeze has: it skims (Dig)</summary>
-        const double Skim = 0.35;
-        /// <summary>how fast the edge is pressed in or let up (s)</summary>
-        const double DigIn = 0.08;
-        /// <summary>the snow takes this long (s) to load up under a squeeze to the end, however quick the finger</summary>
-        const double LoadIn = 0.33;
+        /// <summary>the share of the snow's bite a light squeeze has: it skims (Dig); and one that just brings the board across</summary>
+        const double Skim = 0.35, Slide = 0.62;
+        /// <summary>
+        /// the snow takes `LoadIn` (s) to load up under a squeeze to the end, however quick the finger; from then on his ankles
+        /// follow it at once, a full press or let-up in `Ankles`
+        /// </summary>
+        const double LoadIn = 0.33, Ankles = 0.1;
         /// <summary>the bite of a slammed trigger before that, against a depth (0..1)</summary>
         const double Slammed = 0.2;
-        /// <summary>the share of the snow's force the stick bends the line with, and the speeds it comes in over (m/s)</summary>
-        const double Bend = 0.5, BendFrom = 1, BendFull = 3;
+        /// <summary>the stick's turn with the board all the way across, against the carve's: thrown into it, and the other way</summary>
+        const double Slashed = 1.6, Drifts = 0.75;
+        /// <summary>the share of the braking (squared) the stick hard over takes for the turn, and the speeds it all comes in over (m/s)</summary>
+        const double Shared = 0.75, BendFrom = 1, BendFull = 3;
         /// <summary>
-        /// stood on the leading edge past `WrongEdge` (rad) as the swing began, the stick still holding it by `WrongSteer` this share
-        /// of the way across, at this speed (m/s): it digs in
+        /// driving a hard carve (<see cref="Rider.HardCarve"/>) on the leading edge past `WrongEdge` (rad) as the swing began, the
+        /// stick still holding it by `WrongSteer` this share of the way across, at this speed (m/s): it digs in
         /// </summary>
         const double WrongEdge = 25 * D2R, WrongSteer = 0.5, WrongAt = 0.7, WrongSpeed = 8;
 
@@ -138,7 +149,9 @@ namespace SnowboardAnywhere.Sim
             riding.Tuck = r.OnGround ? raw.Tuck || s.Tucked : raw.Tuck && !s.Tucked;
             if (s.Tucked) riding.TuckDepth = Math.Min(1, Math.Max(raw.AcrossLeft, raw.AcrossRight) / TuckFull);
             if (r.OnGround && (s.Side != 0 || s.Tucked)) riding.Brake = false;
-            Weight(r, riding);
+            Flips.Read(r, riding, dt);
+            // back, he sits back a little: it never lifts an end
+            if (r.OnGround && !r.Grinding && riding.Lean == 0 && !riding.JumpHeld) riding.Lean = SitBack * Math.Min(0, riding.Fore);
             s.Steer = raw.Steer;
             Downhill.Step(r, riding, dt);
             return riding;
@@ -171,9 +184,8 @@ namespace SnowboardAnywhere.Sim
             bool loads = r.OnGround && !r.Grinding && Math.Abs(raw.Lean) > 0.5 && !raw.JumpHeld && r.PressLock == 0
                 && Math.Abs(r.Lean) <= 0.5 && Straight(r);
             bool counts = on && !loads && !s.Tucked && s.AfterTuck <= 0 && want > 0;
-            s.Side = !counts ? 0 : right ? 1 : -1;
-            s.Want = counts ? want : 0;
-            s.Depth = counts ? q.Depth : 0;
+            bool free = r.OnGround && !both && !s.Tucked && s.AfterTuck <= 0 && !raw.JumpHeld && Math.Abs(raw.Lean) <= 0.5;
+            Pull.Read(r, !counts ? 0 : right ? 1 : -1, q.Depth, q.Time, want, free);
         }
 
         /// <summary>the share of the way across a depth asks for: a little from the first touch, more for each bit the deeper it goes</summary>
@@ -191,33 +203,23 @@ namespace SnowboardAnywhere.Sim
             // a finger still resting on it counts as let up
             else if (!q.Live && (q.Time == 0 || firm == 0)) { q.Live = true; q.Time = 0; }
             q.Time += dt;
-            q.Depth = Math.Min(1, key ? Math.Min(touch, KeyFrom + (1 - KeyFrom) * q.Time / KeyIn) : touch);
+            q.Depth = key ? Math.Min(1, Math.Min(touch, KeyFrom + (1 - KeyFrom) * q.Time / KeyIn)) : Finger.Depth(q.Depth, touch);
         }
 
-        /// <summary>the stick's fore-aft as his weight: back, he sits back a little. It never lifts an end, and no push from the snow flips him</summary>
-        static void Weight(Rider r, Input i)
-        {
-            var s = r.Triggers;
-            if (i.JumpHeld || Math.Abs(i.Fore) <= Push || i.Fore * s.Pushed < 0) s.Pushed = 0;
-            else if (r.OnGround) s.Pushed = Math.Sign(i.Fore);
-            if (!r.OnGround && s.Pushed != 0) i.Tuck = i.Brake = false;
-            if (r.OnGround && !r.Grinding && i.Lean == 0 && !i.JumpHeld) i.Lean = SitBack * Math.Min(0, i.Fore);
-        }
-
-        /// <summary>one step of the board on its way across to the asked side: an even turn that starts and stops at once</summary>
+        /// <summary>one step of the board on its way across to the asked side, through the middle where it is on the other</summary>
         internal static void Turn(Rider r, double dt)
         {
             var s = r.Triggers;
             s.Swung = true;
             if (r.BrakeSide == 0) Begin(r);
-            double now = Share(r), want = r.BrakeSide == s.Side ? s.Want : 0;
+            double now = Share(r), want = r.BrakeSide == s.Side ? s.Want : -s.Want;
             double landed = (r.Steps - r.LandStep) * Step, held = s.Side > 0 ? s.Right.Time : s.Left.Time;
-            double sweep = s.Aloft > Hop && landed < Settle && held > landed ? Settle : Sweep;
-            double to = now + Math.Max(-dt / Sweep, Math.Min(dt / sweep, want - now));
+            double sweep = BoardPace.Sweep(r);
+            if (s.Aloft > Hop && landed < Settle && held > landed) sweep = Math.Max(sweep, Settle);
+            double to = BoardPace.Step(s, now, want, sweep, dt);
+            if (to < 0 && r.BrakeSide != s.Side) { Begin(r); to = -to; s.Pace = -s.Pace; }
             Set(r, to);
-            if (to < Touch) s.Stood = -r.Edge * r.BrakeSide;
-            // through the middle and out to the other side
-            if (to <= 0 && r.BrakeSide != s.Side) Begin(r);
+            if (to < Touch && r.HardCarve > 0.5) s.Stood = -r.Edge * r.BrakeSide;
             s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -s.Steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
         }
 
@@ -228,50 +230,60 @@ namespace SnowboardAnywhere.Sim
             r.BrakeMod = 0;
             // an edge he is already carving on has its load
             r.Triggers.Load = Math.Min(1, Math.Max(0, r.Edge * r.BrakeSide) / EdgeFull);
+            r.Triggers.Set = false;
+            r.Triggers.Stood = 0;
         }
 
         /// <summary>the trigger let go: the board back along his travel</summary>
         internal static void Back(Rider r, double dt)
         {
-            Set(r, Share(r) - dt / Sweep);
+            Set(r, BoardPace.Step(r.Triggers, Share(r), 0, BoardPace.Sweep(r), dt));
             if (r.BrakeAmt == 0) { r.BrakeSide = 0; r.Triggers.Square(); }
         }
 
         /// <summary>how far across the board is, 0..1</summary>
-        static double Share(Rider r) => r.BrakeAmt * r.BrakeAmt * (3 - 2 * r.BrakeAmt);
+        internal static double Share(Rider r) => r.BrakeAmt * r.BrakeAmt * (3 - 2 * r.BrakeAmt);
 
         internal static void Set(Rider r, double share) => r.BrakeAmt = share <= 0 ? 0 : share >= 1 ? 1 : RailAim.Swing(share);
 
         /// <summary>
-        /// One step of the edge pressed in; returns the share of the snow's bite it has. All that Dig adds to Swing is here: a
-        /// light squeeze skims, and past all the way across the rest of the pull digs in. In both a slammed trigger builds up.
+        /// One step of the edge pressed in; returns the share of the snow's bite it has. Up to all the way across he slides; the rest
+        /// of the pull is how hard the edge is pressed. All that Dig adds is here: a light squeeze skims, and the press digs in. A
+        /// slammed trigger builds up.
         /// </summary>
         internal static double PressEdge(Rider r, double dt)
         {
             bool digs = r.SnowTriggers == SnowTriggers.Dig;
             var s = r.Triggers;
-            s.Load += Math.Max(-dt / DigIn, Math.Min(dt / LoadIn, s.Depth - s.Load));
-            double dig = digs ? Math.Max(0, (s.Load - Full) / (1 - Full)) : 0;
+            s.Load += Math.Max(-dt / Ankles, Math.Min(dt / (s.Set ? Ankles : LoadIn), s.Depth - s.Load));
+            s.Set |= s.Load >= s.Depth;
+            double press = Math.Max(0, (s.Load - Full) / (1 - Full));
             double loaded = Math.Min(1, (Slammed + s.Load) / (Slammed + s.Depth));
-            r.BrakeMod += (dig - r.BrakeMod) * Math.Min(1, dt / DigIn);
-            return (digs ? Skim + (1 - Skim) * Share(r) : 1) * loaded;
+            r.BrakeMod = digs ? press : 0;
+            return ((digs ? Skim + (Slide - Skim) * Share(r) : Slide) + (1 - Slide) * press) * loaded;
         }
 
         /// <summary>
-        /// The stick holds the line through a swing: what the snow would do across his travel (`side`, m/s^2, + right) goes, and
-        /// the stick bends his line instead, out of the same force. Dug in and steered into, the edge holds as a hard carve's
-        /// does, and washes out as one where the snow cannot.
+        /// The stick is where he goes, the trigger how the board sits, so they add up. What the snow would do across his travel
+        /// (`side`, m/s^2, + right) gives way to the turn his edge would carve here with the board straight: tighter with the board
+        /// thrown into it, a drift with it thrown the other way. Dug in and steered into, the edge holds as a hard carve's does, and
+        /// washes out as one where the snow cannot.
         /// </summary>
-        internal static void Line(Rider r, RideStep c, double dt, double swing, double steer, ref double along, ref double side)
+        internal static void Line(Rider r, RideStep c, double dt, double swing, Input input, ref double along, ref double side)
         {
-            double k = Geom2D.SmoothStep(c.Spd, BendFrom, BendFull);
+            double k = Geom2D.SmoothStep(c.Spd, BendFrom, BendFull), steer = input.Steer;
             if (k <= 0) return;
-            double into = Math.Max(0, steer * r.BrakeSide) * Math.Max(0, r.BrakeMod) * swing, force = Math.Abs(along);
+            bool with = steer * r.BrakeSide >= 0;
+            double into = with ? Math.Abs(steer) * r.BrakeMod * swing : 0;
             double hold = HardG * G * Math.Min(1, c.GripBase / GroomedGrip) * c.Snow.turn;
-            double turn = Math.Max(Math.Abs(steer) * Bend * force, into * hold);
             if (EdgeModel.WashesOut(r, dt, c.Spd, c.DeepPow, into * (1 - hold / (HardG * G)), r.BrakeSide)) { along = side = 0; return; }
-            side += (Geom2D.Sign(steer) * turn - side) * k;
-            along = Geom2D.Sign(along) * Math.Sqrt(Math.Max(force * force / 4, force * force - turn * turn * k));
+            double carve = EdgeModel.Carves(r, input, c) * (1 + ((with ? Slashed : Drifts) - 1) * r.BrakeAmt);
+            // what the straight board still carves by itself is the edge's already
+            double turn = Math.Max(Math.Min(carve, Math.Max(hold, carve / Slashed)), into * hold) * (1 - (1 - swing) * (1 - r.BrakeAmt));
+            double way = Geom2D.Sign(steer);
+            side += (way * turn - side) * k;
+            along *= Math.Sqrt(1 - Shared * steer * steer * k);
+            r.Heading += way * turn * k / c.Spd * dt;
         }
     }
 }

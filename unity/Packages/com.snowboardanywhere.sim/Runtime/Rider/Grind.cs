@@ -55,6 +55,8 @@ namespace SnowboardAnywhere.Sim
         public double KeySide = 1;
         /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
         public bool Asked;
+        /// <summary>a butter brought the board across onto it: it goes on out into the slide and stays, until he asks with a trigger</summary>
+        public bool Buttered;
         public double AcrossT;
         /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
         public Squeeze ToLeft, ToRight;
@@ -71,7 +73,7 @@ namespace SnowboardAnywhere.Sim
         public void Clear()
         {
             Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
-            Asked = Hopped = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
+            Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 
@@ -169,6 +171,7 @@ namespace SnowboardAnywhere.Sim
             bool fromAir = !r.OnGround;
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double toe = r.ToeSign;
+            g.Buttered = Butter.Onto(r);
             double travel = Math.Atan2(ux * dir, uy * dir);
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
@@ -187,7 +190,7 @@ namespace SnowboardAnywhere.Sim
             bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
             bool slide = spun || swung && r.BrakeAmt >= 0.5;
             if (swung) { g.CameSwitch = r.Switch; g.Front = r.BrakeSide; }
-            g.Asked = swung; // nothing spun him there, so with no trigger held it comes back
+            g.Asked = swung && !g.Buttered; // nothing spun him there, so with no trigger held it comes back
             g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
             g.From = fromAir ? Tricks.SpinName(r.Spin, toe, spun) : "";
             r.Heading = travel; r.TravelYaw = travel;

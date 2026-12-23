@@ -35,18 +35,21 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(At(0.2), Is.EqualTo(8).Within(1.5));
             Assert.That(At(0.5), Is.EqualTo(37).Within(2));
             Assert.That(At(0.81), Is.EqualTo(84).Within(1), "all the way across before the end of the pull");
-            Assert.That(At(1), Is.EqualTo(how == Dig ? 90 : 84).Within(1));
+            Assert.That(At(1), Is.EqualTo(84).Within(1), "and the rest of the pull leaves it there");
         }
 
         [Test]
-        public void ItStartsAndStopsAtOnceAndComesBackWhenLetGo([ValueSource(nameof(Both))] SnowTriggers how)
+        public void ItComesRoundAtHisPaceAndBackWhenLetGo([ValueSource(nameof(Both))] SnowTriggers how)
         {
-            var h = new SwingHands(15, how).Ride(0.27, s => s.R2 = 1);
-            Assert.That(h.Off, Is.GreaterThan(80), "across within 0.27 s of the finger moving");
-            double before = h.Off;
+            var h = new SwingHands(15, how).Ride(0.06, s => s.R2 = 1);
+            Assert.That(h.Off, Is.GreaterThan(1), "the finger is answered at once");
             h.Ride(0.1);
-            Assert.That(h.Off, Is.EqualTo(before).Within(6), "and it settles there");
-            h.Ride(0.3, s => s.R2 = 0);
+            Assert.That(h.Off, Is.InRange(5, 30), "but he brings the board round, it does not snap");
+            h.Ride(0.1);
+            Assert.That(h.Off, Is.InRange(40, 65));
+            h.Ride(0.19);
+            Assert.That(h.Off, Is.EqualTo(84).Within(3), "across within 0.45 s");
+            h.Ride(0.4, s => s.R2 = 0);
             Assert.That(h.Off, Is.EqualTo(0).Within(0.5));
             Assert.That((h.R.BrakeSide, h.R.Triggers.Swung), Is.EqualTo((0.0, false)));
         }
@@ -69,12 +72,13 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void AFullSwingStopsHimAsTodaysBrakeDoesAndDugInShorter([Values(10, 20)] double v, [Values(0, 1, 2)] int on)
+        public void AFullPullStopsHimNearlyAsTheBrakeDoesAndDugInShorter([Values(10, 20)] double v, [Values(0, 1, 2)] int on)
         {
             double brake = Metres(v, Classic, (On)on, 1);
-            Assert.That(Metres(v, Plain, (On)on, 1), Is.EqualTo(brake).Within(8).Percent);
-            Assert.That(Metres(v, Dig, (On)on, 0.81), Is.EqualTo(brake).Within(8).Percent);
-            Assert.That(Metres(v, Dig, (On)on, 1), Is.LessThan(0.87 * brake));
+            Assert.That(Metres(v, Plain, (On)on, 1), Is.InRange(brake, 1.2 * brake));
+            Assert.That(Metres(v, Dig, (On)on, 1), Is.LessThan(0.9 * brake));
+            foreach (var how in Both)
+                Assert.That(Metres(v, how, (On)on, 0.8), Is.GreaterThan(1.35 * Metres(v, how, (On)on, 1)), "just across he slides; the rest of the pull is the brake");
         }
 
         [Test]
@@ -111,13 +115,13 @@ namespace SnowboardAnywhere.Sim.Tests
             double most = 0;
             foreach (var (how, travel) in new[] { (Plain, 1.0), (Dig, 0.8) })
                 new SwingHands(15, how).Ride(0.8, s => { Pull(s, side, travel); s.X = side; most = Math.Max(most, Math.Abs(s.R.BrakeMod)); });
-            Assert.That(most, Is.LessThan(0.02), "only the end of the pull digs");
+            Assert.That(most, Is.LessThan(0.06), "only the end of the pull digs");
             var bent = new SwingHands(15, Plain).Ride(0.8, s => { Pull(s, side, 0.55); s.X = side; });
             Assert.That(bent.Turned * side, Is.GreaterThan(5), "it bends it");
         }
 
         [Test]
-        public void DiggingOnATurnHoldsHarderThanTheCarveUpToTheSquats([Values(-1, 1)] int side)
+        public void DiggingOnATurnHoldsHarderThanTheCarveNoMoreThanTheSquats([Values(-1, 1)] int side)
         {
             double Turn(float squat, double pull)
             {
@@ -126,27 +130,27 @@ namespace SnowboardAnywhere.Sim.Tests
                 Assert.That(h.Falls, Is.Empty);
                 return h.Turned * side;
             }
-            Assert.That(Turn(0, 1), Is.GreaterThan(1.1 * Turn(0, 0)).And.LessThan(Turn(1, 0)));
+            Assert.That(Turn(0, 1), Is.GreaterThan(1.1 * Turn(0, 0)).And.LessThan(1.03 * Turn(1, 0)));
         }
 
         [Test]
         public void TooHardForTheSnowAtSpeedStillWashesOut()
         {
-            var h = new SwingHands(25, Dig, On.Ice).Ride(1.5, s => { s.X = s.T > 0.2 ? 1 : 0; s.R2 = s.T > 0.7 ? 1 : 0; });
+            var h = new SwingHands(25, Dig, On.Ice).Ride(2, s => { s.X = s.T > 0.2 ? 1 : 0; s.R2 = s.T > 0.7 ? 1 : 0; });
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Washout }));
         }
 
-        [TestCase(1, 0.0, true, TestName = "against the edge the stick still holds")]
+        [TestCase(1, 0.0, true, TestName = "against the edge he is squatting into")]
         [TestCase(1, -9.0, false, TestName = "against it, the stick let go as he squeezes")]
         [TestCase(-1, 0.0, false, TestName = "into the turn")]
-        public void AcrossAgainstHisOwnEdgeAtSpeedCatches(int stick, double letGo, bool catches)
+        public void AcrossAgainstAHardCarveAtSpeedCatches(int stick, double letGo, bool catches)
         {
             foreach (var how in Both)
             {
-                var h = new SwingHands(15, how).Ride(1.6, s => { s.X = letGo == 0 || s.T < 0.85 ? stick : 0; s.L2 = s.T > 0.8 ? 0.8 : 0; });
+                var h = new SwingHands(15, how).Ride(1.6, s => { s.Now.Grab = 1; s.X = letGo == 0 || s.T < 0.85 ? stick : 0; s.L2 = s.T > 0.8 ? 0.8 : 0; });
                 Assert.That(h.Falls, Is.EqualTo(catches ? new[] { FallReason.Catch } : new FallReason[0]), how.ToString());
             }
-            var slow = new SwingHands(6, Dig).Ride(1.2, s => { s.X = stick; s.L2 = s.T > 0.8 ? 0.8 : 0; });
+            var slow = new SwingHands(6, Dig).Ride(1.2, s => { s.Now.Grab = 1; s.X = stick; s.L2 = s.T > 0.8 ? 0.8 : 0; });
             Assert.That(slow.Falls, Is.Empty, "slow, it never does");
         }
 
@@ -230,7 +234,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 most = Math.Max(most, Math.Abs(s.Off - last)); last = s.Off;
             });
             Assert.That(most, Is.LessThan(2.5), "degrees in one frame");
-            Assert.That(last, Is.GreaterThan(88));
+            Assert.That(last, Is.EqualTo(84).Within(1));
         }
 
         [Test]
@@ -263,9 +267,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AKeyHeldGoesDeeper()
         {
             double At(double seconds) => new SwingHands(15, Dig) { Raw = true }.Ride(seconds, s => { s.L2 = 1; s.Now.AcrossKey = true; }).Off;
-            Assert.That(-At(0.13), Is.InRange(5, 50), "a tap");
-            Assert.That(-At(0.35), Is.InRange(55, 86));
-            Assert.That(-At(0.9), Is.GreaterThan(88));
+            Assert.That(-At(0.15), Is.InRange(3, 40), "a tap");
+            Assert.That(-At(0.35), Is.InRange(45, 84));
+            Assert.That(-At(0.9), Is.EqualTo(84).Within(1));
         }
 
         /// <summary>the setting changed in the pause menu with the trigger down and the board across</summary>

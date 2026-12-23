@@ -121,6 +121,9 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>Backspace held: the practice rewind (TS 'rewind'; no pad button by default)</summary>
         public bool RewindHeld => Held(_rewind);
 
+        /// <summary>what the last <see cref="Read"/> found the hands doing</summary>
+        public RideSnapshot Now { get; private set; }
+
         /// <summary>This frame's input for rider `r` (<see cref="RideMapping.Map"/>)</summary>
         public Input Read(Rider r)
         {
@@ -133,6 +136,7 @@ namespace SnowboardAnywhere.Game.Ride
                 // the sticks are axes: never muted
                 StickX = _stickX.ReadValue<float>(), StickY = _stickY.ReadValue<float>(),
             };
+            Now = s;
             return _mapping.Map(s, r);
         }
     }

@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
     /// <summary>
     /// The ride feeds the controller (TS RideFrame's padFx.update, PausedState's idle, Session's settings): on the menu
-    /// the lightbar shows the lens and the triggers are off; riding, they stiffen where the dig starts (Classic: R2 clicks) and the settings set the rumble, triggers and
+    /// the lightbar shows the lens and the triggers are off; riding, they stiffen where the bite starts (Classic: R2 clicks) and the settings set the rumble, triggers and
     /// lightbar; free fly and unstrapping let the triggers go; the pause menu stills the rumble; Outrun's monster turns the
     /// lightbar red as it closes and its footfalls rumble a stopped rider. A recorder stands in for the DualSense
     /// (DualSenseService never polls in batchmode). Play mode, needs packs/vail.
@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     {
         const double Dt = 1.0 / 60;
         static readonly byte[] Off = DualSenseReports.TriggerOff(), Click = DualSenseReports.TriggerWeapon(2, 4, 3),
-            Dig = DualSenseReports.TriggerFeedback(8, 5);
+            Dig = DualSenseReports.TriggerFeedback(8, 4, 7);
 
         App _app;
         PadRecorder _pad;
@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(Off, _pad.Right, "adaptive triggers are off by default (TS)");
             Set("padTriggers", true);
             Steps(2);
-            Assert.AreEqual(Dig, _pad.Left, "riding, both stiffen where the dig starts");
+            Assert.AreEqual(Dig, _pad.Left, "riding, both stiffen where the bite starts");
             Assert.AreEqual(Dig, _pad.Right);
             Set("snowTriggers", "classic");
             Steps(2);

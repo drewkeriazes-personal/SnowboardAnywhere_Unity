@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.Sim
         const double Round = Swing.Full, Wound = 0.15;
         /// <summary>his shoulders start it: the board is up to speed this long after the finger (s)</summary>
         const double Start = 0.1;
+        /// <summary>what a trigger pulled against the stick takes off its spin, and how far over the stick is when it is all the stick's</summary>
+        const double Against = 0.4, Leans = 0.4;
         /// <summary>how fast the board's swing dies into the spin (s)</summary>
         const double Settle = 0.12;
         /// <summary>
@@ -49,10 +51,20 @@ namespace SnowboardAnywhere.Sim
                     || his && (firm > 0 ? firm : q.Time) <= since);
         }
 
-        static bool Railed(Rider r) => r.Rail.Asked || r.Rail.Bound(r);
+        internal static bool Railed(Rider r) => r.Rail.Asked || r.Rail.Bound(r);
 
-        /// <summary>the turn he winds up for: the stick's and the triggers' together, no more than either alone</summary>
-        internal static double Winds(Rider r, double steer) => Math.Max(-1, Math.Min(1, steer + r.Triggers.Spin));
+        /// <summary>
+        /// The turn he winds up for: the stick's and the triggers' together, no more than either alone. Against each other the stick
+        /// wins, and the trigger takes `Against` of it: never nothing. It takes over as it is pushed past `Leans`, so a drifting
+        /// thumb does not stop a spin.
+        /// </summary>
+        internal static double Winds(Rider r, double steer)
+        {
+            double spin = r.Triggers.Spin, both = Math.Max(-1, Math.Min(1, steer + spin));
+            if (steer * spin >= 0) return both;
+            double wins = Geom2D.SmoothStep(Math.Abs(steer), Leans / 2, Leans);
+            return both + (steer * (1 - Against * Math.Abs(spin)) - both) * wins;
+        }
 
         /// <summary>he popped it: the triggers answer from the lip, wherever he left the snow</summary>
         internal static double Late(Rider r, double late) => r.Triggers.Spin != 0 && r.Triggers.Charging > 0 ? 1 : late;

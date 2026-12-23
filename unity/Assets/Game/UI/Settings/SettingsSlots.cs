@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Game.UI
                 }
             }
             el.Q("mount-pad-help").Clear();
-            Text(el.Q("mount-pad-help"), "txt", $"L stick steers and leans (up / down: {(Swings ? "point downhill and sit back; flip in the air" : "tuck and brake")}), R stick looks, {MenuNav.PadGlyph(kind, Settings.PAD.START)} or {MenuNav.PadGlyph(kind, Settings.PAD.HOME)} pauses. "
+            Text(el.Q("mount-pad-help"), "txt", $"L stick steers and leans (up / down: {(Swings ? "point downhill and sit back; in the air R1 flips you forward and L1 back" : "tuck and brake")}), R stick looks, {MenuNav.PadGlyph(kind, Settings.PAD.START)} or {MenuNav.PadGlyph(kind, Settings.PAD.HOME)} pauses. "
                 + $"In menus: the D-pad or L stick move, {MenuNav.PadGlyph(kind, 0)} picks, {MenuNav.PadGlyph(kind, 1)} goes back, {MenuNav.PadGlyph(kind, 4)} {MenuNav.PadGlyph(kind, 5)} switch category, hold {MenuNav.PadGlyph(kind, 3)} to peek, {MenuNav.PadGlyph(kind, 2)} resets.");
             var padHost = el.Q("mount-padkeys");
             padHost.Clear();
