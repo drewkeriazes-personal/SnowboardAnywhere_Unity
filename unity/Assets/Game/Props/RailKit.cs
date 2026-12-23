@@ -15,14 +15,14 @@ namespace SnowboardAnywhere.Game.Props
     public static class RailKit
     {
         /// <summary>the beam's depth, the rubbed strip down its sides and the bevel at its top edges (m)</summary>
-        const double Deep = 0.17, Rubbed = 0.022, Edge = 0.006;
+        const double Deep = 0.21, Rubbed = 0.022, Edge = 0.006;
         const double LegEvery = 3.2, LegSplay = 0.24, Sink = 0.35;
         /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
         const double NoseBack = 0.45, NoseDown = 0.32;
 
         static readonly Coat Yellow = Coat.Of(Surface.WornPaint, "#d2a12a", true), Steel = Coat.Of(Surface.Galvanized, "#c3c6c8", true),
             Weld = Coat.Of(Surface.Galvanized, "#8b8f92", true), Slot = Coat.Of(Surface.Rubber, "#1b1b1c", true),
-            Packed = Coat.Of(Surface.Snow, "#f1f4f8");
+            Packed = Coat.Of(Surface.Snow, "#e9eff6");
 
         /// <summary>the rail about its uphill end's top, `origin` in pack metres</summary>
         public static BuiltMesh FlatBar(JibShape j, (double x, double y, double z) origin)
@@ -98,19 +98,46 @@ namespace SnowboardAnywhere.Game.Props
                     m.Box(at(s, side * half, -Deep * 0.52), right * 0.004f, new Float3(0, 0.03f, 0), fwd(s) * 0.16f, Slot);
         }
 
-        /// <summary>a pair of splayed legs off a cross plate, down into the snow, a foot of packed snow round each</summary>
+        /// <summary>the heap of snow shovelled round a pair of legs: broad and low, lying on the deck however that slopes</summary>
+        static void Mound(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, double s, double reach, double wide, double high)
+        {
+            const int Round = 28, Rings = 8;
+            int first = m.Pos.Count;
+            Float3 Skin(double t, double a)
+            {
+                // lobed and lumpy, as shovelled snow is, and tucked under the deck at its rim
+                double r = t * (1 + 0.07 * Math.Sin(2 * a + s) + 0.04 * Math.Sin(5 * a + 3 * s)), ds = r * reach * Math.Cos(a), dt = r * wide * Math.Sin(a);
+                double h = high * Math.Pow(0.5 + 0.5 * Math.Cos(Math.PI * t), 1.3) * (1 + 0.16 * Math.Sin(9 * ds + s) * Math.Sin(8 * dt));
+                return at(s + ds, dt, h - 0.03 - j.StandAt(Math.Max(0, Math.Min(j.PlanLength, s + ds))));
+            }
+            for (int i = 0; i <= Rings; i++)
+                for (int k = 0; k <= Round; k++)
+                {
+                    double t = (double)i / Rings, a = 2 * Math.PI * k / Round, near = Math.Max(0.02, t);
+                    var n = BuiltMesh.Cross(Skin(near, a + 0.05) - Skin(near, a - 0.05), Skin(near + 0.02, a) - Skin(near - 0.02, a)).Normalized;
+                    m.Vert(Skin(t, a), n.Y < 0 ? -n : n, t * reach * Math.Cos(a), t * wide * Math.Sin(a), Packed);
+                }
+            for (int i = 0; i < Rings; i++)
+                for (int k = 0; k < Round; k++)
+                {
+                    int a = first + i * (Round + 1) + k, b = a + Round + 1;
+                    m.Face(a, b, b + 1);
+                    m.Face(a, b + 1, a + 1);
+                }
+        }
+
+        /// <summary>a pair of splayed legs off a cross plate, down into a heap of packed snow</summary>
         static void Legs(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, Float3 right)
         {
             double down = j.StandAt(s);
-            if (down < Deep + 0.05) return; // the beam still lies in its ramp here
+            if (down < Deep + 0.2) return; // the beam still lies in its ramp here
             m.Box(at(s, 0, -Deep - 0.006), right * (float)(2 * j.HalfTop + 0.05), new Float3(0, 0.012f, 0), fwd(s) * 0.16f, Yellow);
             foreach (int side in new[] { -1, 1 })
             {
-                double t = side * (j.HalfTop - 0.012), slope = LegSplay / (down - Deep);
+                double t = side * (j.HalfTop - 0.012), slope = Math.Min(0.7, LegSplay / (down - Deep));
                 m.Beam(at(s, t, -Deep), at(s, t + side * slope * (down + Sink - Deep), -down - Sink), 0.06, 0.06, fwd(s), Yellow, 0.006);
-                var foot = at(s, t + side * LegSplay, -down - 0.05);
-                m.Turned(foot, new Float3(0, 1, 0), new[] { (0.34, 0.0), (0.24, 0.07), (0.12, 0.115), (0.0, 0.125) }, 12, Packed);
             }
+            Mound(m, j, at, s, 0.8, 0.72, Math.Min(0.2, 0.55 * (down - Deep)));
         }
     }
 }

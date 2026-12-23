@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -41,12 +42,20 @@ namespace SnowboardAnywhere.Game.Props
         static Material _worn, _plastic;
         static readonly Dictionary<string, Material> _paint = new Dictionary<string, Material>();
 
-        public ParkJibs(IReadOnlyList<JibShape> jibs)
+        /// <param name="heroes">draw the first flat bar in real materials (-heroes), for its look to be judged before the rest get it</param>
+        public ParkJibs(IReadOnlyList<JibShape> jibs, bool heroes = false)
         {
             for (int i = 0; i < jibs.Count; i++)
             {
                 var j = jibs[i];
                 var origin = WorldFrame.ToUnity(j.X, j.Y, j.TopAt(0, out _));
+                if (heroes && j.Type == JibType.Rail && j.Top == RailTop.FlatBar)
+                {
+                    heroes = false;
+                    var bar = BuiltLook.ToMesh(RailKit.FlatBar(j, (j.X, j.Y, j.TopAt(0, out _))), $"hero rail {i}");
+                    PropMaterial.Part(root.transform, bar.name, bar, true, BuiltLook.Material).transform.localPosition = origin;
+                    continue;
+                }
                 var b = new Builder(j, origin);
                 if (j.Type == JibType.Rail) b.Rail(); else b.Box();
                 var mesh = b.ToMesh($"{j.Type} {i}");

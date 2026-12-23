@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Lifts
     {
         static readonly Coat Zinc = Coat.Of(Surface.Galvanized, "#a9afb3"), ZincDark = Coat.Of(Surface.Galvanized, "#7f868b"),
             Casting = Coat.Of(Surface.Enamel, "#4a4f55"), Tyre = Coat.Of(Surface.Rubber, "#26282a", true),
-            Hub = Coat.Of(Surface.Enamel, "#8f969b"), Pad = Coat.Of(Surface.Rubber, "#a52a26"), Strap = Coat.Of(Surface.Rubber, "#3a1514"),
+            Hub = Coat.Of(Surface.Enamel, "#8f969b"), Pad = Coat.Of(Surface.Rubber, "#93332d"), Strap = Coat.Of(Surface.Rubber, "#3a1514"),
             Footing = Coat.Of(Surface.Concrete, "#a7a49c"), Cushion = Coat.Of(Surface.Rubber, "#2b2e33", true),
             Frame = Coat.Of(Surface.Galvanized, "#b9bec1", true);
 
@@ -184,9 +184,9 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             m.Box(V(-0.03, -0.09, 0), X * 0.13f, Y * 0.17f, Z * 0.42f, Casting, 0.03);
             m.Box(V(0.02, 0.02, 0), X * 0.09f, Y * 0.08f, Z * 0.26f, Zinc, 0.02);
-            m.Turned(V(-0.2, -0.03, 0), X, new[] { (0.0, 0.0), (0.07, 0.0), (0.075, 0.02), (0.07, 0.05), (0.0, 0.05) }, 12, Tyre);
+            m.Turned(V(-0.144, -0.05, 0), X, new[] { (0.0, 0.0), (0.07, 0.0), (0.075, 0.02), (0.07, 0.05), (0.0, 0.05) }, 12, Tyre);
             foreach (double z in new[] { -0.19, 0.19 })
-                m.Turned(V(-0.14, 0.05, z), X, new[] { (0.0, 0.0), (0.055, 0.0), (0.055, 0.04), (0.0, 0.04) }, 10, Hub);
+                m.Turned(V(-0.134, -0.02, z), X, new[] { (0.0, 0.0), (0.055, 0.0), (0.055, 0.04), (0.0, 0.04) }, 10, Hub);
         }
 
         static void Seats(BuiltMesh m, int seats, double wide, double top, double back)

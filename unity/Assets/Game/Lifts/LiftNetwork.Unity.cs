@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -24,6 +25,11 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly Material lit, cable, ring, glass;
         /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
         public Material Material => lit;
+        /// <summary>the lift -heroes draws in real materials, for its look to be judged before the rest get it</summary>
+        public const string Hero = "Wildwood Express Lift";
+        readonly bool heroes;
+        /// <summary>lift l's towers and chairs are drawn in real materials (<see cref="LiftKit"/>)</summary>
+        public bool Dressed(LiftRuntime l) => heroes && l.kind == LiftKind.chair && l.feature.Name == Hero;
         readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
         readonly Mesh ringMesh;
 
@@ -32,10 +38,12 @@ namespace SnowboardAnywhere.Game.Lifts
         /// is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
         /// is hidden until it is under its whole cable; null shows them at once
         /// </param>
+        /// <param name="heroes">draw <see cref="Hero"/> in real materials (-heroes)</param>
         public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE,
-            Func<double, double, double, double, bool> groundReady = null)
+            Func<double, double, double, double, bool> groundReady = null, bool heroes = false)
             : this(stream, ShippedContract.Value.LiftTowers, ringRadius, groundReady)
         {
+            this.heroes = heroes;
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
             // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants the
@@ -186,11 +194,23 @@ namespace SnowboardAnywhere.Game.Lifts
 
             Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead);
             Mesh foot = Model("footing", LiftModels.Footing);
+            bool dressed = Dressed(l);
             foreach (var t in l.towers)
             {
+                if (dressed)
+                {
+                    double h = Math.Round(t[3], 2);
+                    Put(Model($"hero tower {h}", () => BuiltLook.ToMesh(LiftKit.Tower(h), "hero tower")), U(t[0], t[1], t[2]), yaw, Vector3.one);
+                    continue;
+                }
                 Put(mast, U(t[0], t[1], t[2]), Quaternion.identity, new Vector3(1, (float)t[3], 1));
                 Put(head, U(t[0], t[1], t[2] + t[3]), yaw, Vector3.one);
                 Put(foot, U(t[0], t[1], t[2] - 0.3), Quaternion.identity, Vector3.one);
+            }
+            if (dressed)
+            {
+                Solid(go, "hero towers", parts, true).sharedMaterial = BuiltLook.Material;
+                parts.Clear();
             }
             var term = Model($"term {l.kind}", () => LiftModels.Terminal(l.kind));
             Put(term, U(a[0], a[1], a[2]), yaw * Quaternion.Euler(0, 180, 0), Vector3.one);
@@ -221,6 +241,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var cm = l.kind == LiftKind.gondola ? Model("gondola", LiftModels.Gondola)
                 : l.kind == LiftKind.surface
                     ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
+                : dressed ? Model($"hero chair{l.seats}", () => BuiltLook.ToMesh(LiftKit.Chair(l.seats), "hero chair"))
                 : Model($"chair{l.seats}", () => LiftModels.Chair(l.seats));
             // the carriers ride the ropes: bound them by the ropes and a carrier's reach (TS BUG-075), never by where they are now
             var reach = Vector3.one * 2 * (cm.bounds.extents.magnitude + cm.bounds.center.magnitude);
@@ -228,7 +249,7 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (var v in verts) box.Encapsulate(v + o);
             box.Expand(reach);
             var panes = l.kind == LiftKind.gondola ? Model("gondola glass", LiftModels.CabinGlass) : null;
-            carriers.Set(i, cm, l.nCarriers, towers, box, panes);
+            carriers.Set(i, cm, l.nCarriers, towers, box, panes, dressed ? BuiltLook.Material : null);
             PlaceRing(i);
         }
 

@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Buildings
         /// <summary>walls shorter than this (m) are plain; ones longer than BalconyWall get a balcony</summary>
         const double MinWall = 3, BalconyWall = 10;
 
-        static readonly Coat Stucco = Coat.Of(Surface.Stucco, "#d2ae6c"), Pale = Coat.Of(Surface.Stucco, "#d9d3c5"),
+        static readonly Coat Stucco = Coat.Of(Surface.Stucco, "#cbb084"), Pale = Coat.Of(Surface.Stucco, "#d9d3c5"),
             Stone = Coat.Of(Surface.Stone, "#a99d88"), Cap = Coat.Of(Surface.Concrete, "#bdb6a7"),
             Timber = Coat.Of(Surface.Timber, "#5b4434"), TimberDark = Coat.Of(Surface.Timber, "#463428"),
             Sash = Coat.Of(Surface.Enamel, "#dedad0", true), Boards = Coat.Of(Surface.Siding, "#77593f"),

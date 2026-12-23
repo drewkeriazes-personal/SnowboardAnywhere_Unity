@@ -29,12 +29,13 @@ SNOW = 11 + 1
 # shot: pieces with where each stands (x, up, z), camera, what it looks at, vertical field of view, sun azimuth and height
 SHOTS = {
     "building": ([("building", (0, 0, 0))], (44, 4.5, 58), (8, 7.4, 24), 40, (72, 34)),
+    "building_gable": ([("building", (0, 0, 0))], (15, 1.8, 62), (6, 9.5, 41), 50, (40, 34)),
     "building_near": ([("building", (0, 0, 0))], (27, 1.8, 41), (17, 5.0, 28), 55, (72, 34)),
     "tower": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -7)), ("chair", (-1.6, 11, 9, 180))], (7.5, 2.4, -17), (0, 6.6, 0), 44, (215, 36)),
     "tower_head": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -4.5)), ("chair", (-1.6, 11, 5, 180))], (5.2, 7.6, -7.4), (0.2, 10.5, 0), 44, (215, 36)),
     "chair": ([("chair", (0, 3, 0))], (2.6, 2.1, -3.4), (0, 1.75, 0), 40, (215, 36)),
-    "rail": ([("rail", (0, 0.62, 0))], (-3.6, 1.25, -2.2), (0.0, 0.0, 3.4), 46, (235, 34)),
-    "rail_near": ([("rail", (0, 0.62, 0))], (-1.5, 0.95, 0.4), (0, 0.28, 2.2), 46, (235, 34)),
+    "rail": ([("rail", (0, 0.55, 0))], (-3.4, -0.55, 5.4), (0.0, -1.15, 6.6), 52, (300, 34)),
+    "rail_near": ([("rail", (0, 0.55, 0))], (-1.5, -1.0, 8.6), (0, -1.75, 9.9), 52, (300, 34)),
 }
 
 
@@ -260,7 +261,7 @@ def main():
         looks = json.load(f)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
-    s.cycles.samples, s.cycles.use_denoising, s.cycles.diffuse_bounces, s.cycles.max_bounces = 32, True, 0, 2
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.diffuse_bounces, s.cycles.max_bounces = 96, True, 0, 2
     prefs = bpy.context.preferences.addons["cycles"].preferences
     prefs.compute_device_type = "OPTIX"
     prefs.get_devices()

@@ -20,6 +20,7 @@ namespace SnowboardAnywhere.Game.Lifts
         sealed class Line
         {
             public Mesh mesh, glass;
+            public Material material;
             public Renderer towers;
             public Bounds bounds;
             public Matrix4x4[] poses;
@@ -49,14 +50,16 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>
         /// Lift i draws <paramref name="count"/> carriers of <paramref name="mesh"/> while <paramref name="towers"/> is
         /// drawn, inside <paramref name="bounds"/> (world); count 0: none (a carpet). <paramref name="glass"/>: a mesh drawn
-        /// see-through at each carrier too (a cabin's windows). The poses keep their values when the count is unchanged.
+        /// see-through at each carrier too (a cabin's windows).
+        /// <paramref name="look"/>: the carriers' own material, instancing on, in place of the lifts'. The poses keep their values when the count is unchanged.
         /// </summary>
-        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null)
+        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null, Material look = null)
         {
             while (lines.Count <= i) lines.Add(new Line());
             var l = lines[i];
             l.mesh = count > 0 ? mesh : null;
             l.glass = glass;
+            l.material = look != null ? look : material;
             l.towers = towers;
             l.bounds = bounds;
             if (l.poses == null || l.poses.Length != count) l.poses = new Matrix4x4[count];
@@ -87,7 +90,7 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 if (!Drawn(l)) continue;
                 // a MeshRenderer's defaults, as the carriers had: cast and take shadows, ambient and reflections from the probes
-                var rp = new RenderParams(material)
+                var rp = new RenderParams(l.material)
                 {
                     camera = cam, layer = root.layer, worldBounds = l.bounds, shadowCastingMode = ShadowCastingMode.On,
                     receiveShadows = true, lightProbeUsage = LightProbeUsage.BlendProbes,
