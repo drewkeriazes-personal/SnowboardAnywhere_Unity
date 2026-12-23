@@ -25,6 +25,7 @@ Most of these documents came over from the TS game with the history and were wri
 | [outrun-mode.md](outrun-mode.md) | Follows | Outrun mode design |
 | [perf-log.md](perf-log.md) | TS only | TS frame times, the baseline Unity must beat (`unity-spike-measure.md` compares the two) |
 | [perf-pass-2026-11.md](perf-pass-2026-11.md) | TS only | Browser profile of the TS game |
+| [real-structures.md](real-structures.md) | Follows | Unity-only: what real village buildings, lift towers, chairs and park rails look like, with sources (FEAT-854) |
 | [resort-auto-pipeline.md](resort-auto-pipeline.md) | TS only | Pipeline and hosting design, now MapPacker's (EPIC-16) |
 | [rider-physics.md](rider-physics.md) | Follows | The carving model the sim ports (D6) |
 | [rpg-rider-stats.md](rpg-rider-stats.md) | Follows | Rider stats design (EPIC-13) |

@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.World.Built
 
         static readonly SurfaceLook[] Looks =
         {
-            new SurfaceLook(0.9f, 0, 1, 1), // eight boards a repeat: 11 cm, Breckenridge's lap
+            new SurfaceLook(0.9f, 0, 1, 1), // eight boards a repeat: 11 cm, a common lap
             new SurfaceLook(0.6f, 0, 0.8f, 1.35f),
             new SurfaceLook(2.4f, 0, 0.8f, 1.1f),
             new SurfaceLook(2.2f, 0, 1, 1.3f),
