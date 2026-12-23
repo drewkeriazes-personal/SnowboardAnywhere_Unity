@@ -342,9 +342,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         public static Texture2D Render(Camera cam, RenderTexture rt)
         {
-            var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            CameraPicture.Render(cam, rt);
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
             var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);

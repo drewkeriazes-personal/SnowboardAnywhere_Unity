@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.Sky
             Array.Copy(AtmoSunColor, SunColor, 3);
             CapTint(SunColor, SunTintMax + (GoldenTintMax - SunTintMax) * g);
             SunIntensity *= 1 + GoldenBoost * g;
-            Exposure += (DayExposure - Exposure) * g;
+            Exposure += (DayExposure * SnowExposureAt(elevationDeg) - Exposure) * g;
             if (!LowSun) return;
             HemiIntensity *= Lerp(1, GoldenFill, g);
             for (int i = 0; i < 3; i++) HemiColor[i] = Lerp(HemiColor[i], GoldenShade[i], g);

@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -69,9 +69,7 @@ namespace SnowboardAnywhere.Game.App
         {
             int w = Math.Max(1, Screen.width), h = Math.Max(1, Screen.height);
             var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { sRGB = true });
-            var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            CameraPicture.Render(cam, rt);
             var format = rt.graphicsFormat;
             string key = Key(quality);
             AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, r =>

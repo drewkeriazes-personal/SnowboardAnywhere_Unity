@@ -17,6 +17,12 @@ namespace SnowboardAnywhere.Game.Sky
         /// </summary>
         static readonly double[] MiddaySky = { 0.5, 0.5, 0.68 };
         public const double MiddaySun = 1.55;
+        /// <summary>
+        /// the exposure under a high sun, a share of the low sun's: the tone curve flattens toward white, and sunlit snow
+        /// at TS's 0.75 stood where ribs and grain showed as next to nothing. A meter set for snow does the same. The sun's
+        /// extra light is more than this takes, so trees and rock stay as bright as TS's
+        /// </summary>
+        const double SnowExposure = 0.62 / 0.75;
         /// <summary>false draws TS's midday, for a before still</summary>
         public bool Midday = true;
 
@@ -25,6 +31,12 @@ namespace SnowboardAnywhere.Game.Sky
 
         double MiddayAt(double elevationDeg) => Midday ? MiddayOf(elevationDeg) : 0;
 
-        void ApplyMidday(double elevationDeg) => SunIntensity *= Lerp(1, MiddaySun, MiddayAt(elevationDeg));
+        /// <summary>added to the low sun's gain, not on top of it: the two overlap from 14 to 26 deg</summary>
+        /// <param name="tsSun">TS's sun intensity, before either gain</param>
+        void ApplyMidday(double elevationDeg, double tsSun) => SunIntensity += tsSun * (MiddaySun - 1) * MiddayAt(elevationDeg);
+
+        /// <summary>from 14 to 20 deg of sun; under that the snow is lit at a slant and has room</summary>
+        double SnowExposureAt(double elevationDeg) =>
+            Midday ? Lerp(1, SnowExposure, Geom2D.SmoothStep(elevationDeg, 14, 20)) : 1;
     }
 }
