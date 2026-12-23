@@ -100,25 +100,27 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
 
-1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. How deep you squeeze is how far it comes across; a light squeeze skims and sheds little speed. It is fully across a bit past two thirds of the pull, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about a quarter shorter. A slammed trigger builds up over a third of a second, so a careless one costs less than a held one. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
 2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
 3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
 
 In both swing options:
 
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
 - **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
 - **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
-- **Press:** push the stick up for the nose or pull it back for the tail (or R1 / L1). All the way over holds it up; ease back when it tips too far.
+- **Press:** R1 for the nose, L1 for the tail; the stick balances it. Your weight goes on first, then the other end lifts; a tap stays small.
 - **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
-- **Jumps and flips:** the stick's up and down load a nollie or ollie and flip you. The triggers do neither. A swing held off a lip comes straight in the air, and swings again as you land.
+- **Spin:** in the air L2 turns you left and R2 right, deeper is faster, as fast as the stick and no faster with both. Let go and it stops, so you can land a 180 or a 360 on time. Both at once: no spin. For a full spin, hold jump first and then squeeze: he winds up while the board stays on its line, and turns once you pop. A trigger you were already checking your speed with does not spin you. One still held as you land waits until you let it up.
+- **Jumps and flips:** with jump held, the stick's up and down load a nollie or ollie, and in the air they flip you. A swing held off a lip comes straight in the air, and eases back in as you land.
 - **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
 
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
-1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic, let go of jump and squeeze L2 to bring the board across to the left or R2 to the right (1 / 3 on the keyboard) for a boardslide: in the hop, or once you are on. How deep you squeeze is how far it turns, all the way at a bit past half; let go and it comes back along the rail. Squeeze both and the later one wins. The left stick only holds your line and your balance: near a rail it winds up no spin. A trigger you were already tucking or braking with does nothing there until you let it up and squeeze again, and neither flips you. In Arcade a spin wound up before the hop turns the board across before you land. Come in 180 and you grind switch.
+1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic, let go of jump and squeeze L2 to bring the board across to the left or R2 to the right (1 / 3 on the keyboard) for a boardslide: in the hop, or once you are on. How deep you squeeze is how far it turns, all the way at a bit past half; it stops there with a tick in the pad and stays put until you let up. Across, it scrapes and costs you a little speed. Let go and it comes back along the rail. Squeeze both and the later one wins. The left stick only holds your line and your balance: near a rail it winds up no spin. A trigger you were already tucking or braking with does nothing there until you let it up and squeeze again, and neither flips you. In Arcade a spin wound up before the hop turns the board across before you land. Come in 180 and you grind switch.
 2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
 3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load (the cross). Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
 4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
@@ -275,8 +277,8 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up / down: press the nose / tail and balance it, flip in the air (Classic and Arcade: tuck and brake) |
-| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
+| left stick | steer; up: point downhill, down: sit back; balance a press; flip in the air (Classic and Arcade: tuck and brake) |
+| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |

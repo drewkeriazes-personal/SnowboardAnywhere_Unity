@@ -113,7 +113,7 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             var r = new Rider(null, null) { SnowTriggers = how, JumpMode = JumpMode.Real, OnGround = true };
             new PadFeedback { pad = rec, triggers = true }.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
             Assert.That(rec.left, Is.EqualTo(rec.right));
-            Assert.That(rec.left, Is.EqualTo(stiff ? DualSenseReports.TriggerFeedback(7, 5) : DualSenseReports.TriggerOff()));
+            Assert.That(rec.left, Is.EqualTo(stiff ? DualSenseReports.TriggerFeedback(8, 5) : DualSenseReports.TriggerOff()));
         }
 
         [Test]

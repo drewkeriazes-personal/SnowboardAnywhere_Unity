@@ -63,12 +63,12 @@ namespace SnowboardAnywhere.Hud.Tests
         public void TheTriggersThatSwingAreNamedSo()
         {
             string pad = KeyHints.Text(new Defaults { Pad = true }, true, new HintState { OnGround = true, Swings = true });
-            StringAssert.StartsWith("[L stick] steer · [L2] + [R2] tuck · [L2] [R2] swing the board: check, stop · hold [✕] jump", pad);
-            StringAssert.Contains("[L stick] up / down press (+ swing: butter)", pad);
+            StringAssert.StartsWith("[L stick] steer · [L stick] up downhill · [L2] + [R2] tuck · [L2] [R2] swing the board: check, stop · hold [✕] jump", pad);
+            StringAssert.Contains("[Q] [Z] press (+ swing: butter)", pad);
             string keys = KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, Swings = true });
             StringAssert.Contains("[W / ↑] tuck · [1] [3] swing the board: check, stop · hold [Space]", keys);
             StringAssert.Contains("[Q] [Z] press (+ swing: butter)", keys);
-            StringAssert.StartsWith("[L stick] spin · [L stick] up front flip · [L stick] down backflip",
+            StringAssert.StartsWith("[L stick] or [L2] [R2] spin · [L stick] up front flip · [L stick] down backflip",
                 KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true }));
         }
 

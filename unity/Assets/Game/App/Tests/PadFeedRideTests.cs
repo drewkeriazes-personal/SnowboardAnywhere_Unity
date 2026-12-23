@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     {
         const double Dt = 1.0 / 60;
         static readonly byte[] Off = DualSenseReports.TriggerOff(), Click = DualSenseReports.TriggerWeapon(2, 4, 3),
-            Dig = DualSenseReports.TriggerFeedback(7, 5);
+            Dig = DualSenseReports.TriggerFeedback(8, 5);
 
         App _app;
         PadRecorder _pad;

@@ -20,11 +20,13 @@ namespace SnowboardAnywhere.Sim
         /// (<see cref="RailAim"/>): L2 and R2, which tuck and brake everywhere else
         /// </summary>
         public double AcrossLeft, AcrossRight;
+        /// <summary>the same two from the first touch, 0..1: what the board does on the snow (<see cref="Swing"/>)</summary>
+        public double SwingLeft, SwingRight;
         /// <summary>a key asks for it, so it has no depth: how long it is held stands in on the snow (<see cref="Swing"/>)</summary>
         public bool AcrossKey;
         /// <summary>
-        /// the stick's fore-aft, -1 back .. +1 forward, read with <see cref="Rider.SnowTriggers"/> on, where it is his weight and
-        /// not the tuck and brake
+        /// the stick's fore-aft, -1 back .. +1 forward, read with <see cref="Rider.SnowTriggers"/> on, where forward is
+        /// the way down the hill (<see cref="Downhill"/>) and not a tuck
         /// </summary>
         public double Fore;
         /// <summary>the tuck's own button held whatever it does on the snow, for a lift's fast-forward</summary>
@@ -48,7 +50,8 @@ namespace SnowboardAnywhere.Sim
         {
             Steer = from.Steer; Tuck = from.Tuck; Brake = from.Brake; JumpHeld = from.JumpHeld; JumpReleased = from.JumpReleased;
             Grab = from.Grab; TuckDepth = from.TuckDepth; BrakeDepth = from.BrakeDepth; Squat = from.Squat; Skate = from.Skate;
-            AcrossLeft = from.AcrossLeft; AcrossRight = from.AcrossRight; AcrossKey = from.AcrossKey; Fore = from.Fore;
+            AcrossLeft = from.AcrossLeft; AcrossRight = from.AcrossRight; SwingLeft = from.SwingLeft; SwingRight = from.SwingRight;
+            AcrossKey = from.AcrossKey; Fore = from.Fore;
             TuckButton = from.TuckButton; Lean = from.Lean; Balance = from.Balance; PressButton = from.PressButton;
         }
     }

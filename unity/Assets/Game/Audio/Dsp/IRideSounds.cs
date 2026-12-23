@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double hardCarve => r.HardCarve;
         public double lateralG => r.LateralG;
         public double skid => r.Skid;
-        public double scrape => r.Scrape;
+        public double scrape => r.Grinding ? Grind.Scrape(r) : r.Scrape;
         public double landingShock => r.LandingShock;
         public double slopeDeg => r.SlopeDeg;
         public double airTime => r.AirTime;
