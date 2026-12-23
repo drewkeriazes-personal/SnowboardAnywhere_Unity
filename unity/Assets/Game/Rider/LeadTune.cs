@@ -12,6 +12,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     public readonly struct LeadTune
     {
         public static readonly LeadTune Default = new LeadTune(0.2f, 0.12f, 0.08f);
+        /// <summary>the board's lag on a rail or box in Realistic (s): held by steel, it is drawn where it is</summary>
+        public const float RailLag = 0.02f;
         /// <summary>the most each knob takes (s): the TS sliders' ends</summary>
         public const float MaxUpper = 0.4f, MaxHips = 0.3f, MaxLag = 0.3f;
 

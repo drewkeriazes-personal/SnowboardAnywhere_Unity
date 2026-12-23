@@ -35,6 +35,21 @@ namespace SnowboardAnywhere.Ride.Tests
         RideSettings Ride => RideSettings.From(_settings);
         void Apply(Rider r) => Ride.ApplyTo(r, _options, _warned.Add);
 
+        // ---------------------------------------------------------------- L2 / R2 on snow
+
+        [TestCase(null, SnowTriggers.Dig), TestCase("dig", SnowTriggers.Dig), TestCase("swing", SnowTriggers.Swing)]
+        [TestCase("classic", SnowTriggers.Classic), TestCase("a later build's word", SnowTriggers.Dig)]
+        public void TheTriggersFollowTheirRowAtOnce(string pick, SnowTriggers want)
+        {
+            var r = new Rider(Flat.Ground, null);
+            if (pick != null) Set("snowTriggers", pick);
+            Apply(r);
+            Assert.AreEqual(want, r.SnowTriggers);
+            Set("snowTriggers", "classic");
+            Apply(r);
+            Assert.AreEqual(SnowTriggers.Classic, r.SnowTriggers, "changed in the pause menu");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, 0.25 s into a rail</summary>

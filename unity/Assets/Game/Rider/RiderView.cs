@@ -68,10 +68,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// edge may cross first). The edge the pose is built for needs no cap: the pose blend smooths it. Taste values (Drew, Dec 15: "when you rock left right really fast, the rider almost teleports")
         /// </summary>
         const float LEAN_RATE = 8, BOARD_RATE = 5;
-        /// <summary>the shoulders' counter-turn (rad) at a full spin wind-up, coiled against the spin to come. Taste value</summary>
-        const float COIL_TWIST = 0.5f;
-        /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
-        const float SKI_HIP_TWIST = 0.35f;
         /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
         const float DECK_TURN = 5;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
@@ -87,6 +83,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the pose table of the gear drawn</summary>
         PoseTable P => discipline == Discipline.Ski ? Poses.Ski : Poses.Board;
         bool Board => discipline == Discipline.Board;
+        /// <summary>his triggers have the board, or a rail does: it is drawn where it is</summary>
+        static bool Held(SimRider r) => r.Grinding ? RailAim.Helps(r) : Swing.On(r) && (r.OnGround ? r.Triggers.Swung : r.Triggers.Spin != 0);
 
         /// <summary>FEAT-139: -1 while the board and body are drawn turned round (riding switch, or goofy, not both)</summary>
         public float Facing { get; private set; } = 1;
@@ -228,13 +226,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             // Landings, crashes, the chair and a jump in state snap it.
             bool snap = !visLive || seated || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
-            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
+            bool held = Held(r);
+            float yawWas = yawF.x;
+            if (snap) yawF.Snap(yaw);
+            else yawF.To(yawF.x + Wrap(yaw - yawF.x), held ? Mathf.Min(BoardLag, LeadTune.RailLag) : BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
             // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
             if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
+            // the ease below is for the normal: a board his triggers hold does not lag a second time in it
+            if (held && !snap) baseQ = Quaternion.AngleAxis((yawF.x - yawWas) * Mathf.Rad2Deg, Vector3.up) * baseQ;
             if (restarted) { baseQ = q; restarted = false; }
             else if (r.Pipe.Air != null && (r.Pipe.Decked || r.Pipe.DroppedIn)) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
@@ -391,51 +394,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             // FEAT-139: drawn turned round, the rider looks the other way along the board, where they are going
             if (Facing < 0 && r.Crashed <= 0) { t.torso.y = -t.torso.y; t.head.y = -t.head.y; }
             return roll;
-        }
-
-        /// <summary>The physical layer on top of the pose (turn load, balance arms, the slip twist, the shoulders' lead), eased into `pose`</summary>
-        void BodyLayer(SimRider r, float dt, bool free, float yaw, float roll, PoseBranch branch)
-        {
-            var t = target;
-            if (free)
-            {
-                float g = Mathf.Min(1, Mathf.Abs((float)r.LateralG));
-                if (r.OnGround) t.hipsY -= 0.07f * g; // turn load compresses the legs
-                // arms out for balance with the load and in the air, capped at 80 degrees
-                float bal = 0.2f * g + (r.OnGround ? 0 : 0.15f), cap = 80 * D2R;
-                t.lShoulder.z = Mathf.Max(Mathf.Min(t.lShoulder.z, -cap), t.lShoulder.z - bal);
-                t.rShoulder.z = Mathf.Min(Mathf.Max(t.rShoulder.z, cap), t.rShoulder.z + bal);
-                // the upper body keeps facing the travel when the board slips sideways (a skid, or a hockey stop where the board
-                // is across and the shoulders stay down the hill)
-                float slip = 0;
-                if (r.OnGround && r.Speed > 2)
-                {
-                    slip = Wrap(Mathf.Atan2((float)r.Vx, (float)r.Vy) - yaw);
-                    float a = Mathf.Abs(slip);
-                    // backwards: a snowboard takes no twist; skis hold the cap past 90 deg and fade to none by 135 deg
-                    // (really backwards), so an overshooting hockey stop does not pop the chest back
-                    if (a > Mathf.PI / 2)
-                        slip = Board ? 0 : Mathf.Sign(slip) * (Mathf.PI / 2) * Mathf.Max(0, 1 - (a - Mathf.PI / 2) / (Mathf.PI / 4));
-                }
-                // BUG-034: a skier's hockey stop keeps the chest square to the fall line with the skis 84 deg across, so skis take
-                // the full slip (to 90 deg); the snowboarder keeps 70 % up to 60 deg on top of the side-on stance
-                float k = Board ? 0.7f : 1, twistCap = Board ? 1.05f : Mathf.PI / 2;
-                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(6, dt);
-            }
-            else twist -= twist * Ease(6, dt);
-            // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)
-            float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * LeadUpper : 0;
-            yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
-            // the skier splits the twist and the lead between the pelvis and the chest (SKI_HIP_TWIST); the snowboarder's twist
-            // is all in the chest
-            float hipShare = Board ? 0 : SKI_HIP_TWIST, hipYaw = Board ? HIP_YAW_SHARE : SKI_HIP_TWIST;
-            t.hipsRot.y += twist * hipShare - yawLeadF.x * hipYaw;
-            t.torso.y += twist * (1 - hipShare) - yawLeadF.x * (1 - hipYaw);
-            // the spin's wind-up shows as the shoulders coiled the other way, as the charge's crouch shows the pop's
-            if (free && r.OnGround) t.torso.y += COIL_TWIST * (float)r.SpinCharge;
-            FirstPersonArms(t);
-            Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : 10, dt);
-            pressRoll += (roll - pressRoll) * Ease(10, dt);
         }
 
         /// <summary>FK from the blended pose: pelvis, spine, head and arms. Leg angles only stand when seated.</summary>

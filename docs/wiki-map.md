@@ -13,6 +13,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Rider state and the per-step entry point: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#Update`
 - One physics step: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Ride.cs#RideStep`
 - Tuning constants: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Tuning.cs#Tuning`
+- L2 / R2 on the snow (swing, dig, tuck, air spin): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Swing.cs#Swing`, the air `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/AirSwing.cs#AirSwing`, the stick's way down `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Downhill.cs#Downhill`, butters `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Butter.cs#Butter`, the forces `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Brake.cs#Brake`; how they work: `docs/dev/ride.md#The triggers on the snow`
 - Crashes: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Crash.cs#Crash`
 - Riding quality events (turn ends, landings, falls): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/TurnTracker.cs#TurnTracker`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Types.cs#TurnEnded`
 - Ground and colliders: `unity/Packages/com.snowboardanywhere.sim/Runtime/Ground.cs#IGround`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Collider.cs#Collider`
