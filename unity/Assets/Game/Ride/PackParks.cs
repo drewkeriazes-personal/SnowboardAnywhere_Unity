@@ -25,13 +25,17 @@ namespace SnowboardAnywhere.Game.Ride
         public IReadOnlyList<JumpShape> Jumps => _jumps;
         public IReadOnlyList<JibShape> Jibs => _jibs;
         /// <summary>each feature the hill would not take, or the game does not build, and why</summary>
-        public IReadOnlyList<string> Problems => _problems;
+        public IReadOnlyList<string> Problems => _problems.ConvertAll(p => p.Text);
+        /// <summary><see cref="Problems"/> as data</summary>
+        public IReadOnlyList<ParkProblem> ProblemList => _problems;
         readonly ParksBlock _block;
         readonly List<JumpShape> _jumps = new List<JumpShape>();
         readonly List<JibShape> _jibs = new List<JibShape>();
-        readonly List<string> _problems = new List<string>();
-        /// <summary>the pack entries that were built, for the drop-in</summary>
-        readonly HashSet<ParkFeature> _built = new HashSet<ParkFeature>();
+        readonly List<ParkProblem> _problems = new List<ParkProblem>();
+        readonly Dictionary<ParkFeature, IParkFeature> _built = new Dictionary<ParkFeature, IParkFeature>();
+
+        /// <summary>what was built of a pack entry, or null</summary>
+        public IParkFeature Built(ParkFeature f) => _built.TryGetValue(f, out var built) ? built : null;
 
         PackParks(ParksBlock block, IGround ground, string pipeKnobs)
         {
@@ -125,7 +129,7 @@ namespace SnowboardAnywhere.Game.Ride
         const double InTheWay = 10, Between = 5;
 
         /// <summary>how long the jump at `f` may be: up to the next of the park's features in its way (m)</summary>
-        static double Room(Park park, ParkFeature f)
+        internal static double Room(Park park, ParkFeature f)
         {
             double h = f.Heading * Math.PI / 180, ux = Math.Sin(h), uy = Math.Cos(h), room = double.PositiveInfinity;
             foreach (var line in park.Lines)
@@ -142,7 +146,7 @@ namespace SnowboardAnywhere.Game.Ride
         {
             if (!(Size(f.Size) is JumpSize size))
             {
-                _problems.Add($"{where}: a jump of no size the game builds");
+                _problems.Add(new ParkProblem(ParkProblemReason.UnknownSize, $"{where}: a jump of no size the game builds", f));
                 return null;
             }
             var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill, before, room);
@@ -151,12 +155,12 @@ namespace SnowboardAnywhere.Game.Ride
                 double half = jump.Spec.LandingWidth / 2;
                 if (OnPipe(where, f, "jump", jump.EndS, half, jump.Point)) return null;
                 _jumps.Add(jump);
-                _built.Add(f);
+                _built[f] = jump;
                 return jump;
             }
-            _problems.Add(string.Format(CultureInfo.InvariantCulture,
+            _problems.Add(new ParkProblem(ParkProblemReason.Hill, string.Format(CultureInfo.InvariantCulture,
                 "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump, or too rough",
-                where, f.At, hill, size));
+                where, f.At, hill, size), f, hillDeg: hill));
             return null;
         }
 
@@ -166,7 +170,7 @@ namespace SnowboardAnywhere.Game.Ride
             var type = f.Type == ParkFeatureType.Rail ? JibType.Rail : JibType.Box;
             if (!(Profile(f.Kind) is JibProfile profile))
             {
-                _problems.Add($"{where}: a {type} of a kind the game does not build");
+                _problems.Add(new ParkProblem(ParkProblemReason.UnknownKind, $"{where}: a {type} of a kind the game does not build", f));
                 return null;
             }
             double h = f.Heading * Math.PI / 180, ahead = Math.Max(0, f.Length) + JibGradeExtra;
@@ -178,12 +182,12 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 if (OnPipe(where, f, type.ToString(), jib.PlanLength, JibShape.LaneHalf, jib.Point)) return null;
                 _jibs.Add(jib);
-                _built.Add(f);
+                _built[f] = jib;
                 return jib;
             }
-            _problems.Add(string.Format(CultureInfo.InvariantCulture,
+            _problems.Add(new ParkProblem(ParkProblemReason.Hill, string.Format(CultureInfo.InvariantCulture,
                 "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, or a hill over 6 deg up or 30 deg down)",
-                where, f.Length, type, f.At, hill));
+                where, f.Length, type, f.At, hill), f, hillDeg: hill));
             return null;
         }
 
@@ -231,7 +235,7 @@ namespace SnowboardAnywhere.Game.Ride
                     if (linePart != null ? !Same(line.Name, linePart) : !byPark && !Same(line.Name, name)) continue;
                     foreach (var f in line.Features)
                     {
-                        if (!_built.Contains(f)) continue;
+                        if (!_built.ContainsKey(f)) continue;
                         double h = f.Heading * Math.PI / 180;
                         double back = f.Type == ParkFeatureType.Jump ? JumpLine.DropIn(Size(f.Size).Value) : JibDropInAbove;
                         parkName = byPark && linePart == null ? park.Name : park.Name + " / " + line.Name;
