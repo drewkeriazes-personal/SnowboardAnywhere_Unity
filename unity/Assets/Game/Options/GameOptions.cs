@@ -107,8 +107,8 @@ namespace SnowboardAnywhere.Game.Options
                 "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
                 + "(any subset, metres; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
-                "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
-                + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
+                "the body's lead and the board's lag over the defaults, seconds, and how much his balancing shows, e.g. "
+                + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),

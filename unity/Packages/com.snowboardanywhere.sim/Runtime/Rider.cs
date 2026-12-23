@@ -46,6 +46,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how fast he spins in the air (rad/s), as of the last step; and how his body goes ahead of the board</summary>
         public double SpinRate;
         public BodyLead BodyLead;
+        /// <summary>where his balance and the stick take his weight, for the drawn body</summary>
+        public BodyWeight BodyWeight;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
@@ -282,6 +284,7 @@ namespace SnowboardAnywhere.Sim
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
             DropGrind();
+            BodyWeight = default;
             Triggers.Clear();
             EndSkate();
             Rng.seed(seed);
@@ -392,6 +395,7 @@ namespace SnowboardAnywhere.Sim
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
                 BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
+                BodyWeight = BodyWeight.Of(this);
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;

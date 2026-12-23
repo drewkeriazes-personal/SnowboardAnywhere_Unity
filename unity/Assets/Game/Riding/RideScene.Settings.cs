@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Game.Riding
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
             _fpShake = look.FpShake;
+            _view.CalmBalance = look.CalmRider;
             (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
