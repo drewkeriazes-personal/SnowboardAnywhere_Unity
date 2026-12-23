@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the board's turn lands clean: near enough his travel, or hardly spun</summary>
-        public static bool Lined(Rider r) => Math.Abs(Off(r)) < Clean || r.Pipe.Air == null && Tricks.OffWhole(r.Spin) < Tricks.CleanSpin;
+        public static bool Lined(Rider r)
+            => Math.Abs(Off(r)) < Clean || r.Pipe.Air == null && Tricks.OffWhole(r.Spin) < Tricks.CleanSpin;
 
         /// <summary>his flip lands clean</summary>
         public static bool Upright(Rider r) => Tricks.OffWhole(r.Flip) <= FlipClean;
@@ -42,8 +43,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// why the landing `l` was a slam. A drop too big is judged before the angle:
-        /// straight, he would have gone down too
+        /// why the landing `l` was a slam. A drop too big is judged before the angle: straight, he would have gone down too
         /// </summary>
         public static SlamReason Slam(in Landing l) =>
             Tricks.OffWhole(l.Flip * D2R) > FlipCrash ? SlamReason.Flip

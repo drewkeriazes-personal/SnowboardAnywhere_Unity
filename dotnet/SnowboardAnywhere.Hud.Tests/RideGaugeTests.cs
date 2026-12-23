@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Hud.Tests
 
         readonly SpeedReadoutState _speed = new SpeedReadoutState();
 
-        static RideReading Up(double speed = 10) => new RideReading { Riding = true, Speed = speed, Toe = 1, SinkSpeed = 6, Upright = true, Lined = true };
+        static RideReading Up() =>
+            new RideReading { Riding = true, Speed = 10, Toe = 1, SinkSpeed = 6, Upright = true, Lined = true };
 
         void Frames(RideGaugeState g, RideReading now, double seconds)
         {
@@ -34,7 +35,13 @@ namespace SnowboardAnywhere.Hud.Tests
 
         // ---------------------------------------------------------------- how often, on real rides
 
-        sealed class Seen { public double Share; public int Shows; public readonly HashSet<Moment> Moments = new HashSet<Moment>(); public SwingHands Hands; }
+        sealed class Seen
+        {
+            public double Share;
+            public int Shows;
+            public readonly HashSet<Moment> Moments = new HashSet<Moment>();
+            public SwingHands Hands;
+        }
 
         /// <summary>linked turns of `stick` each `period` s, and what the gauge does over them</summary>
         Seen Turns(On on, double speed, double stick, double period, SnowTriggers how = SnowTriggers.Dig, JumpMode mode = JumpMode.Real)
@@ -159,7 +166,6 @@ namespace SnowboardAnywhere.Hud.Tests
                 g.Update(Plane.DT, last, _speed);
                 warned |= g.Moment == Moment.Catch;
             }
-            TestContext.WriteLine($"side {side}: risk {last.CatchRisk:F2} catch side {last.CatchSide} word {g.Word} falls {string.Join(",", h.Falls)} crash side {r.CrashSide} toast {toast}");
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
             Assert.That(warned, Is.True, "he was told");
             Assert.That(Math.Sign(last.CatchSide), Is.EqualTo(Math.Sign(r.CrashSide)), "of the edge that then caught");
@@ -182,6 +188,18 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(g.Moment, Is.EqualTo(Moment.Catch), "a butter hung on its edge");
         }
 
+        [Test]
+        public void SwungAcrossAgainstHisEdgeTheToastNamesIt([Values(-1, 1)] int stick)
+        {
+            var h = new SwingHands(15, SnowTriggers.Dig);
+            string toast = null;
+            h.R.Fell += why => toast = HudText.Fall(h.R, why, null);
+            h.Ride(1.6, s => { s.X = stick; (stick > 0 ? ref s.L2 : ref s.R2) = s.T > 0.8 ? 0.8 : 0; });
+            Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
+            Assert.That(toast, Is.EqualTo(h.R.CatchSide > 0 ? "Caught your toe edge" : "Caught your heel edge"));
+            Assert.That(h.R.CatchSide, Is.EqualTo(h.R.CrashSide));
+        }
+
         // ---------------------------------------------------------------- one at a time
 
         [Test]
@@ -192,7 +210,8 @@ namespace SnowboardAnywhere.Hud.Tests
             var jump = new SpeedReadoutState();
             jump.Update(Dt, 10, false, ahead);
             var now = Up();
-            now.Grip = 0.7; now.NoseSink = 0.5; now.CatchRisk = 1; now.CatchSide = 1; now.InAir = true; now.Spin = 1; now.OnRail = true; now.Haste = 1;
+            now.Grip = 0.7; now.NoseSink = 0.5; now.CatchRisk = 1; now.CatchSide = 1;
+            now.InAir = true; now.Spin = 1; now.OnRail = true; now.Haste = 1;
             var g = new RideGaugeState();
             Moment Next() { for (int i = 0; i < 120; i++) g.Update(Dt, now, jump); return g.Moment; }
             Assert.That(Next(), Is.EqualTo(Moment.Rail)); now.OnRail = false;
@@ -238,7 +257,12 @@ namespace SnowboardAnywhere.Hud.Tests
             h.R.FallLine = 1;
             g = new RideGaugeState();
             var words = new List<string>();
-            while (h.T < 6 && h.R.Crashed <= 0) { h.Step(); g.Update(Plane.DT, RideReading.Of(h.R, h.R.Z), _speed); if (g.Moment == Moment.Grip) words.Add(g.Word); }
+            while (h.T < 6 && h.R.Crashed <= 0)
+            {
+                h.Step();
+                g.Update(Plane.DT, RideReading.Of(h.R, h.R.Z), _speed);
+                if (g.Moment == Moment.Grip) words.Add(g.Word);
+            }
             TestContext.WriteLine($"{string.Join(",", h.Falls)} at {h.T:F2} s: {string.Join(" ", words.Distinct())}");
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Washout }));
             Assert.That(words.Last(), Is.EqualTo("LETTING GO"));
@@ -267,6 +291,18 @@ namespace SnowboardAnywhere.Hud.Tests
             var now = RideReading.Of(r, r.Pack.groundHeight(r.X, r.Y));
             for (int i = 0; i < 60 && how == null; i++) r.Update(Plane.DT, new Input());
             Assert.That(now.Lined && now.Upright, Is.EqualTo(how == LandingQuality.Clean), $"off {now.Off / Deg:F0}: {how}");
+        }
+
+        [Test]
+        public void HardlySpunIsCleanWhateverHisLine()
+        {
+            var r = Flying(0, 0, 0.05);
+            r.Heading += 70 * Deg; // off a lip already across his travel
+            LandingQuality? how = null;
+            r.Landed += l => how = l.Quality;
+            Assert.That(RideReading.Of(r, r.Z).Lined, Is.True);
+            for (int i = 0; i < 60 && how == null; i++) r.Update(Plane.DT, new Input());
+            Assert.That(how, Is.EqualTo(LandingQuality.Clean));
         }
 
         [TestCase(100, "TURN MORE")]

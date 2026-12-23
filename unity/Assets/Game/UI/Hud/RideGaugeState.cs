@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the pointer's place on the arc (deg), and the thin line at its top instead for a fill from the middle</summary>
         public double Marker;
         public bool Middle;
-        /// <summary>the board seen from above with his travel up (deg, + right): its lit edge (+1 its right), and a sinking front end</summary>
+        /// <summary>the board from above, his travel up (deg, + right): its lit edge (+1 its right) and a sinking front end</summary>
         public double Board;
         public int Edge;
         public Tone EdgeTone;
@@ -47,9 +47,9 @@ namespace SnowboardAnywhere.Game.UI
         /// and no longer under. Relaxed linked turns on a groomer use up to 0.32, a full carve all of it
         /// </summary>
         public const double GripFrom = 0.6, GripTo = 0.4, NearFrom = 0.85, NearTo = 0.75;
-        /// <summary>how long the grip is held before it shows (s), past a bump's knock, and the speed below which a braked board only stands</summary>
+        /// <summary>how long the grip is held before it shows (s), past a bump's knock, and below what speed it never does</summary>
         const double GripAfter = 0.12, GripSpeed = 2;
-        /// <summary>the catch's chance a second it shows from, where the conditions line says "catchy", and the share of a butter's hang</summary>
+        /// <summary>the chance a second a catch shows from, the conditions line's "catchy", and the share of a butter's hang</summary>
         const double CatchFrom = 0.5, HangFrom = 0.4;
         /// <summary>how far an edge is toward washing out where the conditions line says it lets go</summary>
         const double LettingGo = 0.5;
@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Game.UI
             if (Moment == due || Moment == Moment.Grip) Show(now, jump, fresh, k);
         }
 
-        /// <summary>how long a moment stays once it is over (s): the grip's outlasts an edge change, so linked turns never flicker</summary>
+        /// <summary>how long a moment outlives itself (s): the grip's longer than an edge change, so linked turns never flicker</summary>
         static double Hold(Moment m) => m switch
         {
             Moment.Grip => 1.2,
@@ -205,7 +205,8 @@ namespace SnowboardAnywhere.Game.UI
             g.A = new Zone(Math.Min(0, at), Math.Max(0, at), tone);
             g.Middle = true;
             if (at != 0) Light(ref g, _side, tone);
-            Say(now.Washout > LettingGo ? "LETTING GO" : now.Toe == 0 ? _side < 0 ? "LEFT" : "RIGHT" : _side == now.Toe ? "TOE" : "HEEL", tone);
+            string edge = now.Toe == 0 ? _side < 0 ? "LEFT" : "RIGHT" : _side == now.Toe ? "TOE" : "HEEL";
+            Say(now.Washout > LettingGo ? "LETTING GO" : edge, tone);
         }
 
         static void Light(ref GaugeLook g, double side, Tone tone) { g.Edge = Math.Sign(side); g.EdgeTone = tone; }

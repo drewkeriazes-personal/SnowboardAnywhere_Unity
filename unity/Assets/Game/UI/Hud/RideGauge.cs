@@ -19,7 +19,8 @@ namespace SnowboardAnywhere.Game.UI
         const float HalfW = 14, HalfL = 40, Binding = 20.5f;
 
         static readonly Color Fan = new Color32(20, 24, 34, 189), Edging = new Color32(20, 24, 34, 242), Track = new Color(1, 1, 1, 0.26f);
-        static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Danger = Hex(0xff6b6b), Deck = Hex(0xe8ebf2), Bindings = Hex(0x30384a);
+        static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Danger = Hex(0xff6b6b);
+        static readonly Color Deck = Hex(0xe8ebf2), Bindings = Hex(0x30384a);
         /// <summary>the word's class in Hud.uss by <see cref="Tone"/></summary>
         static readonly string[] ToneClass = { null, null, "good", "caution", "danger" };
         static readonly int[] Sides = { -1, 1 };
@@ -85,7 +86,8 @@ namespace SnowboardAnywhere.Game.UI
 
         static void Stretch(Painter2D g, in Zone z)
         {
-            if (z.Tone != Tone.None && z.To > z.From) Arc(g, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Danger ? StrokeWide : Stroke);
+            if (z.Tone == Tone.None || z.To <= z.From) return;
+            Arc(g, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Danger ? StrokeWide : Stroke);
         }
 
         static void Arc(Painter2D g, float from, float to, Color color, float width)

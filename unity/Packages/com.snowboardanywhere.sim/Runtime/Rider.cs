@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Sim
         public readonly PipeState Pipe = new PipeState();
         public bool InPipe => Pipe.Shape != null;
         public double CatchRisk;
-        /// <summary>the side of the board (+1 its right, -1 its left) that slides toward the snow ahead of it, so the edge that would catch</summary>
+        /// <summary>the edge that would catch, or did: the one that leads as he slides (+1 the board's right, -1 its left)</summary>
         public double CatchSide;
         /// <summary>
         /// the share of the edge's hold in use, signed as <see cref="Edge"/>: the force it gives now over the most this snow gives
@@ -246,7 +246,7 @@ namespace SnowboardAnywhere.Sim
         {
             Heading += Math.PI; BoardYaw += Math.PI;
             Edge = -Edge; EdgeTarget = -EdgeTarget;
-            LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide; CatchSide = -CatchSide; GripUsed = -GripUsed;
+            LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
             if (Discipline == Discipline.Board) Switch = !Switch;

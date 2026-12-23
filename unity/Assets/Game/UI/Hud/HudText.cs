@@ -217,13 +217,14 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// the toast for a fall, as he goes down: why, as far as the sim knows. `slam`: the landing he fell in, if any. Null for a
-        /// wash-out, which has its own (<see cref="Washout"/>), and for a fall with no known cause
+        /// wash-out and a lost press, which have their own, and for a fall with no known cause
         /// </summary>
         public static string Fall(Rider r, FallReason why, Landing? slam) => why switch
         {
             FallReason.Rail => "Hung up on the rail",
             FallReason.TipOff => "Tipped off the rail",
-            FallReason.Catch => r.Discipline == Discipline.Ski ? "Caught an edge" : r.CatchSide * r.ToeSign > 0 ? "Caught your toe edge" : "Caught your heel edge",
+            FallReason.Catch when r.Discipline == Discipline.Ski => "Caught an edge",
+            FallReason.Catch => r.CatchSide * r.ToeSign > 0 ? "Caught your toe edge" : "Caught your heel edge",
             FallReason.Crash when slam is Landing l => LandingAim.Slam(l) switch
             {
                 SlamReason.Flip => "Flip not finished",
@@ -231,7 +232,6 @@ namespace SnowboardAnywhere.Game.UI
                 _ => "Landed too hard",
             },
             FallReason.Crash when r.LastHit == "wall" => "Hit something solid",
-            FallReason.Crash when r.Pressing => r.PressDir > 0 ? "Leaned too far over the nose" : "Leaned too far over the tail",
             _ => null,
         };
 

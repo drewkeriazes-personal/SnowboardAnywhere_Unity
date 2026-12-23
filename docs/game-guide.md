@@ -90,7 +90,7 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 
 ### Terrain parks
 
-A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, a gauge over your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, the gauge round your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
 
 ### The halfpipe
 
@@ -205,7 +205,17 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
+1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off.
+   - **Carving hard:** the arc fills to the side of the edge you are on, HEEL or TOE, by how much of its grip you use. Amber is near the limit; LETTING GO means it is washing out.
+   - **HEEL EDGE! or TOE EDGE!** in red: that edge is about to catch.
+   - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.
+   - **Spinning or flipping:** land with the marker in the green. TURN MORE, TURN BACK, FINISH THE FLIP or LEVEL OUT come up near the snow.
+   - **NOSE SINKING:** you are under the speed that floats in this powder.
+   - **On a rail:** your balance; the ends tip you off, a red one harder.
+
+   After a fall a line says why, when there is one reason.
+
+   The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
 2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
 3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
 4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.

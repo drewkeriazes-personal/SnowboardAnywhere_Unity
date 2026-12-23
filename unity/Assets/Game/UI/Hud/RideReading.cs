@@ -17,8 +17,10 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the side of the board his toes are on; 0 on skis</summary>
         public int Toe;
 
-        /// <summary>the share of the edge's hold in use, signed by the edge (<see cref="Rider.GripUsed"/>), all of it while the edge lets go; and
-        /// how far that has got (0..1, then he is down)</summary>
+        /// <summary>
+        /// the share of the edge's hold in use, signed by the edge (<see cref="Rider.GripUsed"/>) and all of it while the edge lets
+        /// go; and how far that has got (0..1, then he is down)
+        /// </summary>
         public double Grip, Washout;
         /// <summary>the edge catch's chance a second, how near a hung butter is to one (0..1), and the edge it would be</summary>
         public double CatchRisk, Hang, CatchSide;

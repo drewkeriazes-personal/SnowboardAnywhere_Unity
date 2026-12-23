@@ -83,7 +83,8 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         void Meters(Sim.Rider r, bool eating)
         {
-            bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0 && _hud.speed.Moment != Moment.Rail;
+            bool shown = !_scene.Detached && !eating;
+            bool rail = shown && r.Grinding && r.GrindTune.Cue > 0 && _hud.speed.Moment != Moment.Rail;
             Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
             Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }

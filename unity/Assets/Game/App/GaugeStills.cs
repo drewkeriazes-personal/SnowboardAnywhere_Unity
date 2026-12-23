@@ -73,7 +73,8 @@ namespace SnowboardAnywhere.Game.App
             yield return Pose("washout", 36, new RideReading { Grip = 1, Washout = 0.7, Turn = Deg(20) });
             yield return Pose("catch", 19, new RideReading { CatchRisk = 3, CatchSide = -1, Turn = Deg(68) });
             yield return Pose("jump", 32, default, jump);
-            yield return Pose("air", 31, new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 });
+            var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
+            yield return Pose("air", 31, late);
             yield return Pose("powder", 11, new RideReading { NoseSink = 0.5, SinkSpeed = 11 / Mph });
             yield return Pose("rail", 17, new RideReading { OnRail = true, Balance = 0.33, Haste = 1, LoadedSide = 1, Turn = Deg(5) });
         }
