@@ -77,23 +77,26 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>
         /// The finest height tiles under every park and pipe, now: they stream in round the rider, so without this the parks'
-        /// snow, rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives. Under a
-        /// pipe the `masks` (null ones skipped) come in too: the bumps they give are levelled only if they are there.
+        /// snow, rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives. The
+        /// `moguls` come with them: the jumps' speeds are worked out for the ground that is ridden, and a pipe levels its bumps.
         /// </summary>
-        public static void LoadGround(HeightSet fine, ParksBlock block, params MaskSet[] masks)
+        public static void LoadGround(HeightSet fine, ParksBlock block, MaskSet moguls = null)
         {
-            if (block == null) return;
-            var parks = block.Parks.Select(p => Around(p.Outline.Concat(p.Lines.SelectMany(l => l.Features).Select(f => new[] { f.X, f.Y }))));
-            var pipes = block.Pipes.Where(p => SpecOf(p) != null).Select(p => Around(p.Line)).ToList();
-            foreach (var set in masks.Where(k => k != null))
-                foreach (var (tx, ty) in pipes.SelectMany(b => Tiles(set.Meta, set.Size, b)).Distinct())
-                    if (!set.Has(set.Meta.MinX + (tx + 0.5) * set.Size, set.Meta.MinY + (ty + 0.5) * set.Size)) set.LoadTile(tx, ty);
-            if (fine == null) return;
-            var missing = parks.Concat(pipes).SelectMany(b => Tiles(fine.Meta, fine.Size, b)).Distinct()
+            if (fine == null || block == null) return;
+            var boxes = block.Parks
+                .Select(p => Around(p.Outline.Concat(p.Lines.SelectMany(l => l.Features).Select(f => new[] { f.X, f.Y }))))
+                .Concat(block.Pipes.Where(p => SpecOf(p) != null).Select(p => Around(p.Line))).ToList();
+            if (moguls != null)
+                foreach (var (tx, ty) in boxes.SelectMany(b => Tiles(moguls.Meta, moguls.Size, b)))
+                {
+                    double midX = moguls.Meta.MinX + (tx + 0.5) * moguls.Size, midY = moguls.Meta.MinY + (ty + 0.5) * moguls.Size;
+                    if (!moguls.Has(midX, midY)) moguls.LoadTile(tx, ty);
+                }
+            var missing = boxes.SelectMany(b => Tiles(fine.Meta, fine.Size, b)).Distinct()
                 .Where(at => !fine.IsLoaded(at.x, at.y) && File.Exists(fine.TilePath(at.x, at.y)));
             // a tile takes 15 ms to decode and a park covers a dozen: decoded together, put in here
             float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
-            var tiles = missing.ToList().AsParallel().Select(t => (t, data: Read(t))).ToList();
+            var tiles = missing.AsParallel().Select(t => (t, data: Read(t))).ToList();
             foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
         }
 
@@ -113,7 +116,7 @@ namespace SnowboardAnywhere.Game.Ride
         static IEnumerable<(int x, int y)> Tiles(GridMeta m, double size, (double x0, double y0, double x1, double y1) b)
         {
             int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / size)));
-            if (!(b.x1 > m.MinX && b.x0 < m.MaxX && b.y1 > m.MinY && b.y0 < m.MaxY)) yield break;
+            if (!(b.x1 > m.MinX && b.x0 < m.MinX + m.TilesX * size && b.y1 > m.MinY && b.y0 < m.MinY + m.TilesY * size)) yield break;
             for (int ty = Tile(b.y0, m.MinY, m.TilesY); ty <= Tile(b.y1, m.MinY, m.TilesY); ty++)
                 for (int tx = Tile(b.x0, m.MinX, m.TilesX); tx <= Tile(b.x1, m.MinX, m.TilesX); tx++) yield return (tx, ty);
         }
@@ -136,7 +139,8 @@ namespace SnowboardAnywhere.Game.Ride
                 return jump;
             }
             _problems.Add(string.Format(CultureInfo.InvariantCulture,
-                "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump", where, f.At, hill, size));
+                "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump, or too rough",
+                where, f.At, hill, size));
             return null;
         }
 

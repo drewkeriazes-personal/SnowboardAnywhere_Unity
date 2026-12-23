@@ -241,7 +241,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var (run, landed) = TipOff(turn, t, sw);
             Assert.That(landed, Is.EqualTo(want));
-            Assert.That(run.Falls, Is.EqualTo(want == LandingQuality.Crash ? new[] { FallReason.Rail } : new FallReason[0]));
+            Assert.That(run.Falls, Is.EqualTo(want == LandingQuality.Crash ? new[] { FallReason.TipOff } : new FallReason[0]));
         }
 
         [Test]

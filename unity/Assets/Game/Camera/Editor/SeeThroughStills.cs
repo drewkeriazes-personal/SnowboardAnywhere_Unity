@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 {
                     StillCapture.Settle(terrain, cam);
                     StillCapture.SettleTrees(trees, cam);
-                    var tex = StillCapture.Render(cam, rt);
+                    var tex = StillCapture.Still(cam, rt);
                     string jpg = Path.Combine(outDir, $"unity-{hit.s.label}{(hit.what == "off" ? "-off" : "")}.jpg");
                     File.WriteAllBytes(jpg, tex.EncodeToJPG(90));
                     Object.DestroyImmediate(tex);

@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.Ride
             return false;
         }
 
-        /// <summary>the drop-in above the first pipe (pack x, y and heading in radians), as <see cref="DropIn"/>; null without one</summary>
+        /// <summary>the drop-in above the first pipe, as <see cref="DropIn"/>; null without one</summary>
         public double[] PipeDropIn() => _pipes.Count > 0 ? PipeTestLine.DropIn(_pipes[0]) : null;
     }
 }

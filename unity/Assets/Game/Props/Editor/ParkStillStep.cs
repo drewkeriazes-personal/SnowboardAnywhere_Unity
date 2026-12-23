@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
-    /// <summary>the parks in the stills as the ride builds them: the shaped snow, the rails, boxes and pipes, the signs and fences</summary>
+    /// <summary>the parks in the stills as the ride builds them: the snow, rails, boxes, pipes, signs and fences</summary>
     sealed class ParkStillStep : StillStep
     {
         public override int Order => 450;
@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
         {
             var pack = scene.Stream.Reader;
             if (pack.Features.Parks == null) return;
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Mask, pack.Moguls);
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             var parks = PackParks.Lay(pack.Features, scene.Terrain.Moguls.Ground);
             Debug.Log(parks.Text());
             foreach (var p in parks.Problems) Debug.Log("Parks: " + p);

@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Snow
         /// heights, and along the snow in a pipe
         /// </summary>
         public float AcrossX, AcrossY, AcrossZ;
-        /// <summary>on a pipe's snow: the section lies in the plane square to its normal, since a wall has no height for each spot</summary>
+        /// <summary>on a pipe's snow: the section lies square to its normal, since a wall has no one height per spot</summary>
         public bool InPipe;
         /// <summary>m</summary>
         public float HalfWidth, Depth;

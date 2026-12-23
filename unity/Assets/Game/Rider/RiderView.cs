@@ -306,7 +306,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
             float ex = rollF.x - LeanAngle;
-            Lean.localPosition = V(pv, 0, 0);
+            Lean.localPosition = V(pv, 0, Board ? SlideAlong(r, dt) : 0);
             Lean.localRotation = Euler(0, 0, -LeanAngle);
             if (Board)
             {

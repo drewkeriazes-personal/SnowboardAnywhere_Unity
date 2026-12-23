@@ -85,7 +85,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (int side in new[] { -1, 1 })
             {
                 var here = spans.Where(s => Math.Sign(s.X0) == side).ToList();
-                Assert.That(here.All(s => Math.Abs(s.X0) > Pipe.HalfWidth + 4 && Math.Abs(s.X0) < Pipe.HalfWidth + PipeSnow.Deck), Is.True, "on the deck, back from the lip");
+                Assert.That(here.All(s => Math.Abs(s.X0) > Pipe.HalfWidth + 4 && Math.Abs(s.X0) < Pipe.HalfWidth + PipeSnow.Deck),
+                    Is.True, "on the deck, back from the lip");
                 Assert.That(here.Min(s => s.Y0), Is.EqualTo(150).Within(1e-6));
                 Assert.That(here.Max(s => s.Y1), Is.EqualTo(150 + Pipe.Length * Pipe.CosPitch).Within(1e-6));
             }

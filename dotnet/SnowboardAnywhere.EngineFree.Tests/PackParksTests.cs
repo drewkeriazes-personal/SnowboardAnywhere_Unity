@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>a parks block with the test line's three jumps as one park's line, a rail between and two bad jumps</summary>
         string Block(out JumpShape[] line)
         {
-            line = ParkTestLine.Lay(_pack.Features, _pack.Meta.Bounds, _ground, "Fall Line").Jumps.ToArray();
+            line = ParkTestLine.Lay(_pack.Features, _pack.Meta.Bounds, _ground, "Fall Line", (x, y) => { }).Jumps.ToArray();
             Assume.That(line.Length, Is.EqualTo(3));
             string Jump(JumpShape j, string size) => string.Format(CultureInfo.InvariantCulture,
                 "{{\"type\":\"jump\",\"size\":\"{0}\",\"at\":10,\"offset\":0,\"x\":{1},\"y\":{2},\"heading\":{3}}}",
@@ -88,8 +88,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var j = line[2];
             Assume.That(fine.Contains(j.X, j.Y), "the block's park is on the finest set");
             Assume.That(double.IsNaN(fine.SampleNearest(j.X, j.Y)), "and its tile is not in at load");
-            PackParks.LoadGround(fine, features.Parks);
+            Assume.That(_pack.Moguls.Has(j.X, j.Y), Is.False, "nor its moguls");
+            PackParks.LoadGround(fine, features.Parks, _pack.Moguls);
             Assert.That(fine.SampleNearest(j.X, j.Y), Is.Not.NaN);
+            Assert.That(_pack.Moguls.Has(j.X, j.Y), "the moguls the jumps' speeds count");
             Assert.DoesNotThrow(() => PackParks.LoadGround(null, features.Parks), "a pack with no finest set");
             Assert.DoesNotThrow(() => PackParks.LoadGround(fine, null), "a pack with no parks");
         }
@@ -140,14 +142,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var parks = PackParks.Lay(Pipes(PipeEntry(out var at)), _ground);
             Assert.That(parks.Problems, Is.Empty);
             var p = parks.Pipes.Single();
-            Assert.That((p.X, p.Y), Is.EqualTo((at.X, at.Y)).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
+            Assert.That((p.X, p.Y), Is.EqualTo((at.X, at.Y))
+                .Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
             Assert.That((p.Spec.Wall, p.Spec.Width, p.Length), Is.EqualTo((6.7, 19.0, 120.0)));
             Assert.That(p.HillDeg, Is.EqualTo(at.HillDeg).Within(2));
             Assert.That(parks.Ridden().All.Count, Is.EqualTo(1));
             Assert.That(parks.Drawn().All.Single(), Is.Not.SameAs(parks.Ridden().All.Single()), "the terrain draws it sunk under the mesh");
             var d = parks.PipeDropIn();
             p.Plan(d[0], d[1], out double along, out double across);
-            Assert.That((along, across), Is.EqualTo((-40.0, 0.0)).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
+            Assert.That((along, across), Is.EqualTo((-40.0, 0.0))
+                .Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
             Assert.That(parks.Text(), Does.Contain("Synth Pipe"));
         }
 
@@ -204,10 +208,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var f = Pipes(PipeEntry(out var at)); // no park round it
             var pack = PackReader.Load(Repo.PackDir("synth"));
             Assume.That(double.IsNaN(pack.Fine.SampleNearest(at.X, at.Y)), "its tile is not in at load");
-            PackParks.LoadGround(pack.Fine, f.Parks, pack.Mask, pack.Moguls);
+            PackParks.LoadGround(pack.Fine, f.Parks, pack.Moguls);
             Assert.That(pack.Fine.SampleNearest(at.X, at.Y), Is.Not.NaN);
-            foreach (var masks in new[] { pack.Mask, pack.Moguls })
-                if (masks != null && masks.Contains(at.X, at.Y)) Assert.That(masks.Has(at.X, at.Y), "the bumps' masks too");
+            Assert.That(pack.Moguls.Has(at.X, at.Y), "and its moguls");
         }
 
         [Test]

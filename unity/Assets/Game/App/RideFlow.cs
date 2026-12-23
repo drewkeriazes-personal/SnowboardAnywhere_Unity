@@ -194,7 +194,7 @@ namespace SnowboardAnywhere.Game.App
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
             r.GrindEnded += g => { if (g.Distance >= 1) _hud.Toast(Grind.Name(g) + " " + Units.Distance(g.Distance, Metric), HudText.TrickMs); };
-            r.Fell += why => { if (why == FallReason.Rail) _hud.Toast("Hung up on the rail", HudText.TrickMs); };
+            r.Fell += why => { if (HudText.RailFall(why) is string fall) _hud.Toast(fall, HudText.TrickMs); };
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };

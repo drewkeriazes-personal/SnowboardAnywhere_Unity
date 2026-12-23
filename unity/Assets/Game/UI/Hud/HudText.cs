@@ -215,6 +215,14 @@ namespace SnowboardAnywhere.Game.UI
 
         public static string Washout(double side) => side > 0 ? "Washed out onto the hip" : "Washed out onto the butt";
 
+        /// <summary>the toast for a fall a rail or box caused; null for any other</summary>
+        public static string RailFall(FallReason why) => why switch
+        {
+            FallReason.Rail => "Hung up on the rail",
+            FallReason.TipOff => "Tipped off the rail",
+            _ => null,
+        };
+
         static string PressHow(PressEnd how) => how == PressEnd.Flat ? " · dropped flat" : how == PressEnd.Slam ? " · slammed" : how == PressEnd.Stall ? " · stalled" : "";
 
         /// <summary>FEAT-140: the toast when a press ends, with the resort's best press kept under `pressBest:&lt;slug&gt;`</summary>

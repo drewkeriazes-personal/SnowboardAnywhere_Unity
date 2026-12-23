@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Game.Props
 
     /// <summary>
     /// A park's edge and entrance, laid out from the pack: rope on poles down both sides of its outline, a safety net
-    /// beside each jump, along a halfpipe's decks and on the wings that close in to the entrance, and nothing where a run, a lift, a road or a
-    /// building crosses the edge, at the park's exit, or on a feature's snow and run-in. How much a real park fences:
+    /// beside each jump, along a halfpipe's decks and on the wings that close in to the entrance, and nothing where a run,
+    /// a lift, a road or a building crosses the edge, at the park's exit, or on a feature's snow and run-in. How much a real park fences:
     /// Snowpark Kreischberg (Commons) and Sundance's park rope the edge on thin poles, and net only what a rider could
     /// hit. Not solid, as the boundary rope is not: a wall at riding speed is a crash.
     /// </summary>

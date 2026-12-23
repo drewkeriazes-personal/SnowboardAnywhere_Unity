@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Game.Props
 
             pipe.Point(1, 0, 0, out double x, out double y, out double z);
             var material = new Material(shader) { name = "park pipe" };
-            material.SetVector("_Pipe", new Vector4((float)pipe.LipU, (float)pipe.Spec.Flat / 2, (float)pipe.Spec.Wall, (float)pipe.Length));
+            material.SetVector("_Pipe", new Vector4((float)pipe.LipU, (float)pipe.Spec.Flat / 2,
+                (float)pipe.Spec.Wall, (float)pipe.Length));
             material.SetVector("_Down", WorldFrame.Dir(x - pipe.X, y - pipe.Y, z - pipe.Z));
             var go = PropMaterial.Part(null, "park pipe", grid.ToMesh(), true, material);
             go.transform.localPosition = origin;
@@ -72,7 +73,7 @@ namespace SnowboardAnywhere.Game.Props
             readonly List<int> _tri = new List<int>();
             readonly List<(int a, int b)> _border = new List<(int, int)>();
 
-            /// <summary>a sheet of `rows` by `cols` points, left to right looking down the pipe; `left`, `right`: that side is the mesh's edge</summary>
+            /// <summary>`rows` by `cols` points, left to right looking down the pipe; `left`, `right`: that side is the mesh's edge</summary>
             public void Sheet(int rows, int cols, Func<int, int, (Vector3 at, Vector3 sheet)> point, bool left = false, bool right = false)
             {
                 int at = _pos.Count;

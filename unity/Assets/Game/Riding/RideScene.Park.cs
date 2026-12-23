@@ -8,21 +8,22 @@ namespace SnowboardAnywhere.Game.Riding
 {
     /// <summary>
     /// The ride scene's park: the jumps, rails, boxes and halfpipes of the pack's terrain parks (features.json `parks`) built
-    /// into the terrain and the ridden ground, the rails and boxes drawn and grindable, the pipes drawn and ridden, or, in a pack without parks, the -parkTest
-    /// jump line (S, M, L down a run).
+    /// into the terrain and the ridden ground, the rails and boxes drawn and grindable, the pipes drawn and ridden,
+    /// or, in a pack without parks, the -parkTest jump line (S, M, L down a run).
     /// </summary>
     public sealed partial class RideScene
     {
-        /// <summary>-parkTest's or -pipeTest's drop-in above what it names (pack metres x, y and heading in radians), or null without them</summary>
+        /// <summary>the drop-in above what -parkTest or -pipeTest names (pack x, y, heading in radians), or null without them</summary>
         public double[] ParkDropIn { get; private set; }
 
         /// <summary>
         /// the pack's park features, logged with any the hill would not take; -parkTest [park, line or park/line] drops in
-        /// above its first built feature. A pack without parks takes -parkTest's line down the named run (bare: the longest) instead.
+        /// above its first built feature. A pack without parks takes -parkTest's line down the named
+        /// run (bare: the longest with room) instead.
         /// </summary>
         void BuildParks(SnowboardAnywhere.Pack.PackReader pack)
         {
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Mask, pack.Moguls);
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             var ground = Terrain.Moguls.Ground;
             var parks = PackParks.Lay(pack.Features, ground, _options.PipeTest);
             foreach (var p in parks.Problems) Debug.LogWarning("Parks: " + p);
@@ -37,7 +38,7 @@ namespace SnowboardAnywhere.Game.Riding
                 return;
             }
             if (_options.ParkTest == null) return;
-            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.ParkTest);
+            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.ParkTest, Session.Surround);
             if (line.Problem != null) Debug.LogWarning("-parkTest: " + line.Problem);
             if (line.Jumps.Count == 0) return;
             SetEdits(line.Jumps);

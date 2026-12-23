@@ -20,10 +20,13 @@ namespace SnowboardAnywhere.Sim
             return char.ToUpperInvariant(s[0]) + s.Substring(1);
         }
 
-        /// <summary>FEAT-139: a spin with no flip ("Frontside 180", "Backside 360"), or "" under a half turn</summary>
-        public static string SpinName(double spin, double toe)
+        /// <summary>
+        /// FEAT-139: a spin with no flip ("Frontside 180", "Backside 360"), or "" under a half turn. One that ends `across` the
+        /// travel, into a slide, goes by the odd quarter turns: none for the first, then 270, 450.
+        /// </summary>
+        public static string SpinName(double spin, double toe, bool across = false)
         {
-            double turns = Math.Floor(Math.Abs(spin) / Math.PI + 0.5) * 180;
+            double half = Math.Abs(spin) / Math.PI, turns = across ? Math.Floor(half) * 180 + 90 : Math.Floor(half + 0.5) * 180;
             return turns < 180 ? "" : (spin * toe < 0 ? "Frontside" : "Backside") + " " + turns.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -62,14 +65,14 @@ namespace SnowboardAnywhere.Sim
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             // tipped off a rail: what that costs is settled here, where the board meets the snow
             double tipOff = r.Rail.TipOff;
-            r.Rail.TipOff = 0;
+            r.Rail.TipOff = 0; r.Rail.KeySide = 1;
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean && !sketchy;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash || tipOff >= Grind.FallAt;
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
             r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality));
-            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.Rail : FallReason.Crash);
+            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.TipOff : FallReason.Crash);
             else
             {
                 double penalty = (clean ? 0.08 * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5) + impact * (clean ? 0.012 : 0.03);

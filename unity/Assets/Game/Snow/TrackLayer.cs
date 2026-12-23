@@ -8,8 +8,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// Where the tracks go and what shape, in pack metres: every 0.5 m on the snow a section across the travel, as wide
     /// as the board's footprint across it, deeper in soft snow and on edge, collapsing into a knife cut on a committed
     /// carve. Skis cut two lanes that merge into one band when they overlap; on foot and slipping each boot drags a
-    /// groove; no groove on rock the terrain shows. In a halfpipe the same sections lie on its wall. SnowTracks feeds it the render pose and hands the sections to the
-    /// lanes' meshes. Port of game/src/world/Tracks.ts. Design: docs/dev/snow.md.
+    /// groove; no groove on rock the terrain shows. In a halfpipe the same sections lie on its wall. SnowTracks
+    /// feeds it the render pose and hands the sections to the lanes' meshes. Port of game/src/world/Tracks.ts. Design: docs/dev/snow.md.
     /// </summary>
     public sealed class TrackLayer
     {

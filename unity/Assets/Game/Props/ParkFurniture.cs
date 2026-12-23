@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// What stands in and round the parks: a size sign and two lip flags at each jump, a pair of padded posts with discs at each
-    /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, the net along a pipe's decks, and its entrance. Looks from photos: the red poles,
-    /// tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
+    /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, the net along a pipe's decks, and its entrance.
+    /// Looks from photos: the red poles, tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
     /// (Commons: Wintersports terrain park P1391), the red net at Terry Peak. Built once, still, and not solid. Each park is
     /// two meshes (what casts a shadow, and the rope) in one material, and one see-through net.
     /// </summary>

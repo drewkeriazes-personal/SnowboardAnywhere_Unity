@@ -40,21 +40,22 @@ namespace SnowboardAnywhere.Sim.Tests
             var run = OnDeck(new PipeRun(), side, yaw, speed, 0.2);
             var r = run.R;
             var deck = run.Pipe.FrameAt(default);
-            double had = 0, line = 0;
+            double had = 0, line = 0, lag = 0;
             run.Ride(3, null, () =>
             {
                 Assert.That(r.OnGround, "on the snow");
                 if (r.InPipe) return true;
                 had = run.True;
                 line = Math.Atan2(deck.Across(r.Vx, r.Vy, r.Vz), deck.Down(r.Vx, r.Vy, r.Vz));
+                lag = angle(run.Yaw - run.Travel);
                 return false;
             });
             Say($"{f(had)} m/s at {f(line / D, 0)} deg on the deck is {f(run.True)} at {f(run.Travel / D, 0)} on {f(run.Wall, 0)} deg of wall, "
-                + $"board {f(angle(run.Yaw - run.Travel), 1)} deg off his travel");
+                + $"board {f(angle(run.Yaw - run.Travel), 1)} deg off his travel, {f(lag, 1)} on the deck");
             Assert.That(r.InPipe, "in the pipe");
             Assert.That(run.True, Is.EqualTo(had).Within(0.25), "a step of gravity at most");
             Assert.That(Math.Abs(angle(run.Travel - line)), Is.LessThan(6));
-            Assert.That(Math.Abs(angle(run.Yaw - run.Travel)), Is.LessThan(10));
+            Assert.That(Math.Abs(angle(run.Yaw - run.Travel)), Is.LessThan(Math.Abs(lag) + 0.5), "the lip turns his board no further off his travel");
         }
 
         [Test]

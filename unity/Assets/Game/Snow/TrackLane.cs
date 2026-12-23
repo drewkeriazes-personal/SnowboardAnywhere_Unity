@@ -38,7 +38,10 @@ namespace SnowboardAnywhere.Game.Snow
         readonly GameObject go;
         readonly Vert[] verts = new Vert[Max * P];
         readonly int[] idx = new int[Max * (P - 1) * 6];
-        /// <summary>per section: centre x, y, z (world), across x, z, half width, depth, tilt, ridge, ridge side, polish, slope normal x, y, z, soft, berm, across y, 1 in a pipe</summary>
+        /// <summary>
+        /// per section: centre x, y, z (world), across x, z, half width, depth, tilt, ridge, ridge side, polish,
+        /// slope normal x, y, z, soft, berm, across y, 1 in a pipe
+        /// </summary>
         readonly float[] sec = new float[Max * SEC];
         readonly float[] ground = new float[Max * P];
         readonly TrackRing ring = new TrackRing();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Riding
 {
-    /// <summary>The ride scene's halfpipes, the pack's or, in a pack without one, -pipeTest's: ridden, drawn, and dropped into with -pipeTest.</summary>
+    /// <summary>The ride scene's halfpipes, ridden and drawn: the pack's or, in a pack without one, -pipeTest's.</summary>
     public sealed partial class RideScene
     {
         /// <summary>the pack's pipes, whose snow is in the ground already; -pipeTest drops in above the first</summary>

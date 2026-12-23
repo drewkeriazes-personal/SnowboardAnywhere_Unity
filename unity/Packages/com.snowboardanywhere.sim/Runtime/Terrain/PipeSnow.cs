@@ -72,9 +72,10 @@ namespace SnowboardAnywhere.Sim
             for (int k = 0; k < _natural.Length; k++) _natural[k] = natural(_x0 + k % _nx, _y0 + k / _nx);
         }
 
+        const double e = 0.5; // half the natural samples' spacing
+
         public double Offset(double x, double y, out double gx, out double gy)
         {
-            const double e = 0.5; // half the natural samples' spacing
             gx = gy = 0;
             if (x < MinX || x > MaxX || y < MinY || y > MaxY) return 0;
             _pipe.Plan(x, y, out double along, out double across);
@@ -112,7 +113,6 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         double Shaped(double along, double across, out double slopeAlong, out double slopeAcross)
         {
-            const double e = 0.5; // half the natural samples' spacing
             var c = _pipe.Under(across, out _);
             double rise = Math.Abs(across) < _pipe.HalfWidth ? Math.Tan(c.Wall) : 0;
             double past = Past(along, c.Height, out int end), at = along + end * past;
