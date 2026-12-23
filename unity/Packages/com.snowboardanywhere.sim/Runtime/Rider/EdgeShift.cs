@@ -27,8 +27,8 @@ namespace SnowboardAnywhere.Sim
     static class EdgeShift
     {
         /// <summary>
-        /// the board's pace while his weight is on its way, as a share of <see cref="EdgeModel.RollRate"/>: before he is ahead of it, and
-        /// what each half of its width he is ahead by adds
+        /// the board's pace while his weight is on its way, as a share of <see cref="EdgeModel.RollRate"/>: coming off a full edge before he is
+        /// ahead of it (from flat he has nothing to bring across), and what each half of its width he is ahead by adds
         /// </summary>
         const double Start = 0.4, Pull = 0.8;
         /// <summary>coming off a full edge, by how much it goes with his weight near flat and not with the stick</summary>
@@ -66,9 +66,10 @@ namespace SnowboardAnywhere.Sim
         {
             w.At = BalanceWeight.Toward(w.At, ref w.Rate, w.Ask, dt);
             double stands = edge / w.Full, left = Math.Min(1, Math.Abs(w.Ask - w.At));
-            double ahead = Math.Max(0, (w.At - stands) * Math.Sign(w.Ask - stands));
+            // of the edge a swing leaves him: what it takes away is not his weight going over
+            double ahead = Math.Max(0, (w.At * w.Free - stands) * Math.Sign(w.Ask * w.Free - stands));
             w.Over = Math.Max(Math.Min(1, Math.Abs(stands)), w.Over - dt / Forget);
-            double pace = 1 - (1 - Start) * left + Pull * ahead;
+            double pace = 1 - (1 - Start) * left * w.Over + Pull * ahead;
             double share = w.Ask + (w.At - w.Ask) * Hang * w.Over * Math.Max(0, 1 - Math.Abs(w.At));
             double most = roll * pace * dt;
             edge += Math.Max(-most, Math.Min(most, (share * w.Free * w.Full - edge) * Math.Min(1, dt * EdgeEase)));
