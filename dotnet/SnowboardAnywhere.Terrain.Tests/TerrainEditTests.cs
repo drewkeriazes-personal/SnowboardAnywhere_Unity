@@ -131,13 +131,22 @@ namespace SnowboardAnywhere.Terrain.Tests
                     foreach (var c in t.Shown)
                     {
                         finest = Math.Min(finest, c.Res);
-                        if (c.Res < 1) Assert.IsTrue(jump.Meets(c.MinX, c.MinY, c.MinX + c.Size, c.MinY + c.Size), "over the jump");
+                        if (c.Res >= 1) continue;
+                        double px = c.MinX - (c.X & 1) * c.Size, py = c.MinY - (c.Y & 1) * c.Size; // a split makes all four
+                        Assert.IsTrue(jump.Meets(px, py, px + 2 * c.Size, py + 2 * c.Size), "its parent is over the jump");
                     }
                     Assert.AreEqual(want, finest, 1e-9);
                     var (worst, over, _) = t.SeamCheck();
                     Assert.AreEqual(0, over, $"edge points stepping over 1 mm (worst {worst * 1000:F3} mm)");
                 }
                 t.SetEdits(jumps);
+                foreach (double back in new[] { 30, 60, 90, 120 }) // the borders between chunk sizes cross its creases
+                {
+                    jump.PointAt(jump.LipS - back, out double bx, out double by);
+                    Terrains.Settle(t, bx, by, 1.7, finishEachTick: true);
+                    var (worst, over, _) = t.SeamCheck();
+                    Assert.AreEqual(0, over, $"{back} m above: edge points stepping over 1 mm (worst {worst * 1000:F3} mm)");
+                }
                 Terrains.Settle(t, lx + 400, ly, 1.7, finishEachTick: true);
                 Assert.IsTrue(System.Linq.Enumerable.All(t.Shown, c => c.Res >= 1), "from afar the jump is on the usual chunks");
             }

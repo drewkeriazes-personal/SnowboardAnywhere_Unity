@@ -42,9 +42,9 @@ namespace SnowboardAnywhere.Sim
         {
             JumpSize.Small => new JumpSpec
             {
-                Transition = 6, Face = 0.3, LipDeg = 22, Width = 4, MaxFace = 2, LipBoost = 1.04,
+                Transition = 6, Face = 0.3, LipDeg = 22, Width = 4, MaxFace = 2.2, LipBoost = 1.04,
                 Drop = 0.5, CutDeg = 60, Table = 5.5, Step = 0.2, BackDeg = 10,
-                Knuckle = 2, LandingDeg = 28, Landing = 6, MinLanding = 2.5, RunOut = 10, LandingWidth = 7,
+                Knuckle = 2, LandingDeg = 28, Landing = 6, MinLanding = 2.7, RunOut = 10, LandingWidth = 7,
             },
             JumpSize.Medium => new JumpSpec
             {

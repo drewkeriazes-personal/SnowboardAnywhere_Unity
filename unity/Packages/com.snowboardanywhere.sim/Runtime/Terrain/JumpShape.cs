@@ -96,6 +96,7 @@ namespace SnowboardAnywhere.Sim
             _kickerTan = Math.Tan(KickerSideDeg * D2R); _deckTan = Math.Tan(DeckSideDeg * D2R);
             _flare = FlareShare * (KnuckleS - FloorS);
             LipHeight = Profile(LipS, out _);
+            ClearSpeed = SpeedToClear();
             LaneLead = Lead;
             DropMark = GlideTo(ClearSpeed);
             Bounds();
@@ -119,10 +120,24 @@ namespace SnowboardAnywhere.Sim
         const double LandPast = 1.5;
 
         /// <summary>
-        /// The speed over the snow at the lip (horizontal m/s, what the rider's Speed reads just before it) that lands a
-        /// third of the way down the landing, the sweet spot: past the knuckle with room to spare, short of the run-out.
+        /// the room the clear speed's arc keeps over the knuckle's roll, as a share of the flight: air drag and leaving a step past
+        /// the lip bring the ride down to 2% of the flight under the arc
         /// </summary>
-        public double ClearSpeed => LipSpeedTo(LandingS + Math.Max(LandingLength / 3, LandPast));
+        const double RollRoom = 0.025;
+
+        /// <summary>
+        /// The speed over the snow at the lip (horizontal m/s, what the rider's Speed reads just before it) that lands a
+        /// third of the way down the landing, the sweet spot: past the knuckle with room to spare, short of the run-out. On a
+        /// gentle hill, whose landing is short, it is what clears the roll, and comes down further along.
+        /// </summary>
+        public double ClearSpeed { get; private set; }
+
+        double SpeedToClear()
+        {
+            double v = LipSpeedTo(LandingS + Math.Max(LandingLength / 3, LandPast)), room = RollRoom * (LandingS - LipS);
+            for (int i = 0; i <= 20; i++) v = Math.Max(v, LipSpeedTo(KnuckleS + (LandingS - KnuckleS) * i / 20, room));
+            return v;
+        }
 
         /// <summary>
         /// The in-run lane's length before the run-in (m): what a rider needs from a standstill to reach the clear speed on
@@ -341,14 +356,14 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The horizontal speed on the snow at the lip that comes down at `s` along the line (projectile physics from the lip
+        /// The horizontal speed on the snow at the lip that passes `over` m above the snow at `s` along the line, 0 to come down there (projectile physics from the lip
         /// at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times it; NaN when no speed reaches it): what
         /// speed check marks on the run-in read
         /// </summary>
-        public double LipSpeedTo(double s)
+        public double LipSpeedTo(double s, double over = 0)
         {
             double dx = s - LipS, dz = (Profile(s, out _) - _tanHill * s) - (LipHeight - _tanHill * LipS);
-            double lift = dx * Math.Tan(Spec.LipDeg * D2R) - dz;
+            double lift = dx * Math.Tan(Spec.LipDeg * D2R) - dz - over;
             return lift > 0 ? Math.Sqrt(G * dx * dx / (2 * lift)) / Spec.LipBoost : double.NaN;
         }
 

@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Sim.Tests
             public double StartE, MostE = double.NegativeInfinity;
             /// <summary>the launch's speed over the speed just before it; the highest built snow ridden</summary>
             public double Launch = double.NaN, Built;
-            /// <summary>the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed</summary>
-            public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN;
+            /// <summary>the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed (and how far off the line)</summary>
+            public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN, LandT;
             public LandingQuality? Quality;
             public string Trick = "";
         }
@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     flown = true;
                     f.Spin = r.Spin; f.Flip = Math.Max(f.Flip, Math.Abs(r.Flip)); f.TopZ = Math.Max(f.TopZ, r.Z);
                 }
-                else if (flown) { f.LandS = r.Y; break; }
+                else if (flown) { f.LandS = r.Y; f.LandT = r.X; break; }
                 else { f.MostE = Math.Max(f.MostE, Energy()); f.Built = Math.Max(f.Built, g.Edits.At(r.X, r.Y)); }
                 if (r.Y > j.EndS + 5) { if (flown) f.LandS = double.PositiveInfinity; break; } // over the whole jump
             }

@@ -92,6 +92,27 @@ namespace SnowboardAnywhere.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// the sign's speed is worth trusting on any hill: the ride, which flies a little under the ideal arc, clears the roll
+        /// too, and the arc itself comes down before the run-out
+        /// </summary>
+        [Test]
+        public void TheClearSpeedLandsOnTheLandingOnEveryHill([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            foreach (double hill in Hills(size).Where(h => h * 2 % 1 == 0))
+            {
+                var j = Jump(size, hill);
+                Assert.That(j.ClearSpeed, Is.LessThan(j.LipSpeedTo(j.RunOutS)), $"{hill} deg: aimed past the landing");
+                // from the run-in's start: on a steep hill a longer way in is faster than the lip wants
+                var run = RideAt(j, On(j, hill), j.ClearSpeed, 0, 0.005);
+                TestContext.WriteLine($"{size} on {hill} deg: lip {run.LipSpeed:F2} m/s (clear {j.ClearSpeed:F2}), " +
+                    $"down {run.LandS - j.LandingS:F2} m into a {j.LandingLength:F1} m landing, {run.Quality}");
+                Assert.That(run.LipSpeed, Is.EqualTo(j.ClearSpeed).Within(0.01 * j.ClearSpeed), $"{hill} deg: at the sign's speed");
+                Assert.That(run.LandS, Is.InRange(j.LandingS, j.RunOutS), $"{hill} deg");
+                Assert.That(run.Quality, Is.EqualTo(LandingQuality.Clean), $"{hill} deg");
+            }
+        }
+
         [Test]
         public void ASlightlyCrookedLineStillLandsClean([ValueSource(nameof(Sizes))] JumpSize size, [Values(-5, 5)] double angle)
         {
@@ -99,6 +120,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var f = Fly(j, Approach(j), angle: angle * D);
             TestContext.WriteLine($"{size} at {angle} deg: down at {f.LandS:F1} (landing {j.LandingS:F1} to {j.RunOutS:F1}), {f.Quality}");
             Assert.That(f.LandS, Is.InRange(j.LandingS, j.RunOutS));
+            Assert.That(Math.Abs(f.LandT), Is.LessThan(j.Spec.LandingWidth / 2), "on its flat top, not down a side");
             Assert.That(f.Quality, Is.EqualTo(LandingQuality.Clean));
         }
 
