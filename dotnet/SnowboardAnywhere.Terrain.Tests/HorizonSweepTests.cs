@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         {
             double east = Math.Sin(azimuth * Degree), north = Math.Cos(azimuth * Degree);
             Assert.That(Bake((x, y) => 2500, azimuth), Is.All.Zero, "flat");
-            Assert.That(Bake((x, y) => -0.4 * (x * east + y * north), azimuth), Is.All.LessThan(1e-4), "facing the light");
+            Assert.That(Bake((x, y) => -0.4 * (x * east + y * north), azimuth), Is.All.EqualTo(0).Within(1e-4), "facing the light");
         }
 
         [Test]

@@ -84,12 +84,12 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
-        public void ANewBakeWaitsForTheLightToTurnAndTheHeightsAreReadOnce()
+        public void ANewBakeWaitsForTheLightToTurnAndTheHeightsAreReadOnce([Values(0, 90, 180, 270)] double around)
         {
-            var map = Baked(359.9);
-            Look(map, 0.1);
-            Assert.AreEqual(0, _queue.Count, "0.2 degrees across north");
-            Look(map, 0.5);
+            var map = Baked(around - 0.1);
+            Look(map, around + 0.1);
+            Assert.AreEqual(0, _queue.Count, "0.2 degrees, across where an azimuth starts over too");
+            Look(map, around + 0.5);
             Assert.AreEqual(1, _queue.Count, "0.6 degrees");
             _queue.Dequeue()();
             Assert.AreEqual(1, _reads);
