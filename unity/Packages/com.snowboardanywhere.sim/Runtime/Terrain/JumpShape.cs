@@ -85,6 +85,8 @@ namespace SnowboardAnywhere.Sim
         public double DropMark { get; private set; }
         /// <summary>how far before the run-in its groomed lane starts (m): its <see cref="Lead"/>, or up to the jump above</summary>
         public double LaneLead { get; private set; }
+        /// <summary>half the groomed lane's width (m)</summary>
+        public double LaneHalf => _reach + LaneSide;
         public double MinX { get; private set; }
         public double MinY { get; private set; }
         public double MaxX { get; private set; }
@@ -242,21 +244,42 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         double GlideTo(double lip, Func<double, double> ground)
         {
-            double snow = new SnowState().drag0, k = Tuning.FeelBoard.Aero;
-            double climb = LipHeight - _tanHill * LipS + Stray(LipS);
-            double atLip = lip / Math.Cos(Spec.LipDeg * D2R); // the rider's Speed is over the ground, the climb slows him along the snow
-            // from here up it is his speed over the map, which is what gravity and drag change on the hill
-            double level = Math.Cos(HillDeg * D2R), below = ground(0);
-            double v2 = (atLip * atLip + 2 * (G * climb + snow * LipS)) * Math.Exp(2 * k * LipS) * level * level;
+            double v2 = JumpGlide.FromLip(lip, HillDeg, Spec.LipDeg, LipRise, LipS), below = ground(0);
             for (int d = 0; d < MaxMark; d++)
             {
-                double here = ground(-d - 1), drop = here - below;
-                double before = (v2 - 2 * (G * drop / (1 + drop * drop) - snow)) * Math.Exp(2 * k);
+                double here = ground(-d - 1), before = JumpGlide.Up(v2, here - below);
                 if (before <= 0) return d + v2 / (v2 - before);
                 v2 = before; below = here;
             }
             return double.NaN;
         }
+
+        /// <summary>
+        /// The speed at the lip (m/s, as <see cref="ClearSpeed"/>) of a rider who comes down the line pointing it, from a stand above it or
+        /// off the jump before; NaN on a jump built for no run-in
+        /// </summary>
+        public double FlowSpeed { get; private set; } = double.NaN;
+        /// <summary>the speed over the map (m/s) that rider has where the jump ends</summary>
+        internal double EndSpeed { get; private set; }
+
+        /// <summary>rides it pointed from `start` m/s over the map at the run-in's start</summary>
+        internal void Flow(double start)
+        {
+            FlowSpeed = JumpGlide.ToLip(start, HillDeg, Spec.LipDeg, LipRise, LipS);
+            double vx = FlowSpeed * Spec.LipBoost, up = vx * LipSlope, s = LipS, z = LipRise, t = 0;
+            if (!(vx > 0)) return;
+            const double ahead = 0.1;
+            while (z >= Level(s) && t < 10) { s += ahead; t = (s - LipS) / vx; z = LipRise + up * t - G * t * t / 2; }
+            double slope = (Level(s + ahead) - Level(s)) / ahead, vz = up - G * t, square = 1 + slope * slope;
+            double along = (vx + vz * slope) / square, into = Math.Max(0, vx * slope - vz) / Math.Sqrt(square);
+            double v = along * Math.Max(0, 1 - Tricks.CleanCost - into * Tricks.CleanCostPerImpact), v2 = v * v;
+            for (; s < EndS; s++) v2 = JumpGlide.Down(v2, Level(s) - Level(s + 1));
+            EndSpeed = Math.Sqrt(v2);
+        }
+
+        /// <summary>the snow's height at `s` over the run-in's start, and the lip's own</summary>
+        double Level(double s) => Profile(s, out _) - _tanHill * s + Stray(s);
+        double LipRise => LipHeight - _tanHill * LipS + Stray(LipS);
 
         /// <summary>where the jump's run-out ends: the next feature's lane joins here</summary>
         public void LaneEnd(out double x, out double y) => PointAt(EndS, out x, out y);
@@ -283,7 +306,7 @@ namespace SnowboardAnywhere.Sim
             {
                 LipS, KnuckleS, DyeWidth / 2, DyeCorner,
                 _deckHalf, _kickerTan, _deckTan, 0,
-                _flare, _reach + LaneSide, -LaneLead, EndS + LaneTail,
+                _flare, LaneHalf, -LaneLead, EndS + LaneTail,
                 0, 0, double.IsNaN(DropMark) ? NoMark : -DropMark, 0,
             };
             Array.Copy(tail, 0, dst, at + DyeRow, tail.Length);
@@ -325,7 +348,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how far out from the line the sides meet the hill at `s`: <see cref="Side"/> drops the whole height there</summary>
         double Foot(double s)
         {
-            double b = Smooth((s - FloorS) / _flare, out _), top = Profile(s, out _);
+            double b = Smooth((s - FloorS) / _flare, out _);
+            double top = Math.Max(0, Profile(s, out _)); // an open gap's floor rounds to just under the hill
             double tan = _kickerTan + (_deckTan - _kickerTan) * b, r = KickerShoulder + (DeckShoulder - KickerShoulder) * b;
             return Half(s) + (top < r * tan * tan / 2 ? Math.Sqrt(2 * r * top) : top / tan + r * tan / 2);
         }
@@ -428,12 +452,8 @@ namespace SnowboardAnywhere.Sim
         /// there (projectile physics from the lip at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times
         /// it; NaN when no speed reaches it): what speed check marks on the run-in read
         /// </summary>
-        public double LipSpeedTo(double s, double over = 0)
-        {
-            double dx = s - LipS, dz = (Profile(s, out _) - _tanHill * s + Stray(s)) - (LipHeight - _tanHill * LipS + Stray(LipS));
-            double lift = dx * LipSlope - dz - over;
-            return lift > 0 ? Math.Sqrt(G * dx * dx / (2 * lift)) / Spec.LipBoost : double.NaN;
-        }
+        public double LipSpeedTo(double s, double over = 0) =>
+            JumpGlide.LipSpeed(s - LipS, Level(s) - LipRise + over, LipSlope, Spec.LipBoost);
 
         const double BoundsStep = 0.25;
 

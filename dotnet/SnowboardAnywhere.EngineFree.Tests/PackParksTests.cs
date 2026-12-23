@@ -104,8 +104,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var d = parks.DropIn(name, out string park);
                 Assert.That(park, Is.EqualTo("Synth Park"));
-                Assert.That(Geom2D.Length(d[0] - line[0].X, d[1] - line[0].Y), Is.EqualTo(PackParks.DropInAbove).Within(1e-6));
-                line[0].PointAt(-PackParks.DropInAbove, out double x, out double y);
+                Assert.That(Geom2D.Length(d[0] - line[0].X, d[1] - line[0].Y), Is.EqualTo(JumpLine.DropIn(line[0].Size)).Within(1e-6));
+                line[0].PointAt(-JumpLine.DropIn(line[0].Size), out double x, out double y);
                 Assert.That(d[0], Is.EqualTo(x).Within(1e-6), "up the jump's line");
                 Assert.That(d[1], Is.EqualTo(y).Within(1e-6));
             }

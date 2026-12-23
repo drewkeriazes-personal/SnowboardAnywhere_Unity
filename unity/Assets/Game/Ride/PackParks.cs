@@ -16,8 +16,6 @@ namespace SnowboardAnywhere.Game.Ride
     /// </summary>
     public sealed class PackParks
     {
-        /// <summary>how far above a park's first jump its drop-in is (m back up the jump's heading)</summary>
-        public const double DropInAbove = 40;
         /// <summary>how far above a line's first rail or box its drop-in is: a lock-on speed, not a jump's</summary>
         public const double JibDropInAbove = 15;
         /// <summary>the hill's grade under a jib is measured over its length and this much more (m)</summary>
@@ -44,15 +42,17 @@ namespace SnowboardAnywhere.Game.Ride
                 foreach (var line in park.Lines)
                 {
                     IParkFeature above = null; // a line is groomed end to end, its jumps, rails and boxes in one lane
+                    JumpShape before = null; // the jump a rider brings his speed off
                     foreach (var f in line.Features)
                     {
                         string where = park.Name + " / " + line.Name;
-                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where)
+                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where, before, Room(park, f))
                             : f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box ? parks.LayJib(ground, f, where)
                             : null;
                         if (built == null) continue;
                         if (above != null) built.JoinLane(above);
                         above = built;
+                        before = built as JumpShape ?? before;
                     }
                 }
             foreach (var j in parks._jumps)
@@ -110,15 +110,31 @@ namespace SnowboardAnywhere.Game.Ride
             foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
         }
 
-        /// <summary>the jump of `f`, or null when it does not build</summary>
-        JumpShape LayJump(IGround ground, ParkFeature f, string where)
+        /// <summary>how far to the side a feature still lies in a jump's way, and the snow left before it (m)</summary>
+        const double InTheWay = 10, Between = 5;
+
+        /// <summary>how long the jump at `f` may be: up to the next of the park's features in its way (m)</summary>
+        static double Room(Park park, ParkFeature f)
+        {
+            double h = f.Heading * Math.PI / 180, ux = Math.Sin(h), uy = Math.Cos(h), room = double.PositiveInfinity;
+            foreach (var line in park.Lines)
+                foreach (var next in line.Features)
+                {
+                    double dx = next.X - f.X, dy = next.Y - f.Y, ahead = dx * ux + dy * uy;
+                    if (ahead > Between && Math.Abs(dx * uy - dy * ux) < InTheWay) room = Math.Min(room, ahead - Between);
+                }
+            return room;
+        }
+
+        /// <summary>the jump of `f` for a rider off the jump `before` it, or null when it does not build</summary>
+        JumpShape LayJump(IGround ground, ParkFeature f, string where, JumpShape before, double room)
         {
             if (!(Size(f.Size) is JumpSize size))
             {
                 _problems.Add($"{where}: a jump of no size the game builds");
                 return null;
             }
-            var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
+            var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill, before, room);
             if (jump != null)
             {
                 _jumps.Add(jump);
@@ -176,7 +192,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>
         /// The drop-in (pack x, y and heading in radians) above the first built feature of the park or line named `name`
         /// (a park's name first, then a line's, or "park/line"; empty: the first park with a built feature):
-        /// <see cref="DropInAbove"/> m up a jump's heading, <see cref="JibDropInAbove"/> m up a rail's or box's. Null when
+        /// <see cref="JumpLine.DropIn"/> m up a jump's heading, <see cref="JibDropInAbove"/> m up a rail's or box's. Null when
         /// there is no such park or line, or nothing in it built. `parkName` names what matched.
         /// </summary>
         public double[] DropIn(string name, out string parkName)
@@ -197,7 +213,8 @@ namespace SnowboardAnywhere.Game.Ride
                     foreach (var f in line.Features)
                     {
                         if (!_built.Contains(f)) continue;
-                        double h = f.Heading * Math.PI / 180, back = f.Type == ParkFeatureType.Jump ? DropInAbove : JibDropInAbove;
+                        double h = f.Heading * Math.PI / 180;
+                        double back = f.Type == ParkFeatureType.Jump ? JumpLine.DropIn(Size(f.Size).Value) : JibDropInAbove;
                         parkName = byPark && linePart == null ? park.Name : park.Name + " / " + line.Name;
                         return new[] { f.X - Math.Sin(h) * back, f.Y - Math.Cos(h) * back, h };
                     }
