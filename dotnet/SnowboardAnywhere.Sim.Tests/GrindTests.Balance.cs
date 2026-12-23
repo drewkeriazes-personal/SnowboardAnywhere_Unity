@@ -298,6 +298,23 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void TheSlowStartIsOffUntilSetAndEndsWithTheGrind()
+        {
+            var plain = Drop(FlatRail(), 0.8, 0);
+            Ride(plain, 0.25);
+            Assert.That((plain.R.Grinding, Grind.TimeScale(plain.R)), Is.EqualTo((true, 1.0)), "off by default");
+            var run = Drop(FlatRail(), 0.8, 0, set: r => r.GrindKnobs = GrindTune.Parse("slow=0.4", JumpMode.Real));
+            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "eases in");
+            Ride(run, 0.25);
+            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(0.6).Within(1e-6));
+            Ride(run, 0.4);
+            Assert.That((run.R.Grinding, Grind.TimeScale(run.R)), Is.EqualTo((true, 1.0)), "over");
+            run.R.Rail.Time = 0.25;
+            run.R.DropGrind();
+            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "off the rail");
+        }
+
+        [Test]
         public void TheGrindKnobsParseOverTheJumpMode()
         {
             Assert.AreSame(GrindTune.Real, GrindTune.Parse(null, JumpMode.Real));
@@ -311,7 +328,6 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreSame(t, r.GrindTune, "the rider rides the knobs");
             r.PressMode = PressMode.Off;
             Assert.AreEqual(0, r.GrindTune.Offset, "Press balance Off keeps the plain grind");
-            Assert.AreEqual((0.2, 0.0), (r.GrindTune.Slow, GrindTune.Arcade.Slow), "and the slowing, which Arcade has none of");
         }
     }
 }

@@ -89,6 +89,8 @@ namespace SnowboardAnywhere.Sim
         public const double SketchyAt = 0.5, FallAt = 1;
         /// <summary>the speed along the jib at which a tip-off costs in full (m/s); slower ones cost less</summary>
         const double FullCost = 6;
+        /// <summary>the slow start: how long it lasts and eases in and out over (s on the jib), and its most (a share)</summary>
+        const double SlowFor = 0.5, SlowEase = 0.1, SlowMost = 0.8;
 
         /// <summary>
         /// After a step on the snow or in the air from (px, py, pz): lock onto a jib the board meets at a fair angle, or
@@ -406,6 +408,17 @@ namespace SnowboardAnywhere.Sim
             double b = r.Grinding ? r.Rail.Balance * r.GrindTune.Cue : 0, a = r.BoardYaw - r.TravelYaw;
             across = b * Math.Cos(a);
             along = b * Math.Sin(a);
+        }
+
+        /// <summary>
+        /// How fast the game runs just after a lock (GrindTune.Slow), 1 the rest of the time. On the grind's own clock, so
+        /// leaving the jib in any way ends it.
+        /// </summary>
+        public static double TimeScale(Rider r)
+        {
+            double slow = Math.Min(SlowMost, r.GrindTune.Slow), t = r.Rail.Time;
+            if (!r.Grinding || !(slow > 0)) return 1;
+            return 1 - slow * Math.Max(0, Math.Min(1, Math.Min(t, SlowFor - t) / SlowEase));
         }
 
         /// <summary>"Backside 180 to switch 50-50", "Boardslide", "Switch tailslide"</summary>

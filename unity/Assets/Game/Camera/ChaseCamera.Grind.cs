@@ -20,22 +20,25 @@ namespace SnowboardAnywhere.Game.Cameras
         const double GrindIn = 0.5, GrindOut = 0.5;
         /// <summary>the time on a rail that is worth the whole move (s); less is a share of it</summary>
         const double GrindWhole = 1;
-        /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its most (a share)</summary>
-        const double SlowOn = 0.15, SlowOut = 0.45, SlowMost = 0.8;
+        /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its depth (a share)</summary>
+        const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.2;
         /// <summary>the springs' rates, and how fast the camera follows its place there (1/s)</summary>
         const float GrindRate = 8, SlowRate = 10, GrindFollow = 10;
 
         /// <summary>the rail looked down, kept while the view goes out; null with no weight left</summary>
         JibShape _jib;
         float _grind, _grindV, _slow, _slowV;
-        /// <summary>the <see cref="TimeScale"/> his last frame ran at</summary>
+        /// <summary>how fast the game ran his last frame</summary>
         float _ran = 1;
 
         /// <summary>the grind camera is on: the setting, and not Reduce motion</summary>
         public bool GrindCam { get; set; }
         /// <summary><see cref="OnRail"/>, or the -grindCam knobs over it</summary>
         public Framing GrindView { get; set; } = OnRail;
-        /// <summary>how fast the game runs: under 1 while the camera comes in on a grind</summary>
+        /// <summary>
+        /// how fast the camera asks the game to run: under 1 while it comes in on a grind. The slower of this and
+        /// <see cref="Grind.TimeScale"/> holds, never the two multiplied
+        /// </summary>
         public double TimeScale => 1 - _slow;
 
         /// <summary>the grind view's share now: looking behind lets it go</summary>
@@ -49,7 +52,7 @@ namespace SnowboardAnywhere.Game.Cameras
 
         void FollowGrind(Rider r, float dt)
         {
-            _ran = (float)TimeScale;
+            _ran = (float)Math.Min(TimeScale, Grind.TimeScale(r));
             var (view, slow) = GrindNow(r);
             if (_jib == null) return;
             Spring(ref _grind, ref _grindV, view, GrindRate, dt);
@@ -71,7 +74,7 @@ namespace SnowboardAnywhere.Game.Cameras
             double left = r.Grinding ? (g.Dir > 0 ? _jib.PlanLength - g.S : g.S) / g.Speed : g.NextFor;
             double end = r.Grinding ? left : g.NextIn + left;
             return ((float)(end > GrindOut ? Math.Min(1, (on + left) / GrindWhole) : 0),
-                (float)(on < SlowOn && end > SlowOut ? Math.Min(SlowMost, r.GrindTune.Slow) : 0));
+                (float)(on < SlowOn && end > SlowOut ? Slowing : 0));
         }
 
         /// <summary>

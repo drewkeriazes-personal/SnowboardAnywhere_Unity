@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 {
                     var i = input?.Invoke(this) ?? new Input();
                     if (Rider.Grinding && i.Steer == 0) i.Steer = Math.Clamp(-6 * Rider.Rail.Balance, -1, 1);
-                    Rider.Update(Dt * Cam.TimeScale, i);
+                    Rider.Update(Dt * Math.Min(Cam.TimeScale, Grind.TimeScale(Rider)), i);
                     Draw();
                     if (until != null && until(this)) break;
                 }
@@ -189,6 +189,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             [Values(JibProfile.Down, JibProfile.Flat, JibProfile.Rainbow, JibProfile.Kinked)] JibProfile profile)
         {
             var q = OnHill(length, mode: mode, profile: profile).Go(8, hop ? Hop(0.1) : null, x => x.S > x.Jib.PlanLength);
+            if (length > 10) Assert.That(Near(q.Film), Is.LessThan(3.6), "as near in every framing");
             InFrame(q, $"{mode} {profile} {length} m");
         }
 
@@ -243,6 +244,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 x.Film.Clear();
                 x.Rider.Reset(0, 0, 0);
                 x.Cam.Snap(68);
+                x.Draw(); // the frame a restart fires draws with no step
                 x.Go(0.5);
             }
             Assert.That(q.Film.Select(s => s.Pose.Position), Is.EqualTo(fresh.Film.Select(s => s.Pose.Position)), "nothing left of the grind");
@@ -327,9 +329,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase(JumpMode.Arcade, true), TestCase(JumpMode.Real, false)]
         public void ArcadeAndTheSwitchOffAreTheHillsCamera(JumpMode jump, bool on)
         {
-            var q = OnHill(30, jump: jump, on: on).Go(6, Hop(0.1));
-            var plain = OnHill(30, jump: jump, on: false).Go(6, Hop(0.1));
-            Assert.That(q.Film.Any(s => s.On), "on the rail");
+            var q = OnHill(30, jump: jump, on: on).Go(6, Hop(0.4));
+            var plain = OnHill(30, jump: jump, on: false).Go(6, Hop(0.4));
+            Assert.That(q.Film.Count(s => s.On), Is.GreaterThan(50), "well on the rail");
             for (int i = 0; i < q.Film.Count; i++)
             {
                 Assert.That(GoldenHex.Of(q.Film[i].Off.X) + GoldenHex.Of(q.Film[i].Off.Y) + GoldenHex.Of(q.Film[i].Off.Z),
@@ -421,15 +423,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(q.Film[^1].Off.X, Is.EqualTo(0).Within(0.1));
             Assert.That(-q.Film[^1].Off.Z, Is.EqualTo(4).Within(0.4));
             Assert.That(q.Cam.GrindView.Height, Is.EqualTo(ChaseCamera.OnRail.Height), "the rest is the default's");
-        }
-
-        [Test]
-        public void TheSlowKnobSetsHowMuch([Values(0, 0.4)] double slow)
-        {
-            var q = OnHill(14);
-            q.Rider.GrindKnobs = GrindTune.Parse($"slow={slow.ToString(System.Globalization.CultureInfo.InvariantCulture)}", JumpMode.Real);
-            q.Go(8, null, x => x.S > 5);
-            Assert.That(q.Film.Min(s => s.Scale), Is.EqualTo(1 - slow).Within(0.03));
         }
 
         [Test]
