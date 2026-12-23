@@ -197,6 +197,9 @@ namespace SnowboardAnywhere.Game.Terrain
             Tree.SetMoguls(scale, creepM);
         }
 
+        /// <summary><see cref="TerrainQuadtree.SetAfternoon"/></summary>
+        public void SetAfternoon(double grown) => Tree.SetAfternoon(grown);
+
         /// <summary>
         /// Moguls.hlsl's `_MogulShape` and `_MogulShape2` for a shape: offsets from <see cref="MogulShape.Default"/>, so both
         /// are zero at the default and a scene that never sets them draws it

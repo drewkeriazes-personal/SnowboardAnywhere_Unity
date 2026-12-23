@@ -218,6 +218,25 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     return a * float3(nn + shH, k * rs * (dacc - acc * rs * rs * dww) + shG);
 }
 
+// a normal `n` leant by a bump whose own normal on level snow is `N`, in the surface's own frame (t east, b north along it)
+float3 MogulTilt(float3 N, float3 n)
+{
+    float3 t = normalize(cross(n, float3(0.0, 0.0, 1.0))), b = cross(t, n);
+    return normalize(t * N.x + n * N.y + b * N.z);
+}
+
+// A groomed run's afternoon bumps (Sim.AfternoonBumps): the mesh has their height, `packed` their slope as
+// TerrainMoguls.SoftSlope wrote it (zero on a chunk without any). Lit as the moguls are, the side facing away from the sun
+// a little darker.
+void SoftBumpShade(float2 packed, float wSnow, float3 sunDir, inout float3 n, inout half3 alb)
+{
+    if (packed.x < 0.002) return;
+    float2 slope = (packed * 255.0 - 128.0) * (0.5 / 127.0) * wSnow;
+    float3 N = normalize(float3(-slope.x, 1.0, -slope.y));
+    alb *= (half)(1.0 + 0.22 * dot(N.xz, sunDir.xz));
+    n = MogulTilt(N, n);
+}
+
 // TerrainMaterial.ts's colouring (BUG-062): the field once per pixel, faded out past 900 to 1600 m where the 4 to 7 m pattern
 // would shimmer. `alb` (the snow colour) takes the bump's own shading: troughs a little darker and bluer, crests brighter and
 // warmer, the side facing away from the sun cooler and darker, the face a rider coming downhill rides into slightly darker;
@@ -238,9 +257,7 @@ float MogulShade(float3 ws, float4 mogul, float lineW, float wSnow, float dist, 
     float warmth = saturate(0.5 + (T - 0.5) + 0.8 * sunK);
     float3 hue = lerp(float3(0.955, 0.98, 1.035), float3(1.015, 1.0, 0.985), warmth);
     alb *= (half3)(lum * lerp(1.0, hue, K));
-    // the bump normal in the surface's own frame (t east, b north along it)
-    float3 t = normalize(cross(n, float3(0.0, 0.0, 1.0))), b = cross(t, n);
-    n = normalize(t * N.x + n * N.y + b * N.z);
+    n = MogulTilt(N, n);
     return K;
 }
 

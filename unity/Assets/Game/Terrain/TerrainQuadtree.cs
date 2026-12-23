@@ -353,6 +353,11 @@ namespace SnowboardAnywhere.Game.Terrain
                 double b = Math.Max(c.Res, Pack.Moguls.Meta.Res) * 2 + fall;
                 all &= Tiles.Request(Pack.Moguls, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b, Pack.Moguls.Dir);
             }
+            if (c.Res <= DemGround.MOGUL_MAX_RES && Pack.AfternoonBumps is MaskSet soft)
+            {
+                double b = soft.Meta.Res * 2;
+                all &= Tiles.Request(soft, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b, soft.Dir);
+            }
             if (c.Res <= TerrainTracks.MaxRes) all &= Tracks.TilesIn(Tiles, c.MinX, c.MinY, c.Size);
             // a mogul chunk without the mask takes the forest gating its rock from the cover levels: wait for them
             if (!UsesMask(c) && c.Res <= TerrainMoguls.ShadeMaxRes && Moguls.Any) all &= _host.CoverReady;
@@ -441,6 +446,17 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
+        /// How far the busy groomers' bumps have grown today, 0..1 (<see cref="TerrainMoguls.SetAfternoon"/>): cheap to call every
+        /// frame. The chunks that show them are rebuilt, still drawn meanwhile, when it moves a step.
+        /// </summary>
+        public void SetAfternoon(double grown)
+        {
+            if (!Moguls.SetAfternoon(grown)) return;
+            foreach (var c in _chunks.Values)
+                if (c.state == TerrainChunk.State.Built && Moguls.Grows(c.MinX, c.MinY, c.Size, c.Res)) c.stale = true;
+        }
+
+        /// <summary>
         /// Give the wells their trees: from now on <see cref="Moguls"/>.Ground sinks into them and the chunks over them
         /// draw them. The season is TreeWells' own default (TS's February) until Wells.Sim.setSnow.
         /// </summary>
@@ -500,8 +516,9 @@ namespace SnowboardAnywhere.Game.Terrain
             if (!Moguls.Any) return g;
             double d = Sim.Moguls.MOGUL_FALL_D; // the fall line's samples
             Tiles.GroundNow(x + d, y); Tiles.GroundNow(x - d, y); Tiles.GroundNow(x, y + d); Tiles.GroundNow(x, y - d);
-            var m = Pack.Moguls;
-            if (m != null && m.Contains(x, y) && !m.Has(x, y)) m.LoadTile((int)Math.Floor((x - m.Meta.MinX) / m.Size), (int)Math.Floor((y - m.Meta.MinY) / m.Size));
+            foreach (var m in new[] { Pack.Moguls, Pack.AfternoonBumps })
+                if (m != null && m.Contains(x, y) && !m.Has(x, y))
+                    m.LoadTile((int)Math.Floor((x - m.Meta.MinX) / m.Size), (int)Math.Floor((y - m.Meta.MinY) / m.Size));
             return g + Moguls.Delta(x, y, DemGround.MOGUL_MAX_RES);
         }
 

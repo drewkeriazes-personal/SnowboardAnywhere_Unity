@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the last Tick carried the rider on a lift (TS RideFrame onLift); false after a frame with no Tick</summary>
         public bool OnLift { get; private set; }
         public PackReader Pack => Stream.Reader;
-        /// <summary>the mask sets the sim reads each step (the surface mask and the mogul amplitude, U-22), streamed like the fine heights</summary>
+        /// <summary>the mask sets the sim reads each step (the surface mask, the mogul amplitude, the afternoon bumps), streamed like the fine heights</summary>
         readonly MaskSet[] _masks;
 
         /// <summary>a ride on the pack's own ground with a field of <paramref name="mogulShape"/> (null: the default; the trace
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.Ride
             if (Pack.Canopy != null && !Pack.Canopy.Loaded) Pack.Canopy.Load();
             Ground = ground ?? new DemGround(Pack, true, mogulShape);
             RiderGround = riderGround ?? Ground;
-            _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls }, k => k != null);
+            _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls, Pack.AfternoonBumps }, k => k != null);
             Trees = new TreeColliders(Pack, Colliders);
             Rider = new Rider(RiderGround, Colliders.Collider) { Lines = Ground.treeLines };
         }
