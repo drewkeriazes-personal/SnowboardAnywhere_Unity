@@ -55,39 +55,22 @@ namespace SnowboardAnywhere.Sim
         /// <summary>a groomed lane's soft edge (m): TerrainPark.hlsl's PARK_LANE_EDGE</summary>
         public const double LaneEdge = 1.5;
 
-        /// <summary>a feature's groomed lane as its record in the shader's park table has it</summary>
-        readonly struct Lane
-        {
-            readonly double _x, _y, _ux, _uy, _half, _from, _to;
-
-            public Lane(double[] record)
-            {
-                const int row = JumpShape.LaneRow;
-                _x = record[0]; _y = record[1]; _ux = record[2]; _uy = record[3];
-                _half = record[row + 1]; _from = record[row + 2]; _to = record[row + 3];
-            }
-
-            /// <summary>how far a point lies inside its edges (m), negative outside</summary>
-            public double Inside(double x, double y)
-            {
-                double dx = x - _x, dy = y - _y, s = dx * _ux + dy * _uy, t = dx * _uy - dy * _ux;
-                return Math.Min(Math.Min(s - _from, _to - s), _half - Math.Abs(t));
-            }
-
-            public (double x, double y) Corner(bool end, int side)
-            {
-                double s = end ? _to : _from, t = side * _half;
-                return (_x + _ux * s + _uy * t, _y + _uy * s - _ux * t);
-            }
-        }
-
         readonly List<ITerrainEdit> _edits = new List<ITerrainEdit>();
-        readonly List<Lane> _lanes = new List<Lane>();
+        readonly List<ParkLane> _lanes = new List<ParkLane>();
         // the box round every lane: they reach far past the snow
         double _laneMinX = double.PositiveInfinity, _laneMinY = double.PositiveInfinity;
         double _laneMaxX = double.NegativeInfinity, _laneMaxY = double.NegativeInfinity;
 
         public IReadOnlyList<ITerrainEdit> All => _edits;
+
+        /// <summary>
+        /// the snow the shapes stand on, groomed smooth in their lanes; null: the hill as it is. It is ground and no shape of its
+        /// own: <see cref="At(double, double)"/>, which tells a rider he is on something built, leaves it out
+        /// </summary>
+        public LaneSnow Lanes { get; set; }
+        /// <summary>how far <see cref="Lanes"/> moved the snow here (m)</summary>
+        public double Lift(double x, double y) => Lanes != null ? Lanes.Lift(x, y) : 0;
+
         /// <summary>the box round every edit (empty: +inf to -inf)</summary>
         public double MinX { get; private set; } = double.PositiveInfinity;
         public double MinY { get; private set; } = double.PositiveInfinity;
@@ -100,22 +83,10 @@ namespace SnowboardAnywhere.Sim
             _edits.Add(e);
             MinX = Math.Min(MinX, e.MinX); MinY = Math.Min(MinY, e.MinY);
             MaxX = Math.Max(MaxX, e.MaxX); MaxY = Math.Max(MaxY, e.MaxY);
-            if (e is IParkFeature f) AddLane(f);
-        }
-
-        void AddLane(IParkFeature f)
-        {
-            var record = new double[JumpShape.PackedLength];
-            f.Pack(record, 0);
-            var lane = new Lane(record);
+            if (!(e is IParkFeature f)) return;
+            var lane = new ParkLane(f);
             _lanes.Add(lane);
-            foreach (bool end in new[] { false, true })
-                foreach (int side in new[] { -1, 1 })
-                {
-                    var (x, y) = lane.Corner(end, side);
-                    _laneMinX = Math.Min(_laneMinX, x); _laneMinY = Math.Min(_laneMinY, y);
-                    _laneMaxX = Math.Max(_laneMaxX, x); _laneMaxY = Math.Max(_laneMaxY, y);
-                }
+            lane.Grow(ref _laneMinX, ref _laneMinY, ref _laneMaxX, ref _laneMaxY);
         }
 
         /// <summary>

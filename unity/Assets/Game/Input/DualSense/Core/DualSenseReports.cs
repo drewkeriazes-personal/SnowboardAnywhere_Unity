@@ -48,12 +48,19 @@ namespace SnowboardAnywhere.Game.DualSense
         public static byte[] TriggerOff() { var e = new byte[11]; e[0] = 0x05; return e; }
 
         /// <summary>Resistance from zone `position` (0..9, a tenth of the travel each) to the end, `strength` 1..8 (0 is off).</summary>
-        public static byte[] TriggerFeedback(double position, double strength)
+        public static byte[] TriggerFeedback(double position, double strength) => TriggerFeedback(position, strength, strength);
+
+        /// <summary>The same, growing evenly to `last` in the last zone.</summary>
+        public static byte[] TriggerFeedback(double position, double strength, double last)
         {
             if (strength <= 0) return TriggerOff();
-            int pos = (int)Clamp(JsRound(position), 0, 9), force = ((int)Clamp(JsRound(strength), 1, 8) - 1) & 7;
+            int pos = (int)Clamp(JsRound(position), 0, 9);
             uint active = 0, forces = 0;
-            for (int i = pos; i < 10; i++) { active |= 1u << i; forces |= (uint)force << (3 * i); }
+            for (int i = pos; i < 10; i++)
+            {
+                double at = pos == 9 ? strength : strength + (last - strength) * (i - pos) / (9 - pos);
+                active |= 1u << i; forces |= (uint)(((int)Clamp(JsRound(at), 1, 8) - 1) & 7) << (3 * i);
+            }
             var e = new byte[11];
             e[0] = 0x21; e[1] = (byte)active; e[2] = (byte)(active >> 8);
             e[3] = (byte)forces; e[4] = (byte)(forces >> 8); e[5] = (byte)(forces >> 16); e[6] = (byte)(forces >> 24);

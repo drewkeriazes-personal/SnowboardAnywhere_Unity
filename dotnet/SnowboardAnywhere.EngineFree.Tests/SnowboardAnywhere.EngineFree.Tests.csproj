@@ -92,6 +92,9 @@
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Grind.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Room.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseStill.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />

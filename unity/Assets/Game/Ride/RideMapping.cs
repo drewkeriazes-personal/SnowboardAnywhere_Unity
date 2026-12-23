@@ -6,7 +6,9 @@ namespace SnowboardAnywhere.Game.Ride
     /// <summary>One frame of the Ride actions' values (Ride.inputactions): each button's travel 0..1, the left stick's axes.</summary>
     public struct RideSnapshot
     {
-        public float Left, Right, Tuck, Brake, Jump, Grab, Squat, PressNose, PressTail, Skate;
+        public float Left, Right, Tuck, Brake, Jump, Grab, Squat, PressNose, PressTail, Skate, AcrossLeft, AcrossRight;
+        /// <summary>a key, which has no travel, holds AcrossLeft or AcrossRight</summary>
+        public bool AcrossKey;
         /// <summary>the left stick, y up</summary>
         public float StickX, StickY;
     }
@@ -39,6 +41,13 @@ namespace SnowboardAnywhere.Game.Ride
         double Depth(float travel, bool fromStick) =>
             fromStick || !Held(travel) ? 1 : Math.Min(1, (travel - TrigDead) / (1 - (double)TrigDead));
 
+        /// <summary>a trigger's depth on the snow and a rail; held in a tuck it may go slack to half the dead zone, for a long run</summary>
+        double Across(float travel, bool tucked) =>
+            Held(travel) ? Depth(travel, false) : tucked && travel > TrigDead / 2 ? 1e-3 : 0;
+
+        /// <summary>on the snow a trigger answers from the first touch, past a tenth of the dead zone: only noise is less</summary>
+        double Touch(float travel) => Math.Max(0, Math.Min(1, (travel - TrigDead / 10) / (1 - TrigDead / 10.0)));
+
         double Axis(float value)
         {
             double v = value;
@@ -59,12 +68,30 @@ namespace SnowboardAnywhere.Game.Ride
             double sx = Axis(s.StickX), padY = Axis(s.StickY);
             if (sx != 0) steer = Math.Max(-1, Math.Min(1, steer + sx));
             bool stickTuck = padY > 0.5, stickBrake = padY < -0.5;
-            if (stickTuck) tk = true;
-            if (stickBrake) br = true;
-            // the board across a rail: the brake's own key or trigger pulled half way, since the stick is balancing. Held
-            // across it is only that, so a jump charged in a slide pops flat instead of loading the tail
-            i.Across = Held(s.Brake) && Depth(s.Brake, false) >= 0.5;
-            if (i.Across && r.Rail.Asked) br = false;
+            // the board across a rail. On one that is all they do: a jump charged in a slide pops flat instead of loading an end
+            bool swings = Swing.On(r) && !r.IsOnFoot;
+            i.AcrossLeft = Across(s.AcrossLeft, swings && r.Triggers.Tucked);
+            i.AcrossRight = Across(s.AcrossRight, swings && r.Triggers.Tucked);
+            i.SwingLeft = swings ? Touch(s.AcrossLeft) : 0;
+            i.SwingRight = swings ? Touch(s.AcrossRight) : 0;
+            i.AcrossKey = s.AcrossKey;
+            i.TuckButton = tk;
+            i.Fore = swings ? padY : 0;
+            double keys = (tk ? 1 : 0) - (br ? 1 : 0);
+            if (swings)
+            {
+                // a tuck or brake on the same button gives way to the swing (Sim.Swing makes the tuck of the two)
+                if (i.AcrossLeft > 0 || i.AcrossRight > 0) { tk = br = false; keys = 0; }
+                // on the snow the stick's forward is the way down; with the jump it loads an end, in the air it flips him
+                if (r.OnGround && !jp) stickTuck = stickBrake = false;
+            }
+            else if (r.Grinding && RailAim.Helps(r))
+            {
+                tk &= i.AcrossRight == 0;
+                br &= i.AcrossLeft == 0;
+            }
+            tk |= stickTuck;
+            br |= stickBrake;
             if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(s.PressNose) ? 1 : 0) - (Held(s.PressTail) ? 1 : 0);
@@ -80,7 +107,8 @@ namespace SnowboardAnywhere.Game.Ride
             // while charging a jump, W / S lean forward / back instead of tucking or braking
             if (i.JumpHeld && (i.Tuck || i.Brake))
             {
-                lean = (i.Tuck ? 1 : 0) - (i.Brake ? 1 : 0);
+                // loaded with R1 or L1, the stick balances it
+                if (!swings || lean == 0) lean = (i.Tuck ? 1 : 0) - (i.Brake ? 1 : 0);
                 i.Tuck = false; i.Brake = false;
             }
             if (InvertSteer) i.Steer = -i.Steer;
@@ -89,10 +117,11 @@ namespace SnowboardAnywhere.Game.Ride
             i.Balance = 0;
             if (balancing && (lean != 0 || i.JumpHeld))
             {
-                double keys = (Held(s.Tuck) ? 1 : 0) - (Held(s.Brake) ? 1 : 0);
                 i.Balance = Math.Max(-1, Math.Min(1, keys + padY));
                 i.Tuck = false; i.Brake = false;
             }
+            // the body, the camera and the sound read the tuck here; the sim makes it of the two triggers itself
+            i.Tuck |= swings && r.OnGround && r.Triggers.Tucked;
             return i;
         }
     }

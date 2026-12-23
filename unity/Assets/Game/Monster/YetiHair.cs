@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.Monster
             still = false;
         }
 
-        /// <summary>the shader's values onto the meshes drawn now; `snow` 0..1, how much of what his coat holds is on it</summary>
+        /// <summary>the shader's values onto the meshes drawn now; `snow` 0..1, how far he is out on it: what his coat carries, and its light on him</summary>
         public void Dress(YetiBody yeti, float snow)
         {
             block.SetVectorArray(LagId, lag);

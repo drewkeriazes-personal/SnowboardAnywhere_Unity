@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
@@ -36,6 +37,47 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             foreach (int end in new[] { 1, -1 })
                 foreach (bool sw in new[] { false, true })
                     Assert.That(Drawn(style, end, sw, JumpMode.Real, type).tip, Is.EqualTo(0).Within(0.005f), $"end {end}, switch {sw}");
+        }
+
+        /// <summary>
+        /// swung across in 0.2 s on rails of every heading: drawn square by then, the knees giving a little as it stops, and
+        /// the chest turned to the travel whichever way rounding tips the 90 degrees
+        /// </summary>
+        [Test]
+        public void TheBoardIsDrawnWhereTheSteelHoldsIt()
+        {
+            float chestLeast = float.PositiveInfinity, chestMost = float.NegativeInfinity;
+            for (int deg = 0; deg < 360; deg += 15)
+            {
+                double way = deg * Math.PI / 180;
+                var root = new GameObject("rail swing");
+                var view = new RiderView(root.transform);
+                try
+                {
+                    var r = new Rider(new PlaneGround(0), null);
+                    r.Reset(0, 0, way);
+                    r.Vx = 7 * Math.Sin(way); r.Vy = 7 * Math.Cos(way); r.Speed = 7;
+                    r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, way, 5, 0);
+                    r.Rail.Asked = true; r.BrakeSide = 1;
+                    float low = 0;
+                    for (int i = -30; i < 60; i++)
+                    {
+                        r.BrakeAmt = Math.Max(0, Math.Min(1, i / 12.0));
+                        r.BoardYaw = way + Math.PI / 2 * r.BrakeAmt;
+                        view.Update(r, 1 / 60f, false, false);
+                        low = Mathf.Min(low, view.KneeDip);
+                        if (i != 15) continue;
+                        var board = WorldFrame.Dir(new[] { Math.Sin(r.BoardYaw), Math.Cos(r.BoardYaw), 0.0 });
+                        Assert.That(Vector3.Angle(view.Group.forward, board), Is.LessThan(4), $"{deg} deg: drawn, 0.05 s after it stopped");
+                        Assert.That(low, Is.LessThan(-0.005f), "the knees give");
+                    }
+                    Assert.That(low, Is.GreaterThan(-0.08f), "only a little");
+                    chestLeast = Mathf.Min(chestLeast, view.BlendedPose.torso.y);
+                    chestMost = Mathf.Max(chestMost, view.BlendedPose.torso.y);
+                }
+                finally { view.Destroy(); Object.DestroyImmediate(root); }
+            }
+            Assert.That(chestMost - chestLeast, Is.LessThan(0.1f), "the chest turned as far on every heading (rad)");
         }
 
         /// <summary>

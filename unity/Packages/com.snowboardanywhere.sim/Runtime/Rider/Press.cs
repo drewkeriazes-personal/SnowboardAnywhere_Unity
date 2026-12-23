@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
                 r.PressFrom = r.Steps - r.LandStep < PbLandWindow / Step ? r.LandTrick : "";
                 r.PbDrift = (r.Rng.next() + r.Steps * 0.618034) % 1 < 0.5 ? -1 : 1;
                 r.PbPushT = PbGap(r); r.PbPushLeft = 0;
-                r.PbNoise = r.PbNoiseTo = 0; r.PbNoiseT = 0; r.PbBump = 0; r.PbVz = r.Vz; r.PbCorr = 0;
+                r.PbNoise = r.PbNoiseTo = 0; r.PbNoiseT = 0; r.PbBump = 0; r.PbVz = r.Vz; r.PbCorr = r.LeanRate = 0;
                 return;
             }
             if (r.Crashed > 0) { EndPress(r, null); return; } // crashed into something else
@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Sim
             var (e, u) = PbLevel(r.PressMode == PressMode.Off ? PressMode.On : r.PressMode);
             if (r.Loading) e *= r.HoldTune.Drift;
             // a load's W / S picked its end: they balance it only once that key is let go (a pad's stick back inside half)
-            if (r.Loading && Geom2D.Sign(input.Lean) != r.PressDir) r.LoadArmed = true;
+            // loaded with R1 or L1 the stick was never the load, so it balances from the start
+            if (r.Loading && (Geom2D.Sign(input.Lean) != r.PressDir || Swing.On(r) && input.PressButton != 0)) r.LoadArmed = true;
             double ask = r.Loading && !r.LoadArmed ? 0 : input.Balance;
             double spd = r.Speed;
             r.PressT += dt; r.PressDist += spd * dt;
@@ -65,10 +66,12 @@ namespace SnowboardAnywhere.Sim
             double b = r.PressBalance;
             double runaway = PbUnstable * u * hold * b * (r.PressDir < 0 ? 1 - PbPowderCalm * pd : 1);
             // W / S shift the weight, which takes PbShiftT to build or let go
-            r.PbCorr += (Math.Max(-1, Math.Min(1, ask)) - r.PbCorr) * Math.Min(1, dt / PbShiftT);
-            double corr = r.PbCorr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway)));
-            r.PressBalance = b + (drift + runaway + jitter + push + corr) / PressRange * dt;
+            r.PbCorr = BalanceWeight.Lean(r, r.PbCorr, ask, dt);
+            double corr = BalanceWeight.Pull(r, r.PbCorr, Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway));
+            r.PressBalance = BalanceTask.On(r) && !r.Loading ? r.Task.Press(r, dt, hold, runaway, pull)
+                : b + (drift + runaway + jitter + push + corr) / PressRange * dt;
             double over = r.PressBalance * r.PressDir;
+            if (Math.Abs(over) >= 1) r.LoseBalance(false, r.PressBalance);
             if (over >= 1)
             {
                 // over-pressed: the loaded end catches; slow, the board just stops; a load's jump is spent with it

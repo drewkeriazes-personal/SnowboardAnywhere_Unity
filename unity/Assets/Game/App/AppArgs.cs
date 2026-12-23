@@ -9,8 +9,9 @@ namespace SnowboardAnywhere.Game.App
     /// menu (or the first-run screen) has been up that long, then quits; `-menuPicker` opens Change resort once the menu is
     /// live; `-mapStill &lt;dir&gt;` saves the map and the mountain view; `-hudStill` and `-uiStill` are
     /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-gearStill` is <see cref="GearStill"/>;
-    /// `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns the input display on whatever the setting says;
-    /// `-perf` is <see cref="PerfRun"/>; `-pipeStills` is <see cref="PipeStills"/>;
+    /// `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
+    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>;
+    /// `-pipeStills` is <see cref="PipeStills"/> and `-gaugeStills` <see cref="GaugeStills"/>;
     /// `-yetiStills` is <see cref="YetiStills"/>; `-loadFrames` is
     /// <see cref="LoadFrames"/>.
     /// </summary>
@@ -26,9 +27,10 @@ namespace SnowboardAnywhere.Game.App
         public GearStill GearStill { get; }
         public PerfRun Perf { get; }
         public PipeStills PipeStills { get; }
+        public GaugeStills GaugeStills { get; }
         public YetiStills YetiStills { get; }
         /// <summary>a scripted run on the default settings that saves nothing of the player's, as a test does</summary>
-        public bool Scripted => Perf != null || PipeStills != null || GearStill != null || YetiStills != null;
+        public bool Scripted => Perf != null || PipeStills != null || GaugeStills != null || GearStill != null || YetiStills != null;
         public LoadFrames LoadFrames { get; }
         public uint? OutrunSeed { get; }
         /// <summary>live: the dev console may turn it on or off mid-ride</summary>
@@ -48,6 +50,7 @@ namespace SnowboardAnywhere.Game.App
             GearStill = options.GearStill is string gear ? new GearStill(gear) : null;
             Perf = PerfRun.FromOptions(options);
             PipeStills = PipeStills.FromOptions(options);
+            GaugeStills = GaugeStills.FromOptions(options);
             YetiStills = YetiStills.FromOptions(options);
             LoadFrames = options.LoadFrames is string frames ? new LoadFrames(frames) : null;
         }
