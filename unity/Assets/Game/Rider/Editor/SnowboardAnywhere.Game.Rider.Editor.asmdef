@@ -3,11 +3,13 @@
     "rootNamespace": "SnowboardAnywhere.Game.RiderBody.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Sim",
-        "SnowboardAnywhere.Game.World"
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Terrain"
     ],
     "includePlatforms": [
         "Editor"
