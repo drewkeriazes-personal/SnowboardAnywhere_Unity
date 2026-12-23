@@ -204,6 +204,9 @@ def bake(mades, lining, size, out, over=1, rays=40):
         ht = m.hf[hit]
         hb = T.barycentric(at, m.hv[ht[:, 0]], m.hv[ht[:, 1]], m.hv[ht[:, 2]])
         hn, p0 = T.unit(T.mix3(hb, m.hn[ht])), T.mix3(hb, m.hp[ht])
+        near = T.mix3(bary, m.lp[corner])  # a deep fold's other wall can lie nearer than its own: keep to the place on the pattern
+        stray = np.linalg.norm(p0 - near, axis=1) > .013
+        p0[stray], hn[stray] = near[stray], n[stray]
         c = m.piece.paint(p0, T.unit(T.mix3(bary, m.pn[corner])))
         e1, e2 = m.lv[lf[:, 1]] - m.lv[lf[:, 0]], m.lv[lf[:, 2]] - m.lv[lf[:, 0]]
         d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
@@ -232,7 +235,8 @@ def bake(mades, lining, size, out, over=1, rays=40):
         m.sky = np.clip(1.06 - 1.12 * (1 - T.sky(trees.get(m.piece.ob, trees[None]) if not m.piece.static else bvh, m.lv, m.ln, 24, .16)),
                         .15, 1)
         m.sky[np.unique(m.lf[m.lining])] *= .5
-        print(f"  baked {m.piece.name}: {len(index)} texels, {missed} looked aside, {folded:.2f} deep, {time.time() - t0:.0f}s", flush=True)
+        print(f"  baked {m.piece.name}: {len(index)} texels, {missed} looked aside, {stray.sum()} strayed, {folded:.2f} deep, "
+              f"{time.time() - t0:.0f}s", flush=True)
     lo, hi = (np.array(x) * big for x in lining)
     y, x = np.mgrid[int(lo[1]):int(hi[1]) + 1, int(lo[0]):int(hi[0]) + 1]
     k = (y * big + x).ravel()

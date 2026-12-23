@@ -163,7 +163,11 @@ FAR = dict(jacket=800, pants=720, collar=60, hood=160, gaiter=50, head=200, helm
 
 def far(made, m):
     """a much lighter copy of a piece on the same texture set, each face taking the map of the light one's face behind its middle"""
-    v, f = lighter(made.hv, made.hf, FAR[made.piece.name])
+    hv, hf = made.hv, made.hf
+    if made.piece.name == "boots":  # the laces' loops stop the collapse: without them, from a grid too coarse to hold them
+        hp, q = sdf.surface_nets(K.boot_plain, made.piece.lo, made.piece.hi, .004)
+        hv, hf = D.moved(hp, R.limit(made.piece.weights(hp)), m), T.triangles(q)
+    v, f = lighter(hv, hf, FAR[made.piece.name])
     out = Made(made.piece, made.hv, made.hf, made.hp, v, f, nearest_on(made.hv, made.hf, made.hp, v), m)
     own = made.lf[~made.lining]
     bvh = T.tree(made.lv, own)
@@ -186,6 +190,26 @@ def _plane_uv(p, a, b, c, n, uv):
     den = np.maximum(ee * gg - eg * eg, 1e-14)
     s, t = np.clip((gg * qe - eg * qg) / den, -1, 2), np.clip((ee * qg - eg * qe) / den, -1, 2)
     return uv[:, 0] + s[:, None] * (uv[:, 1] - uv[:, 0]) + t[:, None] * (uv[:, 2] - uv[:, 0])
+
+
+def lay_over(made, inner, top, gap=.007):
+    """the jacket's hem (the pattern under `top`) moved off the pants it hangs over, at rest, by at least `gap`"""
+    bvh = T.tree(inner.bind, inner.lf[~inner.lining])
+    push = np.zeros_like(made.bind)
+    for i in np.nonzero((made.lp[:, 2] < top) & (trunk(made.lp) > .5))[0]:
+        at, normal, _, _ = bvh.find_nearest(made.bind[i])
+        short = gap - (made.bind[i] - np.array(at)) @ np.array(normal)
+        if short > 0:
+            push[i] = np.array(normal) * min(short, .04)
+    e = np.concatenate([made.lf[:, [0, 1]], made.lf[:, [1, 2]], made.lf[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    count = np.maximum(np.bincount(e[:, 0], minlength=len(push)), 1)[:, None]
+    for _ in range(3):  # spread, so one pushed vertex does not stand out as a spike
+        around = np.zeros_like(push)
+        np.add.at(around, e[:, 0], push[e[:, 1]])
+        around /= count
+        push = np.where((np.linalg.norm(around, axis=1) > np.linalg.norm(push, axis=1))[:, None], around, push)
+    made.bind = made.bind + push
 
 
 def turn_in(made, near_edge, m, depth=.0045):
@@ -276,12 +300,12 @@ def pieces():
         Piece("frame", "Rider_Goggles", "Goggles", P.goggle_frame, 1300, head, K.goggle_frame, (-.15, -.15, 1.65), (.15, .07, 1.80),
               .0011, 1.2),
         Piece("lens", "Rider_Goggles", "Goggles", P.goggle_lens, 420, head, K.goggle_lens, (-.15, -.15, 1.66), (.15, .05, 1.79), .0013,
-              1.2),
+              1.7),
         Piece("gloves", "Rider_Gloves", "Gloves", P.gloves, 1700, R.w_gloves, K.gloves, (.11, -.09, .78), (.26, .08, 1.0), .0011, 1.5,
               mirror=True),
         Piece("mitts", "Rider_Mitts", "Gloves", P.mitts, 1000, R.w_gloves, K.mitts, (.11, -.10, .78), (.26, .08, 1.0), .0013, 1.2,
               mirror=True),
-        Piece("boots", "Rider_Boots", "Boots", P.boots, 2200, R.w_boots, K.boots, (.01, -.24, -.05), (.18, .13, .31), .0014, 1.05,
+        Piece("boots", "Rider_Boots", "Boots", P.boots, 2200, R.w_boots, K.boots, (.01, -.24, -.05), (.18, .13, .31), .0014, 1.25,
               mirror=True),
         Piece("binding", "Binding", None, B.paint, 2400, None, B.shape_blender, (-.21, -.14, -.03), (.18, .14, .31), .0015, .8,
               static=True),

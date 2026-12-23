@@ -100,7 +100,14 @@ def make(cache):
         made.rest_normals(m)
         print(f"  {p.name}: {len(made.hf)} fine, {len(made.lf)} light ({time.time() - t:.0f}s)", flush=True)
         out.append(made)
+    lay_hem(out)
     return out
+
+
+def lay_hem(mades):
+    by = {x.piece.name: x for x in mades}
+    P.lay_over(by["jacket"], by["pants"], C.HEM + .16)
+    return mades
 
 
 def material(slot, colour=None):
@@ -321,7 +328,7 @@ def main():
     meshes = [build_object(n, [m for m in skinned if m.piece.ob == n], rig, rider_coll, mats) for n in names]
     default = [o for o in meshes if o.name not in R.VARIANTS]
     m = D.skins(D.riding_pose())
-    lod = build_object("Rider_LOD1", [P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS], rig, rider_coll, mats)
+    lod = build_object("Rider_LOD1", lay_hem([P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS]), rig, rider_coll, mats)
     keys = correctives.add(rig, meshes)
     build_body(ref_coll, rig, mats)
     binding = build_binding(rider_coll, next(m for m in mades if m.piece.static))

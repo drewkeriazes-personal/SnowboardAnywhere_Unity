@@ -172,7 +172,7 @@ def jacket(p, n):
     c.seam(fy, x, trunk * front, stitch=2)
     c.seam(by, x, trunk * back, stitch=2)
     c.shade(trunk * (front * smoothstep(-1 * MM, 1 * MM, fy) + back * smoothstep(-1 * MM, 1 * MM, by)), .86)
-    c.seam(iso(lambda v: v[:, 1] - .012 * 0, p), z, trunk * smoothstep(1.345, 1.33, z) * (ax > .1), stitch=1)
+    c.seam(y, z, trunk * smoothstep(1.345, 1.33, z) * (ax > .1), stitch=1)
     c.seam(y, x, trunk * smoothstep(1.44, 1.46, z), stitch=1)  # over the shoulder
     # princess seams down the back, from the yoke to the hem
     c.seam(ax - (.112 - .05 * (z - 1.0)), z, trunk * back * smoothstep(1.372, 1.360, z) * (y > .05), stitch=1)
@@ -205,8 +205,6 @@ def jacket(p, n):
     # chest pockets with upright zips, hand pockets with slanted ones under a welt
     d, s, half = segment(ax, z, (.118, 1.185), (.104, 1.322))
     c.zip(d, s, half, chest * trunk)
-    for off, up in ((.060, 1), (-.0165, 1)):
-        c.seam(d - off if off > 0 else d - off, s, 0 * chest, stitch=0)
     d, s, half = segment(ax, z, (.140, .985), (.172, 1.135))
     welt = box(d + .0135, s, .0085, half + .004, .002)
     c.patch(welt, 1.6 * MM, chest * trunk)
@@ -236,7 +234,7 @@ def collar(p, n):
     c = Coat(len(p), smooth=.32)
     worn_cloth(c, p, 3)
     x, y, z = p.T
-    top = 1.603 + .12 * y
+    top = 1.594 + .12 * y
     inside = smoothstep(.2, -.2, (n * np.column_stack([x, y, np.zeros(len(p))]) / np.maximum(np.hypot(x, y), 1e-6)[:, None]).sum(1))
     c.stitches(z - top + .007, np.arctan2(x, y) * .09, 1 - inside)
     c.seam(z - top + .034, np.arctan2(x, y) * .09, 1 - inside, stitch=1)
@@ -451,7 +449,7 @@ def goggle_lens(p, n):
     c.tone(.72 + .28 * smoothstep(-.04, .035, dz))
     o = K.goggle_outline(a, dz, .0052)
     c.shade(smoothstep(-.0022, -.0008, o), .15)
-    ink = smoothstep(.0003, -.0003, peaks(a - .060, dz + .026, .10))
+    ink = smoothstep(.0003, -.0003, peaks(a - .058, dz + .020, .15))
     c.shade(ink, 1.6)
     return c
 
@@ -564,7 +562,7 @@ def boots(p, n):
     lace = K.self_laces(q) < .0007
     c.fill(lace * 1.0, BONE * .95, 0, .15, .6)
     c.h += lace * .25 * MM * np.sin((x + y + z) * 2 * np.pi / .0024)
-    rand = (np.abs(z - .0040 - .25 * np.maximum(-.170 - y, 0)) < .0117) & (u > .0012)
+    rand = (np.abs(z - .0040 - .25 * np.maximum(-.170 - y, 0)) < .0117) & (u > -.0015)
     sole = K._sole(q) < .0008
     c.fill(rand * 1.0, BONE * 1.04, 0, .28, RUBBER)
     c.stitches(z - .0105 - .25 * np.maximum(-.170 - y, 0), y + x, rand * 1.0)

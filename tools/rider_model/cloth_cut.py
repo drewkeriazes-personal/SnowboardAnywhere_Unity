@@ -59,8 +59,10 @@ def neck_line(p):
 
 
 def neck_cut(p):
-    """positive in the neck's opening: an upright tube round it, so the shoulders beside it stay whole"""
-    return np.minimum(p[:, 2] - 1.49, 0.090 - np.hypot(p[:, 0], p[:, 1] - 0.004))
+    """positive in the neck's opening: an upright tube round it, so the shoulders beside it stay whole,
+    wider above the collar's seam"""
+    r = np.hypot(p[:, 0], p[:, 1] - 0.004)
+    return np.maximum(np.minimum(p[:, 2] - 1.49, 0.090 - r), np.minimum(p[:, 2] - 1.525, 0.125 - r))
 
 
 def manikin():
