@@ -32,6 +32,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void AColourStepsRoundThePresetsColoursEachOnce()
         {
             var s = S();
+            (s.obj("outfit")["model"], s.obj("outfit")["face"]) = ("v4", "custom"); // so the balaclava's colour is on too
             foreach (string id in Stops.SelectMany(GearRows.Ids).Where(id => GearRows.Hex(s, id) != null))
             {
                 var colours = GearRows.Colours(id);
@@ -77,10 +78,31 @@ namespace SnowboardAnywhere.Settings.Tests
                 {
                     var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();
                     Assert.That(shown, Is.Not.Empty, $"{model} {stop}: the pad's focus needs a row");
-                    foreach (string id in shown)
+                    foreach (string id in shown.Where(id => id != SettingsRows.MyOutfits && GearRows.Off(s, id) == null)) // My outfits opens a sheet
                         Assert.That(Step(s.Copy(), id, 1) || Step(s.Copy(), id, -1), Is.True, $"{model} {id} does something");
                 }
             }
+        }
+
+        [Test]
+        public void TheFaceIsForTheModelledRiderAndItsColourForACustomOne()
+        {
+            var s = S();
+            s.obj("outfit")["model"] = "original";
+            Assert.That(GearRows.Shown(s, "outfit.face"), Is.True, "shown, with the reason");
+            Assert.That(GearRows.Off(s, "outfit.face"), Does.Contain("v4"));
+            Assert.That(GearRows.Value(s, "outfit.face"), Is.EqualTo("Unavailable"));
+            Assert.That(Step(s, "outfit.face", 1), Is.False);
+            Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.False);
+            s.obj("outfit")["model"] = "v4";
+            foreach (string want in new[] { "black", "rainbow", "custom" })
+            {
+                Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.False);
+                Assert.That(Step(s, "outfit.face", 1), Is.True);
+                Assert.That(s.obj("outfit")["face"], Is.EqualTo(want));
+            }
+            Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.True);
+            Assert.That(GearRows.Opens("outfit.faceColor"), Is.True, "the wheel");
         }
 
         [Test]

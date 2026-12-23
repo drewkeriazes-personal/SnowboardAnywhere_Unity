@@ -233,6 +233,35 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Same("#808000", Worn(M.Jacket, "_BaseColor"), "the outfit on a rebuilt rig");
         }
 
+        /// <summary>the lens worn stays on the goggles' own material through every other change of gear, on the far body too</summary>
+        [Test]
+        public void TheLensStaysThroughEveryChangeOfGear()
+        {
+            var view = View(RiderLook.Default);
+            view.SetLens(0x2080c0);
+            var want = RiderKit.Worn(new Color32(0x20, 0x80, 0xc0, 255));
+            void Lens(string after)
+            {
+                foreach (var r in view.Rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (r.sharedMesh.subMeshCount <= (int)M.Goggles || r.sharedMesh.GetTriangles((int)M.Goggles).Length == 0) continue;
+                    var got = r.sharedMaterials[(int)M.Goggles].GetColor("_BaseColor");
+                    for (int i = 0; i < 3; i++) Assert.AreEqual(want[i], got[i], 0.01f, $"{after}, {r.name} {i}");
+                }
+            }
+            view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
+            Lens("Original to v4");
+            view.SetOutfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00");
+            Lens("another outfit");
+            view.SetLook(new RiderLook(HeadPiece.Beanie, HandPiece.Gloves, model: RiderModel.V4, face: FacePiece.Custom));
+            Lens("a beanie and a balaclava");
+            view.SetLook(new RiderLook(HeadPiece.Beanie, HandPiece.Gloves, model: RiderModel.V4, face: FacePiece.Custom, faceColour: 0x112233));
+            Lens("the balaclava's colour");
+            view.SetLens(0xd6457a);
+            want = RiderKit.Worn(new Color32(0xd6, 0x45, 0x7a, 255));
+            Lens("another lens");
+        }
+
         [Test]
         public void SwitchesLiveAndFirstPersonHidesHeadAndTorso()
         {

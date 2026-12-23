@@ -22,7 +22,8 @@ It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity
 to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
 runs. After a build, put its `detail_tiles` in `Resources/RiderKit.mat` (the `_DetailAlbedoMap` tiling). What each map holds
 is in `docs/dev/rider.md` > The modelled rider. `render_rider.py --presets <Settings.cs>` renders every preset outfit; `--wear`
-puts variants on in every picture and `--face` tints the balaclava.
+puts variants on in every picture, `--face` tints the balaclava
+and `--lens` the goggles.
 
 Renders and references stay local, out of git: `docs/compare/rider-v4/` (gitignored) and Drew's copy at
 `C:\Users\Drew\Projects\SA_Unity\rider-model-renders\`.

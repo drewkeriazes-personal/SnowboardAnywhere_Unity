@@ -272,7 +272,8 @@ def main():
     looks = presets(arg("--presets", SETTINGS))
     want = only.split(",") if only else list(SHOTS)
     wear = frozenset(w for w in arg("--wear", "").split(",") if w)  # variants on for every picture: Rider_Balaclava,Rider_Beanie
-    R.COLOURS["Skin"] = int(arg("--face", "%06x" % R.COLOURS["Skin"]).lstrip("#"), 16)  # what the balaclava is tinted
+    for slot, k in (("Skin", "--face"), ("Goggles", "--lens")):  # what the balaclava and the lens are tinted
+        R.COLOURS[slot] = int(arg(k, "%06x" % R.COLOURS[slot]).lstrip("#"), 16)
     for name in want:
         if name == "presets":
             for i, (_, o) in enumerate(looks):

@@ -43,8 +43,7 @@ namespace SnowboardAnywhere.Game.UI
             var f = screen.focused;
             if (!CanPutBack(f)) return;
             if (f.userData is Slot slot) PutBackSlot(slot);
-            // while a colour's hex field has the keys, Delete edits its text
-            else if (!(f.focusController?.focusedElement is TextField t && f.Contains(t))) PutBack((Row)f.userData);
+            else PutBack((Row)f.userData);
         }
 
         void PutBack(Row r)
