@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.Lifts
             DarkGlass = Coat.Of(Surface.Glass, "#0e1317", true), Lining = Coat.Of(Surface.Enamel, "#b9bcbf", true),
             Floor = Coat.Of(Surface.Rubber, "#6d7276", true), Seat = Coat.Of(Surface.Rubber, "#3a4250", true);
 
-        const float CabinBottom = Cabin.FloorY - 0.05f, SkirtTop = -3.34f;
+        const float CabinBottom = Cabin.FloorY - 0.05f, SkirtTop = -3.5f;
 
         /// <summary>the body's half width and depth at height y: widest at the sill, in a little toward the floor</summary>
         static (float x, float z) Body(float y)
@@ -44,14 +44,15 @@ namespace SnowboardAnywhere.Game.Lifts
             m.Keep = true;
             m.Tube(BuiltMesh.Bent(new[] { V(-0.05, -0.08, 0), V(-0.3, -0.1, 0), V(-0.3, -0.72, 0), V(0, -1.0, 0), V(0, roof, 0) }, 0.16),
                 0.05, 10, Zinc);
-            m.Box(V(0, (head + roof) / 2, 0), X * (w + 0.05f), Y * (roof - head), Z * (d + 0.05f), Silver, 0.07);
+            m.Box(V(0, (head + roof) / 2 - 0.03, 0), X * (w + 0.05f), Y * (roof - head - 0.06f), Z * (d + 0.05f), Silver, 0.07);
             var (bx, bz) = Body(CabinBottom);
             foreach (int sx in new[] { -1, 1 })
                 foreach (int sz in new[] { -1, 1 })
                     m.Tube(BuiltMesh.Bent(new[] { V(sx * w / 2, head, sz * d / 2), V(sx * w / 2, sill, sz * d / 2), V(sx * bx,
                         CabinBottom, sz * bz) }, 0.3), 0.055, 8, Silver);
             m.Keep = false;
-            m.Box(V(0, -1.17, 0), X * 0.3f, Y * 0.12f, Z * 1.5f, ZincDark, 0.02);
+            // its crown, stepped in
+            m.Box(V(0, roof - 0.05, 0), X * (w - 0.25f), Y * 0.12f, Z * (d - 0.25f), Silver, 0.06);
             m.Box(V(0, CabinBottom - 0.04, 0), X * (w * 0.6f), Y * 0.08f, Z * (d * 0.6f), Trim);
             Panels(m, sill, SkirtTop, DarkGlass);
             Panels(m, SkirtTop, CabinBottom, Silver);
@@ -112,8 +113,8 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>a bucket on the wall at `wall`, outside the doors, that skis and boards stand in</summary>
         static void Rack(BuiltMesh m, double wall, double z)
         {
-            m.Box(V(wall + 0.15, -3.47, z), X * 0.22f, Y * 0.36f, Z * 0.6f, Silver, 0.02);
-            m.Box(V(wall + 0.15, -3.288, z), X * 0.17f, Y * 0.012f, Z * 0.55f, Trim);
+            m.Box(V(wall + 0.15, -3.43, z), X * 0.22f, Y * 0.44f, Z * 0.6f, Silver, 0.02);
+            m.Box(V(wall + 0.15, -3.208, z), X * 0.17f, Y * 0.012f, Z * 0.55f, Trim);
         }
 
         /// <summary>what shows from a seat: the ceiling, two benches facing each other across the line and a grab rail</summary>

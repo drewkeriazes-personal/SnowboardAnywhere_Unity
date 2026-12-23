@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.BuiltPreview
 {
     /// <summary>
     /// dotnet run --project dotnet/SnowboardAnywhere.BuiltPreview -- &lt;features.json&gt; &lt;out folder&gt;: the hero building,
-    /// tower, chair and rail as JSON, and the table of surfaces they are drawn with
+    /// the lifts' pieces and a rail as JSON, and the table of surfaces they are drawn with
     /// </summary>
     static class Program
     {
@@ -27,10 +27,17 @@ namespace SnowboardAnywhere.BuiltPreview
             var dressed = new List<DressedBuilding>();
             BuildingMesh.Cells(features, new Dictionary<BuildingFeature, Shelter>(), null, new BigLodgeRule(), dressed);
             Write(args[1], "building", dressed[0].Levels);
-            var tower = BuiltDetail.Make(f => LiftKit.Tower(11, f));
-            var chair = BuiltDetail.Make(f => LiftKit.Chair(4, f));
-            Write(args[1], "tower", tower);
-            Write(args[1], "chair", chair);
+            Write(args[1], "tower", BuiltDetail.Make(f => LiftKit.Tower(11, f)));
+            Write(args[1], "chair", BuiltDetail.Make(f => LiftKit.Chair(4, f)));
+            Write(args[1], "cabin", BuiltDetail.Make(LiftKit.CabinShell));
+            Write(args[1], "cabin_glass", LiftKit.CabinGlass());
+            foreach (StationKind k in Enum.GetValues(typeof(StationKind)))
+                Write(args[1], $"{k}_station".ToLowerInvariant(), BuiltDetail.Make(f => LiftKit.Station(k, f)));
+            Write(args[1], "gondola_tower", BuiltDetail.Make(f => LiftKit.Tower(14, f)));
+            Write(args[1], "surface_tower", BuiltDetail.Make(f => LiftKit.SurfaceTower(4.5, f)));
+            Write(args[1], "tbar", BuiltDetail.Make(f => LiftKit.Tow(true, f)));
+            Write(args[1], "platter", BuiltDetail.Make(f => LiftKit.Tow(false, f)));
+            Write(args[1], "carpet", LiftKit.Carpet(Enumerable.Range(0, 6).Select(i => new Float3(0, 0, 4 * i)).ToList()));
             var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 11, 0, 0, 0, 14, 0, 0, RailTop.FlatBar);
             Write(args[1], "rail", BuiltDetail.Make(f => RailKit.FlatBar(rail, (rail.X, rail.Y, rail.TopAt(0, out _)), f)));
             File.WriteAllText(Path.Combine(args[1], "levels.json"), "[" + string.Join(",", Enumerable.Range(0, BuiltDetail.Levels)
@@ -38,7 +45,7 @@ namespace SnowboardAnywhere.BuiltPreview
             if (args.Contains("--cost"))
             {
                 Cost.Village(features, dressed[0].Origin);
-                Cost.Lift(features, "unity/Assets/StreamingAssets", tower, chair);
+                Cost.Lifts(features, "unity/Assets/StreamingAssets");
             }
             File.WriteAllText(Path.Combine(args[1], "surfaces.json"), "[" + string.Join(",", Enumerable.Range(0,
                 BuiltSurfaces.Count).Select(i =>

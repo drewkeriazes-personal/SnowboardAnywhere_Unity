@@ -37,13 +37,28 @@ SHOTS = {
     "tower_head": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -4.5)), ("chair", (-1.6, 11, 5, 180))], (5.2, 7.6, -7.4), (0.2, 10.5, 0),
         44, (215, 36)),
     "chair": ([("chair", (0, 3, 0))], (2.6, 2.1, -3.4), (0, 1.75, 0), 40, (215, 36)),
+    "cabin": ([("gondola_tower", (0, 0, 0)), ("cabin", (1.6, 14, -8, 180)), ("cabin_glass", (1.6, 14, -8, 180)), ("cabin",
+        (-1.6, 14, 6)), ("cabin_glass", (-1.6, 14, 6))], (9, 8.6, -17), (0.6, 11.6, -5), 34, (150, 36)),
+    "cabin_near": ([("cabin", (0, 4.5, 0)), ("cabin_glass", (0, 4.5, 0))], (4.2, 2.2, -4.6), (0, 2.0, 0), 38, (150, 36)),
+    "gondola_station": ([("gondola_station", (0, 0, 0)), ("cabin", (1.6, 7.5, -13, 180)), ("cabin_glass", (1.6, 7.5, -13, 180)),
+        ("cabin", (-1.6, 7.5, -7)), ("cabin_glass", (-1.6, 7.5, -7))], (23, 3.2, -22), (0, 5.2, -1), 44, (150, 36)),
+    "gondola_station_end": ([("gondola_station", (0, 0, 0))], (15, 2.2, 26), (0, 5.6, 2), 40, (40, 34)),
+    "express_station": ([("express_station", (0, 0, 0)), ("chair", (1.6, 7.5, -11, 180)), ("chair", (-1.6, 7.5, -5))], (17, 3.0,
+        -17), (0, 5.2, -1), 44, (150, 36)),
+    "express_station_end": ([("express_station", (0, 0, 0))], (13, 2.2, 20), (0, 5.6, 1), 40, (40, 34)),
+    "fixed_station": ([("fixed_station", (0, 0, 0)), ("chair", (1.6, 7.5, -9, 180)), ("chair", (-1.6, 7.5, -3))], (15, 3.0, -15),
+        (0, 5.2, 0), 44, (150, 36)),
+    "surface_lift": ([("surface_station", (0, 0, 0)), ("surface_tower", (0, 0, -9)), ("tbar", (0.9, 3.9, -4, 180)), ("platter",
+        (-0.9, 3.9, -5)), ("carpet", (4.5, 0, -14))], (9, 2.4, -17), (1, 1.8, -4), 46, (150, 36)),
+    "cabin_inside": ([("cabin", (0, 4.5, 0)), ("cabin", (0, 4.5, -14))], (0.35, 2.1, 0.75), (-0.3, 1.75, -1.2), 75, (150, 36)),
     "rail": ([("rail", (0, 0.55, 0))], (-3.4, -0.55, 5.4), (0.0, -1.15, 6.6), 52, (300, 34)),
     "rail_near": ([("rail", (0, 0.55, 0))], (-1.5, -1.0, 8.6), (0, -1.75, 9.9), 52, (300, 34)),
 }
 
 # the pieces drawn either side of each switch of level, as big as they are then (shot "switches"), and how far they are lifted
 # clear of the snow (m)
-SWITCHES = {"building": 0, "tower": 0, "chair": 6, "rail": 4}
+SWITCHES = {"building": 0, "tower": 0, "chair": 6, "rail": 4, "cabin": 7, "gondola_station": 0, "express_station": 0,
+    "fixed_station": 0}
 
 
 class Nodes:

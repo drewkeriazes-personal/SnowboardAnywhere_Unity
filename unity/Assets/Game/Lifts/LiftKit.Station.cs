@@ -26,10 +26,10 @@ namespace SnowboardAnywhere.Game.Lifts
     /// </summary>
     public static partial class LiftKit
     {
-        static readonly Coat Blue = Coat.Of(Surface.Enamel, "#3d5f84", true), BlueRib = Coat.Of(Surface.Ribbed, "#56718c", true),
+        static readonly Coat Blue = Coat.Of(Surface.Enamel, "#4c6379", true), BlueRib = Coat.Of(Surface.Ribbed, "#7d8a94", true),
             RoofRib = Coat.Of(Surface.Ribbed, "#a3abb0", true), Shell = Coat.Of(Surface.Enamel, "#a8aeae", true),
-            Dim = Coat.Of(Surface.Enamel, "#4b5055", true), Soffit = Coat.Of(Surface.Timber, "#a9814f", true),
-            Column = Coat.Of(Surface.Enamel, "#8b8f8f"), Boards = Coat.Of(Surface.Siding, "#75533a", true),
+            Dim = Coat.Of(Surface.Enamel, "#4b5055", true), Soffit = Coat.Of(Surface.Timber, "#8d7a62", true),
+            Column = Coat.Of(Surface.Enamel, "#8b8f8f"), Boards = Coat.Of(Surface.Siding, "#6d5a4b", true),
             Brown = Coat.Of(Surface.Timber, "#4e3727"), Shakes = Coat.Of(Surface.Shingle, "#6b5a4a"),
             Deck = Coat.Of(Surface.Timber, "#7a6a58");
 
