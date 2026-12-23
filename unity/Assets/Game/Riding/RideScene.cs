@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.Riding
         Paused,
         /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
         Replay,
+        /// <summary>the gear room: the mountain stands still behind it, drawn by nothing</summary>
+        Room,
     }
 
     /// <summary>
@@ -512,6 +514,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void LateFrame(float dt, RideView view)
         {
+            if (view == RideView.Room) { RoomFrame(dt); return; }
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
@@ -550,6 +553,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
             DayFrame(view, dt);
+            _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
@@ -604,11 +608,8 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the outfit's colours and pieces on the rider (TS Session's settings outfit, applied as the settings change)</summary>
         public void ApplyOutfit(Settings s)
         {
-            var o = s.obj("outfit");
-            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-            _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
-            var look = RiderLook.FromOutfit(o);
-            _view.SetLook(look);
+            Dress(_view, s);
+            var look = RiderLook.FromOutfit(s.obj("outfit"));
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

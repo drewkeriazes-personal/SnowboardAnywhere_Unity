@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.v1Look", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "treeSnow", "riderHud" };
+            "outfit.v1Look", "outfit.own", "outfit.face", "outfit.faceColor", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "treeSnow", "riderHud" };
         /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -503,6 +503,31 @@ namespace SnowboardAnywhere.Settings.Tests
             string groups((string group, (string action, string label)[] list)[] g) => JsonOut.arr(g.Select(x => JsonOut.arr(new[] { JsonOut.str(x.group), JsonOut.arr(x.list.Select(a => JsonOut.arr(new[] { JsonOut.str(a.action), JsonOut.str(a.label) }))) })));
             Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
+        }
+
+        /// <summary>no preset's helmet reads as the rider's skin (RiderRig's skin material), and the crowd wears the same Forest</summary>
+        [Test]
+        public void NoHelmetLooksLikeSkin()
+        {
+            const string skin = "#d9b08c";
+            static int[] Rgb(string hex) => new[] { 1, 3, 5 }.Select(i => Convert.ToInt32(hex.Substring(i, 2), 16)).ToArray();
+            foreach (var p in Game.UI.Settings.OUTFIT_PRESETS)
+            {
+                double off = Math.Sqrt(Rgb(p.Value["helmet"]).Zip(Rgb(skin), (a, b) => (double)(a - b) * (a - b)).Sum());
+                Assert.That(off, Is.GreaterThan(80), p.Key);
+            }
+        }
+
+        [Test]
+        public void ASavedForestGetsItsNewHelmetAndStaysForest()
+        {
+            const string old = "\"jacket\":\"#2f6b3a\",\"pants\":\"#3b2f2f\",\"helmet\":\"#d9b08c\",\"board\":\"#8b5a2b\"";
+            var forest = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#3b2f2f\",\"model\":\"v3\"}}}}");
+            Assert.AreEqual("Forest", SettingsRows.ById("outfit.preset").get(forest));
+            Assert.AreEqual(Game.UI.Settings.OUTFIT_PRESETS["Forest"]["helmet"], forest.obj("outfit")["helmet"]);
+            Assert.AreEqual("v3", forest.obj("outfit")["model"], "the rest of the outfit is kept");
+            var own = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#ffffff\"}}}}");
+            Assert.AreEqual("#d9b08c", own.obj("outfit")["helmet"], "an outfit of your own keeps the tan you picked");
         }
 
         [Test]

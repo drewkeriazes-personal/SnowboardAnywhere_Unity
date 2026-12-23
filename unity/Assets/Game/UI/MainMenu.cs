@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.UI
         public event Action ChangeResort;
         /// <summary>FEAT-455: Settings (null: the last category), Controls or Credits</summary>
         public event Action<string> OpenSettings;
+        /// <summary>Gear, in the corner: the gear room (the app says so on the note line while the resort still loads)</summary>
+        public event Action OpenGear;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
         public event Action<string> DisciplineChanged;
         public readonly NavScreen nav;
@@ -64,6 +66,7 @@ namespace SnowboardAnywhere.Game.UI
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
             account = Add(corner, "account");
+            Link(corner, "GEAR", PressGear).name = "gear-link";
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
                 Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
 
@@ -169,6 +172,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (tex == null) return;
             textures.Add(tex);
+            Picture = tex;
             var e = new VisualElement { name = "still", pickingMode = PickingMode.Ignore };
             e.AddToClassList("still");
             e.style.backgroundImage = tex;
@@ -178,6 +182,9 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the still's element, or null when there is none</summary>
         public VisualElement still => el.Q("still");
+
+        /// <summary>the still's picture, or null when there is none (the menu frees it)</summary>
+        public Texture2D Picture { get; private set; }
 
         /// <summary>a line under RIDE (what is not ported yet); "" clears it</summary>
         public void Note(string text) => noteEl.text = text;
@@ -206,6 +213,8 @@ namespace SnowboardAnywhere.Game.UI
             if (!ready) { waiting = m => Map?.Invoke(m); ride.Q<Label>("ride-label").text = "LOADING..."; return; }
             Map?.Invoke(mode);
         }
+
+        public void PressGear() => OpenGear?.Invoke();
 
         /// <summary>where RIDE starts (BUG-037): the resort start, or a map drop-in with "reset to resort start"</summary>
         public void SetStart(string label, bool custom)
