@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void SlowAPressOnlyStopsAndArcadeIsNotTold()
+        public void SlowAPressOnlyStopsAndArcadeFeelsNothing()
         {
             var r = Set(Act.Press, 9, On.Groomer, 1, PressMode.On, false).R;
             r.Pressing = true; r.PressDir = 1; r.PressBalance = 0.9;
@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Tipping.Held(r).End, Is.EqualTo(TipEnd.Sketchy));
             r.JumpMode = JumpMode.Arcade;
             var t = Tipping.Held(r);
-            Assert.That((t.On, t.Near, t.Red), Is.EqualTo((true, 0.0, 1.0)));
+            Assert.That((t.On, t.Near, t.Alarm), Is.EqualTo((true, 0.0, 0.0)));
         }
     }
 }

@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Hud.Tests
             var m = new BalanceMeterState();
             bool grind = false, butter = false, up = false, lost = false;
             int step = 0, blinks = 0;
-            double marker = 0, level = 0, most = 0, turned = 0;
+            double x = 0, y0 = 0, most = 0;
             h.Ride(3.5, s =>
             {
                 s.Press(pressed && s.T > 0.4 - (air ? 1 : 0) ? end : 0);
@@ -70,17 +70,13 @@ namespace SnowboardAnywhere.Hud.Tests
                 m.Update(Frame, now);
                 if (now.On) Assert.That(m.Visible);
                 if (up && !m.Visible && r.Grinding) blinks++;
-                if (up && m.Visible)
-                {
-                    if (!lost) most = Math.Max(most, Math.Abs(m.Marker - marker)); // out of the red a new balance starts, from its end
-                    turned = Math.Max(turned, Math.Abs(m.Level - level));
-                }
-                lost = now.Lost; up = m.Visible; marker = m.Marker; level = m.Level;
+                if (up && m.Visible && !lost)
+                    most = Math.Max(most, Geom2D.Length(m.DotX - x, m.DotY - y0)); // out of the red a new balance starts, from its end
+                lost = now.Lost; up = m.Visible; x = m.DotX; y0 = m.DotY;
             });
             Assert.That((grind, butter), Is.EqualTo((true, swing < 99)), "he got on, the way he meant to");
             Assert.That(blinks, Is.Zero);
-            Assert.That(most, Is.LessThan(0.25), "the marker goes over, it does not jump");
-            Assert.That(turned, Is.LessThan(0.1), "and the track turns");
+            Assert.That(most, Is.LessThan(0.25), "the dot goes over, it does not jump");
         }
 
         [Test]
@@ -118,7 +114,7 @@ namespace SnowboardAnywhere.Hud.Tests
             r.Pressing = true; r.PressDir = -1; r.PressBalance = 0.4;
             var b = Tipping.Of(r);
             Assert.That((b.Across, b.At, b.Minus, b.Plus), Is.EqualTo((false, 0.4, TipEnd.Fall, TipEnd.Off)));
-            Assert.That((b.Near, b.Red), Is.EqualTo((0.0, 1.0)), "and no red before it is lost");
+            Assert.That(b.Near, Is.Zero, "and only the meter tells him");
         }
 
         [Test]
@@ -126,9 +122,9 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             Assert.True(After((0.2, Press(0.4)), (0.1, default)).Visible, "let go at the lock");
             var m = After((0.2, Press(0.4)), (0.5, default));
-            Assert.That((m.Visible, m.Marker), Is.EqualTo((false, 0.4)), "it fades where the balance was lost");
+            Assert.That((m.Visible, m.DotX, m.DotY), Is.EqualTo((false, 0.0, 0.4)), "it fades where the balance was lost");
             m.Update(Frame, Rail(-0.5));
-            Assert.That((m.Visible, m.Marker, m.Level), Is.EqualTo((true, -0.5, 1.0)), "a new one starts where it is");
+            Assert.That((m.Visible, m.DotX, m.DotY), Is.EqualTo((true, -0.5, 0.0)), "a new one starts where it is");
         }
 
         [Test]
@@ -141,7 +137,7 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(m.Hold, Is.EqualTo(Hold.Near));
             Assert.That((safe, m.Safe), Is.EqualTo((0.45 - 0.25 / 3, 0.2)).Within(1e-9));
             Assert.That(m.Red, Is.InRange(m.Safe + 0.09, red - 0.1), "some amber always comes first");
-            Assert.That(After((0.1, Rail(-3))).Marker, Is.EqualTo(-BalanceMeterState.Clamp), "a runaway stops just past the end");
+            Assert.That(After((0.1, Rail(-3))).DotX, Is.EqualTo(-BalanceMeterState.Clamp), "a runaway stops just past the end");
         }
 
         [Test]
@@ -151,6 +147,64 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That((m.Hold, m.End), Is.EqualTo((left == TipEnd.Fall ? Hold.Going : Hold.Near, left)));
             m = After((0.5, Rail(0.9, left)));
             Assert.That((m.Hold, m.End), Is.EqualTo((Hold.Near, TipEnd.Off)), "never on the side that costs nothing");
+        }
+
+        /// <summary>
+        /// the stick all the way to a side for a third of a second, through the game's own mapping: the dot goes where he puts his weight,
+        /// so the way back is the stick away from it, whichever way he stands
+        /// </summary>
+        [Test]
+        public void TheDotGoesTheWayOfTheStick([Values] bool rail, [Values(-1, 1)] int stick, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int end)
+        {
+            var (h, m) = Held(rail, goofy, sw, end);
+            double x = m.DotX, y = m.DotY;
+            for (int i = 0; i < 40; i++)
+            {
+                if (rail) h.X = stick; else h.Y = stick;
+                h.Press(rail ? 0 : end); h.Step();
+                if (i % 2 == 0) m.Update(Frame, Tipping.Of(h.R));
+            }
+            Assert.That((rail ? m.DotX - x : m.DotY - y) * stick, Is.GreaterThan(0.1));
+            Assert.That(rail ? m.DotY : m.DotX, Is.Zero);
+        }
+
+        /// <summary>a press's red is on the end he loads, and no way of a plain 50-50 has any</summary>
+        [Test]
+        public void TheRedSliceIsTheWayHeFalls([Values] bool rail, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int end)
+        {
+            var m = Held(rail, goofy, sw, end).m;
+            for (int way = 0; way < BalanceMeterState.Ways; way++)
+                Assert.That(m.Falls(way), Is.EqualTo(!rail && way == (end > 0 ? 0 : 2) ? 1 : 0).Within(1e-9), $"way {way}");
+            var worse = After((0.3, Rail(0, TipEnd.Fall)));
+            Assert.That((worse.Falls(3), worse.Falls(1)), Is.EqualTo((1.0, 0.0)), "a slide's worse side, his left");
+            worse.Update(Frame, Rail(0));
+            Assert.That(worse.Falls(3), Is.InRange(0.5, 0.99), "it goes as the board comes round, it does not blink");
+        }
+
+        /// <summary>a third of a second into a press toward `end`, or a 50-50</summary>
+        static (SwingHands h, BalanceMeterState m) Held(bool rail, bool goofy, bool sw, int end)
+        {
+            var ground = ParkPlane.Falling(15);
+            var h = new SwingHands(8, SnowTriggers.Dig, ground: ground);
+            var r = h.R;
+            r.Goofy = goofy; r.Switch = sw;
+            if (rail)
+            {
+                const double y = 2;
+                var jib = JibShape.Build(JibType.Rail, JibProfile.Down, 80, 0, y, 0, 15, -Math.Tan(15 * D) * y);
+                ground.Edits = new TerrainEdits();
+                ground.Edits.Add(jib);
+                r.Jibs = new[] { jib };
+            }
+            var m = new BalanceMeterState();
+            for (int i = 0, on = 0; on < 40; i++)
+            {
+                Assert.That(i, Is.LessThan(400), "he gets into it");
+                h.Press(rail ? 0 : end); h.Step();
+                if (!(r.Grinding || r.Pressing)) continue;
+                if (on++ % 2 == 0) m.Update(Frame, Tipping.Of(r));
+            }
+            return (h, m);
         }
 
         /// <summary>a rider who does nothing on a press or a rail until the balance goes, and one who pushes back once he has seen the
@@ -195,7 +249,7 @@ namespace SnowboardAnywhere.Hud.Tests
                     return;
                 }
                 Assert.That(r.Pressing || r.Grinding, Is.False, "red only once it is over");
-                Assert.That(Math.Sign(m.Marker), Is.EqualTo(Math.Sign(last)), "where he went over");
+                Assert.That(Math.Sign(rail ? m.DotX : m.DotY), Is.EqualTo(Math.Sign(last)), "where he went over");
                 lost += Frame;
             });
             Assert.That(held);

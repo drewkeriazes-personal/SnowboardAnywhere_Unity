@@ -36,14 +36,14 @@ namespace SnowboardAnywhere.Sim
         public readonly double Safe, Red;
         /// <summary>it tipped all the way, over the end <see cref="At"/> is at</summary>
         public readonly bool Lost;
-        /// <summary>how much of it he is made to see and feel; 0 in Arcade, whose meter has no red before it is lost</summary>
+        /// <summary>how much of it he is made to feel, past the meter; 0 in Arcade</summary>
         readonly double _cue;
 
         public Tipping(bool across, double at, TipEnd minus, TipEnd plus, double hard = Usual, bool lost = false, double cue = 1)
         {
             On = !double.IsNaN(at); Lost = lost; Across = across; At = at; Minus = minus; Plus = plus; Hard = hard; _cue = cue;
             Safe = SafeCalm + (SafeHard - SafeCalm) * hard;
-            Red = cue > 0 ? Math.Max(Safe + AmberLeast, RedCalm + (RedHard - RedCalm) * hard) : 1;
+            Red = Math.Max(Safe + AmberLeast, RedCalm + (RedHard - RedCalm) * hard);
         }
 
         /// <summary>what the end he is going to costs</summary>
@@ -67,8 +67,7 @@ namespace SnowboardAnywhere.Sim
         public static Tipping Of(Rider r)
         {
             if (!(r.LostAgo < LostFor) || r.LostOnRail && !(r.GrindTune.Cue > 0)) return Held(r);
-            var to = r.JumpMode == JumpMode.Real ? r.LostTo : TipEnd.Fall;
-            return new Tipping(r.LostOnRail, r.LostEnd, to, to, lost: true);
+            return new Tipping(r.LostOnRail, r.LostEnd, r.LostTo, r.LostTo, lost: true);
         }
 
         /// <summary>

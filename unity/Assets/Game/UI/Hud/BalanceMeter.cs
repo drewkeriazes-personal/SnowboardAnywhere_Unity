@@ -5,23 +5,21 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// The balance meter over the rider's head, for a press, a loaded jump and a rail or box: a small curved track on a dark
-    /// band, upright for the ends of the board (up is the front one) and level for its sides. The range to
-    /// hold it in is a thin green band, narrower the harder it is; from there to the tipping point it is a thicker amber one. The
-    /// marker takes the band's colour and thickens in the amber, which swells. An end he falls over is wide, with a white bar, and ends in
-    /// red; one that only ends the trick is thin. Lost, all of it is red if he falls and amber if not, with a cross where he went over. What it shows is <see cref="BalanceMeterState"/>; this places and paints
-    /// it, and Hud.uss fades it in and out.
+    /// The balance meter over the rider's head, for a press, a loaded jump and a rail or box: a round level seen as the stick is, up the
+    /// front end of the board, left and right a rail's sides. The dot is where his weight is, and the stick pushes it back to the green in
+    /// the middle, which is smaller the harder it is. Round that all is amber, and on the way he falls there is a red slice. A way that
+    /// only ends the trick has none. In the red the slice swells; lost, all of it is red if he falls and amber if not, with a cross where
+    /// he went over. The snow shows through it. What it shows is <see cref="BalanceMeterState"/>; this places and paints it, and Hud.uss
+    /// fades it in and out.
     /// </summary>
     public sealed class BalanceMeter
     {
-        /// <summary>the track's radius and half its length (deg), and what stands round it (px)</summary>
-        const float R = 60, Half = 50, Pad = 15;
-        const float Band = 27;
-        /// <summary>darker than the gauge's fan: it lies on bright snow, and the red needs it to read</summary>
-        static readonly Color Panel = new Color32(20, 24, 34, 230);
-        /// <summary>half of what the bent track takes along its length and across it</summary>
-        static readonly float Along = R * Mathf.Sin(Half * Mathf.Deg2Rad), Bow = R * (1 - Mathf.Cos(Half * Mathf.Deg2Rad)) / 2;
-        static readonly float Size = 2 * (Along + Pad);
+        /// <summary>the level's radius, its rim (px) and half a red slice's width (deg)</summary>
+        const float R = 50, Rim = 5, Slice = 60;
+        const float Size = 2 * (R + Rim);
+        /// <summary>how solid each part is over the snow: the ground of it, the amber all round, the green, a slice</summary>
+        const float Ground = 0.5f, Round = 0.3f, Middle = 0.8f, Solid = 0.92f;
+        static readonly Vector2 C = new Vector2(Size / 2, Size / 2);
 
         public readonly VisualElement el = new VisualElement { name = "balance-meter", pickingMode = PickingMode.Ignore };
         public BalanceMeterState State { get; } = new BalanceMeterState();
@@ -40,7 +38,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             State.Update(dt, now);
             // it goes on over his head while it fades
-            State.Place(dt, at.x, at.y, Size, 2 * (Pad + Reach), size.x, size.y);
+            State.Place(dt, at.x, at.y, Size, Size, size.x, size.y);
             el.style.left = (float)State.X - Size / 2;
             el.style.top = (float)State.Y - Size;
             if (State.Visible) el.MarkDirtyRepaint();
@@ -61,45 +59,43 @@ namespace SnowboardAnywhere.Game.UI
             el.EnableInClassList("show", on);
         }
 
-        /// <summary>1 for a level track, 0 for an upright one</summary>
-        float Level => Mathf.SmoothStep(0, 1, (float)State.Level);
-        /// <summary>how far it reaches up and down from its middle</summary>
-        float Reach => Mathf.Lerp(Along, Bow, Level);
-
         void Paint(Painter2D g)
         {
             var s = State;
-            float mid = -90 * (1 - Level);
-            // the bent track's own middle stays over the element's, resting on its bottom edge upright or level
-            var c = new Vector2(Size / 2, Size - Pad - Reach) - GaugePaint.On(Vector2.zero, mid, R - Bow);
-            void Zone(float from, float to, Color color, float width) =>
-                GaugePaint.Arc(g, c, R, mid + from * Half, mid + to * Half, color, width);
-
-            GaugePaint.Arc(g, c, R, mid - Half, mid + Half, Panel, Band, LineCap.Round);
-            float safe = (float)s.Safe, at = mid + (float)s.Marker * Half;
-            if (s.Hold == Hold.Lost)
+            var dot = C + new Vector2((float)s.DotX, -(float)s.DotY) * R;
+            bool lost = s.Hold == Hold.Lost, going = s.Hold == Hold.Going;
+            GaugePaint.Disc(g, C, R, GaugePaint.Clear(GaugePaint.Edging, Ground));
+            GaugePaint.Arc(g, C, R + Rim / 2, 0, 360, GaugePaint.Edging, Rim);
+            if (lost)
             {
-                var went = s.End == TipEnd.Off ? GaugePaint.Caution : GaugePaint.Failed;
-                Zone(-1, 1, went, s.End == TipEnd.Off ? 6 : 17);
-                GaugePaint.Cross(g, GaugePaint.On(c, at, R), at, 11, 6, went);
+                var went = s.End == TipEnd.Fall ? GaugePaint.Failed : GaugePaint.Caution;
+                GaugePaint.Disc(g, C, R, GaugePaint.Clear(went, s.End == TipEnd.Fall ? Solid : Round));
+                GaugePaint.Cross(g, dot, 0, 13, 7, s.End == TipEnd.Fall ? Color.white : went);
                 return;
             }
-            float warm = (float)s.Warm;
-            var tone = Color.Lerp(GaugePaint.Good, GaugePaint.Caution, warm);
-            bool going = s.Hold == Hold.Going;
-            float red = (float)s.Red;
-            Zone(-safe, safe, GaugePaint.Good, 6);
-            for (int end = -1; end <= 1; end += 2)
+            float safe = (float)s.Safe * R, red = (float)s.Red * R;
+            Ring(g, safe, R, 0, 360, GaugePaint.Clear(GaugePaint.Caution, Round));
+            GaugePaint.Arc(g, C, R - 1.5f, 0, 360, GaugePaint.Caution, 3);
+            for (int way = 0; way < BalanceMeterState.Ways; way++)
             {
-                var costs = end < 0 ? s.Minus : s.Plus;
-                bool fall = costs == TipEnd.Fall;
-                float amber = fall ? red : 1;
-                Zone(end * safe, end * amber, GaugePaint.Caution, fall ? 16 : costs == TipEnd.Off ? 6 : Mathf.Lerp(9, 13, warm));
-                if (!fall) continue;
-                if (red < 1) Zone(end * red, end, GaugePaint.Failed, going ? 20 : 16);
-                GaugePaint.Tick(g, c, mid + end * (Half + 2), 4, R - 11, R + 11, Color.white);
+                float there = Solid * (float)s.Falls(way), mid = way * 90;
+                if (!(there > 0)) continue;
+                Ring(g, safe, red, mid - Slice, mid + Slice, GaugePaint.Clear(GaugePaint.Caution, there));
+                Ring(g, red, R + (going ? Rim : 0), mid - Slice, mid + Slice, GaugePaint.Clear(GaugePaint.Failed, going ? 1 : there));
             }
-            GaugePaint.Tick(g, c, at, Mathf.Lerp(5, 9, warm), R - 12, R + 12, going ? Color.white : tone);
+            GaugePaint.Disc(g, C, safe, GaugePaint.Clear(GaugePaint.Good, Middle));
+            GaugePaint.Arc(g, C, safe, 0, 360, GaugePaint.Edging, 2);
+            GaugePaint.Line(g, C, dot, GaugePaint.Edging, 8, LineCap.Butt);
+            GaugePaint.Line(g, C, dot, Color.white, 4, LineCap.Butt);
+            GaugePaint.Disc(g, dot, 12, GaugePaint.Edging);
+            // white shows on the green and on the red, amber between them
+            GaugePaint.Disc(g, dot, 9, going ? Color.white : Color.Lerp(Color.white, GaugePaint.Caution, (float)s.Warm));
+        }
+
+        /// <summary>the part of the level from radius `from` to `to`, between two angles off straight up</summary>
+        static void Ring(Painter2D g, float from, float to, float a, float b, Color color)
+        {
+            if (to > from) GaugePaint.Arc(g, C, (from + to) / 2, a, b, color, to - from);
         }
     }
 }
