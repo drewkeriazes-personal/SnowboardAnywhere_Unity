@@ -1,9 +1,8 @@
 using System;
 using System.Collections;
 using System.IO;
+using SnowboardAnywhere.Game.Sky;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
 {
@@ -17,7 +16,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void SaveShot(string path, Action<Exception> done, string jpg = null) => StartCoroutine(Shot(_cam, path, jpg, done));
 
-        /// <summary>a render request into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
+        /// <summary>drawn into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
         static IEnumerator Shot(Camera cam, string path, string jpg, Action<Exception> done)
         {
             yield return null; // the HUD's hidden state reaches the UI's texture
@@ -27,9 +26,7 @@ namespace SnowboardAnywhere.Game.Riding
             var prev = RenderTexture.active;
             try
             {
-                var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-                else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+                CameraPicture.Render(cam, rt);
                 RenderTexture.active = rt;
                 tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);

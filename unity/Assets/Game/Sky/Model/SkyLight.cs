@@ -106,6 +106,7 @@ namespace SnowboardAnywhere.Game.Sky
             double warm = Clamp01(elevationDeg / 40), up = Clamp01((elevationDeg + 2) / 8); // up: 0 below the horizon
             SunIntensity = (1.4 + 2.3 * warm) * up;
             Exposure = 0.75 * (0.55 + 0.45 * up);
+            if (!Overcast && !Storm) Exposure *= SnowExposureAt(elevationDeg); // before the haze, which is kept as displayed
             double g = 0.35 + 0.55 * up, gd = 0.3 + 0.7 * up;
             Rgb(StormColor, 0.8 * g, 0.82 * g, 0.86 * g);
             var deck = new[] { 0.72 * gd, 0.74 * gd, 0.78 * gd }; // the Mid-Vail photo's sky, about sRGB (182, 187, 197)
@@ -126,7 +127,12 @@ namespace SnowboardAnywhere.Game.Sky
                 HemiIntensity = 0.6 + 1.8 * up;
                 Rgb(HemiColor, 0.88, 0.9, 0.94);
             }
-            else { ApplyGolden(elevationDeg); ApplyMidday(elevationDeg); }
+            else
+            {
+                double ts = SunIntensity;
+                ApplyGolden(elevationDeg);
+                ApplyMidday(elevationDeg, ts);
+            }
             Shadow = Overcast && !Storm ? 0 : 1;
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);
