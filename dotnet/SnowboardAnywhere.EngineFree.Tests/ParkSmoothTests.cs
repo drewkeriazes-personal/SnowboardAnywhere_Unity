@@ -66,7 +66,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         double[] Row(JumpShape j, Func<double, double, double> snow)
         {
-            double At(double s) { j.PointAt(s, out double x, out double y); return Push(snow, x, y, Math.Sin(j.Heading), Math.Cos(j.Heading)); }
+            double At(double s)
+            {
+                j.PointAt(s, out double x, out double y);
+                return Push(snow, x, y, Math.Sin(j.Heading), Math.Cos(j.Heading));
+            }
             double Rms(double from, double to)
             {
                 var all = new List<double>();
@@ -88,7 +92,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 return names.Select((_, i) => rows.Average(r => r[i])).ToArray();
             }
             double[] hill = Mean(Hill), snow = Mean(Snow);
-            for (int i = 0; i < names.Length; i++) TestContext.Out.WriteLine($"{_slug}, {names[i]}: {hill[i]:F2} g on the hill, {snow[i]:F2} g groomed");
+            for (int i = 0; i < names.Length; i++)
+                TestContext.Out.WriteLine($"{_slug}, {names[i]}: {hill[i]:F2} g on the hill, {snow[i]:F2} g groomed");
             Assert.That(snow[4], Is.LessThan(0.12), "all of it");
             Assert.That(snow[0], Is.LessThan(0.12), "the ramps");
             Assert.That(snow[3], Is.LessThan(0.35), "each jump's worst bump");
@@ -107,7 +112,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var rec = new double[JumpShape.PackedLength];
                 f.Pack(rec, 0);
-                double ux = rec[2], uy = rec[3], half = rec[JumpShape.LaneRow + 1], from = rec[JumpShape.LaneRow + 2], to = rec[JumpShape.LaneRow + 3];
+                double ux = rec[2], uy = rec[3], half = rec[JumpShape.LaneRow + 1];
+                double from = rec[JumpShape.LaneRow + 2], to = rec[JumpShape.LaneRow + 3];
                 (double, double) Way(double s, double t) => (rec[0] + ux * s + uy * t, rec[1] + uy * s - ux * t);
                 void Cross(double s, double t, double ds, double dt)
                 {
@@ -176,7 +182,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     off.Add(Math.Abs(j.TopAt(s, out _) - _ground.groundHeight(x, y) - j.StandAt(s)));
                 }
             if (off.Count == 0) Assert.Ignore("no rails or boxes");
-            TestContext.Out.WriteLine($"{_slug}: {off.Average():F3} m off on average, {off.Max():F3} at most (the raw hill, off its own grade: {was.Average():F3} and {was.Max():F3})");
+            TestContext.Out.WriteLine($"{_slug}: {off.Average():F3} m off on average, {off.Max():F3} at most "
+                + $"(the raw hill, off its own grade: {was.Average():F3} and {was.Max():F3})");
             Assert.That(off.Average(), Is.LessThan(0.05));
             Assert.That(off.Max(), Is.LessThan(0.2));
         }
@@ -195,7 +202,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     {
                         p.FromPlan(along, across, out double dx, out double dy);
                         double x = p.X + dx, y = p.Y + dy;
-                        Assert.That(_ground.groundHeight(x, y), Is.EqualTo(_parks.PipeSnows[i].Height(x, y)).Within(0.05), $"{along:F0}, {across:F1}");
+                        Assert.That(_ground.groundHeight(x, y), Is.EqualTo(_parks.PipeSnows[i].Height(x, y)).Within(0.05),
+                            $"{along:F0}, {across:F1}");
                     }
             }
         }
