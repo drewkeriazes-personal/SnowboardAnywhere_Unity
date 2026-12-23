@@ -277,6 +277,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
                 if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
                 if (_args.GearStill is { } gear) StartCoroutine(gear.Run(this));
+                if (_args.YetiStills is { } yeti) StartCoroutine(yeti.Run(this));
                 HoldEyeOption();
             };
         }

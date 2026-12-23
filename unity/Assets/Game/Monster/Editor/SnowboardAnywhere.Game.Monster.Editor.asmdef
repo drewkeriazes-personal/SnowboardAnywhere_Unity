@@ -1,0 +1,8 @@
+{
+    "name": "SnowboardAnywhere.Game.Monster.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Monster.EditorTools",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

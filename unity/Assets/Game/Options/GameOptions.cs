@@ -89,6 +89,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pipeStills", OptionKind.Text, false,
                 "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
                 + "row per frame into this folder, and quit"),
+            new OptionSpec("yetiStills", OptionKind.Text, false,
+                "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
@@ -387,6 +389,7 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
         public string PipeTest => Text("pipeTest");
         public string PipeStills => Text("pipeStills");
+        public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool NoForestSound => Has("noforestsound");
