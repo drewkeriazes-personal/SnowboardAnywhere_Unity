@@ -60,6 +60,10 @@ Beyond TS (its card, FEAT-370, was parked before any audio was built). The desig
   - Edit mode `ForestSoundsTests`: the recordings load, the open wind is in both ears on 1, 2 and 6 channels, and the creaks still play with no recordings.
   - `App.Tests` `FallingSnowClockTests`: the storm's drift is unchanged on the clock, and a clear day holds.
 
+## The gear room's sounds
+
+`Dsp/RoomMix.cs` makes all of it, with no recordings: the stove's low roar and its pops on the right, the wind at the window on the left, `Swing()` for a camera move and `Rustle()` for a change of clothes. `RoomSounds` renders it on the audio thread and lives on the room's object, so it goes with the room. It plays on the mixer's Master group, because the SFX group is ducked while the ride is paused; `GearRoom.Fade` sets `Level` from Effects volume and Mute, with the picture's fade. Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter RoomMixTests` (never clips, follows the volume, fades to true silence, each sound plays once).
+
 ## Music: jukebox and playlists (FEAT-460, U-77)
 
 `unity/Assets/Game/Audio/Jukebox/` ports TS's music: the playlists and play queue of `game/src/audio/Audio.ts` (GameAudio's music half) and the procedural jukebox of `game/src/audio/Jukebox.ts`. No Spotify: its terms forbid games, and that source stays on the TS private branch.

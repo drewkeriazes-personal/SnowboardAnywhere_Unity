@@ -1,0 +1,62 @@
+/* The side sheets over a menu (SideSheet.cs): the colour wheel and the player's own outfits. Tokens from Theme.uss. */
+.sheet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
+.sheet Button, .sheet Label { margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); -unity-text-align: middle-left; white-space: normal; }
+.sheet .panel { width: 30%; min-width: 380px; max-width: 460px; height: 100%; padding: var(--sp-6) var(--sp-5) var(--sp-4) var(--sp-6); background-color: rgba(16, 10, 6, 0.86); }
+.sheet .eyebrow, .sheet .cap { flex-shrink: 0; font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }
+.sheet .title { flex-shrink: 0; margin: var(--sp-1) 0 var(--sp-4) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 40px; letter-spacing: 0.9px; }
+.sheet .spacer { flex-grow: 1; }
+.sheet .acts { flex-direction: row; flex-shrink: 0; margin: var(--sp-3) 0; }
+.sheet .act { flex-grow: 1; flex-basis: 0; flex-shrink: 0; min-height: 44px; margin-right: var(--sp-2); padding: 0 var(--sp-2); border-radius: var(--r-md); border-width: 2px; border-color: var(--line-strong); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-lg); -unity-text-align: middle-center; }
+.sheet .panel > .act, .sheet .edit > .act { flex-grow: 0; flex-basis: auto; margin-right: 0; }
+.sheet .act:hover { background-color: var(--fill-hi); }
+.sheet .act.primary { color: var(--accent-ink); background-color: var(--accent); border-color: var(--accent); }
+.sheet .act.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
+.sheet .act.primary.nav-focus { border-color: var(--text); background-color: var(--accent); }
+
+.sheet .wheelrow { flex-direction: row; flex-shrink: 0; margin-bottom: var(--sp-4); }
+.sheet .wheel { width: 196px; height: 196px; flex-shrink: 0; margin: var(--sp-1); }
+.sheet .bright { height: 26px; flex-shrink: 0; margin: var(--sp-2) var(--sp-3) var(--sp-4) var(--sp-3); }
+/* over the drawing's edge, which has no smoothing of its own */
+.sheet .rim { position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px; border-width: 3px; border-color: var(--bg-deep); }
+.sheet .wheel > .rim { border-radius: 50%; }
+.sheet .bright > .rim { border-radius: 4px; }
+.sheet .nav-focus > .rim { left: -4px; top: -4px; right: -4px; bottom: -4px; border-color: var(--accent); }
+.sheet .dot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 12px; border-width: 3px; border-color: #ffffff; }
+.sheet .bright > .dot { width: 16px; height: 34px; margin: -17px 0 0 -8px; border-radius: 6px; }
+.sheet .side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: var(--sp-4); justify-content: center; }
+.sheet .pair { flex-direction: row; }
+.sheet .half { flex-grow: 1; flex-basis: 0; }
+.sheet .swatch { height: 64px; margin-bottom: var(--sp-1); border-width: 1px; border-color: var(--line-strong); }
+.sheet .colourname { margin: var(--sp-3) 0 var(--sp-2) 0; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-lg); }
+.sheet .box { flex-shrink: 0; min-height: 36px; margin: 0; }
+.sheet .box > .unity-text-field__input { padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: var(--line-strong); background-color: var(--fill); color: var(--text); font-size: var(--fs-md); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
+.sheet .box.nav-focus > .unity-text-field__input { border-color: var(--accent); }
+.sheet .recentrow { flex-shrink: 0; }
+.sheet .recent { flex-direction: row; flex-wrap: wrap; margin-top: var(--sp-1); }
+.sheet .rc { width: 32px; height: 32px; margin: 0 var(--sp-2) var(--sp-2) 0; border-width: 2px; border-color: var(--line-strong); border-radius: var(--r-sm); }
+.sheet .rc.nav-focus { border-width: 3px; border-color: var(--accent); }
+
+.sheet .note { flex-shrink: 0; min-height: 20px; margin: var(--sp-2) 0; font-size: var(--fs-sm); color: var(--dim); }
+.sheet .list { flex-grow: 0; flex-shrink: 1; }
+.sheet .own { flex-direction: row; align-items: center; min-height: 42px; padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+.sheet .own:hover, .sheet .own.on { background-color: var(--fill); }
+.sheet .own.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
+.sheet .own .lbl { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet .own .worn { flex-shrink: 0; margin: 0 var(--sp-2); font-size: var(--fs-xs); letter-spacing: 1px; color: var(--accent); }
+.sheet .own .chip { width: 14px; height: 22px; flex-shrink: 0; border-width: 1px; border-color: var(--line); }
+.sheet .edit { flex-shrink: 0; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
+.sheet .edit > .act { min-height: 38px; margin-top: var(--sp-2); font-size: var(--fs-md); }
+
+.sheet .kbd { padding: 0 var(--sp-1); margin-right: var(--sp-1); border-radius: 4px; background-color: var(--fill-hi); border-width: 1px; border-color: var(--line-strong); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); -unity-text-align: middle-center; }
+.sheet .kbd.pad { background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.sheet .hintbar .hint { margin-right: var(--sp-3); }
+.short .sheet .panel { padding: var(--sp-2) var(--sp-4); }
+.short .sheet .title { margin-bottom: var(--sp-1); font-size: var(--fs-xl); }
+.short .sheet .wheelrow { margin-bottom: var(--sp-2); }
+.short .sheet .wheel { width: 144px; height: 144px; }
+.short .sheet .swatch { height: 32px; }
+.short .sheet .bright { margin-bottom: var(--sp-2); }
+.short .sheet .act { min-height: 34px; }
+.short .sheet .acts { margin: var(--sp-1) 0; }
+.narrow .sheet .panel { min-width: 330px; width: 60%; padding-left: var(--sp-4); padding-right: var(--sp-4); }
+.narrow .sheet .wheel { width: 144px; height: 144px; }

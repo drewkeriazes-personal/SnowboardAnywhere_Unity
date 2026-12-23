@@ -17,6 +17,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Snow",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Audio",

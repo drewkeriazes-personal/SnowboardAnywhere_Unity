@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
+
+namespace SnowboardAnywhere.Settings.Tests
+{
+    /// <summary>The gear room's rows: the same settings as Settings > Rider and the goggle lens, stepped on a pad.</summary>
+    public class GearRowsTests
+    {
+        static Game.UI.Settings S() => Game.UI.Settings.Defaults();
+        static readonly GearStop[] Stops = (GearStop[])Enum.GetValues(typeof(GearStop));
+
+        static bool Step(Game.UI.Settings s, string id, int d)
+        {
+            if (!GearRows.TryStep(s, id, d, out var next)) return false;
+            SettingsRows.ById(id).set(s, next);
+            return true;
+        }
+
+        [Test]
+        public void EveryOutfitSettingHasItsPlaceInTheRoom()
+        {
+            var here = Stops.SelectMany(GearRows.Ids).ToList();
+            var outfit = SettingsRows.All.Where(r => r.id.StartsWith("outfit.")).Select(r => r.id);
+            Assert.That(here, Is.EquivalentTo(outfit.Concat(new[] { "goggleLens", "lensStrength" })),
+                "a new outfit row needs a stop here");
+        }
+
+        [Test]
+        public void AColourStepsRoundThePresetsColoursEachOnce()
+        {
+            var s = S();
+            foreach (string id in Stops.SelectMany(GearRows.Ids).Where(id => GearRows.Hex(s, id) != null))
+            {
+                var colours = GearRows.Colours(id);
+                Assert.That(colours.Select(c => c.hex), Is.Unique, id);
+                string first = GearRows.Hex(s, id);
+                var seen = new List<string>();
+                for (int i = 0; i < colours.Length; i++)
+                {
+                    Assert.That(Step(s, id, 1), Is.True);
+                    seen.Add(GearRows.Hex(s, id));
+                    Assert.That(GearRows.Value(s, id), Is.Not.EqualTo("Custom"), id);
+                }
+                Assert.That(seen, Is.EquivalentTo(colours.Select(c => c.hex)), id);
+                Assert.That(GearRows.Hex(s, id), Is.EqualTo(first), $"{id}: round to where it began");
+                Step(s, id, 1);
+                Step(s, id, -1);
+                Assert.That(GearRows.Hex(s, id), Is.EqualTo(first), $"{id}: left undoes right");
+            }
+        }
+
+        [Test]
+        public void AColourOfYourOwnStepsOntoTheEnds()
+        {
+            var s = S();
+            var colours = GearRows.Colours("outfit.jacket");
+            SettingsRows.ById("outfit.jacket").set(s, "#123456");
+            Assert.That(GearRows.Value(s, "outfit.jacket"), Is.EqualTo("Custom"));
+            Step(s, "outfit.jacket", 1);
+            Assert.That(GearRows.Hex(s, "outfit.jacket"), Is.EqualTo(colours[0].hex));
+            SettingsRows.ById("outfit.jacket").set(s, "#123456");
+            Step(s, "outfit.jacket", -1);
+            Assert.That(GearRows.Hex(s, "outfit.jacket"), Is.EqualTo(colours.Last().hex));
+        }
+
+        [Test]
+        public void OnlyWhatTheBodyCanChangeIsShown()
+        {
+            var s = S();
+            foreach (var (model, v1Look) in new[] { ("original", true), ("v1", true), ("v3", false) })
+            {
+                s.obj("outfit")["model"] = model;
+                Assert.That(GearRows.Shown(s, "outfit.v1Look"), Is.EqualTo(v1Look), model);
+                foreach (var stop in Stops)
+                {
+                    var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();
+                    Assert.That(shown, Is.Not.Empty, $"{model} {stop}: the pad's focus needs a row");
+                    foreach (string id in shown.Where(id => id != SettingsRows.MyOutfits)) // it opens a sheet
+                        Assert.That(Step(s.Copy(), id, 1) || Step(s.Copy(), id, -1), Is.True, $"{model} {id} does something");
+                }
+            }
+        }
+
+        [Test]
+        public void APresetBringsItsLensAsInSettings()
+        {
+            var s = S();
+            var lens = new HashSet<string>();
+            for (int i = 0; i < Game.UI.Settings.OUTFIT_PRESETS.Count; i++)
+            {
+                Step(s, "outfit.preset", 1);
+                string preset = GearRows.Value(s, "outfit.preset");
+                Assert.That(s.str("goggleLens"), Is.EqualTo(Game.UI.Settings.OUTFIT_LENS[preset]), preset);
+                lens.Add(preset);
+            }
+            Assert.That(lens, Has.Count.EqualTo(Game.UI.Settings.OUTFIT_PRESETS.Count), "round all of them");
+        }
+
+        [Test]
+        public void LensStrengthStopsAtItsEnds()
+        {
+            var s = S();
+            s["lensStrength"] = 1.0;
+            Assert.That(Step(s, "lensStrength", 1), Is.False);
+            Assert.That(Step(s, "lensStrength", -1), Is.True);
+            Assert.That(s.num("lensStrength"), Is.EqualTo(0.95).Within(1e-9));
+        }
+    }
+}
