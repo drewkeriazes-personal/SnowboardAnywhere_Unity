@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// What stands in and round the parks: a size sign and two lip flags at each jump, a pair of padded posts with discs at each
-    /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, and its entrance. Looks from photos: the red poles,
-    /// tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
+    /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, the net along a pipe's decks, and its entrance.
+    /// Looks from photos: the red poles, tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
     /// (Commons: Wintersports terrain park P1391), the red net at Terry Peak. Built once, still, and not solid. Each park is
     /// two meshes (what casts a shadow, and the rope) in one material, and one see-through net.
     /// </summary>
@@ -39,12 +39,12 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>`height`: the ridden ground (pack metres), the parks' built snow included; NaN where there is none</summary>
         public ParkFurniture(Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs,
-            Func<double, double, double> height)
+            IReadOnlyList<PipeShape> pipes, IReadOnlyList<PipeSnow> pipeSnows, Func<double, double, double> height)
         {
             _height = height;
             var edges = new List<ParkEdge>();
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
-                if (ParkEdge.Plan(park, features, jumps, jibs) is ParkEdge edge) edges.Add(edge);
+                if (ParkEdge.Plan(park, features, jumps, jibs, pipeSnows) is ParkEdge edge) edges.Add(edge);
             _paint = new ParkPaintwork(jumps, edges);
             var shader = Resources.Load<Shader>("ParkNet") ?? throw new MissingReferenceException("Resources/ParkNet.shader is missing");
             _net = new Material(shader) { name = "park net" };
@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var j in jumps) Jump(signs, j);
             foreach (var j in jibs) Jib(signs, j);
             if (jumps.Count + jibs.Count > 0) Part("park signs", signs, true);
-            foreach (var e in edges) Edge(e);
+            foreach (var e in edges) Fence(e.Name, e.Spans, e);
+            foreach (var p in pipes) Fence("halfpipe", ParkEdge.AlongPipe(p));
         }
 
         void Part(string name, SolidMesh mesh, bool shadows) =>
@@ -112,23 +113,24 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        void Edge(ParkEdge e)
+        /// <summary>a fence of `spans`, with the entrance of `gate`'s park when it has one</summary>
+        void Fence(string name, IReadOnlyList<EdgeSpan> spans, ParkEdge gate = null)
         {
             SolidMesh poles = new SolidMesh(), rope = new SolidMesh();
             var net = new NetMesh();
-            for (int i = 0; i < e.Spans.Count; i++)
+            for (int i = 0; i < spans.Count; i++)
             {
-                var s = e.Spans[i];
+                var s = spans[i];
                 if (!Ground(s.X0, s.Y0, out var a) || !Ground(s.X1, s.Y1, out var b)) continue;
                 Pole(poles, a, s.Net);
-                bool ends = i + 1 == e.Spans.Count || e.Spans[i + 1].X0 != s.X1 || e.Spans[i + 1].Y0 != s.Y1;
+                bool ends = i + 1 == spans.Count || spans[i + 1].X0 != s.X1 || spans[i + 1].Y0 != s.Y1;
                 if (ends) Pole(poles, b, s.Net);
                 Span(rope, net, s, a, b);
             }
-            Gate(poles, e);
-            Part("park edge " + e.Name, poles, true);
-            Part("park rope " + e.Name, rope, false);
-            if (net.Any) PropMaterial.Part(Root.transform, "park net " + e.Name, net.ToMesh("park net"), false, _net)
+            if (gate != null) Gate(poles, gate);
+            Part("park edge " + name, poles, true);
+            Part("park rope " + name, rope, false);
+            if (net.Any) PropMaterial.Part(Root.transform, "park net " + name, net.ToMesh("park net"), false, _net)
                 .GetComponent<MeshRenderer>().receiveShadows = false;
         }
 

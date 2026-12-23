@@ -92,6 +92,10 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 
 A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
 
+### The halfpipe
+
+A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
+
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.

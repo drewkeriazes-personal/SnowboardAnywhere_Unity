@@ -30,11 +30,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var test = Lay("");
             Assert.That(test.Problem, Is.Null);
-            TestContext.Out.WriteLine(test.Text());
+            TestContext.Out.WriteLine(PipeTestLine.Text(test.Run, test.Pipe));
             var b = _pack.Meta.Bounds;
             var p = test.Pipe;
             p.Point(p.Length, 0, 0, out double x, out double y, out double z);
-            foreach (var (px, py) in new[] { (p.X, p.Y), (x, y), (test.DropIn()[0], test.DropIn()[1]) })
+            foreach (var (px, py) in new[] { (p.X, p.Y), (x, y), (PipeTestLine.DropIn(p)[0], PipeTestLine.DropIn(p)[1]) })
                 Assert.That(px >= b.MinX && px <= b.MaxX && py >= b.MinY && py <= b.MaxY, $"({px:F0}, {py:F0}) is inside");
             Assert.That(z, Is.EqualTo(_ground.groundHeight(x, y)).Within(1), "the far end is at the hill's level");
         }
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var moved = PipeTestLine.Lay(_pack.Features, _pack.Meta.Bounds, late, "length=60", Load);
             late.Loaded = true; // whoever rides there brings it in
             Assert.That(moved.Pipe, Is.Not.Null);
-            TestContext.Out.WriteLine(moved.Text());
+            TestContext.Out.WriteLine(PipeTestLine.Text(moved.Run, moved.Pipe));
             var line = new double[1];
             for (double along = 0; along <= moved.Pipe.Length; along += 5)
             {
