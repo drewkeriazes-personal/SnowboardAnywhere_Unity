@@ -256,10 +256,12 @@ namespace SnowboardAnywhere.Game.Monster.Tests
                 v.Lodge(pose, new Vector3(0, 100, 0), Quaternion.Euler(0, 40, 0), Dt);
                 Assert.Greater(v.MugHand.up.y, 0.9f, $"{pose}: level");
                 float held = Vector3.Distance(v.MugHand.position, v.Mouth);
+                var beside = v.root.InverseTransformVector(v.MugHand.position - v[MB.RHand].position);
+                Assert.True(Mathf.Abs(beside.x) > 0.2f && beside.z > 0.2f, $"{pose}: beside his fist as you see it, not behind it ({beside})");
                 v.Lodge(pose, new Vector3(0, 100, 0), Quaternion.Euler(0, 40, 0), Dt, 1);
                 Assert.Less(Vector3.Distance(v.MugHand.position, v.Mouth), held, $"{pose}: a sip brings it nearer");
-                float rim = v.MugHand.TransformPoint(0, 0.12f, 0).y;
-                if (pose == LodgePose.Seated) Assert.That(rim, Is.EqualTo(v.Mouth.y).Within(0.1f), "its rim at his lips, not his eyes");
+                float rim = v.MugHand.TransformPoint(0, 0.15f, 0).y;
+                Assert.That(rim, Is.EqualTo(v.Mouth.y).Within(0.1f), $"{pose}: its rim at his lips, not his eyes");
                 Assert.That(v[MB.LFoot].position.y, Is.EqualTo(100.12f).Within(0.02f), $"{pose}: a foot on the floor");
             }
         }

@@ -215,10 +215,10 @@ namespace SnowboardAnywhere.Game.App
             _shade.transform.SetPositionAndRotation(At(2) + toSun * 14, Quaternion.LookRotation(toSun));
             _shade.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             _mug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            _mugMat = new Material(Resources.Load<Material>("RiderLit")) { name = "mug", color = new Color(0.55f, 0.32f, 0.12f) };
+            _mugMat = new Material(Resources.Load<Material>("RiderLit")) { name = "mug", color = new Color(0.91f, 0.58f, 0.05f) };
             _mug.GetComponent<Renderer>().sharedMaterial = _mugMat;
             _mug.transform.SetParent(_yeti.MugHand, false);
-            _mug.transform.localScale = new Vector3(0.17f, 0.12f, 0.17f); // a cylinder is 1 m across and 2 m high
+            _mug.transform.localScale = new Vector3(0.3f, 0.17f, 0.3f); // a cylinder is 1 m across and 2 m high
         }
 
         Vector3 At(float up) => WorldFrame.ToUnity(_state.x, _state.y, _state.z + up);
