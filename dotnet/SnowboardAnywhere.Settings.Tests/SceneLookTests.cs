@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("rose", l.Lens);
             Assert.AreEqual(0.6f, l.TreeDensity);
             Assert.True(l.Deform);
+            Assert.True(l.SnowGlare);
             Assert.True(l.TreeLod0);
             Assert.AreEqual(FlakeDetail.Medium, l.Flakes);
             Assert.AreEqual(SkyClock.Mode.Pack, l.Clock);
@@ -94,6 +95,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var l = SceneLook.Of(s, None, null);
             Assert.AreEqual(FlakeDetail.Low, l.Flakes);
             Assert.False(l.Deform, "no dents on Low");
+            Assert.False(l.SnowGlare, "no glow on Low");
             Assert.True(l.TreeLod0, "Low alone keeps the near cards");
             Assert.False(SceneLook.Of(s, Args("-lowgfx"), null).TreeLod0, "-lowgfx on Low drops them");
             s["quality"] = "medium";

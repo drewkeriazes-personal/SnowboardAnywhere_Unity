@@ -129,7 +129,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
-            AtmospherePass.Markers.Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
+            AtmospherePass.Markers.Append(SnowGlarePass.Marker).Concat(LensPass.Samplers.Select(s => s.name))
+                .Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
         LoadLog _load;

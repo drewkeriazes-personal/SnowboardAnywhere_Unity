@@ -1,8 +1,10 @@
 // The terrain's snow as both the terrain and anything snowed on that sits in it (the rocks' caps) shade it: the ungroomed
 // snow's tone, the cover levels' forest share, and the baked sky visibility with the shade under the canopy. One home, so
-// a cap at ground level lights like the snow it meets. Positions are in the TS frame; needs TerrainNoise.hlsl first.
+// a cap at ground level, a track or a boot print lights like the snow it meets. Positions are in the TS frame; needs
+// TerrainNoise.hlsl first, and URP's Lighting.hlsl for SnowLight.
 #ifndef SBA_TERRAIN_SNOW
 #define SBA_TERRAIN_SNOW
+#include "TerrainTerms.hlsl"
 
 #define SNOW float3(0.93, 0.95, 1.0)
 #define SNOW_SHADE float3(0.72, 0.80, 0.96)
@@ -63,6 +65,43 @@ float skyVisibility(float2 pxy, float dist)
     float ao = SAMPLE_TEXTURE2D(_TerrainAo, sampler_TerrainAo, aoUV).r;
     ao = all(aoUV == saturate(aoUV)) ? ao : 1.0;
     return lerp(1.0, pow(max(ao, 1e-4), AO_POW), 1.0 - smoothstep(3500.0, 5000.0, dist));
+}
+
+// three.js BRDF_GGX (F0 0.04, F90 1), alpha = roughness^2; the terrain, the tracks, the pipe and the instanced rocks use it
+float GGX(float3 n, float3 l, float3 v, float rough)
+{
+    float3 h = normalize(l + v);
+    float nl = saturate(dot(n, l)), nv = saturate(dot(n, v)), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
+    float a = max(rough, 0.0525); a *= a; float a2 = a * a;
+    float fr = 0.04 + 0.96 * pow(1.0 - vh, 5.0);
+    float vis = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 1e-6);
+    float dd = nh * nh * (a2 - 1.0) + 1.0;
+    return fr * vis * a2 / (PI * dd * dd);
+}
+
+// a snow surface to light (Unity frame): the shares of it that are snow for the sun (snow) and for the sky fill's cool
+// tint (shade), the sky it sees (ao), how much of the direct sun reaches it past the shadow map (sunKeep), and the crystal
+// glints' strength; ice shows the sky at a glancing angle
+struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKeep, glint, ice; };
+
+// the light that crosses a cast shadow's soft edge inside the snow comes out blue, as at the sun's own terminator
+#define EDGE_TINT 0.35
+
+// The sun with wrap and subsurface, the GGX sheen, the glints and the hemisphere fill: linear light, no fog or haze
+float3 SnowLight(SnowSurface s, Light sun, float3 v)
+{
+    float lit = sun.shadowAttenuation;
+    float3 col = sun.color * lit;
+    float nlr = dot(s.n, sun.direction), nl = saturate(nlr);
+    float wrapNL = saturate((nlr + s.wrap) / (1.0 + s.wrap));
+    float3 irr = nl * col + max(wrapNL - nl, 0.0) * s.snow * SSS * col;
+    if (TERM_ON(TERM_SHADOW_EDGE)) irr += (4.0 * EDGE_TINT * lit * (1.0 - lit) * wrapNL * s.snow) * SSS * sun.color;
+    float3 diffuse = irr * s.albedo * lerp(1.0, s.ao, AO_DIRECT) * s.sunKeep;
+    float3 spec = PI * col * (nl * GGX(s.n, sun.direction, v, s.rough) + s.glint * nl);
+    float3 fill = SampleSH(s.n) * s.albedo * s.ao * lerp(1.0, SHADE_TINT, s.shade * (1.0 - 0.6 * _TerrainFlat));
+    float glance = pow(1.0 - saturate(dot(s.n, v)), 5.0);
+    float3 sheen = SampleSH(reflect(-v, s.n)) * (s.ao * s.ice * (0.04 + 0.5 * glance));
+    return diffuse + spec + fill + sheen;
 }
 
 #endif

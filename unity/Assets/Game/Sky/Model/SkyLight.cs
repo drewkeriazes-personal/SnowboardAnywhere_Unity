@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.Sky
                 HemiIntensity = 0.6 + 1.8 * up;
                 Rgb(HemiColor, 0.88, 0.9, 0.94);
             }
-            else ApplyGolden(elevationDeg);
+            else { ApplyGolden(elevationDeg); ApplyMidday(elevationDeg); }
             Shadow = Overcast && !Storm ? 0 : 1;
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);
@@ -155,21 +155,22 @@ namespace SnowboardAnywhere.Game.Sky
 
         void UpdateAtmosphere(double elDeg, double[] deck, bool overcast)
         {
-            double w = Clamp01(elDeg / 40);
+            double w = Clamp01(elDeg / 40), midday = MiddayAt(elDeg);
             var air = new Air(Bluebird ? 0.6 : 1.2, 0.8, 0.1);
             if (transmittance == null || transmittance.Mie != air.mie) transmittance = new TransmittanceTable(air.mie);
             double sunEl = elDeg * Math.PI / 180;
             Atmo[4] = (float)SunDirThree[0]; Atmo[5] = (float)SunDirThree[1]; Atmo[6] = (float)SunDirThree[2];
-            string key = elDeg.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|" + air.mie.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string key = elDeg.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|"
+                + air.mie.ToString(System.Globalization.CultureInfo.InvariantCulture) + (Midday ? "" : "|ts");
             var L3 = new double[3];
             if (key != lastKey)
             {
                 lastKey = key;
-                if (DeferSkyView) job.Want(ViewerAlt, elDeg, air, transmittance);
+                if (DeferSkyView) job.Want(ViewerAlt, elDeg, air, transmittance, midday);
                 else
                 {
                     job.Cancel(); // a table built for an older sun must not land over this one
-                    GradedSkyView(ViewerAlt, elDeg, air, transmittance, lutData, SkyView);
+                    GradedSkyView(ViewerAlt, elDeg, air, transmittance, midday, lutData, SkyView);
                     SkyViewVersion++;
                 }
                 var T = transmittance.Sample(ViewerAlt, Math.Sin(sunEl), new double[3]);
@@ -185,7 +186,7 @@ namespace SnowboardAnywhere.Game.Sky
             for (int i = 0; i < 5; i++)
             {
                 Scattering.SkyRadiance(ViewerAlt, 0, Az[i], sunEl, L3, air, transmittance);
-                Grade(L3, w);
+                Grade(L3, w, midday);
                 if (i == 2) Array.Copy(L3, HazeLinear, 3);
                 Scattering.ToDisplay(L3, Exposure, D);
                 if (Storm) Array.Copy(StormColor, D, 3);
@@ -239,7 +240,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// The graded sky-view table for a sun at <paramref name="elDeg"/> into <paramref name="table"/> (renderer units
         /// before exposure); <paramref name="lut"/> is scratch. Pure, so the worker can run it.
         /// </summary>
-        internal static void GradedSkyView(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, float[] lut, float[] table)
+        internal static void GradedSkyView(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, double midday,
+            float[] lut, float[] table)
         {
             double w = Clamp01(elDeg / 40);
             Scattering.BuildSkyView(viewerAlt, elDeg * Math.PI / 180, 1, air, trans, lut);
@@ -247,20 +249,20 @@ namespace SnowboardAnywhere.Game.Sky
             for (int i = 0; i < Scattering.SkyW * Scattering.SkyH; i++)
             {
                 L3[0] = lut[i * 4]; L3[1] = lut[i * 4 + 1]; L3[2] = lut[i * 4 + 2];
-                Grade(L3, w);
+                Grade(L3, w, midday);
                 table[i * 4] = (float)L3[0]; table[i * 4 + 1] = (float)L3[1]; table[i * 4 + 2] = (float)L3[2]; table[i * 4 + 3] = 1;
             }
         }
 
         /// <summary>the colour grade before tone mapping: a high sun (w 1 at 40 deg) gets more saturation and a slight
-        /// cobalt tint; scaled to renderer units</summary>
-        static void Grade(double[] L, double w)
+        /// cobalt tint; scaled to renderer units and by the midday share (SkyLight.Midday.cs)</summary>
+        static void Grade(double[] L, double w, double midday)
         {
             double sat = 1 + 0.9 * w, tr = 1 - 0.22 * w, tg = 1 - 0.08 * w, tb = 1 + 0.06 * w;
             double l = Lum(L[0], L[1], L[2]);
-            L[0] = Math.Max(0, l + (L[0] - l) * sat) * tr * SunE;
-            L[1] = Math.Max(0, l + (L[1] - l) * sat) * tg * SunE;
-            L[2] = Math.Max(0, l + (L[2] - l) * sat) * tb * SunE;
+            L[0] = Math.Max(0, l + (L[0] - l) * sat) * tr * SunE * Lerp(1, MiddaySky[0], midday);
+            L[1] = Math.Max(0, l + (L[1] - l) * sat) * tg * SunE * Lerp(1, MiddaySky[1], midday);
+            L[2] = Math.Max(0, l + (L[2] - l) * sat) * tb * SunE * Lerp(1, MiddaySky[2], midday);
         }
 
         /// <summary>lift a colour's weaker channels toward its brightest until its saturation is at most max (TS capTint)</summary>

@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Terrain.EditorTests
 {
     /// <summary>
-    /// The terrain shader's perf switches (<see cref="TerrainTerms"/>): Terrain.shader's `TERM_` bits are
+    /// The terrain shader's perf switches (<see cref="TerrainTerms"/>): TerrainTerms.hlsl's `TERM_` bits are
     /// <see cref="TerrainTerm"/>'s, every one switches something, and the forward pass compiles with them on, which no shipped
     /// frame does, so only a perf run's player would show an error in a term's path.
     /// </summary>
@@ -19,7 +19,12 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
     {
         const string ShaderPath = "Assets/Game/Terrain/Terrain.shader";
 
-        static string Source => File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), ShaderPath));
+        /// <summary>the terms' defines, and every shader and include that reads them</summary>
+        static string Source => string.Concat(new[]
+        {
+            ShaderPath, "Assets/Game/Terrain/Shaders/TerrainTerms.hlsl", "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl",
+            "Assets/Game/Terrain/Shaders/TerrainGroomed.hlsl", "Assets/Game/Snow/Tracks.shader", "Assets/Game/Snow/Bootprints.shader",
+        }.Select(p => File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), p))));
 
         /// <summary>SnowBump as the shader names it: TERM_SNOW_BUMP</summary>
         static string ShaderName(TerrainTerm t) => "TERM_" + Regex.Replace(t.ToString(), "(?<=[a-z])(?=[A-Z])", "_").ToUpperInvariant();
@@ -41,12 +46,14 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     StringAssert.Contains($"TERM_ON({ShaderName(t)})", Source, $"{t} is read by the forward pass");
         }
 
-        [TestCase("")]
-        [TestCase("_MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT _SNOW_DEFORM")]
-        public void TheForwardPassCompilesWithTheTermsSwitch(string with)
+        [TestCase(ShaderPath, "")]
+        [TestCase(ShaderPath, "_MAIN_LIGHT_SHADOWS_CASCADE _SHADOWS_SOFT _SNOW_DEFORM")]
+        [TestCase("Assets/Game/Snow/Tracks.shader", "_MAIN_LIGHT_SHADOWS _SHADOWS_SOFT")]
+        [TestCase("Assets/Game/Snow/Bootprints.shader", "_MAIN_LIGHT_SHADOWS _SHADOWS_SOFT")]
+        public void TheForwardPassCompilesWithTheTermsSwitch(string path, string with)
         {
             var keywords = with.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
             var material = new Material(shader);
             try
             {

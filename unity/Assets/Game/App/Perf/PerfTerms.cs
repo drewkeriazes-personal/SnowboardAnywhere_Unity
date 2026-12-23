@@ -25,7 +25,8 @@ namespace SnowboardAnywhere.Game.App
         const TerrainTerm AllDetail = TerrainTerm.SnowBump | TerrainTerm.Corduroy | TerrainTerm.RockSurfaces | TerrainTerm.RockNoise
             | TerrainTerm.SnowTone | TerrainTerm.Glints | TerrainTerm.CoverLevels | TerrainTerm.Moguls | TerrainTerm.TimberCrowns
             | TerrainTerm.OldTracks | TerrainTerm.Chop | TerrainTerm.Plants | TerrainTerm.SkyVisibility | TerrainTerm.PlainBase
-            | TerrainTerm.TreeShade;
+            | TerrainTerm.TreeShade | TerrainTerm.TrackLight | TerrainTerm.TrenchShadow | TerrainTerm.ShadowEdge | TerrainTerm.SnowDetail
+            | TerrainTerm.CorduroyRibs | TerrainTerm.SnowIce;
 
         /// <summary>The rows in run order, TS's terrain-terms.json first, then the terms the Unity shader has beyond it.</summary>
         static readonly (string Label, TerrainTerm Off)[] Rows =
@@ -46,6 +47,12 @@ namespace SnowboardAnywhere.Game.App
             ("chop", TerrainTerm.Chop),
             ("plants through the snowpack", TerrainTerm.Plants),
             ("sky visibility (baked AO)", TerrainTerm.SkyVisibility),
+            ("track light", TerrainTerm.TrackLight),
+            ("track wall shadows", TerrainTerm.TrenchShadow),
+            ("shadow edge rim", TerrainTerm.ShadowEdge),
+            ("snow relief maps", TerrainTerm.SnowDetail),
+            ("corduroy ribs", TerrainTerm.CorduroyRibs),
+            ("ice patches", TerrainTerm.SnowIce),
         };
 
         /// <summary>

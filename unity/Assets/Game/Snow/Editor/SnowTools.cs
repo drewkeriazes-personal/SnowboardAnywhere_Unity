@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
             var deform = new SnowDeform();
             deform.enabled = !RunOptions.Current.NoDeform;
-            var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
+            var tracks = Tracks(session.Ground, deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
@@ -126,18 +126,21 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             return 0;
         }
 
-        /// <summary>synth under the sky as the game draws it, at <paramref name="hour"/> (-time overrides) and -weather
+        /// <summary><paramref name="pack"/> under the sky as the game draws it, at <paramref name="hour"/> (-time overrides) and -weather
         /// (default scattered, TS's Clouds setting), with trailcheck's 70 degree shot camera; the sky sets the far plane,
         /// as for the game's eye</summary>
-        internal static Camera SkyScene(double hour, out TerrainLod terrain, out SkyRig sky)
+        internal static Camera SkyScene(double hour, out TerrainLod terrain, out SkyRig sky, string pack = "synth")
         {
-            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out terrain, out sky, hour);
+            var cam = StillCapture.MakeScene(PackStream.Open(pack), out terrain, out sky, hour);
             string weather = RunOptions.Current.Cover ?? "scattered";
             var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
             sky.SetWeather(cover, RunOptions.Current.ValleyFog);
             cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near;
             return cam;
         }
+
+        internal static SnowTracks Tracks(DemGround ground, SnowDeform deform) =>
+            new SnowTracks(ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
 
         static Shader Load(string path) => AssetDatabase.LoadAssetAtPath<Shader>(path) ?? throw new FileNotFoundException(path);
 
