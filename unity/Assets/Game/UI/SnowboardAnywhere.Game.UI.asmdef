@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Lens.Model",
         "SnowboardAnywhere.Game.Sky.Model",

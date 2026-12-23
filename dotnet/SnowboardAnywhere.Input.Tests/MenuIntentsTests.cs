@@ -150,6 +150,17 @@ namespace SnowboardAnywhere.InputTests
         }
 
         [Test]
+        public void DeleteAndR3PutBackOncePerPressAndNotWhileTyping()
+        {
+            var m = Ready();
+            var none = new DeviceKey[0];
+            Assert.AreEqual(new[] { (Intent.putBack, true) }, Read(m, Keys(none, new[] { DeviceKey.Delete })));
+            Assert.IsEmpty(Read(m, Keys(DeviceKey.Delete)), "held");
+            Assert.IsEmpty(Read(m, Keys(none, new[] { DeviceKey.Delete }), typing: true), "Delete edits the search");
+            Assert.AreEqual(new[] { (Intent.putBack, true) }, Read(m, Pad(new int[0], new[] { PAD.R3 })));
+        }
+
+        [Test]
         public void PeekIsSentOnlyWhenItChanges()
         {
             var m = Ready();

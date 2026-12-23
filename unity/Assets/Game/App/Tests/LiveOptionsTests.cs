@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// FEAT-488: the options the dev console changes mid-game (GameOptions.Apply and Reset, as OptionConsole runs them)
-    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, -cam fp
+    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, the feature flags with -grind and -lineAssist over them, -cam fp
     /// on the ride camera and -cam eye on the menu; boot options are drawn from the first frame, an unrelated setting
     /// leaves them set, and picking the setting under -weather or -lens ends it. Each check adds to one list, so a run
     /// shows every case that failed. Play mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
@@ -126,6 +126,20 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(view.LeadUpper == LeadTune.Default.Upper && view.BoardLag == LeadTune.Default.Lag, "reset lead: the defaults");
             var r = scene.Session.Rider;
             double x = r.X, y = r.Y;
+
+            // the feature flags, picked mid-ride, and the command line over the knobs it gives
+            (s["grindSlow"], s["lineAssist"], s["treeSnow"]) = ("light", true, "often");
+            app.SettingChanged("grindSlow");
+            Check(r.GrindTune.Slow == 0.2 && r.LineAssist.Label == "on" && scene.TreeSnowRate == 3,
+                $"the flags reach the ride (slow {r.GrindTune.Slow}, assist {r.LineAssist.Label}, tree snow {scene.TreeSnowRate})");
+            Set(o, "-grind", "cue=0", "-lineAssist", "off");
+            Check(r.GrindTune.Slow == 0.2 && r.GrindTune.Cue == 0 && r.LineAssist.IsOff,
+                $"-grind cue=0 keeps the flag's slow, -lineAssist off wins (slow {r.GrindTune.Slow}, assist {r.LineAssist.Label})");
+            o.Reset("grind");
+            o.Reset("lineAssist");
+            foreach (var id in new[] { "grindSlow", "lineAssist", "treeSnow" }) s.v.Remove(id);
+            app.SettingChanged("grindSlow");
+            Check(r.GrindTune.Slow == 0 && r.LineAssist.IsOff && scene.TreeSnowRate == 1, "back at the defaults");
 
             // -cam eye: the menu's eye camera held at the pose, moved when the pose changes, the menu back on reset
             app.BackToMenu();

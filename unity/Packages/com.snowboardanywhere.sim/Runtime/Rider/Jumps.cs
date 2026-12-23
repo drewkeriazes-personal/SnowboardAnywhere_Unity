@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Sim
     {
         static readonly double[] N2 = new double[3], NT = new double[3];
 
-        /// <summary>One step in the air: gravity, spin and flip control, then the landing when the ground comes up.</summary>
+        /// <summary>One step in the air: gravity, spin and flip control, then the landing when the ground comes up, or a hit.</summary>
         public static void AirStep(Rider r, double dt, Input input)
         {
             LatePopStep(r, dt, input);
@@ -19,8 +19,9 @@ namespace SnowboardAnywhere.Sim
             r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
             r.AirTime += dt;
             if (Grind.Catch(r, px, py, pz)) return; // onto a rail or box
-            double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
+            double g2 = Collision.AirGround(r, pz);
             if (r.Z <= g2) Tricks.Land(r, g2, input);
+            else Collision.AirCollide(r); // what he lands against is the snow step's
             r.Speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
         }
 

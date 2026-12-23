@@ -154,6 +154,22 @@ namespace SnowboardAnywhere.Sim
             c.Ax = ax; c.Ay = ay; c.VAlong = vAlong; c.LatAcc = latAcc; c.Skidding = skidding;
         }
 
+        /// <summary>the longest the catch waits after a landing (s): from 53 deg off, still clean, a light steer needs most of it</summary>
+        const double Settle = 0.5, PipeSettle = 0.25;
+
+        /// <summary>down from the air; on the hill no longer than he was up, or chatter over moguls would excuse a sideslip</summary>
+        internal static void OpenSettle(Rider r, bool pipe)
+            => r.SettleTo = Math.Max(r.SettleTo, r.Steps + (pipe ? PipeSettle : Math.Min(Settle, r.AirTime)) / Step);
+
+        /// <summary>sliding round from a landing with the leading edge kept up; over for good once near enough his travel</summary>
+        internal static bool Settling(Rider r, RideStep c)
+        {
+            if (r.Steps >= r.SettleTo) return false;
+            if (Math.Abs(r.Vx * c.Lx + r.Vy * c.Ly) > Math.Sin(CatchSlip) * c.Spd) return true;
+            r.SettleTo = 0;
+            return false;
+        }
+
         /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds (visual only)</summary>
         public static double EdgeIn(Rider r, double lead)
         {

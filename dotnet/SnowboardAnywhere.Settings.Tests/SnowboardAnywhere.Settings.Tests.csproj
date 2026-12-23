@@ -11,6 +11,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/KeyLabels.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
     <Compile Include="../../unity/Assets/Game/App/ResortChoice.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideSettings.cs" />

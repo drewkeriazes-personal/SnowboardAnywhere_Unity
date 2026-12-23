@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// <summary>
     /// What only the production ride can show of the rules on top of the modes (TS RidingState, YetiEgg.ts): C's camera
     /// becomes Settings > Default camera (RideFlow's camera watch and the App's setting), and ducking the boundary rope
-    /// wakes the out of bounds yeti (odds set to 1), drawn and toasted, until the menu sends it away. The rules themselves
+    /// wakes the out of bounds yeti (its setting on Every time), drawn and toasted, until the menu sends it away. The rules themselves
     /// are dotnet's (Ride.Tests, YetiEggCheckTests); this is their wiring, in one boot. Play mode, on the GPU, needs
     /// packs/vail.
     /// </summary>
@@ -84,7 +85,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             var rides = _app.Rides;
             var egg = rides.Egg;
             Assert.NotNull(egg.dice, "Vail has a boundary");
-            egg.dice.odds = 1;
+            _app.Settings["yeti"] = "always";
+            _app.SettingChanged("yeti");
+            Assert.AreEqual(1, egg.dice.odds, "Settings > Yeti > Every time, picked mid-ride");
+            RunOptions.Current.Apply(new[] { "-yetiodds", "0" }, true);
+            Assert.AreEqual(0, egg.dice.odds, "-yetiodds is live, and wins");
+            RunOptions.Current.Reset("yetiodds");
+            Assert.AreEqual(1, egg.dice.odds, "reset: the setting's again");
             var (inX, inY, outX, outY) = RopeCrossing(_app.Scene.Boundary);
             var session = rides.Session;
             session.Place(inX, inY, 0, false);
