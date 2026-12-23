@@ -292,7 +292,7 @@ namespace SnowboardAnywhere.Game.UI
                 Action("pad-reset", "Reset buttons", "Reset controller buttons", "pad-reset", "Puts every controller button back to the default layout."),
             } },
             new Section { cat = "controls", title = "Input display", rows = new[] {
-                Toggle("inputView", "Input display", "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.").Flag().Over(o => o.InputView ? "inputView" : null),
+                Toggle("inputView", "Input display", "Shows your input in the top left corner while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.").Flag().Over(o => o.InputView ? "inputView" : null),
             } },
             new Section { cat = "controls", title = "DualSense extras", rows = new[] {
                 Toggle("padTriggers", "Adaptive triggers", "The triggers push back as you tuck and brake.").Flag(),
@@ -368,6 +368,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
+                Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: when it matters, an arc and a small board show your edge's grip, an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
+                    .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },

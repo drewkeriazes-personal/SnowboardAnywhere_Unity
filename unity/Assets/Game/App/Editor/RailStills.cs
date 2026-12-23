@@ -1,5 +1,5 @@
 // Stills of a rider grinding a rail and a box: 50-50, boardslide, and the nose and tail presses and slides, each dropped
-// onto the jib and ridden through the real sim, drawn by the real rider view, jib mesh and rail meter. From the repo root,
+// onto the jib and ridden through the real sim, drawn by the real rider view, jib mesh and balance meter. From the repo root,
 // on the GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -logFile -
 //     -executeMethod SnowboardAnywhere.Game.App.EditorTools.RailStills.Run
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             panel.clearColor = true;
             var doc = new GameObject("hud", typeof(UIDocument)).GetComponent<UIDocument>();
             doc.panelSettings = panel;
-            var meter = new PressMeter("rail-meter", flat: true);
+            var meter = new BalanceMeter();
             meter.el.style.position = Position.Absolute;
             doc.rootVisualElement.Add(meter.el);
             bool first = true;
@@ -144,7 +144,8 @@ namespace SnowboardAnywhere.Game.App.EditorTools
                         cam.transform.LookAt(at + look);
                         var v = cam.WorldToViewportPoint(view.Rig[B.Head].position + Vector3.up * OverHead);
                         var over = new Vector2(v.x * w, (1 - v.y) * h);
-                        meter.Update(shot == "side" || shot == "behind", r.Rail.Balance, Grind.LoadedSide(r), over, Grind.Haste(r));
+                        meter.Hide(); // so it starts over this shot's head
+                        meter.Update(Dt, shot == "side" || shot == "behind" ? BalanceReading.Of(r) : default, over, new Vector2(w, h));
                         for (int i = 0; i < 4; i++) yield return null; // the panel lays out, then draws
                         // a run's first frame can come out tinted
                         if (first) { Object.DestroyImmediate(StillCapture.Render(cam, rt)); first = false; }

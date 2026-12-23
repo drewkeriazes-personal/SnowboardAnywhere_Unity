@@ -145,8 +145,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public void UnderPressedDropsFlatAndPopsWithNoOllieFlex()
         {
             var r = Loaded();
+            var ends = new List<PressEnd>(); r.PressEnded += e => ends.Add(e.How);
             Run(r, 4, In(balance: 1, jump: true), x => !x.Pressing);
-            Assert.That(r.PressLock, Is.EqualTo(-1), "dropped flat");
+            Assert.That(ends, Is.EqualTo(new[] { PressEnd.Flat }), "dropped flat");
             Run(r, 0.4, In(jump: true));
             Assert.That(Math.Abs(r.Lean), Is.LessThan(0.5), "the board is flat");
             Assert.That(r.JumpCharge, Is.GreaterThan(0.1), "the charge is kept");

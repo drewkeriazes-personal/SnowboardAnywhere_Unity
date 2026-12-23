@@ -89,6 +89,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pipeStills", OptionKind.Text, false,
                 "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
                 + "row per frame into this folder, and quit"),
+            new OptionSpec("gaugeStills", OptionKind.Text, false,
+                "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
@@ -141,6 +143,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)",
                 new[] { "free", "trial", "outrun" }),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
+            new OptionSpec("inputLog", OptionKind.Text, false,
+                "log the sticks, triggers and buttons and what the board does, every sim step, to a file in this folder on this machine "
+                + "(up to 64 MB a run; tools/input_log.py reads it)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
@@ -386,6 +391,7 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
         public string PipeTest => Text("pipeTest");
         public string PipeStills => Text("pipeStills");
+        public string GaugeStills => Text("gaugeStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool NoForestSound => Has("noforestsound");
@@ -442,6 +448,7 @@ namespace SnowboardAnywhere.Game.Options
         public double? HudStillAt => Num("hudStillAt");
         public string HudStillMode => Text("hudStillMode");
         public bool InputView => Has("inputView");
+        public string InputLog => Text("inputLog");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;

@@ -55,6 +55,8 @@ namespace SnowboardAnywhere.Sim
         public double KeySide = 1;
         /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
         public bool Asked;
+        /// <summary>a butter brought the board across onto it: it goes on out into the slide and stays, until he asks with a trigger</summary>
+        public bool Buttered;
         public double AcrossT;
         /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
         public Squeeze ToLeft, ToRight;
@@ -66,7 +68,7 @@ namespace SnowboardAnywhere.Sim
         public void Clear()
         {
             Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
-            Asked = Hopped = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
+            Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 
@@ -164,6 +166,7 @@ namespace SnowboardAnywhere.Sim
             bool fromAir = !r.OnGround;
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double toe = r.ToeSign;
+            g.Buttered = Butter.Onto(r);
             double travel = Math.Atan2(ux * dir, uy * dir);
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
@@ -177,12 +180,12 @@ namespace SnowboardAnywhere.Sim
             g.Balance = dir * (tune.Offset * past / (j.HalfTop - flat + tune.Radius)
                 + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
             g.DriftSign = r.Rng.next() < 0.5 ? -1 : 1;
-            if (Math.Abs(g.Balance) > DriftFrom) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
+            if (Math.Abs(g.Balance) > (BalanceTask.On(r) ? 0 : DriftFrom)) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
             // spun across, or swung across by the ask or the brake as he rode on
             bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
             bool slide = spun || swung && r.BrakeAmt >= 0.5;
             if (swung) { g.CameSwitch = r.Switch; g.Front = r.BrakeSide; }
-            g.Asked = swung; // nothing spun him there, so with no trigger held it comes back
+            g.Asked = swung && !g.Buttered; // nothing spun him there, so with no trigger held it comes back
             g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
             g.From = fromAir ? Tricks.SpinName(r.Spin, toe, spun) : "";
             r.Heading = travel; r.TravelYaw = travel;
@@ -261,6 +264,7 @@ namespace SnowboardAnywhere.Sim
             if (g.Style == GrindStyle.Boardslide) g.AcrossT += dt;
             if (Balance(r, g, dt, input))
             {
+                r.LoseBalance(true, g.Balance);
                 Leave(r, GrindExit.Side, Math.Sign(g.Balance));
                 return;
             }
@@ -357,13 +361,13 @@ namespace SnowboardAnywhere.Sim
             if (r.PressMode == PressMode.Off) { g.Balance = 0; return false; }
             var (e, u) = PbLevel(r.PressMode);
             double hold = 1 + PbHoldMax * (1 - Math.Exp(-g.Time / PbHoldT));
-            double ease = r.GrindTune.Ease, beat = (ease > 0 ? Math.Min(1, g.Time / ease) : 1) * Haste(r);
+            double ease = r.GrindTune.Ease, beat = (ease > 0 ? Math.Min(1, g.Time / ease) : 1) * BalanceTask.Haste(r);
             double side = LoadedSide(r);
             double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * (side != 0 ? side : g.DriftSign);
             double runaway = beat * PbUnstable * u * hold * g.Balance;
             g.Corr = BalanceWeight.Lean(r, g.Corr, input.Steer, dt);
             double corr = BalanceWeight.Pull(r, g.Corr, Math.Abs(drift) + Math.Abs(runaway));
-            g.Balance += (drift + runaway + corr) / PressRange * dt;
+            g.Balance += (drift + runaway + corr) / PressRange * dt + BalanceTask.Kink(r, side != 0 ? side : g.DriftSign, dt);
             return Math.Abs(g.Balance) >= 1;
         }
 

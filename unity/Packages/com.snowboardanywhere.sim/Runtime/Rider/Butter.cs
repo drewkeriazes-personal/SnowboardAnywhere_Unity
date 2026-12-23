@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Sim
         const double Home = 0.02;
 
         /// <summary>his weight goes on by <see cref="Ease"/>: on the snow, with the triggers swinging the board, and not loading a jump</summary>
-        internal static bool Eases(Rider r) => Swing.On(r) && r.OnGround && !r.Grinding && !r.Loading && !r.OneFooted;
+        internal static bool Eases(Rider r) => Swing.On(r) && r.OnGround && !r.Grinding && !r.Loading && r.JumpCharge == 0 && !r.OneFooted;
 
         /// <summary>the lean a step on: it comes on as a weight shifted does, and goes as quickly as it always has</summary>
         internal static double Weigh(Rider r, double dt)
@@ -78,6 +78,9 @@ namespace SnowboardAnywhere.Sim
             if (s.Side == 0 && Math.Abs(end - s.Turned) < Home) Finish(r, end);
             return true;
         }
+
+        /// <summary>how fast the board comes round, 0 to 1 at the most it ever does</summary>
+        internal static double Quickness(Rider r) => r.Triggers.Buttering ? Math.Min(1, Math.Abs(r.Triggers.TurnRate) / (Turns * 2 * Math.PI)) : 0;
 
         /// <summary>the board turned as fast as the trigger asks, or on to the nearer end, about the end he presses</summary>
         static void Spin(Rider r, RideStep c, double dt)
@@ -143,6 +146,18 @@ namespace SnowboardAnywhere.Sim
             r.BrakeMod = 0;
             Swing.Set(r, Math.Abs(off) / StopGamma);
             Brake.PoseBoard(r);
+        }
+
+        /// <summary>
+        /// onto a jib mid-butter: it ends there, and the board meets the jib as far round as it is. True when that is across enough to
+        /// slide: he turned it there himself, so it stays with no trigger held. Less eases back in line.
+        /// </summary>
+        internal static bool Onto(Rider r)
+        {
+            if (!r.Triggers.Buttering) return false;
+            bool slides = Math.Abs(Math.Sin(r.Triggers.Turned)) >= Math.Sin(Math.PI / 4);
+            Lay(r);
+            return slides;
         }
 
         /// <summary>off the snow mid-butter: what it has turned is the start of a spin</summary>

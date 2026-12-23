@@ -216,14 +216,6 @@ namespace SnowboardAnywhere.Hud.Tests
 
         // ---------------------------------------------------------------- time trial, Outrun, toasts
 
-        [Test]
-        public void ASquareHitAndATipOffReadDifferently()
-        {
-            Assert.That(HudText.RailFall(FallReason.Rail), Is.EqualTo("Hung up on the rail"));
-            Assert.That(HudText.RailFall(FallReason.TipOff), Is.EqualTo("Tipped off the rail"));
-            Assert.That(HudText.RailFall(FallReason.Crash), Is.Null, "a fall no rail caused");
-        }
-
         /// <summary>a 100 m course due south, for a start line</summary>
         static Course Straight(string name) => new Course
         {
