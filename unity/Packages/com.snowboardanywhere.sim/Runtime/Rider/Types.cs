@@ -15,6 +15,11 @@ namespace SnowboardAnywhere.Sim
         /// the two inputs do is all or nothing.
         /// </summary>
         public double TuckDepth = 1, BrakeDepth = 1;
+        /// <summary>
+        /// the board asked across a rail or box (<see cref="RailAim"/>): the brake's key or trigger alone, whatever else is held
+        /// with it, so a press or a jump held in a slide keeps the slide
+        /// </summary>
+        public bool Across;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
         public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
@@ -90,12 +95,14 @@ namespace SnowboardAnywhere.Sim
     public readonly struct Landing
     {
         public readonly double Air, Spin, Flip;
+        /// <summary>the speed into the snow as it was judged (m/s), and the board off its travel, 0 to 90 (degrees)</summary>
+        public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
         }
     }
 

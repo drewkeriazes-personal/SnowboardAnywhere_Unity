@@ -12,13 +12,15 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>a body this far off the snow is in the air (m)</summary>
         const double Off = 0.6;
+        /// <summary>and one that starts its fall over this is falling already (m): hit in the air, not put on the snow under him</summary>
+        const double OffAtFirst = 0.05;
 
         /// <summary>One crashed step, the friction and the fall; false when the body is in no pipe and the hill's slide has it.</summary>
         public static bool Step(Rider r, double dt, bool first)
         {
             var p = PipeRide.Around(r, out double u, out double over);
             if (p == null) return false;
-            if (over > Off) r.CrashAir = true;
+            if (over > (first ? OffAtFirst : Off)) r.CrashAir = true;
             if (r.CrashAir) Fall(r, p, dt);
             else Slide(r, p, u, dt, first);
             return true;

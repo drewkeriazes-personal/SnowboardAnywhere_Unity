@@ -38,6 +38,11 @@ namespace SnowboardAnywhere.Sim
         internal const double Near = 0.6;
         /// <summary>the snow past an end falling away this much faster than the rider leaves him in the air (m/s)</summary>
         const double OffEnd = 0.5;
+        /// <summary>
+        /// how long after a landing he has the edge up while the board comes round to his travel (s): a touchdown up to 53 deg off
+        /// counts as clean, and the least steer then would catch the edge at once
+        /// </summary>
+        const double Settle = 0.25;
 
         static readonly RideStep RS = new RideStep();
         static readonly double[] Past = new double[3];
@@ -185,7 +190,8 @@ namespace SnowboardAnywhere.Sim
             // the phases read the fall line in the normal's first two, and the weight on the snow in its third
             c.N[0] = c.Ax / G; c.N[1] = c.Ay / G; c.N[2] = edge;
             c.GripBase *= edge;
-            c.Weight = Math.Min(1, load);
+            double landed = (r.Steps - r.LandStep) * Tuning.Step; // under 0: from before a restart
+            c.Weight = landed >= 0 && landed < Settle ? 0 : Math.Min(1, load);
             double along = r.Vx * c.Hx + r.Vy * c.Hy, aside = r.Vx * c.Lx + r.Vy * c.Ly;
             c.LineCheck = 0;
             c.LinePull = c.Spd > 0.3
