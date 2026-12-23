@@ -216,7 +216,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void OffTheEndOfAWallIsIntoTheAirAsHeWas()
+        public void OffTheEndOfAWallHeRidesOnDownItsSnowAsHeWas()
         {
             var run = new PipeRun("length=30").Put(28.5, 7, 0, 10);
             double vx = 0, vy = 0, vz = 0, z = 0;
@@ -229,7 +229,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var r = run.R;
             double dv = Geom2D.Length(r.Vx - vx, r.Vy - vy, r.Vz - vz), over = r.Z - run.Ground.groundHeight(r.X, r.Y);
             Say($"off the end {f(over)} m over the snow, velocity changed by {f(dv, 3)} m/s, height by {f(r.Z - z, 3)} m");
-            Assert.That(r.OnGround, Is.False);
+            Assert.That(r.InPipe, Is.False);
+            Assert.That(r.OnGround, "the wall's snow runs out past its end, so he does not drop off it");
             Assert.That(dv, Is.LessThan(0.3));
             Assert.That(Math.Abs(r.Z - z), Is.LessThan(0.2));
         }
