@@ -47,20 +47,20 @@ namespace SnowboardAnywhere.Game.Ride
             return new PipeTestLine(null, null, $"no pipe ({spec}) fits down a named run inside the pack's bounds");
         }
 
-        /// <summary>pack x, y and heading (radians) above the pipe, facing down it</summary>
-        public double[] DropIn()
+        /// <summary>pack x, y and heading (radians) above a pipe, facing down it</summary>
+        public static double[] DropIn(PipeShape pipe)
         {
-            Pipe.FromPlan(-Above, 0, out double dx, out double dy);
-            return new[] { Pipe.X + dx, Pipe.Y + dy, Pipe.Heading };
+            pipe.FromPlan(-Above, 0, out double dx, out double dy);
+            return new[] { pipe.X + dx, pipe.Y + dy, pipe.Heading };
         }
 
-        /// <summary>where it is and what it is, for the console</summary>
-        public string Text()
+        /// <summary>where a pipe is and what it is, for the console</summary>
+        public static string Text(string what, PipeShape pipe)
         {
-            var at = DropIn();
+            var at = DropIn(pipe);
             return string.Format(CultureInfo.InvariantCulture,
-                "-pipeTest: a pipe on {0} at ({1:F0}, {2:F0}), pitch {3:F1} deg, {4}; drop in above it with -x {5:F0} -y {6:F0} -h {7:F0}",
-                Run, Pipe.X, Pipe.Y, Pipe.HillDeg, Pipe.Spec, at[0], at[1], at[2] / Tuning.D2R);
+                "-pipeTest: {0} at ({1:F0}, {2:F0}), pitch {3:F1} deg, {4}; drop in above it with -x {5:F0} -y {6:F0} -h {7:F0}",
+                what, pipe.X, pipe.Y, pipe.HillDeg, pipe.Spec, at[0], at[1], at[2] / Tuning.D2R);
         }
     }
 }

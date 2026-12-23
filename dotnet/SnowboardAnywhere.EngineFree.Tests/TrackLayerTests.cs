@@ -82,14 +82,64 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((s.X, s.Y, s.Z), Is.EqualTo((0.0, 0.5, 0.0)), "on the snow under the rider, pack metres");
         }
 
-        [Test]
-        public void APipeKeepsNoTracks()
+        /// <summary>the rider on the snow of a pipe at (s, u), riding `across` and `down` it (m/s)</summary>
+        PipeFrame InPipe(PipeShape pipe, double s, double u, double across, double down)
         {
-            Lay();
-            int laid = _lanes[0].Sections;
-            _r.Pipe.Shape = PipeShape.Build(PipeSpec.Superpipe, 0, 0, 0, 0, 18);
-            Lay();
-            Assert.That(_lanes[0].Sections, Is.EqualTo(laid), "the lanes cannot drape a wall");
+            var c = pipe.At(u);
+            var f = pipe.FrameAt(c);
+            _r.Pipe.Shape = pipe; _r.Pipe.S = s; _r.Pipe.U = u;
+            pipe.Point(s, c.Across, c.Height, out _r.X, out _r.Y, out _r.Z);
+            f.Velocity(across, down, out _r.Vx, out _r.Vy, out _r.Vz);
+            _r.Normal[0] = f.Nx; _r.Normal[1] = f.Ny; _r.Normal[2] = f.Nz;
+            return f;
+        }
+
+        static readonly PipeShape Pipe = PipeShape.Build(PipeSpec.Superpipe, 0, 0, 0, 0.6, 18);
+
+        [Test]
+        public void AWallTakesTheTrackInItsOwnPlane([Values(-11.0, 1.0, 11.0)] double u, [Values(0.0, 6.0)] double down)
+        {
+            _snow.RockAt = (x, y) => 1; // the hill under it
+            var f = InPipe(Pipe, 40, u, 8, down);
+            _layer.Lay(_r, false, _lanes);
+            var s = _lanes[0].Last;
+            Assert.That(s.InPipe);
+            Assert.That((s.X, s.Y, s.Z), Is.EqualTo((_r.X, _r.Y, _r.Z)), "on the pipe, not on the hill's height there");
+            Assert.That(s.AcrossX * f.Nx + s.AcrossY * f.Ny + s.AcrossZ * f.Nz, Is.EqualTo(0).Within(1e-6), "along the snow");
+            Assert.That(s.AcrossX * _r.Vx + s.AcrossY * _r.Vy + s.AcrossZ * _r.Vz, Is.EqualTo(0).Within(1e-5), "square to the travel");
+            Assert.That(f.Down(s.AcrossX, s.AcrossY, s.AcrossZ) * 8, Is.GreaterThan(0),
+                "to the right: riding right, that is down the pipe");
+            Assert.That(s.Depth, Is.LessThan(TrackLayer.Depth), "hard snow");
+        }
+
+        [Test]
+        public void StraightUpAWallTheTrackKeepsItsStep()
+        {
+            int laid = 0;
+            for (double u = 8; u <= Pipe.LipU; u += 0.1, laid = _lanes[0].Sections)
+            {
+                InPipe(Pipe, 40, u, 8, 0);
+                _layer.Lay(_r, false, _lanes);
+            }
+            Assert.That(laid, Is.EqualTo((Pipe.LipU - 8) / 0.5).Within(2));
+            Assert.That(_lanes[0].Log.FindAll(s => s == null).Count, Is.EqualTo(1), "one line, after the gap it starts with");
+        }
+
+        [Test]
+        public void TheTrackRunsOnInAndOutOfThePipeAndBreaksInTheAir()
+        {
+            InPipe(Pipe, 0.2, 0, 0, 10);
+            _r.Pipe.Shape = null; // on the hill at its top
+            _layer.Lay(_r, false, _lanes);
+            InPipe(Pipe, 0.8, 0, 0, 10);
+            _layer.Lay(_r, false, _lanes);
+            InPipe(Pipe, 1.4, 0, 0, 10);
+            _r.Pipe.Shape = null;
+            _layer.Lay(_r, false, _lanes);
+            Assert.That(_lanes[0].Log.ConvertAll(s => s?.InPipe), Is.EqualTo(new bool?[] { null, false, true, false }));
+            _r.OnGround = false;
+            _layer.Lay(_r, false, _lanes);
+            Assert.That(_lanes[0].Log[4], Is.Null);
         }
 
         [Test]

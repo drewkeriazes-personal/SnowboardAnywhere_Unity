@@ -1,6 +1,6 @@
 # The park
 
-Built features in the snow: jumps, rails and boxes now, the superpipe (#239) next. Part of the [developer guide](../developer-guide.md).
+Built features in the snow: jumps, rails and boxes, and the superpipe. Part of the [developer guide](../developer-guide.md).
 
 ## Park jumps (FEAT-556)
 
@@ -86,9 +86,9 @@ The stills draw parks too (`ParkStillStep`).
 
 ## The superpipe (FEAT-554)
 
-A pipe the board rides wall to wall at the right speed, with air over the lip and back onto the same wall, on a test pipe with a plain snow mesh. No finished look or placement yet.
+A pipe the board rides wall to wall at the right speed, with air over the lip and back onto the same wall, built where a pack says or as a test pipe down a run.
 
-**Try it:** `-pack synth -pipeTest` builds one down a named run, where the hill is nearest the 18 deg pipes are cut at and has no moguls (Ridge Run on synth, 18.0 deg), and starts the ride 40 m above it. The run's fine snow is loaded first: on the coarse set at boot the moguls are not there yet. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow`, `load`, `mu`, `pump` and `roll` (below), and the air's `aim`, `drop`, `pop`, `land` and `hard` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
+**Try it:** `-pack synth -pipeTest`, in a pack with no pipe of its own, builds one down a named run, where the hill is nearest the 18 deg pipes are cut at and has no moguls (Ridge Run on synth, 18.0 deg), and starts the ride 40 m above it. The run's fine snow is loaded first: on the coarse set at boot the moguls are not there yet. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow`, `load`, `mu`, `pump` and `roll` (below), and the air's `aim`, `drop`, `pop`, `land` and `hard` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
 
 **The shape** (`PipeShape`, `PipeSpec`, `PipeFrame`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/`). A 4 m flat, then a quarter ellipse each side cut off at the lip: 6.7 m walls, 20 m lip to lip, 83 deg at the lip, 150 m long. The World Cup sizes are the [FIS halfpipe requirements](https://assets.fis-ski.com/f/252177/83cfe3584c/hp-venue-requirements.pdf); the flat and the lip's angle are taste values. The wall, width and lip fix the ellipse (a radius of about 8.6 m at the bottom and 7 m near the lip). It is one curve pulled straight down the hill, so it unrolls into a flat sheet with nothing stretched: S metres down it, U metres across the curve.
 
@@ -138,10 +138,24 @@ Eight riders in a study averaged 1.24 s of air (1.9 m) and at most 1.91 s (4.5 m
 
 **A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it.
 
-**The snow round it** (`PipeSnow`). The flat lies at the hill's level and the rest is built up: 8 m decks, and banks down to the hill outside and at both ends. At the ends every height comes down over the same 8 m, so rolling in a few metres off the middle is a gentle rise and not a kicker. The hill is levelled under it, bumps included, from samples taken when it is laid. The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is lowered under the mesh instead (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. The mesh is `PipeMesh` (`unity/Assets/Game/Props/PipeMesh.cs`), with a blue line dyed along each lip, as real pipes have, so the edge reads against the snow behind it.
+**The snow round it** (`PipeSnow`). The flat lies at the hill's level and the decks are 8 m wide. Past a deck the hill stays as it is, except where it is outside a 42 deg bank up or down from the deck's edge: there it is cut or filled to the bank. So on an even hill the pipe stands on its own banks, and in a trench it keeps the trench's sides. Past each end, what the pipe adds to the hill at that end fades out over about 10 m, the same for every height on the wall: rolling in off the middle is a gentle rise and not a kicker, and where the hill levels off below there is no dip. The hill is levelled under it, bumps included, from samples taken when it is laid.
 
-**Not yet:** tracks are off in the pipe, and its snow has no texture, so a wall close up says little about its distance. A replay of an ordinary hill air that crosses a pipe shows him in the wall's pose.
+The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is the ridden snow outside the mesh and sinks under it inside (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. They meet on the flat of the deck, 1.5 m in from its edge.
+
+**From a pack** (`PackParks.Pipes.cs`). Each entry of `features.json` `parks.pipes` with a `wall`, a `width` and a `length` is built from the top of its `line` down its `heading`. Its height and pitch are the straight line that fits the ground under its floor best (`PipeLine.At`). One without all three sizes is OpenStreetMap's mark of some halfpipe, maybe a mini one: it is left out with a `Parks:` line in the console, as is one the hill or the size will not take. A jump, rail or box on a pipe's snow is left out too, and the park's fence, entrance and spray keep off it. `-pipeTest` in such a pack starts 40 m above its first pipe, the knobs over the pack's sizes. The first is Freeway's at Breckenridge: 6.7 m walls, 19 m by 150 m, 16.5 deg.
+
+**How it looks** (`PipeMesh`, `Props/Resources/ParkPipe.shader`). One mesh of the flat, the walls, the decks and the end ramps, each point carrying its place on the unrolled pipe, so the shader draws in metres along the wall and nothing smears. From photos of Breckenridge's, the Dew Tour's and LAAX's pipes:
+
+- corduroy on the flat and the decks, the terrain's own (`TerrainGroomed.hlsl`), and a groomed lane in the terrain round it, 40 m up the way in;
+- a chopped strip where the wall starts; then the cutter's fine lines up the wall, a seam 1.2 m under the lip, faint scratches, and blue ice in patches with a little more gloss;
+- a ragged blue line sprayed on the lip, running down a little, and thin broken strokes down the wall every 15 m, to read your distance from it by. The paint is #792's (`ParkSpray`).
+
+A red net stands along both decks, 6 m back from the lips (`ParkEdge.AlongPipe`). It is not solid. There is no start ramp: the way in is the groomed hill above.
+
+**Tracks on the wall** (`TrackLayer`, `TrackLane`). The board's groove carries its own direction across in 3D and lies on the wall, half as deep as on a groomer. It leaves no dent in the snow's sag map (`SnowDeform`), which is a height map.
+
+**Not yet:** a replay of an ordinary hill air that crosses a pipe shows him in the wall's pose.
 
 ![Before and after in the test pipe](../compare/unity/synth/pipe/before-after.jpg)
 
-**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeAirTests` the airs, the takeoffs that reach the deck, the tricks, the landings, a run of linked hits, the friction and a replayed air; `PipePumpTests` what a pump is worth where, and a pumped run; `PipeDropTests` rolling and hopping in off the deck; `PipeCrashTests` the body's slide and fall, and getting up or off the board there; `PipeShapeTests` checks the shape and the snow; `PipeCameraTests` (EngineFree) films whole hits and holds him in frame and the view's turn rate; `PipeTestLineTests` the test pipe's place; `PipePoseTests` (Unity) the drawn body from the lip back to the wall.
+**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeAirTests` the airs, the takeoffs that reach the deck, the tricks, the landings, a run of linked hits, the friction and a replayed air; `PipePumpTests` what a pump is worth where, and a pumped run; `PipeDropTests` rolling and hopping in off the deck; `PipeCrashTests` the body's slide and fall, and getting up or off the board there; `PipeShapeTests` checks the shape, and the snow on an even hill, in a trench and where the hill levels off; `PackParksTests` a pack's pipes; `ParkEdgeTests` the fences by a pipe; `TrackLayerTests` the tracks in one; `PipeCameraTests` (EngineFree) films whole hits and holds him in frame and the view's turn rate; `PipeTestLineTests` the test pipe's place; `PipePoseTests` (Unity) the drawn body from the lip back to the wall.

@@ -61,14 +61,24 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// Reads `-pipeTest`: any subset of the knobs over <see cref="Superpipe"/> (<see cref="Knobs.Read"/>, which throws on a
-        /// bad one). Null or empty is the superpipe.
+        /// Reads `-pipeTest`: any subset of the knobs over `on` (null: <see cref="Superpipe"/>; <see cref="Knobs.Read"/>, which
+        /// throws on a bad one). Null or empty is `on` itself.
         /// </summary>
-        public static PipeSpec Parse(string text)
+        public static PipeSpec Parse(string text, PipeSpec on = null)
         {
-            if (string.IsNullOrWhiteSpace(text)) return Superpipe;
+            on ??= Superpipe;
+            if (string.IsNullOrWhiteSpace(text)) return on;
             var v = (double[])Default.Clone();
+            v[0] = on.Wall; v[1] = on.Width; v[4] = on.Length;
             Knobs.Read("pipe", text, Names, v);
+            return new PipeSpec(v);
+        }
+
+        /// <summary>a pipe of these sizes (m), which rides as the superpipe does</summary>
+        public static PipeSpec Sized(double wall, double width, double length)
+        {
+            var v = (double[])Default.Clone();
+            v[0] = wall; v[1] = width; v[4] = length;
             return new PipeSpec(v);
         }
 

@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         const double Length = 400, Half = 20;
         static readonly JumpShape[] NoJumps = new JumpShape[0];
         static readonly JibShape[] NoJibs = new JibShape[0];
+        static readonly PipeSnow[] NoPipes = new PipeSnow[0];
 
         static Features Pack(string rest = "", string park = null)
         {
@@ -26,8 +27,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return Features.Parse("{\"parks\":{\"season\":\"s\",\"parks\":[" + park + "]}" + rest + "}");
         }
 
-        static ParkEdge Plan(Features f, JumpShape[] jumps = null, JibShape[] jibs = null) =>
-            ParkEdge.Plan(f.Parks.Parks[0], f, jumps ?? NoJumps, jibs ?? NoJibs);
+        static ParkEdge Plan(Features f, JumpShape[] jumps = null, JibShape[] jibs = null, PipeSnow[] pipes = null) =>
+            ParkEdge.Plan(f.Parks.Parks[0], f, jumps ?? NoJumps, jibs ?? NoJibs, pipes ?? NoPipes);
 
         /// <summary>the fence down one side (-1 west, 1 east) crosses y</summary>
         static bool Fenced(ParkEdge e, int side, double y) =>
@@ -48,6 +49,47 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             Assert.That(e.Spans.Any(s => Math.Abs(s.X0) < ParkEdge.GateHalf - 0.1 || Math.Abs(s.X1) < ParkEdge.GateHalf - 0.1), Is.False, "nothing across the way down");
             Assert.That(e.Name, Is.EqualTo("Test Park"));
+        }
+
+        static readonly PipeShape Pipe = PipeShape.Build(PipeSpec.Superpipe, 0, 150, 860, 0, 14);
+        static readonly PipeSnow PipesSnow = new PipeSnow(Pipe, (x, y) => 900 - 0.25 * y);
+
+        [Test]
+        public void TheParksFenceKeepsOffAPipe()
+        {
+            var e = Plan(Pack(), pipes: new[] { PipesSnow });
+            foreach (int side in new[] { -1, 1 })
+            {
+                Assert.That(Fenced(e, side, 100), Is.True, "above it");
+                Assert.That(Fenced(e, side, 220), Is.False, "on its banks");
+                Assert.That(Fenced(e, side, 340), Is.True, "below it");
+            }
+            Assert.That(e.Spans.All(s => !PipesSnow.Covers(s.X0, s.Y0) && !PipesSnow.Covers(s.X1, s.Y1)), Is.True);
+        }
+
+        [Test]
+        public void TheEntranceStandsAboveAPipeAtTheParksTop()
+        {
+            var top = PipeShape.Build(PipeSpec.Superpipe, 0, 35, 890, 0, 14);
+            var snow = new PipeSnow(top, (x, y) => 900 - 0.25 * y);
+            var e = Plan(Pack(), pipes: new[] { snow });
+            Assert.That(e.GateY, Is.LessThan(ParkEdge.GateDown));
+            Assert.That(snow.Covers(e.GateX, e.GateY), Is.False);
+        }
+
+        [Test]
+        public void ANetRunsAlongBothDecksOfAPipe()
+        {
+            var spans = ParkEdge.AlongPipe(Pipe);
+            Assert.That(spans.All(s => s.Net), Is.True);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var here = spans.Where(s => Math.Sign(s.X0) == side).ToList();
+                Assert.That(here.All(s => Math.Abs(s.X0) > Pipe.HalfWidth + 4 && Math.Abs(s.X0) < Pipe.HalfWidth + PipeSnow.Deck),
+                    Is.True, "on the deck, back from the lip");
+                Assert.That(here.Min(s => s.Y0), Is.EqualTo(150).Within(1e-6));
+                Assert.That(here.Max(s => s.Y1), Is.EqualTo(150 + Pipe.Length * Pipe.CosPitch).Within(1e-6));
+            }
         }
 
         [Test]
