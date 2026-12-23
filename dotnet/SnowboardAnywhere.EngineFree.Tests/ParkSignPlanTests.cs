@@ -72,6 +72,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             Signs(slug, out var parks, out var edges);
             var row = new double[JumpShape.PackedLength];
+            Assert.That(parks.Jumps.Any(j => !double.IsNaN(j.DropMark)), "no jump with a mark to check");
             Assert.Multiple(() =>
             {
                 foreach (var j in parks.Jumps)
