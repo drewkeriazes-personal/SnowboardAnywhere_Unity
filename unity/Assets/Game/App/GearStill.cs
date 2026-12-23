@@ -9,9 +9,10 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
-    /// each stop, two outfits, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back,
-    /// so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and
-    /// out and the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
+    /// each stop, two outfits, the colour wheel and the kept outfits at two UI scales, a swing in ten frames, three lenses,
+    /// the menu after. Then a ride: paused, in the room, back, and the wheel from Settings, so the before and after pairs
+    /// show anything the room leaves behind. The log has the worst frame of each way in and out and the room's frame and
+    /// GPU times. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill
     {
@@ -65,6 +66,7 @@ namespace SnowboardAnywhere.Game.App
                 yield return new WaitForSecondsRealtime(Settle);
                 yield return Shot(name);
             }
+            foreach (var step in Sheets(app)) yield return step;
             screen.Go(GearStop.Goggles);
             for (int i = 0; i < 10; i++)
             {
@@ -94,11 +96,51 @@ namespace SnowboardAnywhere.Game.App
             yield return Watch("out of the room to the pause menu", room.Leave, () => !room.Open);
             yield return new WaitForSecondsRealtime(Settle);
             yield return Shot("pause-after");
+            app.Pause.openSettings();
+            app.SettingsScreen.OpenCat("rider", false);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("settings-rider");
+            app.SettingsScreen.PickColour(SettingsRows.ById("outfit.jacket"));
+            app.SettingsScreen.Colours.Try("#7c3aed");
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("settings-wheel-over-the-ride");
+            app.SettingsScreen.Colours.Cancel();
+            app.SettingsScreen.Close();
             yield return Lenses(app);
             app.Pause.Hide();
             yield return new WaitForSecondsRealtime(1);
             yield return Shot("ride-after");
             Application.Quit();
+        }
+
+        /// <summary>the colour wheel and the player's own outfits, at UI scale 1 and 1.5</summary>
+        IEnumerable Sheets(App app)
+        {
+            var screen = app.Gear.Screen;
+            foreach (double scale in new[] { 1, 1.5 })
+            {
+                string at = scale == 1 ? "" : "-scale-150";
+                app.Settings["uiScale"] = scale;
+                screen.onChange("uiScale");
+                screen.nav.Focus(screen.el.Q("g-outfit.jacket"));
+                screen.OpenSheet("outfit.jacket");
+                foreach (var (hex, name) in new[] { ("#0f766e", "wheel-teal"), ("#f59e0b", "wheel-amber"), ("#1b1b22", "wheel-near-black") })
+                {
+                    screen.Colours.Try(hex);
+                    yield return new WaitForSecondsRealtime(Settle);
+                    yield return Shot(name + at);
+                }
+                screen.Colours.Try("#0f766e");
+                screen.Colours.Keep();
+                screen.OpenSheet(SettingsRows.MyOutfits);
+                screen.Outfits.KeepWorn();
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot("my-outfits" + at);
+                screen.Outfits.Close();
+                screen.Change("outfit.helmet", 1); // another outfit to keep the second time round
+            }
+            app.Settings["uiScale"] = 1.0;
+            screen.onChange("uiScale");
         }
 
         /// <summary>the rider's face on the snow, two bodies in two lenses each: paused, so the camera stays where it is put</summary>

@@ -24,6 +24,10 @@ namespace SnowboardAnywhere.Game.UI
         public Func<Intent, bool, bool> onIntent;
         public Action<VisualElement> onFocus;
         public Action onInputKind;
+        /// <summary>each frame it is on top, with the raw devices, before the intents</summary>
+        public Action<DeviceSnapshot, float> onFrame;
+        /// <summary>the left stick is the screen's own (in <see cref="onFrame"/>): it gives no directions here</summary>
+        public bool takesStick;
         public VisualElement focused { get; private set; }
 
         public NavScreen(VisualElement root) { this.root = root; }
@@ -37,7 +41,7 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// the shown items; on the controller, not the ones it can't use (class `pad-skip`: the keyboard key slots and the
-        /// colour rows' hex fields), as TS's PAD_SKIP
+        /// boxes to type in), as TS's PAD_SKIP
         /// </summary>
         public List<VisualElement> Items()
         {
@@ -150,6 +154,8 @@ namespace SnowboardAnywhere.Game.UI
             var devices = Bindings.ReadDevices(Keyboard.current, Gamepad.current);
             if (intents.TrackKind(devices)) s?.onInputKind?.Invoke();
             if (s == null || suspended) return;
+            s.onFrame?.Invoke(devices, dt);
+            if (s.takesStick) devices.StickX = devices.StickY = 0;
             bool text = typing != null && typing.focusController?.focusedElement == typing;
             intents.Read(devices, dt, text, frameIntents);
             foreach (var (intent, down) in frameIntents) s.Handle(intent, down);
