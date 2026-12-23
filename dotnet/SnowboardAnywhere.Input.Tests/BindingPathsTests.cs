@@ -100,6 +100,7 @@ namespace SnowboardAnywhere.InputTests
             Assert.AreEqual("X", MenuNav.PadChip("xbox", "reset"));
             Assert.AreEqual("□", MenuNav.PadChip("ps", "discipline"));
             Assert.AreEqual("", MenuNav.PadChip("ps", "other"));
+            Assert.AreEqual(("Del", "R3"), (MenuNav.KeyChip("putback"), MenuNav.PadChip("xbox", "putback")));
         }
     }
 }
