@@ -53,6 +53,8 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Deform { get; private set; }
         /// <summary>the trees' near cards: off for -lowgfx on Low (the software-GPU runs: LOD1 cones from the camera out)</summary>
         public bool TreeLod0 { get; private set; }
+        /// <summary>buildings' chimneys, balconies and woodwork, and relief on everything built: off on Low</summary>
+        public bool BuiltDetail { get; private set; }
         public FlakeDetail Flakes { get; private set; }
         public bool RoadsOnSnow { get; private set; }
         public bool LiftLines { get; private set; }
@@ -111,6 +113,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Forest = Math.Clamp((float)s.num("forestDensity"), 0f, 1f),
                 Shadows = s.on("shadows"),
                 Deform = s.on("snowDeform") && quality != "low" && !o.NoDeform,
+                BuiltDetail = quality != "low",
                 TreeLod0 = !(o.LowGfx && quality == "low"),
                 Flakes = quality == "high" ? FlakeDetail.High : quality == "medium" ? FlakeDetail.Medium : FlakeDetail.Low,
                 RoadsOnSnow = s.on("roadsOnSnow") || o.RoadsOnSnow,

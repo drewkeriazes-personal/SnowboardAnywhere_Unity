@@ -188,8 +188,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Open(slug, true);
             var pack = _session.Pack;
             var burial = _session.Trees.Burial = new TreeBurial(pack, Snowpack.snowpackState(2, SnowDay.mid, 0));
-            BuildingMesh.Cells(pack.Features, new Dictionary<BuildingFeature, Shelter>(), new Walls(_session.Colliders),
-                Repo.Contract.BigLodge);
+            var town = new BuildingMesh(pack.Features.Buildings, new Dictionary<BuildingFeature, Shelter>(), Repo.Contract.BigLodge,
+                BuildingDress.RegionOf(slug));
+            foreach (var p in town.Plans) p.Solid(new Walls(_session.Colliders));
             var generator = new TreeGenerator(pack, Repo.Contract) { Burial = burial };
             var cells = new Dictionary<(int, int), TreeCell>();
             var stems = new StemColliders(() => cells, _session.Colliders);

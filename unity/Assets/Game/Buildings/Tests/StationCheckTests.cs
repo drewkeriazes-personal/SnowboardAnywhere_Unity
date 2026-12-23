@@ -69,7 +69,9 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             Ok(!sh.ContainsKey(house) && !sh.ContainsKey(bigNext), "ordinary buildings are not shelters");
 
             var rec = new Recorder();
-            var cells = BuildingMesh.Cells(f, sh, rec, ShippedContract.Value.BigLodge);
+            var town = new BuildingMesh(f.Buildings, sh, ShippedContract.Value.BigLodge, BuildingRegion.Mixed);
+            foreach (var p in town.Plans) p.Solid(rec);
+            var cells = town.Cells();
             bool Solid(BuildingFeature q) => rec.feet.Any(p => p.Length == q.Points.Length && p.Select((v, i) => v[0] == q.Points[i][0]
                 && v[1] == q.Points[i][1]).All(x => x));
             Ok(!Solid(pav) && !Solid(leanTo) && !Solid(gondola), "no shelter registers a solid footprint");
@@ -81,8 +83,8 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             Ok(leanPosts.Count == 2 && leanPosts.All(p => p[1] > -2.5),
                 $"the lean-to has posts only on its open side ({string.Join(", ", leanPosts.Select(p => p[1].ToString("F2")))})");
             Ok(leanPosts.Count > 0 && leanPosts.Max(p => p[4]) > 100, "the lean-to posts reach its roof");
-            int verts = cells.Sum(c => c.mesh.Count);
-            bool finite = cells.All(c => c.mesh.pos.All(v => !double.IsNaN(v) && !double.IsInfinity(v)));
+            int verts = cells.Sum(c => c.Mesh.Pos.Count);
+            bool finite = cells.All(c => c.Mesh.Pos.All(v => float.IsFinite(v.Magnitude)));
             Ok(finite && verts > 0, $"the shelter geometry is finite ({verts} vertices)");
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }

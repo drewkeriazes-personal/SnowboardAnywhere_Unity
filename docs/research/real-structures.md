@@ -12,7 +12,19 @@ Photo: [Buildings at Lionshead Village](https://commons.wikimedia.org/wiki/File:
 - Dark timber balconies on brackets, about 1.2 m deep (estimated), and dark timber trim.
 - Deep eaves over dark wood.
 
-The hero (`VillageKit`) adds what the photo does not show: the snow on the roof (42 cm, a taste call), dormers, the gable's timber truss and the chimneys.
+`BuildingKit` adds what the photo does not show: the snow on the roof (35 to 45 cm, a taste call), dormers, the gable's timber truss and the chimneys. Its panes sit back 9 cm, not the photo's 15 to 20: seen along the wall, deeper ones hid behind their own surrounds.
+
+## Other Vail buildings: Christiania Lodge
+
+Photo: [Christiania Lodge, Vail](https://commons.wikimedia.org/wiki/File:Christiania_Lodge,_Vail,_CO_-_panoramio.jpg) (Wikimedia Commons). White stucco over a grey fieldstone base, weathered grey timber balconies and trim, white sashes, dark red shutters, brown boards in the gables. Source of Vail's shuttered fronts and the red and green shutter paints.
+
+## Breckenridge: Wedgewood Lodge
+
+Photo: [Wedgewood Lodge](https://commons.wikimedia.org/wiki/File:Wedgewood_Lodge_Breckenridge_Exterior_Winter.jpg) (Wikimedia Commons). Straw lap siding, barn-red trim, corner boards and railings, deep snow on steep roofs. The town's design standards ask for upright windows with painted lap siding and boards about 10 to 11 cm to the weather, and log buildings in natural wood; `BuildingDress` uses upright double-hung windows, corner boards, muted paints and some log houses.
+
+## Mountain lodge: Winter Park
+
+Photo: [a Winter Park day lodge](https://commons.wikimedia.org/wiki/File:Winter_Park_Colorado_-_massive_day_lodge_(expensive_food)_-_(13843523774).jpg) (Wikimedia Commons). Honey-coloured timber, fieldstone at the ground, wide panes, a shake roof under snow. Source of the lodges on the mountain at every resort.
 
 ## Lift tower: Gondola One and the Wildwood Express, Vail
 

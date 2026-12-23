@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.World;
@@ -17,34 +16,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// <summary>the pieces built in the shared real materials: sound meshes, and exactly the shapes the ride already knows</summary>
     public sealed class BuiltTests
     {
-        sealed class Recorder : IBuildingColliders
+        internal static Features Pack(string slug)
         {
-            public readonly List<string> Calls = new List<string>();
-            public void Post(double x, double y, double r, double b, double t) =>
-                Calls.Add(FormattableString.Invariant($"post {x} {y} {r} {b} {t}"));
-            public void Footprint(double[][] pts, double b, double t) =>
-                Calls.Add(FormattableString.Invariant($"foot {b} {t} ") + string.Join(" ", pts.Select(p =>
-                    FormattableString.Invariant($"{p[0]},{p[1]}"))));
-        }
-
-        internal static Features Vail()
-        {
-            string f = Path.Combine(Repo.PackDir("vail"), "features.json");
+            string f = Path.Combine(Repo.PackDir(slug), "features.json");
             if (!File.Exists(f)) Assert.Ignore($"no {f} (set SBA_PACKS)");
             return Features.Parse(File.ReadAllText(f));
         }
 
-        static (List<string> calls, List<((int x, int y) k, MeshBuf m)> cells, List<DressedBuilding> dressed) Built(Features f,
-            bool heroes)
-        {
-            var colliders = new Recorder();
-            var dressed = heroes ? new List<DressedBuilding>() : null;
-            var cells = BuildingMesh.Cells(f, Shelters.Find(f.Buildings, Shelters.Stations(f.Lifts)), colliders, Repo.Contract.BigLodge,
-                dressed);
-            return (colliders.Calls, cells, dressed);
-        }
-
-        static Surface Made(BuiltMesh m, int vertex) => (Surface)((int)Math.Round(m.Col[vertex].a * 255) / 2);
+        internal static Surface Made(BuiltMesh m, int vertex) => (Surface)((int)Math.Round(m.Col[vertex].a * 255) / 2);
 
         /// <summary>every number finite, every normal a unit, every coat a known surface, and every triangle facing the way its normals
         /// do</summary>
@@ -67,76 +46,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (front.Magnitude < 1e-7f) continue; // a sliver at a pole
                 if (BuiltMesh.Dot(front.Normalized, n) < -0.05f) Assert.Fail($"{what}: triangle {t / 3} faces away from its normals");
             }
-        }
-
-        [Test]
-        public void TheHeroBuildingIsAsSolidAsThePlainOneAndLeavesItsCell()
-        {
-            var f = Vail();
-            var plain = Built(f, false);
-            var hero = Built(f, true);
-            Assert.That(hero.calls, Is.EqualTo(plain.calls), "the colliders");
-            Assert.That(hero.dressed.Count, Is.EqualTo(1));
-            Assert.That(hero.cells.Sum(c => c.m.Count), Is.LessThan(plain.cells.Sum(c => c.m.Count)),
-                "the plain one is still in its cell");
-            Sound(hero.dressed[0].Levels[0], "the hero building");
-        }
-
-        [Test]
-        public void TheHeroBuildingKeepsItsWallsEavesAndRidge()
-        {
-            var f = Vail();
-            var b = f.Buildings.First(x => x.Name == BuildingMesh.Hero);
-            var plain = new MeshBuf();
-            new BuildingMesh(f.Buildings, new Dictionary<BuildingFeature, Shelter>(), null, Repo.Contract.BigLodge).Extrude(b, plain);
-            var dressed = Built(f, true).dressed[0];
-            double ridge = Enumerable.Range(0, plain.Count).Max(i => plain.pos[3 * i + 2]);
-            // chimneys stand over the ridge and the snow lies on it, so look at the shakes
-            double shakes = dressed.Levels[0].Pos.Where((p, i) => Made(dressed.Levels[0], i) == Surface.Shingle).Max(p =>
-                p.Y) + dressed.Origin.z;
-            Assert.That(shakes, Is.EqualTo(ridge).Within(0.15));
-            // nothing a skier could meet at head height stands more than a balcony's depth off the walls
-            foreach (var p in dressed.Levels[0].Pos.Where(p => p.Y < 2))
-                Assert.That(Off(b.Points, p.X + dressed.Origin.x, p.Z + dressed.Origin.y), Is.LessThan(0.25), $"{p.X}, {p.Y}, {p.Z}");
-        }
-
-        /// <summary>how far (x, y) is from the footprint's edge</summary>
-        static double Off(double[][] pts, double x, double y)
-        {
-            double best = double.PositiveInfinity;
-            for (int i = 0; i < pts.Length; i++)
-            {
-                double[] a = pts[i], b = pts[(i + 1) % pts.Length];
-                double ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey;
-                double t = l2 < 1e-9 ? 0 : Math.Max(0, Math.Min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l2));
-                best = Math.Min(best, Geom2D.Length(x - a[0] - t * ex, y - a[1] - t * ey));
-            }
-            return best;
-        }
-
-        [Test]
-        public void APackWithoutTheHeroDressesNothing()
-        {
-            var f = Vail();
-            f.Buildings.RemoveAll(b => b.Name == BuildingMesh.Hero);
-            Assert.That(Built(f, true).dressed, Is.Empty);
-        }
-
-        /// <summary>the kit has to take any village footprint before it spreads: slivers, short walls, one storey, six</summary>
-        [Test]
-        public void EveryNamedVailBuildingCanBeBuiltInTheKit()
-        {
-            int n = 0;
-            foreach (var b in Vail().Buildings.Where(b => !string.IsNullOrEmpty(b.Name) && b.Points.Length > 3))
-            {
-                var pts = b.Points.Take(b.Points.Length - (b.Points[0].SequenceEqual(b.Points[^1]) ? 1 : 0)).ToList();
-                double area = Shelters.SignedArea2(pts) / 2;
-                if (area < 0) pts.Reverse();
-                double hi = b.ZMax ?? b.ZBase;
-                Sound(VillageKit.Build(pts, Math.Abs(area), b.ZBase - 2.5, hi, hi + Math.Max(3, b.Height), 0.85, out _), b.Name);
-                n++;
-            }
-            Assert.That(n, Is.GreaterThan(20));
         }
 
         [TestCase(3)]

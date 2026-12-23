@@ -143,6 +143,7 @@ namespace SnowboardAnywhere.Game.Riding
         LiftNetwork _lifts;
         LiftLines _liftLines;
         WorldProps _props;
+        Buildings.Buildings _buildings;
         SnowVfx _vfx;
         TreeSnowShed _shed;
         StemColliders _stems;
@@ -189,7 +190,7 @@ namespace SnowboardAnywhere.Game.Riding
             Optional("test pipe", () => BuildTestPipe(pack));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("piste lines", () => BuildRuns(assets.RunLines));
-            Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
+            Optional("buildings", () => BuildBuildings(pack));
             Optional("lifts", () => BuildLifts(stream));
             _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
             Optional("props", () => BuildProps(pack));
@@ -321,13 +322,11 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>U-53: the buildings, solid; each cell shown once the terrain under it is real</summary>
-        void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack, Material material)
+        void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack)
         {
-            var buildings = Child<Buildings.Buildings>("Buildings");
-            buildings.material = material;
-            buildings.heroes = _options.Heroes;
-            buildings.GroundReady = Terrain.GroundReady;
-            buildings.Build(pack.Features, Session.Colliders);
+            _buildings = Child<Buildings.Buildings>("Buildings");
+            _buildings.GroundReady = Terrain.GroundReady;
+            _buildings.Build(pack.Features, pack.Meta.Slug, Session.Colliders);
         }
 
         /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
@@ -553,6 +552,7 @@ namespace SnowboardAnywhere.Game.Riding
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
+            _buildings?.Follow(_cam.transform.position);
             DayFrame(view, dt);
             _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is

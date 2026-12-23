@@ -1,12 +1,13 @@
 """Draw built pieces offline, lit and tone mapped as the game does it, from the meshes the game's own code makes.
 
-    dotnet run --project dotnet/SnowboardAnywhere.BuiltPreview -- <packs>/vail/features.json <meshes>
+    dotnet run --project dotnet/SnowboardAnywhere.BuiltPreview -- <packs> <meshes>
     blender --background --factory-startup --python tools/built/preview.py -- <meshes> <out folder> [shot ...] [--tag r1-]
 
 The materials do what World/Shaders/Surface.hlsl does, term for term: the sun with shadows, the sky's flat fill (which no
 wall blocks, as in the game), the sky seen in metal and glass, then the game's exposure and film curve (SkyLight at a 40
 degree sun; SkyAtmosphere.shader). A mesh with no "uv" is drawn as flat vertex colours, which is how things looked before.
-Judge shape and material here; judge colour in the game (StillCapture -heroes).
+Walls' windows are the game's own code: Facade.hlsl compiled as OSL. Add --dusk for the light just after sunset.
+Judge shape and material here; judge colour in the game (StillCapture).
 """
 import json
 import math
@@ -21,17 +22,31 @@ ARGS = sys.argv[sys.argv.index("--") + 1:]
 TAG = ARGS[ARGS.index("--tag") + 1] if "--tag" in ARGS else ""
 if TAG:
     del ARGS[ARGS.index("--tag"):ARGS.index("--tag") + 2]
+DUSK = "--dusk" in ARGS
+if DUSK:
+    ARGS.remove("--dusk")
 MESHES, OUT, ONLY = ARGS[0], ARGS[1], ARGS[2:]
 TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "World", "Built", "Resources",
     "Built")
 SUN, SKY, GROUND, EXPOSURE = np.array([1.178, 1.072, .946]), (.232, .255, .286), (.198, .218, .245), 0.75
 ZENITH, HORIZON = (.10, .26, .62), (.54, .95, 1.05)
+if DUSK:  # SkyLight.Set with the sun 3 degrees down
+    SUN, SKY, GROUND, EXPOSURE = SUN * 0.02, (.066, .078, .111), (.057, .066, .092), 0.41
+    ZENITH, HORIZON = (.035, .075, .19), (.30, .21, .19)
+SHADERS = os.path.join(TEX, "..", "..", "..", "Shaders")
+GRID = 1000  # added to a face's material number where its wall has windows
 SNOW = 11 + 1
 # shot: pieces with where each stands (x, up, z), camera, what it looks at, vertical field of view, sun azimuth and height
 SHOTS = {
-    "building": ([("building", (0, 0, 0))], (44, 4.5, 58), (8, 7.4, 24), 40, (72, 34)),
-    "building_gable": ([("building", (0, 0, 0))], (15, 1.8, 62), (6, 9.5, 41), 50, (40, 34)),
-    "building_near": ([("building", (0, 0, 0))], (27, 1.8, 41), (17, 5.0, 28), 55, (72, 34)),
+    "vail_street": ([("vail", (0, 0, 0)), ("vail-near", (0, 0, 0))], (-42, 1.8, 66), (0, 6, 30), 60, (200, 34)),
+    "vail_above": ([("vail", (0, 0, 0)), ("vail-near", (0, 0, 0))], (190, 75, -170), (0, 0, 10), 50, (150, 34)),
+    "breck_street": ([("breckenridge", (0, 0, 0)), ("breckenridge-near", (0, 0, 0))], (-66, 1.8, 84), (-20, 5, 30), 60, (230, 34)),
+    "breck_above": ([("breckenridge", (0, 0, 0)), ("breckenridge-near", (0, 0, 0))], (150, 60, -150), (0, 0, 0), 50, (150, 34)),
+    "lodge": ([("lodge", (0, 0, 0)), ("lodge-near", (0, 0, 0))], (60, 4, -60), (10, 6, 10), 50, (150, 34)),
+    "nest": ([("nest", (0, 0, 0)), ("nest-near", (0, 0, 0))], (60, 4, -60), (10, 6, 10), 50, (150, 34)),
+    "building": ([("building", (0, 0, 0)), ("building-near", (0, 0, 0))], (44, 4.5, 58), (8, 7.4, 24), 40, (72, 34)),
+    "building_gable": ([("building", (0, 0, 0)), ("building-near", (0, 0, 0))], (15, 1.8, 62), (6, 9.5, 41), 50, (40, 34)),
+    "building_near": ([("building", (0, 0, 0)), ("building-near", (0, 0, 0))], (27, 1.8, 41), (17, 5.0, 28), 55, (72, 34)),
     "tower": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -7)), ("chair", (-1.6, 11, 9, 180))], (7.5, 2.4, -17), (0, 6.6, 0), 44, (215,
         36)),
     "tower_head": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -4.5)), ("chair", (-1.6, 11, 5, 180))], (5.2, 7.6, -7.4), (0.2, 10.5, 0),
@@ -43,7 +58,7 @@ SHOTS = {
 
 # the pieces drawn either side of each switch of level, as big as they are then (shot "switches"), and how far they are lifted
 # clear of the snow (m)
-SWITCHES = {"building": 0, "tower": 0, "chair": 6, "rail": 4}
+SWITCHES = {"tower": 0, "chair": 6, "rail": 4}
 
 
 class Nodes:
@@ -89,9 +104,39 @@ class Nodes:
         return n.outputs[0]
 
 
-def surface(looks, index, swept):
+def facade_code():
+    """Facade.hlsl as an OSL shader: the few HLSL words it uses, and the wall's grid, view and sun as its inputs"""
+    with open(os.path.join(SHADERS, "Facade.hlsl")) as f:
+        code = f.read()
+    with open(os.path.join(MESHES, "paints.json")) as f:
+        paints = json.load(f)
+    return """
+#define float3 color
+#define lerp mix
+""" + code + """
+shader Facade(color Wall = 0, float Rough = 0.8, vector UV = 0, color Grid = 0, float Ends = 0, vector Sun = 0,
+    float Logs = 0, float Dusk = 0, float Pixel = 0.001, output color Albedo = 0, output float Roughness = 0, output color Glow = 0,
+    output float Covered = 0, output float Bulge = 0, output float Hole = 0)
+{
+    float paints[%d] = {%s};
+    normal n = Ng;
+    vector right = vector(-n[1], n[0], 0), eye = -I;
+    int k = 9 * (int) mod(floor(Grid[2] / 16), 16);
+    float size = Pixel * length(P - camera_at());
+    FacadeLook f = FacadeAt(Wall, Rough, UV[0], UV[1], size, size, Grid[0], Grid[1], Grid[2], Ends, Logs, dot(eye, right), eye[2],
+        dot(eye, n), dot(Sun, right), Sun[2], dot(Sun, n), Dusk, 1, color(paints[k], paints[k + 1], paints[k + 2]),
+        color(paints[k + 3], paints[k + 4], paints[k + 5]), color(paints[k + 6], paints[k + 7], paints[k + 8]));
+    Albedo = f.albedo; Roughness = f.roughness; Glow = f.glow; Covered = f.covered; Bulge = f.bulge; Hole = f.hole;
+}
+""".replace("camera_at()", 'point("camera", 0, 0, 0)') % (len(paints), ", ".join(map(repr, paints)))
+
+
+STONE = 3
+
+
+def surface(looks, index, swept, wall=False):
     """the node twin of Surface.hlsl for one surface number"""
-    name = f"surface {index}{' swept' if swept else ''}"
+    name = f"surface {index}{' swept' if swept else ''}{' wall' if wall else ''}"
     mat = bpy.data.materials.new(name)
     mat.node_tree.nodes.clear()
     n = Nodes(mat.node_tree)
@@ -107,6 +152,13 @@ def surface(looks, index, swept):
         path = next((base + e for e in ("_albedo.jpg", "_albedo.png") if os.path.exists(base + e)), None)
         if path:
             uv = n.vec("SCALE", n.new("ShaderNodeUVMap", uv_map="UV").outputs[0], 1 / look["repeat"])
+            if wall and index == STONE:  # laid on its side, as Built.shader does
+                turn = n.new("ShaderNodeSeparateXYZ")
+                lay = n.new("ShaderNodeCombineXYZ")
+                n.link(uv, turn.inputs[0])
+                n.link(turn.outputs[1], lay.inputs[0])
+                n.link(turn.outputs[0], lay.inputs[1])
+                uv = lay.outputs[0]
             alb = n.new("ShaderNodeTexImage", image=bpy.data.images.load(path, check_existing=True))
             nrm = n.new("ShaderNodeTexImage", image=bpy.data.images.load(base + "_nrm.jpg", check_existing=True))
             nrm.image.colorspace_settings.name = "Non-Color"
@@ -140,6 +192,23 @@ def surface(looks, index, swept):
                 albedo = n.mix(albedo, (.82, .86, .92), snow)
                 rough = n.math("ADD", n.math("MULTIPLY", rough, n.math("SUBTRACT", 1.0, snow)), n.math("MULTIPLY", snow, 0.85))
                 metal = n.math("MULTIPLY", metal, n.math("SUBTRACT", 1.0, snow))
+    drawn = None
+    if wall:
+        drawn = n.new("ShaderNodeScript", mode="INTERNAL")
+        if "facade" not in bpy.data.texts:
+            bpy.data.texts.new("facade.osl").from_string(facade_code())
+            bpy.data.texts["facade.osl"].name = "facade"
+        drawn.script = bpy.data.texts["facade"]
+        drawn.update()
+        grid = n.new("ShaderNodeVertexColor", layer_name="Grid")
+        for name, v in (("Wall", albedo), ("Rough", rough), ("UV", n.new("ShaderNodeUVMap", uv_map="UV").outputs[0]),
+                ("Grid", grid.outputs[0]), ("Ends", grid.outputs[1]), ("Logs", float(index == 1)), ("Dusk", float(DUSK))):
+            n.put(v, drawn.inputs[name])
+        albedo, rough = drawn.outputs["Albedo"], drawn.outputs["Roughness"]
+        lean = n.new("ShaderNodeCombineXYZ")
+        n.link(drawn.outputs["Bulge"], lean.inputs[2])
+        mixed = n.mix(n.vec("ADD", normal, lean.outputs[0]), geo.outputs["Normal"], drawn.outputs["Covered"])
+        normal = n.vec("NORMALIZE", mixed)
     bsdf = n.new("ShaderNodeBsdfPrincipled")
     n.put(albedo, bsdf.inputs["Base Color"])
     n.put(metal, bsdf.inputs["Metallic"])
@@ -154,7 +223,18 @@ def surface(looks, index, swept):
     add = n.new("ShaderNodeAddShader")
     n.link(bsdf.outputs[0], add.inputs[0])
     n.link(emit.outputs[0], add.inputs[1])
-    n.link(add.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    out = add.outputs[0]
+    if drawn:
+        glow = n.new("ShaderNodeEmission")
+        n.link(drawn.outputs["Glow"], glow.inputs[0])
+        lit, holed = n.new("ShaderNodeAddShader"), n.new("ShaderNodeMixShader")
+        n.link(out, lit.inputs[0])
+        n.link(glow.outputs[0], lit.inputs[1])
+        n.link(drawn.outputs["Hole"], holed.inputs[0])
+        n.link(lit.outputs[0], holed.inputs[1])
+        n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], holed.inputs[2])
+        out = holed.outputs[0]
+    n.link(out, n.new("ShaderNodeOutputMaterial").inputs[0])
     return mat
 
 
@@ -179,14 +259,19 @@ def mesh(name, looks):
     m.polygons.foreach_set("loop_start", np.arange(0, n, 3, dtype=np.int32))
     flat = "uv" not in d
     kind = np.rint(col[tri[::3], 3] * (1 if flat else 255)).astype(np.int32)
+    grid = np.array(d["grid"], np.float32).reshape(-1, 4) if "grid" in d else None
+    if grid is not None:
+        kind = kind + GRID * (grid[tri[::3], 0] > 0)
     slots = sorted(set(kind.tolist()))
     for k in slots:
-        m.materials.append(surface(None, k, False) if flat else surface(looks, k // 2, k % 2))
+        m.materials.append(surface(None, k, False) if flat else surface(looks, k % GRID // 2, k % 2, k >= GRID))
     m.polygons.foreach_set("material_index", np.searchsorted(slots, kind).astype(np.int32))
     c = m.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     rgba = col[tri].copy()
     rgba[:, 3] = 1
     c.data.foreach_set("color", rgba.ravel())
+    if grid is not None:
+        m.color_attributes.new("Grid", "FLOAT_COLOR", "CORNER").data.foreach_set("color", grid[tri].ravel())
     if not flat:
         m.uv_layers.new(name="UV").data.foreach_set("uv", np.array(d["uv"], np.float32).reshape(-1, 2)[tri].ravel())
     m.update()
@@ -218,6 +303,12 @@ def world(scene):
     scene.world = w
 
 
+def draw_on(scene, meshes):
+    """windows are OSL, whose GPU program takes minutes to build where the CPU starts at once"""
+    windows = any("Grid" in m.color_attributes for m in meshes)
+    scene.cycles.shading_system, scene.cycles.device = windows, "CPU" if windows else "GPU"
+
+
 def shoot(name, pieces, eye, at, fov, sun, looks, crop=0):
     scene = bpy.context.scene
     for o in list(scene.objects):
@@ -240,6 +331,11 @@ def shoot(name, pieces, eye, at, fov, sun, looks, crop=0):
     light.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat("Z",
         "Y").to_euler()
     scene.collection.objects.link(light)
+    for mat in bpy.data.materials:  # the windows' own shadows and pixel size
+        for node in mat.node_tree.nodes if mat.node_tree else ():
+            if node.type == "SCRIPT":
+                node.inputs["Sun"].default_value = light.rotation_euler.to_matrix() @ Vector((0, 0, 1))
+                node.inputs["Pixel"].default_value = 2 * math.tan(math.radians(fov) / 2) / scene.render.resolution_y
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.location = pt(eye)
     cam.rotation_euler = (pt(at) - pt(eye)).to_track_quat("-Z", "Y").to_euler()
@@ -253,6 +349,7 @@ def shoot(name, pieces, eye, at, fov, sun, looks, crop=0):
         r.resolution_x, r.resolution_y = 2560, 1440
         r.border_min_x, r.border_max_x = 0.5 - crop / 2560, 0.5 + crop / 2560
         r.border_min_y, r.border_max_y = 0.5 - min(crop, 720) / 1440, 0.5 + min(crop, 720) / 1440
+    draw_on(scene, [o.data for o in scene.collection.objects if o.type == "MESH"])
     raw = os.path.join(OUT, "raw.exr")
     scene.render.filepath = raw
     bpy.ops.render.render(write_still=True)
@@ -277,13 +374,12 @@ def main():
         looks = json.load(f)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
-    s.cycles.samples, s.cycles.use_denoising, s.cycles.diffuse_bounces, s.cycles.max_bounces = 96, True, 0, 2
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.diffuse_bounces, s.cycles.max_bounces = 32, True, 0, 2
     prefs = bpy.context.preferences.addons["cycles"].preferences
     prefs.compute_device_type = "OPTIX"
     prefs.get_devices()
     for d in prefs.devices:
         d.use = d.type == "OPTIX"
-    s.cycles.device = "GPU"
     s.render.resolution_x, s.render.resolution_y = 1280, 860
     s.view_settings.view_transform = "Raw"
     s.render.image_settings.file_format = "OPEN_EXR"
@@ -292,7 +388,7 @@ def main():
         if ONLY and name not in ONLY:
             continue
         shoot(name, pieces, *rest, looks)
-        old = [(p + "-before", at) for p, at in pieces]
+        old = [(p + "-before", at) for p, at in pieces if not p.endswith("-near")]
         if all(os.path.exists(os.path.join(MESHES, p + ".json")) for p, _ in old):
             shoot(name + "-before", old, *rest, looks)
     for piece, up in SWITCHES.items():

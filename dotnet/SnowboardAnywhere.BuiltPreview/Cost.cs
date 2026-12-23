@@ -17,22 +17,30 @@ namespace SnowboardAnywhere.BuiltPreview
         /// <summary>a 60 degree view</summary>
         static readonly double TanHalf = Math.Tan(Math.PI / 6);
 
-        /// <summary>from the snow 60 m off the hero building</summary>
-        public static void Village(Features features, (double x, double y, double z) hero)
+        /// <summary>every building of a pack, and the woodwork round the busiest spot in it</summary>
+        public static void Village(string slug, Features f)
         {
-            var near = new long[BuiltDetail.Levels];
-            var at = new List<(BuiltMesh[] levels, double x, double y)>();
-            foreach (var b in features.Buildings.Where(b => b.Points.Length > 3))
-            {
-                string was = b.Name;
-                b.Name = BuildingMesh.Hero;
-                var one = new List<DressedBuilding>();
-                new BuildingMesh(features.Buildings, new Dictionary<BuildingFeature, Shelter>(), null, new BigLodgeRule(), one)
-                    .Extrude(b, new MeshBuf());
-                b.Name = was;
-                foreach (var d in one) at.Add((d.Levels, d.Origin.x, d.Origin.y));
-            }
-            Say($"every building in the pack ({at.Count})", at, hero.x + 42, hero.y - 42);
+            var town = new BuildingMesh(f.Buildings, Shelters.Find(f.Buildings, Shelters.Stations(f.Lifts)), new BigLodgeRule(),
+                BuildingDress.RegionOf(slug));
+            var cells = town.Cells();
+            const double Size = BuildingMesh.TileSize;
+            var tiles = town.Binned(Size).Select(b => ((b.key.x + 0.5) * Size, (b.key.y + 0.5) * Size,
+                count: BuildingMesh.Near(b.plans, town.Middle(b.key, Size)).Tri.Count / 3)).ToList();
+            var rings = tiles.Select(at => tiles.Where(t => Math.Sqrt((t.Item1 - at.Item1) * (t.Item1 - at.Item1)
+                + (t.Item2 - at.Item2) * (t.Item2 - at.Item2)) < NearTiles.Shown).ToList()).ToList();
+            // what a 60 degree view, 91.5 across, can see of a ring: a square counts if any of it may be in sight
+            int seen = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                for (double turn = 0; turn < 2 * Math.PI; turn += Math.PI / 12)
+                    seen = Math.Max(seen, rings[i].Count(t =>
+                    {
+                        double dx = t.Item1 - tiles[i].Item1, dy = t.Item2 - tiles[i].Item2, away = Math.Sqrt(dx * dx + dy * dy);
+                        double off = Math.Abs(Math.IEEERemainder(Math.Atan2(dy, dx) - turn, 2 * Math.PI));
+                        return away < Size || off < 45.75 * Math.PI / 180 + Math.Asin(Size * 0.707 / away);
+                    }));
+            Console.WriteLine($"{slug}: {town.Plans.Count:N0} buildings in {cells.Count} cells, {cells.Sum(c => c.Mesh.Tri.Count / 3):N0} "
+                + $"triangles ({cells.Sum(c => c.Plain / 3):N0} on Low), {cells.Sum(c => c.Mesh.Pos.Count):N0} vertices; woodwork at worst "
+                + $"{rings.Max(r => r.Sum(t => t.count)):N0} triangles, {rings.Max(r => r.Count)} tiles all round, {seen} draws in view");
         }
 
         /// <summary>from the foot of the lift (`contract`: the folder of the shipped contract), its chairs along both

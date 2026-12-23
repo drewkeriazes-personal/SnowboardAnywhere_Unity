@@ -36,15 +36,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void EachFarVersionIsLighterAndTheSameSize(Func<double, BuiltMesh> make, double lighter) => Check(BuiltDetail.Make(make),
             lighter);
 
-        [Test]
-        public void TheHeroBuildingsFarVersionsAreLighterAndTheSameSize()
-        {
-            var f = BuiltTests.Vail();
-            var one = new List<DressedBuilding>();
-            BuildingMesh.Cells(f, new Dictionary<BuildingFeature, Shelter>(), null, Repo.Contract.BigLodge, one);
-            Check(one[0].Levels, 30);
-        }
-
         static void Check(BuiltMesh[] levels, double lighter)
         {
             Assert.That(levels[^1].Tri.Count * lighter, Is.LessThan(levels[0].Tri.Count), "the last is not worth having");

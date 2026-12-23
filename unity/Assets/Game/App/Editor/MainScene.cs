@@ -55,7 +55,6 @@ namespace SnowboardAnywhere.Game.App.EditorTools
         public static RideAssets Assets() => new RideAssets
         {
             Terrain = Load<Material>("Assets/Game/Terrain/Terrain.mat"),
-            Buildings = Load<Material>("Assets/Game/Buildings/Buildings.mat"),
             TreeCull = Load<ComputeShader>(Trees + "TreeCull.compute"),
             TreeNear = Load<Shader>(Trees + "TreeNear.shader"),
             TreeFar = Load<Shader>(Trees + "TreeFar.shader"),

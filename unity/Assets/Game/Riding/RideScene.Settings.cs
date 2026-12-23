@@ -17,6 +17,7 @@ using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -56,6 +57,8 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
             _deform.enabled = look.Deform;
+            BuiltLook.Plain = !look.BuiltDetail;
+            if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
             _vfx.Flakes = look.Flakes == FlakeDetail.High ? FallingSnow.High
                 : look.Flakes == FlakeDetail.Medium ? FallingSnow.Medium : FallingSnow.Low;

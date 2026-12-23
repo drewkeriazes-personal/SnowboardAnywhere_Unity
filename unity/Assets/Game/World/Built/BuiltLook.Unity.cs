@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.Game.World.Built
         const string Folder = "Built/";
         const int Size = 1024;
         static readonly int AlbedoId = Shader.PropertyToID("_SA_BuiltAlbedo"), NormalId = Shader.PropertyToID("_SA_BuiltNormal"),
-            LookId = Shader.PropertyToID("_SA_BuiltLook");
+            LookId = Shader.PropertyToID("_SA_BuiltLook"), PaintId = Shader.PropertyToID("_SA_FacadePaint"),
+            PlainId = Shader.PropertyToID("_SA_BuiltPlain");
 
         static Material _material;
         static Texture2DArray _albedo, _normal;
@@ -42,7 +43,20 @@ namespace SnowboardAnywhere.Game.World.Built
             Shader.SetGlobalTexture(AlbedoId, _albedo);
             Shader.SetGlobalTexture(NormalId, _normal);
             Shader.SetGlobalVectorArray(LookId, looks);
+            // the shader's own array length: Unity keeps the first length a global array is set with
+            var paints = new Vector4[48];
+            for (int i = 0; i < Facade.Paints.Length; i++)
+            {
+                var p = Facade.Paints[i];
+                (paints[3 * i], paints[3 * i + 1], paints[3 * i + 2]) = (Colour(p.Trim), Colour(p.Sash), Colour(p.Leaf));
+            }
+            Shader.SetGlobalVectorArray(PaintId, paints);
         }
+
+        static Vector4 Colour(Coat c) => new Vector4(c.R, c.G, c.B, 1);
+
+        /// <summary>Low: everything built drawn without relief maps, and windows flat on their walls</summary>
+        public static bool Plain { set => Shader.SetGlobalFloat(PlainId, value ? 1 : 0); }
 
         /// <summary>one map of every surface as an array, copied on the GPU, compressed as imported; a bad file's surface is drawn
         /// plain</summary>
