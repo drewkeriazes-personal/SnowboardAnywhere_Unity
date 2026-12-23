@@ -216,7 +216,7 @@ Eight riders in a study averaged 1.24 s of air (1.9 m) and at most 1.91 s (4.5 m
 
 **A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it. The drawn ragdoll is put out of a wall square to its face (`RagdollBody.OutOfWall`): straight up, as on a hill, threw it over the lip and into the middle (`PipeRagdollTests`).
 
-**Just after a landing** the edge catch waits `PipeRide.Settle` (0.25 s): a clean landing may have the board 53 deg off its travel, and the first touch of steer caught that at once (`PipeLandingTests`).
+**Just after a landing** the edge catch waits up to 0.25 s, by the hill's own rule ([Landing across your travel](ride.md#landing-across-your-travel)): a clean landing may have the board 53 deg off its travel, and the first touch of steer caught that at once (`PipeLandingTests`).
 
 **The snow round it** (`PipeSnow`). The flat lies at the hill's level and the decks are 8 m wide. Past a deck the hill stays as it is, except where it is outside a 42 deg bank up or down from the deck's edge: there it is cut or filled to the bank. So on an even hill the pipe stands on its own banks, and in a trench it keeps the trench's sides. Past each end, what the pipe adds to the hill at that end fades out over about 10 m, the same for every height on the wall: rolling in off the middle is a gentle rise and not a kicker, and where the hill levels off below there is no dip. The hill is levelled under it, bumps included, from samples taken when it is laid.
 

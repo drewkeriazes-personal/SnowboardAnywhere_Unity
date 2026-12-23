@@ -32,6 +32,14 @@ The ride scenes, the ride driver, cameras, the DualSense and what rides beside y
 - **Modes:** Press balance Off has no load (the ollie's full flex, as before) and keeps the cancel and the bleed. Easy, Normal and Hard scale the load's drift as they do a press's. Realistic keeps the full pop within 0.25 of the middle and Arcade within 0.4 (`JumpHoldTune.Real`, `.Arcade`). `-jumpHold` turns the knobs live ([Command-line options](command-line.md)), and `RideFlow.ApplySettings` sets them with the jump mode.
 - Tests: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter JumpHoldTests`, and the mapping in `dotnet/SnowboardAnywhere.Input.Tests` (`RideMappingTests`).
 
+## Landing across your travel
+
+A landing counts as clean with the board up to 53 degrees off the way he is going (`Tricks.Touch`). A rider who lands short of his spin [keeps the leading edge up so it can't catch](https://snowboardaddiction.com/blogs/training-education/how-to-frontside-180-on-park-jumps) and [slides the board round](https://www.outdoor.ch/en/faq/what-is-a-slide-out-or-revert-in-snowboarding). The sim read the steer back to the travel as the leading edge going in, and caught it 0.04 s after the touchdown.
+
+- **The settle** (`EdgeModel.OpenSettle`, `Settling`; Realistic on the hill, both modes in a pipe): after a landing no edge catches until the board is within 20 degrees of the travel, for at most 0.5 s and no longer than he was in the air (0.25 s flat in a pipe). Once the board is round it is over, so throwing it sideways again catches, as does still being across on the leading edge when the time is up.
+- **What it costs** is the slide. Half a second after landing a Medium park jump, against a straight landing with the same steer: about 8% of the speed at 30 degrees off and 12% at 50 with no steer, 22% at 50 steering back. Past 53 degrees it is sketchy or a fall, as before.
+- Tests: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter LandingCatchTests` (park jumps, a wind lip and moguls, each angle and steer).
+
 ## The production ride scene (FEAT-478, #91)
 
 `unity/Assets/Game/Riding/` (`SnowboardAnywhere.Game.Riding`) is the scene the menu's RIDE plays in: `RideScene` builds the resort round the one camera and the rider who rides it, and runs each ride frame in TS `RideFrame`'s order. App makes it at start (the menu shows the same resort) and calls it.
