@@ -94,6 +94,11 @@ namespace SnowboardAnywhere.Settings.Tests
             p.Bright(0.8);
             Assert.That(p.Colour.Hue, Is.EqualTo(hue).Within(1e-9));
             Assert.That(p.Colour.Sat, Is.EqualTo(sat).Within(1e-9));
+            p.Set("#000000");
+            p.Bright(0.8);
+            Assert.That((p.Colour.Hue, p.Colour.Sat), Is.EqualTo((hue, sat)), "black typed in");
+            p.Set("#808080");
+            Assert.That(p.Colour.Hue, Is.EqualTo(hue), "grey typed in");
             for (int i = 0; i < 40; i++) p.StepSat(-1);
             Assert.That(p.Colour.Sat, Is.Zero);
             p.StepSat(1);
