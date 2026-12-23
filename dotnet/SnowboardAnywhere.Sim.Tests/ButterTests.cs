@@ -77,6 +77,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double most = 0;
             new SwingHands(8, SnowTriggers.Dig).Ride(1, s => { s.Press(s.T < 0.2 ? end : 0); most = Math.Max(most, s.R.Lean * end); });
             Assert.That(most, Is.InRange(0.15, 0.45), "a tap is a small press");
+            var let = new SwingHands(8, SnowTriggers.Dig).Ride(1.2, s => s.Press(s.T < 1 ? end : 0));
+            Assert.That(let.R.Lean * end, Is.LessThan(0.45), "let go it comes down as quickly as ever");
         }
 
         [Test]

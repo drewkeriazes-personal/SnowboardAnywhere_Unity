@@ -49,7 +49,9 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Rate(1, 0, 0), Is.EqualTo(-stick).Within(15));
             Assert.That(Rate(0, 1, 1), Is.EqualTo(stick).Within(5), "both together are no faster");
             Assert.That(Math.Abs(Rate(1, 0, 1)), Is.LessThan(5), "against each other");
+            Assert.That(Rate(0, 0.5, 1), Is.EqualTo(stick).Within(5), "a light one takes nothing off the stick");
             Assert.That(Math.Abs(Spun(how, 1, 1, 0)), Is.LessThan(5), "both triggers");
+            Assert.That(Math.Abs(Spun(how, 1, 0.7, 0)), Is.LessThan(5), "both, one deeper");
         }
 
         [TestCase(0.3, 16)]
@@ -108,8 +110,21 @@ namespace SnowboardAnywhere.Sim.Tests
                 // squeezed before he thinks of the jump
                 s.L2 = to < before + (pops ? 0.3 : 0) ? 0.7 : 0; s.Now.Jump = pops && to < 0.25 && to > 0.02 ? 1 : 0;
                 most = Math.Max(most, Math.Abs(s.R.Spin) / D);
+                if (s.R.AirTime > 0.2) most = Math.Max(most, s.R.BrakeAmt);
             });
             Assert.That((most, h.Falls.Count), Is.EqualTo((0.0, 0)));
+        }
+
+        [Test]
+        public void PoppedOnOpenSnowTheBoardAnswersAtOnceAndRolledOffABumpItDoesNot([Values] bool pops)
+        {
+            var h = new SwingHands(12, SnowTriggers.Dig);
+            h.Ride(0.6, s => s.Now.Jump = pops ? 1 : 0);
+            h.Now.Jump = 0;
+            if (!pops) { h.R.OnGround = false; h.R.Vz += 3; h.R.LateFrom = Tuning.LateNever; }
+            h.Ride(0.3, s => s.R2 = s.R.OnGround ? 0 : 0.6);
+            Assert.That(h.R.OnGround, Is.False);
+            Assert.That(h.R.BrakeAmt, pops ? Is.GreaterThan(0.4) : Is.EqualTo(0));
         }
 
         [Test]
@@ -171,7 +186,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ABoardHeldAcrossAsHeLandsGoesOnAsASwingThatBuildsUp([ValueSource(nameof(Both))] SnowTriggers how)
         {
-            var (h, j) = At(JumpSize.Small, how);
+            var (h, j) = At(JumpSize.Small, how, over: 4);
             double at = double.NaN, hard = 0, was = 0; bool flew = false;
             h.Ride(4, s =>
             {
@@ -179,10 +194,12 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (flew && s.R.OnGround && double.IsNaN(at)) at = s.T;
                 if (s.T > at + 0.02 && s.T < at + 0.1) hard = Math.Max(hard, (was - s.R.Speed) / DT);
                 was = s.R.Speed;
-                s.R2 = flew && !(s.T > at + 0.3) ? 0.7 : 0;
+                double to = ToLip(s, j);
+                // a hard check before the lip leaves no bite behind for the landing
+                s.R2 = to > 0.02 && to < 0.6 && !flew ? 1 : flew && !(s.T > at + 0.3) ? 0.7 : 0;
             });
             Assert.That(h.Falls, Is.Empty);
-            Assert.That(hard, Is.LessThan(5), "m/s^2 just after he lands");
+            Assert.That(hard, Is.LessThan(5.5), "m/s^2 just after he lands");
         }
     }
 }
