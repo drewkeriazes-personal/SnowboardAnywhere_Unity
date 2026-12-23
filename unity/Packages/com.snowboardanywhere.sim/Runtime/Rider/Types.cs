@@ -42,6 +42,8 @@ namespace SnowboardAnywhere.Sim
         public double Stand;
         /// <summary>FEAT-059: mogul amplitude under the rider, metres (0 off the bump fields)</summary>
         public double Moguls;
+        /// <summary>0..1 how bumped up a groomed run is under the rider by this hour (<see cref="AfternoonBumps"/>)</summary>
+        public double Soft;
         /// <summary>FEAT-159: 0..1 brush the board is riding through</summary>
         public double Shrub;
         /// <summary>FEAT-333: 0..1 how worn the snow is by a tree line (packed, tracked)</summary>

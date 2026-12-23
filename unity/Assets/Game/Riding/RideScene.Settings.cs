@@ -202,7 +202,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             _snowpackCover = _snowCover;
             int seasonMonth = SeasonMonth;
-            Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
+            Terrain.SetMoguls(_options.NoMoguls ? 0 : DaySnow.BumpsLeft(_snowCover), TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
             // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
             // through where it is thin
@@ -237,6 +237,9 @@ namespace SnowboardAnywhere.Game.Riding
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
+            // the menu's recorded riders rode smooth groomers
+            bool smooth = _options.NoMoguls || HeldConditions != null;
+            Terrain.SetAfternoon(smooth ? 0 : DaySnow.Bumps(hour, _snowCover, Session.Rider.JumpMode));
             var snow = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover),
                 _sinceSnow.Hours);
             Trees.SetSnow(snow);

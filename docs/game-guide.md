@@ -132,7 +132,7 @@ Crash at speed and the body tumbles and slides on down the hill: a long way on a
 
 The snow changes how the board rides.
 
-1. Groomers are fast and grippy.
+1. Groomers are fast and grippy. A busy one bumps up through the day: smooth corduroy at first chair, soft low mounds by the last one, groomed out again overnight. Hold Shift (soft knees) and you flow over them; ride fast on straight legs and they bounce you off the snow. Greens, cat tracks, lift queues and parks stay smooth, and Arcade jumps keep every groomer smooth. Only resort packs with the afternoon bumps layer have them.
 2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder (on a powder morning closed timber holds less of the new snow than the open bowls, since its crowns caught part of the storm, but it stays untracked all day): the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
 3. A tail press (Z) lifts the nose out and keeps your speed, and is easier to hold. A nose press (Q) buries the nose, slows you and pulls you over it.
 4. Open off-piste gets tracked out into chop as the day goes on and rattles the board.

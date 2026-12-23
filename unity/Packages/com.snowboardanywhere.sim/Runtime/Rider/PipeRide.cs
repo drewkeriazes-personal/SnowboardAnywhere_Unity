@@ -159,7 +159,7 @@ namespace SnowboardAnywhere.Sim
         internal static void Surface(Rider r, PipeShape p)
         {
             var s = r.Surface;
-            s.Rock = s.Scree = s.Moguls = s.Shrub = s.Worn = 0; s.Groomed = 1;
+            s.Rock = s.Scree = s.Moguls = s.Soft = s.Shrub = s.Worn = 0; s.Groomed = 1;
             var flat = p.FrameAt(default);
             var n = RS.N;
             n[0] = flat.Nx; n[1] = flat.Ny; n[2] = flat.Nz;

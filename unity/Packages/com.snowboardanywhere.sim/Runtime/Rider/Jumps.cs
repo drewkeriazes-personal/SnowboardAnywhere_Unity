@@ -212,6 +212,8 @@ namespace SnowboardAnywhere.Sim
             // FEAT-059: on a bump field the legs absorb only about 2 g
             double bumps = Bumps(r);
             double lift = TakeoffLift - (TakeoffLift - 0.2) * bumps;
+            double soft = r.Surface.Soft;
+            if (soft > 0) lift += (SoftLiftStiff + (SoftLiftKnees - SoftLiftStiff) * r.Squat - lift) * soft;
             var built = r.Built;
             double px = r.X - r.Vx * dt, py = r.Y - r.Vy * dt;
             bool park = built != null && (built.At(px, py) != 0 || built.At(r.X, r.Y) != 0);
@@ -227,7 +229,7 @@ namespace SnowboardAnywhere.Sim
                 r.Z = Math.Max(r.Z, g2 + 0.02);
                 double vzFace = -(r.Vx * n[0] + r.Vy * n[1]) / Math.Max(0.2, n[2]) - G * dt;
                 double keep = Math.Max(vzSurf, Math.Min(ballistic, vzFace));
-                r.Vz = vzSurf + (keep - vzSurf) * (1 - bumps);
+                r.Vz = vzSurf + (keep - vzSurf) * (1 - bumps) * (1 - soft * r.Squat); // soft knees take the kick
                 // BUG-141: off a rock's dome you never leave climbing faster than the snow under it
                 var rb = Collision.RockBumpAt(r, r.X, r.Y);
                 if (rb != null && rb.B > 0)
