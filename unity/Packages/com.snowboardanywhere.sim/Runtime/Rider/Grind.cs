@@ -84,6 +84,11 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>Coulomb friction of a waxed base on a steel rail and on a plastic box top (taste values)</summary>
         public const double RailMu = 0.1, BoxMu = 0.15;
+        /// <summary>
+        /// the speeds between which a board across the jib starts to bite (<see cref="GrindTune.Bite"/>, m/s): from the lower,
+        /// what drag there always was still carries him over the longest rail or box a pack has (15 m, level)
+        /// </summary>
+        const double BiteFrom = 7, BiteFull = 10;
         /// <summary>the board's base this far under (negative) or over the top still catches it (m)</summary>
         public const double CatchBelow = 0.25, CatchAbove = 0.05;
         /// <summary>a square entry crashes inside this much past half the top (m)</summary>
@@ -188,7 +193,9 @@ namespace SnowboardAnywhere.Sim
             r.Heading = travel; r.TravelYaw = travel;
             if (!swung) { r.BrakeAmt = spun ? 1 : 0; r.BrakeSide = spun ? Math.Sign(a) : 0; } // else the swing goes on
             StartPress(r, slide);
-            r.BrakeGamma = StopGamma; r.BrakeMod = 0; r.BrakePsi = 0; r.BrakeAcc = 0; r.Scrape = 0; r.Slip = 0; r.Skid = 0;
+            r.BrakeGamma = StopGamma; r.BrakePsi = 0;
+            if (!swung) r.BrakeMod = 0;
+            r.BrakeAcc = 0; r.Scrape = 0; r.Slip = 0; r.Skid = 0;
             r.Edge = 0; r.EdgeTarget = 0; r.LateralG = 0; r.TurnRate = 0; r.TurnRadius = double.PositiveInfinity; r.CarveAcc = 0;
             r.LandingShock = fromAir ? Math.Min(1, Math.Max(0, -r.Vz) / 12) : 0;
             r.OnGround = true; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
@@ -211,6 +218,12 @@ namespace SnowboardAnywhere.Sim
             if (r.Loading) r.PressBalance = 0;
             else Press.EndPress(r, PressEnd.Clean);
         }
+
+        /// <summary>how far across the jib the board scrapes it, 0 along it to 1 square; Arcade's slide never does</summary>
+        public static double Scrape(Rider r) => r.Grinding && RailAim.Helps(r) ? Geom2D.SmoothStep(r.BrakeAmt, 0, 1) : 0;
+
+        /// <summary>his trigger has the board square across the jib, where it stops: felt in the hand and the knees</summary>
+        public static bool Squared(Rider r) => r.Rail.Asked && Scrape(r) == 1;
 
         /// <summary>on a jib whose balance is also a press's (GrindTune.Press)</summary>
         public static bool OneMeter(Rider r) => r.Grinding && r.GrindTune.Press > 0;
@@ -266,7 +279,8 @@ namespace SnowboardAnywhere.Sim
             }
             j.TopAt(g.S, out double k);
             double c = 1 / Math.Sqrt(1 + k * k), tz = k * g.Dir * c;
-            double mu = g.Lifted ? 0 : j.Type == JibType.Rail ? RailMu : BoxMu;
+            double bite = r.GrindTune.Bite * Scrape(r) * Geom2D.SmoothStep(g.Speed, BiteFrom, BiteFull);
+            double mu = g.Lifted ? 0 : (j.Type == JibType.Rail ? RailMu : BoxMu) + bite;
             double aero = FeelFor(r.Discipline).Aero;
             g.Speed += (-G * tz - mu * G * c - aero * g.Speed * g.Speed) * dt;
             if (g.Speed <= 0)

@@ -157,8 +157,8 @@ namespace SnowboardAnywhere.Sim.Tests
             ("tucked in, up, squeezed again", 80, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("braked in, up, squeezed again", 78, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("tucked in, held, then L2", 97, (g, t) => { Came(g, t, 1, 99); t.Pulls = t.Pulls.Append(new Pull(-1, t.Travel, t.At)).ToArray(); }),
-            ("the other one first", 40, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
-            ("rode on, then squeezed", 40, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
+            ("the other one first", 65, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
+            ("rode on, then squeezed", 49, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
         };
 
         static readonly (string Name, Action<Random, Try> Set)[] Straights =
