@@ -22,8 +22,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how hard he works at it: 0 just riding, <see cref="Least"/> an easy press or rail, 1 all he has</summary>
         public readonly double Work;
 
-        BodyWeight(double across, double along, double pushAcross, double pushAlong, double work)
+        /// <summary>how near he is to going over (<see cref="Tipping.Near"/>)</summary>
+        public readonly double Near;
+
+        BodyWeight(double across, double along, double pushAcross, double pushAlong, double work, double near = 0)
         {
+            Near = near;
             Across = across; Along = along; PushAcross = pushAcross; PushAlong = pushAlong; Work = work;
         }
 
@@ -34,13 +38,15 @@ namespace SnowboardAnywhere.Sim
             if (r.Grinding)
             {
                 double cue = Math.Min(1, r.GrindTune.Cue), off = r.BoardYaw - r.TravelYaw, b = r.Rail.Balance * cue, push = r.Rail.Corr * cue;
-                return cue <= 0 ? default : new BodyWeight(b * Math.Cos(off), b * Math.Sin(off), push * Math.Cos(off), push * Math.Sin(off), Act(r, b));
+                return cue <= 0 ? default : new BodyWeight(b * Math.Cos(off), b * Math.Sin(off), push * Math.Cos(off), push * Math.Sin(off), Act(r, b),
+                    Tipping.Held(r).Near);
             }
             // a hop rides a press through; any other air has nothing to balance on
             if (r.Pressing)
             {
                 double thrown = Faint * Math.Min(1, r.Triggers.Hang), off = r.Triggers.Turned;
-                return new BodyWeight(-Math.Sin(off) * thrown, Clamp(r.PressBalance + Math.Cos(off) * thrown), 0, r.PbCorr, Act(r, r.PressBalance));
+                return new BodyWeight(-Math.Sin(off) * thrown, Clamp(r.PressBalance + Math.Cos(off) * thrown), 0, r.PbCorr, Act(r, r.PressBalance),
+                    Tipping.Held(r).Near);
             }
             return r.OnGround && r.Speed > 1 ? OnTheSnow(r) : default;
         }

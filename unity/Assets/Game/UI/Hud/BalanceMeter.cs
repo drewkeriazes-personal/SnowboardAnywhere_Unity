@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,8 +8,8 @@ namespace SnowboardAnywhere.Game.UI
     /// The balance meter over the rider's head, for a press, a loaded jump and a rail or box: a small curved track on a dark
     /// band, upright for the ends of the board (up is the front one) and level for its sides. The range to
     /// hold it in is a thin green band, narrower the harder it is; from there to the tipping point it is a thicker amber one. The
-    /// marker takes the band's colour and thickens in the amber, which swells; lost, all of it is red, with a cross where he went
-    /// over. The end that slams is the widest, with a white bar. What it shows is <see cref="BalanceMeterState"/>; this places and paints
+    /// marker takes the band's colour and thickens in the amber, which swells. An end he falls over is wide, with a white bar, and ends in
+    /// red; one that only ends the trick is thin. Lost, all of it is red if he falls and amber if not, with a cross where he went over. What it shows is <see cref="BalanceMeterState"/>; this places and paints
     /// it, and Hud.uss fades it in and out.
     /// </summary>
     public sealed class BalanceMeter
@@ -35,7 +36,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>
         /// the balance to hold now, none to let it fade, its bottom middle over `at` in a panel of `size` (px)
         /// </summary>
-        public void Update(double dt, in BalanceReading now, Vector2 at, Vector2 size)
+        public void Update(double dt, in Tipping now, Vector2 at, Vector2 size)
         {
             State.Update(dt, now);
             // it goes on over his head while it fades
@@ -78,18 +79,27 @@ namespace SnowboardAnywhere.Game.UI
             float safe = (float)s.Safe, at = mid + (float)s.Marker * Half;
             if (s.Hold == Hold.Lost)
             {
-                Zone(-1, 1, GaugePaint.Failed, 17);
-                GaugePaint.Cross(g, GaugePaint.On(c, at, R), at, 11, 6, GaugePaint.Failed);
+                var went = s.End == TipEnd.Off ? GaugePaint.Caution : GaugePaint.Failed;
+                Zone(-1, 1, went, s.End == TipEnd.Off ? 6 : 17);
+                GaugePaint.Cross(g, GaugePaint.On(c, at, R), at, 11, 6, went);
                 return;
             }
             float warm = (float)s.Warm;
             var tone = Color.Lerp(GaugePaint.Good, GaugePaint.Caution, warm);
-            float width = Mathf.Lerp(9, 13, warm);
+            bool going = s.Hold == Hold.Going;
+            float red = (float)s.Red;
             Zone(-safe, safe, GaugePaint.Good, 6);
             for (int end = -1; end <= 1; end += 2)
-                Zone(end < 0 ? -1 : safe, end < 0 ? -safe : 1, GaugePaint.Caution, end == s.Slams ? 16 : width);
-            if (s.Slams != 0) GaugePaint.Tick(g, c, mid + s.Slams * (Half + 2), 4, R - 11, R + 11, Color.white);
-            GaugePaint.Tick(g, c, at, Mathf.Lerp(5, 9, warm), R - 12, R + 12, tone);
+            {
+                var costs = end < 0 ? s.Minus : s.Plus;
+                bool fall = costs == TipEnd.Fall;
+                float amber = fall ? red : 1;
+                Zone(end * safe, end * amber, GaugePaint.Caution, fall ? 16 : costs == TipEnd.Off ? 6 : Mathf.Lerp(9, 13, warm));
+                if (!fall) continue;
+                if (red < 1) Zone(end * red, end, GaugePaint.Failed, going ? 20 : 16);
+                GaugePaint.Tick(g, c, mid + end * (Half + 2), 4, R - 11, R + 11, Color.white);
+            }
+            GaugePaint.Tick(g, c, at, Mathf.Lerp(5, 9, warm), R - 12, R + 12, going ? Color.white : tone);
         }
     }
 }

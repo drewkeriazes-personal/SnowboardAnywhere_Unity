@@ -52,12 +52,12 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void OnARailHisHipsGoWithTheTipAndHisChestAgainstIt([Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int side)
         {
-            var r = OnRail(0.8 * side, goofy: goofy, sw: sw);
+            var r = OnRail(0.55 * side, goofy: goofy, sw: sw);
             var p = Held(r);
             // the toes are on the travel's right riding regular, on its left goofy or switch, not both
             float toes = side * Facing(r);
             Assert.That(p.Across * toes, Is.InRange(0.02, 0.08), "hips toward the edge he tips over");
-            Assert.That(p.Pitch * toes, Is.InRange(-0.3, -0.08), "chest back the other way");
+            Assert.That(p.Pitch * toes, Is.InRange(-0.3, -0.05), "chest back the other way");
             Assert.That(p.Swing * toes, Is.LessThan(-0.1), "arms too");
             Assert.That(p.RightArm, Is.GreaterThan(0.04), "both up");
             Assert.That(p.LeftArm, Is.GreaterThan(p.RightArm), "not as a bird");
@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void InASlideTheArmOnTheFarSideRises([Values(-90, 90)] int turn, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int side)
         {
-            var r = OnRail(0.8 * side, turn: turn, goofy: goofy, sw: sw);
+            var r = OnRail(0.55 * side, turn: turn, goofy: goofy, sw: sw);
             var p = Held(r);
             // the rig's left arm is over the drawn nose: which side of the travel is that?
             double left = Math.Sign(turn) * Facing(r);
@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void InAPressHeAnswersTheEndItRunsTo([Values(-1, 1)] int end, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int over)
         {
-            var r = Pressed(end, 0.8 * over, goofy: goofy, sw: sw);
+            var r = Pressed(end, 0.55 * over, goofy: goofy, sw: sw);
             var p = Held(r);
             float nose = over * Facing(r);
             Assert.That(p.Along * nose, Is.GreaterThan(0.01));
@@ -109,6 +109,53 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(most - half, Is.GreaterThan(half - none), "most of it comes late");
         }
 
+        /// <summary>past the red's start he goes over the side he falls to; in the amber his chest still counters</summary>
+        [Test]
+        public void InTheRedAllOfHimGoesOverTheSideHeFallsTo([Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int side)
+        {
+            var amber = OnRail(0.45 * side, goofy: goofy, sw: sw);
+            var red = OnRail(0.95 * side, goofy: goofy, sw: sw);
+            float toes = side * Facing(red);
+            Assert.That((Tipping.Held(amber).Near, Tipping.Held(red).Near), Is.EqualTo((0.2, 0.95)).Within(0.1));
+            Assert.That(Held(amber).Pitch * toes, Is.LessThan(-0.05));
+            var p = Held(red);
+            Assert.That(p.Pitch * toes, Is.GreaterThan(0.25));
+            Assert.That(p.Lean * toes, Is.InRange(0.12, 0.2));
+            Assert.That(Math.Min(p.LeftArm, p.RightArm), Is.GreaterThan(0.4), "both arms up");
+            var slide = Held(OnRail(0.95 * side, turn: 90, goofy: goofy, sw: sw));
+            Assert.That(slide.Roll * toes, Is.GreaterThan(0.12), "over the end that is on that side");
+            Assert.That(slide.Lean, Is.EqualTo(0).Within(0.01));
+            var back = Held(OnRail(0.95 * side, -side, goofy: goofy, sw: sw));
+            Assert.That(Math.Abs(back.Lean), Is.LessThan(0.05), "pushing back he has it in hand again");
+        }
+
+        /// <summary>small in the amber, wide and quick in the red, and never both arms the same way at once</summary>
+        [Test]
+        public void HisArmsCircleAsHeGoes()
+        {
+            (float most, double together, int turns) Circle(double balance, bool calm = false)
+            {
+                var b = new BalanceBody { Calm = calm };
+                float most = 0, was = 0; double sum = 0; int turns = 0;
+                for (int i = 0; i < 240; i++)
+                {
+                    b.Step(BodyWeight.Of(OnRail(balance)), 1, true, Frame);
+                    var p = b.Now;
+                    most = Math.Max(most, Math.Abs(p.LeftOut)); sum += p.LeftOut * p.RightOut + p.LeftFront * p.RightFront;
+                    if (p.LeftFront > 0 && was <= 0) turns++;
+                    was = p.LeftFront;
+                }
+                return (most, sum, turns);
+            }
+            var green = Circle(0.2); var amber = Circle(0.45); var red = Circle(0.95);
+            Assert.That(green.most, Is.LessThan(1e-3));
+            Assert.That(amber.most, Is.InRange(0.02, 0.15));
+            Assert.That(red.most, Is.InRange(0.4, 0.6));
+            Assert.That(red.turns, Is.GreaterThan(amber.turns));
+            Assert.That(red.together, Is.LessThan(0), "out of step");
+            Assert.That(Circle(0.95, calm: true).most, Is.EqualTo(0), "Reduce motion: he leans, his arms stay still");
+        }
+
         [Test]
         public void ASaveIsTheLargestMoveHeMakes()
         {
@@ -117,7 +164,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(save.Drop, Is.GreaterThan(lost.Drop + 0.03), "he drops into it");
             Assert.That(save.Across, Is.LessThan(lost.Across - 0.04), "and drives his hips back");
             var all = new[] { save, lost, Held(OnRail(1, 1)), Held(Pressed(1, 1, 1)), Held(Pressed(-1, -1, 1)) };
-            Assert.That(all.Max(p => Math.Abs(p.Across) + Math.Abs(p.Along)), Is.LessThan(0.2), "within reach of his feet (m)");
+            Assert.That(all.Max(p => Math.Abs(p.Across) + Math.Abs(p.Along)), Is.LessThan(0.22), "within reach of his feet (m)");
             Assert.That(all.Max(p => p.Drop), Is.LessThan(0.12));
         }
 
