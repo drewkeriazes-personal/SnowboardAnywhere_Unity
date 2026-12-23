@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>on the right wall `under` metres of snow below the lip, on a line of `yaw` degrees, `across` m/s of it up the wall</summary>
-        static PipeRun UnderTheLip(PipeRun run, double yaw, double across, double under = 1)
+        internal static PipeRun UnderTheLip(PipeRun run, double yaw, double across, double under = 1)
             => run.Put(40, run.Pipe.LipU - under, yaw * D, across / Math.Sin(yaw * D));
 
         /// <summary>jump held (with `steer`) up the wall and let go `before` seconds before the lip; a negative one, that long after it</summary>
@@ -91,6 +91,26 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(hit.Top, Is.EqualTo(top).Within(top * 0.03 + 0.02));
             Assert.That(hit.Time, Is.EqualTo(time).Within(0.03));
             Assert.That(hit.Pipe && hit.How == LandingQuality.Clean, "back on the wall, clean");
+        }
+
+        [Test]
+        public void HeComesDownWhereHisFlightMeetsTheSnow([Values(3, 5, 7, 9)] double across)
+        {
+            var run = UnderTheLip(new PipeRun("", 0), 70, across + 1.5);
+            var r = run.R;
+            run.Ride(2, null, () => !r.OnGround);
+            double x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0;
+            run.Ride(4, null, () =>
+            {
+                if (r.OnGround) return true;
+                (x, y, z, vx, vy, vz) = (r.X, r.Y, r.Z, r.Vx, r.Vy, r.Vz);
+                return false;
+            });
+            double t = (r.X - x) / vx, off = Geom2D.Length(r.Y - y - vy * t, r.Z - (z + vz * t - Tuning.G * t * t / 2));
+            Say($"down {f(t / DT)} of a step on, {f(off * 1000, 3)} mm off the flight's own path at {f(-vz, 1)} m/s down");
+            Assert.That(r.OnGround && r.InPipe);
+            Assert.That(t, Is.InRange(0, DT));
+            Assert.That(off, Is.LessThan(1e-3), "not from under the snow, put up onto it");
         }
 
         [Test]
@@ -132,13 +152,19 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void OverTheLipAtACrawlIsAHopBackIn()
         {
-            var run = new PipeRun("drag=0", 0);
-            // only just enough to reach the lip
-            double rise = run.Pipe.Spec.Wall - run.Pipe.At(run.Pipe.LipU - 1).Height;
-            var hit = Fly(UnderTheLip(run, 90, Math.Sqrt(2 * Tuning.G * rise) + 0.02));
-            Say(hit.ToString());
-            Assert.That(hit.Off, Is.LessThan(1.5));
-            Assert.That(hit.Pipe);
+            double slowest = double.PositiveInfinity;
+            // from only just enough to reach the lip, so some leave slower than the turn back in needs
+            for (double more = 0.001; more < 0.02; more += 0.001)
+            {
+                var run = new PipeRun("drag=0", 0);
+                double rise = run.Pipe.Spec.Wall - run.Pipe.At(run.Pipe.LipU - 1).Height;
+                var hit = Fly(UnderTheLip(run, 90, Math.Sqrt(2 * Tuning.G * rise) + more));
+                Say(hit.ToString());
+                slowest = Math.Min(slowest, hit.Off);
+                Assert.That(hit.Off, Is.LessThan(1.5));
+                Assert.That(hit.Pipe);
+            }
+            Assert.That(slowest, Is.LessThan(0.15), "a crawl");
         }
 
         [Test]
@@ -198,7 +224,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(hit.Pipe, Is.False);
             Assert.That(hit.Out, Is.InRange(0, PipeSnow.Deck));
             Assert.That(hit.How, Is.EqualTo(LandingQuality.Clean));
-            Assert.That(Math.Abs(hit.OffLine), Is.LessThan(10));
+            Assert.That(Math.Abs(hit.OffLine), Is.LessThan(2), "turned with his line to the deck, not to the wall");
             Assert.That(run.R.Pipe.Air, Is.Null);
             run.Ride(0.3);
             Assert.That(run.Falls, Is.EqualTo(0), run.Why);
@@ -227,10 +253,13 @@ namespace SnowboardAnywhere.Sim.Tests
             }
             var none = Pop(null);
             Say($"{mode}, no jump: {none}");
+            var tune = Tuning.JumpPopFor(mode);
             foreach (double before in new[] { 0.1, DT * 0.99, -0.05 })
             {
                 var hit = Pop(before);
                 Say($"let go {f(before)} s before the lip: {hit}");
+                if (before > 0)
+                    Assert.That(hit.Off, Is.GreaterThan(none.Off + tune.Base), "the whole pop on top of the speed he had");
                 Assert.That(hit.Top, Is.GreaterThan(none.Top + 0.3), "higher");
                 Assert.That(hit.Pipe && hit.How == LandingQuality.Clean, "and still back on the wall");
             }
@@ -432,15 +461,18 @@ namespace SnowboardAnywhere.Sim.Tests
             var run = new PipeRun();
             var r = run.R;
             r.Reset(off, PipeRun.Start - 40, 0);
-            double air = 0, before = 0;
+            double air = 0, before = 0, rise = double.NegativeInfinity, pitch = Math.Tan(PipeRun.Pitch * D);
             run.Ride(20, new Input { Tuck = true, TuckDepth = 1 }, () =>
             {
+                rise = Math.Max(rise, (run.Ground.groundHeight(r.X, r.Y + 0.1) - run.Ground.groundHeight(r.X, r.Y)) / 0.1 + pitch);
                 if (r.OnGround && !r.InPipe) before = r.Speed;
                 air = Math.Max(air, r.OnGround ? 0 : r.AirTime);
                 return r.InPipe;
             });
-            Say($"{off} m off the middle: in at {f(r.Speed, 1)} m/s after {f(before, 1)}, {f(air)} s in the air");
+            Say($"{off} m off the middle: in at {f(r.Speed, 1)} m/s after {f(before, 1)}, {f(air)} s in the air, "
+                + $"up a rise of at most {f(rise)} over the hill");
             Assert.That(r.InPipe && run.Falls == 0);
+            Assert.That(rise, Is.LessThan(0.3), "a rise to roll up, where the bank's own grade is 0.9");
             Assert.That(air, Is.LessThan(0.15), "rolls in on the snow");
             Assert.That(r.Speed, Is.GreaterThan(before - 1), "with his speed");
         }
@@ -523,68 +555,6 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(run.R.Pipe.Air, Is.Not.Null);
             run.R.Reset(60, 0, 0);
             Assert.That(run.R.Pipe.Air, Is.Null, "reset");
-        }
-
-        // ---- a crashed body
-
-        [Test]
-        public void ABodyUpAWallSlidesByTrueGravity()
-        {
-            var run = new PipeRun("", 0).Put(20, 0, Up, 11);
-            var r = run.R;
-            run.Ride(2, null, () => run.Wall > 45);
-            r.Crash(1.3);
-            run.Ride(DT);
-            double e0 = run.Energy, most = 0, top = 0, off = 0, bottom = 0;
-            run.Ride(6, null, () =>
-            {
-                run.Pipe.Section(r.X, r.Y, r.Z, out _, out double across, out double height);
-                most = Math.Max(most, run.Energy - e0); top = Math.Max(top, height);
-                if (!r.CrashAir) off = Math.Max(off, Math.Abs(height - run.Pipe.Under(across, out _).Height));
-                bottom = height;
-                return r.Crashed <= 0;
-            });
-            Say($"energy gained at most {f(most, 3)} J/kg, up to {f(top)} m, up again {f(bottom)} m up at {f(run.True)} m/s after {f(r.CrashT, 1)} s");
-            Assert.That(most, Is.LessThan(0.5), "a slide only loses");
-            Assert.That(off, Is.LessThan(0.02), "on the snow all the way");
-            Assert.That(r.Crashed, Is.LessThanOrEqualTo(0), "up again");
-            Assert.That(run.True, Is.LessThan(Tuning.CrashUpSpeed + 0.5), "and not while still sliding fast");
-        }
-
-        [Test]
-        public void ACrashInTheAirFallsBackToThePipesSnow()
-        {
-            var run = UnderTheLip(new PipeRun("", 0), 90, 9);
-            var r = run.R;
-            run.Ride(2, null, () => r.AirTime > 0.5);
-            Assert.That(r.Pipe.Air, Is.Not.Null);
-            r.Crash(1.3);
-            run.Ride(DT);
-            double e0 = run.Energy, z = r.Z, most = 0, jump = 0;
-            run.Ride(8, null, () =>
-            {
-                most = Math.Max(most, run.Energy - e0); jump = Math.Max(jump, Math.Abs(r.Z - z)); z = r.Z;
-                return r.Crashed <= 0;
-            });
-            Say($"energy gained at most {f(most, 2)} J/kg, at most {f(jump, 3)} m of height in a step; up again at {f(run.True)} m/s");
-            Assert.That(jump, Is.LessThan(0.2), "falls, never snaps to the snow");
-            Assert.That(most, Is.LessThan(1.5));
-            Assert.That(r.Crashed, Is.LessThanOrEqualTo(0));
-        }
-
-        [Test]
-        public void ABodyOverTheLipComesDownOnTheDeck()
-        {
-            var run = UnderTheLip(new PipeRun("", 0), 90, 12, 2);
-            var r = run.R;
-            r.Crash(1.3, 0);
-            bool air = false;
-            run.Ride(6, null, () => { air |= r.CrashAir; return air && !r.CrashAir; });
-            run.Pipe.Section(r.X, r.Y, r.Z, out _, out double across, out double height);
-            Say($"down {f(across - run.Pipe.HalfWidth)} m outside the lip, {f(height - run.Pipe.Spec.Wall)} m over it");
-            Assert.That(air);
-            Assert.That(across, Is.GreaterThan(run.Pipe.HalfWidth));
-            Assert.That(height, Is.EqualTo(run.Pipe.Spec.Wall).Within(0.05));
         }
 
         [Test]

@@ -48,6 +48,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         sealed class Film
         {
             public double Up, Across, Turn, Nod, Near = double.PositiveInfinity, High;
+            /// <summary>the view off straight down the pipe</summary>
+            public double Off;
             public int Frames;
         }
 
@@ -75,6 +77,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (t > 1)
                 {
                     film.Turn = Math.Max(film.Turn, Angle(nowYaw - yaw) / Dt);
+                    film.Off = Math.Max(film.Off, Angle(nowYaw - p.Pipe.Heading));
                     film.Nod = Math.Max(film.Nod, Angle(nowPitch - pitch) / Dt);
                     var him = WorldFrame.Point(r.X, r.Y, r.Z + 0.8) - pose.Position;
                     var (hy, hp) = Way(him);
@@ -143,7 +146,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (t > 1 && t < 1 + 1.5 * Dt) p.Rider.Crash(1.3);
                 return 0;
             });
+            TestContext.WriteLine($"the view turns at most {film.Turn:F0} deg/s, {film.Off:F0} deg off straight down the pipe");
             Assert.That(film.Turn, Is.LessThan(90), "the body slides wall to wall, the view does not");
+            Assert.That(film.Off, Is.LessThan(30), "still down the pipe, a part of the way to a wall at most");
         }
     }
 }
