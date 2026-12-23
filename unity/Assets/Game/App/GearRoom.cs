@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Game.App
         void SwitchTo(Camera cam)
         {
             Shown = cam != _game;
-            if (_game != null) _game.enabled = !Shown; // the game may be quitting with the room open
+            _game.enabled = !Shown;
             Stage.Camera.enabled = Shown;
             _panel.Camera = cam;
         }
@@ -215,6 +215,17 @@ namespace SnowboardAnywhere.Game.App
             if (Shown) Stage.Ambient();
         }
 
-        public void Dispose() => Close();
+        /// <summary>
+        /// the app going with the room open: its scene's objects go in any order, so nothing is handed back to them, and the
+        /// room is taken down only if it still stands
+        /// </summary>
+        public void Dispose()
+        {
+            if (Stage == null) return;
+            if (Stage.Camera != null) Stage.Dispose();
+            Stage = null;
+            if (_shot != null) RenderTexture.ReleaseTemporary(_shot);
+            _shot = null;
+        }
     }
 }
