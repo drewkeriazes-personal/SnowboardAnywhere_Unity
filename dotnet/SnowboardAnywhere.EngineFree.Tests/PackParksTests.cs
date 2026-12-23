@@ -81,6 +81,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void ARailOrBoxIsBuiltAtThePacksWidthAndMake()
+        {
+            Block(out var line);
+            string at = string.Format(CultureInfo.InvariantCulture, "\"length\":6,\"kind\":\"flat\",\"x\":{0},\"y\":{1},\"heading\":{2}",
+                line[0].X, line[0].Y, (line[0].Heading * 180 / Math.PI + 360) % 360);
+            JibShape One(string f) => PackParks.Lay(Features.Parse("{\"parks\":{\"parks\":[{\"line\":[[0,0,0],[0,10,0]],\"lines\":[{\"features\":[{"
+                + f + "," + at + "}]}]}]}}"), _ground).Jibs.Single();
+            Assert.That(One("\"type\":\"box\",\"width\":1.2").HalfTop, Is.EqualTo(0.6));
+            Assert.That(One("\"type\":\"box\"").HalfTop, Is.EqualTo(0.225), "none: the usual box");
+            Assert.That(One("\"type\":\"box\",\"width\":-1").HalfTop, Is.EqualTo(0.225), "no real one: the usual box");
+            Assert.That(One("\"type\":\"rail\",\"shape\":\"corkscrew\"").Top, Is.EqualTo(RailTop.Round));
+            foreach (var (name, top) in new[] { ("flat-bar", RailTop.FlatBar), ("double", RailTop.Double), ("tube", RailTop.Tube) })
+                Assert.That(One($"\"type\":\"rail\",\"shape\":\"{name}\"").Top, Is.EqualTo(top));
+        }
+
+        [Test]
         public void TheFinestGroundUnderAParkIsInBeforeItIsLaid()
         {
             var features = Features.Parse("{\"parks\":" + Block(out var line) + "}");

@@ -173,7 +173,7 @@ namespace SnowboardAnywhere.Game.Ride
             double z0 = ground.groundHeight(f.X, f.Y);
             double drop = z0 - ground.groundHeight(f.X + Math.Sin(h) * ahead, f.Y + Math.Cos(h) * ahead);
             double hill = Math.Atan2(drop, ahead) * 180 / Math.PI;
-            var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0);
+            var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0, f.Width ?? 0, Top(f.Shape));
             if (jib != null)
             {
                 if (OnPipe(where, f, type.ToString(), jib.PlanLength, JibShape.LaneHalf, jib.Point)) return null;
@@ -205,7 +205,18 @@ namespace SnowboardAnywhere.Game.Ride
             JibKind.DownFlatDown => JibProfile.DownFlatDown,
             JibKind.Kinked => JibProfile.Kinked,
             JibKind.Rainbow => JibProfile.Rainbow,
+            JibKind.UpDown => JibProfile.UpDown,
+            JibKind.UpFlatDown => JibProfile.UpFlatDown,
             _ => (JibProfile?)null,
+        };
+
+        /// <summary>the pack's rail make as the game's; the plain round one for Unknown</summary>
+        static RailTop Top(RailShape s) => s switch
+        {
+            RailShape.FlatBar => RailTop.FlatBar,
+            RailShape.Double => RailTop.Double,
+            RailShape.Tube => RailTop.Tube,
+            _ => RailTop.Round,
         };
 
         /// <summary>

@@ -25,6 +25,17 @@ namespace SnowboardAnywhere.Pack
         [EnumMember(Value = "flat-down")] FlatDown,
         [EnumMember(Value = "down-flat-down")] DownFlatDown,
         Rainbow, Kinked,
+        [EnumMember(Value = "up-down")] UpDown,
+        [EnumMember(Value = "up-flat-down")] UpFlatDown,
+    }
+
+    /// <summary>what a rail is made of; Unknown (the plain round one) when absent</summary>
+    [JsonConverter(typeof(KnownOrUnknown))]
+    public enum RailShape
+    {
+        Unknown,
+        [EnumMember(Value = "flat-bar")] FlatBar,
+        Double, Tube,
     }
 
     public sealed class ParksBlock
@@ -65,6 +76,9 @@ namespace SnowboardAnywhere.Pack
         /// <summary>a rail's or a box's profile and its length in metres</summary>
         [JsonProperty("kind")] public JibKind Kind;
         [JsonProperty("length")] public double Length;
+        /// <summary>its top's width in metres, null when the pack does not say, and a rail's make</summary>
+        [JsonProperty("width")] public double? Width;
+        [JsonProperty("shape")] public RailShape Shape;
         /// <summary>metres along the park's line, and metres to the rider's right facing down it</summary>
         [JsonProperty("at")] public double At;
         [JsonProperty("offset")] public double Offset;
