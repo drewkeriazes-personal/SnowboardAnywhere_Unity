@@ -10,10 +10,10 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class AirTune
     {
-        public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0);
-        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1);
+        public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0, 0, 0);
+        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8);
 
-        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip" };
+        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop" };
 
         /// <summary>the share of the full spin rate the steer has with no wind-up; a wind-up adds from there to all of it</summary>
         public readonly double Spin;
@@ -26,29 +26,36 @@ namespace SnowboardAnywhere.Sim
         public readonly double Ramp;
         /// <summary>the share of a kicker's <see cref="JumpSpec.LipBoost"/> a launch gets</summary>
         public readonly double Lip;
+        /// <summary>how much of a kicker's climb (m/s) knees held soft over the lip, a full squat, take out</summary>
+        public readonly double Soak;
+        /// <summary>
+        /// off a kicker, the landing that is a fall: as hard as a drop of this many metres onto the flat; half of it is a sketchy one, 0 is
+        /// off. A rider's legs take 1.5 m, 4 m can paralyse (docs/research/takeoff-physics.md)
+        /// </summary>
+        public readonly double Drop;
 
-        public AirTune(double spin, double flip, double pop, double ramp, double lip)
+        public AirTune(double spin, double flip, double pop, double ramp, double lip, double soak, double drop)
         {
-            Spin = Math.Min(1, spin); Flip = flip; Pop = pop; Ramp = Math.Min(1, ramp); Lip = lip;
+            Spin = Math.Min(1, spin); Flip = flip; Pop = pop; Ramp = Math.Min(1, ramp); Lip = lip; Soak = soak; Drop = drop;
         }
 
         public static AirTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
         /// <summary>
-        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip` over the jump mode's numbers (<see cref="Knobs.Read"/>).
-        /// Null or empty is <see cref="For"/>.
+        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip`, `soak`, `drop` over the jump mode's numbers
+        /// (<see cref="Knobs.Read"/>). Null or empty is <see cref="For"/>.
         /// </summary>
         public static AirTune Parse(string text, JumpMode mode)
         {
             var d = For(mode);
             if (string.IsNullOrWhiteSpace(text)) return d;
-            var v = new[] { d.Spin, d.Flip, d.Pop, d.Ramp, d.Lip };
+            var v = new[] { d.Spin, d.Flip, d.Pop, d.Ramp, d.Lip, d.Soak, d.Drop };
             Knobs.Read("air trick", text, Names, v);
-            return new AirTune(v[0], v[1], v[2], v[3], v[4]);
+            return new AirTune(v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "spin={0},flip={1},pop={2},ramp={3},lip={4}", Spin, Flip, Pop, Ramp, Lip);
+            "spin={0},flip={1},pop={2},ramp={3},lip={4},soak={5},drop={6}", Spin, Flip, Pop, Ramp, Lip, Soak, Drop);
     }
 
     /// <summary>A pop still waiting just after the takeoff: a release while it waits pops as from the lip.</summary>

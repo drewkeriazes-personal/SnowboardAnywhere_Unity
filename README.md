@@ -17,7 +17,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | Keyboard | Controller (DualSense / Xbox) | Action |
 | --- | --- | --- |
 | A / D | left stick | steer; spin in the air (held while jump charges it winds up the full spin) |
-| W / S | R2 / L2 (RT / LT) | tuck / brake; flip in the air, off a nollie / ollie; walk on foot |
+| W / S | R2 / L2 (RT / LT) | tuck / brake; flip in the air, off a nollie / ollie; brake held onto or on a rail: boardslide; walk on foot |
 | Space (hold, release) | ✕ (A) | jump; with W / S held an ollie / nollie, loaded on the press balance (let go of W / S, then W / S balance it; release near the centre for the full pop). A flat charge held past full fades away |
 | Shift | □ (X) | squat, hard carve with steer, grab in the air, sprint on foot |
 | Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S balance it); pressed while jump is held, it cancels the jump into that press |
