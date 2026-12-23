@@ -4,6 +4,7 @@ the riding poses on a stand-in board, the chase camera's view, and the rider in 
 
     blender --background --factory-startup --python tools/rider_model/render_rider.py -- [--only name,name] [--tag r1-]
         [--size 700] [--presets path/to/Settings.cs]
+        [--blend another/Rider_v4.blend]
 
 EEVEE, lit as the game is (a sun, the sky's light off the snow), the materials read from the same textures and combined as
 Resources/RiderKit.hlsl does. While the game runs it takes the processor instead (pick_engine).
@@ -15,7 +16,7 @@ import subprocess
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -23,6 +24,7 @@ import binding as B  # noqa: E402
 import correctives  # noqa: E402
 import poses  # noqa: E402
 import rider_parts as R  # noqa: E402
+import spread  # noqa: E402
 import stand_in  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -60,6 +62,31 @@ SHOTS = {  # pose, on the board, lean, camera, target, lens (or -fov y), (w, h)
     "grab": ("tuckGrab", True, 0, (-2.2, -2.9, 0.9), (0, 0, 0.62), 60, (1, 1)),
     "arms_out": ("armsOut", False, 0, (0.9, -3.2, 1.5), (0, 0, 1.2), 60, (1.3, 1)),
     "arms_up": ("armsUpHigh", False, 0, (1.2, -3.4, 1.4), (0, 0, 1.45), 60, (.8, 1)),
+    "carry": ("carry", False, 0, (0.36, -1.83, 1.4), (-.26, -.10, 1.0), -40, (1, 1)),  # the gear room's own view
+    "carry_out": ("carry", False, 0, (-2.6, -.9, 1.3), (-.2, 0, 1.0), 70, (1, 1)),
+    "carry_back": ("carry", False, 0, (-1.3, 2.4, 1.4), (-.2, 0, 1.0), 70, (1, 1)),
+    "grip_out": ("carry", False, 0, (-1.0, -.45, .98), (-.28, -.03, .93), 90, (1, 1)),
+    "grip_under": ("carry", False, 0, (.35, -.85, .62), (-.28, -.03, .93), 90, (1, 1)),
+    "grip_above": ("carry", False, 0, (.1, -1.3, 1.35), (-.27, -.03, 1.05), 85, (1, 1)),
+    "carry_shoulder": ("carryShoulder", False, 0, (-1.5, -2.2, 1.5), (-.2, -.1, 1.3), 70, (1, 1)),
+    "grip_shoulder": ("carryShoulder", False, 0, (.45, -1.2, 1.5), (-.2, -.38, 1.45), 80, (1, 1)),
+    "carry_crawl": ("carryCrawl", False, 0, (-2.6, -1.4, 1.1), (-.1, -.2, .7), 60, (1, 1)),
+    "crawl_hand": ("carryCrawl", False, 0, (1.3, -1.6, .9), (.2, -.4, .45), 70, (1, 1)),
+    "carry_skis": ("carrySkis", False, 0, (-1.5, -2.2, 1.5), (-.2, -.1, 1.3), 70, (1, 1)),
+    "ski_tuck": ("skiTuck", False, 0, (-2.2, -2.2, 1.2), (0, -.1, 0.75), 60, (1, 1)),
+    "hand_drag": ("handDrag", True, 62, (-3.0, -1.6, 1.3), (-.6, 0, 0.35), 60, (1, 1)),
+    "hands_back": ("handsBack", True, 0, (2.6, 1.6, 1.6), (0, 0, 1.0), 60, (1, 1)),
+    "arms_tuck": ("tuck", True, 0, (-2.6, -1.8, 1.4), (0, 0, 0.85), 60, (1, 1)),
+    "arms_grab": ("grab", True, 0, (-2.6, -1.8, 1.2), (0, 0, 0.75), 60, (1, 1)),
+    "land": ("land", True, 0, (-2.6, -1.8, 1.2), (0, 0, 0.7), 60, (1, 1)),
+    "press_tail": ("pressTail", True, 0, (-3.2, -1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
+    "press_nose": ("pressNose", True, 0, (-3.2, 1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
+    "windmill": ("windmill", True, 0, (-3.2, -1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
+    "windmill_back": ("windmillBack", True, 0, (3.0, 1.8, 1.4), (0, 0, 1.0), 60, (1, 1)),
+    "squat_knees": ("squat", True, 0, (-1.7, -1.5, 0.75), (-.1, 0, 0.38), 60, (1, 1)),
+    "carve_knees": ("carveToeDeep", True, 40, (-1.9, -1.9, 0.9), (-.35, 0, 0.42), 60, (1, 1)),
+    "carve_heel": ("carveHeelDeep", True, -40, (-3.0, -1.6, 1.2), (.2, 0, 0.55), 60, (1, 1)),
+    "squat_back": ("squat", True, 0, (2.6, 2.0, 0.8), (0, 0, 0.55), 60, (1, 1)),
     "chase_stand": ("relaxed", False, 0, (0, 3.6, 2.2), (0, 0, 1.0), 60, (1, 1)),
     "chase_side": ("neutral", True, 0, (-3.4, 3.4, 1.9), (0, 0, 0.9), 60, (1, 1)),
     "chase": ("neutral", True, 0, (0, 4.6, 2.1), (0, 0, 0.6), -70, (1.6, 1)),
@@ -218,7 +245,7 @@ def stage(scene, coll):
 
 def place(rig, board, lean_deg):
     """the rider and board together, leaned about the toe edge (Blender -x, the chest side) as the game's lean group"""
-    m = Matrix.Translation((-0.13, 0, 0)) @ Matrix.Rotation(math.radians(-lean_deg), 4, "Y") @ Matrix.Translation((0.13, 0, 0))
+    m = poses.lean_about_toe_edge(lean_deg)
     rig.matrix_world = m
     board.matrix_world = m
 
@@ -232,10 +259,14 @@ def shoot(scene, rig, board, snow, sun, name, path, size, wear=frozenset()):
             (o.name in R.VARIANTS or o.name == "Rider_LOD1") and o.name not in show) or o.name in {R.VARIANTS.get(s) for s in show}
         o.hide_set(False)
     on_board = poses.apply(rig, pose, lean)
-    correctives.drive(rig, meshes)
+    spread.pose(rig)
+    carried = pose in poses.GEAR
+    correctives.drive(rig, meshes, float(carried))
     place(rig, board, lean)
+    if carried:
+        board.matrix_world = poses.carried(pose)
     for o in [board, *board.children]:
-        o.hide_render = not on
+        o.hide_render = not (on or carried and pose != "carrySkis")
     snow.location.z = 0.0 if on_board else R.SOLE_Z
     cam = scene.camera
     cam.location = Vector(pos)
@@ -260,12 +291,13 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     arg = lambda k, d: args[args.index(k) + 1] if k in args else d
     only, tag, size = arg("--only", None), arg("--tag", ""), int(arg("--size", "700"))
-    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    bpy.ops.wm.open_mainfile(filepath=arg("--blend", BLEND))
     scene = bpy.context.scene
     coll = bpy.data.collections.new("RenderOnly")
     scene.collection.children.link(coll)
     snow, sun = stage(scene, coll)
     rig = bpy.data.objects["Rider"]
+    spread.build(rig, [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig])
     slots = {s: dress(bpy.data.materials[s], scene["detail_tiles"]) for s in R.SLOTS + B.SLOTS}
     board = stand_in.board(coll, flat_material)
     os.makedirs(OUT, exist_ok=True)
