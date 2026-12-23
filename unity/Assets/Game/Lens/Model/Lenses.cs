@@ -19,9 +19,12 @@ namespace SnowboardAnywhere.Game.Lens
             public readonly double Local, Mid;
             /// <summary>what the lens looks like from outside, 0xRRGGBB: the rider's goggles and the DualSense lightbar</summary>
             public readonly int Swatch;
+            /// <summary>a mirror coating, which shines more than a plain tint</summary>
+            public readonly bool Mirror;
 
-            public Spec(int swatch, double r, double g, double b, double brightness, double local, double mid)
+            public Spec(int swatch, double r, double g, double b, double brightness, double local, double mid, bool mirror = false)
             {
+                Mirror = mirror;
                 Swatch = swatch;
                 Tint = new[] { r, g, b };
                 Brightness = brightness;
@@ -35,11 +38,11 @@ namespace SnowboardAnywhere.Game.Lens
             ["rose"] = new Spec(0xf0567e, 1.0, 0.68, 0.62, 1.06, 1.1, 0.45),
             ["orange"] = new Spec(0xff8a00, 1.0, 0.72, 0.4, 1.0, 0.9, 0.35),
             ["yellow"] = new Spec(0xffd23f, 1.0, 0.9, 0.42, 1.12, 1.3, 0.5),
-            ["green"] = new Spec(0x27b46a, 0.96, 1.0, 0.84, 0.72, 0.5, 0.2),
-            ["blue"] = new Spec(0x2f7bff, 0.84, 0.92, 1.0, 0.58, 0.2, 0.1),
-            ["purple"] = new Spec(0x9b5cff, 1.0, 0.84, 0.94, 0.62, 0.45, 0.2),
+            ["green"] = new Spec(0x27b46a, 0.96, 1.0, 0.84, 0.72, 0.5, 0.2, mirror: true),
+            ["blue"] = new Spec(0x2f7bff, 0.84, 0.92, 1.0, 0.58, 0.2, 0.1, mirror: true),
+            ["purple"] = new Spec(0x9b5cff, 1.0, 0.84, 0.94, 0.62, 0.45, 0.2, mirror: true),
             ["clear"] = new Spec(0xdfe7ea, 1, 1, 1, 1, 0, 0),
-            ["off"] = new Spec(0xff8a00, 1, 1, 1, 1, 0, 0),
+            ["off"] = new Spec(0xff8a00, 1, 1, 1, 1, 0, 0, mirror: true),
         };
 
         /// <summary>the setting's values in TS order (LENS_ORDER)</summary>
@@ -72,6 +75,16 @@ namespace SnowboardAnywhere.Game.Lens
         /// the goggles' colour before TS RiderView.setLens first runs
         /// </summary>
         public static int Swatch(string lens) => (lens != null && Specs.TryGetValue(lens, out var s) ? s : Specs["off"]).Swatch;
+
+        /// <summary>
+        /// how the lens shines from outside (TS RiderView.setLens): mirrors most, a plain tint shows its colour, and off (or
+        /// an unknown id) keeps the classic orange mirror
+        /// </summary>
+        public static (float metallic, float smoothness) Finish(string lens)
+        {
+            if (lens == null || lens == "off" || !Specs.TryGetValue(lens, out var s)) return (0.4f, 0.8f);
+            return s.Mirror ? (0.6f, 0.88f) : (lens == "clear" ? 0.1f : 0.3f, 0.82f);
+        }
 
         /// <summary>the pass runs (TS GoggleLens.active: not off or clear, and some strength)</summary>
         public static bool Active(string lens, double strength) => lens != "off" && lens != "clear" && strength > 0.001;
