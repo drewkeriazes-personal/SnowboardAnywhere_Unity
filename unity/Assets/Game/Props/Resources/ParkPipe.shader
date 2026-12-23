@@ -47,16 +47,16 @@ Shader "SnowboardAnywhere/ParkPipe"
             #include "Assets/Game/Props/Resources/ParkPipeSnow.hlsl"
 
             // snow scraped to ice, by what it leaves of the snow's colour
-            #define ICE float3(0.55, 0.80, 1.0)
+            #define ICE float3(0.62, 0.83, 1.0)
             // the flat's corduroy, wider and deeper than a park lane's: a cat packs it last, and LAAX's reads 30 m off
-            #define CORD_FREQ_FLAT 8.5
-            #define CORD_N_FLAT 0.13
-            // the share of the sunlit wall's light that reaches the snow facing it: set so the shade measures as Breckenridge's
-            // own pipe does in its photo (nearer 0.3 by geometry, but the game's sky light counts some of it already), less the
-            // red that hard snow keeps, as ice does
-            #define BOUNCE (0.14 * float3(0.62, 0.86, 1.0))
+            #define CORD_FREQ_FLAT 10.5
+            #define CORD_N_FLAT 0.08
+            // the share of the sunlit wall's light that reaches the snow facing it, less the red that hard snow keeps, as ice
+            // does. Nearer 0.3 by geometry, but the game's sky light counts some of it already; twice this matches the shade in
+            // Breckenridge's own photo
+            #define BOUNCE (0.07 * float3(0.62, 0.86, 1.0))
             // how much darker hollows are than ridges in light that comes from all round
-            #define HOLLOW 0.22
+            #define HOLLOW 0.16
             // the lip's line: half its width and how far under the edge its middle is; its runs' spacing and longest (m)
             #define LIP_HALF 0.13
             #define LIP_UNDER 0.06
@@ -127,7 +127,9 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                 float3 snow = GROOMED * (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
 
-                PipeSnowLook cutter = PipeWall(s, u, up, wallLong, under, side, pix);
+                PipeSnowLook cutter = (PipeSnowLook)0;
+                cutter.tone = 1.0;
+                [branch] if (onWall > 0.0) cutter = PipeWall(s, u, up, wallLong, under, side, pix);
                 float floorK = 1.0 - smoothstep(_Pipe.y - 0.1, _Pipe.y + 0.1 + pix.y, u); // the flat between the walls
                 snow = lerp(snow, GROOMED * (0.96 + 0.05 * cd.x * cordK) * (1.0 - 0.10 * seam * cordK), floorK);
                 float3 wall = GROOMED * cutter.tone * lerp(1.0, ICE, 0.08 + 0.7 * cutter.ice);
@@ -150,7 +152,7 @@ Shader "SnowboardAnywhere/ParkPipe"
 
                 // the walls hide some of the sky from the floor and from each other
                 float hidden = 1.0 - saturate(i.sheet.z / _Pipe.z);
-                float sky = skyVisibility(float2(wp.x, -wp.z), dist) * (1.0 - 0.22 * hidden * smoothstep(-0.2, 0.6, under));
+                float sky = skyVisibility(float2(wp.x, -wp.z), dist) * (1.0 - 0.15 * hidden * smoothstep(-0.2, 0.6, under));
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 nU = float3(n.x, n.y, -n.z), v = normalize(_WorldSpaceCameraPos - i.ws);
@@ -189,7 +191,8 @@ Shader "SnowboardAnywhere/ParkPipe"
             float3 _LightDirection;
             float4 vert(float4 pos : POSITION, float3 nor : NORMAL) : SV_POSITION
             {
-                float4 cs = TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(pos.xyz), TransformObjectToWorldNormal(nor), _LightDirection));
+                float4 cs = TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(pos.xyz),
+                    TransformObjectToWorldNormal(nor), _LightDirection));
 #if UNITY_REVERSED_Z
                 cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);
 #else
