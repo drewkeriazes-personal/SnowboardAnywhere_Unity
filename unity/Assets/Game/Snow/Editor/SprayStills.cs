@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Game.Vfx;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.Snow.EditorTools
+{
+    /// <summary>
+    /// The board's spray on a scripted hard carve, in powder, on a groomer and on ice, each shot from the same three views:
+    /// the chase camera, against the sun, and across it. The ride and the cameras do not read the spray, so two checkouts
+    /// shoot the same frames. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
+    /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
+    /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 200]</c>.
+    /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
+    /// carve and the snow in the air. -bench also times each view with the snow effects off and on. Exit 1 when the rider
+    /// fell or a carve threw no snow.
+    /// </summary>
+    public static class SprayStills
+    {
+        const float Dt = 1 / 60f;
+        /// <summary>the carve: tuck to this speed (m/s), a turn one way, then the hard one the still catches (frames)</summary>
+        const double CarveFrom = 14;
+        const int FirstTurn = 20, Carve = 31, Longest = 1500;
+        const double DefaultHour = 14, ChaseFov = 68;
+        const float SideDistance = 6.5f, EyeHeight = 1.3f, LookHeight = 0.8f, SideFov = 50;
+
+        static CommandArgs Args => CommandArgs.Current;
+
+        /// <summary>one carve: the snow held under the board, and a place on Vail that looks like it</summary>
+        sealed class Scene
+        {
+            public string Name;
+            public double X, Y, HeadingDeg, NewSnow;
+            /// <summary>squat drives the edge in; ice does not hold that and he falls</summary>
+            public bool Hard = true;
+            public HeldSnow Snow;
+        }
+
+        static readonly Scene[] Scenes =
+        {
+            new Scene { Name = "powder", X = -734, Y = 1728, HeadingDeg = 20, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 } },
+            new Scene { Name = "groomer", X = -3420, Y = 2317, HeadingDeg = 321, Snow = new HeldSnow { Groomed = 1, Depth = 0.025 } },
+            new Scene { Name = "ice", X = 3676, Y = -72, HeadingDeg = 180, Hard = false, Snow = new HeldSnow { Ice = 1, Depth = 0.004 } },
+        };
+
+        /// <summary>one kind of snow everywhere, so a still shows that kind and not the day's mix</summary>
+        sealed class HeldSnow : ISnowPatch
+        {
+            public double Groomed, Powder, Ice, Depth;
+
+            public void Apply(double x, double y, SnowState snow, SurfaceInfo surface)
+            {
+                (snow.groomed, snow.powder, snow.ice, snow.depth) = (Groomed, Powder, Ice, Depth);
+                snow.chop = snow.slush = snow.rock = 0;
+            }
+
+            public double Bank(double x, double y) => 0;
+        }
+
+        public static void Run()
+        {
+            int code = 1;
+            try { code = Shoot(Path.GetFullPath(Args.Get("-out") ?? "."), Args.Get("-only")); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
+
+        static int Shoot(string dir, string only)
+        {
+            Directory.CreateDirectory(dir);
+            ShaderUtil.allowAsyncCompilation = false;
+            var (w, h) = Args.Size(1920, 1080);
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            int shot = 0;
+            bool ok = true;
+            foreach (var scene in Scenes)
+            {
+                if (only != null && only != scene.Name) continue;
+                ok &= Shoot(scene, dir, rt);
+                shot++;
+            }
+            rt.Release();
+            if (shot == 0) Debug.LogError($"SprayStills: no carve named {only}");
+            return ok && shot > 0 ? 0 : 1;
+        }
+
+        static bool Shoot(Scene s, string dir, RenderTexture rt)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            string pack = RunOptions.Current.PackOr("vail");
+            var cam = StillCapture.MakeScene(PackStream.Open(pack), out var terrain, out var sky, DefaultHour);
+            sky.CloudTime = 0;
+            sky.SetWeather(Weather.Parse(RunOptions.Current.Cover ?? "clear").Value, false);
+            cam.nearClipPlane = 0.1f;
+            StillCapture.DrawDay(sky, SnowDay.mid, s.NewSnow);
+
+            var session = new RideSession(PackStream.Open(pack));
+            var deform = new SnowDeform();
+            var tracks = new SnowTracks(session.Ground, Load("Tracks"), Load("Stamp"), deform);
+            using var dress = new ReplayDressing(cam, sky, terrain, session);
+            try
+            {
+                session.Place(s.X, s.Y, s.HeadingDeg * Tuning.D2R, s.Snow.Groomed > 0);
+                var r = session.Rider;
+                r.SnowPatch = s.Snow;
+                Ride(s, session, tracks, deform, dress);
+                bool ok = r.Crashed <= 0;
+                foreach (var (view, pose) in Views(session, sky))
+                {
+                    pose(cam);
+                    StillCapture.Settle(terrain, cam);
+                    dress.Settle();
+                    string png = Path.Combine(dir, $"spray-{s.Name}-{view}.png");
+                    var still = StillCapture.Still(cam, rt);
+                    File.WriteAllBytes(png, still.EncodeToPNG());
+                    Object.DestroyImmediate(still);
+                    var vfx = Object.FindAnyObjectByType<SnowVfx>();
+                    int live = Live(vfx.Spray);
+                    ok &= live > 0;
+                    Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                        "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, sun {7:F0} deg up, crashed {8}; wrote {9}",
+                        s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png));
+                    int frames = (int)Args.Number("-bench", 0);
+                    if (frames > 0) Bench($"{s.Name} {view}", cam, rt, vfx, frames);
+                }
+                return ok;
+            }
+            finally
+            {
+                tracks.Dispose();
+                deform.Dispose();
+            }
+        }
+
+        static void Ride(Scene s, RideSession session, SnowTracks tracks, SnowDeform deform, ReplayDressing dress)
+        {
+            var r = session.Rider;
+            var input = new Sim.Input { Tuck = true };
+            int carving = 0;
+            for (int i = 0; i < Longest && carving <= FirstTurn + Carve && r.Crashed <= 0; i++)
+            {
+                if (carving > 0 || r.Speed > CarveFrom)
+                {
+                    carving++;
+                    input.Tuck = false;
+                    input.Squat = s.Hard;
+                    input.Steer = carving <= FirstTurn ? -1 : 1;
+                }
+                session.Tick(Dt, input);
+                dress.Frame(Dt, input);
+                SnowTrail.Frame(tracks, deform, r, Dt);
+            }
+        }
+
+        /// <summary>the chase camera behind the way he travels, then an eye beside him looking into the sun and one across it</summary>
+        static IEnumerable<(string, Action<Camera>)> Views(RideSession session, SkyRig sky)
+        {
+            var r = session.Rider;
+            double travel = Math.Atan2(r.Vx, r.Vy);
+            var chase = ChaseStill.Frame(session.Ground, r.X, r.Y, travel / Tuning.D2R, r.Speed, (float)ChaseFov);
+            yield return ("chase", cam =>
+            {
+                cam.fieldOfView = chase.Fov;
+                cam.transform.SetPositionAndRotation(chase.Position.ToVector3(),
+                    Quaternion.LookRotation(chase.Target.ToVector3() - chase.Position.ToVector3()));
+            });
+            var sun = sky.SunDir;
+            sun = new Vector3(sun.x, 0, sun.z).normalized;
+            yield return ("backlit", cam => Beside(cam, session, -sun));
+            // of the two sides across the sun, the one the spray trails toward
+            var across = new Vector3(sun.z, 0, -sun.x);
+            if (Vector3.Dot(across, new Vector3((float)r.Vx, 0, (float)r.Vy)) > 0) across = -across;
+            yield return ("side", cam => Beside(cam, session, across));
+        }
+
+        static void Beside(Camera cam, RideSession session, Vector3 way)
+        {
+            var r = session.Rider;
+            var at = WorldFrame.ToUnity(r.X, r.Y, r.Z);
+            var eye = at + way * SideDistance;
+            var (x, y, _) = WorldFrame.ToPack(eye);
+            eye.y = Mathf.Max(at.y, WorldFrame.ToUnity(x, y, session.Ground.groundHeight(x, y)).y) + EyeHeight;
+            cam.fieldOfView = SideFov;
+            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at + Vector3.up * LookHeight - eye));
+        }
+
+        static int Live(Spray spray)
+        {
+            int n = 0;
+            foreach (var p in spray.Records) if (p.Life > 0 && spray.Time - p.Born < p.Life) n++;
+            return n;
+        }
+
+        /// <summary>the view rendered with the snow effects off and on in turn, each waited on through a readback: the medians and their difference</summary>
+        static void Bench(string view, Camera cam, RenderTexture rt, SnowVfx vfx, int frames)
+        {
+            var ms = new[] { new List<double>(), new List<double>() };
+            var request = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+            var clock = new System.Diagnostics.Stopwatch();
+            for (int i = 0; i < 2 * frames; i++)
+            {
+                int on = i % 2;
+                vfx.gameObject.SetActive(on == 1);
+                clock.Restart();
+                RenderPipeline.SubmitRenderRequest(cam, request);
+                AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1).WaitForCompletion();
+                if (i >= 20) ms[on].Add(clock.Elapsed.TotalMilliseconds);
+            }
+            vfx.gameObject.SetActive(true);
+            foreach (var list in ms) list.Sort();
+            double off = ms[0][ms[0].Count / 2], with = ms[1][ms[1].Count / 2];
+            Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "SprayStills: bench {0}: {1:F3} ms without the snow in the air, {2:F3} ms with, {3:F3} ms its own ({4} frames each, {5}x{6}, {7})",
+                view, off, with, with - off, frames, rt.width, rt.height, SystemInfo.graphicsDeviceName));
+        }
+
+        static Material Load(string shader) =>
+            new Material(AssetDatabase.LoadAssetAtPath<Shader>($"Assets/Game/Snow/{shader}.shader") ?? throw new FileNotFoundException(shader));
+    }
+}
