@@ -19,18 +19,17 @@ namespace SnowboardAnywhere.Game.World
         readonly List<string> _names = new List<string>();
         readonly Dictionary<string, int> _index = new Dictionary<string, int>();
         readonly int[] _open = new int[64];
-        readonly float[][] _wall = new float[MaxFrames][], _run = new float[MaxFrames][];
+        /// <summary>ms by frame, then part: all of it made ahead, so recording makes no garbage for a collection to stop a frame</summary>
+        readonly float[] _wall = new float[MaxFrames * MaxParts], _run = new float[MaxFrames * MaxParts];
         int _depth, _frames;
         bool _inFrame;
         long _lastWall, _lastRun;
 
         /// <param name="wallClock">time now, <paramref name="wallPerMs"/> to the ms</param>
         /// <param name="runClock">the time this thread has run, <paramref name="runPerMs"/> to the ms (0: not measured)</param>
-        /// <param name="reserveFrames">frames made room for ahead, so recording them makes no garbage</param>
-        public FrameLog(Func<long> wallClock, double wallPerMs, Func<long> runClock, double runPerMs, int reserveFrames = 0)
+        public FrameLog(Func<long> wallClock, double wallPerMs, Func<long> runClock, double runPerMs)
         {
             (_wallClock, _wallPerMs, _runClock, _runPerMs) = (wallClock, wallPerMs, runClock, runPerMs);
-            for (int i = 0; i < Math.Min(reserveFrames, MaxFrames); i++) Room(i);
         }
 
         /// <summary>whole frames recorded since <see cref="Clear"/></summary>
@@ -41,7 +40,8 @@ namespace SnowboardAnywhere.Game.World
         /// <summary>drops what was recorded; recording starts with the next <see cref="Frame"/></summary>
         public void Clear()
         {
-            for (int i = 0; i < _frames; i++) { Array.Clear(_wall[i], 0, MaxParts); Array.Clear(_run[i], 0, MaxParts); }
+            Array.Clear(_wall, 0, _frames * MaxParts);
+            Array.Clear(_run, 0, _frames * MaxParts);
             _frames = _depth = 0;
             _inFrame = false;
         }
@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.World
         {
             Charge();
             _inFrame = _frames < MaxFrames;
-            if (_inFrame) Room(_frames++);
+            if (_inFrame) _frames++;
             Phase(phase);
         }
 
@@ -77,24 +77,18 @@ namespace SnowboardAnywhere.Game.World
         }
 
         /// <summary>ms of <paramref name="part"/> (an index into <see cref="Names"/>) in frame <paramref name="frame"/></summary>
-        public (double wall, double run) At(int frame, int part) => (_wall[frame][part], _run[frame][part]);
+        public (double wall, double run) At(int frame, int part) => (_wall[frame * MaxParts + part], _run[frame * MaxParts + part]);
 
         void Charge()
         {
             long wall = _wallClock(), run = _runPerMs > 0 ? _runClock() : 0;
             if (_inFrame && _depth > 0)
             {
-                int part = _open[Math.Min(_depth, _open.Length) - 1];
-                _wall[_frames - 1][part] += (float)((wall - _lastWall) / _wallPerMs);
-                if (_runPerMs > 0) _run[_frames - 1][part] += (float)((run - _lastRun) / _runPerMs);
+                int at = (_frames - 1) * MaxParts + _open[Math.Min(_depth, _open.Length) - 1];
+                _wall[at] += (float)((wall - _lastWall) / _wallPerMs);
+                if (_runPerMs > 0) _run[at] += (float)((run - _lastRun) / _runPerMs);
             }
             (_lastWall, _lastRun) = (wall, run);
-        }
-
-        void Room(int frame)
-        {
-            _wall[frame] ??= new float[MaxParts];
-            _run[frame] ??= new float[MaxParts];
         }
 
         int Index(string name)

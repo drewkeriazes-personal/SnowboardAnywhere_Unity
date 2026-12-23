@@ -64,7 +64,8 @@ export function addPcLoad(report, samples, gamePid) {
 /** The load of a report or a row in words. */
 export function pcLine({ pc }) {
   if (!pc) return 'PC load: not recorded';
-  return `PC ${pc.heavy ? 'BUSY' : 'QUIET'}: ${pc.heavy} other heavy programs, total CPU ${pc.cpuPct}%, GPU ${pc.gpuPct}% (${pc.samples} samples)`;
+  return `PC ${pc.heavy ? 'BUSY' : 'QUIET'}: ${pc.heavy} other heavy programs,`
+    + ` total CPU ${pc.cpuPct}%, GPU ${pc.gpuPct}% (${pc.samples} samples)`;
 }
 
 /** Starts sampling; `stop()` ends it and gives the samples (none off Windows, or if PowerShell would not start). */

@@ -15,9 +15,6 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class PerfMarks : IDisposable
     {
-        /// <summary>frames made room for ahead: a 10 s window at 200 fps</summary>
-        const int ReserveFrames = 2000;
-
         /// <summary>marks a loop system of ours, so its type names it in the loop</summary>
         struct Marker { }
 
@@ -27,7 +24,7 @@ namespace SnowboardAnywhere.Game.App
         public PerfMarks()
         {
             Log = new FrameLog(Stopwatch.GetTimestamp, Stopwatch.Frequency / 1000.0, ThreadClock.Cycles,
-                ThreadClock.CyclesPerMs(), ReserveFrames);
+                ThreadClock.CyclesPerMs());
             _before = PlayerLoop.GetCurrentPlayerLoop();
             PlayerLoop.SetPlayerLoop(Marked(_before));
             RenderPipelineManager.beginContextRendering += BeginRender;
