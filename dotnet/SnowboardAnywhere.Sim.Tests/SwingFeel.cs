@@ -151,5 +151,74 @@ namespace SnowboardAnywhere.Sim.Tests
                 TestContext.WriteLine($"{name} | sim {string.Join(" / ", sim.Select(t => f(t * 1000, 0)))} ms, drawn {string.Join(" / ", seen.Select(t => f(t * 1000, 0)))} ms at 10 / 50 / 90%");
             }
         }
+
+        /// <summary>the finger thrown to 80% and held: when the board is half and nine tenths across; and what each depth past it does, held</summary>
+        [Test]
+        public void Top()
+        {
+            foreach (var how in Both)
+            {
+                double t50 = 0, t90 = 0; double end = new SwingHands(15, how).Ride(1.5, s => s.R2 = 0.8).Off;
+                new SwingHands(15, how).Ride(1.5, s =>
+                {
+                    s.R2 = 0.8;
+                    if (t50 == 0 && s.Off > 0.5 * end) t50 = s.T; if (t90 == 0 && s.Off > 0.9 * end) t90 = s.T;
+                });
+                TestContext.WriteLine($"{how,-6} | 80% pull: half across {f(t50 * 1000, 0)} ms, nine tenths {f(t90 * 1000, 0)} ms, {f(end, 0)}' | "
+                    + string.Join("  ", new[] { 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1 }.Select(t =>
+                {
+                    var h = new SwingHands(20, how).Ride(0.8, s => s.R2 = s.T < 0.4 ? 0.8 : t);
+                    double v = h.R.Speed, off = h.Off; h.Ride(0.1);
+                    double lost = 20 - new SwingHands(20, how).Ride(1, s => s.R2 = t).R.Speed;
+                    return $"{t}: {f((v - h.R.Speed) / 0.1, 1)} m/s2 {f(off, 0)}' (1 s: {f(lost, 1)})";
+                })));
+            }
+        }
+
+        /// <summary>held at the top and pulsed between 80 and 100%: how far the braking swings, how far behind the finger, and what the board does</summary>
+        [Test]
+        public void Pulses()
+        {
+            foreach (var how in Both)
+                foreach (double hz in new[] { 1.0, 2, 3 })
+                {
+                    var brake = new List<double>(); var finger = new List<double>(); var yaw = new List<double>(); double was = 0;
+                    new SwingHands(28, how).Ride(2.2, s =>
+                    {
+                        if (s.T > 0.8) { brake.Add((was - s.R.Speed) / DT); yaw.Add(s.Off); finger.Add(s.Now.AcrossRight); }
+                        was = s.R.Speed;
+                        s.R2 = s.T < 0.7 ? 0.8 : 0.9 - 0.1 * Math.Cos(2 * Math.PI * hz * (s.T - 0.7));
+                    });
+                    double fit = double.NegativeInfinity; int lag = 0; double bm = brake.Average(), fm = finger.Average();
+                    for (int k = 0; k < 40; k++)
+                    {
+                        double c = 0;
+                        for (int i = 40; i < brake.Count; i++) c += (brake[i] - bm) * (finger[i - k] - fm);
+                        if (c > fit) { fit = c; lag = k; }
+                    }
+                    TestContext.WriteLine($"{how,-6} {hz} Hz | braking {f(brake.Min(), 1)} to {f(brake.Max(), 1)} m/s2, {f(lag * DT * 1000, 0)} ms behind, board {f(yaw.Min(), 1)} to {f(yaw.Max(), 1)}'");
+                }
+        }
+
+        /// <summary>stick and trigger together for a second and a half: how far his line went the stick's way (degrees), the speed left, the board's angle, falls</summary>
+        [Test]
+        public void Together()
+        {
+            foreach (var on in new[] { On.Groomer, On.Ice, On.Powder })
+                foreach (double v in new[] { 5.0, 10, 15, 25 })
+                    foreach (double steer in new[] { 0.5, 1 })
+                    {
+                        string One(double pull, double side)
+                        {
+                            var h = new SwingHands(v, SnowTriggers.Dig, on).Ride(1.5, s =>
+                            {
+                                s.X = s.T > 0.2 ? steer : 0; s.R2 = s.T > 0.5 && side > 0 ? pull : 0; s.L2 = s.T > 0.5 && side < 0 ? pull : 0;
+                            });
+                            return h.Falls.Count > 0 ? "FELL " + h.Falls[0] : $"{f(h.Turned, 0)}' {f(h.R.Speed, 0)}m/s {f(h.Off, 0)}'";
+                        }
+                        TestContext.WriteLine($"{on,-8}{v,3} stick {steer,-4}| alone {One(0, 1),-15} | same .5 {One(0.5, 1),-15} .8 {One(0.8, 1),-15} 1 {One(1, 1),-15}"
+                            + $" | opposite .5 {One(0.5, -1),-15} .8 {One(0.8, -1),-15} 1 {One(1, -1),-15}");
+                    }
+        }
     }
 }

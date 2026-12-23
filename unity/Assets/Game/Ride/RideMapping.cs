@@ -107,7 +107,8 @@ namespace SnowboardAnywhere.Game.Ride
             // while charging a jump, W / S lean forward / back instead of tucking or braking
             if (i.JumpHeld && (i.Tuck || i.Brake))
             {
-                lean = (i.Tuck ? 1 : 0) - (i.Brake ? 1 : 0);
+                // loaded with R1 or L1, the stick balances it
+                if (!swings || lean == 0) lean = (i.Tuck ? 1 : 0) - (i.Brake ? 1 : 0);
                 i.Tuck = false; i.Brake = false;
             }
             if (InvertSteer) i.Steer = -i.Steer;

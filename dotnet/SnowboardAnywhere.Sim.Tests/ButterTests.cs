@@ -77,6 +77,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double most = 0;
             new SwingHands(8, SnowTriggers.Dig).Ride(1, s => { s.Press(s.T < 0.2 ? end : 0); most = Math.Max(most, s.R.Lean * end); });
             Assert.That(most, Is.InRange(0.15, 0.45), "a tap is a small press");
+            var let = new SwingHands(8, SnowTriggers.Dig).Ride(1.2, s => s.Press(s.T < 1 ? end : 0));
+            Assert.That(let.R.Lean * end, Is.LessThan(0.45), "let go it comes down as quickly as ever");
         }
 
         [Test]
@@ -174,6 +176,45 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = new SwingHands(8, SnowTriggers.Dig);
             h.Ride(1, s => { if (end > 0) s.Now.PressNose = 1; else s.Now.PressTail = 1; });
             Assert.That((h.R.Pressing, h.R.PressDir), Is.EqualTo((true, (double)end)));
+        }
+
+        /// <summary>the board meets the rail as far round as it is, slides from half across, and leaves it with no turn it did not ride</summary>
+        [Test]
+        public void AButterOntoARailEndsThere([Values(-1, 1)] int side, [Values(0.8, 1.0, 1.2, 1.4)] double at, [Values] bool holds)
+        {
+            const double y = 18;
+            var g = ParkPlane.Falling(15);
+            var jib = JibShape.Build(JibType.Rail, JibProfile.Down, 10, 0, y, 0, 15, -Math.Tan(15 * D) * y);
+            g.Edits = new TerrainEdits();
+            g.Edits.Add(jib);
+            var h = new SwingHands(9, SnowTriggers.Dig, ground: g);
+            var r = h.R;
+            r.Jibs = new[] { jib };
+            double turned = 0, came = 0, before = r.BoardYaw;
+            bool was = false, slid = false; double since = 0;
+            h.Ride(3.5, s =>
+            {
+                bool on = s.T > at && (holds || !was);
+                s.Press(s.T > at - 0.4 ? 1 : 0);
+                s.R2 = side > 0 && on ? 1 : 0; s.L2 = side < 0 && on ? 1 : 0;
+                if (r.Grinding)
+                {
+                    Assert.That(r.Triggers.Buttering, Is.False);
+                    since = was ? since + DT : 0;
+                    if (since > 0.3 && since < 0.32)
+                        Assert.That(Math.Abs(s.Off), slid ? Is.GreaterThan(80) : Is.LessThan(1), "it goes on out and stays, or lies back in line");
+                    if (!was) { came = turned; slid = r.Rail.Style == GrindStyle.Boardslide; }
+                }
+                if (was != r.Grinding)
+                {
+                    double snap = Math.Abs(angle(r.BoardYaw - before));
+                    Assert.That(Math.Min(snap, 180 - snap), Is.LessThan(10), r.Grinding ? "no snap onto it" : "no snap off the end");
+                }
+                was = r.Grinding; turned = Math.Abs(r.Triggers.Turned) / D; before = r.BoardYaw;
+            });
+            Assert.That(came, Is.GreaterThan(10), "it was mid-butter");
+            Assert.That(slid, Is.EqualTo(Math.Abs(Math.Sin(came * D)) > Math.Sin(Math.PI / 4)), $"{came} degrees round");
+            Assert.That(h.Tricks.Any(t => t.Contains("180")), Is.False, "a spin he never made");
         }
     }
 }

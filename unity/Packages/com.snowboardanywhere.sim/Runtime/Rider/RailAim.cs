@@ -249,7 +249,8 @@ namespace SnowboardAnywhere.Sim
             if (!Helps(r)) return;
             Squeezed(r, dt, input);
             double side = Asked(g, out double depth);
-            if (side != 0) Turn(r, dt, side, depth);
+            if (side != 0) { g.Buttered = false; Turn(r, dt, side, depth); }
+            else if (g.Buttered) Toward(r, dt, 1);
             else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
             {
                 g.Asked = false;
@@ -275,7 +276,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>one step of the board toward `to` of the way across</summary>
-        static void Toward(Rider r, double dt, double to)
+        internal static void Toward(Rider r, double dt, double to)
         {
             double now = Geom2D.SmoothStep(r.BrakeAmt, 0, 1), step = dt / r.GrindTune.Swing * (Arrive + Start * Math.Abs(to - now));
             now += Math.Max(-step, Math.Min(step, to - now));
