@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 233f687da8f448cf82b1eccfcc8c5476
+guid: e42a6380a5d6405e8b5a19aee71710cb
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Cabin Bold Italic
+  - Cabin Bold
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
