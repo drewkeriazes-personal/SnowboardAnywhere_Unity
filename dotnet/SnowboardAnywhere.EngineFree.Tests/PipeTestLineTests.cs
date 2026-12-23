@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
@@ -51,6 +52,46 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     Assert.That(_ground.mogulAmp(p.X + dx, p.Y + dy, false, line), Is.LessThan(0.05),
                         $"{along:F0} m down, {across:F0} m across");
                 }
+        }
+
+        /// <summary>the pack's ground with moguls over `Where` that are only there once it is loaded, as a pack's are</summary>
+        sealed class LateMoguls : IGround
+        {
+            readonly IGround _ground;
+            public PipeShape Where;
+            public bool Loaded;
+            public LateMoguls(IGround ground) { _ground = ground; }
+            public double mogulAmp(double x, double y, bool render, double[] line)
+            {
+                if (!Loaded) return 0;
+                Where.Plan(x, y, out double along, out double across);
+                return along >= 0 && along <= Where.Length && Math.Abs(across) < Where.HalfWidth ? 1 : 0;
+            }
+            public double groundHeight(double x, double y, double z) => _ground.groundHeight(x, y, z);
+            public double[] groundNormal(double x, double y, double[] o, double z) => _ground.groundNormal(x, y, o, z);
+            public double wornAt(double x, double y) => _ground.wornAt(x, y);
+            public double[] maskSample(double x, double y, double[] o) => _ground.maskSample(x, y, o);
+            public double[] exposureAt(double x, double y, double[] o) => _ground.exposureAt(x, y, o);
+            public int coarseFallbacks => _ground.coarseFallbacks;
+            public bool physicsSampling { get => _ground.physicsSampling; set => _ground.physicsSampling = value; }
+        }
+
+        [Test]
+        public void MogulsThatComeInWithTheRunMoveThePipe()
+        {
+            var late = new LateMoguls(_ground);
+            void Load(double x, double y) { _session.Surround(x, y); late.Loaded = true; }
+            late.Where = Lay("length=60").Pipe;
+            var moved = PipeTestLine.Lay(_pack.Features, _pack.Meta.Bounds, late, "length=60", Load);
+            late.Loaded = true; // whoever rides there brings it in
+            Assert.That(moved.Pipe, Is.Not.Null);
+            TestContext.Out.WriteLine(moved.Text());
+            var line = new double[1];
+            for (double along = 0; along <= moved.Pipe.Length; along += 5)
+            {
+                moved.Pipe.FromPlan(along, 0, out double dx, out double dy);
+                Assert.That(late.mogulAmp(moved.Pipe.X + dx, moved.Pipe.Y + dy, false, line), Is.Zero, $"{along:F0} m down");
+            }
         }
 
         [Test]

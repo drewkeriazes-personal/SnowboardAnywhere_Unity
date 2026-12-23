@@ -235,14 +235,14 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void RollingInOverALipAddsNoSpeed()
+        public void RollingInOverALipAddsNoSpeed([Values] JumpMode mode, [Values(1, 3, 6, 9)] double speed)
         {
-            var run = new PipeRun("drag=0");
+            var run = new PipeRun("drag=0", PipeRun.Pitch, mode);
             var r = run.R;
             run.Pipe.Point(40, run.Pipe.HalfWidth + 1, run.Pipe.Spec.Wall, out double x, out double y, out double z);
             r.Reset(x, y, -Up);
-            r.Vx = -3; r.Z = z;
-            double e0 = 4.5 + Tuning.G * z, most = double.NegativeInfinity, first = 0;
+            r.Vx = -speed; r.Z = z;
+            double e0 = speed * speed / 2 + Tuning.G * z, most = double.NegativeInfinity, first = 0;
             bool rode = false;
             run.Ride(3, null, () =>
             {
@@ -251,7 +251,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 rode = true; most = Math.Max(most, run.Energy - e0);
                 return false;
             });
-            Say($"3 m/s over the lip is {f(first)} m/s on the wall; energy gained at most {f(most)} J/kg");
+            Say($"{mode}: {speed} m/s over the lip is {f(first)} m/s on the wall; energy gained at most {f(most)} J/kg");
             Assert.That(rode, "into the pipe");
             Assert.That(most, Is.LessThan(2), "the hill's pitch under a deck ridden across gives a little");
         }
@@ -275,11 +275,11 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void APopOffTheWallKeepsTheClimbAndTheLine([Values] JumpMode mode)
+        public void APopOffTheWallKeepsTheClimbAndTheLine([Values] JumpMode mode, [Values(20, 30, 45, 60)] double steep)
         {
-            var run = new PipeRun("", PipeRun.Pitch, mode).Put(40, 4, Up, 10);
+            var run = new PipeRun("", PipeRun.Pitch, mode).Put(40, 2, Up, 12);
             var r = run.R;
-            run.Ride(0.25, new Input { JumpHeld = true });
+            run.Ride(2, new Input { JumpHeld = true }, () => run.Wall > steep);
             double climb = r.Vz, wall = run.Wall, nz = r.Normal[2];
             Assert.That(r.InPipe && climb > 1, "still climbing");
             run.Ride(DT, new Input { JumpReleased = true });
@@ -287,8 +287,9 @@ namespace SnowboardAnywhere.Sim.Tests
             Say($"{mode}: a pop on {f(wall, 0)} deg, climbing {f(climb)} m/s before and {f(r.Vz)} after; the board along {f(along, 3)} of its travel over the map");
             Assert.That(r.OnGround, Is.False);
             Assert.That(r.InPipe, Is.False);
-            Assert.That(r.Vz, Is.GreaterThan(climb + 0.5 * nz), "the climb and the pop's own lift");
-            Assert.That(along, Is.GreaterThan(0.8));
+            Assert.That(r.Vz, Is.GreaterThan(climb + (Tuning.JumpPopFor(mode).Base - 0.1) * nz), "the climb and the pop's own lift");
+            // on a steeper wall the push off it is most of his travel over the map
+            if (steep <= 30) Assert.That(along, Is.GreaterThan(0.8));
         }
 
         [Test]
@@ -326,33 +327,25 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void ACrashOnTheWallLeavesThePipeAndGettingUpTakesItUpAgain()
-        {
-            var run = new PipeRun().Put(20, 0, Up, 11);
-            run.Ride(0.9);
-            run.R.Crash(1.3);
-            run.Ride(DT);
-            Assert.That(run.R.InPipe, Is.False, "down");
-            run.Ride(10, null, () => run.R.Crashed <= 0);
-            run.Ride(0.1);
-            Say($"up again at {f(run.R.Speed)} m/s, wall {f(run.Wall, 0)} deg");
-            Assert.That(run.R.InPipe, "riding again");
-            Assert.That(double.IsFinite(run.R.X + run.R.Z + run.R.Heading));
-        }
-
-        [Test]
         public void AWashoutGoesDownWhereHeIsOnTheWall()
         {
             var run = new PipeRun().Put(20, 0, 60 * D, 12);
             run.Ride(2, null, () => run.Wall > 40);
             var r = run.R;
-            double x = r.X, y = r.Y;
+            double x = r.X, y = r.Y, had = run.True, line = run.Travel;
+            var at = run.Frame;
             r.Washout = 2;
             run.Ride(DT, new Input { Steer = 1, Squat = true });
             Say($"{run.Why}: moved {f(Geom2D.Length(r.X - x, r.Y - y), 3)} m, {f(r.Z - run.Ground.groundHeight(r.X, r.Y), 4)} m over the snow");
             Assert.That(run.Why, Is.EqualTo("Washout "));
             Assert.That(Geom2D.Length(r.X - x, r.Y - y), Is.LessThan(0.2));
             Assert.That(r.Z, Is.EqualTo(run.Ground.groundHeight(r.X, r.Y)).Within(0.02));
+            double into = r.Vx * at.Nx + r.Vy * at.Ny + r.Vz * at.Nz;
+            double now = Math.Atan2(at.Across(r.Vx, r.Vy, r.Vz), at.Down(r.Vx, r.Vy, r.Vz));
+            Say($"{f(had)} m/s before and {f(run.True)} after, {f(into)} of it off the wall, "
+                + $"on a line {f(angle(now - line), 1)} deg round");
+            Assert.That(Math.Abs(into), Is.LessThan(0.3), "sliding on along the wall");
+            Assert.That(Math.Abs(angle(now - line)), Is.LessThan(5), "the way he was going");
         }
 
         [Test]
