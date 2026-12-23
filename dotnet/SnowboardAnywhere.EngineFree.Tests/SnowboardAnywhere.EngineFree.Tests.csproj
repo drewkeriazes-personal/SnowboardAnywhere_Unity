@@ -113,6 +113,7 @@
     <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
   </ItemGroup>
   <ItemGroup>

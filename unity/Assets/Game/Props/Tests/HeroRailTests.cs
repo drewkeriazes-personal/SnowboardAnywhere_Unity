@@ -18,8 +18,10 @@ namespace SnowboardAnywhere.Game.Props.Tests
             try
             {
                 var all = jibs.root.GetComponentsInChildren<MeshRenderer>();
-                Assert.AreEqual(3, all.Length);
-                Assert.AreEqual(dressed, all.Count(r => r.sharedMaterial == BuiltLook.Material));
+                int built = all.Count(r => r.sharedMaterial == BuiltLook.Material);
+                Assert.AreEqual(dressed * BuiltDetail.Levels, built);
+                Assert.AreEqual(3 - dressed, all.Length - built);
+                Assert.AreEqual(dressed, jibs.root.GetComponentsInChildren<LODGroup>().Length);
             }
             finally { Object.DestroyImmediate(jibs.root); }
         }

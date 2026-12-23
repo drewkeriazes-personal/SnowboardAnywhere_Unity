@@ -27,8 +27,10 @@ namespace SnowboardAnywhere.Game.Buildings
                 // down the slope from the ridge, and square out of it
                 Float3 down = across * (s * cos) - Up * sin, face = across * (s * sin) + Up * cos;
                 Float3 top = On(mid, box.Mid, ridge), half = top + down * (float)(run / 2);
-                _m.Box(half + face * -0.06f, along * (float)len, down * (float)run, face * 0.12f, Soffit);
+                if (_m.Shows(Verge)) _m.Box(half + face * -0.06f, along * (float)len, down * (float)run, face * 0.12f, Soffit);
+                _m.Keep = _m.Finest < 0.3; // its edge is the thin pale line along the eaves
                 _m.Box(half + face * 0.04f, along * (float)(len + 0.1), down * (float)(run + 0.06), face * 0.08f, Shakes);
+                _m.Keep = false;
                 double held = run - 0.22;
                 _m.Extrude(top - along * (float)(len / 2 - 0.12) + down * (float)(held / 2 - 0.1) + face * (float)(0.08 + SnowDeep / 2),
                     along * (float)(len - 0.24),
@@ -117,7 +119,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 {
                     Float3 down = right * (s * c) - Up * sn, face = right * (s * sn) + Up * c;
                     var mid = f.At(Half, foot + Wall + Peak, Lip - deep / 2) + down * (float)(wide / 2);
-                    _m.Box(mid, front * (float)deep, down * (float)wide, face * 0.09f, Soffit);
+                    if (_m.Shows(0.09)) _m.Box(mid, front * (float)deep, down * (float)wide, face * 0.09f, Soffit);
                     _m.Extrude(mid - front * (float)(deep / 2) + face * 0.19f - down * 0.03f, front * (float)(deep - 0.06), down, face,
                         BuiltMesh.Rounded(0, 0, wide + 0.02, 0.28, 0.13, 3), Snow);
                     var tip = f.At(Half, foot + Wall + Peak, Lip + 0.02) - face * 0.05f;

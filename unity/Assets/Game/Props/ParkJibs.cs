@@ -52,8 +52,11 @@ namespace SnowboardAnywhere.Game.Props
                 if (heroes && j.Type == JibType.Rail && j.Top == RailTop.FlatBar)
                 {
                     heroes = false;
-                    var bar = BuiltLook.ToMesh(RailKit.FlatBar(j, (j.X, j.Y, j.TopAt(0, out _))), $"hero rail {i}");
-                    PropMaterial.Part(root.transform, bar.name, bar, true, BuiltLook.Material).transform.localPosition = origin;
+                    var levels = BuiltDetail.Make(f => RailKit.FlatBar(j, (j.X, j.Y, j.TopAt(0, out _)), f));
+                    var bar = new GameObject($"hero rail {i}");
+                    bar.transform.SetParent(root.transform, false);
+                    bar.transform.localPosition = origin;
+                    BuiltLook.Show(bar, BuiltLook.ToMeshes(levels, bar.name));
                     continue;
                 }
                 var b = new Builder(j, origin);

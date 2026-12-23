@@ -30,13 +30,13 @@ namespace SnowboardAnywhere.Game.Buildings
         }
     }
 
-    /// <summary>a building in real materials, its mesh about `Origin` (pack metres)</summary>
+    /// <summary>a building in real materials, its meshes (<see cref="BuiltDetail"/>'s levels) about `Origin` (pack metres)</summary>
     public readonly struct DressedBuilding
     {
-        public readonly BuiltMesh Mesh;
+        public readonly BuiltMesh[] Levels;
         public readonly (double x, double y, double z) Origin;
 
-        public DressedBuilding(BuiltMesh mesh, (double x, double y, double z) origin) { Mesh = mesh; Origin = origin; }
+        public DressedBuilding(BuiltMesh[] levels, (double x, double y, double z) origin) { Levels = levels; Origin = origin; }
     }
 
     /// <summary>where a building stops the rider: a post (TS Collider.add) or a footprint, counter-clockwise (addFootprint)</summary>
@@ -201,7 +201,9 @@ namespace SnowboardAnywhere.Game.Buildings
             else colliders?.Footprint(pts.ConvertAll(p => new[] { p[0], p[1] }).ToArray(), bse, top);
             if (dressed != null && !canopy && b.Name == Hero)
             {
-                dressed.Add(new DressedBuilding(VillageKit.Build(pts, area, bse, hi, top, Pitch[(int)style], out var origin), origin));
+                (double x, double y, double z) origin = default;
+                var levels = BuiltDetail.Make(finest => VillageKit.Build(pts, area, bse, hi, top, Pitch[(int)style], out origin, finest));
+                dressed.Add(new DressedBuilding(levels, origin));
                 return;
             }
             Walls(pts, m, canopy, roofZ, bse, top, hi, style, P);

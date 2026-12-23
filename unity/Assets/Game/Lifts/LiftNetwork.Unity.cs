@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
@@ -30,6 +31,9 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly bool heroes;
         /// <summary>lift l's towers and chairs are drawn in real materials (<see cref="LiftKit"/>)</summary>
         public bool Dressed(LiftRuntime l) => heroes && l.kind == LiftKind.chair && l.feature.Name == Hero;
+        /// <summary>how many of lift l's towers draw in real materials</summary>
+        public int DressedTowers(LiftRuntime l) => carriers.Stands(lifts.IndexOf(l));
+        readonly Dictionary<string, BuiltInstances> pieces = new Dictionary<string, BuiltInstances>();
         readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
         readonly Mesh ringMesh;
 
@@ -149,6 +153,8 @@ namespace SnowboardAnywhere.Game.Lifts
             Gone(Root);
             foreach (var m in models.Values) Gone(m);
             models.Clear();
+            foreach (var p in pieces.Values) p.Dispose();
+            pieces.Clear();
             Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring); Gone(glass);
         }
 
@@ -195,22 +201,11 @@ namespace SnowboardAnywhere.Game.Lifts
             Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead);
             Mesh foot = Model("footing", LiftModels.Footing);
             bool dressed = Dressed(l);
-            foreach (var t in l.towers)
+            if (!dressed) foreach (var t in l.towers)
             {
-                if (dressed)
-                {
-                    double h = Math.Round(t[3], 2);
-                    Put(Model($"hero tower {h}", () => BuiltLook.ToMesh(LiftKit.Tower(h), "hero tower")), U(t[0], t[1], t[2]), yaw, Vector3.one);
-                    continue;
-                }
                 Put(mast, U(t[0], t[1], t[2]), Quaternion.identity, new Vector3(1, (float)t[3], 1));
                 Put(head, U(t[0], t[1], t[2] + t[3]), yaw, Vector3.one);
                 Put(foot, U(t[0], t[1], t[2] - 0.3), Quaternion.identity, Vector3.one);
-            }
-            if (dressed)
-            {
-                Solid(go, "hero towers", parts, true).sharedMaterial = BuiltLook.Material;
-                parts.Clear();
             }
             var term = Model($"term {l.kind}", () => LiftModels.Terminal(l.kind));
             Put(term, U(a[0], a[1], a[2]), yaw * Quaternion.Euler(0, 180, 0), Vector3.one);
@@ -241,16 +236,28 @@ namespace SnowboardAnywhere.Game.Lifts
             var cm = l.kind == LiftKind.gondola ? Model("gondola", LiftModels.Gondola)
                 : l.kind == LiftKind.surface
                     ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
-                : dressed ? Model($"hero chair{l.seats}", () => BuiltLook.ToMesh(LiftKit.Chair(l.seats), "hero chair"))
                 : Model($"chair{l.seats}", () => LiftModels.Chair(l.seats));
             // the carriers ride the ropes: bound them by the ropes and a carrier's reach (TS BUG-075), never by where they are now
             var reach = Vector3.one * 2 * (cm.bounds.extents.magnitude + cm.bounds.center.magnitude);
             var box = new Bounds(verts[0] + o, Vector3.zero);
             foreach (var v in verts) box.Encapsulate(v + o);
             box.Expand(reach);
+            if (dressed) foreach (var t in l.towers) box.Encapsulate(U(t[0], t[1], t[2] - 1)); // their feet, a rope's height down
             var panes = l.kind == LiftKind.gondola ? Model("gondola glass", LiftModels.CabinGlass) : null;
-            carriers.Set(i, cm, l.nCarriers, towers, box, panes, dressed ? BuiltLook.Material : null);
+            carriers.Set(i, cm, l.nCarriers, towers, box, panes);
+            if (dressed) Dress(i, yaw);
             PlaceRing(i);
+        }
+
+        /// <summary>lift i's towers and chairs in real materials, the same piece shared by every tower of a height</summary>
+        void Dress(int i, Quaternion yaw)
+        {
+            var l = lifts[i];
+            BuiltInstances Piece(string key, Func<double, BuiltMesh> make) =>
+                pieces.TryGetValue(key, out var p) ? p : pieces[key] = new BuiltInstances(BuiltDetail.Make(make), key);
+            var masts = l.towers.GroupBy(t => Math.Round(t[3], 2)).Select(g => (Piece($"tower {g.Key}", f => LiftKit.Tower(g.Key, f)),
+                g.Select(t => Matrix4x4.TRS(U(t[0], t[1], t[2]), yaw, Vector3.one)).ToList())).ToList();
+            carriers.Dress(i, Piece($"chair {l.seats}", f => LiftKit.Chair(l.seats, f)), masts);
         }
 
         MeshRenderer Solid(GameObject parent, string name, List<CombineInstance> parts, bool shadows)

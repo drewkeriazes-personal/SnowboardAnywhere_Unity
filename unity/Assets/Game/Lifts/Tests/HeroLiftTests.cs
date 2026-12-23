@@ -38,7 +38,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                     bool hero = l.feature.Name == LiftNetwork.Hero;
                     Assert.AreEqual(heroes && hero, lifts.Dressed(l), l.feature.Name);
                     var drawn = lifts.Root.transform.Find($"lift {l.feature.Name}");
-                    if (drawn != null) Assert.AreEqual(heroes && hero, Built(drawn.gameObject), l.feature.Name);
+                    if (drawn != null) Assert.AreEqual(heroes && hero ? l.towers.Count : 0, lifts.DressedTowers(l), l.feature.Name);
                 }
                 var express = lifts.All.Single(l => l.feature.Name == LiftNetwork.Hero);
                 Assert.IsTrue(lifts.DrawsCarriers(express), "its chairs draw with its towers");

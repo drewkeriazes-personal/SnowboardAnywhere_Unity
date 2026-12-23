@@ -21,7 +21,7 @@ import zipfile
 sys.path.append(site.getusersitepackages())
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from scipy.ndimage import gaussian_filter  # noqa: E402
+from scipy.ndimage import binary_dilation, find_objects, gaussian_filter, label  # noqa: E402
 
 # name -> ambientCG set, share of its own colour kept, contrast kept, how much of its large blotches is evened out, quarter turns
 SETS = {
@@ -137,6 +137,25 @@ def evened(lum, amount, where=None):
     return (np.average(lum, weights=w + 1e-6) / np.maximum(low, 1e-3)) ** amount
 
 
+def scuffs(paint, longest=110, keep=26):
+    """a park rail's paint: clean but for a few small chips, picked out of the set's many (the same ones every run)"""
+    chipped = paint < 0.6
+    spots, _ = label(binary_dilation(chipped, iterations=5))
+    out = np.ones_like(paint)
+    good = []
+    for i, where in enumerate(find_objects(spots), 1):
+        tall, wide = (w.stop - w.start for w in where)
+        inside = (spots[where] == i) & chipped[where]
+        # not the specks, not the big bald patches, and none cut by the tile's edge
+        edge = any(w.start == 0 or w.stop == SIZE for w in where)
+        if not edge and max(tall, wide) <= longest and inside.sum() > 90:
+            good.append((where, inside))
+    for k in np.random.default_rng(864).permutation(len(good))[:keep]:
+        where, inside = good[k]
+        out[where] = np.where(inside, paint[where], out[where])
+    return out
+
+
 def write_meta(path, is_srgb):
     if os.path.exists(path + ".meta"):
         return
@@ -153,7 +172,9 @@ def main():
         col = linear(pixels(maps["Color"], "RGB", turns))
         if "AmbientOcclusion" in maps:
             col *= pixels(maps["AmbientOcclusion"], "L", turns)[..., None] ** 0.6
-        paint = 1 - pixels(maps["Metalness"], "L", turns) if name == "wornpaint" else None
+        paint = scuffs(1 - pixels(maps["Metalness"], "L", turns)) if name == "wornpaint" else None
+        if paint is not None:  # the paint itself is plain: its long pale scratches read as a print
+            col = np.where(paint[..., None] > 0.6, np.median(col, axis=(0, 1)) + 0.04 * (col - np.median(col, axis=(0, 1))), col)
         regions = [np.ones((SIZE, SIZE), np.float32)] if paint is None else [paint, 1 - paint]
         out = np.zeros_like(col)
         for r in regions:
@@ -173,6 +194,9 @@ def main():
         if turns % 4 == 1:  # the picture turned a quarter left: its normals turn with it
             n[..., 0], n[..., 1] = -n[..., 1].copy(), n[..., 0].copy()
         rough = pixels(maps["Roughness"], "L", turns)
+        if paint is not None:
+            n[..., :2] *= 1 - 0.9 * paint[..., None]
+            rough = np.where(paint > 0.6, np.median(rough), rough)
         nrm = os.path.join(OUT, name + "_nrm.jpg")
         Image.fromarray((np.dstack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, rough]) * 255 + 0.5).astype(np.uint8)).save(
             nrm, quality=93, subsampling=0)

@@ -72,6 +72,13 @@ namespace SnowboardAnywhere.Game.World.Built
         static float Linear(double c) => (float)(c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4));
 
         public Coat Times(double k) => new Coat(Surface, (float)(R * k), (float)(G * k), (float)(B * k), Swept);
+        /// <summary>this surface with `share` of another's colour mixed in</summary>
+        public Coat Mixed(Coat o, double share)
+        {
+            float k = (float)share;
+            return new Coat(Surface, R + (o.R - R) * k, G + (o.G - G) * k, B + (o.B - B) * k, Swept);
+        }
+
         public Coat Clear() => new Coat(Surface, R, G, B, true);
 
         /// <summary>the vertex colour's alpha: twice the surface's number, plus one where snow is kept off</summary>

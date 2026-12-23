@@ -1,14 +1,24 @@
 // Everything built that is drawn in real materials: buildings, lift towers, chairs, rails (World/Built/BuiltLook.Unity.cs).
-// One material, no properties: a vertex says what it is made of. Lit by URP's PBR with the main light, its shadows, the
+// One material: a vertex says what it is made of. Lit by URP's PBR with the main light, its shadows, the
 // ambient light, other lights and fog, with the sky in place of a reflection probe (World/Shaders/Surface.hlsl).
 Shader "SnowboardAnywhere/Built"
 {
+    Properties
+    {
+        // where this level of an instanced piece fades in (x to y) and out (z to w), m (BuiltDetail.Band); all 0: no fade
+        [HideInInspector] _Band ("Band", Vector) = (0, 0, 0, 0)
+    }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        float4 _Band;
+        CBUFFER_END
         struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color
             : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
@@ -16,9 +26,17 @@ Shader "SnowboardAnywhere/Built"
         {
             float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog
                 : TEXCOORD1;
-            float2 uv : TEXCOORD2;
+            float2 uv : TEXCOORD2; nointerpolation float2 fade : TEXCOORD3;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
+
+        // how far this copy has faded in and out, by its origin's distance from the camera; under 0 and over 1 past the band
+        float2 Shares()
+        {
+            float away = distance(GetObjectToWorldMatrix()._m03_m13_m23, _WorldSpaceCameraPos);
+            return float2(_Band.y > 0 ? (away - _Band.x) / (_Band.y - _Band.x) : 2,
+                _Band.w > 0 ? (away - _Band.z) / (_Band.w - _Band.z) : -1);
+        }
 
         Varyings Vert(Attributes v)
         {
@@ -30,8 +48,20 @@ Shader "SnowboardAnywhere/Built"
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
             o.color = v.color;
             o.uv = v.uv;
+            o.fade = Shares();
             o.fog = ComputeFogFactor(o.positionCS.z);
             return o;
+        }
+
+        // the dither between two levels: an instanced piece's by its own distance, an object's by its LODGroup
+        void Fade(Varyings i)
+        {
+            float d = InterleavedGradientNoise(i.positionCS.xy, 0);
+            // exact opposites, so between them two levels draw every pixel once
+            if (i.fade.x <= d || i.fade.y > d) discard;
+        #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(i.positionCS);
+        #endif
         }
         ENDHLSL
 
@@ -43,6 +73,7 @@ Shader "SnowboardAnywhere/Built"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fog
             // the main light from globals, not per-renderer data, which the carriers' instanced draws (LiftCarriers) do not have
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
@@ -56,6 +87,7 @@ Shader "SnowboardAnywhere/Built"
             half4 Frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                Fade(i);
                 Built b = BuiltSurface(i.color, i.uv, i.positionWS, normalize(i.normalWS), distance(i.positionWS, _WorldSpaceCameraPos));
                 InputData d = (InputData)0;
                 d.positionWS = i.positionWS;
@@ -92,9 +124,10 @@ Shader "SnowboardAnywhere/Built"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            float4 ShadowVert(Attributes v) : SV_POSITION
+            Varyings ShadowVert(Attributes v)
             {
                 Varyings o = Vert(v);
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(o.positionWS, o.normalWS, _LightDirection));
@@ -103,9 +136,10 @@ Shader "SnowboardAnywhere/Built"
 #else
                 cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
 #endif
-                return cs;
+                o.positionCS = cs;
+                return o;
             }
-            half ShadowFrag() : SV_Target { return 0; }
+            half ShadowFrag(Varyings i) : SV_Target { Fade(i); return 0; }
             ENDHLSL
         }
 
@@ -118,7 +152,8 @@ Shader "SnowboardAnywhere/Built"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-            half Frag(Varyings i) : SV_Target { return i.positionCS.z; }
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            half Frag(Varyings i) : SV_Target { Fade(i); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -130,7 +165,8 @@ Shader "SnowboardAnywhere/Built"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-            half4 Frag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            half4 Frag(Varyings i) : SV_Target { Fade(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }
     }

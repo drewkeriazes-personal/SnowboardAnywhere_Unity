@@ -16,18 +16,21 @@ namespace SnowboardAnywhere.Game.Props
     {
         /// <summary>the beam's depth, the rubbed strip down its sides and the bevel at its top edges (m)</summary>
         const double Deep = 0.21, Rubbed = 0.022, Edge = 0.006;
-        const double LegEvery = 3.2, LegSplay = 0.24, Sink = 0.35;
+        const double LegEvery = 3.2, LegSplay = 0.24, Sink = 0.35, SeamEvery = 3;
         /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
         const double NoseBack = 0.45, NoseDown = 0.32;
 
-        static readonly Coat Yellow = Coat.Of(Surface.WornPaint, "#d2a12a", true), Steel = Coat.Of(Surface.Galvanized, "#c3c6c8", true),
-            Weld = Coat.Of(Surface.Galvanized, "#8b8f92", true), Slot = Coat.Of(Surface.Rubber, "#1b1b1c", true),
+        static readonly Coat Yellow = Coat.Of(Surface.WornPaint, "#d2a12a", true), Steel = Coat.Of(Surface.Galvanized, "#8f9294", true),
+            Weld = Coat.Of(Surface.WornPaint, "#4d4212", true), Slot = Coat.Of(Surface.Rubber, "#1b1b1c", true),
             Packed = Coat.Of(Surface.Snow, "#e9eff6");
 
+        /// <summary>a smooth uneven 0 to 1 along the rail, the same every run</summary>
+        static double Rough(double s) => 0.5 + 0.25 * Math.Sin(7.3 * s) + 0.25 * Math.Sin(17.9 * s + 1.7);
+
         /// <summary>the rail about its uphill end's top, `origin` in pack metres</summary>
-        public static BuiltMesh FlatBar(JibShape j, (double x, double y, double z) origin)
+        public static BuiltMesh FlatBar(JibShape j, (double x, double y, double z) origin, double finest = 0)
         {
-            var m = new BuiltMesh();
+            var m = new BuiltMesh(finest) { Keep = true };
             Float3 At(double s, double t, double dz)
             {
                 j.Point(s, t, out double x, out double y);
@@ -38,37 +41,46 @@ namespace SnowboardAnywhere.Game.Props
             var right = (At(0, 1, 0) - At(0, 0, 0)).Normalized;
             var up = new Float3(0, 1, 0);
             var line = new List<(double s, double dz)> { (-NoseBack, -NoseDown) };
-            foreach (double s in Samples(j)) line.Add((s, 0));
+            var top = new List<double>(Samples(j));
+            if (m.Shows(Rubbed)) for (double s = 0.125; s < j.PlanLength; s += 0.25) top.Add(s); // room for the wear's ragged edge
+            top.Sort();
+            foreach (double s in m.Thinned(top, s => At(s, 0, 0))) line.Add((s, 0));
             // across the beam from the left foot up over the top: where, how far down, and which way that strip faces
-            var ring = new (double t, double z)[]
-            {
-                (-half, -Deep), (-half, -Rubbed), (-half, -Edge), (-half + Edge, 0), (half - Edge, 0), (half, -Edge), (half, -Rubbed),
-                    (half, -Deep), (-half, -Deep),
-            };
+            var ring = m.Shows(Rubbed)
+                ? new (double t, double z)[]
+                {
+                    (-half, -Deep), (-half, -Rubbed), (-half, -Edge), (-half + Edge, 0), (half - Edge, 0), (half, -Edge),
+                    (half, -Rubbed), (half, -Deep), (-half, -Deep),
+                }
+                : new (double t, double z)[] { (-half, -Deep), (-half, 0), (half, 0), (half, -Deep), (-half, -Deep) };
+            // boards rub the paint off the top edge unevenly, more in some places than others
+            double Down(double d, double s) => d == -Rubbed ? -Edge - Rubbed * (0.15 + 0.85 * Math.Pow(Rough(s + j.X), 2)) : d;
             double along = 0;
             for (int i = 0; i + 1 < line.Count; i++)
             {
                 var (s0, z0) = line[i];
                 var (s1, z1) = line[i + 1];
-                double l = (At(s1, 0, z1) - At(s0, 0, z0)).Magnitude;
+                Float3 way = At(s1, 0, z1) - At(s0, 0, z0);
                 for (int k = 0; k + 1 < ring.Length; k++)
                 {
                     var (t0, d0) = ring[k];
                     var (t1, d1) = ring[k + 1];
                     // no board slides on the bent end, so it keeps its paint
-                    bool bare = i > 0 && k >= 1 && k <= 5;
+                    bool bare = i > 0 && (ring.Length > 5 ? k >= 1 && k <= 5 : k == 1);
                     var front = up * (float)(t1 - t0) - right * (float)(d1 - d0);
-                    m.Quad(At(s0, t0, z0 + d0), At(s1, t0, z1 + d0), At(s1, t1, z1 + d1), At(s0, t1, z0 + d1), front, At(s1, 0,
-                        z1) - At(s0, 0, z0),
-                        bare ? Steel : Yellow, along, 0.11 * k);
+                    // each welded length has its own scuffs, and each side its own
+                    double u = along + 0.47 * Math.Floor(s0 / SeamEvery);
+                    m.Quad(At(s0, t0, z0 + Down(d0, s0)), At(s1, t0, z1 + Down(d0, s1)), At(s1, t1, z1 + Down(d1, s1)),
+                        At(s0, t1, z0 + Down(d1, s0)), front, way, bare ? Steel : Yellow, u, t0 < 0 ? 0 : 0.6);
                 }
-                along += l;
+                along += way.Magnitude;
             }
             double end = j.PlanLength;
             Float3 Fwd(double s) => (At(Math.Min(end, s + 0.05), 0, 0) - At(Math.Max(0, s - 0.05), 0, 0)).Normalized;
             m.Box(At(end, 0, -Deep / 2) + Fwd(end) * 0.004f, right * (float)(2 * half), up * (float)Deep, Fwd(end) * 0.012f, Yellow,
                 0.003);
-            for (double s = 3; s < end - 1; s += 3) Seam(m, At, Fwd, s, half, right);
+            m.Keep = false;
+            for (double s = SeamEvery; s < end - 1; s += SeamEvery) Seam(m, At, Fwd, s, half, right);
             Slots(m, At, Fwd, half, right, end);
             int legs = Math.Max(2, (int)Math.Round((end - 1.2) / LegEvery) + 1);
             for (int i = 0; i < legs; i++) Legs(m, j, At, Fwd, 0.6 + i * (end - 1.2) / (legs - 1), right);
@@ -86,12 +98,12 @@ namespace SnowboardAnywhere.Game.Props
             return s;
         }
 
-        /// <summary>where two lengths of beam are welded: a bead down each side, ground flat on top</summary>
+        /// <summary>where two lengths of beam meet: a thin dark line down each side</summary>
         static void Seam(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, double half,
             Float3 right)
         {
             foreach (int side in new[] { -1, 1 })
-                m.Box(at(s, side * half, -Deep / 2 - 0.01), right * 0.008f, new Float3(0, (float)(Deep - 0.03), 0), fwd(s) * 0.014f,
+                m.Box(at(s, side * half, -Deep / 2 - 0.01), right * 0.003f, new Float3(0, (float)(Deep - 0.03), 0), fwd(s) * 0.006f,
                     Weld);
         }
 
@@ -108,7 +120,8 @@ namespace SnowboardAnywhere.Game.Props
         static void Mound(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, double s, double reach, double wide,
             double high)
         {
-            const int Round = 28, Rings = 8;
+            if (!m.Shows(high)) return;
+            int Round = m.Finest > 0 ? 10 : 28, Rings = m.Finest > 0 ? 3 : 8;
             int first = m.Pos.Count;
             Float3 Skin(double t, double a)
             {
@@ -142,11 +155,13 @@ namespace SnowboardAnywhere.Game.Props
             double down = j.StandAt(s);
             if (down < Deep + 0.2) return; // the beam still lies in its ramp here
             m.Box(at(s, 0, -Deep - 0.006), right * (float)(2 * j.HalfTop + 0.05), new Float3(0, 0.012f, 0), fwd(s) * 0.16f, Yellow);
+            m.Keep = m.Finest < 0.3;
             foreach (int side in new[] { -1, 1 })
             {
                 double t = side * (j.HalfTop - 0.012), slope = Math.Min(0.7, LegSplay / (down - Deep));
                 m.Beam(at(s, t, -Deep), at(s, t + side * slope * (down + Sink - Deep), -down - Sink), 0.06, 0.06, fwd(s), Yellow, 0.006);
             }
+            m.Keep = false;
             Mound(m, j, at, s, 0.8, 0.72, Math.Min(0.2, 0.55 * (down - Deep)));
         }
     }

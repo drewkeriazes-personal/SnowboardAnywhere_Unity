@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
     <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />

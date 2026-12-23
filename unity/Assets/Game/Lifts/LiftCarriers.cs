@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Game.World.Built;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,7 +22,9 @@ namespace SnowboardAnywhere.Game.Lifts
         sealed class Line
         {
             public Mesh mesh, glass;
-            public Material material;
+            /// <summary>the carriers in real materials (null: the plain ones), and the towers with where each height's stand</summary>
+            public BuiltInstances chairs;
+            public IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts;
             public Renderer towers;
             public Bounds bounds;
             public Matrix4x4[] poses;
@@ -50,21 +54,32 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>
         /// Lift i draws <paramref name="count"/> carriers of <paramref name="mesh"/> while <paramref name="towers"/> is
         /// drawn, inside <paramref name="bounds"/> (world); count 0: none (a carpet). <paramref name="glass"/>: a mesh drawn
-        /// see-through at each carrier too (a cabin's windows).
-        /// <paramref name="look"/>: the carriers' own material, instancing on, in place of the lifts'. The poses keep their values when the count is unchanged.
+        /// see-through at each carrier too (a cabin's windows). The poses keep their values when the count is unchanged.
         /// </summary>
-        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null, Material look = null)
+        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null)
         {
             while (lines.Count <= i) lines.Add(new Line());
             var l = lines[i];
             l.mesh = count > 0 ? mesh : null;
             l.glass = glass;
-            l.material = look != null ? look : material;
+            (l.chairs, l.masts) = (null, null);
             l.towers = towers;
             l.bounds = bounds;
             if (l.poses == null || l.poses.Length != count) l.poses = new Matrix4x4[count];
             l.hidden = -1;
         }
+
+        /// <summary>
+        /// lift i's chairs and towers drawn in real materials from now until its next <see cref="Set"/>: `masts` is a tower
+        /// of each height and where they stand (object to world)
+        /// </summary>
+        public void Dress(int i, BuiltInstances chairs, IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts)
+        {
+            (lines[i].chairs, lines[i].masts) = (chairs, masts);
+        }
+
+        /// <summary>lift i's towers drawn in real materials (0 for a plain lift)</summary>
+        public int Stands(int i) => i < lines.Count && lines[i].masts != null ? lines[i].masts.Sum(m => m.stands.Count) : 0;
 
         /// <summary>lift i's carrier poses (object to world), in carrier order, to write; empty with no carriers</summary>
         public Matrix4x4[] Poses(int i) => i < lines.Count ? lines[i].poses : Array.Empty<Matrix4x4>();
@@ -90,12 +105,14 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 if (!Drawn(l)) continue;
                 // a MeshRenderer's defaults, as the carriers had: cast and take shadows, ambient and reflections from the probes
-                var rp = new RenderParams(l.material)
+                var rp = new RenderParams(material)
                 {
                     camera = cam, layer = root.layer, worldBounds = l.bounds, shadowCastingMode = ShadowCastingMode.On,
                     receiveShadows = true, lightProbeUsage = LightProbeUsage.BlendProbes,
                     reflectionProbeUsage = ReflectionProbeUsage.BlendProbes,
                 };
+                if (l.masts != null) foreach (var (mast, stands) in l.masts) mast.Draw(rp, stands);
+                if (l.chairs != null) { l.chairs.Draw(rp, l.poses, l.hidden); continue; }
                 LiftNetwork.CarrierRuns(l.poses.Length, l.hidden, MaxPerDraw, runs);
                 foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.mesh, 0, l.poses, count, start);
                 if (l.glass == null) continue;

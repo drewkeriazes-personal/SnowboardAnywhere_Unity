@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     FormattableString.Invariant($"{p[0]},{p[1]}"))));
         }
 
-        static Features Vail()
+        internal static Features Vail()
         {
             string f = Path.Combine(Repo.PackDir("vail"), "features.json");
             if (!File.Exists(f)) Assert.Ignore($"no {f} (set SBA_PACKS)");
@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         /// <summary>every number finite, every normal a unit, every coat a known surface, and every triangle facing the way its normals
         /// do</summary>
-        static void Sound(BuiltMesh m, string what)
+        internal static void Sound(BuiltMesh m, string what)
         {
             Assert.That(m.Tri, Is.Not.Empty, what);
             Assert.That(new[] { m.Nrm.Count, m.Uv.Count, m.Col.Count }, Is.All.EqualTo(m.Pos.Count), what);
@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(hero.dressed.Count, Is.EqualTo(1));
             Assert.That(hero.cells.Sum(c => c.m.Count), Is.LessThan(plain.cells.Sum(c => c.m.Count)),
                 "the plain one is still in its cell");
-            Sound(hero.dressed[0].Mesh, "the hero building");
+            Sound(hero.dressed[0].Levels[0], "the hero building");
         }
 
         [Test]
@@ -92,10 +92,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var dressed = Built(f, true).dressed[0];
             double ridge = Enumerable.Range(0, plain.Count).Max(i => plain.pos[3 * i + 2]);
             // chimneys stand over the ridge and the snow lies on it, so look at the shakes
-            double shakes = dressed.Mesh.Pos.Where((p, i) => Made(dressed.Mesh, i) == Surface.Shingle).Max(p => p.Y) + dressed.Origin.z;
+            double shakes = dressed.Levels[0].Pos.Where((p, i) => Made(dressed.Levels[0], i) == Surface.Shingle).Max(p =>
+                p.Y) + dressed.Origin.z;
             Assert.That(shakes, Is.EqualTo(ridge).Within(0.15));
             // nothing a skier could meet at head height stands more than a balcony's depth off the walls
-            foreach (var p in dressed.Mesh.Pos.Where(p => p.Y < 2))
+            foreach (var p in dressed.Levels[0].Pos.Where(p => p.Y < 2))
                 Assert.That(Off(b.Points, p.X + dressed.Origin.x, p.Z + dressed.Origin.y), Is.LessThan(0.25), $"{p.X}, {p.Y}, {p.Z}");
         }
 

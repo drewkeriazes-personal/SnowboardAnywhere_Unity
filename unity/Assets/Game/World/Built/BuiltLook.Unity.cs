@@ -71,6 +71,51 @@ namespace SnowboardAnywhere.Game.World.Built
             return array;
         }
 
+        public static Mesh[] ToMeshes(BuiltMesh[] levels, string name)
+        {
+            var meshes = new Mesh[levels.Length];
+            for (int i = 0; i < meshes.Length; i++) meshes[i] = ToMesh(levels[i], i == 0 ? name : $"{name} far {i}");
+            return meshes;
+        }
+
+        /// <summary>
+        /// One piece as an object: a renderer a level under `go`, and the LODGroup that picks by size on screen and dithers
+        /// between them. The meshes are the caller's to free.
+        /// </summary>
+        public static MeshRenderer[] Show(GameObject go, Mesh[] levels)
+        {
+            var drawn = new MeshRenderer[levels.Length];
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var g = new GameObject(levels[i].name, typeof(MeshFilter), typeof(MeshRenderer));
+                g.transform.SetParent(go.transform, false);
+                g.GetComponent<MeshFilter>().sharedMesh = levels[i];
+                drawn[i] = g.GetComponent<MeshRenderer>();
+                drawn[i].sharedMaterial = Material;
+                drawn[i].shadowCastingMode = ShadowCastingMode.On;
+            }
+            var group = go.AddComponent<LODGroup>();
+            var box = levels[0].bounds;
+            group.localReferencePoint = box.center;
+            group.size = Mathf.Max(box.size.x, box.size.y, box.size.z);
+            group.fadeMode = LODFadeMode.CrossFade;
+            var lods = new LOD[levels.Length];
+            float over = 1;
+            for (int i = 0; i < lods.Length; i++)
+            {
+                // the quality level's bias would move the switch off its pixel, so it is taken back out
+                float until = i + 1 < lods.Length ? (float)BuiltDetail.Share(i + 1, group.size) * QualitySettings.lodBias : 0;
+                // a big piece can want its switch while it fills more than the picture; Unity takes steps under 1, each lower
+                until = Mathf.Min(until, over - 0.01f);
+                // Unity gives the fade as a share of the level's own stretch of sizes
+                float fade = until * (float)(BuiltDetail.Fade - 1) / (over - until);
+                lods[i] = new LOD(until, new Renderer[] { drawn[i] }) { fadeTransitionWidth = Mathf.Clamp01(fade) };
+                over = until;
+            }
+            group.SetLODs(lods);
+            return drawn;
+        }
+
         public static Mesh ToMesh(BuiltMesh m, string name)
         {
             int n = m.Pos.Count;

@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
         }
 
         static MeshRenderer[] Drawn(Buildings b) => b.GetComponentsInChildren<MeshRenderer>().Where(r =>
-            r.name == BuildingMesh.Hero).ToArray();
+            r.name.StartsWith(BuildingMesh.Hero)).ToArray();
 
         /// <summary>a missing or wrongly imported texture logs an error, which fails the test by itself</summary>
         [Test]
@@ -54,15 +54,38 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
         public void TheHeroWaitsForItsGroundAndItsMeshIsFreed()
         {
             var b = Make(true, (x0, y0, x1, y1) => false);
-            var r = Drawn(b).Single();
-            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
-            Assert.IsFalse(r.enabled, "hidden until the ground under it is real");
-            Assert.AreSame(BuiltLook.Material, r.sharedMaterial);
-            Assert.AreEqual(WorldFrame.ToUnity(10, 10, 101), r.transform.position);
+            var drawn = Drawn(b);
+            Assert.AreEqual(BuiltDetail.Levels, drawn.Length);
+            var meshes = drawn.Select(r => r.GetComponent<MeshFilter>().sharedMesh).ToArray();
+            foreach (var r in drawn)
+            {
+                Assert.IsFalse(r.enabled, "hidden until the ground under it is real");
+                Assert.AreSame(BuiltLook.Material, r.sharedMaterial);
+                Assert.AreEqual(WorldFrame.ToUnity(10, 10, 101), r.transform.position);
+            }
             // edit mode sends a component that never woke no OnDestroy
             typeof(Buildings).GetMethod("OnDestroy", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b, null);
             Object.DestroyImmediate(b.gameObject);
-            Assert.IsTrue(mesh == null, "its mesh goes with it");
+            Assert.IsTrue(meshes.All(m => m == null), "its meshes go with it");
+        }
+
+        /// <summary>the switch is by size on screen, whatever bias the quality level puts on it</summary>
+        [Test]
+        public void ItsLevelsSwitchWhereAPixelHidesTheChange()
+        {
+            var b = Make(true);
+            try
+            {
+                var group = b.GetComponentInChildren<LODGroup>();
+                var lods = group.GetLODs();
+                Assert.AreEqual(LODFadeMode.CrossFade, group.fadeMode);
+                Assert.AreEqual(BuiltDetail.Levels, lods.Length);
+                for (int i = 1; i < lods.Length; i++)
+                    Assert.AreEqual(BuiltDetail.Share(i, group.size) * QualitySettings.lodBias,
+                        lods[i - 1].screenRelativeTransitionHeight, 1e-3);
+                Assert.AreEqual(0, lods[lods.Length - 1].screenRelativeTransitionHeight, "never culled");
+            }
+            finally { Object.DestroyImmediate(b.gameObject); }
         }
     }
 }

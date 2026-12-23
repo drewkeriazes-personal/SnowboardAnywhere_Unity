@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Game.World.Built
     /// <summary>
     /// A mesh of built things in Unity space (y up), gathered without Unity: every vertex has its smooth or flat normal, UVs
     /// in metres (u along a board's grain, v up a wall) and a <see cref="Coat"/>. The game turns it into a Mesh
-    /// (BuiltMeshes.ToMesh) and the preview tool into a Blender one, so both draw the same triangles.
+    /// (BuiltLook.ToMesh) and the preview tool into a Blender one, so both draw the same triangles.
     /// </summary>
     public sealed class BuiltMesh
     {
@@ -26,6 +26,54 @@ namespace SnowboardAnywhere.Game.World.Built
             float k = (float)shade;
             Col.Add((c.R * k, c.G * k, c.B * k, c.Alpha));
             return Pos.Count - 1;
+        }
+
+        /// <summary>
+        /// the size (m) this mesh leaves things out under, for a far version (<see cref="BuiltDetail"/>); 0 keeps everything.
+        /// A long part counts by its second longest side, the one that makes it show.
+        /// </summary>
+        public double Finest { get; }
+        /// <summary>keep the parts made while this is set however small they are: a chair's frame, a rail's beam</summary>
+        public bool Keep { get; set; }
+
+        public BuiltMesh(double finest = 0) { Finest = finest; }
+
+        public bool Shows(double size) => Keep || size >= Finest;
+
+        /// <summary>how many sides a circle needs to be off by no more than half the finest size</summary>
+        int Sides(double radius, int most)
+        {
+            if (Finest <= 0) return most;
+            double lost = Finest / 2 / Math.Max(radius, 1e-6);
+            return Math.Min(most, lost >= 0.5 ? 3 : Math.Max(3, (int)Math.Ceiling(Math.PI / Math.Acos(1 - lost))));
+        }
+
+        /// <summary>a line of points with those left out that lie within half the finest size of it; its ends stay</summary>
+        public IReadOnlyList<T> Thinned<T>(IReadOnlyList<T> line, Func<T, Float3> at)
+        {
+            if (Finest <= 0 || line.Count < 3) return line;
+            var keep = new bool[line.Count];
+            keep[0] = keep[line.Count - 1] = true;
+            void Split(int from, int to)
+            {
+                Float3 a = at(line[from]), along = at(line[to]) - a;
+                float l2 = Math.Max(1e-12f, along.SqrMagnitude), worst = 0;
+                int far = -1;
+                for (int i = from + 1; i < to; i++)
+                {
+                    var p = at(line[i]) - a;
+                    float off = (p - along * Math.Max(0, Math.Min(1, Dot(p, along) / l2))).SqrMagnitude;
+                    if (off > worst) { worst = off; far = i; }
+                }
+                if (far < 0 || worst < Finest * Finest / 4) return;
+                keep[far] = true;
+                Split(from, far);
+                Split(far, to);
+            }
+            Split(0, line.Count - 1);
+            var kept = new List<T>();
+            for (int i = 0; i < line.Count; i++) if (keep[i]) kept.Add(line[i]);
+            return kept;
         }
 
         /// <summary>a triangle turned so its front is on the side its corners' normals point to; one with no area is left out</summary>
@@ -75,6 +123,9 @@ namespace SnowboardAnywhere.Game.World.Built
             int longest = half[0] >= half[1] && half[0] >= half[2] ? 0 : half[1] >= half[2] ? 1 : 2;
             float cut = (float)Math.Min(bevel, 0.45 * Math.Min(half[0], Math.Min(half[1], half[2])));
             double u0 = 0.37 * ++_piece, v0 = 0.23 * _piece;
+            double thick = half[0] + half[1] + half[2] - half[longest] - Math.Min(half[0], Math.Min(half[1], half[2]));
+            if (!Shows(2 * thick)) return;
+            if (cut < Finest) cut = 0;
             for (int i = 0; i < 3; i++)
             {
                 int j = (i + 1) % 3, k = (i + 2) % 3;
@@ -119,6 +170,9 @@ namespace SnowboardAnywhere.Game.World.Built
         /// <summary>a round tube along `path`, its ends closed; the ring is carried along the bends, so it never twists</summary>
         public void Tube(IReadOnlyList<Float3> path, double radius, int sides, Coat coat)
         {
+            if (!Shows(2 * radius)) { _piece++; return; }
+            path = Thinned(path, p => p);
+            sides = Sides(radius, sides);
             int n = path.Count;
             float r = (float)radius;
             var across = default(Float3);
@@ -146,6 +200,7 @@ namespace SnowboardAnywhere.Game.World.Built
                     Face(a, a + 1, a + ring + 1);
                     Face(a, a + ring + 1, a + ring);
                 }
+            if (radius < Finest) return; // no one sees into a tube this thin
             foreach (int end in new[] { 0, n - 1 })
             {
                 var t = (end == 0 ? path[0] - path[1] : path[end] - path[end - 1]).Normalized;
@@ -165,7 +220,11 @@ namespace SnowboardAnywhere.Game.World.Built
             axis = axis.Normalized;
             var x = Cross(axis, Math.Abs(axis.Y) < 0.9f ? new Float3(0, 1, 0) : new Float3(1, 0, 0)).Normalized;
             var y = Cross(axis, x);
-            double run = 0.29 * ++_piece;
+            double run = 0.29 * ++_piece, widest = 0;
+            foreach (var (r, _) in profile) widest = Math.Max(widest, r);
+            if (!Shows(2 * widest)) return;
+            profile = Thinned(profile, p => new Float3((float)p.r, (float)p.h, 0));
+            sides = Sides(widest, sides);
             for (int i = 0; i + 1 < profile.Count; i++)
             {
                 var (r0, h0) = profile[i];
@@ -199,6 +258,15 @@ namespace SnowboardAnywhere.Game.World.Built
         /// </summary>
         public void Extrude(Float3 from, Float3 length, Float3 right, Float3 up, IReadOnlyList<(double x, double y)> outline, Coat coat)
         {
+            if (Finest > 0)
+            {
+                // the outline opened at its first corner, thinned and closed again
+                var open = new List<(double x, double y)>(outline) { outline[0] };
+                var few = new List<(double x, double y)>(Thinned(open, p => new Float3((float)p.x, (float)p.y, 0)));
+                few.RemoveAt(few.Count - 1);
+                if (few.Count < 3) few = Around(outline); // flatter than the level can tell
+                outline = few;
+            }
             int n = outline.Count;
             Float3 At((double x, double y) p) => from + right * (float)p.x + up * (float)p.y;
             double area = 0, cx = 0, cy = 0;
@@ -243,6 +311,19 @@ namespace SnowboardAnywhere.Game.World.Built
                 for (int i = 0; i < n; i++) Vert(At(outline[i]) + to, face, outline[i].x, outline[i].y, coat);
                 for (int i = 0; i < n; i++) Face(c, rim + i, rim + (i + 1) % n);
             }
+        }
+
+        /// <summary>the upright rectangle round an outline</summary>
+        static List<(double x, double y)> Around(IReadOnlyList<(double x, double y)> outline)
+        {
+            var (x0, y0) = outline[0];
+            var (x1, y1) = outline[0];
+            foreach (var (x, y) in outline)
+            {
+                x0 = Math.Min(x0, x); x1 = Math.Max(x1, x);
+                y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+            }
+            return new List<(double x, double y)> { (x0, y0), (x1, y0), (x1, y1), (x0, y1) };
         }
 
         /// <summary>

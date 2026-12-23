@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Buildings
     /// </summary>
     public sealed partial class VillageKit
     {
-        const double Storey = 3.2, Bay = 3.1, CornerRoom = 0.75, Reveal = 0.17;
+        const double Storey = 3.2, Bay = 3.1, CornerRoom = 0.75, Reveal = 0.17, WindowHalf = 0.62;
         /// <summary>walls shorter than this (m) are plain; ones longer than BalconyWall get a balcony</summary>
         const double MinWall = 3, BalconyWall = 10;
 
@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Buildings
             Pane = Coat.Of(Surface.Glass, "#1a2228", true), Curtain = Coat.Of(Surface.Glass, "#7d776a", true),
             Door = Coat.Of(Surface.Timber, "#4a3022");
 
-        readonly BuiltMesh _m = new BuiltMesh();
+        readonly BuiltMesh _m;
         readonly List<double[]> _pts;
         readonly double _ox, _oy, _ground, _bottom, _top;
         readonly Random _pick;
@@ -34,8 +34,9 @@ namespace SnowboardAnywhere.Game.Buildings
 
         /// <param name="pts">the footprint, counter-clockwise, pack metres</param>
         /// <param name="bottom">how far down the walls go, `ground` the highest ground round it and `top` its eaves (pack z)</param>
-        VillageKit(List<double[]> pts, double bottom, double ground, double top)
+        VillageKit(List<double[]> pts, double bottom, double ground, double top, double finest)
         {
+            _m = new BuiltMesh(finest);
             _pts = pts;
             (_ox, _oy, _ground) = (pts[0][0], pts[0][1], ground);
             _bottom = bottom - ground;
@@ -45,9 +46,9 @@ namespace SnowboardAnywhere.Game.Buildings
 
         /// <summary>the building about `origin` (pack metres), its first corner at the highest ground</summary>
         public static BuiltMesh Build(List<double[]> pts, double area, double bottom, double ground, double top, double pitch,
-            out (double x, double y, double z) origin)
+            out (double x, double y, double z) origin, double finest = 0)
         {
-            var kit = new VillageKit(pts, bottom, ground, top);
+            var kit = new VillageKit(pts, bottom, ground, top, finest);
             origin = (kit._ox, kit._oy, ground);
             for (int i = 0; i < pts.Count; i++) kit.Wall(pts[i], pts[(i + 1) % pts.Count]);
             kit.Roof(new RoofBox(pts, area), pitch);
@@ -77,6 +78,7 @@ namespace SnowboardAnywhere.Game.Buildings
             double high = _top / storeys;
             Sheet(f, 0, len, _bottom, 0, Stone, 0.8);
             int bays = len < MinWall ? 0 : Math.Max(1, (int)Math.Floor((len - 2 * CornerRoom) / Bay));
+            if (bays > 0 && !_m.Shows(2 * WindowHalf)) { Blurred(f, len, bays, storeys, high); return; }
             for (int k = 0; k < storeys; k++)
             {
                 bool ground = k == 0 && storeys > 1, last = k == storeys - 1;
@@ -90,7 +92,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 for (int i = 0; i < bays; i++)
                 {
                     bool onto = i >= from && i < to, door = ground && len > 14 && i == bays / 2;
-                    double half = ground ? door ? 0.85 : 0.95 : onto ? 0.75 : 0.62;
+                    double half = ground ? door ? 0.85 : 0.95 : onto ? 0.75 : WindowHalf;
                     double sill = door ? 0.02 : ground ? 0.75 : onto ? 0.06 : 0.85, head = ground ? 2.55 : 2.4;
                     Opening(f, room + i * wide, wide, y0, high, half, sill, head, coat, last, door, ground);
                 }
@@ -99,13 +101,36 @@ namespace SnowboardAnywhere.Game.Buildings
             if (len < MinWall) return;
             // a stone cap over the ground floor, a pale course at the next one, and quoins up both corners
             if (storeys > 1) Rib(f, 0, len, high - 0.02, 0.17, 0.09, Cap);
-            for (int k = 2; k < storeys; k++) Rib(f, 0, len, k * high - 0.05, 0.14, 0.045, Pale);
-            for (double y = high + 0.16; y + 0.3 < _top; y += 0.42)
+            for (int k = 2; k < storeys; k++)
+                if (_m.Shows(0.045)) Rib(f, 0, len, k * high - 0.05, 0.14, 0.045, Pale);
+                else Sheet(f, 0, len, k * high - 0.05, k * high + 0.09, Pale, 1, 1, 0.045);
+            if (!_m.Shows(0.38))
+                foreach (double u in new[] { 0, len - 0.44 }) Sheet(f, u, u + 0.44, high + 0.16, _top, Pale, 1, 1, 0.04);
+            else for (double y = high + 0.16; y + 0.3 < _top; y += 0.42)
                 foreach (bool right in new[] { false, true })
                 {
                     double q = ((int)Math.Round(y / 0.42) & 1) == 0 ? 0.52 : 0.36;
                     Slab(f, right ? len - q : 0, right ? len : q, y, y + 0.38, 0.04, Pale);
                 }
+        }
+
+        /// <summary>
+        /// a wall from so far off that its windows are under a pixel: the stone and the stucco, each the mean colour of all
+        /// that is on it, behind the balconies
+        /// </summary>
+        void Blurred(Face f, double len, int bays, int storeys, double high)
+        {
+            double floor = storeys > 1 ? high : 0, wide = (len - 2 * CornerRoom) / bays;
+            for (int k = 1; k < storeys; k++)
+            {
+                var (from, to) = Balcony(len, bays, k, storeys);
+                if (to > from) Deck(f, CornerRoom + from * wide + 0.2, CornerRoom + to * wide - 0.2, k * high, wide);
+            }
+            // the shares of a wall its windows' surrounds and glass take, by their sizes in Opening
+            const double Trim = 0.1, Glass = 0.19;
+            var glass = Pane.Mixed(Curtain, 0.28).Mixed(Sash, 0.35);
+            if (storeys > 1) Sheet(f, 0, len, 0, floor, Stone.Mixed(Cap, Trim).Mixed(Pane, Glass));
+            Sheet(f, 0, len, floor, _top, Stucco.Mixed(Pale, Trim).Mixed(glass, Glass), 1, 0.86);
         }
 
         /// <summary>the bays of storey `k` a balcony runs across: most of the first floor's, one or two in the middle above</summary>
@@ -126,7 +151,9 @@ namespace SnowboardAnywhere.Game.Buildings
         /// <summary>a flat block standing `proud` m off the wall: its face and its four edges, no back</summary>
         void Slab(Face f, double u0, double u1, double y0, double y1, double proud, Coat c, double back = 0)
         {
+            if (!_m.Shows(Math.Min(u1 - u0, y1 - y0))) return;
             Sheet(f, u0, u1, y0, y1, c, 1, 1, proud);
+            if (!_m.Shows(proud - back)) return;
             void Edge(double ua, double ya, double ub, double yb, Float3 front) =>
                 _m.Quad(f.At(ua, ya, back), f.At(ub, yb, back), f.At(ub, yb, proud), f.At(ua, ya, proud), front, ua == ub ? Up : f.Right,
                     c, ua, ya);
@@ -143,11 +170,22 @@ namespace SnowboardAnywhere.Game.Buildings
             bool last, bool door, bool ground)
         {
             double mid = left + wide / 2, u0 = mid - half, u1 = mid + half, lo = y0 + sill, hi = y0 + head, over = last ? 0.72 : 1;
+            const double T = 0.15;
+            var trim = ground ? Cap : Pale;
+            var sash = ground ? Timber.Clear() : Sash;
+            if (!_m.Shows(Reveal))
+            {
+                // too far off to see it is set back: the wall whole, the surround and the glass laid on it
+                Sheet(f, left, left + wide, y0, y0 + high, wall, 1, over);
+                Sheet(f, u0 - T, u1 + T, lo - (door ? 0 : 0.11), hi + 0.2, trim, 1, 1, 0.04);
+                if (door) Sheet(f, u0, u1, lo, hi, Door.Clear(), 1, 1, 0.08);
+                else Casement(f, u0, u1, lo, hi, 0.08, sash);
+                return;
+            }
             Sheet(f, left, left + wide, y0, lo, wall);
             Sheet(f, left, u0, lo, hi, wall);
             Sheet(f, u1, left + wide, lo, hi, wall);
             Sheet(f, left, left + wide, hi, y0 + high, wall, 1, over);
-            var trim = ground ? Cap : Pale;
             // the reveal: dark at the back, as a deep opening is
             void Side(double ua, double ya, double ub, double yb, Float3 front) =>
                 _m.Quad(f.At(ua, ya, 0), f.At(ub, yb, 0), f.At(ub, yb, -Reveal), f.At(ua, ya, -Reveal), front, f.Out, trim.Clear(), 0, 0,
@@ -156,13 +194,12 @@ namespace SnowboardAnywhere.Game.Buildings
             Side(u1, lo, u1, hi, -f.Right);
             Side(u0, hi, u1, hi, -Up);
             Side(u0, lo, u1, lo, Up);
-            const double T = 0.15;
             Slab(f, u0 - T, u0, lo, hi, 0.05, trim);
             Slab(f, u1, u1 + T, lo, hi, 0.05, trim);
             Slab(f, u0 - T - 0.04, u1 + T + 0.04, hi, hi + 0.2, 0.075, trim);
             if (!door && sill > 0.2) Slab(f, u0 - T - 0.05, u1 + T + 0.05, lo - 0.11, lo, 0.15, trim);
             if (door) { Leaves(f, u0, u1, lo, hi); return; }
-            Casement(f, u0, u1, lo, hi, -Reveal, ground ? Timber.Clear() : Sash);
+            Casement(f, u0, u1, lo, hi, -Reveal, sash);
         }
 
         /// <summary>glass behind a paned sash: a pair of leaves, each three panes high</summary>
@@ -170,16 +207,31 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             bool drawn = _pick.NextDouble() < 0.28;
             double k = 0.75 + 0.5 * _pick.NextDouble();
-            Sheet(f, u0, u1, lo, hi, (drawn ? Curtain : Pane).Times(k), 1, drawn ? 0.75 : 1, back);
-            double w = back + 0.045;
             const double R = 0.075, B = 0.032;
+            if (!_m.Shows(Math.Min(u1 - u0, hi - lo))) return;
+            // bars too fine for this level leave their share of colour in the glass, so the window keeps its brightness
+            double wide = u1 - u0, tall = hi - lo, frame = 1 - (wide - 3.4 * R) * (tall - 2 * R) / (wide * tall);
+            if (!_m.Shows(R) && _m.Shows(0.2))
+            {
+                // a light frame round two dark panes
+                var pane = (drawn ? Curtain : Pane).Times(k);
+                double post = (u0 + u1) / 2;
+                Sheet(f, u0, u1, lo, hi, sash, 1, 1, back);
+                foreach (var (a, b) in new[] { (u0 + R, post - 0.7 * R), (post + 0.7 * R, u1 - R) })
+                    Sheet(f, a, b, lo + R, hi - R, pane, 1, drawn ? 0.75 : 1, back + 0.045);
+                return;
+            }
+            double lost = !_m.Shows(R) ? frame + 2 * B / tall : !_m.Shows(B) ? 2 * B / tall : 0;
+            Sheet(f, u0, u1, lo, hi, (drawn ? Curtain : Pane).Times(k).Mixed(sash, lost), 1, drawn ? 0.75 : 1, back);
+            if (!_m.Shows(R)) return;
+            double w = back + 0.045;
             Sheet(f, u0, u0 + R, lo, hi, sash, 1, 1, w);
             Sheet(f, u1 - R, u1, lo, hi, sash, 1, 1, w);
             Sheet(f, u0 + R, u1 - R, lo, lo + R, sash, 1, 1, w);
             Sheet(f, u0 + R, u1 - R, hi - R, hi, sash, 1, 1, w);
             double mid = (u0 + u1) / 2;
             Sheet(f, mid - R * 0.7, mid + R * 0.7, lo + R, hi - R, sash, 1, 1, w + 0.006);
-            foreach (double t in new[] { 1 / 3.0, 2 / 3.0 })
+            if (_m.Shows(B)) foreach (double t in new[] { 1 / 3.0, 2 / 3.0 })
             {
                 double y = lo + (hi - lo) * t;
                 Sheet(f, u0 + R, mid - R * 0.7, y - B / 2, y + B / 2, sash, 1, 1, w - 0.01);
@@ -221,6 +273,17 @@ namespace SnowboardAnywhere.Game.Buildings
                 double l = (b - a).Magnitude;
                 foreach (var (h, deep, thick) in new[] { (High, 0.08, 0.14), (High - 0.17, 0.07, 0.06), (0.14, 0.07, 0.06) })
                     _m.Beam(a + Up * (float)(floor + h), b + Up * (float)(floor + h), thick, deep, Up, Timber, h == High ? 0.012 : 0);
+                if (!_m.Shows(0.11))
+                {
+                    // far off, the boards, their gaps between them and the wall behind are one colour
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        Float3 o = front * (0.02f * s), lo = Up * (float)(floor - 0.05), hi = Up * (float)(floor + High + 0.04);
+                        _m.Quad(a + lo + o, b + lo + o, b + hi + o, a + hi + o, front * s, Up, Boards.Clear().Mixed(Stucco,
+                            0.15).Times(0.68));
+                    }
+                    return;
+                }
                 int n = Math.Max(1, (int)(l / 0.17));
                 for (int i = 0; i < n; i++)
                 {

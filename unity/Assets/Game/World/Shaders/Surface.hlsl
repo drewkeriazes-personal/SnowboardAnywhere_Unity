@@ -41,8 +41,8 @@ Built BuiltSurface(float4 tint, float2 uv, float3 position, float3 normal, float
         half3 tone = a.rgb / 0.35; // every albedo is evened to this brightness, so the tint is the colour seen
         b.albedo *= tone;
         // chipped paint: alpha 0 is the bare steel under it
-        b.albedo = lerp(tone * 0.42, b.albedo, a.a);
-        b.metallic = lerp(0.7, b.metallic, a.a);
+        b.albedo = lerp(tone * 0.13, b.albedo, a.a);
+        b.metallic = lerp(0.2, b.metallic, a.a);
         half near = 1 - smoothstep(SA_RELIEF_NEAR, SA_RELIEF_FAR, away);
         half4 r = half4(0.5, 0.5, 0.6, 1);
         if (near > 0) r = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SA_BuiltNormal, sampler_SA_BuiltAlbedo, st, k, sx, sy);

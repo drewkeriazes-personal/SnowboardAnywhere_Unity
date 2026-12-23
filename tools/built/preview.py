@@ -41,6 +41,10 @@ SHOTS = {
     "rail_near": ([("rail", (0, 0.55, 0))], (-1.5, -1.0, 8.6), (0, -1.75, 9.9), 52, (300, 34)),
 }
 
+# the pieces drawn either side of each switch of level, as big as they are then (shot "switches"), and how far they are lifted
+# clear of the snow (m)
+SWITCHES = {"building": 0, "tower": 0, "chair": 6, "rail": 4}
+
 
 class Nodes:
     """a small helper: arithmetic on shader sockets"""
@@ -117,8 +121,8 @@ def surface(looks, index, swept):
             rough = n.math("MINIMUM", n.math("MULTIPLY", split.outputs[2], look["roughness"]), 1.0)
             if path.endswith(".png"):
                 bare = n.math("SUBTRACT", 1.0, alb.outputs[1])
-                albedo = n.mix(albedo, n.vec("SCALE", tone, 0.42), bare)
-                metal = n.math("MULTIPLY", bare, 0.7)
+                albedo = n.mix(albedo, n.vec("SCALE", tone, 0.13), bare)
+                metal = n.math("MULTIPLY", bare, 0.2)
             x, y = (n.math("MULTIPLY_ADD", split.outputs[i], 2.0, -1.0) for i in (0, 1))
             z = n.math("SQRT", n.math("MAXIMUM", 0.0, n.math("SUBTRACT", 1.0, n.math("ADD", n.math("MULTIPLY", x, x), n.math("MULTIPLY",
                 y, y)))))
@@ -214,7 +218,7 @@ def world(scene):
     scene.world = w
 
 
-def shoot(name, pieces, eye, at, fov, sun, looks):
+def shoot(name, pieces, eye, at, fov, sun, looks, crop=0):
     scene = bpy.context.scene
     for o in list(scene.objects):
         bpy.data.objects.remove(o)
@@ -239,9 +243,16 @@ def shoot(name, pieces, eye, at, fov, sun, looks):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.location = pt(eye)
     cam.rotation_euler = (pt(at) - pt(eye)).to_track_quat("-Z", "Y").to_euler()
+    cam.data.clip_end = 5000
     cam.data.sensor_fit, cam.data.angle = "VERTICAL", math.radians(fov)
     scene.collection.objects.link(cam)
     scene.camera = cam
+    r = scene.render
+    r.use_border = r.use_crop_to_border = crop > 0
+    if crop:  # the middle of a 1440p picture
+        r.resolution_x, r.resolution_y = 2560, 1440
+        r.border_min_x, r.border_max_x = 0.5 - crop / 2560, 0.5 + crop / 2560
+        r.border_min_y, r.border_max_y = 0.5 - min(crop, 720) / 1440, 0.5 + min(crop, 720) / 1440
     raw = os.path.join(OUT, "raw.exr")
     scene.render.filepath = raw
     bpy.ops.render.render(write_still=True)
@@ -284,6 +295,20 @@ def main():
         old = [(p + "-before", at) for p, at in pieces]
         if all(os.path.exists(os.path.join(MESHES, p + ".json")) for p, _ in old):
             shoot(name + "-before", old, *rest, looks)
+    for piece, up in SWITCHES.items():
+        box = np.array([v.co for v in mesh(piece, looks).vertices])
+        lo, hi = box.min(0), box.max(0)
+        at, size = ((lo + hi) / 2)[[0, 2, 1]], (hi - lo).max() * 1.1
+        for level, finest in enumerate(json.load(open(os.path.join(MESHES, "levels.json")))[1:], 1):
+            name = f"switch-{piece}-{level}"
+            if ONLY and name not in ONLY and "switches" not in ONLY:
+                continue
+            away = finest * 1440 / (2 * math.tan(math.radians(30)))
+            look = (at[0], at[1] + up, at[2])
+            eye = (at[0] + away * 0.6, look[1] + away * 0.05, at[2] + away * 0.8)
+            for side, lod in (("near", level - 1), ("far", level)):
+                what = piece + (f"-{lod}" if lod else "")
+                shoot(f"{name}-{side}", [(what, (0, up, 0))], eye, look, 60, (72, 34), looks, int(size / finest / 2) + 12)
 
 
 main()
