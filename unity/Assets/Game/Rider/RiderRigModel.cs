@@ -47,6 +47,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly int[][] regionChain = new int[8][];
         /// <summary>each corrective key on a renderer, as (renderer, its blend shape index, the index into CorrectiveKeys)</summary>
         readonly List<(SkinnedMeshRenderer r, int shape, int key)> correctives = new List<(SkinnedMeshRenderer, int, int)>();
+        /// <summary>each hand (left, right) from its loose fist (0) to open round a board's edge (1)</summary>
+        public readonly float[] HandOpen = new float[2];
         /// <summary>each key's value this frame, worked out once for all the renderers that carry it</summary>
         readonly float[] correctiveValues = new float[CorrectiveKeys.Length];
 
@@ -127,7 +129,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Vector3[] d = new Vector3[mesh.vertexCount], n = new Vector3[mesh.vertexCount];
                 mesh.GetBlendShapeFrameVertices(k, mesh.GetBlendShapeFrameCount(k) - 1, d, n, null);
                 for (int i = 0; i < d.Length; i++) { d[i] = m.MultiplyVector(d[i]); n[i] = m.MultiplyVector(n[i]); }
-                s.shapes[k] = (mesh.GetBlendShapeName(k), d, n);
+                string name = mesh.GetBlendShapeName(k);
+                if (name.StartsWith("Grip")) n = NormalsMoved(s.pos, d, mesh.triangles);
+                s.shapes[k] = (name, d, n);
             }
             return s;
         }
@@ -174,14 +178,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         static void Blur(Color[] col, Vector3[] pos, int[] tris, int passes)
         {
-            var at = new Dictionary<Vector3Int, int>();
-            var of = new int[pos.Length];
-            for (int i = 0; i < pos.Length; i++)
-            {
-                var key = Vector3Int.RoundToInt(pos[i] * 1e4f); // 0.1 mm
-                if (!at.TryGetValue(key, out of[i])) at[key] = of[i] = at.Count;
-            }
-            var near = new HashSet<int>[at.Count];
+            var of = Welded(pos, out int places);
+            var near = new HashSet<int>[places];
             for (int i = 0; i < near.Length; i++) near[i] = new HashSet<int>();
             for (int t = 0; t < tris.Length; t += 3)
                 for (int k = 0; k < 3; k++)
@@ -203,6 +201,38 @@ namespace SnowboardAnywhere.Game.RiderBody
                 r = next;
             }
             for (int i = 0; i < pos.Length; i++) col[i].r = r[of[i]];
+        }
+
+        /// <summary>each vertex's place, those split at a normal or UV seam sharing one, and how many places there are</summary>
+        static int[] Welded(Vector3[] pos, out int places)
+        {
+            var at = new Dictionary<Vector3Int, int>();
+            var of = new int[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(pos[i] * 1e4f); // 0.1 mm
+                if (!at.TryGetValue(key, out of[i])) at[key] = of[i] = at.Count;
+            }
+            places = at.Count;
+            return of;
+        }
+
+        /// <summary>
+        /// what a shape key does to the normals: the file carries none, and an opened finger turns through 60 degrees, so it
+        /// would keep the fist's light
+        /// </summary>
+        static Vector3[] NormalsMoved(Vector3[] pos, Vector3[] moved, int[] tris)
+        {
+            var of = Welded(pos, out int places);
+            Vector3[] a = new Vector3[places], b = new Vector3[places];
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                int i = tris[t], j = tris[t + 1], k = tris[t + 2];
+                Vector3 u = pos[j] - pos[i], v = pos[k] - pos[i];
+                Vector3 was = Vector3.Cross(u, v), now = Vector3.Cross(u + moved[j] - moved[i], v + moved[k] - moved[i]);
+                foreach (int c in new[] { of[i], of[j], of[k] }) { a[c] += was; b[c] += now; }
+            }
+            return Array.ConvertAll(of, c => b[c].normalized - a[c].normalized);
         }
 
         /// <summary>a model material's rig slot by its name (the pants in the jacket's on a one-piece)</summary>
@@ -372,7 +402,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// the corrective shape keys and what drives each (tools/rider_model/correctives.py): the knee's by its bend, all
         /// in at 110 degrees; the hip's by the thigh's swing forward in the pelvis's frame, all in at 90; the shoulder's by
-        /// the upper arm's rise from hanging in the chest's frame (any way: out, forward, up), from 20 degrees, all in at 130.
+        /// the upper arm's rise from hanging in the chest's frame (any way: out, forward, up), from 20 degrees, all in at 130;
+        /// a hand's grip (grip.py) by <see cref="HandOpen"/>.
         /// A key a mesh does not carry is skipped.
         /// </summary>
         static readonly (string key, Func<RiderRig, float> value)[] CorrectiveKeys =
@@ -383,6 +414,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             ("Hip_R", r => r.Hip(B.RightUpLeg, B.RightLeg)),
             ("Shoulder_L", r => r.Shoulder(B.LeftArm, B.LeftForeArm)),
             ("Shoulder_R", r => r.Shoulder(B.RightArm, B.RightForeArm)),
+            ("Grip_L", r => r.HandOpen[0]), ("Grip_R", r => r.HandOpen[1]),
         };
 
         const float KneeFull = 110, HipFull = 90, ShoulderFrom = 20, ShoulderFull = 130;

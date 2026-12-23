@@ -30,6 +30,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+import grip
+import kit_shapes as K
 import rider_parts as R
 
 KNEE_FULL, HIP_FULL = 110.0, 90.0  # degrees: the bend each key is made at
@@ -170,6 +172,22 @@ def add(rig, objects, min_move=0.001):
     return made
 
 
+def add_grips(objects):
+    """the hands' keys Grip_L and Grip_R: open to hold a board (grip.py)"""
+    for ob in objects:
+        co = np.empty(len(ob.data.vertices) * 3)
+        ob.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        side = np.sign(co[:, 0])
+        q = co * np.stack([side, np.ones(len(co)), np.ones(len(co))], axis=1)
+        q = grip.opened(q - K.HAND, "Mitt" in ob.name) + K.HAND
+        q[:, 0] *= side
+        if ob.data.shape_keys is None:
+            ob.shape_key_add(name="Basis", from_mix=False)
+        for key, s in (("Grip_L", 1), ("Grip_R", -1)):
+            ob.shape_key_add(name=key, from_mix=False).data.foreach_set("co", np.where((side == s)[:, None], q, co).ravel())
+
+
 def values(rig):
     """{key: value} from the posed armature, by the formula in the module docstring"""
     bpy.context.view_layer.update()
@@ -196,9 +214,10 @@ def values(rig):
     return out
 
 
-def drive(rig, objects):
-    """set every object's corrective keys from the current pose"""
+def drive(rig, objects, gripping=0.0):
+    """set every object's corrective keys from the current pose, and the right hand's grip"""
     v = values(rig)
+    v["Grip_R"] = gripping
     for ob in objects:
         keys = ob.data.shape_keys
         if keys is None:

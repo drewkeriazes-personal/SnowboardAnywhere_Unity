@@ -129,7 +129,8 @@ namespace SnowboardAnywhere.Game.People
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? -1 : 1;
-                RiderIK.TwoBone(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm], rig[i == 0 ? B.LeftHand : B.RightHand],
+                RiderIK.TwoBoneArm(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm],
+                    rig[i == 0 ? B.LeftHand : B.RightHand],
                     k.root.TransformPoint(V(s * 0.3f, 1.05f, -0.28f)), k.root.TransformDirection(V(s * 0.7f, -0.4f, 0.6f).normalized));
                 var grip = i == 0 ? rig.poleL : rig.poleR;
                 var plant = k.root.TransformPoint(V(s * 0.42f, -s * downhill * 0.42f * Mathf.Tan(slope) + 0.02f, -0.12f));
@@ -215,7 +216,8 @@ namespace SnowboardAnywhere.Game.People
             {
                 var kp = k.root.InverseTransformPoint(rig[i == 0 ? B.LeftLeg : B.RightLeg].position);
                 float side = Mathf.Sign(-kp.z); // three.js z
-                RiderIK.TwoBone(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm], rig[i == 0 ? B.LeftHand : B.RightHand],
+                RiderIK.TwoBoneArm(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm],
+                    rig[i == 0 ? B.LeftHand : B.RightHand],
                     k.root.TransformPoint(new Vector3(kp.x + 0.12f, kp.y - 0.02f, kp.z * 0.6f)), k.root.TransformDirection(V(0, -0.6f, side).normalized));
             }
             Add(k.root, frame);

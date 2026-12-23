@@ -328,6 +328,7 @@ def main():
     m = D.skins(D.riding_pose())
     lod = build_object("Rider_LOD1", lay_hem([P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS]), rig, rider_coll, mats)
     keys = correctives.add(rig, meshes)
+    correctives.add_grips([o for o in meshes if o.name in ("Rider_Gloves", "Rider_Mitts")])
     build_body(ref_coll, rig, mats)
     binding = build_binding(rider_coll, next(m for m in mades if m.piece.static))
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)

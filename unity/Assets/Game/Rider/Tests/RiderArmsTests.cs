@@ -174,6 +174,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.Greater(Behind(view, a), 0.1f, "behind the back");
                 Assert.Greater(clear, 0.02f, "the hand outside the jacket, not in it");
                 Assert.Greater(elbow, 1.2f, "the elbow out beside the body, not in the jacket's side");
+                var q = view.Rig[up].localRotation;
+                float turned = Mathf.Abs(Mathf.DeltaAngle(0, 2 * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg));
+                Assert.Less(turned, 45, "the sleeve is not wrung out of the armpit");
             }
         }
 

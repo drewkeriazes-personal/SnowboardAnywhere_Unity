@@ -16,7 +16,7 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 | Each piece's paint and relief (seams, stitching, zips, ripstop, mesh), a function of the place on its pattern | `kit_paint.py` |
 | A fine mesh per piece, the light one the game draws, and LOD1's | `kit_pieces.py` |
 | The atlas: charts, packing, and the fine mesh and the paint baked onto the light one | `kit_atlas.py`, `kit_bake.py` |
-| The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `correctives.py` |
+| The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `correctives.py`, `grip.py` |
 
 It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`
 to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
@@ -44,3 +44,4 @@ Corrective shape keys (`correctives.py` has the full formulas, the Unity step dr
 | Knee_L, Knee_R | Rider_Pants | clamp01(angle(thigh, shin) / 110°) |
 | Hip_L, Hip_R | Rider_Pants, Rider_Jacket | clamp01(flex / 90°), flex = atan2(t.forward, -t.up), t the thigh in the Hips frame |
 | Shoulder_L, Shoulder_R | Rider_Jacket | clamp01((elevation - 20°) / 110°), elevation = the angle between the upper arm (shoulder to elbow) in the Spine2 frame and straight down |
+| Grip_L, Grip_R | Rider_Gloves, Rider_Mitts | how far the hand is on something it holds (`RiderRig.HandOpen`): the fist opened to a hook round a board's edge (`grip.py`) |

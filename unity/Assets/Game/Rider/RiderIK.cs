@@ -29,6 +29,43 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static float TwoBoneArm(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole) =>
             Solve(upper, lower, end, target, pole, -1);
 
+        /// <summary>how far a wrist bends any way (deg), its share of the forearm's turn, and the most the two turn</summary>
+        const float WristBend = 65, WristShare = 0.4f, ArmTurn = 130;
+
+        /// <summary>
+        /// The hand at the end of a solved arm turned to `want`, as far as a wrist bends; a turn about the forearm's own length
+        /// is mostly the forearm's (it is the two bones in it that turn a hand over), so the sleeve and the cuff share it.
+        /// The joints stay where they were
+        /// </summary>
+        public static void TurnHand(Transform lower, Transform hand, Quaternion want)
+        {
+            var fore = lower.rotation;
+            var q = Quaternion.Inverse(fore) * want;
+            float twist = Twist(q);
+            var swing = Quaternion.RotateTowards(Quaternion.identity, q * Quaternion.AngleAxis(-twist, Vector3.up), WristBend);
+            twist = Mathf.Clamp(twist, -ArmTurn, ArmTurn);
+            lower.rotation = fore * Quaternion.AngleAxis(twist * (1 - WristShare), Vector3.up);
+            hand.rotation = fore * swing * Quaternion.AngleAxis(twist, Vector3.up);
+        }
+
+        /// <summary>the most a shoulder turns an arm about its own length before the sleeve wrings out of the armpit (deg)</summary>
+        const float ShoulderTurn = 35;
+
+        /// <summary>
+        /// The upper arm turned back about its own length, by `w`, to within <see cref="ShoulderTurn"/> of how it hangs from the
+        /// chest (its parent); the elbow takes the rest and the forearm stays
+        /// </summary>
+        public static void EaseShoulder(Transform upper, Transform lower, float w)
+        {
+            float twist = Twist(upper.localRotation), over = twist - Mathf.Clamp(twist, -ShoulderTurn, ShoulderTurn);
+            var keep = lower.rotation;
+            upper.localRotation *= Quaternion.AngleAxis(-over * w, Vector3.up);
+            lower.rotation = keep;
+        }
+
+        /// <summary>a rotation's turn about the bone's own length, its y (deg, -180 to 180)</summary>
+        static float Twist(Quaternion q) => Mathf.DeltaAngle(0, 2 * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg);
+
         /// <summary>the solve; `facing` is +1 where the bone's front faces the middle joint (a knee), -1 away (an elbow)</summary>
         static float Solve(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole, float facing)
         {
