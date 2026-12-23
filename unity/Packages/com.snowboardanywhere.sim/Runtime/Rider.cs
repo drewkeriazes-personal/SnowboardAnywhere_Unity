@@ -144,8 +144,8 @@ namespace SnowboardAnywhere.Sim
         // ---- on foot (FEAT-067)
         public bool IsOnFoot;
         public StrapState StrapState = StrapState.None;
-        public double StrapT, Stamina = Tuning.Stamina;
-        public bool Tired, Sprinting;
+        public double StrapT;
+        public bool Sprinting;
         public double Exertion, Sink, SlideVx, SlideVy, Mantle;
         public bool Crawling;
         public double WalkSlopeDeg, SlipT, LateralG, LandingShock;
@@ -317,7 +317,7 @@ namespace SnowboardAnywhere.Sim
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
             _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; ForgetLost();
-            IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
+            IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();

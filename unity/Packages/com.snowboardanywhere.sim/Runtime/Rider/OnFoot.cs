@@ -26,7 +26,6 @@ namespace SnowboardAnywhere.Sim
             if (r.StrapState == StrapState.Off && r.StrapT >= UnstrapTime)
             {
                 r.StrapState = StrapState.None; r.IsOnFoot = true; r.StrapT = 0;
-                r.Stamina = Stamina; r.Tired = false;
                 r.WalkVx = r.Vx; r.WalkVy = r.Vy; r.SlideVx = r.SlideVy = 0;
             }
             else if (r.StrapState == StrapState.On && r.StrapT >= StrapTime)
@@ -40,8 +39,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// On foot (FEAT-067). Steer turns, tuck walks forward, brake walks backward slowly, grab sprints for a few
-        /// seconds of stamina, jump hops. Speed falls with the uphill grade and the boot sink; too steep you slide back.
+        /// On foot (FEAT-067). Steer turns, tuck walks forward, brake walks backward slowly, grab sprints for as
+        /// long as it is held, jump hops. Speed falls with the uphill grade and the boot sink; too steep you slide back.
         /// </summary>
         public static void WalkStep(Rider r, double dt, Input input, double[] n, double ground)
         {
@@ -118,21 +117,16 @@ namespace SnowboardAnywhere.Sim
             double steep = Math.Atan(Math.Max(0, grade)) / D2R;
             r.WalkSlopeDeg = Math.Atan(grade) / D2R;
             r.Crawling = fwd > 0 && steep >= ClimbMax && steep < CrawlMax;
-            // stamina: a few seconds of sprint, then a run until it comes back
             bool wantSprint = input.Grab && fwd > 0;
-            if (r.Stamina <= 0) r.Tired = true;
-            if (r.Tired && r.Stamina >= StaminaResume) r.Tired = false;
-            r.Sprinting = wantSprint && !r.Tired && r.Speed > (r.Crawling ? 0.15 : 0.5);
-            if (r.Sprinting) r.Stamina = Math.Max(0, r.Stamina - dt);
-            else r.Stamina = Math.Min(Stamina, r.Stamina + dt * (fwd == 0 ? 0.8 : 0.45));
-            double sprintF = wantSprint && !r.Tired ? CrawlSprint : 1;
+            r.Sprinting = wantSprint && r.Speed > (r.Crawling ? 0.15 : 0.5);
+            double sprintF = wantSprint ? CrawlSprint : 1;
             double @base;
             if (r.Crawling)
                 @base = Crawl * sprintF * Math.Max(CrawlFloor, Math.Min(1, (CrawlMax - steep) / 8)) * Math.Max(SinkFloor, 1 - CrawlSink * SinkSlow * r.Sink);
             else
             {
                 double slopeF = grade > 0 ? Math.Max(0.4, 1 - 0.8 * grade) : Math.Max(0.7, 1 + 0.6 * grade);
-                @base = fwd > 0 ? (wantSprint ? (r.Tired ? Jog : Sprint) : Walk) : fwd < 0 ? -Back : 0;
+                @base = fwd > 0 ? (wantSprint ? Sprint : Walk) : fwd < 0 ? -Back : 0;
                 @base *= slopeF * Math.Max(SinkFloor, 1 - SinkSlow * r.Sink);
             }
             if (fwd > 0 && grade > 0 && steep < CrawlMax) @base = Math.Max(@base, ClimbMinPace * sprintF);
@@ -174,8 +168,8 @@ namespace SnowboardAnywhere.Sim
             Collision.Collide(r, 0.3, true);
             r.Speed = Geom2D.Length(r.Vx, r.Vy);
             r.Distance += r.Speed * dt;
-            double work = r.Sprinting || r.Crawling ? 1 : (fwd != 0 && grade > 0.15 ? Math.Min(0.7, grade) : 0) + (r.Tired ? 0.4 : 0);
-            r.Exertion += (Math.Min(1, work) - r.Exertion) * Math.Min(1, dt * (work > r.Exertion ? 0.8 : 0.25));
+            double work = r.Sprinting || r.Crawling ? 1 : fwd != 0 && grade > 0.15 ? Math.Min(0.7, grade) : 0;
+            r.Exertion += (work - r.Exertion) * Math.Min(1, dt * (work > r.Exertion ? 0.8 : 0.25));
         }
     }
 }

@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 ["snow"] = "Snow", ["snowWorld"] = "SnowWorld", ["chop"] = "Chop", ["noseSink"] = "NoseSink", ["normal"] = "Normal",
                 ["slopeDeg"] = "SlopeDeg", ["skid"] = "Skid", ["boardYaw"] = "BoardYaw", ["brakeAmt"] = "BrakeAmt",
                 ["brakeSide"] = "BrakeSide", ["brakeAcc"] = "BrakeAcc", ["scrape"] = "Scrape", ["slip"] = "Slip", ["onFoot"] = "IsOnFoot",
-                ["strapState"] = "StrapState", ["strapT"] = "StrapT", ["stamina"] = "Stamina", ["tired"] = "Tired",
+                ["strapState"] = "StrapState", ["strapT"] = "StrapT",
                 ["sprinting"] = "Sprinting", ["exertion"] = "Exertion", ["sink"] = "Sink", ["slideVx"] = "SlideVx",
                 ["slideVy"] = "SlideVy", ["mantle"] = "Mantle", ["crawling"] = "Crawling", ["walkSlopeDeg"] = "WalkSlopeDeg",
                 ["slipT"] = "SlipT", ["lateralG"] = "LateralG", ["landingShock"] = "LandingShock", ["lastHit"] = "LastHit",
@@ -67,13 +67,23 @@ namespace SnowboardAnywhere.Sim.Tests
             [typeof(Rng)] = new Dictionary<string, string> { ["s"] = "s" },
         };
 
-        /// <summary>every (type, TS name) the map holds</summary>
+        /// <summary>
+        /// TS rider fields the C# sim dropped on purpose, each with the one value a trace may hold: at it TS rides as the C#
+        /// rider does. A trace where one moves fails its replay (Trace.Slot), so the column is still checked.
+        /// </summary>
+        public static readonly Dictionary<string, object> Retired = new Dictionary<string, object>
+        {
+            ["stamina"] = 4.0, ["tired"] = false, // the sprint on foot has no limit; here TS's is full
+        };
+
+        /// <summary>every (type, TS name) the map and <see cref="Retired"/> hold</summary>
         public static IEnumerable<(Type Type, string TsName)> Entries
         {
             get
             {
                 foreach (var byType in Map)
                     foreach (var tsName in byType.Value.Keys) yield return (byType.Key, tsName);
+                foreach (var tsName in Retired.Keys) yield return (typeof(Rider), tsName);
             }
         }
 

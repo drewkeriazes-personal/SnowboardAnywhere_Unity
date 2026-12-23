@@ -28,9 +28,7 @@ namespace SnowboardAnywhere.Sim
         public const double UnstrapTime = 0.8, StrapTime = 1.0;
         public const double UnstrapSpeed = 1.5, StrapSpeed = 0.3;
         public const double StepUp = 0.45, StepTime = 0.25, ClimbUp = 1.4, MantleTime = 0.9, MantleProbe = 0.7;
-        public const double Walk = 1.4, Sprint = 3.8, Jog = 2.4, Back = 0.6;
-        public const double Stamina = 4;
-        public const double StaminaResume = 1.5;
+        public const double Walk = 1.4, Sprint = 3.8, Back = 0.6;
         public const double ClimbMax = 35, CrawlMax = 45, Crawl = 0.6, BodyL = 2.5;
         public const double CrawlFloor = 0.6, CrawlSprint = 1.5, SinkSlow = 2.2, SinkFloor = 0.4, CrawlSink = 0.5, ClimbMinPace = 0.4;
 
