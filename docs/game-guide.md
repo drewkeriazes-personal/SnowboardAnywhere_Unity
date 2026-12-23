@@ -106,7 +106,7 @@ In Realistic the left stick is your line and the triggers are the board under yo
 
 In both swing options:
 
-- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Facing up a hill he can skate (9 degrees or less), forward takes him on up it instead ([Skating](#skating)). Back only sits him back a little. The stick never presses or brakes.
 - **Edge to edge:** the stick moves his weight and the board follows it through flat onto the new edge. Flick it for a quick change, ease it for a long flowing one. Small corrections stay quick.
 - **Check and stop:** a quick pull let go is a whole speed check: out, and back in line. Held, it is a stop.
 - **Stick and trigger together:** the stick is where you go, the trigger is how the board sits. The same way they slash a tighter turn; opposite ways you drift, the board across and your line still going the stick's way. A drift always scrubs off more speed than the carve.
@@ -134,7 +134,14 @@ A park's rails and boxes stand on snow built round them: a ramp up to the uphill
 
 ### Skating
 
-Hold X on the flat. The rider unclips the back foot and pushes with it, and clips back in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
+In Realistic he does it himself: push forward (W, the stick up, or both triggers) and where he would run out of speed he takes the back foot out, skates, and clips back in.
+
+- **When:** he looks about 60 m ahead. If the hill or his speed carries him, both feet stay in. If not, he lets the board run down to about 9 km/h, then pushes up to about 15 and glides with the foot out until he needs the next push. He clips in once he has the speed for what is ahead.
+- **Uphill:** he skates up as much as 9 degrees, slower the steeper it is, from a stand too: face up it and push forward. Facing up anything steeper, or standing across a hill, forward takes him down it.
+- **Stopping:** let go and he clips in. On a gentle climb he glides to a stop and stays; from about 5 degrees he slides back down. To stay put or walk, strap out with B (L3 on a pad).
+- Brake, jump, squat, a press or one trigger alone clips him in too, and never makes him skate. On skis he pushes the same way, with nothing to unclip.
+
+You can also hold X (○ on a pad), in Realistic and Arcade: he unclips and pushes for as long as you hold it, and clips in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
 
 ### Switch
 
@@ -291,7 +298,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
-| ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
+| ○ (B) | skate (hold; in Realistic he does it himself when you push forward): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
 | R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |
 | right stick, R3 | look around, look behind |

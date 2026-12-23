@@ -94,8 +94,7 @@ namespace SnowboardAnywhere.Sim
             double sinkSpeed = r.SinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
             double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
             r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
-            double snowDrag = snow.drag0 + snow.drag1 * spd
-                + snow.powder * PowderDrag * Math.Min(spd, PlaneSpeed) * (0.6 + 0.6 * deep) + sinkNow * SinkDrag * G
+            double snowDrag = SnowDrag(snow, spd, deep, sinkNow)
                 + 0.35 * r.Skid * G * snow.skidScrub * (1 + H)
                 + HardDrag * H * Math.Abs(latAcc)
                 + r.Surface.Shrub * (ShrubDrag + ShrubDragV * spd);
@@ -108,6 +107,17 @@ namespace SnowboardAnywhere.Sim
             c.Ax = ax; c.Ay = ay;
         }
 
+        /// <summary>what the snow under a flat board takes (m/s^2): `deep` how deep it is, `sink` how far the board is in it, 0..1</summary>
+        static double SnowDrag(SnowState snow, double spd, double deep, double sink) => snow.drag0 + snow.drag1 * spd
+            + snow.powder * PowderDrag * Math.Min(spd, PlaneSpeed) * (0.6 + 0.6 * deep) + sink * SinkDrag * G;
+
+        /// <summary>the same for a rider standing on it and gliding straight</summary>
+        internal static double StraightDrag(SnowState snow, double spd)
+        {
+            double deep = Math.Min(1, snow.depth / 0.3);
+            return SnowDrag(snow, spd, deep, snow.powder * deep * Math.Max(0, 1 - spd / SinkSpeed));
+        }
+
         /// <summary>The tuck push and skating (FEAT-085), standing on the uphill edge, riding switch (FEAT-139), then the velocity and position.</summary>
         internal static void Glide(Rider r, RideStep c, double dt, Input input)
         {
@@ -115,23 +125,21 @@ namespace SnowboardAnywhere.Sim
             double hx = c.Hx, hy = c.Hy, spd = c.Spd, fall = c.Fall, gLat = c.GLat, vAlong = c.VAlong;
             double ax = c.Ax, ay = c.Ay;
             // push on the flat when tucking below 3 m/s (skating)
-            if (input.Tuck && spd < 3 && r.SlopeDeg < 8)
+            bool nudges = Skater.Nudges(r);
+            if (nudges && input.Tuck && spd < 3 && r.SlopeDeg < 8)
             {
                 ax += hx * 2.0; ay += hy * 2.0;
             }
             // and sent downhill he gets going from a stop, however flat it is
-            else if (r.Triggers.Going > 0 && spd < 3 && r.BrakeAmt == 0)
+            else if (nudges && r.Triggers.Going > 0 && spd < 3 && r.BrakeAmt == 0)
             {
                 double push = 2 * r.Triggers.Going * (1 - Geom2D.SmoothStep(r.SlopeDeg, 6, 10));
                 ax += hx * push; ay += hy * push;
             }
-            // FEAT-085 / BUG-054: skate with the back foot out, a stroke every SkatePeriod s
+            // FEAT-085 / BUG-054: skate with the back foot out, a stroke at a time
             if (r.Skate == SkateState.On)
             {
-                double before = r.SkatePhase;
-                r.SkatePhase = (r.SkatePhase + dt / SkatePeriod) % 1;
-                if (r.SkatePhase < before) r.RaiseSkateStroked(); // the boot plants
-                double s = r.SkatePhase < SkatePush ? Math.Sin(Math.PI * r.SkatePhase / SkatePush) : 0;
+                double s = Skater.Stroke(r, dt);
                 double a = SkateAcc * (0.55 / (0.5 * SkatePush)) * s * s * Math.Max(0, 1 - spd / SkateMax);
                 ax += hx * a; ay += hy * a;
                 r.Heading += input.Steer * SkateYaw * s * dt;

@@ -19,7 +19,11 @@ namespace SnowboardAnywhere.Sim
             Math.Max(0, v2 * Math.Exp(-2 * Air * length) + 2 * length * (G * drop / (1 + drop * drop) - snow));
 
         /// <summary>the squared speed a metre back up, before a fall of `drop` m; 0 or less: from a standstill within that metre</summary>
-        public static double Up(double v2, double drop) => (v2 - 2 * (G * drop / (1 + drop * drop) - Snow)) * Math.Exp(2 * Air);
+        public static double Up(double v2, double drop) => Up(v2, drop, Snow);
+
+        /// <summary>as above on snow of another drag, over `length` m that fall `drop` m each</summary>
+        public static double Up(double v2, double drop, double snow, double length = 1) =>
+            (v2 - 2 * length * (G * drop / (1 + drop * drop) - snow)) * Math.Exp(2 * Air * length);
 
         /// <summary>
         /// The speed at a lip of `lipDeg` (horizontal m/s, what the rider's Speed reads there) for `start` m/s at the run-in's start

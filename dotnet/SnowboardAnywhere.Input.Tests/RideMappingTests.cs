@@ -237,6 +237,34 @@ namespace SnowboardAnywhere.InputTests
             Assert.AreEqual(1, i.BrakeDepth);
         }
 
+        /// <summary>however the thumb or the keys say forward, it is one number, on Classic triggers and on the new ones</summary>
+        [Test]
+        public void ForwardIsTheStickTheKeyOrBothTriggers([Values] SnowTriggers how)
+        {
+            var r = OnSnow();
+            r.JumpMode = JumpMode.Real; r.SnowTriggers = how;
+            double Ahead(RideSnapshot s) => new RideMapping().Map(s, r).Ahead;
+            Assert.AreEqual(1, Ahead(new RideSnapshot { StickY = 1 }), 1e-12);
+            Assert.AreEqual(0.5, Ahead(new RideSnapshot { StickY = 0.59f }), 1e-6, "how far the stick is");
+            Assert.AreEqual(1, Ahead(new RideSnapshot { Tuck = 1 }), "the key");
+            Assert.AreEqual(1, Ahead(new RideSnapshot { AcrossLeft = 1, AcrossRight = 1, Tuck = 1, Brake = how == SnowTriggers.Classic ? 0 : 1 }), "both triggers");
+            Assert.AreEqual(0, Ahead(new RideSnapshot()));
+            Assert.AreEqual(0, Ahead(new RideSnapshot { StickY = -1 }), "back");
+            Assert.AreEqual(0, Ahead(new RideSnapshot { StickX = 1 }), "a turn");
+            Assert.AreEqual(0, Ahead(new RideSnapshot { StickY = 1, Jump = 1 }), "a nollie");
+            if (how != SnowTriggers.Classic) Assert.AreEqual(0, Ahead(new RideSnapshot { AcrossLeft = 1, Brake = 1 }), "one trigger");
+        }
+
+        /// <summary>the drawers fold him into the tuck they read here; one foot out he stands, and with skating on his own off nothing changes</summary>
+        [Test]
+        public void SkatingOnHisOwnHeIsNotDrawnTucked([Values] bool auto, [Values] bool footOut)
+        {
+            var r = OnSnow();
+            r.SkateTune = auto ? SkateTune.Real : SkateTune.Off;
+            r.Skate = footOut ? SkateState.On : SkateState.None;
+            Assert.AreEqual(!(auto && footOut), new RideMapping().Map(new RideSnapshot { Tuck = 1 }, r).Tuck);
+        }
+
         [TestCase(true, true, PressMode.On)]
         [TestCase(false, false, PressMode.On)]
         [TestCase(false, true, PressMode.Off)]

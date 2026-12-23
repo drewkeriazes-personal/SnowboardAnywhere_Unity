@@ -50,6 +50,7 @@ namespace SnowboardAnywhere.Sim
         readonly double[] savedN = new double[3];
         JibShape savedJib, savedNext;
         BodyLead savedLead;
+        SkateState savedSkate;
         BodyWeight savedWeight;
         WeightAcross savedAcross;
         readonly PipeState savedPipe = new PipeState();
@@ -120,7 +121,7 @@ namespace SnowboardAnywhere.Sim
                 sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
                 Array.Copy(r.Normal, savedN, 3);
                 savedJib = r.Rail.Jib; savedNext = r.Rail.Next; savedLead = r.BodyLead; savedWeight = r.BodyWeight; savedAcross = r.WeightAcross;
-                savedPipe.Take(r.Pipe);
+                savedPipe.Take(r.Pipe); savedSkate = r.Skate;
                 overlaid = true;
             }
             r.X = s.x; r.Y = s.y; r.Z = s.z; r.Vx = s.vx; r.Vy = s.vy; r.Vz = s.vz; r.Heading = s.hd; r.BoardYaw = s.h;
@@ -128,6 +129,7 @@ namespace SnowboardAnywhere.Sim
             r.EdgeTarget = r.Edge; r.LeanTarget = r.Lean; r.TurnRate = 0; // BUG-056: the steer target and turn rate are not recorded
             r.Switch = (s.f & 8) != 0; r.Goofy = (s.f & 16) != 0; // FEAT-139
             r.BodyLead = default; r.BodyWeight = default; r.WeightAcross = default; // nor is how his body leads the board, nor his weight
+            r.Skate = SkateState.None; // nor is the skating: both feet are in
             r.PressBalance = 0; r.Pressing = false; // FEAT-140: the balance is not recorded
             r.Rail.Jib = r.Rail.Next = null; // nor the grind: the replayed rider is not on the rail he left, or coming onto it
             r.Crashed = (s.f & 4) != 0 ? 0.5 : 0; r.CrashFall = s.cf; r.CrashSide = s.cs; // FEAT-148
@@ -145,7 +147,7 @@ namespace SnowboardAnywhere.Sim
             r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
             Array.Copy(savedN, r.Normal, 3);
             r.Rail.Jib = savedJib; r.Rail.Next = savedNext; savedJib = savedNext = null; r.BodyLead = savedLead; r.BodyWeight = savedWeight; r.WeightAcross = savedAcross;
-            r.Pipe.Take(savedPipe);
+            r.Pipe.Take(savedPipe); r.Skate = savedSkate;
             overlaid = false;
         }
     }
