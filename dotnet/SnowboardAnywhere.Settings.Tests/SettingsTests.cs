@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.v1Look", "dayClock" };
+            "outfit.v1Look", "dayClock", "grindSlow", "lineAssist", "yeti", "treeSnow" };
         /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var section = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain");
             Assert.AreEqual("world", section.cat);
-            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity" }, section.rows.Select(r => r.id).ToArray());
+            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "yeti" }, section.rows.Select(r => r.id).ToArray());
             var row = section.rows.Single(r => r.id == "otherRiders");
             Assert.AreEqual(RowKind.toggle, row.kind);
             var s = Game.UI.Settings.Defaults();
@@ -143,7 +143,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void CategoriesAreTs()
         {
             var ts = fx.GetProperty("categories").EnumerateArray().Select(c => (c.GetProperty("id").GetString(), c.GetProperty("label").GetString(), c.GetProperty("hidden").GetBoolean())).ToArray();
-            Assert.AreEqual(ts, SettingsRows.CATEGORIES.Select(c => (c.id, c.label, SettingsRows.CatHidden(c.id))).ToArray());
+            Assert.AreEqual(ts, SettingsRows.CATEGORIES.Where(c => c.id != SettingsRows.Flags).Select(c => (c.id, c.label, SettingsRows.CatHidden(c.id))).ToArray());
         }
 
         /// <summary>every TS row, in its section and order, with the same control, words, options, ranges and preset lines</summary>

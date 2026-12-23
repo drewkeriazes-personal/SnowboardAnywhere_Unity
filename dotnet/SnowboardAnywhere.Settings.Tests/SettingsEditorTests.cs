@@ -176,8 +176,9 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void NextCategorySkipsHiddenAndWraps()
         {
-            Assert.AreEqual("credits", SettingsEditor.NextCategory("access", 1), "Launcher is hidden");
-            Assert.AreEqual("access", SettingsEditor.NextCategory("credits", -1));
+            Assert.AreEqual("flags", SettingsEditor.NextCategory("access", 1), "Launcher is hidden");
+            Assert.AreEqual("access", SettingsEditor.NextCategory("flags", -1));
+            Assert.AreEqual("credits", SettingsEditor.NextCategory("flags", 1));
             Assert.AreEqual("gameplay", SettingsEditor.NextCategory("credits", 1));
             Assert.AreEqual("credits", SettingsEditor.NextCategory("gameplay", -1));
         }
