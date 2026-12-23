@@ -126,7 +126,7 @@ B on the menu, or the resort card, switches Snowboard / Skis (skis and poles on 
 
 ### Crashes
 
-Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
+Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. Thrown off a lip or a rail in the air, you fall from there and slide on from where you come down. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
 
 ## The snow
 

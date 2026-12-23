@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Sim
             r.EndLatePop();
             Brake.PoseBoard(r);
             Place(r);
-            if (flipOff > FlipCrash) { r.DropGrind(); r.Crash(1.3, CrashLoss, FallReason.Rail); } // mid-flip onto steel
+            if (flipOff > FlipCrash) { r.Crash(1.3, CrashLoss, FallReason.Rail); r.DropGrind(); } // mid-flip onto steel
         }
 
         /// <summary>

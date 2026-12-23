@@ -17,6 +17,7 @@ namespace SnowboardAnywhere.Sim
                 r.Vx *= 1 - loss; r.Vy *= 1 - loss;
                 r.Speed = Geom2D.Length(r.Vx, r.Vy);
                 r.RaiseFell(why);
+                if (r.Grinding) r.OnGround = false; // the rail held him up, not the snow
             }
             r.Crashed = Math.Max(r.Crashed, minTime);
         }
@@ -42,6 +43,18 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
+        /// A body come down out of the air: the snow has it, and the air's turns and clock are over, so getting up is neither a
+        /// landing nor, half way round a flip, another crash.
+        /// </summary>
+        static void Down(Rider r)
+        {
+            r.OnGround = true; r.AirTime = 0;
+            r.Spin = 0; r.SpinCharge = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
+            r.OffKicker = false;
+            r.EndLatePop();
+        }
+
+        /// <summary>
         /// One crashed step. Along the snow the body slides (gravity down the fall line, Coulomb friction, a little drag);
         /// off a drop it falls and lands again; trunks, rocks and walls still stop it. The crash ends once the minimum
         /// time is up and the body is down to CrashUpSpeed on the snow, or at CrashMax.
@@ -53,6 +66,8 @@ namespace SnowboardAnywhere.Sim
             r.Crashed -= dt;
             r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
             bool pipe = PipeSlide.Step(r, dt, first);
+            // hit off the snow, he falls from there; by his state, not his height: a reset stands him over the snow he is on
+            if (!pipe && first && !r.OnGround) r.CrashAir = true;
             if (!pipe && r.CrashAir)
             {
                 r.Vz -= G * dt;
@@ -87,6 +102,7 @@ namespace SnowboardAnywhere.Sim
                 double ballistic = r.Vz - G * dt;
                 bool rollover = ballistic > vzSurf + TakeoffLift && spd > CrashRolloverSpeed;
                 bool drop = g2 < r.Z + ballistic * dt - CrashDrop;
+                // not on the first step: the crash has cut his speed over the map and not his climb, which reads as a rollover
                 if (!first && (rollover || drop))
                 {
                     r.CrashAir = true;
@@ -95,6 +111,7 @@ namespace SnowboardAnywhere.Sim
                 }
                 else { r.Z = g2; r.Vz = vzSurf; }
             }
+            if (!r.CrashAir && !r.OnGround) Down(r);
             // trunks, rocks, walls and people: push out and take the speed into them
             if (r.Collider != null)
             {
