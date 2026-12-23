@@ -78,9 +78,10 @@ namespace SnowboardAnywhere.Game.UI
             var view = new RiderView(_root, mats) { Ragdoll = false, Cloth = false }; // the backdrop is far from the camera
             view.Group.name = $"Ghost {i} ({ghost.file})";
             // an unknown outfit picks a preset by the ghost's place, as TS's build
-            if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))
-                o = Settings.OUTFIT_PRESETS[_presets[i % _presets.Count]];
+            string outfit = Settings.OUTFIT_PRESETS.ContainsKey(take.outfit ?? "") ? take.outfit : _presets[i % _presets.Count];
+            var o = Settings.OUTFIT_PRESETS[outfit];
             view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
+            view.SetLens(Settings.OUTFIT_LENS[outfit]); // the lens that outfit comes with
             if (_look != null) view.SetLook(_look);
             view.Group.gameObject.SetActive(false);
             _ghosts.Add(new Ghost { Take = ghost, Rider = rider, View = view, Mats = mats });

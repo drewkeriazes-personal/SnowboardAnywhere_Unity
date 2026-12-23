@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
@@ -99,6 +100,35 @@ namespace SnowboardAnywhere.Game.App.Tests
             s["goggleLens"] = "green";
             scene.ApplySettings(s, "goggleLens");
             Check(o.Lens == null && lens.Setting == "green", $"a Goggle lens pick ends -lens (option {o.Lens}, worn {lens.Setting})");
+
+            // the rider's goggles wear it, and Auto follows the weather and the hour with no setting touched
+            Material Goggles() => scene.PlayerView.Group.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                .First(m => m.name == "goggles");
+            void Wears(string worn, string when)
+            {
+                int rgb = Lenses.Swatch(worn);
+                var want = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                Check(Goggles().GetColor("_BaseColor") == want, $"{when}: goggles in {worn} {want} (got {Goggles().GetColor("_BaseColor")})");
+            }
+            yield return null;
+            yield return null;
+            Wears("green", "a Goggle lens pick");
+            Set(o, "-lens", "blue");
+            yield return null;
+            yield return null;
+            Wears("blue", "-lens from the console");
+            o.Reset("lens");
+            s["goggleLens"] = "auto";
+            scene.ApplySettings(s, "goggleLens");
+            foreach (var (weather, hour, worn) in new[] { ("storm", "12", "yellow"), ("overcast", "12", "rose"), ("overcast", "0", "clear") })
+            {
+                Set(o, "-weather", weather, "-time", hour);
+                yield return null;
+                yield return null;
+                Wears(worn, $"Auto in {weather} at {hour}:00");
+            }
+            o.Reset("weather");
+            o.Reset("time");
 
             // the mogul tint
             Set(o, "-debug", "moguls");
