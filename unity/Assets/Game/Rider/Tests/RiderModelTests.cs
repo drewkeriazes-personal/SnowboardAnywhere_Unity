@@ -279,7 +279,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     .Where(m => m != null && m.name == slot).Distinct().Single();
                 int rgb = Lenses.Swatch(lens);
                 var want = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-                Assert.AreEqual(want, goggles.GetColor("_BaseColor"), lens);
+                Assert.AreEqual((Color32)want, (Color32)goggles.GetColor("_BaseColor"), lens); // a material rounds a colour's last digits
                 Assert.AreEqual(Lenses.Finish(lens), (goggles.GetFloat("_Metallic"), goggles.GetFloat("_Smoothness")), lens);
                 seen.Add(want);
             }
