@@ -3,8 +3,8 @@
 // on the GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -logFile -
 //     -executeMethod SnowboardAnywhere.Game.App.EditorTools.RailStills.Run
-//     -out <folder> [-size 960x720] [-only tailslide,nosepress] [-secs 0.8] [-switch]
-// Writes <rail|box>-<trick>-<side|behind|low>.png. No pack: a white deck at the jib's stand, nothing else.
+//     -out <folder> [-size 960x720] [-only tailslide,nosepress] [-secs 0.8] [-switch] [-shapes]
+// Writes <rail|box>-<trick>-<side|behind|low|whole>.png, with -shapes one set per width and make of jib (Shapes). No pack: a white deck at the jib's stand, nothing else.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -34,6 +34,24 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             ("50-50", 0, 0), ("nosepress", 0, 1), ("tailpress", 0, -1),
             ("boardslide", -85, 0), ("noseslide", -85, 1), ("tailslide", -85, -1),
         };
+        /// <summary>each width and make a park has, at a length of its own</summary>
+        static IEnumerable<(string name, JibShape jib)> Shapes()
+        {
+            foreach (var (name, type, kind, length, width, top) in new[]
+            {
+                ("rail-round", JibType.Rail, JibProfile.DownFlatDown, 12.0, 0.0, RailTop.Round),
+                ("rail-flat-bar", JibType.Rail, JibProfile.Flat, 9, 0, RailTop.FlatBar),
+                ("rail-double", JibType.Rail, JibProfile.FlatDown, 9, 0, RailTop.Double),
+                ("rail-tube", JibType.Rail, JibProfile.UpDown, 9, 0, RailTop.Tube),
+                ("box-narrow", JibType.Box, JibProfile.Flat, 8.5, 0.3, RailTop.Round),
+                ("box-usual", JibType.Box, JibProfile.Kinked, 9, 0, RailTop.Round),
+                ("box-butter", JibType.Box, JibProfile.Flat, 8, 0.7, RailTop.Round),
+                ("box-dance-floor", JibType.Box, JibProfile.Flat, 7.3, 1.2, RailTop.Round),
+                ("box-rainbow", JibType.Box, JibProfile.Rainbow, 8, 0, RailTop.Round),
+            })
+                yield return (name, JibShape.Build(type, kind, length, 0, 0, 0, 0, 0, width, top));
+        }
+
         /// <summary>the meter's bottom this far over the head (m), as RideHud places it</summary>
         const float OverHead = 0.4f;
         const double Dt = 1 / 60.0;
@@ -90,9 +108,10 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             meter.el.style.position = Position.Absolute;
             doc.rootVisualElement.Add(meter.el);
             bool first = true;
-            foreach (var type in new[] { JibType.Rail, JibType.Box })
+            var all = Environment.GetCommandLineArgs().Contains("-shapes") ? Shapes()
+                : new[] { JibType.Rail, JibType.Box }.Select(t => (t.ToString(), JibShape.Build(t, JibProfile.Flat, 14, 0, 0, 0, 0, 0)));
+            foreach (var (type, jib) in all)
             {
-                var jib = JibShape.Build(type, JibProfile.Flat, 14, 0, 0, 0, 0, 0);
                 var jibs = new ParkJibs(new[] { jib });
                 var deck = Deck((float)(jib.TopAt(7, out _) - jib.StandAt(7)));
                 foreach (var (name, turn, end) in Tricks)
@@ -108,13 +127,14 @@ namespace SnowboardAnywhere.Game.App.EditorTools
                         ("side", new Vector3(4.1f, 1.1f, 0.5f), new Vector3(0, 1.05f, 0)),
                         ("behind", new Vector3(0.4f, 1.7f, -4.1f), new Vector3(0, 1.05f, 0)),
                         ("low", new Vector3(0.5f, 0.25f, 1.7f), new Vector3(0, 0.1f, 0)),
+                        ("whole", new Vector3(3.2f, 2.2f, -9.5f), new Vector3(0, 0.2f, 0)),
                     })
                     {
                         cam.transform.position = at + from;
                         cam.transform.LookAt(at + look);
                         var v = cam.WorldToViewportPoint(view.Rig[B.Head].position + Vector3.up * OverHead);
                         var over = new Vector2(v.x * w, (1 - v.y) * h);
-                        meter.Update(shot != "low", r.Rail.Balance, Grind.LoadedSide(r), over, Grind.Haste(r));
+                        meter.Update(shot == "side" || shot == "behind", r.Rail.Balance, Grind.LoadedSide(r), over, Grind.Haste(r));
                         for (int i = 0; i < 4; i++) yield return null; // the panel lays out, then draws
                         // a run's first frame can come out tinted
                         if (first) { Object.DestroyImmediate(StillCapture.Render(cam, rt)); first = false; }
