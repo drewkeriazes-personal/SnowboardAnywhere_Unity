@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             else (head, core) = CodeBody();
             board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);
-            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy);
+            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy, farOnly);
             else
             {
                 (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// The snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m half-width at the
         /// nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
         /// </summary>
-        (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy)
+        (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy, bool farOnly)
         {
             var deck = New("deck", board);
             const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
@@ -159,7 +159,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
-            var (bindingMesh, bindingMats) = ModelBinding() ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
+            // a crowd takes the boxes: two modelled bindings outweigh the far body they carry
+            var (bindingMesh, bindingMats) = (farOnly ? null : ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];

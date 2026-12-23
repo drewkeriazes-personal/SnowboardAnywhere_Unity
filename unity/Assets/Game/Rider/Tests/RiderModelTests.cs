@@ -146,6 +146,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreSame(Rig(RiderModel.Original).mats[0].shader, rig.mats[0].shader, "the board and the poles stay plain");
             var crowd = Rig(RiderModel.V4, farOnly: true);
             Assert.AreSame(crowd.mats, crowd.worn, "the crowd bakes each slot's plain colour");
+            Assert.AreEqual(96, crowd.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount, "and the plain bindings");
             var original = Rig(RiderModel.Original);
             Assert.AreSame(original.mats, original.worn);
         }

@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.People.Tests
             }
             try
             {
-                Assert.That(Tris(RiderModel.V4), Is.InRange(3000, 7000), "LOD1 (about 3k), its two bindings (1.5k each) and the deck");
+                Assert.That(Tris(RiderModel.V4), Is.InRange(3000, 4500), "LOD1 (about 3k), the plain bindings and the deck");
             }
             finally
             {

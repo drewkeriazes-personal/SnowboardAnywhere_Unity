@@ -140,13 +140,16 @@ class Made:
             self.bn = T.unit(self.bn * (1 - e) + T.vertex_normals(self.bind, self.lf) * e)
 
 
+def surface(piece, shape, cell):
+    """a distance field as a mesh, without what nobody can see of it"""
+    v, q = sdf.surface_nets(shape(), piece.lo, piece.hi, cell, relax=2, lam=.3)
+    f = T.triangles(q)
+    return kept(v, f, ~piece.hidden(v)[f].all(axis=1)) if piece.hidden else (v, f)
+
+
 def solid(piece, m):
     """a modelled piece: its fine mesh from the distance field, the light one collapsed from it, both posed"""
-    cell = piece.cell * (1.6 if QUICK else 1)
-    v, q = sdf.surface_nets(piece.shape(), piece.lo, piece.hi, cell, relax=2, lam=.3)
-    f = T.triangles(q)
-    if piece.hidden:
-        v, f = kept(v, f, ~piece.hidden(v)[f].all(axis=1))
+    v, f = surface(piece, piece.shape, piece.cell * (1.6 if QUICK else 1))
     lo, lf = lighter(v, f, piece.tris)
     if piece.static:
         return Made(piece, v, f, v, lo, lf, lo, m)
@@ -171,9 +174,11 @@ FAR = dict(jacket=800, pants=720, collar=60, hood=160, gaiter=50, head=200, helm
 def far(made, m):
     """a much lighter copy of a piece on the same texture set, each face on the chart of the light one's face behind its middle"""
     hv, hf = made.hv, made.hf
-    if made.piece.name == "boots":  # the laces' loops stop the collapse: without them, from a grid too coarse to hold them
-        hp, q = sdf.surface_nets(K.boot_plain, made.piece.lo, made.piece.hi, .004)
-        hv, hf = D.moved(hp, R.limit(made.piece.weights(hp)), m), T.triangles(q)
+    piece = made.piece
+    if piece.shape:  # a very fine mesh stops the collapse early, and so do the laces' loops: from a coarser one, without them
+        boots = piece.name == "boots"
+        hp, hf = surface(piece, (lambda: K.boot_plain) if boots else piece.shape, .004 if boots else piece.cell * 1.6)
+        hv = D.moved(hp, R.limit(piece.weights(hp)), m)
     v, f = lighter(hv, hf, FAR[made.piece.name])
     if made.piece.name == "gaiter":  # clear of the collar, whose few faces cut its corners
         v = v - .007 * T.vertex_normals(v, f)
@@ -205,6 +210,12 @@ def _charts(uv):
         if (new == part).all():
             return part
         part = new
+
+
+def tuck_under(pants, by=.024):
+    """the pants' top drawn in under the jacket: nothing sees it, and close behind the coat it cuts through in a crouch"""
+    s = smoothstep(C.HEM - .015, C.HEM + .045, pants.lp[:, 2])[:, None]
+    pants.bind = pants.bind - by * s * T.unit(pants.bind * (1, 1, 0) + (0, -.005, 0))
 
 
 def lay_over(made, inner, top, gap=.007):
@@ -343,7 +354,7 @@ def pieces():
 
 def edge_jacket(p):
     along = C.on_arm(C.left(p))[:, 0]
-    return np.where(trunk(p) > .5, p[:, 2] < C.HEM + .13, along > C.CUFF_AT - .035)
+    return np.where(trunk(p) > .5, p[:, 2] < C.HEM + .07, along > C.CUFF_AT - .035)
 
 
 def edge_pants(p):
