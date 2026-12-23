@@ -178,8 +178,8 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var now = Up(); now.CatchRisk = 0.6; now.CatchSide = -1;
             var g = After(now, Dt);
-            Assert.That((g.Moment, g.Word, g.WordTone, g.Look.Edge), Is.EqualTo((Moment.Catch, "HEEL EDGE!", Tone.Danger, -1)));
-            Assert.That((g.Look.A.From, g.Look.A.Tone), Is.EqualTo((-60.0, Tone.Danger)));
+            Assert.That((g.Moment, g.Word, g.WordTone, g.Look.Edge), Is.EqualTo((Moment.Catch, "HEEL EDGE!", Tone.Alarm, -1)));
+            Assert.That((g.Look.A.From, g.Look.A.Tone), Is.EqualTo((-60.0, Tone.Alarm)));
             now.CatchRisk = 0.3; Frames(g, now, 2);
             Assert.That(g.Moment, Is.EqualTo(Moment.Catch), "it goes at half of where it came");
             now.CatchRisk = 0.2; Frames(g, now, 1);
@@ -242,7 +242,8 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var now = Up(); now.Grip = 0.7;
             var g = After(now);
-            Assert.That((g.Look.A.Tone, g.Word), Is.EqualTo((Tone.Plain, "TOE")));
+            Assert.That((g.Look.A.Tone, g.Word), Is.EqualTo((Tone.Good, "TOE")));
+            Assert.That(g.Look.Middle, "a bar from the middle, not the landing's band and marker");
             now.Grip = 0.86; Frames(g, now, 0.5);
             Assert.That((g.Look.A.Tone, g.Look.EdgeTone, g.Word), Is.EqualTo((Tone.Caution, Tone.Caution, "TOE")));
             now.Grip = 0.8; Frames(g, now, 0.5);

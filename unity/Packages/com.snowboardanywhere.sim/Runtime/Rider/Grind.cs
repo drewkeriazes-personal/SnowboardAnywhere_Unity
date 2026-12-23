@@ -261,6 +261,7 @@ namespace SnowboardAnywhere.Sim
             if (g.Style == GrindStyle.Boardslide) g.AcrossT += dt;
             if (Balance(r, g, dt, input))
             {
+                r.LoseBalance(true, g.Balance);
                 Leave(r, GrindExit.Side, Math.Sign(g.Balance));
                 return;
             }

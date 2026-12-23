@@ -5,15 +5,19 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// The balance meter over the rider's head, for a press, a loaded jump and a rail or box: a small curved track on a dark
-    /// band with a white marker, upright for the ends of the board (up is the front one) and level for its sides. The ends of
-    /// the track are amber, and the one that slams is red and wider, so it reads without the colour. What it shows is
-    /// <see cref="BalanceMeterState"/>; this places and paints it, and Hud.uss fades it in and out.
+    /// band, upright for the ends of the board (up is the front one) and level for its sides. The range to
+    /// hold it in is a thin green band, narrower the harder it is; from there to the tipping point it is a thicker amber one. The
+    /// marker takes the band's colour and thickens in the amber, which swells; lost, all of it is red, with a cross where he went
+    /// over. The end that slams is the widest, with a white bar. What it shows is <see cref="BalanceMeterState"/>; this places and paints
+    /// it, and Hud.uss fades it in and out.
     /// </summary>
     public sealed class BalanceMeter
     {
         /// <summary>the track's radius and half its length (deg), and what stands round it (px)</summary>
         const float R = 60, Half = 50, Pad = 15;
-        const float Band = 25, Stroke = 8, StrokeWide = 14;
+        const float Band = 27;
+        /// <summary>darker than the gauge's fan: it lies on bright snow, and the red needs it to read</summary>
+        static readonly Color Panel = new Color32(20, 24, 34, 230);
         /// <summary>half of what the bent track takes along its length and across it</summary>
         static readonly float Along = R * Mathf.Sin(Half * Mathf.Deg2Rad), Bow = R * (1 - Mathf.Cos(Half * Mathf.Deg2Rad)) / 2;
         static readonly float Size = 2 * (Along + Pad);
@@ -70,15 +74,22 @@ namespace SnowboardAnywhere.Game.UI
             void Zone(float from, float to, Color color, float width) =>
                 GaugePaint.Arc(g, c, R, mid + from * Half, mid + to * Half, color, width);
 
-            GaugePaint.Arc(g, c, R, mid - Half, mid + Half, GaugePaint.Fan, Band, LineCap.Round);
-            float safe = (float)s.Safe;
-            Zone(-safe, safe, GaugePaint.Track, Stroke);
-            for (int end = -1; end <= 1; end += 2)
+            GaugePaint.Arc(g, c, R, mid - Half, mid + Half, Panel, Band, LineCap.Round);
+            float safe = (float)s.Safe, at = mid + (float)s.Marker * Half;
+            if (s.Hold == Hold.Lost)
             {
-                bool slams = end == s.Slams;
-                Zone(end < 0 ? -1 : safe, end < 0 ? -safe : 1, slams ? GaugePaint.Danger : GaugePaint.Caution, slams ? StrokeWide : Stroke);
+                Zone(-1, 1, GaugePaint.Failed, 17);
+                GaugePaint.Cross(g, GaugePaint.On(c, at, R), at, 11, 6, GaugePaint.Failed);
+                return;
             }
-            GaugePaint.Tick(g, c, mid + (float)s.Marker * Half, s.Tipping ? 7 : 4, R - 11, R + 11);
+            float warm = (float)s.Warm;
+            var tone = Color.Lerp(GaugePaint.Good, GaugePaint.Caution, warm);
+            float width = Mathf.Lerp(9, 13, warm);
+            Zone(-safe, safe, GaugePaint.Good, 6);
+            for (int end = -1; end <= 1; end += 2)
+                Zone(end < 0 ? -1 : safe, end < 0 ? -safe : 1, GaugePaint.Caution, end == s.Slams ? 16 : width);
+            if (s.Slams != 0) GaugePaint.Tick(g, c, mid + s.Slams * (Half + 2), 4, R - 11, R + 11, Color.white);
+            GaugePaint.Tick(g, c, at, Mathf.Lerp(5, 9, warm), R - 12, R + 12, tone);
         }
     }
 }

@@ -5,8 +5,11 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>the moments the gauge round the speed shows, the one that matters most first; one at a time</summary>
     public enum Moment { None, Air, Catch, Jump, Grip, Powder }
 
-    /// <summary>what a mark means; its length, place or word says the same without the colour</summary>
-    public enum Tone { None, Plain, Good, Caution, Danger }
+    /// <summary>
+    /// what a mark means: green is ideal, amber near a limit, and the alarm amber too, but wide. None is red, which is for what has
+    /// failed. Green to land in is a band with the marker over it, green grip a bar filled from the middle. Its length, place or word says the same without the colour
+    /// </summary>
+    public enum Tone { None, Good, Caution, Alarm }
 
     /// <summary>a coloured stretch of the arc, in degrees off its top, + right</summary>
     public readonly struct Zone : IEquatable<Zone>
@@ -174,10 +177,10 @@ namespace SnowboardAnywhere.Game.UI
         void Catch(in RideReading now, ref GaugeLook g)
         {
             int side = now.CatchSide < 0 ? -1 : 1;
-            g.A = side < 0 ? new Zone(-End, -2, Tone.Danger) : new Zone(2, End, Tone.Danger);
+            g.A = side < 0 ? new Zone(-End, -2, Tone.Alarm) : new Zone(2, End, Tone.Alarm);
             g.Middle = true;
-            Light(ref g, side, Tone.Danger);
-            Say(now.Toe == 0 ? side < 0 ? "LEFT EDGE!" : "RIGHT EDGE!" : side == now.Toe ? "TOE EDGE!" : "HEEL EDGE!", Tone.Danger);
+            Light(ref g, side, Tone.Alarm);
+            Say(now.Toe == 0 ? side < 0 ? "LEFT EDGE!" : "RIGHT EDGE!" : side == now.Toe ? "TOE EDGE!" : "HEEL EDGE!", Tone.Alarm);
         }
 
         void Grip(in RideReading now, ref GaugeLook g, bool fresh, double k)
@@ -188,7 +191,7 @@ namespace SnowboardAnywhere.Game.UI
             _toe = now.Toe;
             _fill = fresh ? 0 : _fill + (to - _fill) * k;
             if (Math.Abs(_fill) > 0.03) _side = Math.Sign(_fill);
-            var tone = Near ? Tone.Caution : Tone.Plain;
+            var tone = Near ? Tone.Caution : Tone.Good;
             double at = Round(End * _fill);
             g.A = new Zone(Math.Min(0, at), Math.Max(0, at), tone);
             g.Middle = true;

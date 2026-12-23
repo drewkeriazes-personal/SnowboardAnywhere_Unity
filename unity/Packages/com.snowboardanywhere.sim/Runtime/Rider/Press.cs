@@ -69,6 +69,7 @@ namespace SnowboardAnywhere.Sim
             double corr = r.PbCorr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway)));
             r.PressBalance = b + (drift + runaway + jitter + push + corr) / PressRange * dt;
             double over = r.PressBalance * r.PressDir;
+            if (Math.Abs(over) >= 1) r.LoseBalance(false, r.PressBalance);
             if (over >= 1)
             {
                 // over-pressed: the loaded end catches; slow, the board just stops; a load's jump is spent with it
