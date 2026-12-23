@@ -163,6 +163,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(trips[(15, true)].AirShare, Is.LessThan(0.05), "soft knees keep the snow");
             Assert.That(trips[(15, true)].Kept, Is.GreaterThan(0.95), "and the speed");
             Assert.That(trips[(20, false)].AirShare, Is.GreaterThan(0.2), "stiff and fast gets bounced");
+            Assert.That(trips[(20, true)].AirShare, Is.LessThan(trips[(20, false)].AirShare / 3), "the same speed on soft knees");
             Assert.That(trips[(20, false)].Kept, Is.LessThan(0.9), "and slowed");
             Assert.That(trips[(20, false)].LongestAir, Is.LessThan(1), "in hops, not jumps");
         }
