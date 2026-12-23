@@ -13,6 +13,9 @@ namespace SnowboardAnywhere.Game.UI
 
         public static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
+        /// <summary>`c` let through, 0 all the way to 1 as it is</summary>
+        public static Color Clear(Color c, float alpha) { c.a *= alpha; return c; }
+
         /// <summary>the point `deg` off straight up from `c` (+ clockwise) at radius `r`</summary>
         public static Vector2 On(Vector2 c, float deg, float r)
         {
@@ -37,10 +40,10 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>a mark across the track, dark round its edge so it reads on snow and on the track</summary>
-        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to, Color color)
+        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to, Color color, float alpha = 1)
         {
-            Line(g, On(c, at, from), On(c, at, to), Edging, width + 4, LineCap.Butt);
-            Line(g, On(c, at, from + 1), On(c, at, to - 1), color, width, LineCap.Butt);
+            Line(g, On(c, at, from), On(c, at, to), Clear(Edging, alpha), width + 4, LineCap.Butt);
+            Line(g, On(c, at, from + 1), On(c, at, to - 1), Clear(color, alpha), width, LineCap.Butt);
         }
 
         /// <summary>a cross on `c`, turned by `deg`, its arms `arm` long</summary>

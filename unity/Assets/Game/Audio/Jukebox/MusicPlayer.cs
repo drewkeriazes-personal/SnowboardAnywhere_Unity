@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Audio
     /// audio thread. One AudioSource into the GameAudio mixer's Music group; the music bus low-pass (MusicBus) runs over
     /// both in OnAudioFilterRead, and the volume goes to the mixer's MusicVolume. N (or the pad's D-pad down, TS's
     /// track action) skips to the next track while <see cref="TrackKeyActive"/>, and each new track shows TS's
-    /// now-playing toast for 4 s.
+    /// now-playing text for 4 s, which the app's HUD shows.
     /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS). Outrun stages it, scratches it to
     /// a stop when caught and resumes it after the run (<see cref="IChaseMusic"/>).
     /// </summary>
@@ -69,11 +69,11 @@ namespace SnowboardAnywhere.Game.Audio
         /// <summary>a folder other than Folder (the tests); Init sets it to Folder otherwise</summary>
         public string folder;
         public MusicQueue queue;
-        /// <summary>the now-playing text and until when it shows (unscaled time)</summary>
+        /// <summary>the now-playing text of the last song that started, and until when it shows (unscaled time)</summary>
         public string toast;
         float toastUntil;
-        GUIStyle toastStyle;
-        Vector2 toastSize;
+        /// <summary>the song's name for the HUD to show, null once its few seconds are over</summary>
+        public string Showing => Time.unscaledTime <= toastUntil ? toast : null;
 
         readonly object gate = new object();
         AudioSource src;
@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Game.Audio
             silent = AudioClip.Create("Jukebox", sr, 1, sr, false);
             track = new InputAction("Track");
             BindTrack(new[] { "<Keyboard>/n", "<Gamepad>/dpad/down" });
-            queue = new MusicQueue(this, rng.next) { onTrack = Toast };
+            queue = new MusicQueue(this, rng.next) { onTrack = Announce };
             ApplyGain();
             if (string.IsNullOrEmpty(folder)) folder = Folder; // resolved once, so the files play from the folder the playlists came from
             queue.Load(Playlists.FromFolder(folder));
@@ -232,11 +232,11 @@ namespace SnowboardAnywhere.Game.Audio
 
         void ApplyGain() => GameMixer.SetGain("MusicVolume", bus.gain);
 
-        void Toast(string text)
+        /// <summary>show a song's name</summary>
+        public void Announce(string text)
         {
             toast = "♫ " + text;
             toastUntil = Time.unscaledTime + 4;
-            toastSize = default;
             Debug.Log($"[music] {text}");
         }
 
@@ -371,15 +371,6 @@ namespace SnowboardAnywhere.Game.Audio
                 }
                 bus.Process(data, channels);
             }
-        }
-
-        void OnGUI()
-        {
-            if (toast == null || Time.unscaledTime > toastUntil) return;
-            toastStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            if (toastSize.x == 0) toastSize = toastStyle.CalcSize(new GUIContent(toast)) + new Vector2(24, 12);
-            var size = toastSize;
-            GUI.Box(new Rect((Screen.width - size.x) / 2, Screen.height - size.y - 48, size.x, size.y), toast, toastStyle);
         }
     }
 }
