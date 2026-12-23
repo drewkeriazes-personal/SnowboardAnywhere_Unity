@@ -129,6 +129,7 @@ namespace SnowboardAnywhere.Game.App
         {
             var (room, screen) = (app.Gear, app.Gear.Screen);
             var worn = app.Settings.obj("outfit");
+            worn.TryAdd("boardArt", "plain"); // an outfit saved before the boards has none
             screen.nav.Focus(screen.el.Q("g-outfit.boardArt"));
             yield return new WaitForSecondsRealtime(Settle);
             yield return Shot("boards-on-the-wall");
