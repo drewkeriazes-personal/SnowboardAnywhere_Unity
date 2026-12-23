@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.Sky
         public Cover Drawn => Weather.Drawn(Cover, overview);
         /// <summary>seconds of wind: where the cumulus are (TS Clouds.time; advances in play mode, 0 for a still)</summary>
         public double CloudTime;
+        /// <summary>the faint glow round bright snow (<see cref="SnowGlarePass"/>), off on Low</summary>
+        public bool Glare = true;
         /// <summary>cumulus march steps (TS Quality: high 64, medium 44, low 28)</summary>
         public int CloudSteps = 44;
 
@@ -60,6 +62,7 @@ namespace SnowboardAnywhere.Game.Sky
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
+        SnowGlarePass glare;
         Material clouds;
         static Texture3D cloudBase, cloudDetail;
         static readonly int DeckId = Shader.PropertyToID("_SA_Deck"), WeatherId = Shader.PropertyToID("_SA_Weather"),
@@ -93,6 +96,9 @@ namespace SnowboardAnywhere.Game.Sky
             var shader = Resources.Load<Shader>("SkyAtmosphere");
             if (shader == null) throw new InvalidOperationException("SkyRig: Resources/SkyAtmosphere.shader not found");
             rig.pass = new AtmospherePass(new Material(shader));
+            var glare = Resources.Load<Shader>("SnowGlare");
+            if (glare == null) throw new InvalidOperationException("SkyRig: Resources/SnowGlare.shader not found");
+            rig.glare = new SnowGlarePass(new Material(glare));
             rig.ApplyClock();
             return rig;
         }
@@ -265,7 +271,9 @@ namespace SnowboardAnywhere.Game.Sky
             }
             if (pass.Clouds != null)
                 pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
-            cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+            var renderer = cam.GetUniversalAdditionalCameraData().scriptableRenderer;
+            renderer.EnqueuePass(pass);
+            if (Glare) renderer.EnqueuePass(glare); // the same event: after the pass queued before it
         }
 
         /// <summary>in play mode the wind moves the cumulus; the sun follows the clock (TS SunClock.update moved it once a
@@ -280,6 +288,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             Free(skyView);
             if (pass != null) Free(pass.Material);
+            if (glare != null) Free(glare.Material);
             Free(clouds);
         }
     }

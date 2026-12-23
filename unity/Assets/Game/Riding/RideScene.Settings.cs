@@ -56,6 +56,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
             _deform.enabled = look.Deform;
+            Sky.Glare = look.SnowGlare;
             Trees.lod0 = look.TreeLod0;
             _vfx.Flakes = look.Flakes == FlakeDetail.High ? FallingSnow.High
                 : look.Flakes == FlakeDetail.Medium ? FallingSnow.Medium : FallingSnow.Low;
