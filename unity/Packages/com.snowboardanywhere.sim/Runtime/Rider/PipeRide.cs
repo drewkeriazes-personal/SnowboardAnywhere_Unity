@@ -12,6 +12,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the pipe he is in the air of (<see cref="PipeAir"/>; null: none), and whether it comes down on a deck</summary>
         public PipeShape Air;
         public bool Decked;
+        /// <summary>he is in that air off a deck, dropping in (<see cref="PipeDrop"/>)</summary>
+        public bool DroppedIn;
         /// <summary>in the air: the board's sheet yaw (rad) without the rider's own spin, and its turn with his line (rad/s)</summary>
         public double Yaw, Turn;
 
@@ -19,7 +21,8 @@ namespace SnowboardAnywhere.Sim
 
         internal void Take(PipeState from)
         {
-            Shape = from.Shape; S = from.S; U = from.U; Air = from.Air; Decked = from.Decked; Yaw = from.Yaw; Turn = from.Turn;
+            Shape = from.Shape; S = from.S; U = from.U; Air = from.Air; Decked = from.Decked; DroppedIn = from.DroppedIn;
+            Yaw = from.Yaw; Turn = from.Turn;
         }
     }
 
@@ -32,7 +35,7 @@ namespace SnowboardAnywhere.Sim
     public static class PipeRide
     {
         /// <summary>the board this near the pipe's snow is on it (m): a reset drops the rider in from half a metre</summary>
-        const double Near = 0.6;
+        internal const double Near = 0.6;
         /// <summary>the snow past an end falling away this much faster than the rider leaves him in the air (m/s)</summary>
         const double OffEnd = 0.5;
 
@@ -97,7 +100,7 @@ namespace SnowboardAnywhere.Sim
             var p = Around(r, out double u, out _);
             if (p == null) return;
             if (r.OnGround) g.Shape = p; else g.Air = p;
-            g.U = u; g.Decked = false;
+            g.U = u; g.Decked = g.DroppedIn = false;
             var f = p.FrameAt(p.At(u));
             r.Normal[0] = f.Nx; r.Normal[1] = f.Ny; r.Normal[2] = f.Nz;
         }
@@ -120,6 +123,7 @@ namespace SnowboardAnywhere.Sim
             Ride.Drag(r, c, dt, input);
             Rub(r, c, dt, load);
             c.Ax = ax + (c.Ax - ax) * p.Spec.Drag; c.Ay = ay + (c.Ay - ay) * p.Spec.Drag;
+            Pump(r, c, dt, input);
             double vu = r.Vx, vs = r.Vy;
             Ride.Glide(r, c, dt, input);
             // the mean of the old and new speed, with gravity taken half way (Load): the energy holds round the curve
@@ -199,6 +203,19 @@ namespace SnowboardAnywhere.Sim
             if (!(c.Spd > 0.01)) return;
             double k = Math.Min(r.Pipe.Shape.Spec.Mu * G * Math.Max(0, load - 1), c.Spd / dt) / c.Spd;
             c.Ax -= r.Vx * k; c.Ay -= r.Vy * k;
+        }
+
+        /// <summary>
+        /// The squat's pump, Realistic only: standing up where the curve pushes back is work, and it goes into his speed; going
+        /// down there costs the same. On the flat, or holding still, it is nothing. A held jump keeps his legs bent for its pop.
+        /// </summary>
+        static void Pump(Rider r, RideStep c, double dt, Input input)
+        {
+            if (r.SquatRate == 0 || input.JumpHeld || r.JumpMode == JumpMode.Arcade || !(c.Spd > 0.01)) return;
+            var p = r.Pipe.Shape;
+            double push = p.At(r.Pipe.U).Curve * r.Vx * r.Vx;
+            double k = Math.Max(-push * p.Spec.Pump * r.SquatRate / (c.Spd * c.Spd), -1 / dt);
+            c.Ax += r.Vx * k; c.Ay += r.Vy * k;
         }
 
         /// <summary>the jump off the snow into the pipe's air: up the wall just under the lip, else square off the snow</summary>

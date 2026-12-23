@@ -236,7 +236,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
             if (restarted) { baseQ = q; restarted = false; }
-            else if (r.Pipe.Air != null && r.Pipe.Decked) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
+            else if (r.Pipe.Air != null && (r.Pipe.Decked || r.Pipe.DroppedIn)) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
             Group.rotation = baseQ;
             SetDown(r, dt, seated, n, f);
