@@ -149,7 +149,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>a polyline walked by distance</summary>
-        internal sealed class Path
+        public sealed class Path
         {
             readonly IReadOnlyList<double[]> _p;
             readonly double[] _at;

@@ -48,6 +48,7 @@ namespace SnowboardAnywhere.Sim.Tests
             run.Ride(2, null, () => r.AirTime > 0.5);
             Assert.That(r.Pipe.Air, Is.Not.Null);
             double e0 = run.Energy, z = r.Z, most = 0, jump = 0;
+            r.Flip = Math.PI;
             r.Crash(1.3);
             run.Ride(8, null, () =>
             {
@@ -58,6 +59,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(jump, Is.LessThan(0.2), "falls, never snaps to the snow");
             Assert.That(most, Is.LessThan(1.5));
             Assert.That(r.Crashed, Is.LessThanOrEqualTo(0));
+            run.Ride(1);
+            Assert.That(run.Falls, Is.EqualTo(1), "the half flip he was hit in is over: getting up is not another fall");
         }
 
         [Test]

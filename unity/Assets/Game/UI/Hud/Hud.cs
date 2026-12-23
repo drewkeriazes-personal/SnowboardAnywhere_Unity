@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.UI
         public readonly PressMeter pressMeter = new PressMeter();
         /// <summary>the same meter lying flat: the balance across a rail or box, left and right</summary>
         public readonly PressMeter railMeter = new PressMeter("rail-meter", flat: true);
+        /// <summary>the rider's speed, big, and how it sits against a park jump ahead</summary>
+        public readonly SpeedReadout speed = new SpeedReadout();
         /// <summary>the replay viewer's bar (TS #replay)</summary>
         public readonly ReplayBar replayBar = new ReplayBar();
         /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
@@ -64,6 +66,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(vignette);
             el.Add(line);
             el.Add(help);
+            el.Add(speed.el);
             el.Add(pressMeter.el);
             el.Add(railMeter.el);
             el.Add(toast);
@@ -107,6 +110,7 @@ namespace SnowboardAnywhere.Game.UI
             SetLine("");
             Prompt("");
             Hints("");
+            speed.Hide();
             pressMeter.Hide();
             railMeter.Hide();
             trialFlash.Hide();
@@ -207,7 +211,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>
-        /// the bottom-left line at 10 Hz (its fps, position and speed change every frame, and each new text re-lays the
+        /// the bottom-left line at 10 Hz (its fps and position change every frame, and each new text re-lays the
         /// labels out); `now` the clock (s) the conditions hold runs on
         /// </summary>
         public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st)

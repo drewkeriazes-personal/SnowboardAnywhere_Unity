@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -35,6 +36,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(int.Parse(Regex.Match(hlsl, @"#define PARK_ROWS (\d+)").Groups[1].Value) * 4, Is.EqualTo(JumpShape.PackedLength));
             Assert.That(hlsl, Does.Contain($"ln = _ParkJumps[r + {JumpShape.LaneRow / 4}]"), "the lane's row");
             Assert.That(hlsl, Does.Contain($"mk = _ParkJumps[r + {JumpShape.MarkRow / 4}]"), "the marks' row");
+            Assert.That(double.Parse(Regex.Match(hlsl, @"#define PARK_LANE_EDGE ([\d.]+)").Groups[1].Value, CultureInfo.InvariantCulture),
+                Is.EqualTo(TerrainEdits.LaneEdge), "the lane's soft edge, ridden and drawn");
         }
 
         [Test]
@@ -140,6 +143,7 @@ namespace SnowboardAnywhere.Sim.Tests
             near.JoinLane(above);
             far.JoinLane(above);
             Assert.That(near.DropMark, Is.NaN);
+            Assert.That(near.LaneLead, Is.EqualTo(Math.Max(near.Lead, drop - 5)).Within(1e-9), "no mark: up to the one above");
             Assert.That(Row(near, JumpShape.MarkRow)[2], Is.EqualTo(JumpShape.NoMark));
             Assert.That(far.DropMark, Is.EqualTo(drop).Within(1e-9));
         }
@@ -154,6 +158,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var under = JumpShape.Build(JumpSize.Small, 0, -j.DropMark - 5, 0, Hill);
             j.KeepMarkOff(new ITerrainEdit[] { j, under });
             Assert.That(j.DropMark, Is.NaN, "on the snow of a jump above");
+            Assert.That(j.LaneLead, Is.EqualTo(j.Lead), "and no lane up to where it was");
         }
     }
 }
