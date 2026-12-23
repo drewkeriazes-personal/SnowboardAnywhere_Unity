@@ -74,6 +74,7 @@ namespace SnowboardAnywhere.Game.Buildings
         /// </summary>
         void Update()
         {
+            using var mark = FrameMarks.Of("buildings");
             if (waiting.Count == 0 || GroundReady == null) return;
             waiting.RemoveAll(w =>
             {

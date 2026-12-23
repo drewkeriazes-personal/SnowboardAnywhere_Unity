@@ -179,6 +179,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void Update()
         {
+            using var mark = FrameMarks.Of("trees");
             var cam = targetCamera != null ? targetCamera : Camera.main;
             if (cam != null && Pack != null) Tick(cam.transform.position);
         }
@@ -452,6 +453,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("trees: draw");
             // destroyed in edit mode (a closed scene, a test's NewScene), where OnDestroy does not run on a component without
             // ExecuteAlways: let go here, or the dead forest goes on drawing into every later camera
             if (this == null) { Release(); return; }

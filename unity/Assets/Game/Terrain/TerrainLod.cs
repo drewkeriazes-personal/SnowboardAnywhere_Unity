@@ -93,6 +93,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         void Update()
         {
+            using var mark = FrameMarks.Of("terrain");
             var f = focus != null ? focus : Camera.main != null ? Camera.main.transform : null;
             if (f != null) Tick(f.position);
         }

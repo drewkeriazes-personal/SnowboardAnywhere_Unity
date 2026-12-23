@@ -514,7 +514,8 @@ namespace SnowboardAnywhere.Game.Riding
         {
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
-            if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
+            using (FrameMarks.Of("ride sounds"))
+                if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
             _vfx.PuffsHeld = view == RideView.Paused;
             var rig = Rig;
@@ -561,7 +562,8 @@ namespace SnowboardAnywhere.Game.Riding
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
             LiftFrame(view, dt, fx, fy);
-            var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
+            Landmark passed;
+            using (FrameMarks.Of("props")) passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
             StreamAhead(dt, fx, fy);
             GrowSnow(dt);
