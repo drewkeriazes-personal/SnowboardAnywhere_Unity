@@ -78,11 +78,13 @@ namespace SnowboardAnywhere.Game.App
             var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
             yield return Pose("air", 31, late);
             yield return Pose("powder", 11, new RideReading { NoseSink = 0.5, SinkSpeed = 11 / Mph });
-            // the meter: a nose press, a butter about to slam, a rail, and a noseslide tipping to its loaded side
+            // the meter: held, near and lost on a nose press and on a rail, and a noseslide near its loaded side
             foreach (var (name, balance) in new[]
             {
-                ("press", new BalanceReading(false, 0.25, 1)), ("butter", new BalanceReading(false, 0.75, 1)),
-                ("rail", new BalanceReading(true, -0.3, 0)), ("noseslide", new BalanceReading(true, 0.7, 1, 0.8)),
+                ("press-green", new BalanceReading(false, 0.25, 1)), ("press-yellow", new BalanceReading(false, 0.75, 1)),
+                ("press-red", new BalanceReading(false, 1, 0, lost: true)),
+                ("rail-green", new BalanceReading(true, -0.3, 0)), ("rail-yellow", new BalanceReading(true, -0.75, 0)),
+                ("rail-red", new BalanceReading(true, -1, 0, lost: true)), ("noseslide", new BalanceReading(true, 0.7, 1, 0.8)),
             })
             {
                 var pose = Pose(name, 17, default);

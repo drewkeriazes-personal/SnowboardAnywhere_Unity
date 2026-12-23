@@ -28,7 +28,6 @@
 #speed #to { right: 82px; width: 52px; }
 #speed #word.good { color: #4ade80; }
 #speed #word.caution { color: #fbbf24; }
-#speed #word.danger { color: #ff6b6b; }
 
 #toast {
     position: absolute; left: 50%; bottom: 184px; translate: -50% 10px; opacity: 0;

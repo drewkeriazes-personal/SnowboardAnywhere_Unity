@@ -4,12 +4,12 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>the look the gauge round the speed and the balance meter share: the dark panel, the track, the marks and their
-    /// tones</summary>
+    /// tones: green is good, amber near the limit, red only what has failed</summary>
     static class GaugePaint
     {
         public static readonly Color Fan = new Color32(20, 24, 34, 189), Edging = new Color32(20, 24, 34, 242);
         public static readonly Color Track = new Color(1, 1, 1, 0.26f);
-        public static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Danger = Hex(0xff6b6b);
+        public static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Failed = Hex(0xff4d4d);
 
         public static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
@@ -36,11 +36,22 @@ namespace SnowboardAnywhere.Game.UI
             g.Stroke();
         }
 
-        /// <summary>a white mark across the track, dark round its edge so it reads on snow</summary>
-        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to)
+        /// <summary>a mark across the track, dark round its edge so it reads on snow and on the track</summary>
+        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to, Color color)
         {
             Line(g, On(c, at, from), On(c, at, to), Edging, width + 4, LineCap.Butt);
-            Line(g, On(c, at, from + 1), On(c, at, to - 1), Color.white, width, LineCap.Butt);
+            Line(g, On(c, at, from + 1), On(c, at, to - 1), color, width, LineCap.Butt);
+        }
+
+        /// <summary>a cross on `c`, turned by `deg`, its arms `arm` long</summary>
+        public static void Cross(Painter2D g, Vector2 c, float deg, float arm, float width, Color color)
+        {
+            for (int under = 1; under >= 0; under--)
+                for (int turn = -45; turn <= 45; turn += 90)
+                {
+                    float a = arm + 2 * under;
+                    Line(g, On(c, deg + turn, a), On(c, deg + turn, -a), under == 1 ? Edging : color, width + 4 * under, LineCap.Butt);
+                }
         }
 
         static void Stroke(Painter2D g, Color color, float width, LineCap cap)

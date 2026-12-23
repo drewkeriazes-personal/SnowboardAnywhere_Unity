@@ -11,6 +11,8 @@ namespace SnowboardAnywhere.Hud.Tests
     public class BalanceMeterTests
     {
         const double Frame = 1 / 60.0;
+        /// <summary>from the amber to the hand's push (s)</summary>
+        const double Reaction = 0.25;
         static BalanceReading Press(double at, double end = 1) => new BalanceReading(false, at, end);
         static BalanceReading Rail(double at, double slams = 0, double hard = BalanceReading.Usual) =>
             new BalanceReading(true, at, slams, hard);
@@ -117,13 +119,99 @@ namespace SnowboardAnywhere.Hud.Tests
         [Test]
         public void ItsEndsComeSoonerTheHarderItIsAndTheOneThatSlamsIsMarked()
         {
-            var m = After((0.5, Rail(0.5)));
-            Assert.That((m.Tipping, m.Slams), Is.EqualTo((false, 0)));
+            var m = After((0.5, Rail(0.3)));
+            Assert.That((m.Hold, m.Slams), Is.EqualTo((Hold.Good, 0)));
             double safe = m.Safe;
-            m.Update(Frame, Rail(0.5, -1, 1));
-            Assert.That((m.Tipping, m.Slams), Is.EqualTo((true, -1)));
-            Assert.That((safe, m.Safe), Is.EqualTo((0.6, 0.3)).Within(1e-9));
+            m.Update(Frame, Rail(0.3, -1, 1));
+            Assert.That((m.Hold, m.Slams), Is.EqualTo((Hold.Near, -1)));
+            Assert.That((safe, m.Safe), Is.EqualTo((0.45 - 0.25 / 3, 0.2)).Within(1e-9));
             Assert.That(After((0.1, Rail(-3))).Marker, Is.EqualTo(-BalanceMeterState.Clamp), "a runaway stops just past the end");
+        }
+
+        /// <summary>a rider who does nothing on a press or a rail until the balance goes, and one who pushes back once he has seen the
+        /// amber, a reaction later</summary>
+        [Test]
+        public void ItIsGreenThenAmberWithTimeToSaveItThenRedAsHeLosesIt([Values] bool saves, [Values] bool rail, [Values(-1, 1)] int end,
+            [Values(5, 12, 22)] double v, [Values(1, 2, 3)] int seed)
+        {
+            var ground = ParkPlane.Falling(15);
+            var h = new SwingHands(v, SnowTriggers.Dig, seed: seed, ground: ground);
+            var r = h.R;
+            if (rail)
+            {
+                const double y = 12;
+                var jib = JibShape.Build(JibType.Rail, JibProfile.Down, 80, 0, y, 0, 15, -Math.Tan(15 * D) * y);
+                ground.Edits = new TerrainEdits();
+                ground.Edits.Add(jib);
+                r.Jibs = new[] { jib };
+            }
+            var m = new BalanceMeterState();
+            double green = 0, near = 0, lost = 0, last = 0, seen = 0;
+            int saved = 0;
+            int step = 0;
+            bool held = false, was = false;
+            h.Ride(20, s =>
+            {
+                s.Press(!rail && lost == 0 ? end : 0);
+                seen = m.Visible && m.Hold == Hold.Near ? seen + DT : 0;
+                double push = saves && seen > Reaction ? -Math.Sign(last) : 0;
+                if (rail) s.X = push; else s.Y = push;
+                if (step++ % 2 != 0) return;
+                if (r.Pressing || r.Grinding) last = r.Grinding ? r.Rail.Balance : r.PressBalance;
+                held |= r.Pressing || r.Grinding;
+                m.Update(Frame, BalanceReading.Of(r));
+                if (!m.Visible) return;
+                if (was && m.Hold == Hold.Good && (r.Pressing || r.Grinding)) saved++;
+                was = m.Hold == Hold.Near;
+                if (m.Hold != Hold.Lost)
+                {
+                    Assert.That(lost, Is.Zero, "red last");
+                    if (m.Hold == Hold.Good) green += Frame; else near += Frame;
+                    return;
+                }
+                Assert.That(r.Pressing || r.Grinding, Is.False, "red only once it is over");
+                Assert.That(Math.Sign(m.Marker), Is.EqualTo(Math.Sign(last)), "where he went over");
+                lost += Frame;
+            });
+            Assert.That(held);
+            Assert.That(green, Is.GreaterThan(0.2));
+            if (saves)
+            {
+                if (rail || v < 20) Assert.That(saved, Is.GreaterThan(0), "time to save it"); // flat out a press may be gone sooner
+                return;
+            }
+            Assert.That(near, Is.GreaterThan(0.35));
+            Assert.That(lost, Is.EqualTo(BalanceReading.LostFor).Within(0.04));
+        }
+
+        [Test]
+        public void ItIsNotRedForLettingGoRidingOffTheEndOrAFallOfAnotherKind()
+        {
+            foreach (var how in new[] { PressEnd.Clean, (PressEnd?)null })
+            {
+                var r = new SwingHands(9, SnowTriggers.Dig).R;
+                r.Pressing = true; r.PressDir = 1; r.PressBalance = 0.9; r.PressT = 2;
+                SnowboardAnywhere.Sim.Press.EndPress(r, how);
+                Assert.False(BalanceReading.Of(r).On);
+            }
+        }
+
+        [Test]
+        public void ItDoesNotFlickerAtTheEnds()
+        {
+            var m = After((0.2, Rail(0)));
+            int turns = 0;
+            var was = m.Hold;
+            for (int i = 0; i < 300; i++)
+            {
+                m.Update(Frame, Rail(0.37 + 0.03 * Math.Sin(i * 1.7)));
+                if (m.Hold != was) turns++;
+                was = m.Hold;
+            }
+            Assert.That(turns, Is.EqualTo(1));
+            m.Update(Frame, Rail(0.25));
+            Assert.That(m.Hold, Is.EqualTo(Hold.Good));
+            Assert.That(m.Warm, Is.InRange(0.5, 0.99), "a short blend, not a jump");
         }
 
         [Test]

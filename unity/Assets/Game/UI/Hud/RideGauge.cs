@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.UI
 
         static readonly Color Deck = Hex(0xe8ebf2), Bindings = Hex(0x30384a);
         /// <summary>the word's class in Hud.uss by <see cref="Tone"/></summary>
-        static readonly string[] ToneClass = { null, null, "good", "caution", "danger" };
+        static readonly string[] ToneClass = { null, "good", "caution", "caution" };
         static readonly int[] Sides = { -1, 1 };
         static readonly Vector2 C = new Vector2(W / 2, H);
 
@@ -75,17 +75,17 @@ namespace SnowboardAnywhere.Game.UI
             const float End = (float)RideGaugeState.End;
             Arc(g, C, R, -End, End, Track, Stroke);
             Stretch(g, look.A);
-            if (look.Middle) Tick(g, C, 0, 3, 132, 152);
-            else Tick(g, C, (float)look.Marker, 6, 128, 157);
+            if (look.Middle) Tick(g, C, 0, 3, 132, 152, Color.white);
+            else Tick(g, C, (float)look.Marker, 6, 128, 157, Color.white);
             Board(g, look);
         }
 
-        static Color Of(Tone t) => t == Tone.Good ? Good : t == Tone.Caution ? Caution : t == Tone.Danger ? Danger : Color.white;
+        static Color Of(Tone t) => t == Tone.Good ? Good : Caution;
 
         static void Stretch(Painter2D g, in Zone z)
         {
             if (z.Tone == Tone.None || z.To <= z.From) return;
-            Arc(g, C, R, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Danger ? StrokeWide : Stroke);
+            Arc(g, C, R, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Alarm ? StrokeWide : Stroke);
         }
 
         /// <summary>a point of the little board, `x` to its right and `y` toward its back, turned by `deg`</summary>
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (look.Nose) Nose(g, Mathf.Cos((float)at * Mathf.Deg2Rad) < 0 ? at + 180 : at);
             if (look.Edge == 0) return;
-            float width = look.EdgeTone == Tone.Danger ? 13 : look.EdgeTone == Tone.Caution ? 10 : 7;
+            float width = look.EdgeTone == Tone.Alarm ? 13 : look.EdgeTone == Tone.Caution ? 10 : 7;
             float x = look.Edge * (HalfW + 3 + width / 2);
             Line(g, B(at, x, 4 - HalfL), B(at, x, HalfL - 4), Of(look.EdgeTone), width * BoardScale, LineCap.Round);
         }
