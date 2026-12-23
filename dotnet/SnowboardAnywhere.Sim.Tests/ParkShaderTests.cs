@@ -129,10 +129,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var r = Packed(j);
             double Lane(double s, double t) { Read(r, t, s, 0.01, out _, out _, out _, out double l); return l; }
             Assert.That(j.Lead, Is.InRange(JumpShape.MinLead, JumpShape.MaxLead));
-            Assert.AreEqual(1, Lane(-j.Lead + LaneEdge + 0.1, 0), "the in-run's top");
+            Assert.AreEqual(1, Lane(-j.Lead + LaneEdge + 0.1, 0), "the in-run");
+            Assert.That(j.LaneLead, Is.GreaterThanOrEqualTo(j.DropMark + LaneEdge), "up past the speed check mark");
+            Assert.AreEqual(1, Lane(-j.DropMark, 0), "a rider on the mark stands on groomed snow");
             Assert.AreEqual(1, Lane(j.LipS, j.Spec.LandingWidth / 2 + 1), "beside the kicker");
             Assert.AreEqual(1, Lane(j.EndS + JumpShape.LaneTail - LaneEdge - 0.1, 0), "past the run-out");
-            Assert.AreEqual(0, Lane(-j.Lead - 0.1, 0), "above the in-run: the run's own snow");
+            Assert.AreEqual(0, Lane(-j.LaneLead - 0.1, 0), "above the lane: the run's own snow");
             Assert.AreEqual(0, Lane(j.KnuckleS, r[LaneRow + 1] + 0.1), "beside the lane");
             // the in-run is what reaching the clear speed from a standstill takes: faster jumps get longer in-runs
             double small = JumpShape.Build(JumpSize.Small, 0, 0, 0, 15).Lead;
@@ -148,7 +150,7 @@ namespace SnowboardAnywhere.Sim.Tests
             next.JoinLane(above);
             far.JoinLane(above);
             Assert.AreEqual(90 - above.EndS, next.LaneLead, 1e-9, "groomed from the run-out above");
-            Assert.AreEqual(far.Lead, far.LaneLead, "too far: its own in-run");
+            Assert.AreEqual(Math.Max(far.Lead, far.DropMark + LaneEdge), far.LaneLead, "too far: its own in-run, up to its mark");
             var r = Packed(next);
             Read(r, 0, above.EndS + 0.5 * JumpShape.LaneTail, 0.01, out _, out _, out _, out double lane);
             Assert.AreEqual(1, lane, "the gap between them is groomed");

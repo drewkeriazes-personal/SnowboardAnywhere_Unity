@@ -62,6 +62,19 @@ namespace SnowboardAnywhere.ParkCheck
             return run;
         }
 
+        /// <summary>a rider `from` m along the line, at `speed` over the map down it, on groomed snow</summary>
+        public Rider Start(JumpShape j, double from, double speed)
+        {
+            var r = new Rider(Ground, null) { PressMode = PressMode.Off };
+            r.Surface.Groomed = 1;
+            j.PointAt(from, out double x, out double y);
+            r.Reset(x, y, j.Heading);
+            var n = Ground.groundNormal(x, y);
+            r.Vx = Math.Sin(j.Heading) * speed; r.Vy = Math.Cos(j.Heading) * speed;
+            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            return r;
+        }
+
         /// <summary>
         /// Down the line from `from` at `speed`, no input, groomed, to the first landing past the lip. On the snow he is kept on
         /// the line, as a rider's edge keeps him where the hill falls away to a side.
@@ -69,12 +82,7 @@ namespace SnowboardAnywhere.ParkCheck
         public JumpRun Ride(JumpShape j, double from, double speed)
         {
             double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading);
-            var r = new Rider(Ground, null) { PressMode = PressMode.Off };
-            r.Surface.Groomed = 1;
-            j.PointAt(from, out double x, out double y);
-            r.Reset(x, y, j.Heading);
-            var n = Ground.groundNormal(x, y);
-            r.Vx = ux * speed; r.Vy = uy * speed; r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            var r = Start(j, from, speed);
             LandingQuality? quality = null;
             double lip = double.NaN;
             r.Landed += l => quality = l.Quality;
@@ -85,7 +93,7 @@ namespace SnowboardAnywhere.ParkCheck
                 r.Update(Tuning.Step, idle);
                 j.Local(r.X, r.Y, out double s, out double across);
                 if (s > j.LipS && !was && r.OnGround) return new JumpRun(lip, s, quality);
-                if (s > j.EndS) break;
+                if (s > j.EndS + 2) break;
                 if (!r.OnGround || s >= j.LipS) continue;
                 double along = r.Vx * ux + r.Vy * uy;
                 r.X -= uy * across; r.Y += ux * across; r.Z = Ground.groundHeight(r.X, r.Y);

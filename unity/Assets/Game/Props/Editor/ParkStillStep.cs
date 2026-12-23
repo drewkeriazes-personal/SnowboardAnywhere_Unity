@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
             scene.Terrain.SetEdits(parks.Ridden(), parks.Drawn());
             if (parks.Jibs.Count > 0) new ParkJibs(parks.Jibs);
             for (int i = 0; i < parks.Pipes.Count; i++) PipeMesh.Build(parks.Pipes[i], parks.PipeSnows[i]);
-            new ParkFurniture(pack.Features, parks.Jumps, parks.Jibs, parks.Pipes, parks.PipeSnows,
-                (x, y) => scene.Terrain.Moguls.Ground.groundHeight(x, y));
+            new ParkFurniture(pack.Features, parks.JumpLines, parks.Jibs, parks.Pipes, parks.PipeSnows,
+                (x, y) => scene.Terrain.Moguls.Ground.groundHeight(x, y), metric: false);
         }
     }
 }

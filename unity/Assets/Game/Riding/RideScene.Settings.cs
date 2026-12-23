@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             bool all = what == "init" || what == "reset";
             _settings = s;
+            if (_furniture != null) _furniture.Metric = s.metric;
             if (_shotHold.Picked(what) is double before) _snowCover = before; // the player's conditions from here
             // picking the setting ends the option laid over it (TS Session.ts clears ?weather on a Weather pick; ?lens is
             // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below

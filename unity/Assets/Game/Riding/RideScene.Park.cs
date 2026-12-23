@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Sim;
@@ -13,6 +14,10 @@ namespace SnowboardAnywhere.Game.Riding
     /// </summary>
     public sealed partial class RideScene
     {
+        /// <summary>the jumps in the snow, for the HUD's gauge on the way to one</summary>
+        public IReadOnlyList<JumpShape> ParkJumps { get; private set; } = System.Array.Empty<JumpShape>();
+        ParkFurniture _furniture;
+
         /// <summary>the drop-in above what -parkTest or -pipeTest names (pack x, y, heading in radians), or null without them</summary>
         public double[] ParkDropIn { get; private set; }
 
@@ -34,7 +39,7 @@ namespace SnowboardAnywhere.Game.Riding
                 BuildJibs(parks.Jibs);
                 if (_options.ParkTest != null) FindDropIn(parks);
                 BuildPipes(parks);
-                Furnish(pack.Features, parks.Jumps, parks.Jibs, parks);
+                Furnish(pack.Features, parks.JumpLines, parks.Jibs, parks);
                 return;
             }
             if (_options.ParkTest == null) return;
@@ -45,14 +50,18 @@ namespace SnowboardAnywhere.Game.Riding
             ParkDropIn = new[] { line.Line.X, line.Line.Y, line.Line.Heading };
             Debug.Log(line.DropInText()); // a line of its own, so it reads whole beside the other boot logs
             Debug.Log(line.JumpsText());
-            Furnish(pack.Features, line.Jumps, System.Array.Empty<JibShape>(), parks);
+            Furnish(pack.Features, new[] { line.Jumps }, System.Array.Empty<JibShape>(), parks);
         }
 
         /// <summary>the signs, flags, fences and entrances, after everything the ride needs: without them the park still rides</summary>
-        void Furnish(SnowboardAnywhere.Pack.Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs,
-            PackParks parks) =>
-            new ParkFurniture(features, jumps, jibs, parks.Pipes, parks.PipeSnows, (x, y) => Terrain.Moguls.Ground.groundHeight(x, y))
-                .Root.transform.SetParent(transform, false);
+        void Furnish(SnowboardAnywhere.Pack.Features features, IReadOnlyList<IReadOnlyList<JumpShape>> lines, IReadOnlyList<JibShape> jibs,
+            PackParks parks)
+        {
+            ParkJumps = lines.SelectMany(l => l).ToList();
+            _furniture = new ParkFurniture(features, lines, jibs, parks.Pipes, parks.PipeSnows,
+                (x, y) => Terrain.Moguls.Ground.groundHeight(x, y), _settings?.metric ?? false);
+            _furniture.Root.transform.SetParent(transform, false);
+        }
 
         void FindDropIn(PackParks parks)
         {
