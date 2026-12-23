@@ -67,6 +67,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public Discipline discipline { get; set; }
             public bool pressing { get; set; }
             public double pressBalance { get; set; }
+            public double tipping => 0;
             public JibType? grind => null; // TS has no rails
 
             public Frame(JsonElement e)

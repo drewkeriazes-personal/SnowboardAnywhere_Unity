@@ -2,6 +2,7 @@ using System;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.App
@@ -67,7 +68,7 @@ namespace SnowboardAnywhere.Game.App
             // for the setting and never the moment, so the view stays put
             _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
             Speed(dt, r, session.Ground, his, outrunRunning);
-            Balance(dt, Pose != null ? Pose.Balance : his ? BalanceReading.Of(r) : default);
+            Balance(dt, Pose != null ? Pose.Balance : his ? Tipping.Of(r) : default);
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
@@ -105,7 +106,7 @@ namespace SnowboardAnywhere.Game.App
         /// the balance meter over his head while his own hands ride; where the head is out of the view, and in first person, low in
         /// the middle, so there is never a balance to hold and no meter
         /// </summary>
-        void Balance(double dt, in BalanceReading now)
+        void Balance(double dt, in Tipping now)
         {
             var size = _hud.el.layout.size;
             var at = new Vector2(size.x * 0.5f, size.y * FirstPersonY);
