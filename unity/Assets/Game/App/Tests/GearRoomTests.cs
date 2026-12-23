@@ -72,12 +72,15 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// <summary>the whole UI: the menu itself is off the panel in a ride</summary>
         VisualElement Ui => _app.GetComponent<UIDocument>().rootVisualElement;
 
-        bool RoomReady() => RoomExists && Ui.Q("gear").Q(className: "black").style.opacity.value == 0;
+        /// <summary>the room's screen: the pause menu has a button by the same name</summary>
+        VisualElement Room => Ui.Children().Single(e => e.name == "gear");
+
+        bool RoomReady() => RoomExists && Room.Q(className: "black").style.opacity.value == 0;
 
         IEnumerator Leave()
         {
             NavScreen.Press(Ui.Q<Button>("gear-done"));
-            yield return Until(() => Ui.Q("gear").style.display == DisplayStyle.None, 30, "the room shuts");
+            yield return Until(() => Room.style.display == DisplayStyle.None, 30, "the room shuts");
             Assert.False(RoomExists, "nothing of it is left in the scene");
             Assert.True(_app.Scene.Sky.Sun.enabled, "the sun is back");
         }
@@ -120,7 +123,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
             Assert.AreEqual(DisplayStyle.None, _app.Menu.el.style.display.value, "the menu steps out");
 
-            var gear = Ui.Q("gear");
+            var gear = Room;
             string preset = GearRows.Value(_app.Settings, "outfit.preset");
             string jacket = GearRows.Hex(_app.Settings, "outfit.jacket");
             NavScreen.Press(gear.Q("g-outfit.preset").Query<Button>(className: "arr").Last());
