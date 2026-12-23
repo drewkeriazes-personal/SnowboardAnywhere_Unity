@@ -147,7 +147,7 @@ def hide(part, p, ao):
     lip = smoothstep(.040, .022, np.abs(m)) * smoothstep(.19, .16, a) * front
     rgb = F._mix(rgb, LIP, lip * .75)
     smooth = smooth + .16 * lip + .08 * muzzle
-    inside = (np.abs(m) < .055) & (S.head(p * [1, 1, 1]) > -.02) & (y > -.415 + .9 * a * a) & (y < -.03) & (a < .165) & (ao < .55)
+    inside = (np.abs(m) < .055) & (S.head(p * [1, 1, 1]) > -.02) & (y > -.415 + .9 * a * a) & (y < -.03) & (a < .165) & (ao < .62)
     rgb[inside], smooth[inside] = MOUTH, .70
     return rgb, smooth
 
@@ -155,7 +155,7 @@ def hide(part, p, ao):
 def add_skin(bag, part, v, f, lod):
     """the hide under the fur, the colour of the coat's roots there, and bare where it shows"""
     n = normals(part.dist, v)
-    ao = occlusion(part.dist, v, n, .10 if part.name == "head" else .30)
+    ao = occlusion(part.dist, v, n, .10, 1.0) if part.name == "head" else occlusion(part.dist, v, n, .30)
     hair = part.hair(v, n)
     rgb, smooth = hide(part, v, ao)
     fur = np.clip(hair.length / .06, 0, 1) if part.bare is None else 1 - part.bare(v)
@@ -242,7 +242,7 @@ def add_locks(bags, part, v, f, rnd):
         co, no, uv, t, L = F.grow(root, nn, sub, dist, segs, wide, local, columns)
         k = len(i)
         own = local.uniform(0, 1, k)
-        ao = occlusion(whole, root, nn, .35, 1.2) if part.name in ("body", "head") else np.full(k, .8)
+        ao = np.maximum(occlusion(whole, root, nn, .35, 1.1), .38) if part.name in ("body", "head") else np.full(k, .8)
         grey = sub.grey * np.exp(local.normal(0, .16, k))
         warm = local.normal(0, .018, k)[:, None] * np.array([1, .2, -1])
         rgb = grey[:, None] * (F.TINT + warm)
@@ -315,7 +315,7 @@ def add_eyes(bag, lod):
         yaw = S_ * np.radians(80)
         edge = np.radians(24 if up > 0 else 26) * (1 - .55 * S_ ** 2) - np.radians(5) * S_ * up
         pitch = edge + E_ * np.radians(95)
-        thick = 1.075 + .05 * np.exp(-(E_ / .10) ** 2)
+        thick = 1.060 + .035 * np.exp(-(E_ / .10) ** 2)
         d = np.stack([np.sin(yaw) * np.cos(pitch * .9), -np.cos(yaw) * np.cos(pitch), up * np.sin(pitch)], -1).reshape(-1, 3)
         d = F.unit(d)
         ff = np.array([(i * (sides + 1) + j, i * (sides + 1) + j + 1, (i + 1) * (sides + 1) + j + 1, (i + 1) * (sides + 1) + j)
@@ -421,7 +421,7 @@ def export(rig, meshes):
     return path
 
 
-COAT_LAYERS = (9, 4, 0)
+COAT_LAYERS = (8, 4, 0)
 
 
 def main():
@@ -441,7 +441,7 @@ def main():
             sv, sf = simplify(v, q, part.tris[lod], not part.mirror)
             add_skin(bag, part, sv, sf, lod)
             if COAT_LAYERS[lod]:
-                cv, cf = simplify(v, q, part.tris[lod] * (.62 if part.name != "head" else .30), not part.mirror)
+                cv, cf = simplify(v, q, part.tris[lod] * (.42 if part.name != "head" else .22), not part.mirror)
                 add_coat(bag, part, cv, cf, COAT_LAYERS[lod])
         add_locks(bags, part, v, dense, np.random.default_rng(5))
         print(f"{part.name} {time.time() - t0:.0f}s", flush=True)

@@ -115,9 +115,9 @@ class Rig:
 # brow (in, up, forward m), its tilt (inner end down), upper lid shut, lower lid shut (rad), upper lip (up, forward),
 # corners (out, up), lower lip down, jaw (rad, added)
 FACES = {
-    "rest": dict(brow=(0, 0, 0), tilt=0, up=.16, low=0, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
-    "snarl": dict(brow=(.010, -.016, .010), tilt=.30, up=-.10, low=.16, lip=(.034, .012), corner=(.012, .012), lower=.016, jaw=0),
-    "content": dict(brow=(-.004, .014, 0), tilt=-.20, up=.34, low=.20, lip=(.002, 0), corner=(.012, .026), lower=0, jaw=-.075),
+    "rest": dict(brow=(0, 0, 0), tilt=.05, up=.30, low=.06, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
+    "snarl": dict(brow=(.010, -.016, .010), tilt=.30, up=.10, low=.20, lip=(.034, .012), corner=(.012, .012), lower=.016, jaw=.16),
+    "content": dict(brow=(-.004, .014, 0), tilt=-.20, up=.40, low=.20, lip=(.002, 0), corner=(.012, .026), lower=0, jaw=-.075),
 }
 
 
@@ -136,6 +136,14 @@ def face(r, name, jaw):
 def fingers(r, side, curl, tips, thumb=0.0):
     s = 1 if side == "L" else -1
     r.rot[side + "Fingers"], r.rot[side + "Tips"], r.rot[side + "Thumb"] = rz(s * curl), rz(s * tips), rz(s * thumb)
+
+
+def hold(r, side, along, front):
+    """turn the hand: its fingers along `along`, its thumb's side toward `front` (up, for a mug)"""
+    y = -unit(np.asarray(along, float))
+    f = np.asarray(front, float)
+    f = unit(f - y * np.dot(f, y))
+    r.set_world(side + "Hand", np.stack([np.cross(y, -f), y, -f], 1))
 
 
 def trunk(r, hips, hr, sr, cr, nr, dr):
@@ -200,9 +208,10 @@ def seated(seat=.42, sip=0.0):
     for s, lat in (("L", -.40), ("R", .40)):
         limb(r, s, False, (lat * 1.25, ANKLE, -.86 - (.12 if s == "L" else 0)), (lat * 1.6, 2, -1))
         r.set_world(s + "Foot", ry(-.25 * np.sign(lat)))
-    limb(r, "R", True, np.array([.36, seat + 1.02, -.78]) * (1 - sip) + np.array([.22, seat + 1.62, -.72]) * sip, (2.2, -1.2, .8))
+    limb(r, "R", True, np.array([.44, seat + 1.05, -.86]) * (1 - sip) + np.array([.40, seat + 1.62, -.62]) * sip, (2.2, -1.6, .6))
+    hold(r, "R", (-.62, .05, -.78), (0, 1, .15 + .5 * sip))
     limb(r, "L", True, (-.52, seat + .42, -.62), (-2.2, .2, 1.0))
-    fingers(r, "R", .85, .75, .35)
+    fingers(r, "R", .42, .80, .55)
     fingers(r, "L", .35, .45)
     face(r, "content", 0)
     return r.solve()
@@ -214,13 +223,22 @@ def leaning():
     for s, lat, z in (("L", -.30, -.42), ("R", .24, -.10)):
         limb(r, s, False, (lat, ANKLE, z), (lat * 1.4, 0, -2))
         r.set_world(s + "Foot", ry(-.2 * np.sign(lat)))
-    limb(r, "R", True, (.40, 2.18, -.80), (2.4, -1.4, .7))
+    limb(r, "R", True, (.52, 2.10, -.74), (2.4, -1.6, .5))
+    hold(r, "R", (-.62, .05, -.78), (0, 1, .15))
     limb(r, "L", True, (-.60, 1.62, -.36), (-2.4, .2, 1.4))
-    fingers(r, "R", .85, .75, .35)
+    fingers(r, "R", .42, .80, .55)
     fingers(r, "L", .5, .5)
     face(r, "content", 0)
     return r.solve()
 
 
+def mug(r):
+    """where the mug sits in his right hand: its middle and its axis, in Blender's frame"""
+    m = r.world["RHand"]
+    c = m @ np.array([-MUG[0], MUG[1], MUG[2], 1])
+    return TO_BLENDER @ c[:3], TO_BLENDER @ -m[:3, 2]
+
+
+MUG = (.135, -.290, -.045)  # in the hand's frame: toward the palm, down the fingers, toward the thumb
 POSES = {"chase": chase, "chase2": lambda: chase(.62), "stand": stand, "eat": eat, "eatwide": lambda: eat(.8), "seated": seated,
          "sip": lambda: seated(sip=1.0), "leaning": leaning}

@@ -15,7 +15,7 @@ SHOULDER = np.array([0.46, 0, 2.76])
 ELBOW = SHOULDER + 0.98 * _DOWN
 WRIST = ELBOW + 0.92 * _DOWN
 HIP, KNEE, ANKLE = np.array([0.26, 0, 1.82]), np.array([0.26, 0, 0.90]), np.array([0.26, 0, 0.04])
-EYE = np.array([0.098, -0.300, 3.200])
+EYE = np.array([0.098, -0.281, 3.200])
 SOLE = 0.12  # the sole under the ankle
 # the head and hands are drawn at life size in yeti_shape.py and grown about joints that must not move
 HEAD_SCALE, HAND_SCALE = 1.15, 1.22

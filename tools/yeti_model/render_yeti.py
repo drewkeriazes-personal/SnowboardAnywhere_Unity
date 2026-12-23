@@ -36,13 +36,13 @@ SHOTS = {  # pose, lod, camera, target, lens, (w, h), light
     "lod1_close": ("chase", 1, (1.6, -7.5, 1.9), (0, 0, 2.2), 50, (1, 1.2), "sun"),
     "lod2_close": ("chase", 2, (1.6, -7.5, 1.9), (0, 0, 2.2), 50, (1, 1.2), "sun"),
     "back_light": ("chase", 0, (-2.6, 7.0, 2.3), (0, 0, 2.1), 50, (1, 1.2), "back"),
-    "seated": ("seated", 0, (2.2, -4.6, 2.0), (0, -.25, 1.35), 52, (1, 1), "lodge"),
-    "seated_face": ("seated", 0, (.5, -3.2, 2.5), (0, -.3, 2.2), 75, (1, 1), "lodge"),
+    "seated": ("seated", 0, (1.2, -5.0, 1.7), (0, -.25, 1.2), 52, (1, 1), "lodge"),
+    "seated_face": ("seated", 0, (.2, -3.0, 2.2), (0, -.2, 1.98), 80, (1, 1), "lodge"),
     "sip": ("sip", 0, (2.2, -4.6, 2.0), (0, -.25, 1.35), 52, (1, 1), "lodge"),
     "leaning": ("leaning", 0, (2.6, -6.6, 2.1), (0, 0, 1.75), 58, (1, 1.15), "lodge"),
     "eat": ("eat", 0, (1.5, -5.6, 4.6), (0, 0, 2.5), 45, (1, 1), "sun"),
     "eatwide": ("eatwide", 0, (1.5, -5.6, 4.0), (0, 0, 2.5), 45, (1, 1), "sun"),
-    "hand": ("seated", 0, (-1.3, -2.6, 2.1), (-.33, -.75, 1.75), 65, (1, 1), "lodge"),
+    "hand": ("seated", 0, (.5, -2.9, 1.9), (-.25, -.8, 1.55), 65, (1, 1), "lodge"),
 }
 
 
@@ -163,6 +163,18 @@ def build(d, mats):
     return ob
 
 
+def mug(pose):
+    """a stand-in for the gear room's mug, to see the grip"""
+    c, up = P.mug(P.POSES[pose]())
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.085, depth=.24, location=c)
+    ob = bpy.context.object
+    ob.rotation_euler = Vector(up).to_track_quat("Z", "Y").to_euler()
+    m = bpy.data.materials.new("mug")
+    next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (.35, .18, .07, 1)
+    ob.data.materials.append(m)
+    return ob
+
+
 def light(kind, sun, sky):
     """sun: elevation, bearing from his front, power; its colour; the sky's colour and power"""
     (el, az, power), warm, col, amb = {
@@ -209,13 +221,15 @@ def main():
     sc.world = sc.world or bpy.data.worlds.new("w")
     sky = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
     mats = [material(k) for k in ("Skin", "Coat", "Locks")]
-    ob, last = None, None
+    made, last = [], None
     for name in only:
         pose, lod, at, to, lens, (w, h), lit = SHOTS[name]
         if last != (pose, lod):
-            if ob:
-                bpy.data.objects.remove(ob)
-            ob, last = build(posed(lod, pose), mats), (pose, lod)
+            for o in made:
+                bpy.data.objects.remove(o)
+            made, last = [build(posed(lod, pose), mats)], (pose, lod)
+            if pose in ("seated", "sip", "leaning"):
+                made.append(mug(pose))
         light(lit, sun, sky)
         cam.location, cam.data.lens = at, lens
         cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()

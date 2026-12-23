@@ -56,7 +56,9 @@ def body_hair(p, n):
     length = .21 + .12 * smoothstep(2.35, 2.75, z)                               # the mane over the shoulders
     flank = smoothstep(2.35, 1.90, z)
     belly = smoothstep(-.25, -.42, y) * smoothstep(2.55, 2.35, z)
-    length = length + .27 * flank * (1 - .35 * belly) - .02 * belly
+    length = length + .32 * flank * (1 - .25 * belly) - .02 * belly
+    chin = smoothstep(.34, .20, ax) * smoothstep(-.08, -.20, y) * smoothstep(2.66, 2.80, z)
+    length = _mix(length, .10, chin)                                             # his jaw drops onto it
     lift = .20 + .12 * smoothstep(2.5, 2.8, z)
     grey = _mix(np.full(m, MID), SADDLE, smoothstep(2.30, 2.70, z + .35 * smoothstep(-.05, .30, y)))
     grey = _mix(grey, SKIRT, smoothstep(2.18, 1.78, z) * (1 - .5 * belly))
@@ -88,7 +90,8 @@ def head_hair(p, n):
     x, y, z = p.T
     ax, sx = np.abs(x), np.sign(x)
     m = len(p)
-    grown = 1 - S.bare_head(p)
+    roomy = smoothstep(.045, .062, S.head(p + n * .07))                            # 0 inside the mouth
+    grown = (1 - S.bare_head(p)) * roomy
     out = np.column_stack([x, y + .22, z - 3.14])                                # away from the face
     comb = flat(out + [0, .22, -.05], n)
     low = smoothstep(3.10, 2.92, z)
@@ -96,11 +99,11 @@ def head_hair(p, n):
     top = smoothstep(3.30, 3.46, z)
     beard = low * smoothstep(-.02, -.18, y)
     cheek = smoothstep(.13, .19, ax) * smoothstep(3.36, 3.22, z) * smoothstep(.10, -.05, y)
-    length = .11 + .13 * top * smoothstep(.20, .02, ax) + .11 * cheek + .13 * beard + .07 * smoothstep(.0, .2, y)
+    length = .11 + .06 * top * smoothstep(.20, .02, ax) + .12 * cheek + .10 * beard + .07 * smoothstep(.0, .2, y)
     edge = smoothstep(.15, .75, grown)
     brow = smoothstep(3.40, 3.33, z) * smoothstep(3.27, 3.31, z) * smoothstep(-.18, -.26, y)
     length = _mix(length, .07, brow) * (.40 + .60 * edge)
-    lift = .26 + .30 * top * smoothstep(.16, .03, ax) + .12 * cheek
+    lift = .24 + .14 * top * smoothstep(.16, .03, ax) + .10 * cheek
     grey = _mix(np.full(m, .47), RUFF, np.maximum(cheek, beard * .7))
     grey = _mix(grey, .30, top * smoothstep(.10, .03, ax) * .7)
     grey = _mix(grey, .26, brow)
@@ -113,7 +116,7 @@ def head_hair(p, n):
 def hand_hair(q, n):
     """q in the hanging left hand's frame"""
     m = len(q)
-    grown = (1 - S.bare_hand(q)) * smoothstep(-.235, -.17, q[:, 2])
+    grown = (1 - S.bare_hand(q)) * smoothstep(-.235, -.17, q[:, 2]) * smoothstep(-.135, -.105, q[:, 1])
     length = np.where(grown < .2, 0, .075 + .10 * smoothstep(-.14, .0, q[:, 2]))
     comb = flat(np.tile([.0, .10, -1.], (m, 1)), n)
     return Hair(length, comb, np.full(m, .26), np.full(m, POINTS * .9), np.full(m, .15), np.full(m, 2), .022 * grown)

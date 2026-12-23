@@ -74,7 +74,9 @@ def head(p):
               ellipsoid(q, (.150, -.245, 3.115), (.075, .085, .070)))                  # cheekbone
     d = union(.045, d, capsule(q, (0, -.345, 3.262), (.095, -.335, 3.292), .046, .050),
               capsule(q, (.095, -.335, 3.292), (.200, -.215, 3.240), .050, .030))      # the brow's shelf
-    d = smax(d, -(np.linalg.norm(q - (Y.EYE + (.002, -.042, -.004)), axis=1) - .056), .030)  # eye sockets
+    # eye sockets: a hollow the lids just fill, opening out to the front
+    d = smax(d, -(np.linalg.norm(q - (Y.EYE + (.002, -.052, -.004)), axis=1) - .048), .020)
+    d = smax(d, -(np.linalg.norm(q - Y.EYE, axis=1) - .0455), .006)
     d = union(.035, d, capsule(q, (0, -.335, 3.225), (0, -.425, 3.115), .030, .048),   # nose
               ellipsoid(q, (.050, -.425, 3.088), (.047, .048, .037)))
     d = smax(d, -ellipsoid(q, (.036, -.475, 3.078), (.021, .034, .016)), .012)
@@ -154,12 +156,13 @@ def teeth():
             at = np.array([.138 * np.sin(t), -.235 - .185 * np.cos(t), 0])
             zm = Y.mouth_z(at[0])
             up.append((at + (0, 0, zm + .030), at * (.98, .99, 1) + (0, 0, zm + .012 - n), r))
-    for i, (deg, n, r) in enumerate(((6, .026, .0120), (17, .028, .0120), (28, .066, .0175), (43, .030, .0145), (57, .028, .0145))):
+    for i, (deg, n, r) in enumerate(((6, .026, .0120), (17, .028, .0120), (29, .080, .0190), (43, .030, .0145), (57, .028, .0145))):
         for s in (-1, 1):
             t = np.radians(deg) * s
-            at = np.array([.128 * np.sin(t), -.225 - .180 * np.cos(t), 0])
+            tusk = i == 2  # they stand outside the upper lip, so he shows them with his mouth shut
+            at = np.array([(.158 if tusk else .128) * np.sin(t), -.225 - (.272 if tusk else .180) * np.cos(t), 0])
             zm = Y.mouth_z(at[0])
-            low.append((at + (0, 0, zm - .032), at * (.98, .99, 1) + (0, 0, zm - .014 + n), r))
+            low.append((at + (0, 0, zm - .032), at * ((1.04, 1.05, 1) if tusk else (.98, .99, 1)) + (0, 0, zm - .014 + n), r))
     return up, low
 
 
