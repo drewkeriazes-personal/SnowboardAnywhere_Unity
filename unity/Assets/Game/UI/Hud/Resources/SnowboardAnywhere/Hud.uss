@@ -16,7 +16,7 @@
  */
 #speed {
     position: absolute; left: 50%; bottom: 14px; width: 240px; margin-left: -120px; align-items: center;
-    -unity-font-definition: url("../../../Fonts/cabin-700-italic.ttf"); -unity-font-style: normal;
+    -unity-font-definition: url("../../../Fonts/cabin-700.ttf"); -unity-font-style: normal;
 }
 #speed Label {
     -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(20, 24, 34, 0.92); text-shadow: 0 1px 3px rgba(20, 24, 34, 0.7);
