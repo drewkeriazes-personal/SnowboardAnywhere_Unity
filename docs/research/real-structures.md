@@ -28,6 +28,17 @@ Photos: [Gondola One, tower 7](https://liftblog.com/wp-content/uploads/2015/11/i
 
 Same photo. One bent silver tube makes both sides and the top; four dark pads for the seats and four for the backs; a curved hanger arm to a dark grip on the rope; the bar swung up on an empty chair. You can see through it, which is what the old solid box got wrong.
 
+## Cabins and stations: Vail
+
+From Lift Blog's pages on Gondola One, the Eagle Bahn, the Mountain Top and Born Free Expresses, Gopher Hill, Little Eagle and Cascade Village.
+
+- **Cabin** (Gondola One): dark tinted glass nearly from roof to floor in a silver frame, black bumpers at the waist, silver buckets by the doors for skis, one bent arm to the grip. The size stays the ride's (2.2 by 2.6 m).
+- **Gondola station:** a flat blue band under a long curved roof of silver ribbed metal, pale grey ends with dark panes, a chin sloping in to a timber soffit, broad grey columns down the middle.
+- **Express chair station:** ribbed blue-grey metal walls under a hipped roof of the same, a flat blue board along each side, one stout column at the turn.
+- **Fixed chair station:** bare galvanized steel, the bull wheel in the open, a small ribbed cab; on the snow a brown wood hut with a shake roof.
+
+Lengths, widths and heights are the plain stations' own, not measured ones (that is #223).
+
 ## Park rail: a flat bar
 
 Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:RITFreezeFest2019RailJamYellowRail.jpg) (Wikimedia Commons).

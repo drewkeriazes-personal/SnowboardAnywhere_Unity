@@ -29,8 +29,8 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 m.Box(V(s * 0.82, height - 0.24, 0), X * 0.05f, Y * 0.12f, Z * 0.62f, Casting);
                 foreach (double z in new[] { -0.22, 0.22 })
-                    m.Turned(V(s * TowRope - 0.045, height - 0.15, z), X, new[] { (0.0, 0.0), (0.15, 0.0), (0.13, 0.045), (0.15, 0.09), (0.0,
-                        0.09) }, 12, Tyre);
+                    m.Turned(V(s * TowRope - 0.045, height - 0.15, z), X, new[] { (0.0, 0.0), (0.15, 0.0), (0.13, 0.045), (0.15, 0.09),
+                        (0.0, 0.09) }, 12, Tyre);
             }
             return m;
         }

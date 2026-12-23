@@ -130,8 +130,8 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>
-        /// the rider's board standing on its tail in the cabin's rack: rounded nose and tail, its
-        /// thin side along x, about its centre; smooth shaded
+        /// the rider's board standing on its tail in the cabin's rack: rounded nose and tail, its thin side along x,
+        /// about its centre; smooth shaded
         /// </summary>
         static Mesh RackedBoard()
         {

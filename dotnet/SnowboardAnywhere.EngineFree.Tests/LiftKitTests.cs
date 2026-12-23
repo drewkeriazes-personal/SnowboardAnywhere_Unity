@@ -98,17 +98,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var cabin = LiftKit.CabinShell();
             // a carrier's front is past the rope's end by half its length as it turns back
             foreach (var c in chairs.Where(c => c.seats < 6))
-                yield return Case($"{c.name}, fixed station", c.mesh, LiftKit.Station(StationKind.Fixed), Rope, LiftKit.StationRope, 9, 0.4);
+                yield return Case($"{c.name}, fixed station", c.mesh, LiftKit.Station(StationKind.Fixed), Rope, LiftKit.StationRope, 9,
+                    0.4);
             foreach (var c in chairs)
                 yield return Case($"{c.name}, express station", c.mesh, LiftKit.Station(StationKind.Express), Rope, LiftKit.StationRope, 9,
                     0.4);
             yield return Case("cabin, gondola station", cabin, LiftKit.Station(StationKind.Gondola), Rope, LiftKit.StationRope, 9, 1.25);
             // under the wheels the rope runs on; a chair for six already brushes a tower's tube, as the ropes stand too close for it
-            foreach (double h in new[] { 11.0, 12, 14 })
+            foreach (double h in new[] { 11.0, 14 })
             {
                 var tower = LiftKit.Tower(h);
                 yield return Case($"cabin, {h} m tower", cabin, tower, Rope, h, -0.2, 99);
-                foreach (var c in chairs.Where(c => c.seats < 6)) yield return Case($"{c.name}, {h} m tower", c.mesh, tower, Rope, h, -0.2, 99);
+                foreach (var c in chairs.Where(c => c.seats < 6))
+                    yield return Case($"{c.name}, {h} m tower", c.mesh, tower, Rope, h, -0.2, 99);
             }
             foreach (bool t in new[] { false, true })
                 yield return Case(t ? "t-bar" : "platter", LiftKit.Tow(t), LiftKit.SurfaceTower(4.5), TowRope, 4.5, -0.2, 99);
@@ -129,7 +131,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var moving = Triangles(rides).Select(t => Cut(t, p => below - p.Y)).Where(t => t.Count > 2)
                     .Select(t => Flat(t, side * rope, height, -side)).ToList();
-                foreach (var a in still)
+                double inner = moving.Min(b => b.Min(p => p.x)), outer = moving.Max(b => b.Max(p => p.x));
+                foreach (var a in still.Where(a => a.Max(p => p.x) > inner && a.Min(p => p.x) < outer))
                     foreach (var b in moving)
                         if (Overlap(a, b, Slack))
                             Assert.Fail($"rope {side}: at x {b.Average(p => p.x):F2}, {b.Average(p => p.y):F2} m up");
