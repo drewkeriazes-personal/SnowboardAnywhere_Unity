@@ -149,16 +149,16 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>the least that must get the slide he meant (%); a late one down a short fast grind is still named a 50-50</summary>
         static readonly (string Name, double Least, Action<Random, Try> Set)[] Slides =
         {
-            ("squeezed after the release", 97, (g, t) => Squeeze(g, t)),
+            ("squeezed after the release", 98, (g, t) => Squeeze(g, t)),
             ("the same, line held", 96, (g, t) => { t.Line = LineOf(g); Squeeze(g, t); }),
             ("line held, let go in the air", 96, (g, t) => { t.Line = LineOf(g); t.Held = 0.05; Squeeze(g, t); }),
             ("a light squeeze (0.3 to 0.6)", 0, (g, t) => { t.Travel = U(g, 0.3, 0.6); Squeeze(g, t); }),
             ("up to 0.1 s before the release", 99, (g, t) => { t.At = -U(g, 0, 0.1); Squeeze(g, t); }),
-            ("tucked in, up, squeezed again", 80, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
-            ("braked in, up, squeezed again", 78, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
+            ("tucked in, up, squeezed again", 93, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
+            ("braked in, up, squeezed again", 89, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("tucked in, held, then L2", 97, (g, t) => { Came(g, t, 1, 99); t.Pulls = t.Pulls.Append(new Pull(-1, t.Travel, t.At)).ToArray(); }),
-            ("the other one first", 65, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
-            ("rode on, then squeezed", 49, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
+            ("the other one first", 90, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
+            ("rode on, then squeezed", 72, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
         };
 
         static readonly (string Name, Action<Random, Try> Set)[] Straights =
@@ -186,12 +186,27 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var (name, set) in Straights) Assert.That(Share(name, false, set), Is.EqualTo(0), name);
         });
 
-        /// <summary>the tries that ended in a slide (%): the one he meant, or any at all when he meant none</summary>
-        static double Share(string name, bool slide, Action<Random, Try> set)
+        /// <summary>the same on five short and five long ones: how each way across fares by the jib's length (m)</summary>
+        [Test, Explicit("a table to read after a change to how fast the board comes round")]
+        public void EveryWayAcrossByLength([Values(6, 10, 15)] double length)
         {
-            int all = 0, got = 0, on = 0, off = 0;
+            var jibs = new[]
+            {
+                Sized(JibType.Rail, 0, profile: JibProfile.Down, length: length), Sized(JibType.Rail, 0, profile: JibProfile.Flat, length: length),
+                Sized(JibType.Box, 0.3, profile: JibProfile.Down, length: length), Sized(JibType.Box, 0, profile: JibProfile.Down, length: length),
+                Sized(JibType.Box, 1.2, profile: JibProfile.FlatDown, length: length),
+            };
+            TestContext.Out.WriteLine($"{length} m, % on");
+            foreach (var (name, _, set) in Slides) Share(name, true, set, jibs);
+            foreach (var (name, set) in Straights) Share(name, false, set, jibs);
+        }
+
+        /// <summary>the tries that ended in a slide (%): the one he meant, or any at all when he meant none</summary>
+        static double Share(string name, bool slide, Action<Random, Try> set, JibShape[] jibs = null)
+        {
+            int all = 0, got = 0, on = 0, off = 0, across = 0;
             double late = 0;
-            foreach (var j in PushJibs)
+            foreach (var j in jibs ?? PushJibs)
             {
                 var g = new Random(11);
                 foreach (double v in new[] { 6.0, 8, 10, 12, 14, 16 })
@@ -209,12 +224,13 @@ namespace SnowboardAnywhere.Sim.Tests
                             if (o.Run.Falls.Count > 0 || o.Run.Ends.Any(e => e.How != GrindExit.End)) off++;
                             bool meant = o.Slid && o.Side == t.Pulls.LastOrDefault().Side;
                             if (slide ? meant : o.Slid || !double.IsNaN(o.Across)) got++;
+                            if (o.Side == t.Pulls.LastOrDefault().Side && !double.IsNaN(o.Across)) across++;
                             if (meant) late = Math.Max(late, o.Across - t.Pulls.Last().From);
                         }
             }
             double share = 100.0 * got / all;
             TestContext.Out.WriteLine($"{name,-32}{(slide ? "slides" : "slid"),-7}{share,5:F1}%  on {100.0 * on / all,4:F0}%  "
-                + $"tipped off {100.0 * off / all,4:F1}%  across {late:F2} s after the squeeze at the latest");
+                + $"tipped off {100.0 * off / all,4:F1}%  board across {100.0 * across / all,5:F1}%  across {late:F2} s after the squeeze at the latest");
             return share;
         }
 
@@ -262,7 +278,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var sides = new List<double>();
             foreach (double later in new[] { 0.0, 1, 0 })
             {
-                Ride(run, 0.6, _ => new Input
+                Ride(run, 0.8, _ => new Input
                 {
                     AcrossLeft = first < 0 ? 1 : later, AcrossRight = first < 0 ? later : 1, Steer = Clamp1(-6 * r.Rail.Balance),
                 });

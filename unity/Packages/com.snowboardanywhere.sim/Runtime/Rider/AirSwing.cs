@@ -14,6 +14,8 @@ namespace SnowboardAnywhere.Sim
         const double BeforeCharge = 0.15, BeforeLip = Swing.Wait;
         /// <summary>as deep as brings the board across, held till it is there, he goes on round; wound up this far (of a full wind-up) he does from the start</summary>
         const double Round = Swing.Full, Wound = 0.15;
+        /// <summary>nothing holds the board in the air, so it comes round quicker than on the snow (s, <see cref="BoardPace"/>)</summary>
+        const double Thrown = 0.22;
         /// <summary>his shoulders start it: the board is up to speed this long after the finger (s)</summary>
         const double Start = 0.1;
         /// <summary>what a trigger against the stick takes off its spin, and how far over the stick is when the spin is all its</summary>
@@ -91,7 +93,7 @@ namespace SnowboardAnywhere.Sim
             if (r.BrakeAmt == 0) r.BrakeSide = side;
             r.BrakeGamma = StopGamma; r.BrakeMod = 0; s.Load = 0;
             double held = side > 0 ? s.Right.Time : s.Left.Time;
-            RailAim.Toward(r, dt * Math.Min(1, held / Start), r.BrakeSide == side ? Math.Abs(s.Spin) : 0);
+            RailAim.Toward(r, dt * Math.Min(1, held / Start), r.BrakeSide == side ? Math.Abs(s.Spin) : 0, Thrown);
             if (r.BrakeAmt == 1 && Math.Max(s.Left.Depth, s.Right.Depth) >= Round)
             {
                 s.Whirl = side * StopGamma * (1 - Geom2D.SmoothStep(was, 0, 1)) / dt;
