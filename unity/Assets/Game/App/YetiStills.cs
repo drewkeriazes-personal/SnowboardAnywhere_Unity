@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Game.App
     /// `-yetiStills &lt;dir&gt;`: the yeti as the game draws him, on the snow in the sun nearest the resort's start: his face,
     /// all of him, a chase and a far one, and sat with a mug, each in the sun and in shade, as `chase-sun.png`. Then his cost
     /// at chase distance, the frame's GPU time with him and without in turn, and the frame he first appears on, in
-    /// `cost.txt`. Then it quits, with exit code 1 when no spot has the sun or it made no difference to a still.
+    /// `cost.txt`. Then it quits, with exit code 1 when no spot has the sun, it made
+    /// no difference to a still, or he throws no shadow.
     /// </summary>
     sealed class YetiStills
     {
@@ -71,6 +72,10 @@ namespace SnowboardAnywhere.Game.App
             app.Rides.Place();
             var ground = app.Scene.Session.Ground;
             var rider = app.Scene.Session.Rider;
+            // the first look sends the menu away, and its backdrop's hour with it: only then is the sun the one he is drawn in
+            (_state.x, _state.y, _state.z) = (rider.X, rider.Y, ground.groundHeight(rider.X, rider.Y));
+            Look(app, Shots[0], Side);
+            yield return null;
             var toSun = -app.Scene.Sky.Sun.transform.forward;
             // he faces a little off the sun, so it models him
             double facing = Math.Atan2(toSun.x, toSun.z) + 0.6;
@@ -81,7 +86,7 @@ namespace SnowboardAnywhere.Game.App
                 if (!HillClear(ground, x, y, toSun)) continue;
                 // the fine snow and the trees round the spot stream in once the camera is there
                 (_state.x, _state.y, _state.z) = (x, y, ground.groundHeight(x, y));
-                Look(app, Shots[0]);
+                Look(app, Shots[0], Side);
                 app.Scene.Session.Trees.Stream(x, y);
                 yield return PerfRun.Settle(app.Scene, new PerfRow());
                 _state.z = ground.groundHeight(x, y);
@@ -98,7 +103,7 @@ namespace SnowboardAnywhere.Game.App
                 for (int shaded = 0; shaded < 2; shaded++)
                 {
                     _shade.SetActive(shaded == 1);
-                    Look(app, shot);
+                    Look(app, shot, Side);
                     for (int i = 0; i < Before * Fps; i++) yield return Pose(shot.Name, ground, 1f / Fps);
                     yield return new WaitForEndOfFrame();
                     light[shaded] = Save($"{shot.Name}-{(shaded == 0 ? "sun" : "shade")}.png");
@@ -109,6 +114,7 @@ namespace SnowboardAnywhere.Game.App
                 ok = false;
             }
             _shade.SetActive(false);
+            yield return Shadow(app, ground, toSun, casts => ok &= casts);
             _yeti.Destroy();
             yield return Cost(app, ground);
             foreach (var m in _mats.Values) UnityEngine.Object.Destroy(m);
@@ -132,11 +138,12 @@ namespace SnowboardAnywhere.Game.App
                 }
         }
 
-        /// <summary>no hill between him, from his shins to his raised hands, and the sun; and snow under him, not a cliff</summary>
+        /// <summary>no hill between him, from his shins to his raised hands, and the sun; and the snow under him well lit, no cliff</summary>
         static bool HillClear(IGround ground, double x, double y, Vector3 toSun)
         {
             double z = ground.groundHeight(x, y);
-            if (double.IsNaN(z) || ground.groundNormal(x, y)[2] < 0.9) return false;
+            var up = WorldFrame.Dir(ground.groundNormal(x, y));
+            if (double.IsNaN(z) || up.y < 0.9f || Vector3.Dot(up, toSun) < 0.3f) return false;
             for (double s = 2; s < 6000; s *= 1.08)
             {
                 double h = ground.groundHeight(x + toSun.x * s, y + toSun.z * s);
@@ -155,13 +162,47 @@ namespace SnowboardAnywhere.Game.App
                 && solid.segmentHit(x, y, z, x + Chase * Math.Sin(side), y + Chase * Math.Cos(side), z, 1) >= 1;
         }
 
-        /// <summary>the frame as drawn into the folder; how bright its middle is (0..1)</summary>
-        float Save(string name)
+        /// <summary>
+        /// that he throws a shadow: the snow where his chest's falls, seen from beside the sun, with him there and without
+        /// </summary>
+        IEnumerator Shadow(App app, IGround ground, Vector3 toSun, Action<bool> done)
+        {
+            const float chest = 2.4f;
+            var spot = At(chest);
+            for (int i = 0; i < 200 && spot.y > GroundY(ground, spot); i++) spot -= toSun * 0.1f;
+            Look(app, new Shot("shadow", 9, 3, 1, 60), Math.Atan2(toSun.x, toSun.z) + Math.PI / 2);
+            yield return PerfRun.Settle(app.Scene, new PerfRow());
+            var light = new float[2];
+            for (int gone = 0; gone < 2; gone++)
+            {
+                _yeti.visible = gone == 0;
+                for (int i = 0; i < 20; i++) yield return Pose("shadow", ground, 1f / Fps);
+                yield return new WaitForEndOfFrame();
+                light[gone] = Save(gone == 0 ? "shadow.png" : "shadow-without.png",
+                    app.Scene.Rig.camera.WorldToViewportPoint(spot));
+            }
+            Line($"the snow in his shadow: {light[0]:F3} with him, {light[1]:F3} without");
+            bool casts = light[1] > Brighter * light[0];
+            if (!casts) Line($"HE THROWS NO SHADOW");
+            done(casts);
+        }
+
+        static float GroundY(IGround ground, Vector3 w)
+        {
+            var (x, y, _) = WorldFrame.ToPack(w);
+            return WorldFrame.ToUnity(x, y, ground.groundHeight(x, y)).y;
+        }
+
+        /// <summary>the frame as drawn into the folder; how bright its middle is, or a patch of it at `at` (0..1)</summary>
+        float Save(string name, Vector3? at = null)
         {
             var shot = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(_dir, name), shot.EncodeToPNG());
             int w = shot.width, h = shot.height;
-            float light = shot.GetPixels(w * 2 / 5, h / 4, w / 5, h / 2).Average(c => c.grayscale);
+            var box = new RectInt(w * 2 / 5, h / 4, w / 5, h / 2);
+            if (at is { } p)
+                box = new RectInt(Mathf.Clamp((int)(p.x * w) - 10, 0, w - 20), Mathf.Clamp((int)(p.y * h) - 5, 0, h - 10), 20, 10);
+            float light = shot.GetPixels(box.x, box.y, box.width, box.height).Average(c => c.grayscale);
             UnityEngine.Object.Destroy(shot);
             return light;
         }
@@ -185,10 +226,10 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the way from him to the camera: in front, a little to the side</summary>
         double Side => _state.heading - 0.45;
 
-        /// <summary>the eye camera there, looking at him</summary>
-        void Look(App app, Shot s)
+        /// <summary>the eye camera on that side of him (a heading, rad), looking at him</summary>
+        void Look(App app, Shot s, double side)
         {
-            double side = Side, x = _state.x + s.Away * Math.Sin(side), y = _state.y + s.Away * Math.Cos(side);
+            double x = _state.x + s.Away * Math.Sin(side), y = _state.y + s.Away * Math.Cos(side);
             double ground = app.Scene.Session.Ground.groundHeight(x, y), drop = _state.z + s.At - (ground + s.Eye);
             app.MenuFlow.HoldEye(new EyePose
             {
@@ -218,7 +259,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         IEnumerator Cost(App app, IGround ground)
         {
-            Look(app, Shots.First(s => s.Name == "chase"));
+            Look(app, Shots.First(s => s.Name == "chase"), Side);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             var monsters = new Monsters();
