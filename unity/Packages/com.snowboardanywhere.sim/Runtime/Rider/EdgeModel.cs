@@ -40,17 +40,8 @@ namespace SnowboardAnywhere.Sim
                 hardHold = Math.Min(aLat * Math.Min(1, snow.grip), HardG * G * gripBase / (GroomedGrip * (1 + SquatGrip * r.Squat)));
                 r.CarveShort = H * Math.Max(0, aAsk - hardHold) / G;
                 aLat += (aAsk - aLat) * H;
-                double fast = Math.Max(0, (spd - WashV0) / WashSpan) * (1 - deepPow);
-                double over = (aAsk > 0.5 ? H * Math.Max(0, aAsk - hardHold) / aAsk : 0) - WashShare;
-                r.Washout = over > 0 && fast > 0 ? r.Washout + over * fast * WashRate * dt : Math.Max(0, r.Washout - WashDrain * dt);
-                if (r.Washout >= 1)
+                if (WashesOut(r, dt, spd, deepPow, aAsk > 0.5 ? H * Math.Max(0, aAsk - hardHold) / aAsk : 0, r.Edge < 0 ? -1 : 1))
                 {
-                    // the edge lets go: down on the inside of the turn
-                    double side = r.Edge < 0 ? -1 : 1;
-                    r.Crash(1.3, why: FallReason.Washout); r.CrashSide = side; r.CrashFall = 0;
-                    r.RaiseWashedOut(side * r.ToeSign);
-                    r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
-                    r.Edge *= 0.3; r.EdgeTarget = 0;
                     r.X += r.Vx * dt; r.Y += r.Vy * dt;
                     r.Z = Collision.GroundAt(r, r.X, r.Y, r.Z); r.Vz = 0;
                     r.Speed = Geom2D.Length(r.Vx, r.Vy);
@@ -113,6 +104,27 @@ namespace SnowboardAnywhere.Sim
             return false;
         }
 
+        /// <summary>
+        /// One step of an edge pressed in harder than the snow holds, by `shortBy` of what is asked: past WashShare, at speed, it
+        /// builds up until the edge lets go and he goes down on the inside of the turn (`side`). True when it did.
+        /// </summary>
+        internal static bool WashesOut(Rider r, double dt, double spd, double deepPow, double shortBy, double side)
+        {
+            double fast = Math.Max(0, (spd - WashV0) / WashSpan) * (1 - deepPow), over = shortBy - WashShare;
+            r.Washout = over > 0 && fast > 0 ? r.Washout + over * fast * WashRate * dt : Math.Max(0, r.Washout - WashDrain * dt);
+            if (r.Washout < 1) return false;
+            r.Crash(1.3, why: FallReason.Washout); r.CrashSide = side; r.CrashFall = 0;
+            r.RaiseWashedOut(side * r.ToeSign);
+            r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
+            r.Edge *= 0.3; r.EdgeTarget = 0;
+            return true;
+        }
+
+        static void Trip(Rider r, double side)
+        {
+            r.Crash(1.3, why: FallReason.Catch); r.CrashSide = side; r.CrashFall = 0; r.LastHit = "catch";
+        }
+
         /// <summary>The sideways grip, the skid and the edge catch (FEAT-127 / FEAT-134), one on-snow step.</summary>
         public static void Grip(Rider r, RideStep c, double dt)
         {
@@ -144,11 +156,12 @@ namespace SnowboardAnywhere.Sim
                     double rough = CatchRough + snow.jolt + Math.Min(1, r.Surface.Moguls / 0.4);
                     r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed * c.Weight;
                     if (r.Rng.next() < r.CatchRisk * dt)
-                    {
-                        r.Crash(1.3, why: FallReason.Catch); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";
-                    }
+                        Trip(r, Geom2D.Sign(vLat));
                 }
             }
+            // a swing's catch is by what he did, never by chance: across against his own edge, or a butter hung across
+            if (r.Crashed <= 0 && r.FallLine >= 1 && (r.Triggers.Caught || r.Triggers.Hang >= 1))
+                Trip(r, r.Triggers.Caught ? -r.BrakeSide : -Geom2D.Sign(Math.Sin(r.Triggers.Turned)));
             ax += latAcc * lx; ay += latAcc * ly;
             r.LateralG += ((latAcc / G) - r.LateralG) * Math.Min(1, dt * 12);
             c.Ax = ax; c.Ay = ay; c.VAlong = vAlong; c.LatAcc = latAcc; c.Skidding = skidding;

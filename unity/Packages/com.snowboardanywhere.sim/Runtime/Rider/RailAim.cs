@@ -265,6 +265,6 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the swing that poses the board `share` of the way across (<see cref="Brake.PoseBoard"/> eases it in and out)</summary>
-        static double Swing(double share) => 0.5 - Math.Sin(Math.Asin(1 - 2 * share) / 3);
+        internal static double Swing(double share) => 0.5 - Math.Sin(Math.Asin(1 - 2 * share) / 3);
     }
 }

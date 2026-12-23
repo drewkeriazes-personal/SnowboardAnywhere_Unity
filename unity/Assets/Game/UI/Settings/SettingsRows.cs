@@ -123,6 +123,17 @@ namespace SnowboardAnywhere.Game.UI
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
         static string Times(double v) => Units.F(v, 2) + "x";
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
+        static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
+        /// <summary>what each choice of <see cref="SnowTriggers"/> feels like under the finger</summary>
+        static string SnowTriggersDesc(Settings s)
+        {
+            switch (SnowTriggersOf(s))
+            {
+                case SnowTriggers.Classic: return "L2 brakes and R2 tucks, as before. The stick's up and down tuck and brake too.";
+                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze, both tuck. Feel for how far it comes across.";
+                default: return "L2 and R2 swing the board left and right, both tuck. Feel for the pressure: a light squeeze skims, the last of the pull digs the edge in.";
+            }
+        }
         static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
@@ -227,6 +238,8 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("pressBalance", "Press balance", O(("easy", "Easy"), ("on", "Normal"), ("hard", "Hard"), ("off", "Off")), "Holding a nose or tail press is a balancing act: steer to keep the balance point centred. Easy drifts slowly, Hard fast, Off holds the press as long as the key."),
                 Seg("fallLine", "Fall line", O(("real", "Realistic"), ("assist", "Assisted"), ("off", "Off")), "How hard the hill works on a flat board. Realistic: it drifts down and comes round toward the fall line unless you hold the uphill edge, a board let go across the hill side-slips, and sliding sideways onto the edge you are sliding toward catches it. Assisted: half the pull and no edge catches. Off: a flat board holds a traverse on rails."),
                 Seg("jumpMode", "Jump height", O(("real", "Realistic"), ("arcade", "Arcade")), "How high a jump pops you off flat snow. Realistic: a full charge clears about knee height, a tap is a small hop. Arcade: big air, a full charge about 2.5 m. Kickers, lips and rollers launch you from your speed either way. Rocks: on Realistic, with the speed and a line not too steep, you ride up and over them scraping, never launched; Arcade launches you off them."),
+                Seg("snowTriggers", "L2 / R2 on snow", O(("dig", "Swing + dig"), ("swing", "Swing"), ("classic", "Classic")), SnowTriggersDesc)
+                    .Flag().With(r => { r.get = s => WireText.Of(SnowTriggersOf(s)); r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way." : null; }),
                 Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for the first half second on a rail or box, so you can find your balance. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
