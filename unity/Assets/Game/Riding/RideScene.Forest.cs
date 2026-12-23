@@ -4,6 +4,7 @@ using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
 
@@ -71,6 +72,9 @@ namespace SnowboardAnywhere.Game.Riding
             _forest?.Step(dt, _stand, _wind.Speed(_cover), _wind.Gust, Trees.snowLoad);
         }
 
+        /// <summary>how often a loaded tree lets go, times the default: Settings > Snow falling off trees, -unload over it</summary>
+        public double TreeSnowRate => FlagOptions.TreeSnowRate(_settings, _options);
+
         /// <summary>
         /// After the frame's tree snow: a tree near the rider may let go of its snow (TreeUnload), rolled on the replay
         /// clock <paramref name="clock"/>, with its thump in the ride sounds. Live frames keep the wind clock's offset from it.
@@ -87,7 +91,7 @@ namespace SnowboardAnywhere.Game.Riding
             double wind = _wind.Speed(_cover), drift = Math.Sqrt(east * east + north * north);
             var f = new TreeUnload.Frame
             {
-                Clock = clock, Stand = _stand, Storm = _treeStorm, Warmth = _treeWarmth, Rate = _options.Unload ?? 1,
+                Clock = clock, Stand = _stand, Storm = _treeStorm, Warmth = _treeWarmth, Rate = TreeSnowRate,
                 Gust = TreeUnload.GustOf(_wind.SwellSpeed(clock + _windOffset)),
                 WindEast = drift > 0 ? east / drift * wind : 0, WindNorth = drift > 0 ? north / drift * wind : 0,
                 RiderX = r.X, RiderY = r.Y, RiderZ = r.Z, CameraX = cx, CameraY = cy, CameraZ = cz,

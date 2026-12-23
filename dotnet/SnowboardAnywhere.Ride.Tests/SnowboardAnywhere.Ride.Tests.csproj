@@ -16,9 +16,28 @@
     <Compile Include="../../unity/Assets/Game/App/Modes.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideKeys.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideModes.cs" />
+    <Compile Include="../../unity/Assets/Game/App/RideSettings.cs" />
     <Compile Include="../../unity/Assets/Game/App/YetiSounds.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMode.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
+    <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
+    <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraPose.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Grind.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
+    <Compile Include="../SnowboardAnywhere.TreeKit.Tests/FlatForest.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
@@ -27,6 +46,8 @@
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.TreeKit/SnowboardAnywhere.TreeKit.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

@@ -45,10 +45,16 @@ namespace SnowboardAnywhere.Game.App
             return ((IRideHost)this).Session;
         }
 
-        TrialMode IRideHost.MakeTrial() => new TrialMode(_resort.Slug,
-            _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
-            _resort.Start, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
-            _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
+        /// <summary>time trials can come on mid-ride, so a new trial starts under the jump mode and assist already set</summary>
+        TrialMode IRideHost.MakeTrial()
+        {
+            var made = new TrialMode(_resort.Slug,
+                _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
+                _resort.Start, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
+                _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
+            SetTrialMode(made.Trial, RideSettings.From(_settings));
+            return made;
+        }
 
         OutrunMode IRideHost.MakeOutrun()
         {

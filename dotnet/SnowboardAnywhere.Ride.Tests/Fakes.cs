@@ -34,13 +34,14 @@ namespace SnowboardAnywhere.Ride.Tests
     {
         readonly List<string> _log;
 
-        public FakeRide(List<string> log)
+        public FakeRide(List<string> log, IGround ground = null)
         {
             _log = log;
+            Rider = new Rider(ground ?? Flat.Ground, null);
             Rider.Reset(0, 0, 0);
         }
 
-        public Rider Rider { get; } = new Rider(Flat.Ground, null);
+        public Rider Rider { get; }
         public bool OnLift { get; set; }
         public LiftRide Lift { get; set; }
 
@@ -250,10 +251,13 @@ namespace SnowboardAnywhere.Ride.Tests
         public double CameraTimeScale { get; set; } = 1;
         /// <summary>the seconds the ride has run</summary>
         public double Ridden;
+        /// <summary>the rider steps in Ride (he stands still by default)</summary>
+        public bool Steps;
         public void Ride(double dt, Input input, bool interact)
         {
             Log.Add("Ride");
             Ridden += dt;
+            if (Steps) FakeRide.Rider.Update(dt, input);
         }
         public void Held(double dt) => Log.Add("Held");
 
