@@ -20,10 +20,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the first person goggles and the speed lines, under the HUD's text (TS #lens, #goggles, .speed-lines)</summary>
         public readonly GoggleOverlay goggles = new GoggleOverlay();
         public readonly SpeedLinesView speedLines = new SpeedLinesView();
-        /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
-        public readonly PressMeter pressMeter = new PressMeter();
-        /// <summary>the same meter lying flat: the balance across a rail or box, left and right</summary>
-        public readonly PressMeter railMeter = new PressMeter("rail-meter", flat: true);
+        /// <summary>the balance meter over the rider's head, for a press and a rail (TS .press-meter)</summary>
+        public readonly BalanceMeter balance = new BalanceMeter();
         /// <summary>the rider's speed, big, and how it sits against a park jump ahead</summary>
         public readonly SpeedReadout speed = new SpeedReadout();
         /// <summary>the replay viewer's bar (TS #replay)</summary>
@@ -67,8 +65,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(line);
             el.Add(help);
             el.Add(speed.el);
-            el.Add(pressMeter.el);
-            el.Add(railMeter.el);
+            el.Add(balance.el);
             el.Add(toast);
             el.Add(prompt);
             el.Add(trialFlash.el);
@@ -111,8 +108,7 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             speed.Hide();
-            pressMeter.Hide();
-            railMeter.Hide();
+            balance.Hide();
             trialFlash.Hide();
             replayBar.Hide();
             restartRing.Update(null);

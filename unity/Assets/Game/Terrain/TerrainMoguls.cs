@@ -61,7 +61,9 @@ namespace SnowboardAnywhere.Game.Terrain
             get
             {
                 if (localOwner != this) { local = new DemGround(pack, treeLines, Shape); localOwner = this; }
-                if (local != Ground) local.setMoguls(Scale, Creep); // the main thread's is the sim's, set live by Set
+                if (local == Ground) return local; // the main thread's is the sim's, set live by Set
+                local.setMoguls(Scale, Creep);
+                local.edits = Ground?.edits; // the first one becomes Ground; no moguls in a park's lanes
                 return local;
             }
         }

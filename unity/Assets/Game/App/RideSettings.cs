@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.App
         public double FallLine { get; private set; }
         public JumpMode JumpMode { get; private set; }
         public Discipline Discipline { get; private set; }
+        /// <summary>what L2 and R2 do on the snow, in Realistic</summary>
+        public SnowTriggers SnowTriggers { get; private set; }
         /// <summary>Realistic's slow motion at the start of a grind, the share of its speed the game loses (0 off)</summary>
         public double GrindSlow { get; private set; }
         /// <summary>Arcade's line assist, in Realistic</summary>
@@ -58,6 +60,7 @@ namespace SnowboardAnywhere.Game.App
             GrindSlow = FlagOptions.Pick(FlagOptions.GrindSlow, s.str("grindSlow")).Value,
             LineAssist = s.on("lineAssist"),
             YetiOdds = FlagOptions.Pick(FlagOptions.Yeti, s.str("yeti")).Value,
+            SnowTriggers = WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig),
             RumbleStrength = s.on("rumble") ? s.num("vibration") : 0,
             PadTriggers = s.on("padTriggers"),
             PadLightbar = s.on("padLightbar"),
@@ -89,6 +92,7 @@ namespace SnowboardAnywhere.Game.App
                 ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);
             r.Discipline = Discipline;
+            r.SnowTriggers = SnowTriggers;
         }
 
         /// <summary>the yeti's odds, on every apply so a change holds from the next crossing (no dice: the pack has no rope)</summary>

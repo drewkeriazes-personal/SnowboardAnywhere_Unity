@@ -132,6 +132,21 @@ namespace SnowboardAnywhere.Game.UI
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
         static string Times(double v) => Units.F(v, 2) + "x";
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
+        /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
+        public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
+        static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
+        /// <summary>what each choice of <see cref="SnowTriggers"/> feels like under the finger</summary>
+        static string SnowTriggersDesc(Settings s)
+        {
+            switch (SnowTriggersOf(s))
+            {
+                case SnowTriggers.Classic: return "L2 brakes and R2 tucks, as before. The stick's up and down tuck and brake too.";
+                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze and at his own pace, both tuck; "
+                    + "in the air they spin you. Stick forward goes downhill. The last fifth of the pull is how hard you brake.";
+                default: return "L2 and R2 swing the board left and right at his own pace, both tuck; "
+                    + "in the air they spin you. Stick forward goes downhill. A light squeeze skims, the last fifth of the pull digs the edge in.";
+            }
+        }
         static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
@@ -251,6 +266,12 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("pressBalance", "Press balance", O(("easy", "Easy"), ("on", "Normal"), ("hard", "Hard"), ("off", "Off")), "Holding a nose or tail press is a balancing act: steer to keep the balance point centred. Easy drifts slowly, Hard fast, Off holds the press as long as the key."),
                 Seg("fallLine", "Fall line", O(("real", "Realistic"), ("assist", "Assisted"), ("off", "Off")), "How hard the hill works on a flat board. Realistic: it drifts down and comes round toward the fall line unless you hold the uphill edge, a board let go across the hill side-slips, and sliding sideways onto the edge you are sliding toward catches it. Assisted: half the pull and no edge catches. Off: a flat board holds a traverse on rails."),
                 Seg("jumpMode", "Jump height", O(("real", "Realistic"), ("arcade", "Arcade")), "How high a jump pops you off flat snow. Realistic: a full charge clears about knee height, a tap is a small hop. Arcade: big air, a full charge about 2.5 m. Kickers, lips and rollers launch you from your speed either way. Rocks: on Realistic, with the speed and a line not too steep, you ride up and over them scraping, never launched; Arcade launches you off them."),
+                Seg("snowTriggers", "L2 / R2 on snow", O(("dig", "Swing + dig"), ("swing", "Swing"), ("classic", "Classic")), SnowTriggersDesc)
+                    .Flag().With(r =>
+                    {
+                        r.get = s => WireText.Of(SnowTriggersOf(s));
+                        r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way." : null;
+                    }),
                 Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for the first half second on a rail or box, so you can find your balance. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
@@ -297,7 +318,7 @@ namespace SnowboardAnywhere.Game.UI
                 Action("pad-reset", "Reset buttons", "Reset controller buttons", "pad-reset", "Puts every controller button back to the default layout."),
             } },
             new Section { cat = "controls", title = "Input display", rows = new[] {
-                Toggle("inputView", "Input display", "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.").Flag().Over(o => o.InputView ? "inputView" : null),
+                Toggle("inputView", "Input display", "Shows your input in the top left corner while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.").Flag().Over(o => o.InputView ? "inputView" : null),
             } },
             new Section { cat = "controls", title = "DualSense extras", rows = new[] {
                 Toggle("padTriggers", "Adaptive triggers", "The triggers push back as you tuck and brake.").Flag(),
@@ -315,6 +336,8 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "camera", title = "Motion", rows = new[] {
                 Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").Flag().With(r => r.note = Motion),
                 Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").Flag().With(r => r.note = Motion),
+                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time by about a third on the way in. In Realistic, in the chase cameras.")
+                    .Flag().With(r => { r.get = s => GrindCam(s); r.note = Motion; }),
                 Slider("fpShake", "First person shake", 0, 1, 0.05, Pct, "How much the first person and helmet cameras shake. 0 is smooth.").With(r => r.note = Motion),
             } },
             new Section { cat = "camera", title = "Goggles", rows = new[] {
@@ -373,6 +396,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
+                Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: when it matters, an arc and a small board show your edge's grip, an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
+                    .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },
@@ -467,7 +492,7 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("uiScale", "UI scale", 0.8, 1.5, 0.05, Pct, "Scales the menus, the HUD, prompts and the touch controls."),
             } },
             new Section { cat = "access", title = "Motion", rows = new[] {
-                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake and speed lines off together, and the menus stop animating."),
+                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake, speed lines and the grind camera off together, and the menus stop animating."),
             } },
 
             new Section { cat = "launcher", title = "Browser", rows = new[] {

@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
 using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
@@ -18,12 +19,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float KneeHz = 1.6f, KneeSettle = 0.45f;
         /// <summary>the hips' downward rate (m/s) a full landing kicks in; it peaks near 0.25 m, TS's land pose's dip</summary>
         const float KneeKick = 4.6f;
+        /// <summary>the same for the board stopping square across a rail: a dip of about 4 cm</summary>
+        const float SquareKick = 0.8f;
         /// <summary>the share of the head's roll from level taken out, the most the neck turns for it (rad), its lag (s)</summary>
         const float HeadLevelShare = 0.75f, HeadRollMax = 30 * D2R, HeadLevelLag = 0.08f;
 
         readonly DampedSpring knee = new DampedSpring(KneeHz, KneeSettle, 0.1f);
         readonly Follow headLevelF = new Follow();
         float prevShockW;
+        bool prevSquared;
         /// <summary>this frame's rise of the landing weight that kicked the knees (0 for none); the clothes take it too</summary>
         float landRise;
 
@@ -45,6 +49,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             landRise = !fresh && r.OnGround && r.Crashed <= 0 && w > prevShockW ? w - prevShockW : 0;
             if (landRise > 0) knee.Kick(-KneeKick * landRise);
             prevShockW = w;
+            bool squared = Grind.Squared(r);
+            if (squared && !prevSquared && !fresh) knee.Kick(-SquareKick);
+            prevSquared = squared;
         }
 
         /// <summary>

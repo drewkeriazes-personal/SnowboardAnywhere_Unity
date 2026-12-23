@@ -33,9 +33,9 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             Assert.AreEqual(new[]
             {
-                "Gameplay: grindSlow, lineAssist, discipline, timeTrials, ghostAbilities",
+                "Gameplay: snowTriggers, grindSlow, lineAssist, discipline, timeTrials, ghostAbilities",
                 "Controls: inputView, padTriggers, padGyro",
-                "Camera: speedFov, camShake, speedLines",
+                "Camera: speedFov, camShake, speedLines, grindCam",
                 "Conditions: valleyFog, treeSnow, dayClock",
                 "Map and world: roadsOnSnow, otherRiders, yeti",
             }, SettingsRows.SectionsOf(SettingsRows.Flags).Select(s => $"{s.title}: {string.Join(", ", s.rows.Select(r => r.id))}").ToArray());
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var s = Game.UI.Settings.Defaults();
             var store = new MemorySaveStore();
-            foreach (var id in new[] { "grindSlow", "lineAssist", "yeti", "treeSnow" })
+            foreach (var id in new[] { "snowTriggers", "grindSlow", "lineAssist", "yeti", "treeSnow" })
             {
                 Assert.False(s.v.ContainsKey(id), $"{id}: an old save loads and saves back as it was");
                 R(id).set(s, Other(R(id), s));
@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Settings.Tests
             string set = s.json;
             s.Save(store);
             Assert.AreEqual(set, Game.UI.Settings.Load(store).json);
-            foreach (var id in new[] { "grindSlow", "yeti", "treeSnow" })
+            foreach (var id in new[] { "snowTriggers", "grindSlow", "yeti", "treeSnow" })
             {
                 s[id] = "a later build's word";
                 Assert.AreEqual(R(id).opts(s)[0].v, R(id).get(s), $"{id} reads as the default");

@@ -40,9 +40,11 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
         public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>
-        public List<string> keys(string action) => (obj("keys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<string>().ToList() ?? new List<string>();
+        public List<string> keys(string action) => (obj("keys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<string>().ToList()
+            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.code).ToList();
         /// <summary>an action's controller buttons (standard-mapping indices)</summary>
-        public List<int> padKeys(string action) => (obj("padKeys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<double>().Select(d => (int)d).ToList() ?? new List<int>();
+        public List<int> padKeys(string action) => (obj("padKeys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<double>().Select(d => (int)d).ToList()
+            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.button).ToList();
 
         /// <summary>JSON.stringify(settings)</summary>
         public string json => JsonOut.value(v);
@@ -143,6 +145,21 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-137: the actions a controller button can be bound to (KEY_GROUPS' actions in DEFAULT_PAD)</summary>
         public static readonly (string group, (string action, string label)[] list)[] PAD_GROUPS = KEY_GROUPS
             .Select(g => (g.group, g.list.Where(a => DEFAULT_PAD.Any(p => p.action == a.action)).ToArray())).Where(g => g.Item2.Length > 0).ToArray();
+
+        /// <summary>
+        /// the actions TS has none of, with the key and the button each has until it is rebound: they are saved only then, so the
+        /// defaults stay TS's. The buttons are the tuck's and the brake's, which a rail takes over.
+        /// </summary>
+        public static readonly (string action, string label, string code, int button)[] OWN_ACTIONS =
+        {
+            ("acrossLeft", "Board across to the left (hold; how deep is how far)", "Digit1", PAD.LT),
+            ("acrossRight", "Board across to the right (hold; how deep is how far)", "Digit3", PAD.RT),
+        };
+        /// <summary>their rows on the Controls page, after the TS groups</summary>
+        public static readonly (string group, (string action, string label)[] list)[] OWN_GROUPS =
+        {
+            ("Swing the board, spin in the air (Realistic)", OWN_ACTIONS.Select(a => (a.action, a.label)).ToArray()),
+        };
 
         // ---------------------------------------------------------------- defaults and loading
 

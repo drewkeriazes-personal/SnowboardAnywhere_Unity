@@ -130,7 +130,8 @@ namespace SnowboardAnywhere.ParkCheck
             var all = _ride.Ground.edits;
             if (j != instead)
             {
-                var edits = new TerrainEdits();
+                // its own lanes, which are the park's down to it and round it
+                var edits = new TerrainEdits { Lanes = _tried.Ridden().Lanes };
                 foreach (var e in all.All) if (e != instead) edits.Add(e);
                 edits.Add(j);
                 _ride.Ground.edits = edits;

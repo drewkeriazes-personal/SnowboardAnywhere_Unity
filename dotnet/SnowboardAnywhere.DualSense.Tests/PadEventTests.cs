@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using SnowboardAnywhere.Sim;
 
@@ -66,6 +67,26 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             var (quiet, right) = OnRail(0.8);
             Assert.That((quiet, right > 0.2), Is.EqualTo((0.0, true)), "tipping right: the right motor");
             Assert.That(OnRail(0.8, JumpMode.Arcade), Is.EqualTo((0.0, 0.0)), "Arcade: as ever");
+        }
+
+        [TestCase(JumpMode.Real, true, 1)]
+        [TestCase(JumpMode.Real, false, 0)]
+        [TestCase(JumpMode.Arcade, true, 0)]
+        public void TheBoardStoppingSquareOnARailTicksOnce(JumpMode mode, bool asked, int ticks)
+        {
+            var r = new Rider(null, null) { JumpMode = mode };
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
+            r.Rail.Asked = asked;
+            int n = 0;
+            double was = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                r.BrakeAmt = Math.Min(1, i / 10.0);
+                _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
+                if (_pad.Weak > 0 && was == 0) { n++; Assert.That(i, Is.EqualTo(10), "as it stops"); }
+                was = _pad.Weak;
+            }
+            Assert.That((n, was), Is.EqualTo((ticks, 0.0)), "and quiet again");
         }
 
         [TestCase(TrialEventKind.start), TestCase(TrialEventKind.split)]

@@ -20,7 +20,8 @@ TEXTURE2D(_Locks); SAMPLER(sampler_Locks);
 TEXTURE2D(_Strands); SAMPLER(sampler_Strands);
 TEXTURE2D(_Hide); SAMPLER(sampler_Hide);
 
-// each part's lag (YetiHair, world, a share of a lock's length), 0..1 how much snow his coat carries, his own clock (s)
+// each part's lag (YetiHair, world, a share of a lock's length), 0..1 how far he is out on the snow (what his coat
+// carries, and its light on him), his own clock (s)
 float4 _YetiLag[6];
 float _YetiSnow;
 float _YetiTime;
@@ -30,6 +31,9 @@ static const float SAG = 0.42, STIR = 0.035, FLUTTER = 0.16;
 static const float3 SNOW = float3(0.83, 0.86, 0.94); // the terrain's typical snow (RiderSnowCover.hlsl)
 // the sun is asked for this far toward it from the hair (m), so a lock is not in the shadow of the one it lies on
 static const float SHADOW_LIFT = 0.07;
+// out on the snow light comes at him from the whole sky and field and scatters on between his hairs, so in the fill the
+// gaps and roots darken him less than in the sun, and he stays readable below the tone curve's toe (taste calls)
+static const float FILL_HAIR = 1.25, FILL_HIDE = 1.8;
 static const float RELIEF = 0.006, HIDE_TILE = 0.16; // m: the hide's creases, and a repeat of their texture
 
 struct YetiAttributes
@@ -110,7 +114,7 @@ float YetiCut(YetiVaryings i, out float4 map)
 
 struct YetiSurface
 {
-    float3 albedo, normal, along, view;
+    float3 albedo, fill, normal, along, view; // fill: the albedo the ambient sees, its occlusion in it
     float smooth, occlusion, thin, isHair;
 };
 
@@ -161,11 +165,13 @@ float4 YetiFragment(YetiVaryings i) : SV_Target
     float shade = 0.55 + 0.45 * map.g, root = 0.24 + 0.42 * t;
     #endif
     s.occlusion = 0.3 + 0.7 * s.occlusion;
+    float3 open = s.albedo * (0.45 + 0.9 * shade * root) * s.occlusion * FILL_HAIR;
     s.albedo *= shade * root * s.occlusion;
     // snow lies on what looks up and clings to the ends
     float snow = saturate((i.hair.w * (0.35 + 0.65 * t) * (0.45 + 0.75 * saturate(n.y)) - 0.62 + 0.5 * map.r) * 3) * 0.85;
     s.albedo = lerp(s.albedo, SNOW * (0.6 + 0.4 * root), snow);
     s.occlusion *= 0.55 + 0.45 * root;
+    s.fill = lerp(s.albedo * s.occlusion, lerp(open, s.albedo, snow), _YetiSnow);
     s.along = SafeNormalize(cross(n, i.tangentWS.xyz) * i.tangentWS.w + n * (map.r - 0.5) * 0.3);
     s.normal = n;
     s.smooth = (1 - snow) * i.color.a;
@@ -176,6 +182,7 @@ float4 YetiFragment(YetiVaryings i) : SV_Target
     s.smooth = i.hair.x;
     s.thin = 0;
     s.albedo *= 0.4 + 0.6 * s.occlusion;
+    s.fill = s.albedo * lerp(s.occlusion, FILL_HIDE, _YetiSnow);
 #endif
     InputData inputData = (InputData)0; // the name the light loop's macros read
     inputData.positionWS = i.positionWS;
@@ -193,11 +200,12 @@ float4 YetiFragment(YetiVaryings i) : SV_Target
 #else
     sun = GetMainLight(TransformWorldToShadowCoord(at), at, 1);
 #endif
-    float ao = s.occlusion;
+    float ao = 1;
 #if defined(_SCREEN_SPACE_OCCLUSION)
-    ao = min(ao, SampleAmbientOcclusion(inputData.normalizedScreenSpaceUV));
+    // the darker of it and his own, as URP has it, but his own is in the fill
+    ao = min(1, SampleAmbientOcclusion(inputData.normalizedScreenSpaceUV) / max(s.occlusion, 0.05));
 #endif
-    float3 col = s.albedo * SampleSH(s.normal) * ao;
+    float3 col = s.fill * SampleSH(s.normal) * ao;
     col += YetiLight(s, sun.direction, sun.color * sun.shadowAttenuation * lerp(1, s.occlusion, 0.5));
 #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GetAdditionalLightsCount();

@@ -285,13 +285,16 @@ namespace SnowboardAnywhere.Sim.Tests
             var run = Drop(FlatRail(), 2, 0.3);
             var r = run.R;
             double b = r.Rail.Balance;
+            var next = r.Rail.Next = r.Rail.Jib;
+            r.Rail.BoundAt = r.Steps - 1;
             var rp = new Replay();
             rp.samples.Add(new ReplaySample { t = 0, x = 0, y = 8, f = 1 });
             rp.overlay(r, rp.at(0), run.Ground);
             rp.overlay(r, rp.at(0), run.Ground);
             Assert.That(r.Grinding, Is.False, "the replayed rider is not on the rail");
+            Assert.That(r.Rail.Coming(r), Is.False, "nor coming onto one");
             rp.restore(r);
-            Assert.That((r.Grinding, r.Rail.Balance), Is.EqualTo((true, b)));
+            Assert.That((r.Grinding, r.Rail.Balance, r.Rail.Next), Is.EqualTo((true, b, next)));
         }
 
         [Test]
