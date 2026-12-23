@@ -7,7 +7,7 @@ using SimInput = SnowboardAnywhere.Sim.Input;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// FEAT-049 (TS ui/InputView.ts): the on-screen input display, low in the middle of the view. The two sticks (the
+    /// FEAT-049 (TS ui/InputView.ts): the on-screen input display, in the top left corner. The two sticks (the
     /// dead zone as a dashed ring, the raw position as a dot), the triggers' travel with the trigger dead zone marked,
     /// the face buttons, bumpers and D-pad, then the rider's input: the steer (-1 .. 1) and the actions held. On the
     /// keyboard the left stick shows the steer and tuck / brake keys. One 300 x 108 element drawn with Painter2D; the
