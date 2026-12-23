@@ -95,17 +95,6 @@ namespace SnowboardAnywhere.Game.Props
                 return WorldFrame.ToUnity(x, y, top + dz) - _origin;
             }
 
-            /// <summary>the plan distances to sweep at: every kink, and every 25 cm between for the stand's rise</summary>
-            List<double> Samples()
-            {
-                var s = new List<double>();
-                for (double d = 0; d < _j.PlanLength; d += 0.25) s.Add(d);
-                foreach (double b in _j.Breaks) s.Add(b);
-                s.Sort();
-                for (int i = s.Count - 1; i > 0; i--) if (s[i] - s[i - 1] < 1e-3) s.RemoveAt(i);
-                return s;
-            }
-
             Vector3 Right => WorldFrame.Dir(Math.Cos(_j.Heading), -Math.Sin(_j.Heading), 0);
 
             public void Rail()
@@ -136,7 +125,7 @@ namespace SnowboardAnywhere.Game.Props
             List<Vector3> Line(double t, double r)
             {
                 var line = new List<Vector3> { At(-NoseBack, t, -NoseDown - r) };
-                foreach (double s in Samples()) line.Add(At(s, t, -r));
+                foreach (double s in RailKit.Samples(_j)) line.Add(At(s, t, -r));
                 line.Add(At(_j.PlanLength, t, -r));
                 return line;
             }
@@ -216,7 +205,7 @@ namespace SnowboardAnywhere.Game.Props
             public void Box()
             {
                 float half = (float)_j.HalfTop;
-                var samples = Samples();
+                var samples = RailKit.Samples(_j);
                 for (int i = 0; i < samples.Count - 1; i++)
                 {
                     double s0 = samples[i], s1 = samples[i + 1];

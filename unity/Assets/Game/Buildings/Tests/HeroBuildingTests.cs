@@ -26,7 +26,8 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             return b;
         }
 
-        static MeshRenderer[] Drawn(Buildings b) => b.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == BuildingMesh.Hero).ToArray();
+        static MeshRenderer[] Drawn(Buildings b) => b.GetComponentsInChildren<MeshRenderer>().Where(r =>
+            r.name == BuildingMesh.Hero).ToArray();
 
         /// <summary>a missing or wrongly imported texture logs an error, which fails the test by itself</summary>
         [Test]
@@ -37,7 +38,8 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             foreach (string id in new[] { "_SA_BuiltAlbedo", "_SA_BuiltNormal" })
                 Assert.AreEqual(BuiltSurfaces.Textures.Length, ((Texture2DArray)Shader.GetGlobalTexture(id)).depth, id);
             var looks = Shader.GetGlobalVectorArray("_SA_BuiltLook");
-            for (int i = 0; i < BuiltSurfaces.Textures.Length; i++) Assert.Greater(looks[i].x, 0, BuiltSurfaces.Textures[i] + " is drawn plain");
+            for (int i = 0; i < BuiltSurfaces.Textures.Length; i++) Assert.Greater(looks[i].x, 0, BuiltSurfaces.Textures[i]
+                + " is drawn plain");
         }
 
         [Test]

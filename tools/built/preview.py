@@ -22,7 +22,8 @@ TAG = ARGS[ARGS.index("--tag") + 1] if "--tag" in ARGS else ""
 if TAG:
     del ARGS[ARGS.index("--tag"):ARGS.index("--tag") + 2]
 MESHES, OUT, ONLY = ARGS[0], ARGS[1], ARGS[2:]
-TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "World", "Built", "Resources", "Built")
+TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "World", "Built", "Resources",
+    "Built")
 SUN, SKY, GROUND, EXPOSURE = np.array([1.178, 1.072, .946]), (.232, .255, .286), (.198, .218, .245), 0.75
 ZENITH, HORIZON = (.10, .26, .62), (.54, .95, 1.05)
 SNOW = 11 + 1
@@ -31,8 +32,10 @@ SHOTS = {
     "building": ([("building", (0, 0, 0))], (44, 4.5, 58), (8, 7.4, 24), 40, (72, 34)),
     "building_gable": ([("building", (0, 0, 0))], (15, 1.8, 62), (6, 9.5, 41), 50, (40, 34)),
     "building_near": ([("building", (0, 0, 0))], (27, 1.8, 41), (17, 5.0, 28), 55, (72, 34)),
-    "tower": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -7)), ("chair", (-1.6, 11, 9, 180))], (7.5, 2.4, -17), (0, 6.6, 0), 44, (215, 36)),
-    "tower_head": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -4.5)), ("chair", (-1.6, 11, 5, 180))], (5.2, 7.6, -7.4), (0.2, 10.5, 0), 44, (215, 36)),
+    "tower": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -7)), ("chair", (-1.6, 11, 9, 180))], (7.5, 2.4, -17), (0, 6.6, 0), 44, (215,
+        36)),
+    "tower_head": ([("tower", (0, 0, 0)), ("chair", (1.6, 11, -4.5)), ("chair", (-1.6, 11, 5, 180))], (5.2, 7.6, -7.4), (0.2, 10.5, 0),
+        44, (215, 36)),
     "chair": ([("chair", (0, 3, 0))], (2.6, 2.1, -3.4), (0, 1.75, 0), 40, (215, 36)),
     "rail": ([("rail", (0, 0.55, 0))], (-3.4, -0.55, 5.4), (0.0, -1.15, 6.6), 52, (300, 34)),
     "rail_near": ([("rail", (0, 0.55, 0))], (-1.5, -1.0, 8.6), (0, -1.75, 9.9), 52, (300, 34)),
@@ -117,7 +120,8 @@ def surface(looks, index, swept):
                 albedo = n.mix(albedo, n.vec("SCALE", tone, 0.42), bare)
                 metal = n.math("MULTIPLY", bare, 0.7)
             x, y = (n.math("MULTIPLY_ADD", split.outputs[i], 2.0, -1.0) for i in (0, 1))
-            z = n.math("SQRT", n.math("MAXIMUM", 0.0, n.math("SUBTRACT", 1.0, n.math("ADD", n.math("MULTIPLY", x, x), n.math("MULTIPLY", y, y)))))
+            z = n.math("SQRT", n.math("MAXIMUM", 0.0, n.math("SUBTRACT", 1.0, n.math("ADD", n.math("MULTIPLY", x, x), n.math("MULTIPLY",
+                y, y)))))
             pack = n.new("ShaderNodeCombineColor")
             for i, v in enumerate((x, y, z)):
                 n.link(n.math("MULTIPLY_ADD", v, 0.5, 0.5), pack.inputs[i])
@@ -229,7 +233,8 @@ def shoot(name, pieces, eye, at, fov, sun, looks):
     light = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     light.data.energy, light.data.color, light.data.angle = math.pi, SUN.tolist(), math.radians(0.6)
     az, el = map(math.radians, sun)
-    light.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat("Z", "Y").to_euler()
+    light.rotation_euler = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el))).to_track_quat("Z",
+        "Y").to_euler()
     scene.collection.objects.link(light)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.location = pt(eye)

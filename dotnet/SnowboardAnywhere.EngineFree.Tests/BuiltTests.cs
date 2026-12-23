@@ -20,9 +20,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         sealed class Recorder : IBuildingColliders
         {
             public readonly List<string> Calls = new List<string>();
-            public void Post(double x, double y, double r, double b, double t) => Calls.Add(FormattableString.Invariant($"post {x} {y} {r} {b} {t}"));
+            public void Post(double x, double y, double r, double b, double t) =>
+                Calls.Add(FormattableString.Invariant($"post {x} {y} {r} {b} {t}"));
             public void Footprint(double[][] pts, double b, double t) =>
-                Calls.Add(FormattableString.Invariant($"foot {b} {t} ") + string.Join(" ", pts.Select(p => FormattableString.Invariant($"{p[0]},{p[1]}"))));
+                Calls.Add(FormattableString.Invariant($"foot {b} {t} ") + string.Join(" ", pts.Select(p =>
+                    FormattableString.Invariant($"{p[0]},{p[1]}"))));
         }
 
         static Features Vail()
@@ -32,17 +34,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return Features.Parse(File.ReadAllText(f));
         }
 
-        static (List<string> calls, List<((int x, int y) k, MeshBuf m)> cells, List<DressedBuilding> dressed) Built(Features f, bool heroes)
+        static (List<string> calls, List<((int x, int y) k, MeshBuf m)> cells, List<DressedBuilding> dressed) Built(Features f,
+            bool heroes)
         {
             var colliders = new Recorder();
             var dressed = heroes ? new List<DressedBuilding>() : null;
-            var cells = BuildingMesh.Cells(f, Shelters.Find(f.Buildings, Shelters.Stations(f.Lifts)), colliders, Repo.Contract.BigLodge, dressed);
+            var cells = BuildingMesh.Cells(f, Shelters.Find(f.Buildings, Shelters.Stations(f.Lifts)), colliders, Repo.Contract.BigLodge,
+                dressed);
             return (colliders.Calls, cells, dressed);
         }
 
         static Surface Made(BuiltMesh m, int vertex) => (Surface)((int)Math.Round(m.Col[vertex].a * 255) / 2);
 
-        /// <summary>every number finite, every normal a unit, every coat a known surface, and every triangle facing the way its normals do</summary>
+        /// <summary>every number finite, every normal a unit, every coat a known surface, and every triangle facing the way its normals
+        /// do</summary>
         static void Sound(BuiltMesh m, string what)
         {
             Assert.That(m.Tri, Is.Not.Empty, what);
@@ -56,7 +61,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             for (int t = 0; t < m.Tri.Count; t += 3)
             {
-                Float3 a = m.Pos[m.Tri[t]], b = m.Pos[m.Tri[t + 1]], c = m.Pos[m.Tri[t + 2]], n = m.Nrm[m.Tri[t]] + m.Nrm[m.Tri[t + 1]] + m.Nrm[m.Tri[t + 2]];
+                Float3 a = m.Pos[m.Tri[t]], b = m.Pos[m.Tri[t + 1]], c = m.Pos[m.Tri[t + 2]], n = m.Nrm[m.Tri[t]] + m.Nrm[m.Tri[t + 1]]
+                    + m.Nrm[m.Tri[t + 2]];
                 var front = BuiltMesh.Cross(b - a, c - a);
                 if (front.Magnitude < 1e-7f) continue; // a sliver at a pole
                 if (BuiltMesh.Dot(front.Normalized, n) < -0.05f) Assert.Fail($"{what}: triangle {t / 3} faces away from its normals");
@@ -71,7 +77,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var hero = Built(f, true);
             Assert.That(hero.calls, Is.EqualTo(plain.calls), "the colliders");
             Assert.That(hero.dressed.Count, Is.EqualTo(1));
-            Assert.That(hero.cells.Sum(c => c.m.Count), Is.LessThan(plain.cells.Sum(c => c.m.Count)), "the plain one is still in its cell");
+            Assert.That(hero.cells.Sum(c => c.m.Count), Is.LessThan(plain.cells.Sum(c => c.m.Count)),
+                "the plain one is still in its cell");
             Sound(hero.dressed[0].Mesh, "the hero building");
         }
 

@@ -40,7 +40,8 @@ SETS = {
 MEAN = 0.35
 SIZE = 1024
 LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "World", "Built", "Resources", "Built")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "World", "Built", "Resources",
+    "Built")
 
 META = """fileFormatVersion: 2
 guid: {guid}

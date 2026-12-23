@@ -44,7 +44,8 @@ namespace SnowboardAnywhere.Game.World.Built
             Shader.SetGlobalVectorArray(LookId, looks);
         }
 
-        /// <summary>one map of every surface as an array, copied on the GPU, compressed as imported; a bad file's surface is drawn plain</summary>
+        /// <summary>one map of every surface as an array, copied on the GPU, compressed as imported; a bad file's surface is drawn
+        /// plain</summary>
         static Texture2DArray Stack(string map, GraphicsFormat format, Vector4[] looks)
         {
             var names = BuiltSurfaces.Textures;
@@ -59,7 +60,8 @@ namespace SnowboardAnywhere.Game.World.Built
                 if (t == null || t.width != Size || t.height != Size || t.graphicsFormat != format || t.mipmapCount != array.mipmapCount)
                 {
                     Debug.LogError($"Built surfaces: {names[i]}{map} " + (t == null ? "is missing"
-                        : $"is {t.width}x{t.height} {t.graphicsFormat}, not {Size}x{Size} {format}") + "; drawn plain (tools/built/prep_textures.py)");
+                        : $"is {t.width}x{t.height} {t.graphicsFormat}, not {Size}x{Size} {format}")
+                            + "; drawn plain (tools/built/prep_textures.py)");
                     looks[i].x = 0; // the shader's sign for no texture
                     continue;
                 }
@@ -85,7 +87,8 @@ namespace SnowboardAnywhere.Game.World.Built
             }
             var mesh = new Mesh
             {
-                name = name, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = uv, colors = col,
+                name = name, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = uv,
+                    colors = col,
             };
             mesh.SetTriangles(m.Tri, 0);
             mesh.RecalculateBounds();

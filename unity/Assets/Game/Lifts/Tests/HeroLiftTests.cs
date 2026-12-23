@@ -8,7 +8,8 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Lifts.Tests
 {
-    /// <summary>-heroes: one lift's towers, chairs and the rider's own chair in real materials, every other lift as it was. Needs packs/synth.</summary>
+    /// <summary>-heroes: one lift's towers, chairs and the rider's own chair in real materials, every other lift as it was. Needs
+    /// packs/synth.</summary>
     public sealed class HeroLiftTests
     {
         static LiftNetwork Make(bool heroes)
@@ -20,7 +21,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             return new LiftNetwork(new PackStream(pack), heroes: heroes);
         }
 
-        static bool Built(GameObject root) => root.GetComponentsInChildren<MeshRenderer>(true).Any(r => r.sharedMaterial == BuiltLook.Material);
+        static bool Built(GameObject root) => root.GetComponentsInChildren<MeshRenderer>(true).Any(r =>
+            r.sharedMaterial == BuiltLook.Material);
 
         [TestCase(false)]
         [TestCase(true)]

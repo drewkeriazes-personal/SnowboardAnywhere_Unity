@@ -16,7 +16,8 @@ namespace SnowboardAnywhere.Game.Lifts
     {
         static readonly Coat Zinc = Coat.Of(Surface.Galvanized, "#a9afb3"), ZincDark = Coat.Of(Surface.Galvanized, "#7f868b"),
             Casting = Coat.Of(Surface.Enamel, "#4a4f55"), Tyre = Coat.Of(Surface.Rubber, "#26282a", true),
-            Hub = Coat.Of(Surface.Enamel, "#8f969b"), Pad = Coat.Of(Surface.Rubber, "#93332d"), Strap = Coat.Of(Surface.Rubber, "#3a1514"),
+            Hub = Coat.Of(Surface.Enamel, "#8f969b"), Pad = Coat.Of(Surface.Rubber, "#93332d"), Strap = Coat.Of(Surface.Rubber,
+                "#3a1514"),
             Footing = Coat.Of(Surface.Concrete, "#a7a49c"), Cushion = Coat.Of(Surface.Rubber, "#2b2e33", true),
             Frame = Coat.Of(Surface.Galvanized, "#b9bec1", true);
 
@@ -51,7 +52,8 @@ namespace SnowboardAnywhere.Game.Lifts
             }
             Flange(m, top, TopR, 16);
             double padR = Radius(0) + 0.085;
-            m.Turned(V(0, 0.42, 0), Y, new[] { (padR - 0.05, 0.0), (padR, 0.05), (padR + 0.012, 0.75), (padR, 1.5), (padR - 0.05, 1.55), (Radius(0), 1.55) }, 20, Pad);
+            m.Turned(V(0, 0.42, 0), Y, new[] { (padR - 0.05, 0.0), (padR, 0.05), (padR + 0.012, 0.75), (padR, 1.5), (padR - 0.05, 1.55),
+                (Radius(0), 1.55) }, 20, Pad);
             foreach (double y in new[] { 0.7, 1.2, 1.7 })
                 m.Turned(V(0, y, 0), Y, new[] { (padR, 0.0), (padR + 0.02, 0.0), (padR + 0.02, 0.05), (padR, 0.05) }, 20, Strap);
             Ladder(m, 2.2, top - 0.2, Radius(0) + 0.2);
@@ -63,7 +65,8 @@ namespace SnowboardAnywhere.Game.Lifts
         static void Flange(BuiltMesh m, double y, double r, int bolts)
         {
             double wide = r + 0.075;
-            m.Turned(V(0, y - 0.045, 0), Y, new[] { (r, 0.0), (wide, 0.0), (wide, 0.04), (wide - 0.012, 0.045), (wide, 0.05), (wide, 0.09), (r, 0.09) }, 20, ZincDark);
+            m.Turned(V(0, y - 0.045, 0), Y, new[] { (r, 0.0), (wide, 0.0), (wide, 0.04), (wide - 0.012, 0.045), (wide, 0.05), (wide,
+                0.09), (r, 0.09) }, 20, ZincDark);
             for (int i = 0; i < bolts; i++)
             {
                 double a = 2 * Math.PI * i / bolts;
@@ -76,7 +79,8 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (int s in new[] { -1, 1 }) m.Box(V(s * 0.21, (y0 + y1) / 2, z), X * 0.03f, Y * (float)(y1 - y0), Z * 0.06f, Zinc);
             for (double y = y0 + 0.15; y < y1; y += 0.3) m.Box(V(0, y, z), X * 0.42f, Y * 0.026f, Z * 0.026f, Zinc);
             for (double y = y0 + 0.4; y < y1; y += 2.2)
-                foreach (int s in new[] { -1, 1 }) m.Box(V(s * 0.21, y, z / 2 + 0.1), X * 0.03f, Y * 0.05f, Z * (float)(z - 0.2), ZincDark);
+                foreach (int s in new[] { -1, 1 }) m.Box(V(s * 0.21, y, z / 2 + 0.1), X * 0.03f, Y * 0.05f, Z * (float)(z - 0.2),
+                    ZincDark);
         }
 
         static void Head(BuiltMesh m, double height)
@@ -113,7 +117,8 @@ namespace SnowboardAnywhere.Game.Lifts
                 Wheel(m, at(s * Rope, -WheelR, z), X * s);
                 if (i % 2 != 0) continue;
                 double mid = z + WheelEvery / 2;
-                m.Beam(at(inside, -WheelR - 0.02, z - 0.05), at(inside, -WheelR - 0.02, z + WheelEvery + 0.05), 0.05, 0.11, Y, Casting, 0.01);
+                m.Beam(at(inside, -WheelR - 0.02, z - 0.05), at(inside, -WheelR - 0.02, z + WheelEvery + 0.05), 0.05, 0.11, Y, Casting,
+                    0.01);
                 m.Box(at(inside, -0.3, mid), X * 0.06f, Y * 0.2f, Z * 0.1f, Casting);
             }
             // the catcher that holds the rope if it jumps
@@ -126,9 +131,11 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             const double W = 0.055, Groove = 0.018;
             var foot = centre - axis * (float)W;
-            m.Turned(foot, axis, new[] { (WheelR - 0.035, 0.0), ((double)WheelR, 0.012), (WheelR - Groove, W), ((double)WheelR, 2 * W - 0.012), (WheelR - 0.035, 2 * W) }, 14, Tyre);
+            m.Turned(foot, axis, new[] { (WheelR - 0.035, 0.0), ((double)WheelR, 0.012), (WheelR - Groove, W), ((double)WheelR,
+                2 * W - 0.012), (WheelR - 0.035, 2 * W) }, 14, Tyre);
             foreach (int side in new[] { -1, 1 })
-                m.Turned(centre, axis * side, new[] { (WheelR - 0.03, W), (0.075, W - 0.014), (0.06, W + 0.02), (0.0, W + 0.026) }, 12, Hub);
+                m.Turned(centre, axis * side, new[] { (WheelR - 0.03, W), (0.075, W - 0.014), (0.06, W + 0.02), (0.0, W + 0.026) }, 12,
+                    Hub);
         }
 
         /// <summary>the grated walkway a crew stands on to work on the wheels, with a rail on its tower side</summary>
@@ -137,10 +144,12 @@ namespace SnowboardAnywhere.Game.Lifts
             const double Long = 3.6, Deck = -0.86, In = 0.72, Out = 1.24, Rail = 1.0;
             foreach (double x in new[] { In, Out }) m.Box(at(s * x, Deck, 0), X * 0.04f, Y * 0.1f, Z * (float)Long, Zinc);
             for (int i = 0; i <= 22; i++)
-                m.Box(at(s * (In + Out) / 2, Deck + 0.03, -Long / 2 + 0.03 + i * (Long - 0.06) / 22), X * (float)(Out - In), Y * 0.035f, Z * 0.055f, ZincDark);
+                m.Box(at(s * (In + Out) / 2, Deck + 0.03, -Long / 2 + 0.03 + i * (Long - 0.06) / 22), X * (float)(Out - In), Y * 0.035f,
+                    Z * 0.055f, ZincDark);
             foreach (double z in new[] { -0.12, 0.12 })
                 m.Box(at(s * (In + Out) / 2, (Deck + ArmY) / 2, z), X * 0.06f, Y * (float)(ArmY - Deck), Z * 0.04f, Zinc);
-            var tube = new List<Float3> { at(s * In, Deck, -Long / 2 + 0.04), at(s * In, Deck + Rail, -Long / 2 + 0.04), at(s * In, Deck + Rail, Long / 2 - 0.04), at(s * In, Deck, Long / 2 - 0.04) };
+            var tube = new List<Float3> { at(s * In, Deck, -Long / 2 + 0.04), at(s * In, Deck + Rail, -Long / 2 + 0.04), at(s * In, Deck
+                + Rail, Long / 2 - 0.04), at(s * In, Deck, Long / 2 - 0.04) };
             m.Tube(BuiltMesh.Bent(tube, 0.14, 3), 0.02, 6, Zinc);
             m.Tube(new[] { at(s * In, Deck + Rail / 2, -Long / 2 + 0.04), at(s * In, Deck + Rail / 2, Long / 2 - 0.04) }, 0.016, 5, Zinc);
             foreach (double z in new[] { -0.6, 0.6 }) m.Tube(new[] { at(s * In, Deck, z), at(s * In, Deck + Rail, z) }, 0.018, 5, Zinc);
@@ -156,7 +165,8 @@ namespace SnowboardAnywhere.Game.Lifts
             double w = LiftRuntime.ChairWidth(seats), seatTop = LiftRuntime.CHAIR_SEAT_TOP, half = w / 2 - 0.04;
             Grip(m);
             const double Yoke = -1.22, Back = 0.24;
-            m.Tube(BuiltMesh.Bent(new[] { V(-0.05, -0.16, 0), V(-0.3, -0.26, 0), V(-0.3, -0.8, 0.03), V(-0.02, Yoke + 0.1, Back), V(0, Yoke, Back) }, 0.18), 0.036, 10, Frame);
+            m.Tube(BuiltMesh.Bent(new[] { V(-0.05, -0.16, 0), V(-0.3, -0.26, 0), V(-0.3, -0.8, 0.03), V(-0.02, Yoke + 0.1, Back), V(0,
+                Yoke, Back) }, 0.18), 0.036, 10, Frame);
             m.Box(V(0, Yoke + 0.02, Back), X * 0.34f, Y * 0.12f, Z * 0.1f, Casting, 0.02);
             // one bent tube makes both sides and the top: under the seat, up behind it, across
             var side = new List<Float3>();
@@ -164,7 +174,8 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 var run = new List<Float3>
                 {
-                    V(s * half, seatTop - 0.13, -0.32), V(s * half, seatTop - 0.13, Back - 0.02), V(s * half, seatTop + 0.45, Back + 0.05),
+                    V(s * half, seatTop - 0.13, -0.32), V(s * half, seatTop - 0.13, Back - 0.02), V(s * half, seatTop + 0.45, Back
+                        + 0.05),
                     V(s * (half - 0.12), Yoke, Back), V(0, Yoke, Back),
                 };
                 if (s < 0) side.AddRange(run); else { run.RemoveAt(run.Count - 1); run.Reverse(); side.AddRange(run); }
@@ -199,7 +210,8 @@ namespace SnowboardAnywhere.Game.Lifts
                 // the pad: low at the back, its front edge rolled down behind the knees
                 m.Extrude(V(x, top - 0.045, -0.06), length, Z, Y, BuiltMesh.Rounded(0, 0, 0.5, 0.09, 0.045), Cushion);
                 var lean = (Y + Z * 0.13f).Normalized;
-                m.Extrude(V(x, top + 0.33, back - 0.03), length, BuiltMesh.Cross(X, lean), lean, BuiltMesh.Rounded(0, 0, 0.07, 0.44, 0.035), Cushion);
+                m.Extrude(V(x, top + 0.33, back - 0.03), length, BuiltMesh.Cross(X, lean), lean, BuiltMesh.Rounded(0, 0, 0.07, 0.44,
+                    0.035), Cushion);
             }
         }
 
@@ -207,7 +219,8 @@ namespace SnowboardAnywhere.Game.Lifts
         static void Bar(BuiltMesh m, double half, double seatTop, double back)
         {
             double w = half - 0.1, y = seatTop + 0.92;
-            m.Tube(BuiltMesh.Bent(new[] { V(-w, seatTop + 0.62, back + 0.02), V(-w, y, -0.3), V(w, y, -0.3), V(w, seatTop + 0.62, back + 0.02) }, 0.14), 0.02, 8, Frame);
+            m.Tube(BuiltMesh.Bent(new[] { V(-w, seatTop + 0.62, back + 0.02), V(-w, y, -0.3), V(w, y, -0.3), V(w, seatTop + 0.62, back
+                + 0.02) }, 0.14), 0.02, 8, Frame);
             m.Tube(new[] { V(-w + 0.25, y, -0.3), V(w - 0.25, y, -0.3) }, 0.034, 8, Cushion);
         }
     }

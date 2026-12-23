@@ -71,7 +71,8 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             double ex = c[0] - a[0], ey = c[1] - a[1], len = Geom2D.Length(ex, ey);
             if (len < 1e-3) return;
-            var f = new Face(At(a[0], a[1], 0), new Float3((float)(ex / len), 0, (float)(ey / len)), new Float3((float)(ey / len), 0, (float)(-ex / len)), len);
+            var f = new Face(At(a[0], a[1], 0), new Float3((float)(ex / len), 0, (float)(ey / len)), new Float3((float)(ey / len), 0,
+                (float)(-ex / len)), len);
             int storeys = Math.Max(1, (int)Math.Floor(_top / Storey + 0.5));
             double high = _top / storeys;
             Sheet(f, 0, len, _bottom, 0, Stone, 0.8);
@@ -127,7 +128,8 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             Sheet(f, u0, u1, y0, y1, c, 1, 1, proud);
             void Edge(double ua, double ya, double ub, double yb, Float3 front) =>
-                _m.Quad(f.At(ua, ya, back), f.At(ub, yb, back), f.At(ub, yb, proud), f.At(ua, ya, proud), front, ua == ub ? Up : f.Right, c, ua, ya);
+                _m.Quad(f.At(ua, ya, back), f.At(ub, yb, back), f.At(ub, yb, proud), f.At(ua, ya, proud), front, ua == ub ? Up : f.Right,
+                    c, ua, ya);
             Edge(u0, y1, u1, y1, Up);
             Edge(u0, y0, u1, y0, -Up);
             Edge(u0, y0, u0, y1, -f.Right);
@@ -137,7 +139,8 @@ namespace SnowboardAnywhere.Game.Buildings
         void Rib(Face f, double u0, double u1, double y, double high, double proud, Coat c) => Slab(f, u0, u1, y, y + high, proud, c);
 
         /// <summary>one bay of wall with its window or door set back in it</summary>
-        void Opening(Face f, double left, double wide, double y0, double high, double half, double sill, double head, Coat wall, bool last, bool door, bool ground)
+        void Opening(Face f, double left, double wide, double y0, double high, double half, double sill, double head, Coat wall,
+            bool last, bool door, bool ground)
         {
             double mid = left + wide / 2, u0 = mid - half, u1 = mid + half, lo = y0 + sill, hi = y0 + head, over = last ? 0.72 : 1;
             Sheet(f, left, left + wide, y0, lo, wall);
@@ -147,7 +150,8 @@ namespace SnowboardAnywhere.Game.Buildings
             var trim = ground ? Cap : Pale;
             // the reveal: dark at the back, as a deep opening is
             void Side(double ua, double ya, double ub, double yb, Float3 front) =>
-                _m.Quad(f.At(ua, ya, 0), f.At(ub, yb, 0), f.At(ub, yb, -Reveal), f.At(ua, ya, -Reveal), front, f.Out, trim.Clear(), 0, 0, 0.9, 0.5);
+                _m.Quad(f.At(ua, ya, 0), f.At(ub, yb, 0), f.At(ub, yb, -Reveal), f.At(ua, ya, -Reveal), front, f.Out, trim.Clear(), 0, 0,
+                    0.9, 0.5);
             Side(u0, lo, u0, hi, f.Right);
             Side(u1, lo, u1, hi, -f.Right);
             Side(u0, hi, u1, hi, -Up);
@@ -192,7 +196,8 @@ namespace SnowboardAnywhere.Game.Buildings
                 Slab(f, a, b, lo, hi, w, Door.Clear(), -Reveal);
                 Sheet(f, a + 0.14, b - 0.14, lo + 1.15, hi - 0.18, Pane, 1, 1, w + 0.008);
             }
-            _m.Box(f.At(mid + 0.09, lo + 1.02, w + 0.05), f.Right * 0.03f, Up * 0.3f, f.Out * 0.05f, Coat.Of(Surface.Galvanized, "#b0a48c", true));
+            _m.Box(f.At(mid + 0.09, lo + 1.02, w + 0.05), f.Right * 0.03f, Up * 0.3f, f.Out * 0.05f, Coat.Of(Surface.Galvanized,
+                "#b0a48c", true));
         }
 
         /// <summary>a timber balcony from u0 to u1 at floor height y: carved brackets, plank deck, sawn-board front and rails</summary>

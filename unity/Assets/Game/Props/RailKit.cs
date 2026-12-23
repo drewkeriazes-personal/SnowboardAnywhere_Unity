@@ -42,7 +42,8 @@ namespace SnowboardAnywhere.Game.Props
             // across the beam from the left foot up over the top: where, how far down, and which way that strip faces
             var ring = new (double t, double z)[]
             {
-                (-half, -Deep), (-half, -Rubbed), (-half, -Edge), (-half + Edge, 0), (half - Edge, 0), (half, -Edge), (half, -Rubbed), (half, -Deep), (-half, -Deep),
+                (-half, -Deep), (-half, -Rubbed), (-half, -Edge), (-half + Edge, 0), (half - Edge, 0), (half, -Edge), (half, -Rubbed),
+                    (half, -Deep), (-half, -Deep),
             };
             double along = 0;
             for (int i = 0; i + 1 < line.Count; i++)
@@ -57,14 +58,16 @@ namespace SnowboardAnywhere.Game.Props
                     // no board slides on the bent end, so it keeps its paint
                     bool bare = i > 0 && k >= 1 && k <= 5;
                     var front = up * (float)(t1 - t0) - right * (float)(d1 - d0);
-                    m.Quad(At(s0, t0, z0 + d0), At(s1, t0, z1 + d0), At(s1, t1, z1 + d1), At(s0, t1, z0 + d1), front, At(s1, 0, z1) - At(s0, 0, z0),
+                    m.Quad(At(s0, t0, z0 + d0), At(s1, t0, z1 + d0), At(s1, t1, z1 + d1), At(s0, t1, z0 + d1), front, At(s1, 0,
+                        z1) - At(s0, 0, z0),
                         bare ? Steel : Yellow, along, 0.11 * k);
                 }
                 along += l;
             }
             double end = j.PlanLength;
             Float3 Fwd(double s) => (At(Math.Min(end, s + 0.05), 0, 0) - At(Math.Max(0, s - 0.05), 0, 0)).Normalized;
-            m.Box(At(end, 0, -Deep / 2) + Fwd(end) * 0.004f, right * (float)(2 * half), up * (float)Deep, Fwd(end) * 0.012f, Yellow, 0.003);
+            m.Box(At(end, 0, -Deep / 2) + Fwd(end) * 0.004f, right * (float)(2 * half), up * (float)Deep, Fwd(end) * 0.012f, Yellow,
+                0.003);
             for (double s = 3; s < end - 1; s += 3) Seam(m, At, Fwd, s, half, right);
             Slots(m, At, Fwd, half, right, end);
             int legs = Math.Max(2, (int)Math.Round((end - 1.2) / LegEvery) + 1);
@@ -73,7 +76,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>the plan distances to sweep at: every kink, and every 25 cm between for the stand's rise</summary>
-        static List<double> Samples(JibShape j)
+        internal static List<double> Samples(JibShape j)
         {
             var s = new List<double>();
             for (double d = 0; d < j.PlanLength; d += 0.25) s.Add(d);
@@ -84,14 +87,17 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>where two lengths of beam are welded: a bead down each side, ground flat on top</summary>
-        static void Seam(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, double half, Float3 right)
+        static void Seam(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, double half,
+            Float3 right)
         {
             foreach (int side in new[] { -1, 1 })
-                m.Box(at(s, side * half, -Deep / 2 - 0.01), right * 0.008f, new Float3(0, (float)(Deep - 0.03), 0), fwd(s) * 0.014f, Weld);
+                m.Box(at(s, side * half, -Deep / 2 - 0.01), right * 0.008f, new Float3(0, (float)(Deep - 0.03), 0), fwd(s) * 0.014f,
+                    Weld);
         }
 
         /// <summary>the slots a crew's forks lift it by, two near each end</summary>
-        static void Slots(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double half, Float3 right, double end)
+        static void Slots(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double half, Float3 right,
+            double end)
         {
             foreach (double s in new[] { 0.95, 1.4, end - 1.4, end - 0.95 })
                 foreach (int side in new[] { -1, 1 })
@@ -99,14 +105,16 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>the heap of snow shovelled round a pair of legs: broad and low, lying on the deck however that slopes</summary>
-        static void Mound(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, double s, double reach, double wide, double high)
+        static void Mound(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, double s, double reach, double wide,
+            double high)
         {
             const int Round = 28, Rings = 8;
             int first = m.Pos.Count;
             Float3 Skin(double t, double a)
             {
                 // lobed and lumpy, as shovelled snow is, and tucked under the deck at its rim
-                double r = t * (1 + 0.07 * Math.Sin(2 * a + s) + 0.04 * Math.Sin(5 * a + 3 * s)), ds = r * reach * Math.Cos(a), dt = r * wide * Math.Sin(a);
+                double r = t * (1 + 0.07 * Math.Sin(2 * a + s) + 0.04 * Math.Sin(5 * a + 3 * s)), ds = r * reach * Math.Cos(a),
+                    dt = r * wide * Math.Sin(a);
                 double h = high * Math.Pow(0.5 + 0.5 * Math.Cos(Math.PI * t), 1.3) * (1 + 0.16 * Math.Sin(9 * ds + s) * Math.Sin(8 * dt));
                 return at(s + ds, dt, h - 0.03 - j.StandAt(Math.Max(0, Math.Min(j.PlanLength, s + ds))));
             }
@@ -114,7 +122,8 @@ namespace SnowboardAnywhere.Game.Props
                 for (int k = 0; k <= Round; k++)
                 {
                     double t = (double)i / Rings, a = 2 * Math.PI * k / Round, near = Math.Max(0.02, t);
-                    var n = BuiltMesh.Cross(Skin(near, a + 0.05) - Skin(near, a - 0.05), Skin(near + 0.02, a) - Skin(near - 0.02, a)).Normalized;
+                    var n = BuiltMesh.Cross(Skin(near, a + 0.05) - Skin(near, a - 0.05), Skin(near + 0.02, a) - Skin(near - 0.02,
+                        a)).Normalized;
                     m.Vert(Skin(t, a), n.Y < 0 ? -n : n, t * reach * Math.Cos(a), t * wide * Math.Sin(a), Packed);
                 }
             for (int i = 0; i < Rings; i++)
@@ -127,7 +136,8 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a pair of splayed legs off a cross plate, down into a heap of packed snow</summary>
-        static void Legs(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, Float3 right)
+        static void Legs(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s,
+            Float3 right)
         {
             double down = j.StandAt(s);
             if (down < Deep + 0.2) return; // the beam still lies in its ramp here

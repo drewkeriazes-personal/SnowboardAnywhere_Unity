@@ -9,11 +9,13 @@ Shader "SnowboardAnywhere/Built"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color
+            : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
         struct Varyings
         {
-            float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog : TEXCOORD1;
+            float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog
+                : TEXCOORD1;
             float2 uv : TEXCOORD2;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
