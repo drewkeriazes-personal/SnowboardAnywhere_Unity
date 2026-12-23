@@ -1,0 +1,64 @@
+using System;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.RiderBody
+{
+    /// <summary>
+    /// The textured rider's materials (Resources/RiderKit.mat, RiderKit.hlsl): one per slot over the rig's own, on the model's
+    /// one texture set, with that slot's colour as the tint and the gloves' as the accent on every piece. The rig's plain
+    /// materials stay the outfit's record and still draw what is built in code (the board, the poles).
+    /// </summary>
+    public static class RiderKit
+    {
+        public const string Template = "RiderKit";
+        /// <summary>
+        /// the darkest and lightest a tint goes (linear): under the first, folds and seams have nothing left to be darker
+        /// than; over the second they burn out in the sun. A black outfit is charcoal black, a white one snow's own white
+        /// </summary>
+        public const float Darkest = 0.022f, Lightest = 0.8f;
+
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Metallic = Shader.PropertyToID("_Metallic"),
+            Accent = Shader.PropertyToID("_SpecColor"), Indoors = Shader.PropertyToID("_ClearCoatMask");
+
+        /// <summary>
+        /// the kit over a rig's materials, or those themselves for a body drawn in a look of its own (a ghost, the menu's
+        /// riders). Plain Lit ones are a rider indoors, who takes none of the ride's wind and snow
+        /// </summary>
+        public static Material[] Over(Material[] mats)
+        {
+            string shader = mats[0].shader.name;
+            bool outdoors = shader == RiderRig.SNOW_SHADER;
+            if (!outdoors && shader != "Universal Render Pipeline/Lit") return mats;
+            var template = Resources.Load<Material>(Template);
+            var kit = Array.ConvertAll(mats, m =>
+            {
+                var k = new Material(template) { name = m.name + " kit" };
+                k.SetFloat(Metallic, m.GetFloat(Metallic));
+                k.SetFloat(Indoors, outdoors ? 0 : 1);
+                return k;
+            });
+            Paint(mats, kit);
+            return kit;
+        }
+
+        /// <summary>the outfit's colours as they are on `mats` now, onto the kit</summary>
+        public static void Paint(Material[] mats, Material[] kit)
+        {
+            if (kit == mats) return;
+            var accent = Worn(mats[(int)RiderRig.M.Gloves].GetColor(BaseColor));
+            for (int i = 0; i < kit.Length; i++)
+            {
+                kit[i].SetColor(BaseColor, Worn(mats[i].GetColor(BaseColor)));
+                kit[i].SetColor(Accent, accent);
+            }
+        }
+
+        /// <summary>a picked colour as cloth of it: kept off pure black and pure white (<see cref="Darkest"/>)</summary>
+        public static Color Worn(Color picked)
+        {
+            var c = picked.linear;
+            for (int i = 0; i < 3; i++) c[i] = Mathf.Clamp(c[i], Darkest, Lightest);
+            return c.gamma;
+        }
+    }
+}
