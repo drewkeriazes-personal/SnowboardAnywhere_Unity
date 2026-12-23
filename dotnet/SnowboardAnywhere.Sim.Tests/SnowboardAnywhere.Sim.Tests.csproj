@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Rider/Tests/BumpPlane.cs" Link="BumpPlane.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideMapping.cs" Link="RideMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/InputLog.cs" Link="InputLog.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />

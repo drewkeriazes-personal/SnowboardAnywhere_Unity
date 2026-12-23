@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim
                     if (snow.Swung && spd > 0.5)
                     {
                         double tx = r.Vx / spd, ty = r.Vy / spd, along = sx * tx + sy * ty, side = sx * ty - sy * tx;
-                        Swing.Line(r, c, dt, swing, input.Steer, ref along, ref side);
+                        Swing.Line(r, c, dt, swing, input, ref along, ref side);
                         sx = along * tx + side * ty; sy = along * ty - side * tx;
                         brakeAcc = -along;
                     }
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Sim
         static double StopAngle(Rider r)
         {
             if (r.BrakeGamma <= 0) return 0;
-            double m = r.BrakeMod;
+            double m = r.Triggers.Swung ? 0 : r.BrakeMod; // dug in from a trigger the edge bites and the board stays where it is
             return m >= 0 ? StopGamma + (GammaHard - StopGamma) * m : StopGamma + (StopGamma - GammaSoft) * m;
         }
     }

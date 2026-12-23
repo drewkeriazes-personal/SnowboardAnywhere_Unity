@@ -92,7 +92,9 @@ namespace SnowboardAnywhere.Game.UI
         public string PutBackSlot(string action, bool pad)
         {
             string map = pad ? "padKeys" : "keys";
-            Live.obj(map)[action] = new List<object>((List<object>)_defaults.obj(map)[action]);
+            // Unity's own actions are in the map only while rebound
+            if (_defaults.obj(map).TryGetValue(action, out var d)) Live.obj(map)[action] = new List<object>((List<object>)d);
+            else Live.obj(map).Remove(action);
             return map;
         }
 

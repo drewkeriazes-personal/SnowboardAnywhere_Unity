@@ -37,10 +37,12 @@ namespace SnowboardAnywhere.Game.UI
             string popDir = usingPad ? $"{stick} up / down" : $"{up} / {down}";
             string balance = usingPad ? stick : $"{up} / {down}";
             string pause = usingPad ? keys.Pg(PadStart) + " pause" : $"hold {K("restart")} restart{Dot}Esc pause";
-            // the triggers swing: on a pad the tuck is both of them, and the stick's up and down flip
+            // the triggers swing: on a pad the tuck is both of them, and the press buttons flip
             string across = $"{K("acrossLeft")} {K("acrossRight")}";
             string tuck = s.Swings && usingPad ? $"{K("acrossLeft")} + {K("acrossRight")}" : K("tuck");
-            string front = s.Swings && usingPad ? $"{stick} up" : K("tuck"), back = s.Swings && usingPad ? $"{stick} down" : K("brake");
+            string front = s.Swings ? K("pressNose") : K("tuck"), back = s.Swings ? K("pressTail") : K("brake");
+            string loads = s.Swings ? $"+ {front} / {back} loads a front / back flip, then {balance} balance"
+                : $"+ {popDir} nollie / ollie, loads a flip, then {balance} balance; + press: cancel";
             string stop = s.Swings ? $"{across} swing the board: check, stop" : $"{K("brake")} brake";
             string press = s.Swings ? $"{K("pressNose")} {K("pressTail")} press (+ swing: butter)" : $"{K("pressNose")} {K("pressTail")} press ({balance} balance)";
             bool strapBound = keys.PadKey("board").Length > 0 || keys.Keys("board").Length > 0;
@@ -58,10 +60,10 @@ namespace SnowboardAnywhere.Game.UI
             if (s.RailAhead)
                 return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
             if (!s.OnGround)
-                return $"{steer}{(s.Swings ? $" or {across}" : "")} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab (set up on the snow: the full trick)";
+                return $"{steer}{(s.Swings ? $" or {across}" : "")} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab ({(s.Swings ? "load a flip with the jump, or it only tips you" : "set up on the snow: the full trick")})";
             if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{stop}";
             return $"{steer} steer{(s.Swings && usingPad ? $"{Dot}{stick} up downhill" : "")}{Dot}{tuck} tuck{Dot}{stop}{Dot}hold {K("jump")} jump (+ {steer}{(s.Swings ? $" or {across}" : "")} winds up a spin; "
-                + $"+ {popDir} nollie / ollie, loads a flip, then {balance} balance; + press: cancel){Dot}"
+                + $"{loads}){Dot}"
                 + $"{K("grab")} squat (+ steer: hard carve){Dot}{press}{Dot}"
                 + $"hold {K("skate")} skate (back foot out)\n"
                 + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{pause}";

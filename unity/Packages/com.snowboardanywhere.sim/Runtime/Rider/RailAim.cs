@@ -249,7 +249,8 @@ namespace SnowboardAnywhere.Sim
             if (!Helps(r)) return;
             Squeezed(r, dt, input);
             double side = Asked(g, out double depth);
-            if (side != 0) Turn(r, dt, side, depth);
+            if (side != 0) { g.Buttered = false; Turn(r, dt, side, depth); }
+            else if (g.Buttered) Toward(r, dt, 1);
             else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
             {
                 g.Asked = false;
