@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim.Tests
             return all;
         }
 
-        static Run OnALongRail(double v = 12) => Drop(FlatRail(40), 1, 0, v: v, press: PressMode.Off);
+        static Run OnALongRail(double v = 12, double length = 40) => Drop(FlatRail(length), 1, 0, v: v, press: PressMode.Off);
 
         [Test]
         public void TheBoardStartsAtOnceAndStopsDead([Values] bool back)
@@ -35,18 +35,54 @@ namespace SnowboardAnywhere.Sim.Tests
             var gone = Turning(run, 0.5, _ => back ? 0 : 1).Select(a => Math.Abs(a - from)).ToList();
             double When(double deg) => (gone.FindIndex(a => a >= deg) + 1) * DT;
             TestContext.Out.WriteLine($"10% {When(9):F3} s, 50% {When(45):F3} s, 90% {When(81):F3} s, all of it {When(89.99):F3} s");
-            Assert.That(When(9), Is.LessThan(0.03), "it answers the trigger");
-            Assert.That(When(45), Is.LessThan(0.1), "quicker off the mark than it arrives");
-            Assert.That(When(89.99), Is.InRange(0.17, 0.23), "about as long as it always took");
+            Assert.That(When(9), Is.LessThan(0.04), "it answers the trigger");
+            Assert.That(When(45), Is.LessThan(0.17), "quicker off the mark than it arrives");
+            Assert.That(When(89.99), Is.InRange(0.35, 0.39), "the pace he saw in slow motion");
             int last = gone.FindIndex(a => a >= 89.99);
-            Assert.That((gone[last - 1] - gone[last - 2]) / DT, Is.GreaterThan(250), "deg/s in the last whole step: no soft arrival");
+            Assert.That((gone[last - 1] - gone[last - 2]) / DT, Is.GreaterThan(150), "deg/s in the last whole step: no soft arrival");
+        }
+
+        /// <summary>
+        /// the same finger on a rail and on the snow: when the board is 10, 50 and 90% of the way it goes and there, how fast it is
+        /// still turning as it gets there, and the same let go. The snow's extra 0.08 s is a lone trigger waiting for the other
+        /// </summary>
+        [Test, Explicit("a table to read after a change to how fast the board comes round")]
+        public void TheSamePullOnARailAndOnSnow()
+        {
+            var pulls = new (string Name, double Top, double Rate)[] { ("slow, 1 s to the end", 1, 1), ("half", 0.65, 12), ("quick to 80%", 0.8, 12), ("full", 1, 12) };
+            foreach (var (name, top, rate) in pulls)
+                foreach (double v in new[] { 5.0, 10, 15, 25 })
+                {
+                    double Travel(double t) => t < 1.5 ? Math.Min(top, rate * t) : Math.Max(0, top - rate * (t - 1.5));
+                    var rail = Turning(OnALongRail(v, 90), 3, t => Math.Max(0, (Travel(t) - TriggerDead) / (1 - TriggerDead)));
+                    TestContext.Out.WriteLine($"{name} {v} m/s | rail  {Shape(rail, 0)} | back {Shape(rail, 180)}");
+                    foreach (var how in new[] { SnowTriggers.Swing, SnowTriggers.Dig })
+                    {
+                        var snow = new List<double>();
+                        var h = new SwingHands(v, how) { Raw = true };
+                        h.Ride(3, s => { s.R2 = Travel(s.T + DT); if (s.T > DT / 2) snow.Add(Math.Abs(s.Off)); });
+                        snow.Add(Math.Abs(h.Off));
+                        TestContext.Out.WriteLine($"{name} {v} m/s | {how,-5} {Shape(snow, 0)} | back {Shape(snow, 180)}");
+                    }
+                }
+        }
+
+        static string Shape(List<double> off, int from)
+        {
+            var part = off.Skip(from).Take(180).ToList();
+            double a = from == 0 ? 0 : part[0], b = part.Last(), all = Math.Abs(b - a);
+            if (all < 1) return "still";
+            int At(double k) => part.FindIndex(o => Math.Abs(o - a) >= k * all - 0.02);
+            int end = At(1);
+            double last = end > 1 ? Math.Abs(part[end - 1] - part[end - 2]) / DT : 0;
+            return $"{b,3:F0}' at {string.Join(" / ", new[] { 0.1, 0.5, 0.9, 1 }.Select(k => $"{(At(k) + 1) * DT * 1000:F0}"))} ms, arrives at {last:F0} deg/s";
         }
 
         /// <summary>a finger resting `rest` deep and moving 0.028 either way, 0.02 of the trigger's travel</summary>
         [Test]
         public void AFingerThatWaversMovesNothing([Values(0.15, 0.3, 0.45, 0.6, 0.9)] double rest)
         {
-            var held = Turning(OnALongRail(), 1.5, t => rest + (t > 0.4 ? 0.028 * Math.Sin(19 * t) : 0)).Skip(90).ToList();
+            var held = Turning(OnALongRail(), 1.5, t => rest + (t > 0.6 ? 0.028 * Math.Sin(19 * t) : 0)).Skip(90).ToList();
             Assert.That(held.Max() - held.Min(), Is.LessThan(0.01), $"about {held[0]:F0} deg");
         }
 
@@ -54,7 +90,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void TheBoardStaysSquareUntilTheFingerMeansToLetUp()
         {
             var run = OnALongRail();
-            Turning(run, 0.4, _ => 1);
+            Turning(run, 0.5, _ => 1);
             Assert.That(Turning(run, 0.3, _ => 0.48).Last(), Is.EqualTo(90).Within(0.01), "part way up it holds");
             Assert.That(Turning(run, 0.3, _ => 0.3).Last(), Is.EqualTo(54).Within(0.5), "further up it comes round with the finger");
             Assert.That(Turning(run, 0.3, _ => 0.02).Last(), Is.EqualTo(0).Within(0.01), "and lies along the rail before the last of it");
@@ -66,9 +102,9 @@ namespace SnowboardAnywhere.Sim.Tests
             var after = new List<double>();
             Hopped(Jib(length: 14), Ask(1, from: 0), until: r => { if (r.Grinding) after.Add(Turned(r)); return r.Rail.Time > 0.4; });
             int square = after.FindIndex(a => a > 89.99);
-            Assert.That(square, Is.InRange(0, 30));
+            Assert.That(square, Is.InRange(0, 45));
             var steps = after.Zip(after.Skip(1), (a, b) => b - a).Take(square - 1);
-            Assert.That(steps, Has.All.GreaterThan(250 * DT), "no slow last few degrees");
+            Assert.That(steps, Has.All.GreaterThan(150 * DT), "no slow last few degrees");
             Assert.That(after.Skip(square), Has.All.EqualTo(90).Within(0.01));
         }
 

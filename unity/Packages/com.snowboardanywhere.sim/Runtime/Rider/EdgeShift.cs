@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Sim
         public double Ask, Free;
         /// <summary>the edge a full stick asks for here (rad); 0 when his weight does not move the edge</summary>
         public double Full;
-        /// <summary>how far over he was lately (0 to 1): what there is to come across from</summary>
+        /// <summary>how far over he was lately (0 to 1): the more, the more weight there is to bring across</summary>
         public double Over;
         internal int Step;
     }
@@ -28,14 +28,13 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>
         /// the board's pace while his weight is on its way, as a share of <see cref="EdgeModel.RollRate"/>: before he is ahead of it, and
-        /// what being ahead by half its width adds
+        /// what each half of its width he is ahead by adds
         /// </summary>
-        static readonly double Start = K(0, 0.3), Pull = K(1, 0.45);
-        /// <summary>near flat the edge goes with his weight by this much, not with the stick</summary>
-        static readonly double Hang = K(2, 0.35);
+        const double Start = 0.4, Pull = 0.8;
+        /// <summary>coming off a full edge, by how much it goes with his weight near flat and not with the stick</summary>
+        const double Hang = 0.7;
         /// <summary>how long an edge he has left still counts (s)</summary>
         const double Forget = 0.5;
-        static double K(int i, double d) { var e = Environment.GetEnvironmentVariable("SHIFT"); return e == null ? d : double.Parse(e.Split(',')[i]); }
         /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
         const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
 

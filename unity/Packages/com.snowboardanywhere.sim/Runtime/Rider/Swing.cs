@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Sim
         public double Pushed;
         /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
         public double FallX, FallY, Going;
-        /// <summary>how long R1 or L1 has been down on the snow with no jump held (s), and that it is a press until let up (<see cref="Flips"/>)</summary>
+        /// <summary>how long R1 or L1 has been down on the snow with no jump held (s); it is a press until let up (<see cref="Flips"/>)</summary>
         public double PressFor;
         public bool Kept;
         /// <summary>the side the board is asked to now (+1 right, -1 left, 0 none), and how far across and how deep the squeeze is (0..1)</summary>
@@ -56,14 +56,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the depth the edge has had time to take, behind the squeeze's (0..1), and that it has caught the finger up</summary>
         public double Load;
         public bool Set;
-        /// <summary>how fast the board goes across (of all the way, 1/s)</summary>
-        public double Pace;
-        /// <summary>what he means by the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
+        /// <summary>the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
         public bool Top, Threw, Checking;
         public double Deepest;
 
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = Pace = 0; Set = false; }
+        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = 0; Set = false; }
 
         public void Clear()
         {
@@ -118,6 +116,12 @@ namespace SnowboardAnywhere.Sim
         const double Slashed = 1.6, Drifts = 0.75;
         /// <summary>the share of the braking (squared) the stick hard over takes for the turn, and the speeds it all comes in over (m/s)</summary>
         const double Shared = 0.75, BendFrom = 1, BendFull = 3;
+        /// <summary>
+        /// what the turn itself scrubs off, as a share of it: the board thrown into it costs about what the carve did, and thrown
+        /// across it he skids round and it costs clearly more. Twice this with the board only just off his line, where the
+        /// snow brakes it least
+        /// </summary>
+        const double Turns = 0.1, Skids = 0.33;
         /// <summary>
         /// driving a hard carve (<see cref="Rider.HardCarve"/>) on the leading edge past `WrongEdge` (rad) as the swing began, the
         /// stick still holding it by `WrongSteer` this share of the way across, at this speed (m/s): it digs in
@@ -214,10 +218,10 @@ namespace SnowboardAnywhere.Sim
             if (r.BrakeSide == 0) Begin(r);
             double now = Share(r), want = r.BrakeSide == s.Side ? s.Want : -s.Want;
             double landed = (r.Steps - r.LandStep) * Step, held = s.Side > 0 ? s.Right.Time : s.Left.Time;
-            double sweep = BoardPace.Sweep(r);
-            if (s.Aloft > Hop && landed < Settle && held > landed) sweep = Math.Max(sweep, Settle);
-            double to = BoardPace.Step(s, now, want, sweep, dt);
-            if (to < 0 && r.BrakeSide != s.Side) { Begin(r); to = -to; s.Pace = -s.Pace; }
+            double swing = BoardPace.OnSnow(r);
+            if (s.Aloft > Hop && landed < Settle && held > landed) swing = Math.Max(swing, Settle);
+            double to = BoardPace.Step(now, want, swing, dt);
+            if (to < 0) { Begin(r); to = -to; }
             Set(r, to);
             if (to < Touch && r.HardCarve > 0.5) s.Stood = -r.Edge * r.BrakeSide;
             s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -s.Steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
@@ -237,7 +241,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the trigger let go: the board back along his travel</summary>
         internal static void Back(Rider r, double dt)
         {
-            Set(r, BoardPace.Step(r.Triggers, Share(r), 0, BoardPace.Sweep(r), dt));
+            Set(r, BoardPace.Step(Share(r), 0, BoardPace.OnSnow(r), dt));
             if (r.BrakeAmt == 0) { r.BrakeSide = 0; r.Triggers.Square(); }
         }
 
@@ -282,7 +286,8 @@ namespace SnowboardAnywhere.Sim
             double turn = Math.Max(Math.Min(carve, Math.Max(hold, carve / Slashed)), into * hold) * (1 - (1 - swing) * (1 - r.BrakeAmt));
             double way = Geom2D.Sign(steer);
             side += (way * turn - side) * k;
-            along *= Math.Sqrt(1 - Shared * steer * steer * k);
+            double scrubs = (with ? Turns : Skids) * (2 - r.BrakeAmt);
+            along = along * Math.Sqrt(1 - Shared * steer * steer * k) - scrubs * turn * k;
             r.Heading += way * turn * k / c.Spd * dt;
         }
     }

@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Sim
             "press", "end", "swing", "line", "set", "bite",
         };
 
-        const double Swung = 0.22, Lined = 0.3, SetBy = 0.3, Bites = 0.1;
+        const double Swung = 0.41, Lined = 0.3, SetBy = 0.3, Bites = 0.1;
 
         public static readonly GrindTune Real = new GrindTune(0.4, 35 * D2R,
             new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0, 1.5, 0.15, Swung, Lined, SetBy, Bites });
@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>what a press adds to its <see cref="Grind.Severity"/>: lost over the loaded end of a slide, or in line</summary>
         public double End => _v[14];
         /// <summary>
-        /// how long the board takes to come across a jib when asked (s); 0: no ask, and no help onto one (<see cref="RailAim"/>)
+        /// the board comes across a jib in 0.9 of this when asked (s, <see cref="BoardPace"/>); 0: no ask, and no help onto one (<see cref="RailAim"/>)
         /// </summary>
         public double Swing => _v[15];
         /// <summary>how far past the catch a hop's line is still finished for him (m)</summary>
