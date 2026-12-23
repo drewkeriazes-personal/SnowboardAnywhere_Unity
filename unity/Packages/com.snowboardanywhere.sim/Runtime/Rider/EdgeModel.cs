@@ -19,10 +19,11 @@ namespace SnowboardAnywhere.Sim
             double H = r.HardCarve;
 
             // ---- FEAT-127 edge and carve: the edge rolls toward the steer's target at F.roll, quicker through the flat
-            double want = input.Steer * EdgeCap(r, input, F, powder, spd, deepPow) * (1 - r.BrakeAmt);
+            double cap = EdgeCap(r, input, F, powder, spd, deepPow), want = input.Steer * cap * (1 - r.BrakeAmt);
             r.EdgeTarget = want;
             double roll = RollRate(r, F, spd) * dt * (want * r.Edge < 0 ? EdgeSnap : 1);
-            r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
+            if (EdgeShift.On(r)) EdgeShift.Step(r, input.Steer, 1 - r.BrakeAmt, cap, RollRate(r, F, spd), dt);
+            else r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
             double psi = Math.Abs(r.Edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
             double phiMax = PhiMax + (HardPhi - PhiMax) * H;
@@ -192,6 +193,7 @@ namespace SnowboardAnywhere.Sim
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
             double rate = RollRate(r, F, Geom2D.Length(r.Vx, r.Vy));
+            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate);
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EdgeSnap : 1);

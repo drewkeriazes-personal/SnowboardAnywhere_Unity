@@ -1,0 +1,86 @@
+using System;
+using static SnowboardAnywhere.Sim.Tuning;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// His weight across the board as he rides on an edge, -1 over the left one to 1 over the right: the other way his one weight
+    /// goes, beside along the board in a press or over the rail in a grind, by the same law (<see cref="BalanceWeight"/>).
+    /// </summary>
+    public struct WeightAcross
+    {
+        public double At, Rate;
+        /// <summary>where the stick sends him, and how much of that the board is free to follow (less as a brake or a swing takes it)</summary>
+        public double Ask, Free;
+        /// <summary>the edge a full stick asks for here (rad); 0 when his weight does not move the edge</summary>
+        public double Full;
+        /// <summary>how far over he was lately (0 to 1): what there is to come across from</summary>
+        public double Over;
+        internal int Step;
+    }
+
+    /// <summary>
+    /// A change of edge in Realistic on a snowboard: the stick moves his weight, his weight takes the board through flat, the new
+    /// edge comes up under him and the turn follows. Going over takes him a moment; a small correction on the edge he stands
+    /// on is his ankles' and stays quick. Unity-only (no TS twin); Classic, Arcade and skis roll at the TS game's rate.
+    /// </summary>
+    static class EdgeShift
+    {
+        /// <summary>
+        /// the board's pace while his weight is on its way, as a share of <see cref="EdgeModel.RollRate"/>: before he is ahead of it, and
+        /// what being ahead by half its width adds
+        /// </summary>
+        static readonly double Start = K(0, 0.3), Pull = K(1, 0.45);
+        /// <summary>near flat the edge goes with his weight by this much, not with the stick</summary>
+        static readonly double Hang = K(2, 0.35);
+        /// <summary>how long an edge he has left still counts (s)</summary>
+        const double Forget = 0.5;
+        static double K(int i, double d) { var e = Environment.GetEnvironmentVariable("SHIFT"); return e == null ? d : double.Parse(e.Split(',')[i]); }
+        /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
+        const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
+
+        internal static bool On(Rider r) => r.Discipline == Discipline.Board && Swing.On(r);
+
+        /// <summary>one step of his weight and the edge under it; `cap` is the edge a full stick asks for, `free` the share left to the edge</summary>
+        internal static void Step(Rider r, double steer, double free, double cap, double roll, double dt)
+        {
+            ref var w = ref r.WeightAcross;
+            // first step on the snow (a landing, a reset, off a rail): he stands over the edge he has
+            if (w.Full <= 0 || w.Step != r.Steps - 1) { w.At = Math.Max(-1, Math.Min(1, r.Edge / cap)); w.Rate = w.Over = 0; }
+            w.Step = r.Steps; w.Ask = steer; w.Free = free; w.Full = cap;
+            Move(ref w, ref r.Edge, Pace(r, roll), dt);
+        }
+
+        static double Pace(Rider r, double roll) =>
+            roll / (1 + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Deep * Math.Min(1, Math.Max(0, r.Snow.powder)));
+
+        static void Move(ref WeightAcross w, ref double edge, double roll, double dt)
+        {
+            w.At = BalanceWeight.Toward(w.At, ref w.Rate, w.Ask, dt);
+            double stands = edge / w.Full, left = Math.Min(1, Math.Abs(w.Ask - w.At));
+            double ahead = Math.Max(0, (w.At - stands) * Math.Sign(w.Ask - stands));
+            w.Over = Math.Max(Math.Min(1, Math.Abs(stands)), w.Over - dt / Forget);
+            double pace = 1 - (1 - Start) * left + Pull * ahead;
+            double share = w.Ask + (w.At - w.Ask) * Hang * w.Over * Math.Max(0, 1 - Math.Abs(w.At));
+            double most = roll * pace * dt;
+            edge += Math.Max(-most, Math.Min(most, (share * w.Free * w.Full - edge) * Math.Min(1, dt * EdgeEase)));
+        }
+
+        /// <summary>the edge `lead` seconds from now if the stick holds (visual only)</summary>
+        internal static double Ahead(Rider r, double lead, double roll)
+        {
+            var w = r.WeightAcross;
+            int n = (int)Math.Ceiling(lead / 0.02);
+            double e = r.Edge, pace = Pace(r, roll);
+            for (int i = 0; i < n; i++) Move(ref w, ref e, pace, lead / n);
+            return e;
+        }
+
+        /// <summary>how far his weight is ahead of the board on its way over, + to its right (-1 to 1)</summary>
+        internal static double Lead(Rider r)
+        {
+            var w = r.WeightAcross;
+            return w.Full <= 0 ? 0 : Math.Max(-1, Math.Min(1, w.At * w.Free - r.Edge / w.Full));
+        }
+    }
+}

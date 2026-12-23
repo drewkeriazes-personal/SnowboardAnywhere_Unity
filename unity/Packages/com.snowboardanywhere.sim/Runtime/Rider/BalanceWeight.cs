@@ -25,8 +25,14 @@ namespace SnowboardAnywhere.Sim
         {
             ask = Math.Max(-1, Math.Min(1, ask));
             if (r.JumpMode != JumpMode.Real) return at + (ask - at) * Math.Min(1, dt / PbShiftT);
-            r.LeanRate += (Quick * Quick * (ask - at) - 2 * Steady * Quick * r.LeanRate) * dt;
-            return at + r.LeanRate * dt;
+            return Toward(at, ref r.LeanRate, ask, dt);
+        }
+
+        /// <summary>one step of a body on its way from `at` to `ask`, going at `rate`: along the board, or across it (<see cref="EdgeShift"/>)</summary>
+        internal static double Toward(double at, ref double rate, double ask, double dt)
+        {
+            rate += (Quick * Quick * (ask - at) - 2 * Steady * Quick * rate) * dt;
+            return at + rate * dt;
         }
 
         /// <summary>what his weight at `at` does to the balance, against `tips`, all that tips him by itself</summary>
