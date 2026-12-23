@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.UI
             string balance = usingPad ? stick : $"{up} / {down}";
             string pause = usingPad ? keys.Pg(PadStart) + " pause" : $"hold {K("restart")} restart{Dot}Esc pause";
             // the triggers swing: on a pad the tuck is both of them, and the stick does what they did in the air
-            string across = $"{K("acrossLeft")} {K("acrossRight")}", weight = usingPad ? $"{stick} up / down" : $"{K("pressNose")} {K("pressTail")}";
+            string across = $"{K("acrossLeft")} {K("acrossRight")}";
+            string weight = usingPad ? $"{stick} up / down" : $"{K("pressNose")} {K("pressTail")}";
             string tuck = s.Swings && usingPad ? $"{K("acrossLeft")} + {K("acrossRight")}" : K("tuck");
             string front = s.Swings && usingPad ? $"{stick} up" : K("tuck"), back = s.Swings && usingPad ? $"{stick} down" : K("brake");
             string stop = s.Swings ? $"{across} swing the board: check, stop" : $"{K("brake")} brake";

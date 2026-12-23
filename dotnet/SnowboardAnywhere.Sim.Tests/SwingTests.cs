@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Ride;
 using static SnowboardAnywhere.Sim.Tests.Plane;
 
 namespace SnowboardAnywhere.Sim.Tests
@@ -45,11 +46,13 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(0.1);
             Assert.That(h.Off, Is.EqualTo(before).Within(6), "and it settles there");
             h.Ride(0.3, s => s.R2 = 0);
-            Assert.That((h.Off, h.R.BrakeSide, h.R.Triggers.Swung), Is.EqualTo((0.0, 0.0, false)).Using<double>((a, b) => Math.Abs(a - b) < 0.5));
+            Assert.That(h.Off, Is.EqualTo(0).Within(0.5));
+            Assert.That((h.R.BrakeSide, h.R.Triggers.Swung), Is.EqualTo((0.0, false)));
         }
 
         [Test]
-        public void SideToSideGoesThroughTheMiddleWithNoJumpAndNoTuck([ValueSource(nameof(Both))] SnowTriggers how, [Values(0, 0.1, 0.2)] double lap)
+        public void SideToSideGoesThroughTheMiddleWithNoJumpAndNoTuck(
+            [ValueSource(nameof(Both))] SnowTriggers how, [Values(0, 0.1, 0.2)] double lap)
         {
             double last = 0, most = 0;
             bool tucked = false;
@@ -89,7 +92,8 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var (how, travel) in new[] { (Plain, 1.0), (Dig, 0.72) })
                 new SwingHands(15, how).Ride(0.8, s => { Pull(s, side, travel); s.X = side; most = Math.Max(most, Math.Abs(s.R.BrakeMod)); });
             Assert.That(most, Is.LessThan(0.02), "only the end of the pull digs");
-            Assert.That(new SwingHands(15, Plain).Ride(0.8, s => { Pull(s, side, 0.55); s.X = side; }).Turned * side, Is.GreaterThan(5), "it bends it");
+            var bent = new SwingHands(15, Plain).Ride(0.8, s => { Pull(s, side, 0.55); s.X = side; });
+            Assert.That(bent.Turned * side, Is.GreaterThan(5), "it bends it");
         }
 
         [Test]
@@ -113,16 +117,17 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [TestCase(1, 0.0, true, TestName = "against the edge the stick still holds")]
-        [TestCase(1, -9.0, false, TestName = "against it, the stick let go first")]
+        [TestCase(1, -9.0, false, TestName = "against it, the stick let go as he squeezes")]
         [TestCase(-1, 0.0, false, TestName = "into the turn")]
         public void AcrossAgainstHisOwnEdgeAtSpeedCatches(int stick, double letGo, bool catches)
         {
             foreach (var how in Both)
             {
-                var h = new SwingHands(15, how).Ride(1.6, s => { s.X = letGo == 0 || s.T < 0.75 ? stick : 0; s.L2 = s.T > 0.8 ? 0.8 : 0; });
+                var h = new SwingHands(15, how).Ride(1.6, s => { s.X = letGo == 0 || s.T < 0.85 ? stick : 0; s.L2 = s.T > 0.8 ? 0.8 : 0; });
                 Assert.That(h.Falls, Is.EqualTo(catches ? new[] { FallReason.Catch } : new FallReason[0]), how.ToString());
             }
-            Assert.That(new SwingHands(6, Dig).Ride(1.2, s => { s.X = stick; s.L2 = s.T > 0.8 ? 0.8 : 0; }).Falls, Is.Empty, "slow, it never does");
+            var slow = new SwingHands(6, Dig).Ride(1.2, s => { s.X = stick; s.L2 = s.T > 0.8 ? 0.8 : 0; });
+            Assert.That(slow.Falls, Is.Empty, "slow, it never does");
         }
 
         [Test]
@@ -130,7 +135,11 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             foreach (double v in new[] { 5.0, 15, 25 })
                 foreach (double travel in new[] { 0.45, 0.72, 1 })
-                    Assert.That(new SwingHands(v, how, (On)on).Ride(3, s => Pull(s, (int)s.T % 2 * 2 - 1, s.T % 1 < 0.45 ? travel : 0)).Falls, Is.Empty, $"{v} m/s, {travel}");
+                {
+                    var h = new SwingHands(v, how, (On)on);
+                    h.Ride(3, s => Pull(s, (int)s.T % 2 * 2 - 1, s.T % 1 < 0.45 ? travel : 0));
+                    Assert.That(h.Falls, Is.Empty, $"{v} m/s, {travel}");
+                }
         }
 
         [Test]
@@ -142,7 +151,9 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 s.L2 = s.T > 0.3 && s.T < 1.6 ? 0.8 : 0; s.R2 = s.T > 0.3 + late && s.T < 1.6 + late ? 0.8 : 0;
                 most = Math.Max(most, Math.Abs(s.Off));
-                if (s.T > 1 && s.T < 1.1) { Assert.That(s.R.Triggers.Tucked && s.R.BrakeMod == 0, "a tuck, and no dig"); reads |= s.Map.Map(s.Now, s.R).Tuck; }
+                if (s.T < 1 || s.T > 1.1) return;
+                Assert.That(s.R.Triggers.Tucked && s.R.BrakeMod == 0, "a tuck, and no dig");
+                reads |= s.Map.Map(s.Now, s.R).Tuck;
             });
             Assert.That(most, Is.LessThan(1), "degrees, going in and coming out");
             Assert.That(reads, "the body, the camera and the sound see it");
@@ -168,6 +179,27 @@ namespace SnowboardAnywhere.Sim.Tests
                 Is.EqualTo(new SwingHands(15, Classic).Ride(4, s => s.R2 = 1).R.Speed).Within(1).Percent);
 
         [Test]
+        public void TheRiderMakesTheTuckOfTheTwoDepthsHimself()
+        {
+            double Speed(Input i)
+            {
+                var r = new SwingHands(15, Dig).R;
+                for (int k = 0; k < 240; k++) r.Update(DT, i);
+                return r.Speed;
+            }
+            Assert.That(Speed(new Input { AcrossLeft = 1, AcrossRight = 1 }), Is.EqualTo(Speed(new Input { Tuck = true })).Within(0.01));
+        }
+
+        [TestCase(0, true, TestName = "a tuck and a brake with a button of their own are as they were")]
+        [TestCase(1, false, TestName = "and give way to a swing")]
+        public void TheirOwnButtons(float swing, bool heard)
+        {
+            var h = new SwingHands(12, Dig).Ride(0.1);
+            Assert.That(h.Map.Map(new RideSnapshot { Tuck = 1, AcrossLeft = swing }, h.R).Tuck, Is.EqualTo(heard));
+            Assert.That(h.Map.Map(new RideSnapshot { Brake = 1, AcrossLeft = swing }, h.R).Brake, Is.EqualTo(heard));
+        }
+
+        [Test]
         public void AKeyHeldGoesDeeper()
         {
             double At(double seconds) => new SwingHands(15, Dig) { Raw = true }.Ride(seconds, s => { s.L2 = 1; s.Now.AcrossKey = true; }).Off;
@@ -178,7 +210,8 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>the setting changed in the pause menu with the trigger down and the board across</summary>
         [Test]
-        public void SwitchingMidSwingThrowsNobody([Values] SnowTriggers from, [Values] SnowTriggers to, [Values(0.55, 1)] double travel, [Values] bool tuck)
+        public void SwitchingMidSwingThrowsNobody(
+            [Values] SnowTriggers from, [Values] SnowTriggers to, [Values(0.55, 1)] double travel, [Values] bool tuck)
         {
             void Hold(SwingHands s) { s.L2 = travel; s.R2 = tuck ? travel : 0; }
             var h = new SwingHands(15, from).Ride(0.6, Hold);

@@ -32,6 +32,18 @@ The ride scenes, the ride driver, cameras, the DualSense and what rides beside y
 - **Modes:** Press balance Off has no load (the ollie's full flex, as before) and keeps the cancel and the bleed. Easy, Normal and Hard scale the load's drift as they do a press's. Realistic keeps the full pop within 0.25 of the middle and Arcade within 0.4 (`JumpHoldTune.Real`, `.Arcade`). `-jumpHold` turns the knobs live ([Command-line options](command-line.md)), and `RideFlow.ApplySettings` sets them with the jump mode.
 - Tests: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter JumpHoldTests`, and the mapping in `dotnet/SnowboardAnywhere.Input.Tests` (`RideMappingTests`).
 
+## The triggers on the snow
+
+`Rider.SnowTriggers` (`Classic`, `Swing`, `Dig`) picks what L2 and R2 do on the snow in Realistic: Settings > Feature flags > L2 / R2 on snow, read by `RideSettings.ApplyTo`, so a change acts on the next step. The sim's own default is Classic, which runs none of this (the traces). Arcade never does.
+
+- **`Swing.Read`** (`Rider/Swing.cs`) runs before each step and makes the raw input into the riding input: each trigger is a `Squeeze` (as on a rail, `RailAim`), and the two are a tuck, a side and a depth, or nothing. A lone trigger waits `Wait` for the other, so a tuck starts with the board still; two within `Together`, or both held for `Meant`, are the tuck; one left down after a tuck counts after `Leaving`. A trigger used on a rail is not live on the snow until it is let up.
+- **The swing** (`Swing.Turn`, `Back`) moves `Rider.BrakeAmt` at an even rate, and `Brake.BrakeStep` does the rest: the snow's forces are the brake's. `Swing.Line` then takes out what would push him off his line, and lets the stick bend it.
+- **The dig** is one term, `Swing.PressEdge`: how much of the bite a light squeeze has, and `BrakeMod` past fully across. `Swing` is the same code without it.
+- **The catch** is by rule, never by chance: across against the edge the stick still holds, above `WrongSpeed`, or a butter hung across too long (`Butter.Slide`). `EdgeModel.Grip` trips him.
+- **The butter** (`Rider/Butter.cs`) takes the brake's place while an end is pressed and a trigger is down. It turns the board about the pressed end (`Spin`), slides it on along his travel (`Slide`) and ends flat (`Finish`, through `TurnRound` for a 180) or as a swing (`Lay`).
+- `RideMapping` passes the two depths and the stick's fore-aft (`Input.Fore`), and hands the tuck back out (`Input.Tuck`) for the body, the camera and the sound.
+- **Tests:** `SwingTests`, `ButterTests` ride the real mapping with hands that move no faster than a player's (`SwingHands`). `SwingMeasure` prints the tuning tables, run by name: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter "FullyQualifiedName~SwingMeasure" --logger "console;verbosity=detailed"`.
+
 ## Landing across your travel
 
 A landing counts as clean with the board up to 53 degrees off the way he is going (`Tricks.Touch`). A rider who lands short of his spin [keeps the leading edge up so it can't catch](https://snowboardaddiction.com/blogs/training-education/how-to-frontside-180-on-park-jumps) and [slides the board round](https://www.outdoor.ch/en/faq/what-is-a-slide-out-or-revert-in-snowboarding). The sim read the steer back to the travel as the leading edge going in, and caught it 0.04 s after the touchdown.

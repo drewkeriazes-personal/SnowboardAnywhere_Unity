@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how far he stood on the edge that would lead, as the swing began (rad), and that it dug in</summary>
         public double Stood;
         public bool Caught;
-        /// <summary>a butter: how far the board has turned off his travel (rad, + right), how fast, and 0..1 how near it is to catching</summary>
+        /// <summary>a butter: how far the board has turned off his travel (rad, + right), how fast, and how near a catch (0..1)</summary>
         public bool Buttering;
         public double Turned, TurnRate, Hang;
 
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Sim
         const double Sweep = 0.14;
         /// <summary>a lone trigger waits this long (s) for the other, so a tuck starts with the board still</summary>
         const double Wait = 0.06;
-        /// <summary>two squeezed within this of each other are a tuck (s); so are two both held for `Meant`, longer than passing over takes</summary>
+        /// <summary>two squeezed this close together are a tuck (s); so are two held for `Meant`, longer than passing over takes</summary>
         const double Together = 0.12, Meant = 0.3;
         /// <summary>one still down this long after a tuck is meant (s)</summary>
         const double Leaving = 0.15;

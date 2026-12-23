@@ -70,15 +70,12 @@ namespace SnowboardAnywhere.Sim
         {
             var s = r.Triggers;
             double across = Math.Abs(Math.Sin(s.Turned));
-            if (c.Spd > 0.5)
-            {
-                r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
-                r.Heading += RiderMath.Wrap(r.TravelYaw - r.Heading) * Math.Min(1, dt * HeadFollow) * across;
-            }
+            if (c.Spd > 0.5) r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
             r.BoardYaw = r.Heading + s.Turned;
             r.Slip = s.Turned;
             c.Swing = across; c.Plough = Mu * G * across;
-            double hang = Math.Min(1, Math.Max(0, (c.Spd - HangFrom) / (HangFull - HangFrom))) * Math.Min(1, Math.Max(0, (across - 0.5) / 0.3));
+            double hang = Math.Min(1, Math.Max(0, (c.Spd - HangFrom) / (HangFull - HangFrom)))
+                * Math.Min(1, Math.Max(0, (across - 0.5) / 0.3));
             s.Hang = hang > 0 ? s.Hang + hang * dt / HangFor : 0;
         }
 

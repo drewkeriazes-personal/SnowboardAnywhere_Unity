@@ -30,7 +30,8 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             foreach (var on in Snows)
                 foreach (var v in Speeds)
-                    TestContext.WriteLine($"{on,-8}{v,3} | classic {Stop(v, SnowTriggers.Classic, on, 1),-18} | swing .72 {Stop(v, SnowTriggers.Swing, on, 0.72),-18} 1 {Stop(v, SnowTriggers.Swing, on, 1, true),-18} | dig .72 {Stop(v, SnowTriggers.Dig, on, 0.72),-18} 1 {Stop(v, SnowTriggers.Dig, on, 1, true),-18}");
+                    TestContext.WriteLine($"{on,-8}{v,3} | classic {Stop(v, SnowTriggers.Classic, on, 1),-18}"
+                        + $" | swing .72 {Stop(v, SnowTriggers.Swing, on, 0.72),-18} 1 {Stop(v, SnowTriggers.Swing, on, 1, true),-18} | dig .72 {Stop(v, SnowTriggers.Dig, on, 0.72),-18} 1 {Stop(v, SnowTriggers.Dig, on, 1, true),-18}");
         }
 
         static string Check(double v, SnowTriggers how, On on, double travel)
@@ -112,7 +113,13 @@ namespace SnowboardAnywhere.Sim.Tests
                                         double at = (s.T % (2 * half)) < half ? 1 : -1, u = s.T % half / 0.12;
                                         double a = off * D * end;
                                         s.X = at * Math.Cos(a); s.Y = Math.Sin(a);
-                                        if (rim && u < 1 && s.T > half) { double w = Math.PI / 2 + at * (Math.PI / 2 - a * end) * (2 * u - 1) * -1; s.X = Math.Cos(w); s.Y = end * Math.Sin(w); s.Raw = false; }
+                                        if (rim && u < 1 && s.T > half)
+                                        {
+                                            double w = Math.PI / 2 + at * (Math.PI / 2 - a * end) * (2 * u - 1) * -1;
+                                            s.X = Math.Cos(w);
+                                            s.Y = end * Math.Sin(w);
+                                            s.Raw = false;
+                                        }
                                         p |= s.R.Pressing;
                                     };
                                     var h = new SwingHands(v, SnowTriggers.Dig, on).Ride(6, hands);
@@ -172,8 +179,16 @@ namespace SnowboardAnywhere.Sim.Tests
                             foreach (var steer in new[] { 0.4, 0.7, 1 })
                                 foreach (var pull in new[] { 0.5, 0.72, 1 })
                                 {
-                                    var h = new SwingHands(v, how, on).Ride(1.6, s => { s.X = s.T < 0.8 + late ? steer : 0; s.L2 = s.T > 0.8 ? pull : 0; });
-                                    var w = new SwingHands(v, how, on).Ride(1.6, s => { s.X = s.T < 0.8 + late ? steer : 0; s.R2 = s.T > 0.8 ? pull : 0; });
+                                    var h = new SwingHands(v, how, on).Ride(1.6, s =>
+                                    {
+                                        s.X = s.T < 0.8 + late ? steer : 0;
+                                        s.L2 = s.T > 0.8 ? pull : 0;
+                                    });
+                                    var w = new SwingHands(v, how, on).Ride(1.6, s =>
+                                    {
+                                        s.X = s.T < 0.8 + late ? steer : 0;
+                                        s.R2 = s.T > 0.8 ? pull : 0;
+                                    });
                                     n++; if (h.Falls.Count > 0) fell++; if (w.Falls.Count > 0) same++;
                                 }
                         return $"{late}: {fell}/{n} fell, into it {same}";
@@ -189,11 +204,13 @@ namespace SnowboardAnywhere.Sim.Tests
                     string Go(SnowTriggers how, double steer, double pull, float squat)
                     {
                         var h = new SwingHands(v, how, on);
-                        double edge = 0;
-                        h.Ride(1.5, s => { s.X = s.T > 0.2 ? steer : 0; s.Now.Grab = s.T > 0.2 ? squat : 0; s.R2 = s.T > 0.7 ? pull : 0; edge = Math.Max(edge, Math.Abs(s.R.LateralG)); });
+                        h.Ride(1.5, s => { s.X = s.T > 0.2 ? steer : 0; s.Now.Grab = s.T > 0.2 ? squat : 0; s.R2 = s.T > 0.7 ? pull : 0; });
                         return h.Falls.Count > 0 ? $"FALL {h.Falls[0]} {f(h.T, 1)}" : $"{f(h.Turned, 0)}' {f(h.R.Speed, 1)}";
                     }
-                    TestContext.WriteLine($"{on,-8}{v,3} | carve {Go(SnowTriggers.Dig, 1, 0, 0)} | squat {Go(SnowTriggers.Dig, 1, 0, 1)} | swing 1 {Go(SnowTriggers.Swing, 1, 1, 0)} | dig .5 {Go(SnowTriggers.Dig, 1, 0.5, 0)} | dig .72 {Go(SnowTriggers.Dig, 1, 0.72, 0)} | dig 1 {Go(SnowTriggers.Dig, 1, 1, 0)} | dig 1 stick .6 {Go(SnowTriggers.Dig, 0.6, 1, 0)}");
+                    TestContext.WriteLine($"{on,-8}{v,3} | carve {Go(SnowTriggers.Dig, 1, 0, 0)}"
+                        + $" | squat {Go(SnowTriggers.Dig, 1, 0, 1)} | swing 1 {Go(SnowTriggers.Swing, 1, 1, 0)}"
+                        + $" | dig .5 {Go(SnowTriggers.Dig, 1, 0.5, 0)} | dig .72 {Go(SnowTriggers.Dig, 1, 0.72, 0)}"
+                        + $" | dig 1 {Go(SnowTriggers.Dig, 1, 1, 0)} | dig 1 stick .6 {Go(SnowTriggers.Dig, 0.6, 1, 0)}");
                 }
         }
     }

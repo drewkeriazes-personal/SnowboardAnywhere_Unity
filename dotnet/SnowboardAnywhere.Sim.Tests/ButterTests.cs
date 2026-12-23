@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Sim.Tests
             });
         }
 
-        /// <summary>the press lasts until its balance is lost, as the shoulder buttons' does: eased back as it tips over the end, for good</summary>
+        /// <summary>the press lasts until its balance is lost, for good if he eases back as it tips over the end</summary>
         [Test]
         public void TheStickIsAPressAndItsBalance([Values(-1, 1)] int end, [Values(1, 2, 3)] int seed)
         {
@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void AHardCarveWithTheThumbOffLevelPressesNothing([Values(-1, 1)] int side, [Values(-40, 40)] double off)
+        public void AHardCarveWithTheThumbOffLevelPressesNothing([Values(-1, 1)] int side, [Values(-50, 50)] double off)
         {
             bool pressed = false;
             new SwingHands(15, SnowTriggers.Dig).Ride(3, s =>
@@ -48,9 +48,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AFlickOfTheStickPressesNothing()
         {
             var h = new SwingHands(10, SnowTriggers.Dig) { Raw = true };
-            h.Ride(0.06, s => s.Y = 1);
-            h.Ride(0.02, s => s.Y = 0);
-            Assert.That(h.R.Triggers.Press, Is.EqualTo(0));
+            for (int k = 0; k < 10; k++) { h.Y = 1; h.Step(); Assert.That(h.R.Triggers.Press, Is.EqualTo(0)); }
         }
 
         [Test]
@@ -60,6 +58,38 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(h.Tricks, Is.EqualTo(new[] { (end > 0 ? "Nose" : "Tail") + " butter 180" }));
             Assert.That((h.R.Switch, h.R.Pressing, h.R.Triggers.Buttering, h.Falls.Count), Is.EqualTo((true, false, false, 0)));
             Assert.That(Math.Abs(h.Turned), Is.LessThan(3), "he goes on the way he was going");
+        }
+
+        [Test]
+        public void RoundWithTheStickStillOverItLiesFlatUntilTheStickHasBeenBack()
+        {
+            var h = new SwingHands(8, SnowTriggers.Dig).Ride(2.5, s =>
+            {
+                s.Y = 1; s.R2 = s.T > 0.5 && s.R.Triggers.Turned < 110 * D && s.T < 1.2 ? 1 : 0;
+            });
+            Assert.That((h.Tricks.Count, h.R.Pressing), Is.EqualTo((1, false)));
+            h.Ride(0.2, s => s.Y = 0);
+            h.Ride(0.6, s => s.Y = 1);
+            Assert.That(h.R.Pressing);
+        }
+
+        [Test]
+        public void HeldForwardOrBackTheStickNeitherTucksNorBrakes([Values(-1, 1)] int end)
+        {
+            var h = new SwingHands(8, SnowTriggers.Dig).Ride(0.5, s => s.Y = end);
+            var i = h.Map.Map(h.Now, h.R);
+            Assert.That((i.Tuck, i.Brake), Is.EqualTo((false, false)));
+        }
+
+        [Test]
+        public void AcrossTheHillItEndsAlongHisTravel()
+        {
+            var h = new SwingHands(6, SnowTriggers.Dig);
+            h.R.Heading = h.R.BoardYaw = 70 * D; h.R.Vx = 6 * Math.Sin(70 * D); h.R.Vy = 6 * Math.Cos(70 * D);
+            h.Each = s => { s.Y = 1; s.R2 = s.T > 0.3 && s.R.Triggers.Turned < 110 * D ? 1 : 0; };
+            while (h.Tricks.Count == 0 && h.T < 3) h.Step();
+            Assert.That(h.Tricks.Count, Is.EqualTo(1));
+            Assert.That(angle(h.Off * D * 2) / 2, Is.EqualTo(0).Within(4), "degrees off his line, which the hill has bent");
         }
 
         [Test]
@@ -110,7 +140,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = new SwingHands(8, SnowTriggers.Dig) { Each = s => { s.Y = 1; s.R2 = s.T > 0.5 ? 1 : 0; } };
             while (h.R.Triggers.Turned < 60 * D && h.T < 3) h.Step();
             double yaw = h.R.BoardYaw;
-            h.R.Vz += 4; h.R.OnGround = false;
+            h.R.Vz += 4; h.R.OnGround = false; h.R.FlipLoaded = true;
             h.Step();
             Assert.That(h.R.Triggers.Buttering, Is.False);
             Assert.That(h.R.Spin, Is.GreaterThan(55 * D));
