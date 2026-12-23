@@ -1,0 +1,30 @@
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Sky
+{
+    /// <summary>
+    /// Clear midday past TS: sunlit snow stands well over the sky above the horizon. Snow under a 40 deg sun has about
+    /// 20,000 cd/m2 (75,000 lux at albedo 0.85) and a clear sky 5 to 10 deg up 4,000 to 7,000, a ratio of 3 to 5; TS had them
+    /// nearly level, and the sun under twice the sky's light on flat snow where a clear day has it 3 to 4 times. That left
+    /// the snow grey against its sky. The look comes in from 14 to 28 deg of sun (a winter noon stands at 27 to 40), so
+    /// golden hour and the night stay as they are, and a deck or a storm keeps its own light.
+    /// </summary>
+    public sealed partial class SkyLight
+    {
+        /// <summary>
+        /// the sky's radiance (red, green, blue) and the sun's light at a full midday, as shares of TS's. Blue keeps more:
+        /// dimmed evenly, TS's pale horizon turns a murky green
+        /// </summary>
+        static readonly double[] MiddaySky = { 0.5, 0.5, 0.68 };
+        public const double MiddaySun = 1.55;
+        /// <summary>false draws TS's midday, for a before still</summary>
+        public bool Midday = true;
+
+        /// <summary>how far into the clear midday look a sun at <paramref name="elevationDeg"/> is: 0 to 14 deg, 1 from 28 deg</summary>
+        public static double MiddayOf(double elevationDeg) => Geom2D.SmoothStep(elevationDeg, 14, 28);
+
+        double MiddayAt(double elevationDeg) => Midday ? MiddayOf(elevationDeg) : 0;
+
+        void ApplyMidday(double elevationDeg) => SunIntensity *= Lerp(1, MiddaySun, MiddayAt(elevationDeg));
+    }
+}
