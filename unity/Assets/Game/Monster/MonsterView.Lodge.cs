@@ -73,10 +73,11 @@ namespace SnowboardAnywhere.Game.Monster
         {
             Trunk(new Vector3(0, HIP_H - 0.10f, -0.16f), new Vector3(0.14f, 0, 0.03f), new Vector3(0.04f, 0, -0.03f),
                 new Vector3(-0.02f + 0.012f * breath, 0.05f, 0),
-                new Vector3(-0.10f, 0.05f * look, 0), new Vector3(-0.06f, 0.22f + 0.08f * look, -0.05f));
+                new Vector3(-0.10f, 0.05f * look, 0), new Vector3(-0.06f + 0.16f * sip, (0.22f + 0.08f * look) * (1 - sip),
+                    -0.05f * (1 - sip)));
             Foot(MB.LFoot, new Vector3(-0.30f, ANKLE, -0.42f), new Vector3(-0.42f, 0, -2), 0.2f);
             Foot(MB.RFoot, new Vector3(0.24f, ANKLE, -0.10f), new Vector3(0.34f, 0, -2), -0.2f);
-            var mug = Vector3.Lerp(new Vector3(0.52f, 2.10f, -0.74f), new Vector3(0.40f, 2.72f, -0.62f), sip);
+            var mug = Vector3.Lerp(new Vector3(0.52f, 2.10f, -0.74f), new Vector3(0.307f, 2.752f, -0.635f), sip);
             Mug(mug, new Vector3(2.4f, -1.6f, 0.5f), sip);
             lHand = Limb(MB.LArm, MB.LFore, MB.LHand, Local(-0.60f, 1.62f, -0.36f), LocalDir(-2.4f, 0.2f, 1.4f));
         }

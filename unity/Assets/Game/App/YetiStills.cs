@@ -14,10 +14,10 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
-    /// `-yetiStills &lt;dir&gt;`: the yeti as the game draws him, on the snow at the resort's start: his face, all of him, a
-    /// chase and a far one, and sat with a mug, each in the sun and in shade, as `chase-sun.png`. Then his cost at chase
-    /// distance, the frame's GPU time with him and without in turn, and the frame he first appears on, in `cost.txt`. Then it
-    /// quits.
+    /// `-yetiStills &lt;dir&gt;`: the yeti as the game draws him, on the snow in the sun nearest the resort's start: his face,
+    /// all of him, a chase and a far one, and sat with a mug, each in the sun and in shade, as `chase-sun.png`. Then his cost
+    /// at chase distance, the frame's GPU time with him and without in turn, and the frame he first appears on, in
+    /// `cost.txt`. Then it quits, with exit code 1 when no spot has the sun or it made no difference to a still.
     /// </summary>
     sealed class YetiStills
     {
@@ -30,6 +30,10 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>his speed in the chase (m/s), and the strides he takes in a second at it</summary>
         const float Speed = 9, Strides = 1.5f;
         const float Chase = 11;
+        /// <summary>m from the start to look for the sun in, and between the spots tried</summary>
+        const double Search = 1500, SearchStep = 25;
+        /// <summary>how much brighter the middle of a sunlit still is than its shaded one, at least</summary>
+        const float Brighter = 1.15f;
 
         /// <summary>a still: how far the camera stands, its height over the snow, what it looks at (m up him), its field (deg)</summary>
         readonly struct Shot
@@ -50,6 +54,8 @@ namespace SnowboardAnywhere.Game.App
         Dictionary<string, Material> _mats;
         MonsterView _yeti;
         GameObject _shade, _mug;
+        Material _mugMat;
+        readonly StringBuilder _report = new StringBuilder();
         readonly MonsterState _state = new MonsterState { mode = MonsterMode.trail, speed = Speed };
 
         YetiStills(string dir) { _dir = Path.GetFullPath(dir); }
@@ -68,27 +74,96 @@ namespace SnowboardAnywhere.Game.App
             var toSun = -app.Scene.Sky.Sun.transform.forward;
             // he faces a little off the sun, so it models him
             double facing = Math.Atan2(toSun.x, toSun.z) + 0.6;
-            (_state.x, _state.y, _state.heading) = (rider.X + 6 * Math.Sin(facing), rider.Y + 6 * Math.Cos(facing), facing);
-            _state.z = ground.groundHeight(_state.x, _state.y);
-            Look(app, Shots[0]);
-            yield return PerfRun.Settle(app.Scene, new PerfRow());
+            _state.heading = facing;
+            bool ok = false;
+            foreach (var (x, y) in Rings(rider.X + 6 * Math.Sin(facing), rider.Y + 6 * Math.Cos(facing)))
+            {
+                if (!HillClear(ground, x, y, toSun)) continue;
+                // the fine snow and the trees round the spot stream in once the camera is there
+                (_state.x, _state.y, _state.z) = (x, y, ground.groundHeight(x, y));
+                Look(app, Shots[0]);
+                app.Scene.Session.Trees.Stream(x, y);
+                yield return PerfRun.Settle(app.Scene, new PerfRow());
+                _state.z = ground.groundHeight(x, y);
+                if (ok = HillClear(ground, x, y, toSun) && TreesClear(app, toSun)) break;
+            }
+            Line($"stood at {_state.x:F0}, {_state.y:F0}, the sun {Math.Asin(toSun.y) * 180 / Math.PI:F0} deg up");
+            if (!ok) Line($"NO SUN within {Search} m of the start: set -time to an hour that has it");
             _mats = MonsterView.Materials();
             _yeti = new MonsterView(null, _mats, 1);
             YetiProps(toSun);
-            foreach (bool sun in new[] { true, false })
-                foreach (var shot in Shots)
+            foreach (var shot in Shots)
+            {
+                var light = new float[2];
+                for (int shaded = 0; shaded < 2; shaded++)
                 {
-                    _shade.SetActive(!sun);
+                    _shade.SetActive(shaded == 1);
                     Look(app, shot);
                     for (int i = 0; i < Before * Fps; i++) yield return Pose(shot.Name, ground, 1f / Fps);
-                    ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{shot.Name}-{(sun ? "sun" : "shade")}.png"));
-                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    light[shaded] = Save($"{shot.Name}-{(shaded == 0 ? "sun" : "shade")}.png");
                 }
+                Line($"{shot.Name}: {light[0]:F3} in the sun, {light[1]:F3} in shade");
+                if (shot.Away > Chase || light[0] > Brighter * light[1]) continue; // farther off he is too little of the middle
+                Line($"{shot.Name}: THE SUN MADE NO DIFFERENCE");
+                ok = false;
+            }
             _shade.SetActive(false);
             _yeti.Destroy();
             yield return Cost(app, ground);
             foreach (var m in _mats.Values) UnityEngine.Object.Destroy(m);
-            Application.Quit();
+            UnityEngine.Object.Destroy(_mugMat);
+            File.WriteAllText(Path.Combine(_dir, "cost.txt"), _report.ToString());
+            Debug.Log("YetiStills: " + _report);
+            Application.Quit(ok ? 0 : 1);
+        }
+
+        void Line(FormattableString l) => _report.Append(l.ToString(CultureInfo.InvariantCulture)).Append('\n');
+
+        /// <summary>the spots to try, from the nearest out</summary>
+        static IEnumerable<(double x, double y)> Rings(double x, double y)
+        {
+            yield return (x, y);
+            for (double away = SearchStep; away <= Search; away += SearchStep)
+                for (int k = 0; k < 12; k++)
+                {
+                    double a = k * Math.PI / 6;
+                    yield return (x + away * Math.Sin(a), y + away * Math.Cos(a));
+                }
+        }
+
+        /// <summary>no hill between him, from his shins to his raised hands, and the sun; and snow under him, not a cliff</summary>
+        static bool HillClear(IGround ground, double x, double y, Vector3 toSun)
+        {
+            double z = ground.groundHeight(x, y);
+            if (double.IsNaN(z) || ground.groundNormal(x, y)[2] < 0.9) return false;
+            for (double s = 2; s < 6000; s *= 1.08)
+            {
+                double h = ground.groundHeight(x + toSun.x * s, y + toSun.z * s);
+                if (h > z + 0.5 + toSun.y * s) return false; // NaN, off the pack, hides nothing
+            }
+            return true;
+        }
+
+        /// <summary>no tree near his line to the sun, its crown allowed for, or between him and the chase camera</summary>
+        bool TreesClear(App app, Vector3 toSun)
+        {
+            const double line = 90, crown = 3;
+            var solid = app.Scene.Session.Colliders.Collider;
+            double x = _state.x, y = _state.y, z = _state.z + 1.5, side = Side;
+            return solid.segmentHit(x, y, z, x + toSun.x * line, y + toSun.z * line, z + toSun.y * line, crown) >= 1
+                && solid.segmentHit(x, y, z, x + Chase * Math.Sin(side), y + Chase * Math.Cos(side), z, 1) >= 1;
+        }
+
+        /// <summary>the frame as drawn into the folder; how bright its middle is (0..1)</summary>
+        float Save(string name)
+        {
+            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(_dir, name), shot.EncodeToPNG());
+            int w = shot.width, h = shot.height;
+            float light = shot.GetPixels(w * 2 / 5, h / 4, w / 5, h / 2).Average(c => c.grayscale);
+            UnityEngine.Object.Destroy(shot);
+            return light;
         }
 
         /// <summary>a caster that throws its shadow over him, unseen itself, and a stand-in for the room's mug</summary>
@@ -99,16 +174,21 @@ namespace SnowboardAnywhere.Game.App
             _shade.transform.SetPositionAndRotation(At(2) + toSun * 14, Quaternion.LookRotation(toSun));
             _shade.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             _mug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _mugMat = new Material(Resources.Load<Material>("RiderLit")) { name = "mug", color = new Color(0.55f, 0.32f, 0.12f) };
+            _mug.GetComponent<Renderer>().sharedMaterial = _mugMat;
             _mug.transform.SetParent(_yeti.MugHand, false);
             _mug.transform.localScale = new Vector3(0.17f, 0.12f, 0.17f); // a cylinder is 1 m across and 2 m high
         }
 
         Vector3 At(float up) => WorldFrame.ToUnity(_state.x, _state.y, _state.z + up);
 
-        /// <summary>the eye camera in front of him, a little to the side, looking at him</summary>
+        /// <summary>the way from him to the camera: in front, a little to the side</summary>
+        double Side => _state.heading - 0.45;
+
+        /// <summary>the eye camera there, looking at him</summary>
         void Look(App app, Shot s)
         {
-            double side = _state.heading - 0.45, x = _state.x + s.Away * Math.Sin(side), y = _state.y + s.Away * Math.Cos(side);
+            double side = Side, x = _state.x + s.Away * Math.Sin(side), y = _state.y + s.Away * Math.Cos(side);
             double ground = app.Scene.Session.Ground.groundHeight(x, y), drop = _state.z + s.At - (ground + s.Eye);
             app.MenuFlow.HoldEye(new EyePose
             {
@@ -167,14 +247,10 @@ namespace SnowboardAnywhere.Game.App
             }
             monsters.Destroy();
             FrameStats on = FrameStats.Of(with), off = FrameStats.Of(without);
-            var s = new StringBuilder();
-            void Line(FormattableString l) => s.Append(l.ToString(CultureInfo.InvariantCulture)).Append('\n');
             Line($"{SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}, {QualitySettings.antiAliasing}x MSAA asked");
             Line($"GPU at {Chase} m: {on.median:F2} ms with him ({with.Count} frames), {off.median:F2} ms without ({without.Count})");
             Line($"the yeti: {on.median - off.median:F2} ms (budget 1.00)");
             Line($"the slowest of the first 5 frames he is drawn on: {first:F1} ms");
-            File.WriteAllText(Path.Combine(_dir, "cost.txt"), s.ToString());
-            Debug.Log("YetiStills: " + s);
         }
     }
 }
