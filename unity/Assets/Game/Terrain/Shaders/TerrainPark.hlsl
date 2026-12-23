@@ -50,11 +50,13 @@ float ParkRise(float a, float k, float u)
     return (log(cos(a)) - log(cos(a + k * u))) / k;
 }
 
+// precise: two cells must get one value for the corner they share, and the compiler's own reordering rounds them apart
 float ParkHash(float2 p)
 {
-    float3 q = frac(p.xyx * float3(0.1031, 0.1030, 0.0973));
+    precise float3 q = frac(p.xyx * float3(0.1031, 0.1030, 0.0973));
     q += dot(q, q.yzx + 33.33);
-    return frac((q.x + q.y) * q.z);
+    precise float h = frac((q.x + q.y) * q.z);
+    return h;
 }
 
 // value noise 0..1 with one cell a unit, faded to its mean as a pixel grows from half a cell to a whole one, so it never

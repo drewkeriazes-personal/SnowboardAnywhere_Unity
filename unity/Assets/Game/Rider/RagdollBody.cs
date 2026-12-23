@@ -53,6 +53,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         double acc, mu = DEFAULT_MU;
         /// <summary>particles that have taken this step's friction already</summary>
         readonly bool[] rubbed = new bool[N];
+        /// <summary>the most speed off the snow a particle keeps from a step's push out of it (m a step)</summary>
+        const double BOUNCE = 0.02;
+        /// <summary>halvings to find how far a particle is into a wall</summary>
+        const int WALL_CUTS = 10;
+        readonly double[] normal = new double[3];
         IGround ground;
         ICollider collider;
 
@@ -146,18 +151,51 @@ namespace SnowboardAnywhere.Game.RiderBody
                     px[a] += dx * k; py[a] += dy * k; pz[a] += dz * k;
                     px[b] -= dx * k; py[b] -= dy * k; pz[b] -= dz * k;
                 }
-                Collide();
+                Collide(tx, tz);
             }
         }
 
-        void Collide()
+        /// <summary>
+        /// A particle `deep` m under the snow over it, but nearer its face than that (a pipe's wall): put out through the face,
+        /// square to it. Straight up, as on a hill, would throw the body to the top of the wall. The way out is down the slope,
+        /// or, inside the wall past its lip, where the snow on top is flat, toward the sim's body. False on a slope under 45 deg.
+        /// </summary>
+        bool OutOfWall(int i, double deep, double radius, double fric, double tx, double tz)
+        {
+            double foot = py[i] - radius;
+            ground.groundNormal(px[i], -pz[i], normal);
+            double dx = normal[0], dz = -normal[1], l = Geom2D.Length(dx, dz);
+            if (l < Math.Sqrt(0.5)) { dx = tx - px[i]; dz = tz - pz[i]; l = Geom2D.Length(dx, dz); }
+            if (l < 1e-6) return false;
+            dx /= l; dz /= l;
+            if (ground.groundHeight(px[i] + dx * deep, -(pz[i] + dz * deep)) >= foot) return false;
+            double inside = 0, outside = deep;
+            for (int k = 0; k < WALL_CUTS; k++)
+            {
+                double mid = (inside + outside) / 2;
+                if (ground.groundHeight(px[i] + dx * mid, -(pz[i] + dz * mid)) >= foot) inside = mid; else outside = mid;
+            }
+            // the face runs from `outside` level with him to `deep` over him: the short way to it is square to that line
+            double h = Geom2D.Length(outside, deep), across = deep / h, up = outside / h, push = outside * across;
+            double nx = dx * across, nz = dz * across;
+            px[i] += nx * push; py[i] += up * push; pz[i] += nz * push;
+            double vx = px[i] - ox[i], vy = py[i] - oy[i], vz = pz[i] - oz[i], off = vx * nx + vy * up + vz * nz;
+            vx -= off * nx; vy -= off * up; vz -= off * nz;
+            double s = Geom2D.Length(vx, vy, vz), keep = rubbed[i] || s < 1e-9 ? 1 : Math.Max(0, s - fric) / s;
+            rubbed[i] = true;
+            off = Math.Min(off, BOUNCE);
+            ox[i] = px[i] - vx * keep - nx * off; oy[i] = py[i] - vy * keep - up * off; oz[i] = pz[i] - vz * keep - nz * off;
+            return true;
+        }
+
+        void Collide(double tx, double tz)
         {
             double fric = mu * G * STEP * STEP;
             for (int i = 0; i < N; i++)
             {
                 double r = Radius(i);
                 double g = ground.groundHeight(px[i], -pz[i]) + r;
-                if (py[i] < g)
+                if (py[i] < g && !OutOfWall(i, g - py[i], r, fric, tx, tz))
                 {
                     py[i] = g;
                     // friction: the slide along the snow loses mu g STEP of speed (as displacement per step), never past a stop;
@@ -166,7 +204,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     double keep = rubbed[i] ? 1 : s > 1e-9 ? Math.Max(0, s - fric) / s : 0;
                     rubbed[i] = true;
                     ox[i] = px[i] - sx * keep; oz[i] = pz[i] - sz * keep;
-                    if (oy[i] < py[i] - 0.02) oy[i] = py[i] - 0.02; // a little bounce, no more
+                    if (oy[i] < py[i] - BOUNCE) oy[i] = py[i] - BOUNCE; // a little bounce, no more
                 }
                 if (collider != null && (i == HIPS || i == HEAD || i == SPINE2 || i == L_FOOT || i == R_FOOT))
                 {

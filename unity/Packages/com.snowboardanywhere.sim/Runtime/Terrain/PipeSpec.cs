@@ -10,8 +10,10 @@ namespace SnowboardAnywhere.Sim
     public sealed class PipeSpec
     {
         static readonly string[] Names =
-            { "wall", "width", "flat", "lip", "length", "drag", "follow", "load", "aim", "drop", "pop", "land", "hard", "mu" };
-        static readonly double[] Default = { 6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5, 20, 0.5, 0.15, 0.25, 4.0 / 3, 0.05 };
+            { "wall", "width", "flat", "lip", "length", "drag", "follow", "load", "aim", "drop", "pop", "land", "hard", "mu",
+              "pump", "roll" };
+        static readonly double[] Default =
+            { 6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5, 20, 0.5, 0.15, 0.25, 4.0 / 3, 0.05, 0.2, Tuning.TakeoffSpeed };
         public static readonly PipeSpec Superpipe = new PipeSpec(Default);
 
         /// <summary>the wall's height square to the hill, the width lip to lip, the flat's width and the length (m)</summary>
@@ -43,29 +45,46 @@ namespace SnowboardAnywhere.Sim
         /// the base's friction as a share of the weight on it: snowboards measure 0.026 to 0.143 (Wolfsperger et al. 2021)
         /// </summary>
         public readonly double Mu;
+        /// <summary>
+        /// how far his weight moves up out of a squat (m), which in the curve is work done against its push: at 0.2 a well timed
+        /// stand-up at 13 m/s is worth about 0.3 m of air
+        /// </summary>
+        public readonly double Pump;
+        /// <summary>the most speed square to the lip he rolls in off the deck with (m/s); faster he flies out</summary>
+        public readonly double Roll;
 
         /// <summary>a number for each of <see cref="Names"/></summary>
         PipeSpec(double[] v)
         {
             Wall = v[0]; Width = v[1]; Flat = v[2]; Lip = v[3]; Length = v[4]; Drag = v[5]; Follow = v[6]; Load = v[7];
-            Aim = v[8]; Drop = v[9]; Pop = v[10]; Land = v[11]; Hard = v[12]; Mu = v[13];
+            Aim = v[8]; Drop = v[9]; Pop = v[10]; Land = v[11]; Hard = v[12]; Mu = v[13]; Pump = v[14]; Roll = v[15];
         }
 
         /// <summary>
-        /// Reads `-pipeTest`: any subset of the knobs over <see cref="Superpipe"/> (<see cref="Knobs.Read"/>, which throws on a
-        /// bad one). Null or empty is the superpipe.
+        /// Reads `-pipeTest`: any subset of the knobs over `on` (null: <see cref="Superpipe"/>; <see cref="Knobs.Read"/>, which
+        /// throws on a bad one). Null or empty is `on` itself.
         /// </summary>
-        public static PipeSpec Parse(string text)
+        public static PipeSpec Parse(string text, PipeSpec on = null)
         {
-            if (string.IsNullOrWhiteSpace(text)) return Superpipe;
+            on ??= Superpipe;
+            if (string.IsNullOrWhiteSpace(text)) return on;
             var v = (double[])Default.Clone();
+            v[0] = on.Wall; v[1] = on.Width; v[4] = on.Length;
             Knobs.Read("pipe", text, Names, v);
+            return new PipeSpec(v);
+        }
+
+        /// <summary>a pipe of these sizes (m), which rides as the superpipe does</summary>
+        public static PipeSpec Sized(double wall, double width, double length)
+        {
+            var v = (double[])Default.Clone();
+            v[0] = wall; v[1] = width; v[4] = length;
             return new PipeSpec(v);
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
             "wall={0},width={1},flat={2},lip={3},length={4},drag={5},follow={6},load={7},"
-            + "aim={8},drop={9},pop={10},land={11},hard={12:0.##},mu={13}",
-            Wall, Width, Flat, Lip, Length, Drag, Follow, Load, Aim, Drop, Pop, Land, Hard, Mu);
+            + "aim={8},drop={9},pop={10},land={11},hard={12:0.##},mu={13},pump={14},roll={15}",
+            Wall, Width, Flat, Lip, Length, Drag, Follow, Load, Aim, Drop, Pop, Land, Hard, Mu, Pump, Roll);
     }
 }

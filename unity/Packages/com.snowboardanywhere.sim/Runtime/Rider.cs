@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Sim
         public double AirTime, JumpCharge;
         /// <summary>0..1 how far into the deep squat (FEAT-111)</summary>
         public double Squat;
+        /// <summary>how fast he is going down into the squat this step (1/s), negative standing up</summary>
+        public double SquatRate;
         public double Speed;
         /// <summary>FEAT-127: the board's edge angle to the snow (rad), + = the heading's right-hand edge</summary>
         public double Edge;
@@ -52,6 +54,8 @@ namespace SnowboardAnywhere.Sim
         public bool FlipLoaded;
         /// <summary>a pop that still counts just after the takeoff</summary>
         public readonly LatePop LatePop = new LatePop();
+        /// <summary>in the air off a park kicker's lip, where <see cref="Sim.AirTune.Drop"/> judges the landing</summary>
+        public bool OffKicker;
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
         public double Flip, FlipRate, TuckDir, TuckT, TuckRate;
         /// <summary>FEAT-112: the board's lean, eased: -1 nose up .. +1 tail up</summary>
@@ -244,7 +248,7 @@ namespace SnowboardAnywhere.Sim
         public void LeaveSnow(double lateFrom, bool loaded = false)
         {
             OnGround = false; AirTime = 0; Spin = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
-            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0;
+            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false;
         }
 
         /// <summary>No late pop any more: the held jump goes if the lip had spent it.</summary>
@@ -260,7 +264,7 @@ namespace SnowboardAnywhere.Sim
             Vx = Vy = Vz = 0;
             Heading = heading; Switch = false; OnGround = true; AirTime = 0; SpendJump();
             Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
-            LateFrom = LateOpen; FlipLoaded = false;
+            LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
@@ -425,6 +429,7 @@ namespace SnowboardAnywhere.Sim
         {
             double was = Squat;
             Squat = held ? Math.Min(1, was + dt / SquatIn) : Math.Max(0, was - dt / SquatIn);
+            SquatRate = (Squat - was) / dt;
             if (!held && was >= 0.6 && SquatUp > 1) SquatUp = 0;
             else SquatUp += dt;
         }
@@ -511,6 +516,7 @@ namespace SnowboardAnywhere.Sim
             _crashing = false;
             if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
+            PipeDrop.Step(this, dt, input);
             if (!OnGround)
             {
                 if (Pipe.Air != null) PipeAir.Step(this, dt, input); else Jumps.AirStep(this, dt, input);

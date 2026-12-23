@@ -90,14 +90,18 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 
 ### Terrain parks
 
-A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+
+### The halfpipe
+
+A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
 
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
 1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic hold the brake (S, or L2 past half way) for a boardslide: in the hop, or once you are on. The board comes across and stops there; let go and it comes back along the rail. A / D or the left stick as you press it picks which way the nose goes, else it is your heel side; let the stick go before you balance with it. The brake does not slow you in the air or on the rail. A spin wound up before the hop still lands a 180 or a 270, on Arcade a boardslide too: turn the board across before you land. Come in 180 and you grind switch.
-2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall. Settings > Gameplay > Press balance sets how hard it is (Off never tips).
+2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
 3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load (the cross). Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
 4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
 5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
@@ -122,7 +126,7 @@ B on the menu, or the resort card, switches Snowboard / Skis (skis and poles on 
 
 ### Crashes
 
-Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
+Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. Thrown off a lip or a rail in the air, you fall from there and slide on from where you come down. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
 
 ## The snow
 

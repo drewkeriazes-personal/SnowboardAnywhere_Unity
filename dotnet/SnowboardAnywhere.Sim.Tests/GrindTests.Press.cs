@@ -183,7 +183,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Ride(run, 5, Keys(hold ? Tail : 0), _ => q != null);
             Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.Side));
             Assert.That(q, Is.EqualTo(want));
-            Assert.That(run.Falls, Is.EqualTo(hold ? new[] { FallReason.Rail } : new FallReason[0]));
+            Assert.That(run.Falls, Is.EqualTo(hold ? new[] { FallReason.TipOff } : new FallReason[0]));
         }
 
         // ---- riding on and off with one

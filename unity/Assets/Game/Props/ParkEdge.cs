@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Game.Props
 
     /// <summary>
     /// A park's edge and entrance, laid out from the pack: rope on poles down both sides of its outline, a safety net
-    /// beside each jump and on the wings that close in to the entrance, and nothing where a run, a lift, a road or a
-    /// building crosses the edge, at the park's exit, or on a feature's snow and run-in. How much a real park fences:
+    /// beside each jump, along a halfpipe's decks and on the wings that close in to the entrance, and nothing where a run,
+    /// a lift, a road or a building crosses the edge, at the park's exit, or on a feature's snow and run-in. How much a real park fences:
     /// Snowpark Kreischberg (Commons) and Sundance's park rope the edge on thin poles, and net only what a rider could
     /// hit. Not solid, as the boundary rope is not: a wall at riding speed is a crash.
     /// </summary>
@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.Props
         const double RunGap = 8, LiftGap = 4, RoadGap = 2;
         /// <summary>how far the fence keeps from built snow, and from the run-in's and the landing's width (m)</summary>
         const double SnowClear = 1, LaneClear = 2;
+        /// <summary>a pipe's net: how far back from its lips it stands (m)</summary>
+        const double PipeBack = 6;
         /// <summary>a piece of fence shorter than this many spans marks no edge: left out</summary>
         const int MinSpans = 3;
 
@@ -51,13 +53,18 @@ namespace SnowboardAnywhere.Game.Props
         readonly List<EdgeSpan> _spans = new List<EdgeSpan>();
         readonly double[][] _line;
         readonly double _length;
+        readonly IReadOnlyList<PipeSnow> _pipes;
 
-        /// <summary>`park`'s edge among the pack's features and the built jumps and jibs; null for one with no line or outline</summary>
-        public static ParkEdge Plan(Park park, Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs) =>
-            park.Outline.Length < 3 || LengthOf(park.Line) < GateDown + Exit ? null : new ParkEdge(park, features, jumps, jibs);
+        /// <summary>
+        /// `park`'s edge among the pack's features and the built jumps, jibs and pipes; null for one with no line or outline
+        /// </summary>
+        public static ParkEdge Plan(Park park, Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs,
+            IReadOnlyList<PipeSnow> pipes) =>
+            park.Outline.Length < 3 || LengthOf(park.Line) < GateDown + Exit ? null : new ParkEdge(park, features, jumps, jibs, pipes);
 
-        ParkEdge(Park park, Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs)
+        ParkEdge(Park park, Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs, IReadOnlyList<PipeSnow> pipes)
         {
+            _pipes = pipes;
             Name = string.IsNullOrWhiteSpace(park.Name) ? "Terrain Park" : park.Name;
             Size = park.Size;
             _line = park.Line;
@@ -87,7 +94,28 @@ namespace SnowboardAnywhere.Game.Props
                 j.Local(x, y, out double s, out double t);
                 if (s > -GateClear && s < j.PlanLength && Math.Abs(t) < JibShape.LaneHalf) return true;
             }
+            for (double ahead = 0; ahead <= GateClear; ahead += PostEvery)
+            {
+                var (px, py, _) = At(along + ahead);
+                if (_pipes.Any(p => p.Covers(px, py))) return true;
+            }
             return false;
+        }
+
+        /// <summary>the net along both decks of a pipe, between its ends</summary>
+        public static List<EdgeSpan> AlongPipe(PipeShape pipe)
+        {
+            var spans = new List<EdgeSpan>();
+            double length = pipe.Length * pipe.CosPitch, back = pipe.HalfWidth + PipeBack;
+            int n = Math.Max(1, (int)Math.Round(length / PostEvery));
+            foreach (int side in new[] { -1, 1 })
+                for (int i = 0; i < n; i++)
+                {
+                    pipe.FromPlan(length * i / n, side * back, out double ax, out double ay);
+                    pipe.FromPlan(length * (i + 1) / n, side * back, out double bx, out double by);
+                    spans.Add(new EdgeSpan(pipe.X + ax, pipe.Y + ay, pipe.X + bx, pipe.Y + by, true));
+                }
+            return spans;
         }
 
         void AddSides(double[] ring, double top, double half, List<Func<double, double, bool>> openings,
@@ -166,7 +194,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a point on a feature's built snow, its run-in or its way out</summary>
-        static bool OnFeature(double[] p, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs)
+        bool OnFeature(double[] p, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs)
         {
             foreach (var j in jumps)
             {
@@ -181,7 +209,7 @@ namespace SnowboardAnywhere.Game.Props
                     && Math.Abs(t) < JibShape.LaneHalf + LaneClear) return true;
                 if (OnSnow(j, p)) return true;
             }
-            return false;
+            return _pipes.Any(s => s.Covers(p[0], p[1]));
         }
 
         static bool OnSnow(ITerrainEdit e, double[] p)

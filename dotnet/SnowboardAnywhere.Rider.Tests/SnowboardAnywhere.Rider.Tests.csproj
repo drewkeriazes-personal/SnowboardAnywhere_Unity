@@ -12,6 +12,9 @@
     <Compile Include="../../unity/Assets/Game/Rider/RagdollBody.cs" Link="RagdollBody.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/ClothChain.cs" Link="ClothChain.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/PipeRun.cs" Link="PipeRun.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" Link="ParkPlane.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/Plane.cs" Link="Plane.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/WindTune.cs" Link="WindTune.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" Link="LeadTune.cs" />
   </ItemGroup>

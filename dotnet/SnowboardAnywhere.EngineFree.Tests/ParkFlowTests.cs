@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.EngineFree.Tests
+{
+    /// <summary>
+    /// Every line of the real park layouts, ridden from its natural drop-in jump after jump on the pack's own snow: pointed, with
+    /// setup carves, and with a speed check before the jump asked about. The table it prints is the one to read after a change to
+    /// the shapes. Skipped for a pack with no parks block.
+    /// </summary>
+    public sealed class ParkFlowTests
+    {
+        const double Mph = 2.23694, Feet = 3.28084;
+        /// <summary>what dropping in from far above brings to the natural drop-in (m/s, 36 mph)</summary>
+        const double Hot = 16;
+
+        /// <summary>how a line is ridden: `Checks` brakes of `Seconds` at `Depth` in the last 32 m before the jump asked about</summary>
+        sealed class Style
+        {
+            public string Name;
+            public bool Carve;
+            public int Checks;
+            public double Seconds, Depth, Start;
+        }
+
+        static readonly Style Point = new Style { Name = "pointed" }, Carves = new Style { Name = "setup carves", Carve = true },
+            Light = new Style { Name = "light check", Checks = 1, Seconds = 0.5, Depth = 0.5 },
+            Hard = new Style { Name = "two hard checks", Checks = 2, Seconds = 0.7, Depth = 1 },
+            Above = new Style { Name = "from far above", Start = Hot },
+            AboveChecked = new Style { Name = "from far above, one check", Start = Hot, Checks = 1, Seconds = 0.7, Depth = 1 };
+
+        sealed class Run
+        {
+            public double Lip = double.NaN, Down = double.NaN;
+            public LandingQuality? Quality;
+
+            public string Text(JumpShape j) => double.IsNaN(Down) ? "never got there"
+                : $"{Lip * Mph:F0} mph, {(Down - j.LipS) * Feet:F0} ft, {Where(j)}, {Quality}";
+
+            string Where(JumpShape j) => Down < j.KnuckleS ? "short" : Down < j.LandingS ? "on the roll"
+                : Down <= j.RunOutS ? "landing" : Down < j.EndS ? "run-out" : "flat";
+        }
+
+        /// <summary>the pack's ground, groomed everywhere: the most a park's lanes can ride as</summary>
+        sealed class Groomed : IGround, IBuiltGround
+        {
+            readonly DemGround _g;
+            public Groomed(DemGround g) { _g = g; }
+            public TerrainEdits Built => _g.Built;
+            public double groundHeight(double x, double y, double z = double.NaN) => _g.groundHeight(x, y, z);
+            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) => _g.groundNormal(x, y, o, z);
+            public double mogulAmp(double x, double y, bool render, double[] line) => _g.mogulAmp(x, y, render, line);
+            public double wornAt(double x, double y) => _g.wornAt(x, y);
+            public double[] maskSample(double x, double y, double[] o)
+            {
+                o = _g.maskSample(x, y, o);
+                if (o != null) o[2] = 1;
+                return o;
+            }
+            public double[] exposureAt(double x, double y, double[] o) => _g.exposureAt(x, y, o);
+            public int coarseFallbacks => _g.coarseFallbacks;
+            public bool physicsSampling { get => _g.physicsSampling; set => _g.physicsSampling = value; }
+        }
+
+        PackParks _parks;
+        DemGround _ground;
+        IGround _snow;
+        readonly List<(string Name, List<JumpShape> Jumps)> _lines = new List<(string, List<JumpShape>)>();
+
+        void Open(string slug, bool groomed)
+        {
+            var pack = PackReader.Load(Repo.PackDir(slug));
+            if (pack.Features.Parks == null) Assert.Ignore($"the {slug} pack has no parks in it");
+            var session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
+            _ground = session.Ground;
+            _parks = PackParks.Lay(pack.Features, _ground);
+            foreach (var j in _parks.Jumps) session.Surround(j.X, j.Y);
+            var edits = new TerrainEdits();
+            foreach (var j in _parks.Jumps) edits.Add(j);
+            _ground.edits = edits;
+            _snow = groomed ? new Groomed(_ground) : (IGround)_ground;
+            _lines.Clear();
+            foreach (var park in pack.Features.Parks.Parks)
+                foreach (var line in park.Lines)
+                {
+                    var jumps = line.Features.SelectMany(f => _parks.Jumps.Where(j => j.X == f.X && j.Y == f.Y)).ToList();
+                    if (jumps.Count > 0) _lines.Add((park.Name + " / " + line.Name, jumps));
+                }
+            Assert.That(_lines, Is.Not.Empty);
+        }
+
+        /// <summary>Vail's mask has no grooming under its parks (their lanes only look groomed), so it is ridden both ways</summary>
+        [TestCase("vail", true)]
+        [TestCase("vail", false)]
+        [TestCase("breckenridge", true)]
+        [TestCase("breckenridge", false)]
+        public void ALineFlowsPointedOrCarvedWithNoBrake(string slug, bool groomed)
+        {
+            Open(slug, groomed);
+            Assert.Multiple(() =>
+            {
+                foreach (var (name, jumps) in _lines)
+                {
+                    TestContext.Out.WriteLine(name);
+                    for (int i = 0; i < jumps.Count; i++)
+                    {
+                        var j = jumps[i];
+                        string what = $"{name}, {j.Size} {i + 1} on {j.HillDeg:F1} deg";
+                        TestContext.Out.WriteLine($"  {j.Size} on {j.HillDeg:F1} deg, {j.EndS:F0} m long: " +
+                            $"sign {j.ClearSpeed * Mph:F0} mph, " +
+                            $"lands from {j.LipSpeedTo(j.LandingS) * Mph:F0} to {j.LipSpeedTo(j.RunOutS) * Mph:F0} mph");
+                        var runs = new[] { Point, Carves, Light, Hard, Above, AboveChecked }.ToDictionary(s => s, s => Ride(jumps, i, s));
+                        foreach (var r in runs) TestContext.Out.WriteLine($"    {r.Key.Name}: {r.Value.Text(j)}");
+                        foreach (var style in new[] { Point, Carves })
+                        {
+                            Assert.That(runs[style].Down, Is.InRange(j.LandingS, j.RunOutS), $"{what}: {style.Name}");
+                            Assert.That(runs[style].Quality, Is.EqualTo(LandingQuality.Clean), $"{what}: {style.Name}");
+                        }
+                        // a Large keeps its gap: there a check too many comes up short
+                        if (j.Size != JumpSize.Large)
+                            Assert.That(runs[Light].Down, Is.InRange(j.LandingS, j.RunOutS), $"{what}: {Light.Name}");
+                        if (i > 0) continue;
+                        Assert.That(runs[Hard].Down, Is.LessThan(runs[Light].Down), $"{what}: {Hard.Name}");
+                        Assert.That(runs[Above].Down, Is.GreaterThan(j.RunOutS), $"{what}: way too fast still overshoots");
+                        Assert.That(runs[Above].Quality, Is.Not.EqualTo(LandingQuality.Clean), $"{what}: and the flat costs");
+                        Assert.That(runs[AboveChecked].Down, Is.LessThan(runs[Above].Down - 5), $"{what}: a check is the tool for it");
+                    }
+                }
+            });
+        }
+
+        /// <summary>the pointed speed the shape was built for is the one the ride has, or the fit is for nobody</summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void TheFlowSpeedIsTheRidesOwn(string slug)
+        {
+            Open(slug, true);
+            Assert.Multiple(() =>
+            {
+                foreach (var (name, jumps) in _lines)
+                    for (int i = 0; i < jumps.Count; i++)
+                    {
+                        double flow = jumps[i].FlowSpeed;
+                        Assert.That(Ride(jumps, i, Point).Lip, Is.EqualTo(flow).Within(0.08 * flow), $"{name}, {i + 1}");
+                    }
+            });
+        }
+
+        /// <summary>a jump's box with a NaN in it takes every built feature of the resort off the ground</summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void EveryJumpIsOnTheGroundAndClearOfTheNext(string slug)
+        {
+            Open(slug, true);
+            Assert.Multiple(() =>
+            {
+                foreach (var j in _parks.Jumps)
+                {
+                    j.PointAt(j.LipS - 0.01, out double x, out double y);
+                    Assert.That(_ground.edits.At(x, y), Is.GreaterThan(0.8 * j.LipHeight), $"{j.Size} at ({j.X:F0}, {j.Y:F0})");
+                }
+                foreach (var (name, jumps) in _lines)
+                    for (int i = 1; i < jumps.Count; i++)
+                    {
+                        jumps[i].Local(jumps[i - 1].X, jumps[i - 1].Y, out double s, out _);
+                        Assert.That(-s - jumps[i - 1].EndS, Is.GreaterThan(4), $"{name}: snow between {i} and {i + 1}");
+                    }
+            });
+        }
+
+        /// <summary>
+        /// Rides `jumps` in turn from the drop-in and gives the takeoff and landing on the one numbered `to`. He steers down the line,
+        /// and carves only where there is room between two jumps.
+        /// </summary>
+        Run Ride(List<JumpShape> jumps, int to, Style style)
+        {
+            var path = new LinePath(jumps, to, style.Carve);
+            var r = new Rider(_snow, null) { PressMode = PressMode.Off };
+            path.At(0, out double x, out double y);
+            r.Reset(x, y, jumps[0].Heading);
+            var n = _ground.groundNormal(x, y);
+            r.Vx = Math.Sin(r.Heading) * style.Start; r.Vy = Math.Cos(r.Heading) * style.Start;
+            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            var run = new Run();
+            r.Landed += l => run.Quality = l.Quality;
+            double along = 0, braking = 0, wait = 0;
+            int k = 0, checks = 0;
+            for (double t = 0; t < 60 && r.Crashed <= 0; t += Tuning.Step)
+            {
+                var j = jumps[k];
+                j.Local(r.X, r.Y, out double s, out _);
+                along = path.Nearest(along, r.X, r.Y);
+                path.At(along + Math.Max(4, 0.5 * r.Speed), out double ax, out double ay);
+                double travel = r.Speed > 1 ? Math.Atan2(r.Vx, r.Vy) : r.Heading;
+                double off = Math.IEEERemainder(Math.Atan2(ax - r.X, ay - r.Y) - travel, 2 * Math.PI);
+                var input = new Input { Steer = r.OnGround ? Math.Clamp(4 * off, -1, 1) : 0 };
+                if (k == to && r.OnGround && s < 0 && s > -35)
+                {
+                    if (braking <= 0 && checks < style.Checks && wait <= 0 && s > -32) { braking = style.Seconds; checks++; wait = 0.5; }
+                    if (braking > 0) { input.Brake = true; input.BrakeDepth = style.Depth; braking -= Tuning.Step; }
+                    else wait -= Tuning.Step;
+                }
+                if (k == to && r.OnGround && s < j.LipS) run.Lip = Geom2D.Length(r.Vx, r.Vy);
+                bool air = !r.OnGround;
+                if (air) run.Quality = null;
+                r.Update(Tuning.Step, input);
+                j.Local(r.X, r.Y, out s, out _);
+                if (k == to && air && run.Quality != null && s > j.LipS) { run.Down = s; return run; }
+                if (k == to && s > j.EndS + 5 && r.OnGround) return run;
+                if (k < to && s > j.EndS - 0.5 && r.OnGround) k++;
+            }
+            return run;
+        }
+
+        /// <summary>the way a rider goes down a line: straight over each jump, between them straight or in turns 3 m to a side</summary>
+        sealed class LinePath
+        {
+            readonly List<(double X, double Y)> _p = new List<(double, double)>();
+            readonly double[] _at;
+            readonly bool _carve;
+
+            public LinePath(List<JumpShape> jumps, int to, bool carve)
+            {
+                _carve = carve;
+                Add(jumps[0], -JumpLine.DropIn(jumps[0].Size));
+                for (int i = 0; i <= to; i++) { Add(jumps[i], i == 0 ? -10 : -6); Add(jumps[i], jumps[i].EndS); }
+                Add(jumps[to], jumps[to].EndS + 60);
+                _at = new double[_p.Count];
+                for (int i = 1; i < _at.Length; i++) _at[i] = _at[i - 1] + Geom2D.Length(_p[i].X - _p[i - 1].X, _p[i].Y - _p[i - 1].Y);
+            }
+
+            void Add(JumpShape j, double s) { j.PointAt(s, out double x, out double y); _p.Add((x, y)); }
+
+            public void At(double d, out double x, out double y)
+            {
+                int i = 1;
+                while (i < _at.Length - 1 && _at[i] < d) i++;
+                double length = _at[i] - _at[i - 1], u = (d - _at[i - 1]) / length, side = 0;
+                double ux = (_p[i].X - _p[i - 1].X) / length, uy = (_p[i].Y - _p[i - 1].Y) / length;
+                bool between = i % 2 == 1 && i < _at.Length - 1;
+                if (_carve && between && length > 16) side = 3 * Math.Sin(Math.PI * u * Math.Max(1, Math.Round(length / 20)));
+                x = _p[i - 1].X + ux * length * u + uy * side; y = _p[i - 1].Y + uy * length * u - ux * side;
+            }
+
+            public double Nearest(double from, double x, double y)
+            {
+                double best = double.PositiveInfinity, at = from;
+                for (double d = from; d < from + 6; d += 0.2)
+                {
+                    At(d, out double px, out double py);
+                    double off = Geom2D.Length(px - x, py - y);
+                    if (off < best) { best = off; at = d; }
+                }
+                return at;
+            }
+        }
+    }
+}

@@ -7,6 +7,8 @@ namespace SnowboardAnywhere.Sim
     /// <summary>FEAT-110 / FEAT-139 trick names and the landing (sim/rider/Tricks.ts)</summary>
     public static class Tricks
     {
+        /// <summary>the share of the speed a clean landing costs, and what each m/s into the snow adds</summary>
+        internal const double CleanCost = 0.08, CleanCostPerImpact = 0.012;
         static readonly string[] CountPrefix = { "", "", "Double ", "Triple ", "Quad " };
         static readonly double[] N = new double[3];
 
@@ -66,16 +68,23 @@ namespace SnowboardAnywhere.Sim
             // tipped off a rail: what that costs is settled here, where the board meets the snow
             double tipOff = r.Rail.TipOff;
             r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
+            // off a kicker the drop itself costs, as far as it would be onto the flat
+            double drop = r.OffKicker && r.AirTune.Drop > 0 ? impact * impact / (2 * G) / r.AirTune.Drop : 0;
+            r.OffKicker = false;
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean && !sketchy;
-            bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash || tipOff >= Grind.FallAt;
+            bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash
+                || tipOff >= Grind.FallAt || drop >= 1;
+            if (drop >= 0.5) { clean = false; sketchy = true; }
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
-            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality));
-            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.Rail : FallReason.Crash);
+            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality,
+                impact, Math.Acos(Math.Min(1, align)) / D2R));
+            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.TipOff : FallReason.Crash);
             else
             {
-                double penalty = (clean ? 0.08 * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5) + impact * (clean ? 0.012 : 0.03);
+                double penalty = (clean ? CleanCost * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5)
+                    + impact * (clean ? CleanCostPerImpact : 0.03);
                 r.Vx *= Math.Max(0, 1 - penalty); r.Vy *= Math.Max(0, 1 - penalty);
             }
             r.LandingShock = Math.Min(1, impact / 12);

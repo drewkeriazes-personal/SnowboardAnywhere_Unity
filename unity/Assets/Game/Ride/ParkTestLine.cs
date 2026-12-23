@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -7,7 +8,7 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
-    /// The -parkTest line: a Small, a Medium and a Large down one named run (bare: the run with the most room), on the part
+    /// The -parkTest line: a Small, a Medium and a Large down one named run (bare: the longest with room for all three), on the part
     /// of the run inside the pack's bounds, where the map and the 1 m terrain are (<see cref="RunStart.Inside"/>). The
     /// drop-in is the top of that part, 6 m back up its first leg, 60 m of run-in above the first jump.
     /// </summary>
@@ -28,23 +29,36 @@ namespace SnowboardAnywhere.Game.Ride
             Line = line; Jumps = jumps; Problem = problem;
         }
 
-        /// <summary>the line down the run named <paramref name="name"/> (empty: the longest inside the bounds) on `ground`</summary>
-        public static ParkTestLine Lay(Features features, Box bounds, IGround ground, string name)
+        /// <summary>
+        /// The line down the run named <paramref name="name"/> (empty: the longest inside the bounds with room for every jump)
+        /// on `ground`. `load` brings in the fine snow round a point (pack metres): at boot a run's moguls and 1 m heights are
+        /// not there yet.
+        /// </summary>
+        public static ParkTestLine Lay(Features features, Box bounds, IGround ground, string name, Action<double, double> load)
         {
             var none = new JumpShape[0];
-            RunStart line;
             if (name.Length > 0)
             {
                 var run = RunStart.Find(features, name);
                 if (run == null) return new ParkTestLine(null, none, $"no run named {name}");
-                line = run.Inside(bounds, Inset);
-                if (line == null) return new ParkTestLine(null, none, $"{name} never comes inside the pack's bounds, so there is no ground to build on");
+                var part = run.Inside(bounds, Inset);
+                if (part == null)
+                    return new ParkTestLine(null, none, $"{name} never comes inside the pack's bounds, so there is no ground to build on");
+                return Down(part, ground, load);
             }
-            else
+            ParkTestLine best = null;
+            foreach (var run in RunStart.LongestFirst(features, bounds, Inset))
             {
-                line = RunStart.Longest(features, bounds, Inset);
-                if (line == null) return new ParkTestLine(null, none, "the pack has no named run inside its bounds");
+                var line = Down(run, ground, load);
+                if (line.Problem == null) return line;
+                if (best == null || line.Jumps.Count > best.Jumps.Count) best = line;
             }
+            return best ?? new ParkTestLine(null, none, "the pack has no named run inside its bounds");
+        }
+
+        static ParkTestLine Down(RunStart line, IGround ground, Action<double, double> load)
+        {
+            foreach (var p in line.Points) load(p[0], p[1]);
             var jumps = JumpLine.Along(ground, line.Points, Sizes);
             for (int i = 1; i < jumps.Count; i++) jumps[i].JoinLane(jumps[i - 1]);
             string problem = jumps.Count == Sizes.Length ? null
@@ -56,7 +70,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the -x -y -h that drop in above the jumps, for the console</summary>
         public string DropInText() => string.Format(CultureInfo.InvariantCulture,
             "-parkTest: drop in above the jumps on {0} with -x {1:F0} -y {2:F0} -h {3:F0} (the ride starts there unless -x or -y is given)",
-            Line.Name, Line.X, Line.Y, Line.Heading * 180 / System.Math.PI);
+            Line.Name, Line.X, Line.Y, Line.Heading * 180 / Math.PI);
 
         /// <summary>each jump's size, place, hill, lip and the speed that clears it, for the console</summary>
         public string JumpsText()

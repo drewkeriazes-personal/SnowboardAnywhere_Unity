@@ -95,17 +95,19 @@ namespace SnowboardAnywhere.Sim
     public readonly struct Landing
     {
         public readonly double Air, Spin, Flip;
+        /// <summary>the speed into the snow as it was judged (m/s), and the board off its travel, 0 to 90 (degrees)</summary>
+        public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
         }
     }
 
-    /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
-    public enum FallReason { Crash, Washout, Catch, Rail }
+    /// <summary>Why the rider went down: a slam or hit, a carve washing out, an edge catch, a rail hit square, or a fall off one</summary>
+    public enum FallReason { Crash, Washout, Catch, Rail, TipOff }
 
     /// <summary>
     /// FEAT-555: a grind along the line (50-50) or with the board across it (boardslide), and the same two with the weight

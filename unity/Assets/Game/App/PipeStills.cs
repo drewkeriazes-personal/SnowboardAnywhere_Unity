@@ -13,7 +13,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
-    /// `-pipeStills &lt;dir&gt;` with -pipeTest: a scripted run down the test pipe through the production ride, once in the
+    /// `-pipeStills &lt;dir&gt;` with -pipeTest: a scripted run down the pack's pipe, or the test one, through the production ride, once in the
     /// chase camera and once in first person, at a fixed 60 frames a second. Each saves its second and third hits (the flat,
     /// the wall, the lip, the air, the way back down) as `chase-012-air.png` and a row per frame of the whole run in
     /// `chase.csv`: where he is, how his body stands and what the camera does. Then it quits, with exit code 1 when he fell

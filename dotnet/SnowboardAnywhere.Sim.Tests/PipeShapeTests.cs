@@ -111,6 +111,131 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(g.groundHeight(ox, oy), Is.EqualTo(plain.groundHeight(ox, oy)));
         }
 
+        /// <summary>the pipe's own plane, and a hill in it: `rise` over the plane at plan metres along and across</summary>
+        static (PipeSnow ridden, PipeSnow drawn, Func<double, double, double> hill) On(PipeShape p, Func<double, double, double> rise)
+        {
+            double Hill(double x, double y)
+            {
+                p.Plan(x, y, out double along, out double across);
+                return p.Z - along * p.SinPitch / p.CosPitch + rise(along, across);
+            }
+            return (new PipeSnow(p, Hill), new PipeSnow(p, Hill, drawn: true), Hill);
+        }
+
+        static double At(PipeShape p, PipeSnow snow, double along, double across)
+        {
+            p.FromPlan(along, across, out double dx, out double dy);
+            return snow.Height(p.X + dx, p.Y + dy) - (p.Z - along * p.SinPitch / p.CosPitch);
+        }
+
+        [Test]
+        public void OnAnEvenHillABankRunsDownFromEachDeck()
+        {
+            var p = Pipe(heading: 0);
+            var (snow, _, _) = On(p, (along, across) => 0);
+            double deck = p.HalfWidth + PipeSnow.Deck, full = p.Spec.Wall / p.CosPitch;
+            foreach (double side in new[] { -1.0, 1 })
+                foreach (double past in new[] { 0.0, 2, 5, 9 })
+                    Assert.That(At(p, snow, 70, side * (deck + past)), Is.EqualTo(Math.Max(0, full - past * PipeSnow.Bank / p.CosPitch)).Within(1e-6),
+                        $"{past} m past the deck");
+        }
+
+        [Test]
+        public void ATrenchKeepsItsSidesAndGetsNoMoat()
+        {
+            var p = Pipe(heading: 0);
+            // a trench whose left side stands 3 m over the deck and whose right side stays 3 m under it
+            double deck = p.HalfWidth + PipeSnow.Deck, full = p.Spec.Wall / p.CosPitch;
+            var (snow, _, _) = On(p, (along, across) => across < -deck ? full + 3 : across > deck ? full - 3 : 0);
+            for (double past = 0; past <= 12; past += 0.5)
+            {
+                double reach = past * PipeSnow.Bank / p.CosPitch;
+                if (past != 0) // the trench's own step is there, over a metre
+                    Assert.That(At(p, snow, 70, -deck - past - 1), Is.EqualTo(full + Math.Min(3, reach + PipeSnow.Bank / p.CosPitch)).Within(1e-6), $"{past} left");
+                Assert.That(At(p, snow, 70, deck + past + 1), Is.EqualTo(full - Math.Min(3, reach + PipeSnow.Bank / p.CosPitch)).Within(1e-6), $"{past} right");
+            }
+        }
+
+        [Test]
+        public void AHillThatFlattensAfterTheEndMakesNoKicker()
+        {
+            var p = Pipe(heading: 0);
+            double end = p.Length * p.CosPitch, bend = p.SinPitch / p.CosPitch; // level from the end on
+            var (snow, _, _) = On(p, (along, across) => Math.Max(0, along - end) * bend);
+            double last = At(p, snow, end - 1, 0), steepest = 0;
+            for (double along = end - 0.5; along < end + snow.Run + 3; along += 0.5)
+            {
+                double h = At(p, snow, along, 0);
+                steepest = Math.Max(steepest, (h - last) / 0.5 - bend); // climb against the level
+                last = h;
+            }
+            TestContext.WriteLine($"the run-out climbs at most {steepest:F3}");
+            // the hill is sampled on the metre, so its bend is blunted by a few cm, which the run-out gives back over its length
+            Assert.That(steepest, Is.LessThan(0.02), "he runs out onto the level");
+            Assert.That(At(p, snow, end + snow.Run + 1, 0), Is.EqualTo((snow.Run + 1) * bend).Within(1e-6), "then it is the hill");
+        }
+
+        [Test]
+        public void TheDrawnSnowIsTheRiddenOutsideTheMeshAndUnderItInside()
+        {
+            var p = Pipe();
+            double end = p.Length * p.CosPitch;
+            var (ridden, drawn, _) = On(p, (along, across) => 2 * Math.Sin(along / 30) + Math.Abs(across) / 6);
+            for (double along = -20; along <= end + 20; along += 1.7)
+                for (double across = -35; across <= 35; across += 0.9)
+                {
+                    p.FromPlan(along, across, out double dx, out double dy);
+                    double r = ridden.Offset(p.X + dx, p.Y + dy, out _, out _), d = drawn.Offset(p.X + dx, p.Y + dy, out _, out _);
+                    bool outside = Math.Abs(across) > ridden.Edge || along < -ridden.Run || along > end + p.Spec.Wall * p.SinPitch + ridden.Run;
+                    bool inside = Math.Abs(across) < ridden.Edge - 3 && along > 0 && along < end;
+                    if (outside) Assert.That(d, Is.EqualTo(r).Within(1e-9), $"({along:F0}, {across:F0})");
+                    if (inside) Assert.That(d, Is.LessThan(r - 0.3), $"({along:F0}, {across:F0})");
+                }
+        }
+
+        [Test]
+        public void TheSlopeIsTheHeightsOwn()
+        {
+            var p = Pipe();
+            double end = p.Length * p.CosPitch;
+            var (snow, _, hill) = On(p, (along, across) => 0.05 * along);
+            const double e = 1e-4;
+            foreach (double along in new[] { -8.0, -4, 30, end - 1, end + 4, end + 9 })
+                foreach (double across in new[] { -15.0, -6, 0, 3, 7.3 })
+                {
+                    p.FromPlan(along, across, out double dx, out double dy);
+                    double x = p.X + dx, y = p.Y + dy;
+                    snow.Offset(x, y, out double gx, out double gy);
+                    double Off(double ax, double ay) => snow.Offset(ax, ay, out _, out _);
+                    Assert.That(gx, Is.EqualTo((Off(x + e, y) - Off(x - e, y)) / (2 * e)).Within(1e-3), $"x at ({along}, {across})");
+                    Assert.That(gy, Is.EqualTo((Off(x, y + e) - Off(x, y - e)) / (2 * e)).Within(1e-3), $"y at ({along}, {across})");
+                }
+        }
+
+        [Test]
+        public void ItCoversThePipeAndItsDecksButNotTheHillPastThem()
+        {
+            var p = Pipe();
+            var (snow, _, _) = On(p, (along, across) => 0); // the flat adds nothing to this hill, and is still the pipe's
+            bool Covers(double along, double across) { p.FromPlan(along, across, out double dx, out double dy); return snow.Covers(p.X + dx, p.Y + dy); }
+            Assert.That(Covers(50, 0) && Covers(50, 17) && Covers(-5, 0) && Covers(50, 20), Is.True);
+            Assert.That(Covers(50, 45) || Covers(-30, 0) || Covers(p.Length + 30, 0), Is.False);
+        }
+
+        [Test]
+        public void APackPipeSitsOnTheLineThatFitsItsFloor()
+        {
+            double t = Math.Tan(16.5 * D);
+            // a bump at the very top, which the first and last points alone would tilt the whole pipe by
+            var ground = new ParkPlane((x, y) => 500 - t * y + (y < 3 ? 1.5 : 0), (x, y) => (0, -t));
+            var p = PipeLine.At(ground, 0, 0, 0, PipeSpec.Sized(6.7, 19, 150), out double hill);
+            Assert.That(hill, Is.EqualTo(16.5).Within(0.2));
+            Assert.That(p.Z, Is.EqualTo(500).Within(0.3));
+            Assert.That((p.Spec.Wall, p.Spec.Width, p.Length, p.Spec.Lip), Is.EqualTo((6.7, 19.0, 150.0, PipeSpec.Superpipe.Lip)));
+            Assert.That(PipeLine.At(ground, 0, 0, Math.PI, PipeSpec.Superpipe, out _), Is.Null, "up the hill");
+            Assert.That(PipeLine.At(new ParkPlane((x, y) => double.NaN, (x, y) => (0, 0)), 0, 0, 0, PipeSpec.Superpipe, out _), Is.Null);
+        }
+
         [TestCase("lip=40")]
         [TestCase("wall=40")]
         [TestCase("lip=89")]
@@ -135,6 +260,10 @@ namespace SnowboardAnywhere.Sim.Tests
             var s = PipeSpec.Parse("wall=5, drag=0");
             Assert.That((s.Wall, s.Drag, s.Width), Is.EqualTo((5.0, 0.0, 20.0)));
             Assert.Throws<FormatException>(() => PipeSpec.Parse("depth=5"));
+            var pack = PipeSpec.Sized(6, 18, 120);
+            Assert.That(PipeSpec.Parse("", pack), Is.SameAs(pack));
+            s = PipeSpec.Parse("wall=5", pack);
+            Assert.That((s.Wall, s.Width, s.Length), Is.EqualTo((5.0, 18.0, 120.0)), "over the pack's own sizes");
         }
     }
 }

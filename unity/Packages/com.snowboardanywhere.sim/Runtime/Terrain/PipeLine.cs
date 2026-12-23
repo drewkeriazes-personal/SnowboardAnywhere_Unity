@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Sim
 {
-    /// <summary>Finds a test pipe its place down a run, until the packs' own pipes are built.</summary>
+    /// <summary>Finds a pipe its place on the hill: a pack's where the pack says, a test pipe down a run.</summary>
     public static class PipeLine
     {
         /// <summary>the run-in above the pipe and the run-out below it (m), and how far the run may bend off the pipe's line (m)</summary>
@@ -34,6 +34,28 @@ namespace SnowboardAnywhere.Sim
                 best = PipeShape.Build(spec, x, y, ground.groundHeight(x, y), heading, hill) ?? best;
             }
             return best;
+        }
+
+        /// <summary>
+        /// The pipe of `spec` from (x, y) down `heading` (radians), at the height and pitch of the straight line that fits the
+        /// ground under its floor best, so one bump at an end does not tilt all of it; null where it cannot be built. `hill` is
+        /// that line's grade (degrees).
+        /// </summary>
+        public static PipeShape At(IGround ground, double x, double y, double heading, PipeSpec spec, out double hill)
+        {
+            const double step = 2, side = 1.5;
+            double sx = Math.Sin(heading), sy = Math.Cos(heading);
+            double length = spec.Length * Math.Cos(JumpLine.Grade(ground, x, y, heading, spec.Length) * Tuning.D2R);
+            double n = 0, sumD = 0, sumZ = 0, sumDD = 0, sumDZ = 0;
+            for (double d = 0; d <= length; d += step)
+                for (int k = -1; k <= 1; k++)
+                {
+                    double z = ground.groundHeight(x + sx * d + sy * k * side, y + sy * d - sx * k * side);
+                    n++; sumD += d; sumZ += z; sumDD += d * d; sumDZ += d * z;
+                }
+            double slope = (n * sumDZ - sumD * sumZ) / (n * sumDD - sumD * sumD);
+            hill = Math.Atan(-slope) / Tuning.D2R;
+            return PipeShape.Build(spec, x, y, (sumZ - slope * sumD) / n, heading, hill);
         }
 
         /// <summary>how far a grade is from the best (degrees)</summary>

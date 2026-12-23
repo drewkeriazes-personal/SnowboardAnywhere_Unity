@@ -12,6 +12,8 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>the run-in before the first jump, and the flat between one jump's end and the next one's run-in</summary>
         public const double FirstRunIn = 60, Gap = 30;
+        /// <summary>how far up the hill a line whose first jump is of `size` is dropped into from a stand (m)</summary>
+        public static double DropIn(JumpSize size) => size == JumpSize.Large ? 70 : 40;
         /// <summary>how far the line moves down the run after a spot that does not fit</summary>
         internal const double Step = 5;
         /// <summary>the most the run may turn over a jump's length (radians)</summary>
@@ -35,7 +37,7 @@ namespace SnowboardAnywhere.Sim
                 JumpShape jump = null;
                 while (jump == null && d < path.Length)
                 {
-                    jump = Fit(ground, path, d, size);
+                    jump = Fit(ground, path, d, size, jumps.Count > 0 ? jumps[^1] : null);
                     if (jump == null) d += Step;
                 }
                 if (jump == null) break;
@@ -46,35 +48,40 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the jump of `size` whose run-in starts `d` m down the path, or null when it does not fit there</summary>
-        static JumpShape Fit(IGround ground, Path path, double d, JumpSize size)
+        static JumpShape Fit(IGround ground, Path path, double d, JumpSize size, JumpShape above)
         {
             path.At(d, out double x, out double y, out double heading);
-            var jump = At(ground, x, y, heading, size, out _);
+            var jump = At(ground, x, y, heading, size, out _, above);
             if (jump == null || d + jump.EndS > path.Length) return null;
             path.At(d + jump.EndS, out _, out _, out double endHeading);
             if (Math.Abs(Math.IEEERemainder(endHeading - heading, 2 * Math.PI)) > MaxTurn) return null;
             var line = new double[1];
-            double top = ground.groundHeight(x, y), fall = Math.Tan(jump.HillDeg * Math.PI / 180);
             for (double s = 0; s <= jump.EndS; s++)
             {
                 jump.PointAt(s, out double px, out double py);
                 if (ground.mogulAmp(px, py, false, line) > MaxMoguls) return null;
-                if (Math.Abs(ground.groundHeight(px, py) - top + fall * s) > MaxUneven * jump.EndS) return null;
             }
-            return jump;
+            return Uneven(ground, jump) || Uneven(ground, Meant(ground, x, y, heading, size, out _)) ? null : jump;
         }
 
-        /// <summary>
-        /// The jump of `size` whose run-in starts at (x, y) heading `heading` (radians clockwise from north), built on the
-        /// hill's grade there over its own length; null when the hill is too flat or too steep for it
-        /// (<see cref="JumpShape.Build"/>); `hillDeg` is the grade it was built on, or the last one tried
-        /// </summary>
-        public static JumpShape At(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg)
+        static bool Uneven(IGround ground, JumpShape jump)
+        {
+            double top = ground.groundHeight(jump.X, jump.Y), fall = Math.Tan(jump.HillDeg * Math.PI / 180);
+            for (double s = 0; s <= jump.EndS; s++)
+            {
+                jump.PointAt(s, out double px, out double py);
+                if (Math.Abs(ground.groundHeight(px, py) - top + fall * s) > MaxUneven * jump.EndS) return true;
+            }
+            return false;
+        }
+
+        /// <summary>the jump of `size` before it is fitted to its speed: null when the hill does not stand it</summary>
+        static JumpShape Meant(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg)
         {
             double ahead = 40;
             JumpShape jump = null;
             hillDeg = double.NaN;
-            for (int pass = 0; pass < 2; pass++) // the grade over a guess at its length, then over the jump's own
+            for (int pass = 0; pass < 3; pass++) // the grade over a guess at its length, then over the jump's own
             {
                 hillDeg = Grade(ground, x, y, heading, ahead);
                 jump = JumpShape.Build(size, x, y, heading, hillDeg);
@@ -82,6 +89,56 @@ namespace SnowboardAnywhere.Sim
                 ahead = jump.EndS;
             }
             return jump;
+        }
+
+        /// <summary>
+        /// The jump of `size` whose run-in starts at (x, y) heading `heading` (radians clockwise from north), built on the
+        /// hill's grade there over its own length and with the speeds for that ground; null when the hill is too flat or too
+        /// steep for it (<see cref="JumpShape.Build"/>) or so rough that no speed clears it;
+        /// `hillDeg` is the grade it was built on, or the last one tried. It is built for the speed a rider brings
+        /// (<see cref="JumpFit"/>): off `above`, the jump before it in its line, or from a stand
+        /// <see cref="DropIn"/> m up the hill; and to end within `room` m.
+        /// </summary>
+        public static JumpShape At(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg,
+            JumpShape above = null, double room = double.PositiveInfinity)
+        {
+            var jump = Meant(ground, x, y, heading, size, out hillDeg);
+            if (jump == null) return null;
+            double flow = Arrival(ground, x, y, heading, above, DropIn(size)), top = ground.groundHeight(x, y);
+            double ux = Math.Sin(heading), uy = Math.Cos(heading);
+            for (int pass = 0; pass < 3; pass++) // the grade over the last one's length
+            {
+                double hill = hillDeg = Grade(ground, x, y, heading, jump.EndS), fall = Math.Tan(hill * Math.PI / 180);
+                var spec = JumpFit.For(size, hill, flow, room, s => ground.groundHeight(x + ux * s, y + uy * s) - top + fall * s);
+                jump = JumpShape.Build(size, spec, x, y, heading, hill);
+                if (jump == null) return null;
+            }
+            jump.MeetGround(ground);
+            jump.Flow(flow);
+            return double.IsNaN(jump.ClearSpeed) ? null : jump;
+        }
+
+        /// <summary>
+        /// The speed over the map (m/s) at (x, y) of a rider who points it: off the end of `above` as he rode it pointed, or, with
+        /// none within <see cref="JumpShape.MaxJoin"/>, from `stand` m up the hill
+        /// </summary>
+        static double Arrival(IGround ground, double x, double y, double heading, JumpShape above, double stand)
+        {
+            double sx = x - Math.Sin(heading) * stand, sy = y - Math.Cos(heading) * stand, v2 = 0;
+            if (above != null)
+            {
+                above.LaneEnd(out double ex, out double ey);
+                if (Geom2D.Length(x - ex, y - ey) <= JumpShape.MaxJoin) { sx = ex; sy = ey; v2 = above.EndSpeed * above.EndSpeed; }
+            }
+            int n = Math.Max(1, (int)Math.Round(Geom2D.Length(x - sx, y - sy)));
+            double z = ground.groundHeight(sx, sy);
+            for (int i = 1; i <= n; i++)
+            {
+                double below = ground.groundHeight(sx + (x - sx) * i / n, sy + (y - sy) * i / n);
+                v2 = JumpGlide.Down(v2, z - below);
+                z = below;
+            }
+            return Math.Sqrt(v2);
         }
 
         /// <summary>the hill's grade downhill along `heading` over `length` m from (x, y), degrees</summary>
