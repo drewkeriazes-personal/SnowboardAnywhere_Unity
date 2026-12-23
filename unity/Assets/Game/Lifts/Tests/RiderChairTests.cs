@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -32,7 +33,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             _lifts = new LiftNetwork(new PackStream(PackReader.Load(dir)));
             _express = _lifts.All.Single(l => l.feature.Name == "Synth Express");
             _root = new GameObject("chair check");
-            _chair = new RiderChair(_root.transform, _lifts.Material, _lifts.Material);
+            _chair = new RiderChair(_root.transform, BuiltLook.Material);
         }
 
         [TearDown]

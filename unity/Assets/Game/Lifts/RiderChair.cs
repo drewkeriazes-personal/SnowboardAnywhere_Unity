@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
@@ -11,7 +12,7 @@ namespace SnowboardAnywhere.Game.Lifts
     /// The chair or gondola cabin that carries the rider (port of game/src/world/RiderChair.ts). It follows the rider for the
     /// whole ride with the seat under them, facing up the line; in the boarding and unloading dip, where the sim lowers the
     /// rider toward the snow, a hanger stretches from its grip up to the cable, so the rider is carried, not floating. A
-    /// gondola is the cabin built to be seen from inside (<see cref="LiftModels.CabinShell"/>), the rider on its back bench
+    /// gondola is the cabin built to be seen from inside (<see cref="LiftKit.CabinShell"/>), the rider on its back bench
     /// facing up the line and their board in the rack outside the doors. Surface lifts and carpets show nothing (the rider
     /// stays on the snow). Unlike TS it swings a little about its grip, and <see cref="SwayRider"/> swings the drawn rider
     /// with it. The line's own carrier at the rider is hidden by <see cref="LiftNetwork.Update"/>'s `hide`.
@@ -37,8 +38,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public Vector3 HangerTop => hanger.TransformPoint(0, 0.5f, 0);
 
         readonly Transform hanger;
-        readonly Material lit, glass, board;
-        readonly Func<LiftRuntime, bool> dressed;
+        readonly Material glass, board;
         readonly Mesh hangerMesh, boardMesh;
         GameObject seat;
         Mesh seatMesh, glassMesh;
@@ -46,22 +46,18 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>this frame's swing, in world space about <see cref="Root"/></summary>
         Quaternion sway = Quaternion.identity;
 
-        /// <param name="lit">the lifts' material (<see cref="LiftNetwork.Material"/>)</param>
         /// <param name="board">the rider's board material, for the board in the gondola's rack</param>
-        /// <param name="dressed">whether a lift's chairs are drawn in real materials (<see cref="LiftNetwork.Dressed"/>); null: none</param>
-        public RiderChair(Transform parent, Material lit, Material board, Func<LiftRuntime, bool> dressed = null)
+        public RiderChair(Transform parent, Material board)
         {
-            this.dressed = dressed;
-            this.lit = lit;
             this.board = board;
             Root = new GameObject("rider chair").transform;
             Root.SetParent(parent, false);
             Root.gameObject.SetActive(false);
             glass = new Material(Resources.Load<Shader>("LiftGlass")) { name = "rider cabin glass" };
             glass.SetColor("_Color", new Color32(0x6f, 0x8f, 0xa8, (byte)Mathf.RoundToInt(0.22f * 255)));
-            hangerMesh = LiftModels.Hanger();
-            boardMesh = LiftModels.RackedBoard();
-            hanger = Part("hanger", Root, hangerMesh, lit, true).transform;
+            hangerMesh = BuiltLook.ToMesh(LiftKit.Hanger(), "rider chair hanger");
+            boardMesh = RackedBoard();
+            hanger = Part("hanger", Root, hangerMesh, BuiltLook.Material, true).transform;
         }
 
         /// <summary>
@@ -78,9 +74,8 @@ namespace SnowboardAnywhere.Game.Lifts
                 return;
             }
             bool gondola = lift.kind == LiftKind.gondola;
-            bool real = dressed != null && dressed(lift);
-            string want = gondola ? "gondola" : $"{(real ? "hero " : "")}chair{lift.seats}";
-            if (want != kind) Build(want, gondola, lift.seats, real);
+            string want = gondola ? "gondola" : $"chair{lift.seats}";
+            if (want != kind) Build(want, gondola, lift.seats);
             Root.gameObject.SetActive(true);
             // the grip placed so the seat top (the chair's, or the cabin's bench) is SEAT_TOP above the rider origin
             double seatTop = gondola ? LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H : LiftRuntime.CHAIR_SEAT_TOP;
@@ -110,7 +105,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>the chair for `seats`, or the cabin with its glass and racked board, the back bench under the rider</summary>
-        void Build(string want, bool gondola, int seats, bool real)
+        void Build(string want, bool gondola, int seats)
         {
             LiftNetwork.Gone(seat);
             LiftNetwork.Gone(seatMesh);
@@ -119,19 +114,64 @@ namespace SnowboardAnywhere.Game.Lifts
             kind = want;
             if (!gondola)
             {
-                seatMesh = real ? BuiltLook.ToMesh(LiftKit.Chair(seats), "hero chair") : LiftModels.Chair(seats);
-                seat = Part("chair", Root, seatMesh, real ? BuiltLook.Material : lit, true);
+                seatMesh = BuiltLook.ToMesh(LiftKit.Chair(seats), "rider chair");
+                seat = Part("chair", Root, seatMesh, BuiltLook.Material, true);
                 return;
             }
             seat = new GameObject("rider cabin");
             seat.transform.SetParent(Root, false);
             seat.transform.localPosition = new Vector3(0, 0, CABIN_RIDER_Z);
-            seatMesh = LiftModels.CabinShell();
-            glassMesh = LiftModels.CabinGlass();
-            Part("cabin shell", seat.transform, seatMesh, lit, true);
+            seatMesh = BuiltLook.ToMesh(LiftKit.CabinShell(), "rider cabin");
+            glassMesh = BuiltLook.ToMesh(LiftKit.CabinGlass(), "rider cabin glass");
+            Part("cabin shell", seat.transform, seatMesh, BuiltLook.Material, true);
             Part("cabin glass", seat.transform, glassMesh, glass, false);
             var b = Part("racked board", seat.transform, boardMesh, board, true).transform;
-            b.localPosition = new Vector3(LiftModels.Cabin.RackX, LiftModels.Cabin.RackY, -LiftModels.Cabin.RackZ);
+            b.localPosition = new Vector3(LiftKit.Cabin.RackX, LiftKit.Cabin.RackY, LiftKit.Cabin.RackZ);
+        }
+
+        /// <summary>
+        /// the rider's board standing on its tail in the cabin's rack: rounded nose and tail, its
+        /// thin side along x, about its centre; smooth shaded
+        /// </summary>
+        static Mesh RackedBoard()
+        {
+            const float r = 0.135f, half = 0.625f, thin = 0.12f;
+            const int caps = 4, radial = 12;
+            var pos = new List<Vector3>();
+            var nrm = new List<Vector3>();
+            // rings from the top pole down: the top cap, then the bottom cap (the straight side joins them)
+            for (int i = 0; i <= 2 * caps + 1; i++)
+            {
+                bool top = i <= caps;
+                float phi = Mathf.PI / 2 * (top ? i : i - 1) / caps, cy = top ? half : -half;
+                for (int j = 0; j < radial; j++)
+                {
+                    float th = 2 * Mathf.PI * j / radial;
+                    var n = new Vector3(Mathf.Sin(phi) * Mathf.Sin(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Cos(th));
+                    pos.Add(new Vector3(r * n.x * thin, cy + r * n.y, r * n.z));
+                    nrm.Add(new Vector3(n.x / thin, n.y, n.z).normalized);
+                }
+            }
+            var idx = new List<int>();
+            void Tri(int a, int b, int c)
+            {
+                // Unity's front face: Cross(b - a, c - a) points out
+                var outward = nrm[a] + nrm[b] + nrm[c];
+                if (Vector3.Dot(Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]), outward) < 0) (b, c) = (c, b);
+                idx.Add(a); idx.Add(b); idx.Add(c);
+            }
+            for (int i = 0; i < 2 * caps + 1; i++)
+                for (int j = 0; j < radial; j++)
+                {
+                    int a = i * radial + j, b = i * radial + (j + 1) % radial, c = a + radial, d = b + radial;
+                    Tri(a, c, b); Tri(b, c, d);
+                }
+            var m = new Mesh { name = "racked board" };
+            m.SetVertices(pos);
+            m.SetNormals(nrm);
+            m.SetTriangles(idx, 0);
+            m.RecalculateBounds();
+            return m;
         }
 
         static GameObject Part(string name, Transform parent, Mesh mesh, Material material, bool shadows)
@@ -145,7 +185,7 @@ namespace SnowboardAnywhere.Game.Lifts
             return g;
         }
 
-        /// <summary>destroy the chair and the meshes and glass it made (the lifts' and the board's materials are not its own)</summary>
+        /// <summary>destroy the chair and the meshes and glass it made (the board's and the shared materials are not its own)</summary>
         public void Dispose()
         {
             LiftNetwork.Gone(Root.gameObject);

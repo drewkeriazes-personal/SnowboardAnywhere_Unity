@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Lifts.EditorTools
 
         public override void Setup(StillScene scene)
         {
-            _lifts = new LiftNetwork(scene.Stream, heroes: scene.Options.Heroes) { CarrierTime = 0 };
+            _lifts = new LiftNetwork(scene.Stream) { CarrierTime = 0 };
             _lifts.Markers.SetActive(false);
             _lines = new LiftLines(scene.Stream, _lifts.All, null);
         }

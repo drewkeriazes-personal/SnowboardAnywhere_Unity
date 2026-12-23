@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
+    /// <summary>what stands at a lift's ends (<see cref="LiftRuntime.Station"/>)</summary>
+    public enum StationKind { Gondola, Express, Fixed, Surface }
+
     /// <summary>
     /// FEAT-441 (U-52): one lift's line, the TS world/Lifts.ts `build` without the meshes: the towers (the pack's, else
     /// spaced by the contract's rule, plus a tower wherever a span would run closer than 7 m to loaded ground), the
@@ -26,7 +30,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public const double CABIN_SEAT_Z = CABIN_D / 2 - 0.04 - CABIN_BENCH_D * 0.6;
         /// <summary>how far above the rider origin the seated pose's backside rests (m): the seat top goes there</summary>
         public const double SEAT_TOP = 0.32;
-        /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
+        /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench </summary>
         public const double GONDOLA_RIDER_DROP = -(CABIN_FLOOR_Y + CABIN_BENCH_H) + SEAT_TOP;
         static double Speed(LiftKind k) => k == LiftKind.chair ? 2.6 : k == LiftKind.gondola ? 5.0 : k == LiftKind.surface ? 2.2 : 0.9;
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
@@ -53,6 +57,18 @@ namespace SnowboardAnywhere.Game.Lifts
             if (type == "magic_carpet") return LiftKind.carpet;
             return LiftKind.chair;
         }
+
+        /// <summary>
+        /// the lift lets go of the rope at its stations. No pack field says so (OSM's aerialway:detachable is not in it), so it
+        /// is read off the name resorts give one, or a capacity (people an hour) that a fixed chair seldom reaches
+        /// </summary>
+        public static bool Detachable(LiftFeature f) =>
+            f.Capacity >= 2400 || new[] { "express", "high speed", "superchair" }.Any(w =>
+                (f.Name ?? "").IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+
+        /// <summary>what stands at the lift's ends</summary>
+        public StationKind Station => kind == LiftKind.gondola ? StationKind.Gondola
+            : kind == LiftKind.surface ? StationKind.Surface : Detachable(feature) ? StationKind.Express : StationKind.Fixed;
 
         /// <summary>a chair's bench width for `seats` riders (m)</summary>
         public static double ChairWidth(int seats) => Math.Max(1.6, seats * 0.55 + 0.3);

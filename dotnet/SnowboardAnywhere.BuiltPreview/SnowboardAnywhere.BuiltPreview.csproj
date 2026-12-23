@@ -22,6 +22,9 @@
     <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Cabin.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
   </ItemGroup>
