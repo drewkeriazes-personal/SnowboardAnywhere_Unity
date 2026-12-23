@@ -406,8 +406,10 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void APopOffTheRailLeavesUpward([Values(JibProfile.Down, JibProfile.Flat)] JibProfile profile)
         {
-            // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end
-            var run = Start(Jib(profile: profile, length: 12), 0, 8, 0, 7);
+            // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end;
+            // with the help onto it off, or that would be his hop onto the rail
+            var run = Start(Jib(profile: profile, length: 12), 0, 8, 0, 7, PressMode.On);
+            run.R.GrindKnobs = GrindTune.Parse("set=0", JumpMode.Real);
             var held = new Input { JumpHeld = true };
             Ride(run, 3, _ => held, r => r.Grinding);
             Assert.That(run.R.Rail.S, Is.LessThan(1));

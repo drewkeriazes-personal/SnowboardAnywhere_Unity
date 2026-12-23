@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 : Down <= j.RunOutS ? "landing" : Down < j.EndS ? "run-out" : "flat";
         }
 
-        /// <summary>the pack's ground, groomed everywhere: the most a park's lanes can ride as</summary>
+        /// <summary>the pack's ground, groomed off the parks' lanes too</summary>
         sealed class Groomed : IGround, IBuiltGround
         {
             readonly DemGround _g;
@@ -83,8 +83,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             _ground = session.Ground;
             _parks = PackParks.Lay(pack.Features, _ground);
             foreach (var j in _parks.Jumps) session.Surround(j.X, j.Y);
+            // not the pipe (BUG-297): Breckenridge's lies across the drop-in of the line beside it, which the lines' speeds do not know of
             var edits = new TerrainEdits();
-            foreach (var j in _parks.Jumps) edits.Add(j);
+            foreach (var e in _parks.Jumps.Concat<ITerrainEdit>(_parks.Jibs)) edits.Add(e);
             _ground.edits = edits;
             _snow = groomed ? new Groomed(_ground) : (IGround)_ground;
             _lines.Clear();
@@ -97,7 +98,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(_lines, Is.Not.Empty);
         }
 
-        /// <summary>Vail's mask has no grooming under its parks (their lanes only look groomed), so it is ridden both ways</summary>
+        /// <summary>on the snow the ride has, groomed in the lanes, and on snow groomed off them too, the fastest there is</summary>
         [TestCase("vail", true)]
         [TestCase("vail", false)]
         [TestCase("breckenridge", true)]

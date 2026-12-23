@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The park check: a console tool, never part of the player, that runs the game's own park code on a pack with no Unity
+       (docs/dev/park.md, "The park check"). MapPacker builds it from a sparse checkout, so a new folder here is a new
+       path in its fetch. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PackParks.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PackParks.Pipes.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ParkProblem.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ParkTestLine.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PipeTestLine.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/StemColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
+  </ItemGroup>
+</Project>
