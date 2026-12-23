@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             public CameraPose Pose;
             public Float3 Off;
-            public double Scale, Left, MeterUp, BoardDown, Across;
+            public double Scale, Left, MeterUp, BoardDown, TailDown, Across, Right, Turned, RailFrom, Room;
             public bool On, Lifted, Air;
         }
 
@@ -88,16 +88,47 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 // the meter's foot is 0.4 m over the eyes
                 var (mx, my) = At(him + Float3.Up * 2.0f);
                 var (bx, by) = At(him);
+                var ahead = new Float3((float)r.Vx, 0, (float)r.Vy).Normalized;
+                var tail = him - new Float3((float)Math.Sin(r.BoardYaw), 0, (float)Math.Cos(r.BoardYaw)) * 0.78f;
                 var g = r.Rail;
                 var shot = new Shot
                 {
                     Pose = pose, Off = pose.Position - him, Scale = Cam.TimeScale, On = r.Grinding, Lifted = g.Lifted, Air = !r.OnGround,
                     Left = r.Grinding ? (g.Dir > 0 ? Jib.PlanLength - g.S : g.S) / Math.Max(1, g.Speed) : double.NaN,
                     MeterUp = my / (pose.Fov / 2), BoardDown = -by / (pose.Fov / 2), Across = Math.Max(Math.Abs(mx), Math.Abs(bx)),
+                    TailDown = -At(tail).up / (pose.Fov / 2), Right = Dot(pose.Position - him, new Float3(ahead.Z, 0, -ahead.X)),
+                    Turned = Math.Sin(r.BoardYaw - r.TravelYaw), Room = r.Grinding ? g.Dir > 0 ? Jib.PlanLength - g.S : g.S : 0, RailFrom = r.Grinding ? RailSeen(pose.Position, him, ahead) : double.NaN,
                 };
                 Assert.That(double.IsFinite(pose.Position.SqrMagnitude + pose.Target.SqrMagnitude + pose.Fov + shot.Scale), "a real view");
                 Film.Add(shot);
                 return shot;
+            }
+
+            /// <summary>
+            /// how far ahead of him the rail's top comes out from behind his body (m), over his head or past his side; NaN when
+            /// none of what is left of it does. The body stands 1.75 m: legs and chest 0.2 m either way, the head 0.13 m round.
+            /// </summary>
+            double RailSeen(Float3 lens, Float3 him, Float3 ahead)
+            {
+                double seen = double.NaN;
+                var g = Rider.Rail;
+                double left = g.Dir > 0 ? Jib.PlanLength - g.S : g.S;
+                for (double d = left; d > 0.8; d -= 0.1)
+                {
+                    var p = him + ahead * (float)d;
+                    p.Y = (float)(Jib.TopAt(g.S + g.Dir * d, out _) - WorldFrame.Origin.z);
+                    bool hidden = false;
+                    for (double y = 0.2; y <= 1.62; y += 0.05)
+                    {
+                        var c = him + Float3.Up * (float)y;
+                        var way = (p - lens).Normalized;
+                        double off = Cross(c - lens, way).Magnitude;
+                        hidden |= off < (y > 1.45 ? 0.13 : 0.2);
+                    }
+                    if (hidden) break;
+                    seen = d;
+                }
+                return seen;
             }
 
             /// <summary>frames under `input` (held, his steer on the rail added), at the time scale the last one asked for</summary>
@@ -180,7 +211,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             double Most(double length) => Near(OnHill(length).Go(8, null, x => x.S > x.Jib.PlanLength).Film);
             double none = Near(OnHill(14, on: false).Go(8, null, x => x.S > x.Jib.PlanLength).Film), six = Most(6), ten = Most(10), whole = Most(14);
             TestContext.Out.WriteLine($"nearest: {none:F1} m without it, {six:F1} on 6 m, {ten:F1} on 10 m, {whole:F1} on 14 m");
-            Assert.That(whole, Is.LessThan(3.3));
+            Assert.That(whole, Is.LessThan(4.1));
             Assert.That(six, Is.InRange(whole + 0.6, none - 1));
         }
 
@@ -189,7 +220,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             [Values(JibProfile.Down, JibProfile.Flat, JibProfile.Rainbow, JibProfile.Kinked)] JibProfile profile)
         {
             var q = OnHill(length, mode: mode, profile: profile).Go(8, hop ? Hop(0.1) : null, x => x.S > x.Jib.PlanLength);
-            if (length > 10) Assert.That(Near(q.Film), Is.LessThan(3.6), "as near in every framing");
+            if (length > 10) Assert.That(Near(q.Film), Is.LessThan(4.3), "as near in every framing");
             InFrame(q, $"{mode} {profile} {length} m");
         }
 
@@ -207,14 +238,101 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
         }
 
+        // ---- left, right and the middle
+
+        /// <summary>across the rail: the brake asks for it from the lock on, and `steer` picks the side as it starts</summary>
+        static Func<Ride, Input> Slide(double steer, Func<Ride, bool> ask = null) => q =>
+        {
+            bool now = q.Rider.Grinding && (ask == null || ask(q));
+            return new Input { Across = now, Steer = now && q.Rider.BrakeAmt < 0.1 ? steer : 0 };
+        };
+
+        static Ride Across(double steer, bool goofy = false, bool sw = false, bool back = false, CameraMode mode = CameraMode.chase)
+        {
+            var q = back ? OnHill(20, v: 11, back: true, hill: 3, mode: mode) : OnHill(20, mode: mode);
+            (q.Rider.Goofy, q.Rider.Switch) = (goofy, sw);
+            return q.Go(8, x => x.Rider.Grinding || !back ? Slide(steer)(x) : Hop0(x), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.75);
+        }
+
+        [Test]
+        public void AFiftyFiftyIsSeenFromTheMiddleAndTheRailOverHisHead([Values(JibProfile.Down, JibProfile.Flat)] JibProfile profile, [Values(8, 11)] double v)
+        {
+            var q = OnHill(20, v: v, profile: profile).Go(8, null, x => x.S > x.Jib.PlanLength);
+            Assert.That(q.Film.Max(s => Math.Abs(s.Right)), Is.LessThan(0.05), "straight behind, all the way in and out");
+            var whole = q.Film.Where(s => s.On && s.Left > 0.55).ToList();
+            var s0 = whole[^1];
+            TestContext.Out.WriteLine($"{profile} {v} m/s: {s0.Off.Magnitude:F2} m off ({-s0.Off.Z:F2} back, {s0.Off.Y:F2} up), rail seen from {s0.RailFrom:F1} m, "
+                + $"meter {s0.MeterUp:F2}, board {s0.BoardDown:F2}, its tail {s0.TailDown:F2}");
+            Assert.That(s0.RailFrom, Is.LessThan(5.5), "the rail, from half a second ahead");
+            Assert.That(s0.TailDown, Is.LessThan(1), "his whole board");
+            Assert.That(s0.Off.Magnitude, Is.LessThan(4.3), "and still in close");
+        }
+
+        [Test]
+        public void ItGoesToTheSideTheBoardIsAcrossTo([Values(-1, 1)] int side, [Values] bool goofy, [Values] bool sw, [Values] bool back)
+        {
+            var q = Across(side, goofy, sw, back);
+            var s = q.Film[^1];
+            Assert.That((q.Rider.Grinding, q.Rider.Switch, q.Rider.Rail.Dir), Is.EqualTo((true, sw, back ? -1.0 : 1.0)));
+            Assert.That(s.Turned * side, Is.GreaterThan(0.9), "the board is across to it");
+            Assert.That(s.Right * side, Is.InRange(0.6, 0.85), "the lens to his left or right, as the view has it");
+            Assert.That(s.RailFrom, Is.LessThan(3), "the rail past his side");
+        }
+
+        [Test]
+        public void ASmallAngleIsASmallMove()
+        {
+            var q = OnHill(20).Go(8, null, x => x.Rider.Grinding);
+            q.Go(0.9, x => { (x.Rider.BrakeSide, x.Rider.BrakeAmt) = (1, 0.4); return new Input(); }); // a board held part way
+            double turned = q.Film.TakeLast(20).Average(s => s.Turned);
+            Assert.That(turned, Is.InRange(0.25, 0.6));
+            Assert.That(q.Film[^1].Right, Is.EqualTo(0.8 * turned).Within(0.06));
+        }
+
+        [TestCase(-1), TestCase(1)]
+        public void ChangingSidesGoesThroughTheMiddleWithNoJump(int first)
+        {
+            var q = OnHill(40, v: 7).Go(8, Slide(first), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.8);
+            int from = q.Film.Count;
+            Assert.That(q.Film[^1].Right * first, Is.GreaterThan(0.6));
+            q.Go(0.4, x => new Input()).Go(1.1, Slide(-first));
+            Assert.That(q.Rider.Grinding);
+            Assert.That(q.Film[^1].Right * first, Is.LessThan(-0.6), "over on the other side");
+            double jerk = Jerk(q.Film, from), step = Enumerable.Range(from, q.Film.Count - from).Max(i => Math.Abs(q.Film[i].Right - q.Film[i - 1].Right));
+            TestContext.Out.WriteLine($"side to side: jerk {jerk:F2} m/s, most {step / Dt:F2} m/s across");
+            Assert.That(jerk, Is.LessThan(0.6));
+            for (int i = from + 1; i < q.Film.Count; i++)
+                Assert.That(q.Film[i].Right * first, Is.LessThan(q.Film[i - 1].Right * first + 0.02), "one way, with no swing back");
+        }
+
+        [Test]
+        public void AQuickWobbleDoesNotSwingIt()
+        {
+            int n = 0;
+            var q = OnHill(20).Go(8, null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.2);
+            q.Go(0.9, x => { int k = n++ / 6; return new Input { Across = k % 2 == 0, Steer = k % 4 == 0 ? 1 : -1 }; });
+            TestContext.Out.WriteLine($"the board to {q.Film.Max(s => Math.Abs(s.Turned)):F2}, the lens {q.Film.Max(s => Math.Abs(s.Right)):F2} m");
+            Assert.That(q.Film.Max(s => Math.Abs(s.Turned)), Is.GreaterThan(0.2), "the board does wobble");
+            Assert.That(q.Film.Max(s => Math.Abs(s.Right)), Is.LessThan(0.2));
+        }
+
+        [Test]
+        public void ASpinBackOntoItSwingsItNowhere()
+        {
+            var q = SpinOffAndOn(9);
+            int on = q.Film.FindIndex(s => s.On), again = q.Film.FindLastIndex(s => !s.On);
+            Assert.That(again, Is.GreaterThan(on));
+            Assert.That(q.Film.Take(again + 1).Max(s => Math.Abs(s.Right)), Is.LessThan(0.1), "in the air it waits for where he lands");
+        }
+
         // ---- every way off
 
-        [TestCase("pop"), TestCase("tip"), TestCase("fall"), TestCase("moved")]
-        public void EveryWayOffEasesOut(string how)
+        [Test]
+        public void EveryWayOffEasesOut([Values("pop", "tip", "fall", "moved")] string how, [Values(-1, 0, 1)] int side)
         {
             Ride To(bool on)
             {
-                var q = OnHill(20, on: on).Go(8, null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.6);
+                var q = OnHill(20, on: on).Go(8, side != 0 ? Slide(side) : null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.6);
                 q.Film.RemoveRange(0, q.Film.Count - 3); // what the way off starts from
                 if (how == "fall") q.Rider.Crash(1.3);
                 if (how == "moved") q.Rider.DropGrind();
@@ -223,11 +341,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     : new Input { Steer = how == "tip" && x.Rider.Grinding ? 1 : 0 });
             }
             var with = To(true);
-            Assert.That(with.Film[2].Off.Magnitude, Is.LessThan(3.4), "in close");
+            Assert.That(with.Film[2].Off.Magnitude, Is.LessThan(4.3), "in close");
             int off = with.Film.FindLastIndex(s => s.On) + 1;
             Assert.That(off, Is.InRange(2, 60), "off the rail well before its end");
             double jerk = Jerk(with.Film, 2), plain = Jerk(To(false).Film, 2);
-            TestContext.Out.WriteLine($"{how}: off after {off * Dt:F2} s, jerk {jerk:F2} m/s, {plain:F2} without the grind camera");
+            TestContext.Out.WriteLine($"{how} {side}: off after {off * Dt:F2} s, jerk {jerk:F2} m/s, {plain:F2} without the grind camera");
             Assert.That(jerk, Is.LessThan(plain + 2), "no jump: he is what moves");
             Assert.That(with.Film[^1].Off.Magnitude, Is.GreaterThan(4.5), "back out");
             Assert.That(with.Cam.TimeScale, Is.EqualTo(1).Within(1e-3));
@@ -263,11 +381,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(q.Film[i].Off.Magnitude, Is.LessThan(q.Film[i - 1].Off.Magnitude + 0.02), $"still coming in, {(i - on) * Dt:F2} s on");
         }
 
-        [Test]
-        public void ALateSpinOffAndBackOnDoesNotPumpIt([Values(7, 12)] double v)
+        /// <summary>popped just after the lock with a spin wound up, down on the same rail again</summary>
+        static Ride SpinOffAndOn(double v)
         {
             bool gone = false;
-            var q = OnHill(20, v: v).Go(8, x =>
+            return OnHill(20, v: v).Go(8, x =>
             {
                 var r = x.Rider;
                 if (gone) return new Input { Steer = !r.Grinding && Math.Abs(r.Spin) < 2.9 ? 1 : 0 };
@@ -275,6 +393,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 gone = r.Grinding && r.Rail.Time >= 0.05;
                 return new Input { JumpHeld = !gone && x.S > -7, JumpReleased = gone, Steer = gone ? 1 : 0 };
             }, x => x.S > 14);
+        }
+
+        [Test]
+        public void ALateSpinOffAndBackOnDoesNotPumpIt([Values(7, 12)] double v)
+        {
+            var q = SpinOffAndOn(v);
             var f = q.Film;
             int on = f.FindIndex(s => s.On), off = f.FindIndex(on, s => !s.On), again = f.FindIndex(off, s => s.On);
             Assert.That(again, Is.GreaterThan(off), "off the rail and back on it");
@@ -302,9 +426,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var q = OnHill(14, v: 11, back: true, hill: 3).Go(8, Hop0, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.5);
             Assert.That((q.Rider.Grinding, q.Rider.Rail.Dir), Is.EqualTo((true, -1.0)));
             var last = q.Film[^1];
-            Assert.That(last.Off.Magnitude, Is.LessThan(3.2));
+            Assert.That(last.Off.Magnitude, Is.LessThan(3.6));
             Assert.That(last.Pose.Target.Z, Is.LessThan(last.Pose.Position.Z), "south, the way he rides");
-            Assert.That(last.Pose.Target.Y, Is.GreaterThan(last.Pose.Position.Y - last.Off.Y + 0.55), "at the rail's top, which climbs ahead");
+            Assert.That(last.Pose.Target.Y, Is.GreaterThan(last.Pose.Position.Y - last.Off.Y + 0.08), "at the rail's top, which climbs ahead");
             q.Go(3, null, x => !x.Rider.Grinding);
             Assert.That(q.Film[^2].Off.Magnitude, Is.GreaterThan(last.Off.Magnitude + 0.8), "and out by the end he comes to");
         }
@@ -344,7 +468,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         [Test]
         public void PressBalanceOffHasItToo() =>
-            Assert.That(Near(OnHill(14, press: PressMode.Off).Go(8, null, x => x.S > x.Jib.PlanLength).Film), Is.LessThan(3.3));
+            Assert.That(Near(OnHill(14, press: PressMode.Off).Go(8, null, x => x.S > x.Jib.PlanLength).Film), Is.LessThan(4.1));
 
         [Test]
         public void RidingPastGivesNone()
@@ -453,23 +577,36 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var j in parks.Jibs) session.Surround(j.X, j.Y);
             session.Ground.edits = parks.Ridden();
             int ridden = 0;
+            List<bool> middle = new List<bool>(), sides = new List<bool>(); // the frames that see the rail within 6 m
             Assert.Multiple(() =>
             {
                 foreach (var j in parks.Jibs)
                     foreach (double v in new[] { 7.0, 10, 13 })
                         foreach (var mode in Chases)
+                        foreach (int side in new[] { -1, 0, 1 })
                         {
-                            var q = new Ride(session.Ground, j, parks.Jibs, v, from: 8, mode: mode).Go(8, Hop(0.1), x => x.S > x.Jib.PlanLength || x.Rider.Crashed > 0);
-                            string what = $"{mode}, {j.Type} {j.Profile} {j.Length} m on {j.HillDeg:F0} deg at {v} m/s";
+                            var q = new Ride(session.Ground, j, parks.Jibs, v, from: 8, mode: mode);
+                            var hop = Hop(0.1);
+                            var slide = Slide(side);
+                            q.Go(8, x => side != 0 && x.Rider.Grinding ? slide(x) : hop(x), x => x.S > x.Jib.PlanLength || x.Rider.Crashed > 0);
+                            string what = $"{mode}, {(side < 0 ? "left" : side > 0 ? "right" : "middle")}, {j.Type} {j.Profile} {j.Length} m on {j.HillDeg:F0} deg at {v} m/s";
                             if (!q.Film.Any(s => s.On)) continue;
                             ridden++;
                             InFrame(q, what);
+                            // with rail enough left to look at, and time for the camera to come round to the side
+                            int on = q.Film.FindIndex(s => s.On);
+                            (side == 0 ? middle : sides).AddRange(q.Film.Skip(on + (side == 0 ? 6 : 30))
+                                .Where(s => s.On && s.Room > 6 && s.Left > 0.5).Select(s => s.RailFrom < 6));
                             if (mode == CameraMode.chase)
                                 TestContext.Out.WriteLine($"{what}: {q.Film.Count(s => s.On) * Dt:F2} s on, nearest {Near(q.Film):F1} m, meter {q.Film.Where(s => s.On).Max(s => s.MeterUp):F2} up, "
                                     + $"board {q.Film.Where(s => s.On).Max(s => s.BoardDown):F2} down, time {q.Film.Min(s => s.Scale):F2}, jerk {Jerk(q.Film, 20):F1}");
                         }
             });
-            Assert.That(ridden, Is.GreaterThan(parks.Jibs.Count * 8), "most of them were ridden");
+            double Share(List<bool> seen) => seen.Count(x => x) / (double)seen.Count;
+            TestContext.Out.WriteLine($"the rail within 6 m ahead is past his body in {Share(middle):P0} of {middle.Count} frames from the middle, {Share(sides):P0} of {sides.Count} from a side");
+            Assert.That(Share(middle), Is.GreaterThan(0.75), "the rest are the way in on a short rail");
+            Assert.That(Share(sides), Is.EqualTo(1));
+            Assert.That(ridden, Is.GreaterThan(parks.Jibs.Count * 24), "most of them were ridden");
         }
     }
 }

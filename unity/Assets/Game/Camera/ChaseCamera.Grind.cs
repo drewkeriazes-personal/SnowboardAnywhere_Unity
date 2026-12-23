@@ -5,17 +5,24 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Cameras
 {
     /// <summary>
-    /// The chase cameras on a rail or box, in Realistic: low and tight behind him and a little to one side, looking down it,
-    /// with the game running slower as they come in. It goes by one weight, a spring that starts before he is on and lets go
+    /// The chase cameras on a rail or box, in Realistic: low and tight behind him, looking down it: straight
+    /// behind with the board along the rail, off to the side the board is turned to with it across. The game runs slower as they come in. It goes by one weight, a spring that starts before he is on and lets go
     /// before the end; off a rail nothing changes.
     /// </summary>
     public sealed partial class ChaseCamera
     {
-        /// <summary>to one side, since from straight behind his body hides the rail; its look ahead is along the rail's top</summary>
+        /// <summary>
+        /// with the board all the way across: Side is the most it goes to either side, and the look ahead is along the rail's top
+        /// </summary>
         public static readonly Framing OnRail = new Framing
         {
             Dist = 2.3f, Height = 1.4f, Clear = 0.8f, LookAhead = 5, LookUp = 0.4f, Side = 0.8f, Lead = 1,
         };
+        /// <summary>
+        /// with the board along the rail it is this much higher (m), enough to see the rail over his head (1.75 m up) from 5 m
+        /// ahead of him on, and looks at the rail's top this share as far ahead, which keeps the board's tail in frame
+        /// </summary>
+        const float MiddleUp = 1.15f, MiddleAhead = 0.55f;
         /// <summary>it comes in from this long before he is on, and goes out from this long before the end (s)</summary>
         const double GrindIn = 0.5, GrindOut = 0.5;
         /// <summary>the time on a rail that is worth the whole move (s); less is a share of it</summary>
@@ -23,11 +30,13 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its depth (a share)</summary>
         const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.2;
         /// <summary>the springs' rates, and how fast the camera follows its place there (1/s)</summary>
-        const float GrindRate = 8, SlowRate = 10, GrindFollow = 10;
+        const float GrindRate = 8, SlowRate = 10, GrindFollow = 10, SideRate = 6;
 
         /// <summary>the rail looked down, kept while the view goes out; null with no weight left</summary>
         JibShape _jib;
         float _grind, _grindV, _slow, _slowV;
+        /// <summary>where between the sides it is: -1 left, 0 the middle, 1 right</summary>
+        float _side, _sideV;
         /// <summary>how fast the game ran his last frame</summary>
         float _ran = 1;
 
@@ -41,13 +50,28 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         public double TimeScale => 1 - _slow;
 
+        /// <summary><see cref="GrindView"/> for where between the sides it is now</summary>
+        Framing GrindTo
+        {
+            get
+            {
+                var to = GrindView;
+                float middle = 1 - _side * _side; // squared: level as it passes over the middle, side to side
+                to.Height += MiddleUp * middle;
+                to.LookAhead *= 1 - (1 - MiddleAhead) * middle;
+                to.LookUp *= 1 - middle;
+                to.Side *= _side;
+                return to;
+            }
+        }
+
         /// <summary>the grind view's share now: looking behind lets it go</summary>
         float GrindW => _grind * (1 - _glanceW);
 
         void LeaveGrind()
         {
             _jib = null;
-            _grind = _grindV = _slow = _slowV = 0;
+            _grind = _grindV = _slow = _slowV = _side = _sideV = 0;
         }
 
         void FollowGrind(Rider r, float dt)
@@ -57,6 +81,8 @@ namespace SnowboardAnywhere.Game.Cameras
             if (_jib == null) return;
             Spring(ref _grind, ref _grindV, view, GrindRate, dt);
             Spring(ref _slow, ref _slowV, slow, SlowRate, dt);
+            // his travel turns with a spin in the air, so one he has not landed yet is no side
+            Spring(ref _side, ref _sideV, (float)Math.Sin(r.BoardYaw - r.TravelYaw), SideRate, dt);
             if (view == 0 && slow == 0 && _grind < 0.002f && _slow < 0.002f) LeaveGrind();
         }
 
@@ -94,9 +120,9 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         Framing OntoRail(Rider r, Framing f, float w, ref float dist, ref float height)
         {
-            var to = GrindView;
+            var to = GrindTo;
             dist += (to.Dist - dist) * w;
-            float fall = (float)Math.Max(0, RailTop(r, 0) - RailTop(r, to.LookAhead)) / Math.Max(1, to.LookAhead);
+            float over = GrindView.LookAhead, fall = (float)Math.Max(0, RailTop(r, 0) - RailTop(r, over)) / Math.Max(1, over);
             height += (to.Height + fall * to.Dist - height) * w;
             f.Clear += (to.Clear - f.Clear) * w;
             f.Side += (to.Side - f.Side) * w;
@@ -108,7 +134,7 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>the rail's top ahead of him, the way the view faces</summary>
         Float3 RailAhead(Rider r, Float3 rider, Float3 way)
         {
-            var to = GrindView;
+            var to = GrindTo;
             var at = rider + way * to.LookAhead;
             at.Y = (float)(RailTop(r, to.LookAhead) - WorldFrame.Origin.z) + to.LookUp;
             return at;
