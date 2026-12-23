@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SKI_HIP_TWIST = 0.35f;
         /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
         const float DECK_TURN = 5;
-        /// <summary>how fast the chest turns to the travel as the board comes round on a rail (1/s); 6 on the snow</summary>
+        /// <summary>how fast the chest turns to the travel as his triggers bring the board round (1/s); 6 when he steers</summary>
         const float RailTwist = 14;
         /// <summary>a board this little past square still counts as square, so rounding does not turn the chest off and on (rad)</summary>
         const float SquareSlack = 0.02f;
@@ -91,7 +91,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the pose table of the gear drawn</summary>
         PoseTable P => discipline == Discipline.Ski ? Poses.Ski : Poses.Board;
         bool Board => discipline == Discipline.Board;
-        static bool OnRail(SimRider r) => r.Grinding && RailAim.Helps(r);
+        /// <summary>his triggers have the board, or a rail does: it is drawn where it is</summary>
+        static bool Held(SimRider r) => r.Grinding ? RailAim.Helps(r) : Swing.On(r) && (r.OnGround ? r.Triggers.Swung : r.Triggers.Spin != 0);
 
         /// <summary>FEAT-139: -1 while the board and body are drawn turned round (riding switch, or goofy, not both)</summary>
         public float Facing { get; private set; } = 1;
@@ -233,18 +234,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             // Landings, crashes, the chair and a jump in state snap it.
             bool snap = !visLive || seated || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
-            bool rail = OnRail(r);
+            bool held = Held(r);
             float yawWas = yawF.x;
             if (snap) yawF.Snap(yaw);
-            else yawF.To(yawF.x + Wrap(yaw - yawF.x), rail ? Mathf.Min(BoardLag, LeadTune.RailLag) : BoardLag, dt);
+            else yawF.To(yawF.x + Wrap(yaw - yawF.x), held ? Mathf.Min(BoardLag, LeadTune.RailLag) : BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
             // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
             if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
-            // the ease below is for the normal: on a rail the yaw does not lag a second time in it
-            if (rail && !snap) baseQ = Quaternion.AngleAxis((yawF.x - yawWas) * Mathf.Rad2Deg, Vector3.up) * baseQ;
+            // the ease below is for the normal: a board his triggers hold does not lag a second time in it
+            if (held && !snap) baseQ = Quaternion.AngleAxis((yawF.x - yawWas) * Mathf.Rad2Deg, Vector3.up) * baseQ;
             if (restarted) { baseQ = q; restarted = false; }
             else if (r.Pipe.Air != null && (r.Pipe.Decked || r.Pipe.DroppedIn)) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
@@ -430,7 +431,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // BUG-034: a skier's hockey stop keeps the chest square to the fall line with the skis 84 deg across, so skis take
                 // the full slip (to 90 deg); the snowboarder keeps 70 % up to 60 deg on top of the side-on stance
                 float k = Board ? 0.7f : 1, twistCap = Board ? 1.05f : Mathf.PI / 2;
-                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(OnRail(r) ? RailTwist : 6, dt);
+                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(Held(r) ? RailTwist : 6, dt);
             }
             else twist -= twist * Ease(6, dt);
             // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)

@@ -36,10 +36,11 @@ namespace SnowboardAnywhere.Sim.Tests
         public bool Raw;
         public Action<SwingHands> Each;
 
-        public SwingHands(double v, SnowTriggers how, On on = On.Groomer, PressMode press = PressMode.On, double seed = 1)
+        public SwingHands(double v, SnowTriggers how, On on = On.Groomer, PressMode press = PressMode.On, double seed = 1,
+            double slope = Slope, IGround ground = null)
         {
             bool moguls = on == On.Moguls;
-            var g = moguls ? new MogulPlane(Slope, 0.5, MogulShape.Default) : (IGround)new PlaneGround(Slope);
+            var g = ground ?? (moguls ? new MogulPlane(slope, 0.5, MogulShape.Default) : (IGround)new PlaneGround(slope));
             R = new Rider(g, null) { SnowTriggers = how, PressMode = press };
             Heading0 = moguls ? Math.PI : 0;
             R.Surface.Groomed = on == On.Powder || moguls ? 0 : 1;
@@ -47,10 +48,22 @@ namespace SnowboardAnywhere.Sim.Tests
             if (on == On.Powder) R.SnowWorld.newSnow = 1;
             R.Reset(0, 0, Heading0, seed);
             R.Z = g.groundHeight(0, 0);
-            R.Vx = 0; R.Vy = moguls ? -v : v; R.Vz = -Math.Tan(Slope * D) * v;
+            R.Vx = 0; R.Vy = moguls ? -v : v; R.Vz = -Math.Tan(slope * D) * v;
             R.Speed = v;
             R.Fell += Falls.Add;
             R.TrickLanded += Tricks.Add;
+        }
+
+        /// <summary>R1 (+1), L1 (-1) or neither held</summary>
+        public void Press(double end) { Now.PressNose = end > 0 ? 1 : 0; Now.PressTail = end < 0 ? 1 : 0; }
+
+        /// <summary>set off `degrees` to the right of straight down, at `v` along it</summary>
+        public SwingHands Across(double degrees, double v)
+        {
+            double a = Heading0 + degrees * D;
+            R.Heading = R.BoardYaw = R.TravelYaw = a;
+            R.Vx = v * Math.Sin(a); R.Vy = v * Math.Cos(a); R.Vz *= Math.Cos(degrees * D); R.Speed = v;
+            return this;
         }
 
         static float Ease(float now, double want, double rate) =>

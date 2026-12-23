@@ -90,7 +90,7 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 
 ### Terrain parks
 
-A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, a gauge over your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, the gauge round your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
 
 ### The halfpipe
 
@@ -100,18 +100,20 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
 
-1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. How deep you squeeze is how far it comes across; a light squeeze skims and sheds little speed. It is fully across a bit past two thirds of the pull, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about a quarter shorter. A slammed trigger builds up over a third of a second, so a careless one costs less than a held one. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
 2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
 3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
 
 In both swing options:
 
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
 - **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
 - **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
-- **Press:** push the stick up for the nose or pull it back for the tail (or R1 / L1). All the way over holds it up; ease back when it tips too far.
+- **Press:** R1 for the nose, L1 for the tail; the stick balances it. Your weight goes on first, then the other end lifts; a tap stays small.
 - **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
-- **Jumps and flips:** the stick's up and down load a nollie or ollie and flip you. The triggers do neither. A swing held off a lip comes straight in the air, and swings again as you land.
+- **Spin:** in the air L2 turns you left and R2 right, deeper is faster, as fast as the stick and no faster with both. Let go and it stops, so you can land a 180 or a 360 on time. Both at once: no spin. For a full spin, hold jump first and then squeeze: he winds up while the board stays on its line, and turns once you pop. A trigger you were already checking your speed with does not spin you. One still held as you land waits until you let it up.
+- **Jumps and flips:** with jump held, the stick's up and down load a nollie or ollie, and in the air they flip you. A swing held off a lip comes straight in the air, and eases back in as you land.
 - **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
 
 ### Rails and boxes
@@ -206,7 +208,17 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
+1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off.
+   - **Carving hard:** the arc fills to the side of the edge you are on, HEEL or TOE, by how much of its grip you use. Amber is near the limit; LETTING GO means it is washing out.
+   - **HEEL EDGE! or TOE EDGE!** in red: that edge is about to catch.
+   - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.
+   - **Spinning or flipping:** land with the marker in the green. TURN MORE, TURN BACK, FINISH THE FLIP or LEVEL OUT come up near the snow.
+   - **NOSE SINKING:** you are under the speed that floats in this powder.
+   - **On a rail:** your balance; the ends tip you off, a red one harder.
+
+   After a fall a line says why, when there is one reason.
+
+   The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
 2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
 3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
 4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.
@@ -266,8 +278,8 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up / down: press the nose / tail and balance it, flip in the air (Classic and Arcade: tuck and brake) |
-| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
+| left stick | steer; up: point downhill, down: sit back; balance a press; flip in the air (Classic and Arcade: tuck and brake) |
+| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |

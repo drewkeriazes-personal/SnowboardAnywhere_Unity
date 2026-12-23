@@ -40,8 +40,8 @@ namespace SnowboardAnywhere.Game.DualSense
         const double RailFrom = 0.1, RailLeft = 0.6, RailRight = 0.8;
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static readonly byte[] RIGHT_CLICK = DualSenseReports.TriggerWeapon(2, 4, 3), OFF = DualSenseReports.TriggerOff();
-        /// <summary>the triggers swing the board and dig: free to where the dig starts, a bit past two thirds of the pull, then stiff</summary>
-        static readonly byte[] DigFrom = DualSenseReports.TriggerFeedback(7, 5);
+        /// <summary>the triggers swing the board and dig: free to where the dig starts, four fifths of the pull, then stiff</summary>
+        static readonly byte[] DigFrom = DualSenseReports.TriggerFeedback(8, 5);
         static readonly byte[][] LEFT_FX = BuildLeft();
         static byte[][] BuildLeft() { var a = new byte[8][]; for (int i = 0; i < 8; i++) a[i] = DualSenseReports.TriggerFeedback(1, 1 + i); return a; }
 

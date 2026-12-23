@@ -10,17 +10,43 @@ namespace SnowboardAnywhere.Sim
     public static class Butter
     {
         /// <summary>the most turns a second, and the speed that halves it (m/s)</summary>
-        const double Turns = 1.5, Slow = 15;
+        const double Turns = 1.15, Slow = 15;
         /// <summary>how fast the turn builds (s), and how it closes on the end once let go (1/s)</summary>
-        const double Build = 0.1, Close = 12;
+        const double Build = 0.2, Close = 12;
+        /// <summary>how quickly his weight goes onto an end (1/s): it starts to move, then the other end lifts, half way by 0.3 s</summary>
+        const double Ease = 5.6;
         /// <summary>from the middle of the board to the pressed end, less the tip off the snow (m)</summary>
         const double Reach = 0.5;
         /// <summary>the friction of a flat base slid sideways (a skid's is up to 0.3, a glide's 0.04)</summary>
         const double Mu = 0.2;
         /// <summary>a board hung across catches after `HangFor` s at `HangFull` m/s, later the slower down to `HangFrom`</summary>
-        const double HangFrom = 10, HangFull = 20, HangFor = 0.45;
+        const double HangFrom = 10, HangFull = 20, HangFor = 0.6;
         /// <summary>near enough to the end to lie flat (rad)</summary>
         const double Home = 0.02;
+
+        /// <summary>his weight goes on by <see cref="Ease"/>: on the snow, with the triggers swinging the board, and not loading a jump</summary>
+        internal static bool Eases(Rider r) => Swing.On(r) && r.OnGround && !r.Grinding && !r.Loading && !r.OneFooted;
+
+        /// <summary>the lean a step on: it comes on as a weight shifted does, and goes as quickly as it always has</summary>
+        internal static double Weigh(Rider r, double dt)
+        {
+            double to = r.LeanTarget - r.Lean;
+            if (!Eases(r) || to * r.LeanTarget <= 0)
+            {
+                r.Triggers.Shift = 0;
+                return r.Lean + to * Math.Min(1, dt / LeanIn);
+            }
+            r.Triggers.Shift += (Ease * Ease * to - 2 * Ease * r.Triggers.Shift) * dt;
+            return r.Lean + r.Triggers.Shift * dt;
+        }
+
+        /// <summary>the lean `lead` s from now, as <see cref="Weigh"/> will have it</summary>
+        internal static double Ahead(Rider r, double lead)
+        {
+            double to = r.LeanTarget - r.Lean, keep = Math.Exp(-Ease * lead);
+            return to * r.LeanTarget <= 0 ? r.Lean + to * Math.Min(1, lead / LeanIn)
+                : r.LeanTarget - (to + (Ease * to - r.Triggers.Shift) * lead) * keep;
+        }
 
         static bool Pressed(Rider r, Input input) => Math.Abs(r.Lean) > 0.5 && !r.Loading && !input.JumpHeld && r.PressLock == 0;
 
@@ -58,7 +84,7 @@ namespace SnowboardAnywhere.Sim
         {
             var s = r.Triggers;
             double most = Turns * 2 * Math.PI / (1 + c.Spd / Slow), left = Math.Round(s.Turned / Math.PI) * Math.PI - s.Turned;
-            double want = s.Side != 0 ? s.Side * most * Math.Min(1, s.Depth / Swing.Full) : Math.Max(-most, Math.Min(most, left * Close));
+            double want = s.Side != 0 ? s.Side * most * s.Want : Math.Max(-most, Math.Min(most, left * Close));
             s.TurnRate += (want - s.TurnRate) * Math.Min(1, dt / Build);
             double from = r.Heading + s.Turned, to = from + s.TurnRate * dt, near = Reach * r.Lean;
             r.X += near * (Math.Sin(from) - Math.Sin(to)); r.Y += near * (Math.Cos(from) - Math.Cos(to));
@@ -91,7 +117,7 @@ namespace SnowboardAnywhere.Sim
             r.BoardYaw = r.Heading; r.Slip = 0;
             if (halves == 0) return;
             if (r.Pressing) Press.EndPress(r, null); // named with the butter, so not reported on its own
-            r.PressLock = s.Press != 0 ? s.Press : r.PressButtonWas;
+            r.PressLock = r.PressButtonWas;
             r.LeanTarget = 0;
             r.RaiseTrickLanded(Tricks.SwitchName(name, was));
         }

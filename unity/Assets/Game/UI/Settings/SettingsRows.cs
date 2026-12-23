@@ -132,10 +132,10 @@ namespace SnowboardAnywhere.Game.UI
             switch (SnowTriggersOf(s))
             {
                 case SnowTriggers.Classic: return "L2 brakes and R2 tucks, as before. The stick's up and down tuck and brake too.";
-                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze, both tuck. "
-                    + "Feel for how far it comes across.";
-                default: return "L2 and R2 swing the board left and right, both tuck. Feel for the pressure: "
-                    + "a light squeeze skims, the last of the pull digs the edge in.";
+                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze, both tuck; in the air they spin you. "
+                    + "Stick forward goes downhill. Feel for how far it comes across.";
+                default: return "L2 and R2 swing the board left and right, both tuck; in the air they spin you. "
+                    + "Stick forward goes downhill. Feel for the pressure: a light squeeze skims, the last of the pull digs the edge in.";
             }
         }
         static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
@@ -372,6 +372,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
+                Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: when it matters, an arc and a small board show your edge's grip, an edge about to catch, the jump ahead, your landing, the nose in deep snow or your balance on a rail. Speed only keeps the number.")
+                    .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },

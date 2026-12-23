@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Sim
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
             double turnRate = carveRate + pivotRate + fallRate + c.LinePull;
             // FEAT-053 chop: a small random jolt every ChopGap s or so, from the seeded rng so replays match
-            if (snow.jolt > 0.05 && spd > 2 && r.BrakeAmt == 0)
+            if (snow.jolt > 0.05 && spd > 2 && Swing.Straight(r))
             {
                 r.ChopT -= dt;
                 if (r.ChopT <= 0)
@@ -122,6 +122,7 @@ namespace SnowboardAnywhere.Sim
 
         static void Trip(Rider r, double side)
         {
+            r.CatchSide = side; // before the news of the fall, which names the edge
             r.Crash(1.3, why: FallReason.Catch); r.CrashSide = side; r.CrashFall = 0; r.LastHit = "catch";
         }
 
@@ -133,6 +134,7 @@ namespace SnowboardAnywhere.Sim
             double ax = c.Ax, ay = c.Ay;
             double vAlong = r.Vx * hx + r.Vy * hy;
             double vLat = r.Vx * lx + r.Vy * ly;
+            r.CatchSide = r.Triggers.Hang > 0 ? -Geom2D.Sign(Math.Sin(r.Triggers.Turned)) : Geom2D.Sign(vLat);
             // lateral grip: a little on the flat base and the rest as the edge rolls in (FEAT-127, FEAT-133, FEAT-134)
             double gripFlat = F.GripFlat - (F.GripFlat - GripFlatReal) * r.FallLine;
             double maxLat = G * gripBase * (gripFlat + (F.GripFlat + F.GripEdge - gripFlat) * bite);
@@ -141,10 +143,13 @@ namespace SnowboardAnywhere.Sim
             bool skidding = Math.Abs(latAcc) > maxLat;
             if (skidding) latAcc = Geom2D.Sign(latAcc) * maxLat;
             latAcc *= 1 - swing;
+            double full = G * gripBase * (F.GripFlat + F.GripEdge), brake = Math.Max(0, r.BrakeAcc) / BrakeMax;
+            double used = Math.Abs(latAcc) / (full + (maxLat - full) * H);
+            r.GripUsed = Math.Min(1, Math.Max(used, brake)) * (brake > used ? r.BrakeSide : Geom2D.Sign(r.Edge));
             r.Skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.CarveShort / HardSkid)) - r.Skid) * Math.Min(1, dt * 10);
             // the edge catch (FEAT-134, realistic only): the board sliding sideways toward an edge that meets the snow
             r.CatchRisk = 0;
-            if (r.FallLine >= 1 && r.Crashed <= 0 && r.BrakeAmt == 0 && spd > 0.5)
+            if (r.FallLine >= 1 && r.Crashed <= 0 && Swing.Straight(r) && spd > 0.5)
             {
                 double slipA = Math.Asin(Math.Min(1, Math.Abs(vLat) / spd));
                 double exposed = Math.Min(1, Math.Max(0, (Math.Abs(vLat) - CatchDrift) / CatchDriftSpan)) * Math.Min(1, Math.Max(0, (slipA - CatchSlip) / CatchSlipSpan));
@@ -226,7 +231,7 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>BUG-056: where the press lean will be `lead` seconds from now if the input holds (visual only)</summary>
         public static double LeanIn(Rider r, double lead)
-            => lead <= 0 ? r.Lean : r.Lean + (r.LeanTarget - r.Lean) * Math.Min(1, lead / Tuning.LeanIn);
+            => lead <= 0 ? r.Lean : Butter.Eases(r) ? Butter.Ahead(r, lead) : r.Lean + (r.LeanTarget - r.Lean) * Math.Min(1, lead / Tuning.LeanIn);
 
         /// <summary>FEAT-127: the highest edge angle the rider can hold here (rad)</summary>
         public static double EdgeCap(Rider r, Input input, Feel F, double powder, double spd, double deepPow)

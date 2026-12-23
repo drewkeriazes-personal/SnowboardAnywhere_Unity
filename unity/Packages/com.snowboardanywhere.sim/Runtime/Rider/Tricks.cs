@@ -9,6 +9,13 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>the share of the speed a clean landing costs, and what each m/s into the snow adds</summary>
         internal const double CleanCost = 0.08, CleanCostPerImpact = 0.012;
+        /// <summary>
+        /// a landing is clean with the board this far along its travel (the cosine), or having spun no more than this off whole
+        /// turns (rad)
+        /// </summary>
+        internal const double CleanAlong = 0.6, CleanSpin = 0.6;
+        /// <summary>into the snow this fast (m/s), any landing is a slam</summary>
+        internal const double SlamImpact = 16;
         static readonly string[] CountPrefix = { "", "", "Double ", "Triple ", "Quad " };
         static readonly double[] N = new double[3];
 
@@ -36,6 +43,9 @@ namespace SnowboardAnywhere.Sim
         public static string SwitchName(string name, bool sw)
             => sw && name.Length > 0 ? "Switch " + char.ToLowerInvariant(name[0]) + name.Substring(1) : name;
 
+        /// <summary>how far a turn is off whole turns (rad)</summary>
+        internal static double OffWhole(double turned) => Math.Abs(((turned % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+
         /// <summary>Touch down from the air: the landing is judged clean, a wobble or a crash (FEAT-110), and a trick reported.</summary>
         public static void Land(Rider r, double ground, Input input)
         {
@@ -62,8 +72,8 @@ namespace SnowboardAnywhere.Sim
             double spd = Geom2D.Length(r.Vx, r.Vy);
             double align = pipe.HasValue ? Math.Abs(pipe.Value.Along) : spd > 0.5 ? Math.Abs((r.Vx * hx + r.Vy * hy) / spd) : 1;
             // in a pipe the board's own angle is known, so having spun little excuses nothing
-            double spinOff = pipe.HasValue ? Math.PI : Math.Abs(((r.Spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-            double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+            double spinOff = pipe.HasValue ? Math.PI : OffWhole(r.Spin);
+            double flipOff = OffWhole(r.Flip);
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             // tipped off a rail: what that costs is settled here, where the board meets the snow
             double tipOff = r.Rail.TipOff;
@@ -72,8 +82,8 @@ namespace SnowboardAnywhere.Sim
             double drop = r.OffKicker && r.AirTune.Drop > 0 ? impact * impact / (2 * G) / r.AirTune.Drop : 0;
             r.OffKicker = false;
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
-            bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean && !sketchy;
-            bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash
+            bool clean = (align > CleanAlong || spinOff < CleanSpin) && flipOff <= FlipClean && !sketchy;
+            bool slam = impact > SlamImpact || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash
                 || tipOff >= Grind.FallAt || drop >= 1;
             if (drop >= 0.5) { clean = false; sketchy = true; }
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
