@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
         /// <summary>where TerrainPark.hlsl's ParkAt reads the deck's start (the fourth piece's), the dye, the widths and the lane</summary>
         const int Floor = 8 + 4 * 3, DyeRow = 8 + 4 * JumpProfile.Pieces, Wide = DyeRow + 4, LaneRow = JumpShape.LaneRow;
-        const double Foot = 0.25, LaneEdge = 1.5; // TerrainPark.hlsl's PARK_FOOT and PARK_LANE_EDGE
+        const double Foot = 0.25, LaneEdge = TerrainEdits.LaneEdge; // TerrainPark.hlsl's PARK_FOOT and PARK_LANE_EDGE
 
         /// <summary>TerrainPark.hlsl's ParkAt for one packed jump, line for line but for the spray's noise: the slope, built or not, the dye's bands, the lane</summary>
         static bool Read(double[] r, double px, double py, double pix, out double gx, out double gy, out double dye, out double lane)
@@ -129,10 +129,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var r = Packed(j);
             double Lane(double s, double t) { Read(r, t, s, 0.01, out _, out _, out _, out double l); return l; }
             Assert.That(j.Lead, Is.InRange(JumpShape.MinLead, JumpShape.MaxLead));
-            Assert.AreEqual(1, Lane(-j.Lead + LaneEdge + 0.1, 0), "the in-run's top");
+            Assert.AreEqual(1, Lane(-j.Lead + LaneEdge + 0.1, 0), "the in-run");
+            Assert.That(j.LaneLead, Is.GreaterThanOrEqualTo(j.DropMark + LaneEdge), "up past the speed check mark");
+            Assert.AreEqual(1, Lane(-j.DropMark, 0), "a rider on the mark stands on groomed snow");
             Assert.AreEqual(1, Lane(j.LipS, j.Spec.LandingWidth / 2 + 1), "beside the kicker");
             Assert.AreEqual(1, Lane(j.EndS + JumpShape.LaneTail - LaneEdge - 0.1, 0), "past the run-out");
-            Assert.AreEqual(0, Lane(-j.Lead - 0.1, 0), "above the in-run: the run's own snow");
+            Assert.AreEqual(0, Lane(-j.LaneLead - 0.1, 0), "above the lane: the run's own snow");
             Assert.AreEqual(0, Lane(j.KnuckleS, r[LaneRow + 1] + 0.1), "beside the lane");
             // the in-run is what reaching the clear speed from a standstill takes: faster jumps get longer in-runs
             double small = JumpShape.Build(JumpSize.Small, 0, 0, 0, 15).Lead;
@@ -148,7 +150,7 @@ namespace SnowboardAnywhere.Sim.Tests
             next.JoinLane(above);
             far.JoinLane(above);
             Assert.AreEqual(90 - above.EndS, next.LaneLead, 1e-9, "groomed from the run-out above");
-            Assert.AreEqual(far.Lead, far.LaneLead, "too far: its own in-run");
+            Assert.AreEqual(Math.Max(far.Lead, far.DropMark + LaneEdge), far.LaneLead, "too far: its own in-run, up to its mark");
             var r = Packed(next);
             Read(r, 0, above.EndS + 0.5 * JumpShape.LaneTail, 0.01, out _, out _, out _, out double lane);
             Assert.AreEqual(1, lane, "the gap between them is groomed");
@@ -182,6 +184,64 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreEqual(jump.EndS + 90 - railEnd, next.LaneLead, 1e-9, "the next jump's up to the rail's outrun");
             Assert.That(JumpShape.PackNearest(new ITerrainEdit[] { jump, rail, next }, 0, 0, new double[3 * JumpShape.PackedLength], 3),
                 Is.EqualTo(3), "rails and boxes take a row in the table");
+        }
+
+        /// <summary>every lane the shader draws: a line's jumps and rail, joined, one jump's lane across them, and a pipe's</summary>
+        static (TerrainEdits edits, System.Collections.Generic.List<double[]> rows) Lanes()
+        {
+            var jump = JumpShape.Build(JumpSize.Small, 40, -25, 0.7, 15);
+            jump.PointAt(jump.EndS + 30, out double rx, out double ry);
+            var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 8, rx, ry, 0.7, 15, 0);
+            jump.PointAt(jump.EndS + 110, out double nx, out double ny);
+            var next = JumpShape.Build(JumpSize.Medium, nx, ny, 0.7, 15);
+            rail.JoinLane(jump);
+            next.JoinLane(rail);
+            var across = JumpShape.Build(JumpSize.Medium, rx - 20, ry, 1.6, 15);
+            var pipe = new PipeSnow(PipeShape.Build(PipeSpec.Sized(5, 15, 60), -150, 0, 0, 0.3, 12), (x, y) => 0);
+            var edits = new TerrainEdits();
+            var rows = new System.Collections.Generic.List<double[]>();
+            foreach (var f in new IParkFeature[] { jump, rail, next, across, pipe })
+            {
+                edits.Add(f);
+                var r = new double[JumpShape.PackedLength];
+                f.Pack(r, 0);
+                rows.Add(r);
+            }
+            return (edits, rows);
+        }
+
+        [Test]
+        public void TheRideIsGroomedWhereTheShaderDrawsALane()
+        {
+            var (edits, rows) = Lanes();
+            int full = 0, edge = 0, off = 0, two = 0, pastTheSnow = 0;
+            for (double x = -260; x <= 260; x += 0.7)
+                for (double y = -120; y <= 260; y += 0.7)
+                {
+                    double drawn = 0;
+                    int on = 0;
+                    foreach (var r in rows)
+                    {
+                        Read(r, x, y, 0.01, out _, out _, out _, out double lane);
+                        drawn = Math.Max(drawn, lane);
+                        if (lane > 0) on++;
+                    }
+                    Assert.AreEqual(drawn, edits.Groomed(x, y), 1e-9, $"at ({x:F1}, {y:F1})");
+                    if (drawn == 0) off++; else if (drawn < 1) edge++; else full++;
+                    if (on > 1) two++;
+                    if (drawn > 0 && edits.At(x, y) == 0) pastTheSnow++;
+                }
+            foreach (int seen in new[] { full, edge, off, two, pastTheSnow }) Assert.That(seen, Is.GreaterThan(100));
+        }
+
+        [Test]
+        public void OffEveryLaneNothingIsGroomed()
+        {
+            Assert.AreEqual(0, new TerrainEdits().Groomed(0, 0), "nothing built");
+            var (edits, _) = Lanes();
+            Assert.AreEqual(0, edits.Groomed(double.NaN, 0));
+            Assert.AreEqual(0, edits.Groomed(0, double.NaN));
+            Assert.AreEqual(0, edits.Groomed(5000, 5000));
         }
 
         [Test]

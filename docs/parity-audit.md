@@ -126,7 +126,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Modes on the main menu's cards | done | `G/UI/MainMenu.cs`; `MenuRideTests.RideStartsEachMode`; still `vail/menu/unity-main.jpg` | #55 |
 | Modes in Esc > Mode | done | `G/UI/Settings/PauseMenu.cs` (`MODES`, courses, Outrun options) | #56 |
 | Time trial gates on all the time (Settings > Gameplay) | done | `G/App/RideFlow.cs` (`TrialsOn`, `SyncTrials`); `RideModesTests` (the setting on and off), `TrialRunTests.GhostRunStartsOnCleanSnow` (the setting in the game). Each sign is built as TS's (`PropsVectorTests.TrialSignsBuildAsTs`); where they stand is improved, below | #378 |
-| Yellow SLOW signs on green and blue merges and at the base | done | `G/Props/SlowSignSites.cs`, `SlowSigns.cs`; `PropsVectorTests.SignSitesEqualTs`; still `vail/silk-road-slow/` | #45 |
+| Yellow SLOW signs on green and blue merges and at the base | done, as rows of banners | `G/Props/SlowSignSites.cs`, `SlowSets.cs`, `SlowSigns.cs`; `PropsVectorTests.SignSitesEqualTs`; still `vail/silk-road-slow/` | #45 |
 | Orange boundary rope on posts | done | `G/Props/BoundaryRope.cs`; `PropsVectorTests.RopeMatchesTs` | #45 |
 | Duck the rope: about 1 time in 30 something notices | done | `G/App/OutOfBoundsYeti.cs` on `Sim/Gameplay/YetiEgg.cs`, `-yetiodds` read; `RideRulesTests.TheCycledCameraIsTheDefaultAndTheRopeWakesTheYeti`, `BoundaryCheckTests`, `YetiEggCheckTests`. Gone in a cloud of snow (`Monsters.PuffAway`, #659) | #378 |
 | **Play** | | | |

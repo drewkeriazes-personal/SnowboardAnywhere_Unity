@@ -10,6 +10,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/KeyHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/PressMeterState.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedReadoutState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HorizonPick.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedLines.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ReplayBarText.cs" />
