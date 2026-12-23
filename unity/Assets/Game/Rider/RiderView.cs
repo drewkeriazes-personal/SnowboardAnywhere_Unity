@@ -238,7 +238,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
         {
             Draw(r, dt, tuck, grab, seated);
-            Rig.DriveCorrectives(); // last: after the pose, the IK, the ragdoll and the cloth
+            Rig.FinishPose(); // last: after the pose, the IK, the ragdoll and the cloth
             if (!fitWind) return;
             Rig.FitBillow(); // on the mesh as drawn, its shape keys and all
             fitWind = false;
@@ -452,6 +452,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rig[B.RightArm].localRotation = Euler(p.rShoulder);
             Rig[B.LeftForeArm].localRotation = Euler(p.lElbow * D2R, 0, 0);
             Rig[B.RightForeArm].localRotation = Euler(p.rElbow * D2R, 0, 0);
+            Rig[B.LeftHand].localRotation = Rig[B.RightHand].localRotation = Quaternion.identity;
+            Rig.HandOpen[0] = Rig.HandOpen[1] = 0;
             Rig[B.LeftUpLeg].localRotation = Euler(p.lHip);
             Rig[B.RightUpLeg].localRotation = Euler(p.rHip);
             Rig[B.LeftLeg].localRotation = Euler(-p.lKnee * D2R, 0, 0);

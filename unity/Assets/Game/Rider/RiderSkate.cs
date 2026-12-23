@@ -137,8 +137,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool moving = r.Skate == SkateState.Unclip || r.Skate == SkateState.Clip;
             float reach = moving ? Mathf.Sin(Mathf.PI * Mathf.Min(1, u / HAND_UNTIL)) : 0;
             if (reach <= 0.01f) return;
-            // the ratchet: on the toe side of the binding, a hand's width up
-            HandTo(b, Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z)), reach);
+            // the ratchet: on the toe side of the binding, a hand's width up, the fist a little short of it
+            var at = Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z));
+            Reach(b, at + (Rig[ARM[b]].position - at).normalized * 0.07f, null, reach);
         }
     }
 }

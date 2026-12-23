@@ -10,6 +10,7 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 
+import grip
 import rider_parts as R
 
 M3 = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))
@@ -36,11 +37,30 @@ BOARD = {
     "carveHeelDeep": (0.54, (0, -90, 0), (26, 35, 0), (14, 35, 0), (50, 0, -25), (35, 0, 20), 25, 35),
     "squat": (0.3, (22, -90, 0), (18, 45, 0), (-30, 45, 0), (70, 0, -25), (70, 0, 25), 20, 20),
     "air": (0.78, (0, -90, 0), (10, 40, 0), (-15, 40, 0), (-40, 0, -110), (-40, 0, 110), 20, 20),
+    "grab": (0.60, (10, -90, 0), (40, 40, 10), (-30, 40, 0), (30, 0, -40), (80, 0, 30), 30, 10),
+    "land": (0.50, (8, -90, 0), (35, 45, 0), (-25, 45, 0), (20, 0, -50), (20, 0, 50), 60, 60),
+    "pressTail": (0.92, (2, -90, -20), (-2, 50, 0), (-12, 45, 0), (15, 0, -112), (-25, 0, 128), 15, 25),
+    "pressNose": (0.92, (6, -90, 20), (12, 40, 0), (-14, 40, 0), (-25, 0, -128), (15, 0, 112), 25, 15),
+    # BalanceBody's arms going round as he loses it, at the two ends of the circle: one high ahead, the other low behind
+    "windmill": (0.84, (4, -90, 0), (8, 45, 0), (-6, 40, 0), (60, 0, -145), (-40, 0, 95), 25, 25),
+    "windmillBack": (0.84, (4, -90, 0), (8, 45, 0), (-6, 40, 0), (-40, 0, -95), (60, 0, 145), 25, 25),
+    # the hands moved by ARM_IK: a hard carve's inside hand on the snow, both behind the back
+    "handDrag": (0.56, (10, -90, 0), (-24, 50, 0), (-22, 50, 0), (50, 0, -30), (35, 0, 30), 15, 40),
+    "handsBack": (0.92, (4, -90, 0), (8, 45, 0), (-6, 40, 0), (5, 0, -12), (5, 0, 12), 20, 20),
     # not in the game's table: the stress poses and the tucked grab Drew asked to see (knees to the chest, the front
     # hand on the toe edge by IK, the back arm out)
     "armsUp": (0.92, (0, -90, 0), (0, 45, 0), (0, 40, 0), (0, 0, -165), (0, 0, 165), 10, 10),
     "tuckGrab": (0.30, (30, -90, 0), (70, 50, 0), (-55, 45, 0), (60, 0, -30), (-30, 0, 100), 40, 20),
 }
+# Poses.cs, standing on the snow, the chest over the feet; the right hand (the skier's both) moved by ARM_IK
+STANDING = {
+    "carry": (0.97, (3, 0, 0), (4, 0, 0), (-4, 0, 0), (0, 0, -6), (0, 0, 6), 15, 15),
+    "carryShoulder": (0.93, (10, 0, 0), (10, 0, 0), (-14, 0, 0), (0, 0, -10), (0, 0, 10), 80, 80),
+    "carryCrawl": (0.68, (30, 0, 0), (40, 0, 0), (-45, 0, 0), (60, 0, -10), (30, 0, 10), 30, 30),
+    "carrySkis": (0.97, (3, 0, 0), (4, 0, 0), (-4, 0, 0), (0, 0, -6), (0, 0, 6), 15, 15),
+    "skiTuck": (0.66, (15, 0, 0), (60, 0, 0), (-50, 0, 0), (75, 0, -10), (75, 0, 10), 110, 110),
+}
+STANDING_LEGS = {"skiTuck": (70, 100), "carryCrawl": (35, 95)}  # the thigh forward and the knee's bend, by FK
 RELAXED = dict(lShoulder=(0, 0, -10), rShoulder=(0, 0, 10), elbow=12, knee=8)  # a relaxed stand, knees soft
 
 # Bindings (RiderRig.Snowboard, regular stance): (z along the board, yaw) in three.js; the ankle anchor 4 cm toward
@@ -101,7 +121,116 @@ def two_bone(root, target, l1, l2, hint, rest_bend):
     mid = root + axis * x + perp * h
     end = root + axis * d
     rest = _frame(Vector((0, 0, -1)), rest_bend).transposed()
-    return _frame(mid - root, hint) @ rest, _frame(end - mid, hint) @ rest
+    return _frame(mid - root, perp) @ rest, _frame(end - mid, perp) @ rest
+
+
+def _basis(nose, deck_out):
+    """GearCarry.Basis: the gear's axes in the chest's frame, three.js"""
+    z = -np.array(nose, float) / np.linalg.norm(nose)
+    y = np.array(deck_out, float) - z * np.dot(deck_out, z)
+    y /= np.linalg.norm(y)
+    return np.stack([np.cross(y, z), y, z], axis=1)
+
+
+GEAR = {  # GearCarry.cs: the gear's axes and place in the chest's frame, and the right hand's grip on it (three.js)
+    "carry": (_basis((0, 0.32, -1), (1, 0.18, 0)), (0.262, -0.35, -0.02), grip.hooked((0.1248, 0.011, 0), (-1, 0, 0), (0, -1, 0))),
+    "carryShoulder": (_basis((0, 0.45, -1), (1, 0.3, 0)), (0.2, 0.1, 0.12),
+                     grip.cupped((0.126, 0.011, -0.42), (-1, 0, 0), (0, -0.94, -0.342))),
+    # scrambling, in the upright body's frame
+    "carryCrawl": (_basis((0, 0.2, -1), (1, 0.18, 0)), (0.262, -0.23, -0.02), grip.hooked((0.1248, 0.011, 0), (-1, 0, 0), (0, -1, 0))),
+    "carrySkis": (_basis((0, -0.3, -1), (1, 0, 0)), (0.2, 0.22, 0), grip.hooked((-0.05, 0, -0.38), (1, 0, 0), (0, -1, 0))),
+}
+GEAR_POLE = (0.7, -1, 0.4)  # RiderView.Foot HandTo: the elbow out and back, in the chest's frame
+ARM_IK = {  # pose: [(side, the bone its frame is of, the hand's place there, the elbow's pole (three.js, right side))]
+    "skiTuck": [(s, "Spine2", three_point(k * 0.14, -0.15, -0.38), (0.7, -0.3, 0.6)) for s, k in (("Left", -1), ("Right", 1))],
+    "handsBack": [(s, "Spine", three_point(k * 0.02, 0.12, 0.23), (1, -0.2, 0.2)) for s, k in (("Left", -1), ("Right", 1))],
+}
+WRIST_BEND, WRIST_SHARE, TWIST_MOST = 65.0, 0.4, 130.0  # RiderIK.TurnHand: degrees, and the wrist's part of a twist
+ELBOW_POINT = Vector((0, 1, 0))  # RiderIK.TwoBoneArm: the back of the arm is the side its elbow points to
+
+
+SHOULDER_TWIST = 35.0  # RiderIK.EaseTwist: the most a shoulder turns about its own arm (degrees), the elbow taking the rest
+
+
+def ease_twist(W, side):
+    """the upper arm turned back about its own length to SHOULDER_TWIST, the joints and the forearm where they were"""
+    q = (W["Spine2"].transposed() @ W[side + "Arm"]).to_quaternion()
+    twist = _twist(q)
+    over = twist - min(max(twist, -SHOULDER_TWIST), SHOULDER_TWIST)
+    W[side + "Arm"] = W[side + "Arm"] @ Matrix.Rotation(math.radians(-over), 3, "Z")
+
+
+def reach(W, P, side, target, pole):
+    """one arm put on `target` (world), its elbow toward `pole`"""
+    wa, wf = two_bone(P[side + "Arm"], target, 0.28, 0.26, pole.normalized(), ELBOW_POINT)
+    W[side + "Arm"], W[side + "ForeArm"], W[side + "Hand"] = wa, wf, wf
+
+
+def lean_about_toe_edge(lean_deg):
+    """the rider and board together, leaned about the toe edge (Blender -x, the chest side) as the game's lean group"""
+    return Matrix.Translation((-0.13, 0, 0)) @ Matrix.Rotation(math.radians(-lean_deg), 4, "Y") @ Matrix.Translation((0.13, 0, 0))
+
+
+def _twist(q):
+    return math.degrees(math.remainder(2 * math.atan2(q.z, q.w), math.tau))
+
+
+def turn_hand(W, side, want):
+    """RiderIK.TurnHand: the hand turned to `want` within a wrist's bend, the twist shared up the forearm"""
+    fore = W[side + "ForeArm"]
+    q = (fore.transposed() @ want).to_quaternion()
+    twist = _twist(q)
+    swing = q @ Matrix.Rotation(math.radians(twist), 3, "Z").to_quaternion().inverted()
+    bend = math.degrees(swing.angle)
+    print(f"  {side} wrist: bent {bend:.0f}, twisted {twist:.0f}")
+    swing = Matrix.Identity(3).to_quaternion().slerp(swing, min(1, WRIST_BEND / max(bend, 1e-3)))
+    twist = min(max(twist, -TWIST_MOST), TWIST_MOST)
+    roll = Matrix.Rotation(math.radians(twist * (1 - WRIST_SHARE)), 3, "Z")
+    W[side + "Hand"] = fore @ swing.to_matrix() @ Matrix.Rotation(math.radians(twist), 3, "Z")
+    W[side + "ForeArm"] = fore @ roll
+
+
+def gear_place(name, W, P):
+    """the carried gear in the world: (turn, place)"""
+    axes, at, _ = GEAR[name]
+    ref = Matrix.Identity(3) if name == "carryCrawl" else W["Spine2"]
+    return ref @ M3 @ Matrix(axes.tolist()) @ M3.transposed(), P["Spine2"] + ref @ three_point(*at)
+
+
+def hand_to(W, P, side, turn, place, hold):
+    """RiderView.HandTo: a hand to its hold on a thing at (turn, place)"""
+    edge, fingers, palm, on = hold
+    fingers, palm = turn @ three_point(*fingers), turn @ three_point(*palm)
+    s = 1 if side == "Right" else -1  # at rest the right hand's palm is +x, its fingers down
+    want = Matrix((palm * s, (palm * s).cross(fingers), -fingers)).transposed()
+    wrist = place + turn @ three_point(*edge) - want @ Vector((-s * on[0], 0, on[1]))
+    print(f"  {side} wrist {(wrist - P[side + 'Arm']).length:.3f} m from the shoulder")
+    x, y, z = GEAR_POLE
+    reach(W, P, side, wrist, W["Spine2"] @ three_point(s * x, y, z))
+    turn_hand(W, side, want)
+
+
+def _carry(name, W, P):
+    hand_to(W, P, "Right", *gear_place(name, W, P), GEAR[name][2])
+    if name == "carryCrawl":  # the free hand on a 30 degree slope ahead
+        up = Matrix.Rotation(math.radians(-30), 3, "X")
+        hand_to(W, P, "Left", up, three_point(-0.25, 0.29, -0.5), grip.cupped((0, 0, 0), (0, -1, 0), (0, 0, -1)))
+
+
+def _hands(name, W, P, lean_deg):
+    if name in GEAR:
+        _carry(name, W, P)
+    for side, bone, at, (x, y, z) in ARM_IK.get(name, []):
+        target = P[bone] + W[bone] @ at
+        reach(W, P, side, target, W[bone] @ three_point(x if side == "Right" else -x, y, z))
+        if name == "handsBack":
+            ease_twist(W, side)
+    if name == "handDrag":  # RiderView.HandsAboveSnow: the hand nearer the snow down onto it and out
+        m = lean_about_toe_edge(lean_deg)
+        side = min(("Left", "Right"), key=lambda s: (m @ P[s + "Hand"]).z)
+        on_snow = m @ P[side + "Hand"]
+        on_snow.z, on_snow.x = 0.02, on_snow.x - 0.08
+        reach(W, P, side, m.inverted() @ on_snow, W["Spine2"] @ three_point(0.7 if side == "Right" else -0.7, -1, 0.4))
 
 
 # RiderView.Settle's knee poles: where the pelvis faces plus the board's nose times (toeIn -/+ bow), the front knee
@@ -151,8 +280,21 @@ def solve(name, lean_deg=0.0):
                                       Matrix.Rotation(-a, 3, "X"))
         drop = (0.44 + 0.42) * (1 - math.cos(a))
         return R.J[0][2] - drop, L, False
-    hipsY, L = _fk_locals(BOARD[name])
+    standing = name in STANDING
+    hipsY, L = _fk_locals((STANDING if standing else BOARD)[name])
+    if standing:
+        _, relaxed, _ = solve("relaxed")
+        thigh, knee = STANDING_LEGS.get(name, (None, None))
+        for s in ("Left", "Right"):
+            for b in ("UpLeg", "Leg", "Foot"):
+                L[s + b] = relaxed[s + b]
+            if knee:
+                L[s + "UpLeg"], L[s + "Leg"] = three_euler(thigh, 0, 0), three_euler(-knee, 0, 0)
+                L[s + "Foot"] = three_euler(knee - thigh + 15, 0, 0)
     W, P = _world(hipsY, L)
+    _hands(name, W, P, lean_deg)
+    if standing:
+        return hipsY, _locals(W), False
     chest = W["Hips"] @ Vector((0, -1, 0))
     for (up, low, foot), hint in zip((("LeftUpLeg", "LeftLeg", "LeftFoot"), ("RightUpLeg", "RightLeg", "RightFoot")),
                                      knee_poles(chest, lean_deg)):
@@ -162,20 +304,30 @@ def solve(name, lean_deg=0.0):
     if name == "tuckGrab":  # the front hand on the toe edge between the bindings
         target = three_point(0.15, 0.15, -0.12)  # the wrist, the mitten's palm over the edge
         print("grab reach", round((target - P["LeftArm"]).length, 3), "of", 0.54)
-        hint = Vector((-0.1, -0.6, 0.8)).normalized()  # the elbow out toward the nose and up
-        wa, wf = two_bone(P["LeftArm"], target, 0.28, 0.26, hint, Vector((0, 1, 0)))
-        W["LeftArm"], W["LeftForeArm"], W["LeftHand"] = wa, wf, wf
+        reach(W, P, "Left", target, Vector((-0.1, -0.6, 0.8)))  # the elbow out toward the nose and up
+    return hipsY, _locals(W), True
+
+
+def _locals(W):
     out = {}
     for i, b in enumerate(R.BONES):
         par = R.PARENT[i]
         out[b] = W[b] if par is None else W[R.BONES[par]].transposed() @ W[b]
-    return hipsY, out, True
+    return out
+
+
+def carried(name):
+    """the carried gear's matrix in the world"""
+    hipsY, L, _ = solve(name)
+    W, P = _world(hipsY, L)
+    turn, at = gear_place(name, W, P)
+    return Matrix.Translation(at) @ turn.to_4x4()
 
 
 def apply(rig, name, lean_deg=0.0):
     """pose the armature object `rig`; returns True when the pose stands on the board (False: standing on the snow)"""
     hipsY, L, on_board = solve(name, lean_deg)
-    for pb in rig.pose.bones:
+    for pb in (rig.pose.bones[b] for b in R.BONES):
         rest = pb.bone.matrix_local.to_3x3()
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion = (rest.transposed() @ L[pb.name] @ rest).to_quaternion()
