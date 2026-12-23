@@ -211,13 +211,13 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off (the balance meter over your head shows with all three). On Full the chase cameras keep your board just above the arc.
-   - **Carving hard:** the arc fills to the side of the edge you are on, HEEL or TOE, by how much of its grip you use. Green is good, yellow is near the limit; LETTING GO means it is washing out.
+1. Your speed stands at the bottom middle, in mph or km/h (Settings > Units), with a thin arc over it and a small board seen from above. They are there the whole ride and the snow shows through. The arc fills to the side of the edge you are on by how much of its grip you use; flat on the snow it is empty. When something needs you it takes the arc over, with a word, one thing at a time. Settings > Map and world > Rider HUD: Full, Speed only or Off (the balance meter over your head shows with all three). On Full the chase cameras keep your board just above the arc.
+   - **Carving hard:** the edge gets its name, HEEL or TOE. Green is good, yellow is near the limit; LETTING GO means it is washing out. If it goes, that side is wide and red for a second.
    - **HEEL EDGE! or TOE EDGE!** in wide yellow: that edge is about to catch.
    - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.
    - **Spinning or flipping:** land with the marker in the green. TURN MORE, TURN BACK, FINISH THE FLIP or LEVEL OUT come up near the snow.
    - **NOSE SINKING:** you are under the speed that floats in this powder.
-   - **On a rail or in a press** it stays down: your balance is over your head. Everywhere green is ideal, yellow is close to failing and red has failed.
+   - **On a rail or in a press** it stays quiet: your balance is over your head. Everywhere green is ideal, yellow is close to failing and red has failed.
 
    After a fall a line says why, when there is one reason.
 
