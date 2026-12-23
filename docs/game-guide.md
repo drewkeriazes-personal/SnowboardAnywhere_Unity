@@ -107,6 +107,7 @@ In Realistic the left stick is your line and the triggers are the board under yo
 In both swing options:
 
 - **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
+- **Edge to edge:** the stick moves his weight and the board follows it through flat onto the new edge. Flick it for a quick change, ease it for a long flowing one. Small corrections stay quick.
 - **Check and stop:** a quick pull let go is a whole speed check: out, and back in line. Held, it is a stop.
 - **Stick and trigger together:** the stick is where you go, the trigger is how the board sits. The same way they slash a tighter turn; opposite ways you drift, the board across and your line still going the stick's way. A drift always scrubs off more speed than the carve.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
