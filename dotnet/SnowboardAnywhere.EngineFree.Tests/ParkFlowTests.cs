@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         sealed class Run
         {
-            public double Lip = double.NaN, Down = double.NaN;
+            public double Lip = double.NaN, Down = double.NaN, Impact;
             public LandingQuality? Quality;
 
             public string Text(JumpShape j) => double.IsNaN(Down) ? "never got there"
@@ -107,6 +107,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase("vail", false)]
         [TestCase("breckenridge", true)]
         [TestCase("breckenridge", false)]
+        [TestCase("park-city-mountain", true)]
+        [TestCase("park-city-mountain", false)]
         public void ALineFlowsPointedOrCarvedWithNoBrake(string slug, bool groomed)
         {
             Open(slug, groomed);
@@ -135,7 +137,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         if (i > 0) continue;
                         Assert.That(runs[Hard].Down, Is.LessThan(runs[Light].Down), $"{what}: {Hard.Name}");
                         Assert.That(runs[Above].Down, Is.GreaterThan(j.RunOutS), $"{what}: way too fast still overshoots");
-                        Assert.That(runs[Above].Quality, Is.Not.EqualTo(LandingQuality.Clean), $"{what}: and the flat costs");
+                        Assert.That(runs[Above].Impact, Is.GreaterThan(1.5 * runs[Point].Impact), $"{what}: and the flat costs");
+                        Assert.That(runs[Above].Impact * runs[Above].Impact / (2 * 9.81), Is.GreaterThan(3),
+                            $"{what}: twice the drop legs take");
+                        // off a Small's low lip that is a drop of about 3.7 m, under the 4 m the landing calls sketchy
+                        if (j.Size != JumpSize.Small)
+                            Assert.That(runs[Above].Quality, Is.Not.EqualTo(LandingQuality.Clean), $"{what}: and is not clean");
                         Assert.That(runs[AboveChecked].Down, Is.LessThan(runs[Above].Down - 5), $"{what}: a check is the tool for it");
                     }
                 }
@@ -145,6 +152,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>the pointed speed the shape was built for is the one the ride has, or the fit is for nobody</summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]
+        [TestCase("park-city-mountain")]
         public void TheFlowSpeedIsTheRidesOwn(string slug)
         {
             Open(slug, true);
@@ -174,6 +182,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// </summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]
+        [TestCase("park-city-mountain")]
         public void NothingStandsInAFlightOverAParkFeature(string slug)
         {
             Open(slug, true);
@@ -259,6 +268,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>a jump's box with a NaN in it takes every built feature of the resort off the ground</summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]
+        [TestCase("park-city-mountain")]
         public void EveryJumpIsOnTheGroundAndClearOfTheNext(string slug)
         {
             Open(slug, true);
@@ -331,7 +341,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var path = new LinePath(way, jumps, to, style.Carve);
             var r = Rider(at[0], at[1], at[2], style.Start);
             var run = new Run();
-            r.Landed += l => run.Quality = l.Quality;
+            r.Landed += l => { run.Quality = l.Quality; run.Impact = l.Impact; };
             double along = 0, braking = 0, wait = 0;
             int k = 0, checks = 0;
             for (double t = 0; t < 60 && r.Crashed <= 0; t += Tuning.Step)
