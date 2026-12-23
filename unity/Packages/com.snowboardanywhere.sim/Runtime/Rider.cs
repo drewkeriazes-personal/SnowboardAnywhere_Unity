@@ -48,6 +48,8 @@ namespace SnowboardAnywhere.Sim
         public BodyLead BodyLead;
         /// <summary>where his balance and the stick take his weight, for the drawn body</summary>
         public BodyWeight BodyWeight;
+        /// <summary>how fast his weight moves in a press or a grind (its own range, 1/s), see <see cref="BalanceWeight"/></summary>
+        public double LeanRate;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
@@ -254,6 +256,8 @@ namespace SnowboardAnywhere.Sim
             LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
+            // his weight stays over the end it was over, now the other one
+            if (JumpMode == JumpMode.Real) { PbCorr = -PbCorr; LeanRate = -LeanRate; }
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
@@ -294,6 +298,7 @@ namespace SnowboardAnywhere.Sim
             _turn.Drop();
             DropGrind();
             BodyWeight = default;
+            LeanRate = 0;
             Triggers.Clear();
             EndSkate();
             Rng.seed(seed);

@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static Run press(double deg = 12, double mogul = 0, PressMode mode = PressMode.On, double dir = -1, double seed = 1, double pre = 3, double max = 30,
             Func<Rider, double> ctl = null, double speed = double.NaN, bool powder = false)
         {
-            var r = new Rider(ground(deg, mogul, 6, powder ? 0 : 1), null) { PressMode = mode };
+            var r = new Rider(ground(deg, mogul, 6, powder ? 0 : 1), null) { PressMode = mode, JumpMode = JumpMode.Arcade };
             if (powder) { r.SnowWorld.newSnow = 1; r.SnowWorld.day = SnowDay.fresh; r.SnowWorld.hour = 10; r.SnowWorld.storm = 0; } // FEAT-152's powder day
             var reports = new List<Report>();
             r.PressEnded += p => reports.Add(new Report { how = p.How, d = p.Dir, t = p.Time, dist = p.Distance });
