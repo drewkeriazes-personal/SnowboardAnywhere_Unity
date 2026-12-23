@@ -1,0 +1,173 @@
+// Everything built that is drawn in real materials: buildings, lift towers, chairs, rails (World/Built/BuiltLook.Unity.cs).
+// One material: a vertex says what it is made of. Lit by URP's PBR with the main light, its shadows, the
+// ambient light, other lights and fog, with the sky in place of a reflection probe (World/Shaders/Surface.hlsl).
+Shader "SnowboardAnywhere/Built"
+{
+    Properties
+    {
+        // where this level of an instanced piece fades in (x to y) and out (z to w), m (BuiltDetail.Band); all 0: no fade
+        [HideInInspector] _Band ("Band", Vector) = (0, 0, 0, 0)
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        float4 _Band;
+        CBUFFER_END
+        struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color
+            : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
+        struct Varyings
+        {
+            float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog
+                : TEXCOORD1;
+            float2 uv : TEXCOORD2; nointerpolation float2 fade : TEXCOORD3;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
+
+        // how far this copy has faded in and out, by its origin's distance from the camera; under 0 and over 1 past the band
+        float2 Shares()
+        {
+            float away = distance(GetObjectToWorldMatrix()._m03_m13_m23, _WorldSpaceCameraPos);
+            return float2(_Band.y > 0 ? (away - _Band.x) / (_Band.y - _Band.x) : 2,
+                _Band.w > 0 ? (away - _Band.z) / (_Band.w - _Band.z) : -1);
+        }
+
+        Varyings Vert(Attributes v)
+        {
+            UNITY_SETUP_INSTANCE_ID(v);
+            Varyings o;
+            UNITY_TRANSFER_INSTANCE_ID(v, o);
+            o.positionWS = TransformObjectToWorld(v.positionOS);
+            o.positionCS = TransformWorldToHClip(o.positionWS);
+            o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+            o.color = v.color;
+            o.uv = v.uv;
+            o.fade = Shares();
+            o.fog = ComputeFogFactor(o.positionCS.z);
+            return o;
+        }
+
+        // the dither between two levels: an instanced piece's by its own distance, an object's by its LODGroup
+        void Fade(Varyings i)
+        {
+            float d = InterleavedGradientNoise(i.positionCS.xy, 0);
+            // exact opposites, so between them two levels draw every pixel once
+            if (i.fade.x <= d || i.fade.y > d) discard;
+        #if defined(LOD_FADE_CROSSFADE)
+            LODFadeCrossFade(i.positionCS);
+        #endif
+        }
+        ENDHLSL
+
+        Pass
+        {
+            Name "Forward"
+            Tags { "LightMode" = "UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_fog
+            // the main light from globals, not per-renderer data, which the carriers' instanced draws (LiftCarriers) do not have
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            // URP then adds a flat _GlossyEnvironmentColor for the reflection, which Frag swaps for the sky
+            #define _ENVIRONMENTREFLECTIONS_OFF
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/World/Shaders/Surface.hlsl"
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                Fade(i);
+                Built b = BuiltSurface(i.color, i.uv, i.positionWS, normalize(i.normalWS), distance(i.positionWS, _WorldSpaceCameraPos));
+                InputData d = (InputData)0;
+                d.positionWS = i.positionWS;
+                d.normalWS = b.normal;
+                d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                d.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
+                d.fogCoord = i.fog;
+                d.bakedGI = SampleSH(d.normalWS);
+                d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
+                d.shadowMask = half4(1, 1, 1, 1);
+                SurfaceData s = (SurfaceData)0;
+                s.albedo = b.albedo;
+                s.metallic = b.metallic;
+                s.smoothness = 1 - b.roughness;
+                s.occlusion = 1;
+                s.alpha = 1;
+                half4 c = UniversalFragmentPBR(d, s);
+                BRDFData brdf;
+                InitializeBRDFData(s, brdf);
+                half rim = Pow4(1 - saturate(dot(d.normalWS, d.viewDirectionWS)));
+                half3 seen = Mirrored(reflect(-d.viewDirectionWS, d.normalWS), b.roughness);
+                c.rgb += EnvironmentBRDFSpecular(brdf, rim) * (seen - _GlossyEnvironmentColor.rgb);
+                return half4(MixFog(c.rgb, i.fog), 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            Varyings ShadowVert(Attributes v)
+            {
+                Varyings o = Vert(v);
+                float4 cs = TransformWorldToHClip(ApplyShadowBias(o.positionWS, o.normalWS, _LightDirection));
+#if UNITY_REVERSED_Z
+                cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);
+#else
+                cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
+#endif
+                o.positionCS = cs;
+                return o;
+            }
+            half ShadowFrag(Varyings i) : SV_Target { Fade(i); return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            half Frag(Varyings i) : SV_Target { Fade(i); return i.positionCS.z; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            half4 Frag(Varyings i) : SV_Target { Fade(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+            ENDHLSL
+        }
+    }
+}

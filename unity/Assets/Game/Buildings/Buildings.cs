@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,6 +20,8 @@ namespace SnowboardAnywhere.Game.Buildings
     {
         /// <summary>vertex-coloured, sunlit (Buildings.mat)</summary>
         public Material material;
+        /// <summary>draw <see cref="BuildingMesh.Hero"/> in real materials (-heroes)</summary>
+        public bool heroes;
         /// <summary>BUG-088: is the ground real over (minX, minY, maxX, maxY) pack metres? null shows every cell at once</summary>
         public Func<double, double, double, double, bool> GroundReady;
 
@@ -30,7 +33,8 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             feed = colliders;
             var shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
-            foreach (var (k, m) in BuildingMesh.Cells(features, shelters, feed == null ? null : this, ShippedContract.Value.BigLodge))
+            var dressed = heroes ? new List<DressedBuilding>() : null;
+            foreach (var (k, m) in BuildingMesh.Cells(features, shelters, feed == null ? null : this, ShippedContract.Value.BigLodge, dressed))
             {
                 var go = new GameObject($"buildings {k.x}_{k.y}", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(transform, false);
@@ -41,9 +45,25 @@ namespace SnowboardAnywhere.Game.Buildings
                 r.sharedMaterial = material;
                 r.shadowCastingMode = ShadowCastingMode.On;
                 r.receiveShadows = true;
-                r.enabled = GroundReady == null;
-                if (!r.enabled) waiting.Add((r, k.x * 1000.0, k.y * 1000.0));
+                Wait(r, k.x, k.y);
             }
+            if (dressed == null) return;
+            foreach (var d in dressed)
+            {
+                var levels = BuiltLook.ToMeshes(d.Levels, BuildingMesh.Hero);
+                meshes.AddRange(levels);
+                var go = new GameObject(BuildingMesh.Hero);
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = WorldFrame.ToUnity(d.Origin.x, d.Origin.y, d.Origin.z);
+                foreach (var r in BuiltLook.Show(go, levels)) Wait(r, Math.Floor(d.Origin.x / 1000), Math.Floor(d.Origin.y / 1000));
+            }
+        }
+
+        /// <summary>hide a renderer until the ground of the 1 km cell (cellX, cellY) is real</summary>
+        void Wait(MeshRenderer r, double cellX, double cellY)
+        {
+            r.enabled = GroundReady == null;
+            if (!r.enabled) waiting.Add((r, cellX * 1000, cellY * 1000));
         }
 
         static Mesh ToMesh(MeshBuf m, string name)
