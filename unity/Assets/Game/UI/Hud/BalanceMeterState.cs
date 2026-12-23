@@ -40,15 +40,19 @@ namespace SnowboardAnywhere.Game.UI
                 return new BalanceReading(r.LostOnRail, r.LostEnd, 0, lost: true);
             bool rail = r.Grinding && r.GrindTune.Cue > 0, press = r.Pressing && !Grind.OneMeter(r);
             if (rail && !(press && Math.Abs(r.PressBalance) > Math.Abs(r.Rail.Balance)))
-                return new BalanceReading(true, r.Rail.Balance, Grind.LoadedSide(r), Hardness(Grind.Haste(r)));
-            return press ? new BalanceReading(false, r.PressBalance, r.PressDir, Hardness(1)) : default;
+                return new BalanceReading(true, r.Rail.Balance, Grind.LoadedSide(r), Hardness(r));
+            return press ? new BalanceReading(false, r.PressBalance, r.PressDir, Hardness(r)) : default;
         }
 
         /// <summary>
-        /// The one place that says how hard a balance is, from how many times as fast as usual it runs: a difficulty the sim works
-        /// out for itself goes in here, and the meter's ends follow it
+        /// from the sim's own difficulty (<see cref="Rider.Difficulty"/>, 1 for the usual pace): 0 on a box so wide it runs at 0.8
+        /// of it, 1 at the hardest there is. The meter's ends follow it
         /// </summary>
-        static double Hardness(double haste) => Math.Max(0, Math.Min(1, (5 - 4 / Math.Max(1e-3, haste)) / 3));
+        static double Hardness(Rider r)
+        {
+            double d = r.Difficulty;
+            return Math.Max(0, Math.Min(1, d < 1 ? Usual - (1 - d) / 0.2 * Usual : Usual + (1 - Usual) * (d - 1) / (BalanceTask.Most - 1)));
+        }
     }
 
     /// <summary>

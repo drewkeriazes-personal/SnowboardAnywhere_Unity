@@ -39,7 +39,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how long he takes to gather himself once a bump has thrown him out of a press (s)</summary>
         const double Gather = 0.6;
 
-        double _vz, _bump, _landed, _left, _leftFor = Again;
+        /// <summary>a knock comes in over this long (s): quick, but seen and met on its way</summary>
+        const double KnockFor = 0.07;
+
+        double _vz, _bump, _landed, _due, _left, _leftFor = Again;
         bool _down = true, _landing;
         JibShape _jib;
 
@@ -52,7 +55,7 @@ namespace SnowboardAnywhere.Sim
 
         internal void Clear()
         {
-            _vz = _bump = _landed = _left = 0; _leftFor = Again; _down = true; _jib = null;
+            _vz = _bump = _landed = _due = _left = 0; _leftFor = Again; _down = true; _jib = null;
             Rough = 0; Difficulty = 1;
         }
 
@@ -108,31 +111,39 @@ namespace SnowboardAnywhere.Sim
         {
             var (e, _) = PbLevel(r.PressMode);
             double b = r.PressBalance;
-            if (r.PressT <= dt * 1.5) b += r.PressDir * Start(e);
-            else if (_landing) b = Knocked(b, r.PressDir * Slap * e * _landed); // a hop he rode it through
-            double drift = Wander * PbDrift * e * hold * Drift(r.X, r.Y) + pull;
+            // he comes into one as he left the last if a bump threw him out of that
+            if (r.PressT <= dt * 1.5) { b = r.PressDir * (_leftFor < Again ? _left : 0); _due = r.PressDir * Slap * e * _landed; }
+            else if (_landing) _due += r.PressDir * Slap * e * _landed; // a hop he rode it through
             // a rise under him loads the end he is on, a drop lets it go
-            return Knocked(b, r.PressDir * Shove * e * _bump) + ((drift + runaway) * Difficulty + BalanceWeight.Pull(r, r.PbCorr, (Math.Abs(drift) + Math.Abs(runaway)) * Difficulty)) / PressRange * dt;
+            _due += r.PressDir * Shove * e * _bump;
+            double drift = Wander * PbDrift * e * hold * Drift(r.X, r.Y) + pull;
+            double tips = (Math.Abs(drift) + Math.Abs(runaway)) * Difficulty;
+            return Knocked(b, dt) + ((drift + runaway) * Difficulty + BalanceWeight.Pull(r, r.PbCorr, tips)) / PressRange * dt;
         }
 
-        /// <summary>how he comes into a press: as he left the last one if a bump threw him out of it, and pushed on by the landing</summary>
-        double Start(double e) => Knocked(_leftFor < Again ? _left : 0, Slap * e * _landed);
-
         /// <summary>
-        /// a knock takes a share of the balance he has left, so one alone never throws him, and a second before he has it back
-        /// all but does
+        /// the balance after what comes in of the knock this step. It takes a share of the balance he has left, so one alone never
+        /// throws him, and a second before he has it back all but does
         /// </summary>
-        static double Knocked(double b, double by)
+        double Knocked(double b, double dt)
         {
-            by = Math.Max(-KnockMost, Math.Min(KnockMost, by));
+            _due = Math.Max(-KnockMost, Math.Min(KnockMost, _due));
+            double by = _due * Math.Min(1, dt / KnockFor);
+            _due -= by;
             return b * by > 0 ? b + by * Math.Max(0, 1 - Math.Abs(b)) : b + by;
         }
 
         internal static double Haste(Rider r) => On(r) ? r.Task.Difficulty : Grind.Haste(r);
 
         /// <summary>a kink in the steel: worse the further he leans already, so centred he rides over it</summary>
-        internal static double Kink(Rider r, double side) =>
-            On(r) ? Knocked(r.Rail.Balance, Math.Abs(r.Task._bump) * (KinkTip * r.Rail.Balance + KinkSide * side)) - r.Rail.Balance : 0;
+        internal static double Kink(Rider r, double side, double dt)
+        {
+            if (!On(r)) return 0;
+            var t = r.Task;
+            if (r.Rail.Time <= dt * 1.5) t._due = 0;
+            t._due += Math.Abs(t._bump) * (KinkTip * r.Rail.Balance + KinkSide * side);
+            return t.Knocked(r.Rail.Balance, dt) - r.Rail.Balance;
+        }
 
         /// <summary>which end the ground here tips him to, -1 to 1: long low swells, so the same line always wanders the same</summary>
         static double Drift(double x, double y) =>
