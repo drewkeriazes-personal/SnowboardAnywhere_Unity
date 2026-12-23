@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
@@ -81,6 +82,7 @@ namespace SnowboardAnywhere.Game.Lifts
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("lifts: draw");
             if (root == null) { Dispose(); return; } // destroyed without a Dispose (the stills never call one)
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
             foreach (var l in lines)

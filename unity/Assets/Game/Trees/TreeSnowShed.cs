@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void LateUpdate()
         {
+            using var mark = FrameMarks.Of("tree snow");
             // the rider even when it can't brush (TS RideFrame): the shaken trees shown are the ones nearest it
             if (Ride == null) Step(new BrushRider { LastHit = "" }, Time.deltaTime, false);
             else Step(Ride.Brush, Time.deltaTime, Ride.Brushing);

@@ -186,6 +186,8 @@ namespace SnowboardAnywhere.Game.Options
                 "at each -perf view, also time the frame with each scene group hidden in turn and without the shadow pass"),
             new OptionSpec("perfTerms", OptionKind.Flag, false,
                 "at each -perf view, also time the frame with each term of the terrain shader off in turn"),
+            new OptionSpec("perfMarks", OptionKind.Flag, false,
+                "in every -perf window, time each part of the main thread's frame and report what ran in the slow ones"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
             new OptionSpec("mute", OptionKind.Flag, true,
@@ -471,6 +473,7 @@ namespace SnowboardAnywhere.Game.Options
         public double? PerfRide => Num("perfRide");
         public bool PerfAblate => Has("perfAblate");
         public bool PerfTerms => Has("perfTerms");
+        public bool PerfMarks => Has("perfMarks");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
         public bool Mute => Has("mute");

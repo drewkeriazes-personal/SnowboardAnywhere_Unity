@@ -80,6 +80,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         void Update()
         {
+            using var mark = FrameMarks.Of("rider driver");
             if (_controls == null) return; // hosted, or Start failed
             if (_controls.RestartPressed) Restart();
             Tick(Time.deltaTime, _controls.Read(Session.Rider));

@@ -257,6 +257,7 @@ namespace SnowboardAnywhere.Game.Sky
 
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("sky: draw");
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
@@ -273,6 +274,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// minute because its sky table was built on the frame; here a worker builds it)</summary>
         void Update()
         {
+            using var mark = FrameMarks.Of("sky");
             if (Application.isPlaying) CloudTime += Time.deltaTime;
             Follow();
         }

@@ -2,6 +2,7 @@ using System.Linq;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Roads
 {
@@ -71,6 +72,7 @@ namespace SnowboardAnywhere.Game.Roads
 
         void LateUpdate()
         {
+            using var mark = FrameMarks.Of("roads");
             var f = focus != null ? focus : Camera.main != null ? Camera.main.transform : null;
             if (pack != null) Tick(f != null ? f.position : Vector3.zero);
         }

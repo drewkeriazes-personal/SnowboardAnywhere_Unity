@@ -46,6 +46,10 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public int gcCollections = -1;
         public FrameStats gcFrameMs;
+        /// <summary>the window, Unix ms, to match with how busy the PC was (tools/pc_load.mjs)</summary>
+        public long fromMs, toMs;
+        /// <summary>`-perfMarks`: what ran in the window's slow frames</summary>
+        public FrameMarksRow marks = new FrameMarksRow();
         /// <summary>after a forced collection, so garbage does not count</summary>
         public double totalUsedMB = -1, gcUsedMB = -1, systemUsedMB = -1, gfxUsedMB = -1;
         /// <summary>the game's own render passes, where the build has profiler markers</summary>
