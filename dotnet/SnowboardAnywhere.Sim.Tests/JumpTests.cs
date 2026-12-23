@@ -197,6 +197,46 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(on, Is.EqualTo(pts.Length), "every point is on the jump");
         }
 
+        /// <summary>a lane grooms the mask where it is weaker, leaves its other channels and stronger grooming, and costs no garbage</summary>
+        [Test]
+        public void APacksMaskIsGroomedInTheLanes()
+        {
+            var pack = SnowboardAnywhere.Pack.PackReader.Load(Synth.Dir());
+            pack.LoadAllTiles();
+            var g = new DemGround(pack);
+            double[] was = new double[4], now = new double[4];
+            bool Groomed(double x, double y) => g.maskSample(x, y, was)[2] > 0.5;
+            // a run's edge, so its own grooming and bare snow both lie round the lane
+            double x0 = pack.Mask.Meta.MinX, y0 = 0;
+            int look = 0;
+            while (look < 2000 && Groomed(x0 + look, y0) == Groomed(x0 + look + 1, y0)) look++;
+            var j = JumpShape.Build(JumpSize.Medium, x0 + look, y0, 0.3, Hill);
+            var edits = new TerrainEdits();
+            edits.Add(j);
+            int raised = 0, kept = 0;
+            for (double s = -j.LaneLead - 60; s < j.EndS + 60; s += 1)
+                for (double t = -60; t <= 60; t += 1)
+                {
+                    j.Point(s, t, out double x, out double y);
+                    g.edits = null;
+                    g.maskSample(x, y, was);
+                    g.edits = edits;
+                    Assert.That(g.maskSample(x, y, now), Is.SameAs(now));
+                    double lane = edits.Groomed(x, y);
+                    Assert.That(now[2], Is.EqualTo(Math.Max(was[2], lane)));
+                    Assert.That(g.groomedAt(x, y), Is.EqualTo(now[2]), "the tree wells' own");
+                    Assert.That((now[0], now[1], now[3]), Is.EqualTo((was[0], was[1], was[3])));
+                    if (lane > was[2]) raised++; else if (was[2] > lane) kept++;
+                }
+            Assert.That(raised, Is.GreaterThan(100), "bare snow in the lane");
+            Assert.That(kept, Is.GreaterThan(100), "the run beside it");
+
+            j.PointAt(5, out double ox, out double oy);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++) g.maskSample(ox, oy, now);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero, "read every step");
+        }
+
         sealed class JumpRun
         {
             public double TakeoffS = double.NaN, LandS = double.NaN, LipSpeed = double.NaN, Shock;
