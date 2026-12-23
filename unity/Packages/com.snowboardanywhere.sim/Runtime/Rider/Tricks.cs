@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Sim
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             // tipped off a rail: what that costs is settled here, where the board meets the snow
             double tipOff = r.Rail.TipOff;
-            r.Rail.TipOff = 0; r.Rail.KeySide = 1;
+            r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean && !sketchy;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash || tipOff >= Grind.FallAt;

@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Sim
             {
                 if (r.BrakeSide == 0)
                 {
-                    r.BrakeSide = input.Steer > 0.1 ? 1 : input.Steer < -0.1 ? -1 : r.EdgeAngle * r.ToeSign > 0.3 ? r.ToeSign : -r.ToeSign;
+                    r.BrakeSide = PickSide(r, input);
                     r.BrakeGamma = r.Discipline == Discipline.Ski && spd < PloughSpeed ? 0 : StopGamma;
                     r.BrakeMod = 0;
                 }
@@ -76,6 +76,10 @@ namespace SnowboardAnywhere.Sim
             r.Scrape += (Math.Min(1, (brakeAcc * spd) / 50) - r.Scrape) * Math.Min(1, dt * 10);
             c.Ax = ax; c.Ay = ay; c.Swing = swing; c.Plough = plough;
         }
+
+        /// <summary>the side of the travel the nose swings to: the steer's, else the toe side on a toe edge and the heel side</summary>
+        internal static double PickSide(Rider r, Input input) =>
+            input.Steer > 0.1 ? 1 : input.Steer < -0.1 ? -1 : r.EdgeAngle * r.ToeSign > 0.3 ? r.ToeSign : -r.ToeSign;
 
         /// <summary>Set BoardYaw from the heading and the brake swing; returns the eased swing (0..1).</summary>
         public static double PoseBoard(Rider r)

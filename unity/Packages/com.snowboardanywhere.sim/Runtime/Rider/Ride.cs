@@ -50,6 +50,7 @@ namespace SnowboardAnywhere.Sim
             if (r.Crashed <= 0) r.TrackTurn(dt, spd, c.Skidding);
             Drag(r, c, dt, input);
             Glide(r, c, dt, input);
+            RailAim.Step(r, dt, input);
             if (Jumps.Jump(r, dt, input, n, ground)) return;
             double px = r.X - r.Vx * dt, py = r.Y - r.Vy * dt, pz = r.Z;
             Jumps.FollowGround(r, dt, spd, n);
