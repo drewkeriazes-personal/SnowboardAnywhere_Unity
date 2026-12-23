@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Hud.Tests
             };
 
             var m = new BalanceMeterState();
-            bool grind = false, butter = false, up = false;
+            bool grind = false, butter = false, up = false, lost = false;
             int step = 0, blinks = 0;
             double marker = 0, level = 0, most = 0, turned = 0;
             h.Ride(3.5, s =>
@@ -73,14 +73,14 @@ namespace SnowboardAnywhere.Hud.Tests
                 if (up && !m.Visible && r.Grinding) blinks++;
                 if (up && m.Visible)
                 {
-                    most = Math.Max(most, Math.Abs(m.Marker - marker));
+                    if (!lost) most = Math.Max(most, Math.Abs(m.Marker - marker)); // out of the red a new balance starts, from its end
                     turned = Math.Max(turned, Math.Abs(m.Level - level));
                 }
-                up = m.Visible; marker = m.Marker; level = m.Level;
+                lost = now.Lost; up = m.Visible; marker = m.Marker; level = m.Level;
             });
             Assert.That((grind, butter), Is.EqualTo((true, swing < 99)), "he got on, the way he meant to");
             Assert.That(blinks, Is.Zero);
-            Assert.That(most, Is.LessThan(0.3), "the marker goes over, it does not jump");
+            Assert.That(most, Is.LessThan(0.25), "the marker goes over, it does not jump");
             Assert.That(turned, Is.LessThan(0.1), "and the track turns");
         }
 
