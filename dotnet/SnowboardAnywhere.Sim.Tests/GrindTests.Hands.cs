@@ -186,12 +186,27 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var (name, set) in Straights) Assert.That(Share(name, false, set), Is.EqualTo(0), name);
         });
 
-        /// <summary>the tries that ended in a slide (%): the one he meant, or any at all when he meant none</summary>
-        static double Share(string name, bool slide, Action<Random, Try> set)
+        /// <summary>the same on five short and five long ones: how each way across fares by the jib's length (m)</summary>
+        [Test, Explicit("a table to read after a change to how fast the board comes round")]
+        public void EveryWayAcrossByLength([Values(6, 10, 15)] double length)
         {
-            int all = 0, got = 0, on = 0, off = 0;
+            var jibs = new[]
+            {
+                Sized(JibType.Rail, 0, profile: JibProfile.Down, length: length), Sized(JibType.Rail, 0, profile: JibProfile.Flat, length: length),
+                Sized(JibType.Box, 0.3, profile: JibProfile.Down, length: length), Sized(JibType.Box, 0, profile: JibProfile.Down, length: length),
+                Sized(JibType.Box, 1.2, profile: JibProfile.FlatDown, length: length),
+            };
+            TestContext.Out.WriteLine($"{length} m, % on");
+            foreach (var (name, _, set) in Slides) Share(name, true, set, jibs);
+            foreach (var (name, set) in Straights) Share(name, false, set, jibs);
+        }
+
+        /// <summary>the tries that ended in a slide (%): the one he meant, or any at all when he meant none</summary>
+        static double Share(string name, bool slide, Action<Random, Try> set, JibShape[] jibs = null)
+        {
+            int all = 0, got = 0, on = 0, off = 0, across = 0;
             double late = 0;
-            foreach (var j in PushJibs)
+            foreach (var j in jibs ?? PushJibs)
             {
                 var g = new Random(11);
                 foreach (double v in new[] { 6.0, 8, 10, 12, 14, 16 })
@@ -209,12 +224,13 @@ namespace SnowboardAnywhere.Sim.Tests
                             if (o.Run.Falls.Count > 0 || o.Run.Ends.Any(e => e.How != GrindExit.End)) off++;
                             bool meant = o.Slid && o.Side == t.Pulls.LastOrDefault().Side;
                             if (slide ? meant : o.Slid || !double.IsNaN(o.Across)) got++;
+                            if (o.Side == t.Pulls.LastOrDefault().Side && !double.IsNaN(o.Across)) across++;
                             if (meant) late = Math.Max(late, o.Across - t.Pulls.Last().From);
                         }
             }
             double share = 100.0 * got / all;
             TestContext.Out.WriteLine($"{name,-32}{(slide ? "slides" : "slid"),-7}{share,5:F1}%  on {100.0 * on / all,4:F0}%  "
-                + $"tipped off {100.0 * off / all,4:F1}%  across {late:F2} s after the squeeze at the latest");
+                + $"tipped off {100.0 * off / all,4:F1}%  board across {100.0 * across / all,5:F1}%  across {late:F2} s after the squeeze at the latest");
             return share;
         }
 

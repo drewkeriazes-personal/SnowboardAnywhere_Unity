@@ -56,14 +56,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the depth the edge has had time to take, behind the squeeze's (0..1), and that it has caught the finger up</summary>
         public double Load;
         public bool Set;
-        /// <summary>how fast the board goes across (of all the way, 1/s)</summary>
-        public double Pace;
         /// <summary>the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
         public bool Top, Threw, Checking;
         public double Deepest;
 
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = Pace = 0; Set = false; }
+        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = 0; Set = false; }
 
         public void Clear()
         {
@@ -214,10 +212,10 @@ namespace SnowboardAnywhere.Sim
             if (r.BrakeSide == 0) Begin(r);
             double now = Share(r), want = r.BrakeSide == s.Side ? s.Want : -s.Want;
             double landed = (r.Steps - r.LandStep) * Step, held = s.Side > 0 ? s.Right.Time : s.Left.Time;
-            double sweep = BoardPace.Sweep(r);
-            if (s.Aloft > Hop && landed < Settle && held > landed) sweep = Math.Max(sweep, Settle);
-            double to = BoardPace.Step(s, now, want, sweep, dt);
-            if (to < 0 && r.BrakeSide != s.Side) { Begin(r); to = -to; s.Pace = -s.Pace; }
+            double swing = BoardPace.OnSnow(r);
+            if (s.Aloft > Hop && landed < Settle && held > landed) swing = Math.Max(swing, Settle);
+            double to = BoardPace.Step(now, want, swing, dt);
+            if (to < 0) { Begin(r); to = -to; }
             Set(r, to);
             if (to < Touch && r.HardCarve > 0.5) s.Stood = -r.Edge * r.BrakeSide;
             s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -s.Steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
@@ -237,7 +235,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the trigger let go: the board back along his travel</summary>
         internal static void Back(Rider r, double dt)
         {
-            Set(r, BoardPace.Step(r.Triggers, Share(r), 0, BoardPace.Sweep(r), dt));
+            Set(r, BoardPace.Step(Share(r), 0, BoardPace.OnSnow(r), dt));
             if (r.BrakeAmt == 0) { r.BrakeSide = 0; r.Triggers.Square(); }
         }
 

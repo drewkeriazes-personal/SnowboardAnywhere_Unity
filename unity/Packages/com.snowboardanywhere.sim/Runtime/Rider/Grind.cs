@@ -58,6 +58,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>a butter brought the board across onto it: it goes on out and stays, until he asks with a trigger</summary>
         public bool Buttered;
         public double AcrossT;
+        /// <summary>how long a trigger has been bringing it there, not half the way yet (s)</summary>
+        public double TurningT;
         /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
         public Squeeze ToLeft, ToRight;
         public bool Hopped;
@@ -67,7 +69,7 @@ namespace SnowboardAnywhere.Sim
 
         public void Clear()
         {
-            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
+            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = TurningT = 0; KeySide = 1;
             Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
@@ -171,7 +173,7 @@ namespace SnowboardAnywhere.Sim
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
             if (Math.Abs(a) > Math.PI / 2 && r.Discipline == Discipline.Board) { r.TurnRound(); a = RiderMath.Wrap(a + Math.PI); }
-            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = 0;
+            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = g.TurningT = 0;
             g.Corr = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
             g.Lift = 0; g.Charged = g.Held; g.Held = false;
             var tune = r.GrindTune;
