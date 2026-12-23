@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
         public int Emits;
     }
 
-    /// <summary>one recorded frame: the count spawned, the clock, the ring's head and each new record's 11 floats</summary>
+    /// <summary>one recorded frame: the count spawned, the clock, the ring's head and each new record's 14 floats</summary>
     public sealed class SprayFrame
     {
         public int Frame, Spawned, Head;
@@ -92,7 +92,8 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
             for (int k = 0; k < count; k++)
             {
                 var r = ring[(from + k) % SprayEmitter.Max];
-                records[k] = new[] { r.P0.X, r.P0.Y, r.P0.Z, r.V0.X, r.V0.Y, r.V0.Z, r.Born, r.Life, r.Size, r.Kind, r.Seed };
+                records[k] = new[] { r.P0.X, r.P0.Y, r.P0.Z, r.V0.X, r.V0.Y, r.V0.Z, r.Born, r.Life, r.Size, r.Kind, r.Seed,
+                    r.SlopeX, r.SlopeZ, r.OffSnow };
             }
             return records;
         }

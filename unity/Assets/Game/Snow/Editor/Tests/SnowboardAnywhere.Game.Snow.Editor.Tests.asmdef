@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Snow.Editor",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",

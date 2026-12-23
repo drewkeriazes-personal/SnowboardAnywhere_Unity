@@ -27,7 +27,8 @@ namespace SnowboardAnywhere.Game.Vfx
                 Emitting = !seated && !r.IsOnFoot && r.Crashed <= 0,
                 Surface = surface.ToFloat3(), Forward = f.ToFloat3(), Right = Vector3.Cross(n, f).normalized.ToFloat3(), Flip = fl,
                 Velocity = WorldFrame.Dir(r.Vx, r.Vy, r.Vz).ToFloat3(), Speed = r.Speed, Edge = r.Edge,
-                OnGround = r.OnGround && !r.Grinding, // a rail or box throws no snow LandingShock = r.LandingShock,
+                OnGround = r.OnGround && !r.Grinding, // a rail or box throws no snow
+                LandingShock = r.LandingShock,
                 Skid = r.Skid, Scrape = r.Scrape, HardCarve = r.HardCarve, Lean = r.Lean,
                 Powder = r.Snow.powder, Slush = r.Snow.slush, Chop = r.Snow.chop, Ice = r.Snow.ice, Depth = r.Snow.depth,
                 Rock = r.Surface.Rock, Scree = r.Surface.Scree,
