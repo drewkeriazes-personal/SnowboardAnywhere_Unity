@@ -136,7 +136,9 @@ Eight riders in a study averaged 1.24 s of air (1.9 m) and at most 1.91 s (4.5 m
 
 `-pipeStills <folder>` rides it by script (`Sim.PipePilot`) in chase and first person and saves two whole hits and a row per frame ([command line](command-line.md)).
 
-**A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it.
+**A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it. The drawn ragdoll is put out of a wall square to its face (`RagdollBody.OutOfWall`): straight up, as on a hill, threw it over the lip and into the middle (`PipeRagdollTests`).
+
+**Just after a landing** the edge catch waits `PipeRide.Settle` (0.25 s): a clean landing may have the board 53 deg off its travel, and the first touch of steer caught that at once (`PipeLandingTests`).
 
 **The snow round it** (`PipeSnow`). The flat lies at the hill's level and the rest is built up: 8 m decks, and banks down to the hill outside and at both ends. At the ends every height comes down over the same 8 m, so rolling in a few metres off the middle is a gentle rise and not a kicker. The hill is levelled under it, bumps included, from samples taken when it is laid. The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is lowered under the mesh instead (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. The mesh is `PipeMesh` (`unity/Assets/Game/Props/PipeMesh.cs`), with a blue line dyed along each lip, as real pipes have, so the edge reads against the snow behind it.
 
