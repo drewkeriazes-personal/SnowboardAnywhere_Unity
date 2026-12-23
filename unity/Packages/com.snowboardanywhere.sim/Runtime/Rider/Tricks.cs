@@ -78,7 +78,8 @@ namespace SnowboardAnywhere.Sim
             if (drop >= 0.5) { clean = false; sketchy = true; }
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
-            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality));
+            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality,
+                impact, Math.Acos(Math.Min(1, align)) / D2R));
             if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.TipOff : FallReason.Crash);
             else
             {

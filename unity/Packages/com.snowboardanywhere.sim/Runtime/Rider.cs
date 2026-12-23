@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Sim
         public double AirTime, JumpCharge;
         /// <summary>0..1 how far into the deep squat (FEAT-111)</summary>
         public double Squat;
+        /// <summary>how fast he is going down into the squat this step (1/s), negative standing up</summary>
+        public double SquatRate;
         public double Speed;
         /// <summary>FEAT-127: the board's edge angle to the snow (rad), + = the heading's right-hand edge</summary>
         public double Edge;
@@ -427,6 +429,7 @@ namespace SnowboardAnywhere.Sim
         {
             double was = Squat;
             Squat = held ? Math.Min(1, was + dt / SquatIn) : Math.Max(0, was - dt / SquatIn);
+            SquatRate = (Squat - was) / dt;
             if (!held && was >= 0.6 && SquatUp > 1) SquatUp = 0;
             else SquatUp += dt;
         }
@@ -513,6 +516,7 @@ namespace SnowboardAnywhere.Sim
             _crashing = false;
             if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
+            PipeDrop.Step(this, dt, input);
             if (!OnGround)
             {
                 if (Pipe.Air != null) PipeAir.Step(this, dt, input); else Jumps.AirStep(this, dt, input);

@@ -95,12 +95,14 @@ namespace SnowboardAnywhere.Sim
     public readonly struct Landing
     {
         public readonly double Air, Spin, Flip;
+        /// <summary>the speed into the snow as it was judged (m/s), and the board off its travel, 0 to 90 (degrees)</summary>
+        public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
         }
     }
 

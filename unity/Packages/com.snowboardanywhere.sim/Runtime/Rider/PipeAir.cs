@@ -73,8 +73,22 @@ namespace SnowboardAnywhere.Sim
         {
             var g = r.Pipe;
             g.Yaw = g.Shape.FrameAt(g.Shape.At(g.U)).FromDrawn(r.Heading);
-            g.Air = g.Shape; g.Shape = null; g.Decked = false;
+            g.Air = g.Shape; g.Shape = null; g.Decked = g.DroppedIn = false;
             r.LateFrom = LateAtOnce; // a wall is built snow
+            TurnWithLine(r);
+        }
+
+        /// <summary>
+        /// Into the pipe's air over its lip from the deck side, at the velocity he has: not aimed, so how far down the wall he
+        /// lands is his speed across the lip. The board keeps its angle to the lip and turns with his line from there.
+        /// </summary>
+        internal static void DropIn(Rider r, PipeShape p, in PipeFrame deck)
+        {
+            var g = r.Pipe;
+            g.Air = p; g.Decked = false; g.DroppedIn = true;
+            g.Yaw = deck.FromMap(r.Heading) - r.Spin;
+            r.EndLatePop();
+            r.LateFrom = LateAtOnce;
             TurnWithLine(r);
         }
 

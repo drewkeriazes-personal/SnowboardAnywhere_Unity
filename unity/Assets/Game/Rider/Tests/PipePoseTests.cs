@@ -59,6 +59,34 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
+        public void HoppingInOffTheDeckHeTipsOverTheLipWithNoSnap()
+        {
+            var ground = new PlaneGround(Pitch);
+            var pipe = PipeShape.Build(PipeSpec.Superpipe, 0, 0, ground.groundHeight(0, 0), 0, Pitch);
+            var r = new Rider(ground, null) { Pipes = new[] { pipe } };
+            pipe.Point(40, pipe.HalfWidth + 0.3, pipe.Spec.Wall + 0.3, out double x, out double y, out double z);
+            r.Reset(x, y, -Math.PI / 2);
+            r.Z = z; r.OnGround = false;
+            r.Vx = -2; r.Vz = 1;
+            var view = View();
+            float step = 0;
+            int air = 0;
+            var last = Vector3.zero;
+            for (int i = 0; i < 120 && !r.OnGround; i++)
+            {
+                r.Update(Dt, new Sim.Input());
+                if (r.OnGround) break;
+                view.Update(r, (float)Dt, false, false);
+                var up = view.Group.up;
+                if (i > 0) step = Mathf.Max(step, Vector3.Angle(up, last));
+                last = up;
+                if (r.Pipe.Air != null) air++;
+            }
+            Assert.That(air, Is.GreaterThan(20), "in the pipe's air");
+            Assert.That(step, Is.LessThan(12), "tips in over a few tenths of a second (deg a frame)");
+        }
+
+        [Test]
         public void OffAPipeAnAirBringsHimUpright()
         {
             var ground = new PlaneGround(Pitch);
