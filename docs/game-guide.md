@@ -100,12 +100,12 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
-1. Ride or drop onto one with the board heading along it and you lock on. Board along it is a 50-50; spin or turn the board across it before you land on it for a boardslide. Come in 180 and you grind switch.
+1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic hold the brake (S, or L2 past half way) for a boardslide: in the hop, or once you are on. The board comes across and stops there; let go and it comes back along the rail. A / D or the left stick as you press it picks which way the nose goes, else it is your heel side; let the stick go before you balance with it. The brake does not slow you in the air or on the rail. A spin wound up before the hop still lands a 180 or a 270, on Arcade a boardslide too: turn the board across before you land. Come in 180 and you grind switch.
 2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
 3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load (the cross). Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
 4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
 5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
-6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees.
+6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees. Realistic also rides like someone who has done it before: a hop sets down on the first third of the rail, and a line up to 0.3 m past the snap is finished for you, once you charge the jump, but you land off the middle and start tipped. Wider than that you miss. Steering away turns the help down.
 7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
 
 ### Skating
@@ -245,7 +245,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | DualSense (Xbox) | Action |
 | --- | --- |
 | left stick | steer; up / down tuck and brake, and balance a press |
-| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
+| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you); on or over a rail, L2 puts the board across it |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
