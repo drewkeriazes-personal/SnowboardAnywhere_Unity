@@ -179,7 +179,7 @@ namespace SnowboardAnywhere.Game.App
                 for (int i = 0; i < 20; i++) yield return Pose("shadow", ground, 1f / Fps);
                 yield return new WaitForEndOfFrame();
                 light[gone] = Save(gone == 0 ? "shadow.png" : "shadow-without.png",
-                    app.Scene.Rig.camera.WorldToViewportPoint(spot));
+                    Camera.main.WorldToViewportPoint(spot));
             }
             Line($"the snow in his shadow: {light[0]:F3} with him, {light[1]:F3} without");
             bool casts = light[1] > Brighter * light[0];
@@ -210,12 +210,13 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a caster that throws its shadow over him, unseen itself, and a stand-in for the room's mug</summary>
         void YetiProps(Vector3 toSun)
         {
+            _mugMat = new Material(Resources.Load<Material>("RiderLit")) { name = "mug", color = new Color(0.91f, 0.58f, 0.05f) };
             _shade = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _shade.transform.localScale = new Vector3(12, 12, 1);
             _shade.transform.SetPositionAndRotation(At(2) + toSun * 14, Quaternion.LookRotation(toSun));
+            _shade.GetComponent<Renderer>().sharedMaterial = _mugMat; // the built-in one has no shadow pass here
             _shade.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
             _mug = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            _mugMat = new Material(Resources.Load<Material>("RiderLit")) { name = "mug", color = new Color(0.91f, 0.58f, 0.05f) };
             _mug.GetComponent<Renderer>().sharedMaterial = _mugMat;
             _mug.transform.SetParent(_yeti.MugHand, false);
             _mug.transform.localScale = new Vector3(0.3f, 0.17f, 0.3f); // a cylinder is 1 m across and 2 m high
