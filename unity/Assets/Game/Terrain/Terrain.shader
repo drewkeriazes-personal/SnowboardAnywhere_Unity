@@ -82,31 +82,7 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma multi_compile_fragment _ _TERRAIN_TERMS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            // the terms a perf run can switch off, one bit each: TerrainTerm in TerrainTerms.cs holds the same values
-            #define TERM_SNOW_BUMP (1 << 0)
-            #define TERM_CORDUROY (1 << 1)
-            #define TERM_ROCK_SURFACES (1 << 2)
-            #define TERM_ROCK_NOISE (1 << 3)
-            #define TERM_SNOW_TONE (1 << 4)
-            #define TERM_GLINTS (1 << 5)
-            #define TERM_COVER_LEVELS (1 << 6)
-            #define TERM_MOGULS (1 << 7)
-            #define TERM_TIMBER_CROWNS (1 << 8)
-            #define TERM_SHADOW_LOOKUPS (1 << 9)
-            #define TERM_OLD_TRACKS (1 << 10)
-            #define TERM_CHOP (1 << 11)
-            #define TERM_PLANTS (1 << 12)
-            #define TERM_SKY_VISIBILITY (1 << 13)
-            #define TERM_PLAIN_BASE (1 << 14)
-            #define TERM_TREE_SHADE (1 << 15)
-            #if defined(_TERRAIN_TERMS)
-                int _TerrainTermsOff;
-                #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)
-                #define TERM_BRANCH [branch]
-            #else
-                #define TERM_ON(bit) true
-                #define TERM_BRANCH // [branch] on a constant condition is fxc warning X3554
-            #endif
+            #include "Shaders/TerrainTerms.hlsl"
 
             // TS TerrainMaterial uniforms' values (three.js linear colours) and rockUniforms tints
             static const float3 _RockTint = float3(0.135, 0.14, 0.15), _ScreeTint = float3(0.17, 0.172, 0.18);
@@ -433,16 +409,15 @@ Shader "SnowboardAnywhere/Terrain"
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
-                float3 col = sun.color * sun.shadowAttenuation;
-                float nlr = dot(n, sun.direction), nl = saturate(nlr);
-                float wrap = WRAP * (1.0 - 0.6 * mogK), wrapNL = saturate((nlr + wrap) / (1.0 + wrap));
-                float3 irr = nl * col + max(wrapNL - nl, 0.0) * snowW * SSS * col;
-                float3 diffuse = irr * base * lerp(1.0, aoT, AO_DIRECT) * lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
                 float3 gn = float3(glintN.x, glintN.y, -glintN.z);
                 float glint = pow(saturate(dot(gn, normalize(sun.direction + v))), 700.0);
-                float3 spec = PI * col * (nl * GGX(n, sun.direction, v, rough) + glintW * glint * 9.0 * nl);
-                float3 fill = SampleSH(n) * base * aoT * lerp(1.0, SHADE_TINT, wSnow * (1.0 - 0.6 * flatL));
-                float3 c = diffuse + spec + fill;
+                SnowSurface s;
+                s.n = n; s.albedo = base; s.rough = rough; s.ao = aoT;
+                s.snow = snowW; s.shade = wSnow;
+                s.wrap = WRAP * (1.0 - 0.6 * mogK);
+                s.sunKeep = lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
+                s.glint = glintW * glint * 9.0;
+                float3 c = SnowLight(s, sun, v);
 
                 if (_LevelTint > 0.5)
                 {
