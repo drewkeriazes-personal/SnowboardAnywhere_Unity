@@ -23,11 +23,14 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the fire's mouth, the way it faces, and the lantern's flame</summary>
         public static readonly Vector3 Fire = new Vector3(2.02f, 0.5f, 1.5f), FireFacing = new Vector3(-0.8f, 0, -0.6f),
             Lantern = new Vector3(0.95f, 2.08f, -1.25f);
+        /// <summary>the foot of the yeti's stump, and its height (m)</summary>
+        public static readonly Vector3 Seat = new Vector3(1.42f, 0, 2.3f);
+        public const float SeatHeight = 0.42f;
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
 
         readonly SolidMesh _wood = new SolidMesh(), _iron = new SolidMesh(), _lit = new SolidMesh(), _board = new SolidMesh(),
-            _outside = new SolidMesh();
+            _outside = new SolidMesh(), _mug = new SolidMesh();
         readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         Color32[] _pixels;
         int _seed;
@@ -36,6 +39,9 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>the wall board's material, for the rider's board colour (null until placed)</summary>
         public Material Board { get; private set; }
+
+        /// <summary>the yeti's mug, at the room's middle until he takes it (null until placed)</summary>
+        public Transform Mug { get; private set; }
 
         /// <summary>the geometry and the picture, safe on a worker</summary>
         public static GearRoomShell Make()
@@ -48,6 +54,7 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildStove();
             s.BuildLogs();
             s.BuildSeat();
+            s.BuildMug();
             s.BuildBench();
             s.BuildRail();
             s.BuildSheave();
@@ -73,7 +80,9 @@ namespace SnowboardAnywhere.Game.Props
             texture.Apply(true, true);
             _pixels = null;
             yield return "texture";
-            Part(parent, "wood", _wood, true, PropMaterial.Lit("gear room wood", "#ffffff", 0.72f, 0, texture));
+            var wood = PropMaterial.Lit("gear room wood", "#ffffff", 0.72f, 0, texture);
+            Part(parent, "wood", _wood, true, wood);
+            Mug = Part(parent, "mug", _mug, true, wood).transform;
             Part(parent, "iron", _iron, true, PropMaterial.Lit("gear room iron", "#ffffff", 0.5f, 0.35f, texture));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
             Board = PropMaterial.Lit("gear room board", "#1d4ed8", 0.3f, 0.1f);
@@ -100,7 +109,7 @@ namespace SnowboardAnywhere.Game.Props
             return o;
         }
 
-        void Part(Transform parent, string name, SolidMesh mesh, bool shadows, Material mat) =>
+        GameObject Part(Transform parent, string name, SolidMesh mesh, bool shadows, Material mat) =>
             PropMaterial.Part(parent, name, Made(mesh.ToMesh("gear room " + name)), shadows, Made(mat));
 
         /// <summary>the resort's name burnt into a board, squeezed to fit when it is long</summary>
