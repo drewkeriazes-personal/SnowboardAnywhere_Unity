@@ -189,12 +189,13 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void SwungAcrossAgainstHisEdgeTheToastNamesIt([Values(-1, 1)] int stick)
+        public void SwungAcrossAgainstAHardCarveTheToastNamesIt([Values(-1, 1)] int stick)
         {
             var h = new SwingHands(15, SnowTriggers.Dig);
             string toast = null;
             h.R.Fell += why => toast = HudText.Fall(h.R, why, null);
-            h.Ride(1.6, s => { s.X = stick; (stick > 0 ? ref s.L2 : ref s.R2) = s.T > 0.8 ? 0.8 : 0; });
+            // only the squat's hard carve catches: from an ordinary one stick and trigger add up
+            h.Ride(1.6, s => { s.Now.Grab = 1; s.X = stick; (stick > 0 ? ref s.L2 : ref s.R2) = s.T > 0.8 ? 0.8 : 0; });
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
             Assert.That(toast, Is.EqualTo(h.R.CatchSide > 0 ? "Caught your toe edge" : "Caught your heel edge"));
             Assert.That(h.R.CatchSide, Is.EqualTo(h.R.CrashSide));
