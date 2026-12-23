@@ -72,6 +72,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float COIL_TWIST = 0.5f;
         /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
         const float SKI_HIP_TWIST = 0.35f;
+        /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
+        const float DECK_TURN = 5;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
@@ -228,11 +230,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             prevGround = r.OnGround; visLive = true;
             if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
-            if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
+            // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
+            if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
             if (restarted) { baseQ = q; restarted = false; }
+            else if (r.Pipe.Air != null && r.Pipe.Decked) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
             Group.rotation = baseQ;
             SetDown(r, dt, seated, n, f);

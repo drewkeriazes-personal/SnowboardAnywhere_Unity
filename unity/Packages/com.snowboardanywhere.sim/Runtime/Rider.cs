@@ -149,6 +149,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the grind in progress, if any (<see cref="Grind"/>)</summary>
         public readonly GrindState Rail = new GrindState();
         public bool Grinding => Rail.Jib != null;
+        /// <summary>the halfpipes the ride has (set by the ride); null: none, and <see cref="PipeRide"/> never runs</summary>
+        public IReadOnlyList<PipeShape> Pipes;
+        /// <summary>the pipe being ridden, if any</summary>
+        public readonly PipeState Pipe = new PipeState();
+        public bool InPipe => Pipe.Shape != null;
         public double CatchRisk;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
@@ -207,8 +212,8 @@ namespace SnowboardAnywhere.Sim
         internal void RaiseFell(FallReason why) => Fell?.Invoke(why);
         internal void RaiseGrindEnded(GrindEnded grind) => GrindEnded?.Invoke(grind);
 
-        /// <summary>off any jib at once, unreported (a reset, a teleport, a rewind, a crash)</summary>
-        public void DropGrind() => Rail.Clear();
+        /// <summary>off any jib and out of any pipe at once, unreported (a reset, a teleport, a rewind, a crash)</summary>
+        public void DropGrind() { Rail.Clear(); Pipe.Clear(); }
         internal void TrackTurn(double dt, double speed, bool skidding) => _turn.Step(this, dt, speed, skidding);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
@@ -491,7 +496,7 @@ namespace SnowboardAnywhere.Sim
             SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053
             SnowPatch?.Apply(X, Y, Snow, Surface);
             Chop *= Math.Exp(-dt * 6);
-            if (Crashed > 0 || Unstrapped) _turn.Drop();
+            if (Crashed > 0 || Unstrapped) { _turn.Drop(); PipeRide.Leave(this); }
             if (StrapState != StrapState.None) { OnFoot.StrapStep(this, dt, ground); return; }
             if (IsOnFoot) { OnFoot.WalkStep(this, dt, input, n, ground); return; }
             if (Crashed > 0)
@@ -506,7 +511,12 @@ namespace SnowboardAnywhere.Sim
             _crashing = false;
             if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
-            if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
+            if (!OnGround)
+            {
+                if (Pipe.Air != null) PipeAir.Step(this, dt, input); else Jumps.AirStep(this, dt, input);
+                return;
+            }
+            if (InPipe || PipeRide.Catch(this)) { PipeRide.Step(this, dt, input); return; }
             Ride.RideStep(this, dt, input, n, ground);
         }
 

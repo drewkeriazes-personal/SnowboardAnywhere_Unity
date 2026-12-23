@@ -79,3 +79,58 @@ The stills draw parks too (`ParkStillStep`).
 **The sound** (`RideAudio.Grind`, `Clank`). A grinding rider drives the rock scrape's voices instead of the snow layers: a rail rings in the fine metallic band with the low body as the tube's hum, a box hisses in the coarse drag and the skid; a clank (rail) or a dull knock (box) as the board lands on it.
 
 **Not yet** (on the cards): a net that catches a rider, nose and tail sampling on the features, presses named on boxes, the wall ride, decals.
+
+## The superpipe (FEAT-554)
+
+A pipe the board rides wall to wall at the right speed, with air over the lip and back onto the same wall, on a test pipe with a plain snow mesh. No pump, finished look or placement yet.
+
+**Try it:** `-pack synth -pipeTest` builds one down a named run, where the hill is nearest the 18 deg pipes are cut at and has no moguls (Ridge Run on synth, 18.0 deg), and starts the ride 40 m above it. The run's fine snow is loaded first: on the coarse set at boot the moguls are not there yet. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow`, `load` and `mu` (below), and the air's `aim`, `drop`, `pop`, `land` and `hard` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
+
+**The shape** (`PipeShape`, `PipeSpec`, `PipeFrame`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/`). A 4 m flat, then a quarter ellipse each side cut off at the lip: 6.7 m walls, 20 m lip to lip, 83 deg at the lip, 150 m long. The World Cup sizes are the [FIS halfpipe requirements](https://assets.fis-ski.com/f/252177/83cfe3584c/hp-venue-requirements.pdf); the flat and the lip's angle are taste values. The wall, width and lip fix the ellipse (a radius of about 8.6 m at the bottom and 7 m near the lip). It is one curve pulled straight down the hill, so it unrolls into a flat sheet with nothing stretched: S metres down it, U metres across the curve.
+
+**Riding it** (`PipeRide`, `Rider/PipeRide.cs`; `Rider.Pipes`, `Rider.Pipe`, `Rider.InPipe`). The snow's step keeps the speed over the map, so on a wall it would gain speed going up. In the pipe a state of its own runs the same phases (`EdgeModel`, `Brake`, `Ride.Drag`, `Ride.Glide`) on the sheet, with gravity taken along the surface and the curve's push added to the weight on the board. A rider with no pipe, or away from it, takes the old step unchanged.
+
+- The edge and the grip get that weight, up to `load` (1.5 g): the bottom of the curve presses at nearly 3 g at 12 m/s, which unlimited would allow a 5 g sideways carve.
+- Near the lip there is almost no weight, so an edge holds nothing and gravity bends the path faster than a board can carve. There the board turns to its travel at up to `follow` (10 per s), fading out as the weight comes back. An edge catch is as likely as the weight on the board allows.
+- **Snow under the curve's load.** On the hill packed snow brakes the same at any weight (0.07 m/s2, about 0.007 g). A board's friction is a share of the weight on it, [0.026 to 0.143 in tests](https://www.frontiersin.org/journals/mechanical-engineering/articles/10.3389/fmech.2021.728722/full), and the curve puts 2 to 3 g on him, so `mu` (0.05) of the weight past 1 g comes off his speed. The flat and the ends ride as the hill beside them.
+- `Heading` and `BoardYaw` in the pipe are the yaws the rider is drawn with (projected square onto the wall). The snow and the air compare a yaw with the travel over the map, which on a wall is a different number, so every way in and out converts it.
+- `Speed` counts the way down the pipe over the map, as the snow does, and the way up a wall in full. `Vx, Vy, Vz` are the true velocity.
+- Over the lip, or a pop, is into the pipe's air (below). Off the end of a wall is into the hill's.
+
+**The air** (`PipeAir`, `Rider/PipeAir.cs`; `Rider.Pipe.Air`). Ride up a wall with a calm board and you come back just inside the lip, pointing the way you are going, with nothing steered. The line, the speed and the tricks are yours.
+
+- **Turned in at the lip.** Off an 83 deg lip an unaided air drifts 1 to 2.4 m out over the deck. The takeoff's velocity is turned, its speed kept, so the flight meets the wall `drop` (0.5 m) under the lip.
+- **A bad takeoff.** The board's angle off its travel plus how far the edge is still set up the wall. Up to `aim` (20 deg) it all comes back; past that the drift comes in, all of it at twice that, and you land on the deck. Steer wound up with jump held is a spin, not an edge. Arcade always comes back.
+- **He turns with his line**, at a steady rate that has the board along his travel where the flight comes down. Within about 10 deg of straight up he comes back fakie instead; skis never do. The player's spin goes on top, and only that is counted and named.
+- **Spins, flips and wind-ups** are the park's (`AirTune`, `-airTrick`), late ones answering at once.
+- **A pop** within `pop` (0.15 s) of the lip, before or after, goes up the wall. Earlier it goes square off the snow, into the pipe, and lands low.
+- **The landing** is judged on the wall's own sheet by the hill's rules (`Tricks.Touch`). A clean one pays `land` (a quarter) of the hill's fixed cost, so about 95% of the speed is kept. Speed into the snow counts `hard` (4/3) times: from the lip's height into the flat hurts, from well over it is a fall. A quarter turn off is ridden away from the wall at half speed, and is a fall in the flat.
+- On the deck he turns to his travel over it, and rides on. Past an end the hill's air takes over.
+
+**How big the airs get.** One line held wall to wall with no pump or pop, from 15 m/s on the 18 deg test pipe, over the lip (`ALinkedRunOfHitsDownThePipe`):
+
+| Line off straight down | Hits, time with `mu` | Without `mu` | With `mu` 0.05 |
+| --- | --- | --- | --- |
+| 80 deg | 8 in 30 s | 4.0 5.4 7.0 8.7 10.5 m | 3.2 2.9 2.8 2.7 2.6 2.5 2.4 m |
+| 75 deg | 6 in 22 s | | 3.1 3.5 3.9 4.3 4.6 m |
+| 70 deg | 5 in 18 s | 3.6 6.2 9.2 m | 2.9 3.9 4.8 5.5 m |
+
+Eight riders in a study averaged 1.24 s of air (1.9 m) and at most 1.91 s (4.5 m), 5.5 hits a run, and the best in the world average about 2.1 s (5.4 m) ([Gorges et al. 2024](https://www.mdpi.com/1424-8220/24/21/6773); the heights are g t^2 / 8). The record is [7.3 m](https://snowboardmag.com/videos/valentino-guseli-sets-new-world-record-for-highest-air-in-snowboarding). Their speeds were 5 to 13 m/s ([ISBS 2024](https://commons.nmu.edu/isbs/vol42/iss1/87/)); the runs above reach 15 to 18, all in the flat. A steeper hill feeds every air: on 24 deg the same line grew past 8 m. There is no cap.
+
+**Seeing it.** `RiderView` keeps him square to the wall in the air, as he left it and as he lands; anywhere else in the air he comes upright as before. The ride cameras (`ChaseCamera.Pipe.cs`) turned with the travel, which in a pipe is right round on every hit. In a pipe they look down it instead, by one weight eased in and out, and are unchanged off it:
+
+- The chase views turn up to 25 deg to the wall he is going to and back as it steepens, stay in between the lips, and follow him up and over.
+- First person looks where his line will take him, so down at the landing as he tops out, with a fifth of the wall's roll.
+- The pipe is found by place, so a crash, a replay or a rewind keeps the view. A replayed frame takes the wall's pose too (`PipeRide.Replayed`).
+
+`-pipeStills <folder>` rides it by script (`Sim.PipePilot`) in chase and first person and saves two whole hits and a row per frame ([command line](command-line.md)).
+
+**A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it.
+
+**The snow round it** (`PipeSnow`). The flat lies at the hill's level and the rest is built up: 8 m decks, and banks down to the hill outside and at both ends. At the ends every height comes down over the same 8 m, so rolling in a few metres off the middle is a gentle rise and not a kicker. The hill is levelled under it, bumps included, from samples taken when it is laid. The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is lowered under the mesh instead (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. The mesh is `PipeMesh` (`unity/Assets/Game/Props/PipeMesh.cs`), with a blue line dyed along each lip, as real pipes have, so the edge reads against the snow behind it.
+
+**Not yet:** tracks are off in the pipe, and its snow has no texture, so a wall close up says little about its distance. A replay of an ordinary hill air that crosses a pipe shows him in the wall's pose.
+
+![Before and after in the test pipe](../compare/unity/synth/pipe/before-after.jpg)
+
+**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeAirTests` the airs, the takeoffs that reach the deck, the tricks, the landings, a run of linked hits, the friction and a replayed air; `PipeCrashTests` the body's slide and fall, and getting up or off the board there; `PipeShapeTests` checks the shape and the snow; `PipeCameraTests` (EngineFree) films whole hits and holds him in frame and the view's turn rate; `PipeTestLineTests` the test pipe's place; `PipePoseTests` (Unity) the drawn body from the lip back to the wall.
