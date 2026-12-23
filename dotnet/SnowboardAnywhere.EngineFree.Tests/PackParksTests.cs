@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>a parks block with the test line's three jumps as one park's line, a rail between and two bad jumps</summary>
         string Block(out JumpShape[] line)
         {
-            line = ParkTestLine.Lay(_pack.Features, _pack.Meta.Bounds, _ground, "Fall Line").Jumps.ToArray();
+            line = ParkTestLine.Lay(_pack.Features, _pack.Meta.Bounds, _ground, "Fall Line", (x, y) => { }).Jumps.ToArray();
             Assume.That(line.Length, Is.EqualTo(3));
             string Jump(JumpShape j, string size) => string.Format(CultureInfo.InvariantCulture,
                 "{{\"type\":\"jump\",\"size\":\"{0}\",\"at\":10,\"offset\":0,\"x\":{1},\"y\":{2},\"heading\":{3}}}",
@@ -88,8 +88,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var j = line[2];
             Assume.That(fine.Contains(j.X, j.Y), "the block's park is on the finest set");
             Assume.That(double.IsNaN(fine.SampleNearest(j.X, j.Y)), "and its tile is not in at load");
-            PackParks.LoadGround(fine, features.Parks);
+            Assume.That(_pack.Moguls.Has(j.X, j.Y), Is.False, "nor its moguls");
+            PackParks.LoadGround(fine, features.Parks, _pack.Moguls);
             Assert.That(fine.SampleNearest(j.X, j.Y), Is.Not.NaN);
+            Assert.That(_pack.Moguls.Has(j.X, j.Y), "the moguls the jumps' speeds count");
             Assert.DoesNotThrow(() => PackParks.LoadGround(null, features.Parks), "a pack with no finest set");
             Assert.DoesNotThrow(() => PackParks.LoadGround(fine, null), "a pack with no parks");
         }
@@ -102,8 +104,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var d = parks.DropIn(name, out string park);
                 Assert.That(park, Is.EqualTo("Synth Park"));
-                Assert.That(Geom2D.Length(d[0] - line[0].X, d[1] - line[0].Y), Is.EqualTo(PackParks.DropInAbove).Within(1e-6));
-                line[0].PointAt(-PackParks.DropInAbove, out double x, out double y);
+                Assert.That(Geom2D.Length(d[0] - line[0].X, d[1] - line[0].Y), Is.EqualTo(JumpLine.DropIn(line[0].Size)).Within(1e-6));
+                line[0].PointAt(-JumpLine.DropIn(line[0].Size), out double x, out double y);
                 Assert.That(d[0], Is.EqualTo(x).Within(1e-6), "up the jump's line");
                 Assert.That(d[1], Is.EqualTo(y).Within(1e-6));
             }

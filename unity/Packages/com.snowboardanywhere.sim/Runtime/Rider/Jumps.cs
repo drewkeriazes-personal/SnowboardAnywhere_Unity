@@ -146,11 +146,15 @@ namespace SnowboardAnywhere.Sim
             if (r.Pressing) Press.EndPress(r, PressEnd.Clean); // FEAT-140: popped out of a press
         }
 
+        /// <summary>the most of the climb soft knees take: a flat lip still sends him over its deck</summary>
+        const double SoakMost = 0.4;
+
         /// <summary>a kicker's launch: `boost` times the speed (JumpSpec.LipBoost), as far as the tune takes it</summary>
         static void Boost(Rider r, double boost)
         {
             double k = 1 + (boost - 1) * r.AirTune.Lip;
             r.Vx *= k; r.Vy *= k; r.Vz *= k;
+            r.OffKicker = boost > 1;
         }
 
         /// <summary>
@@ -197,7 +201,7 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
         /// speed before the step, `n` the ground normal it started on).</summary>
-        public static void FollowGround(Rider r, double dt, double spd, double[] n)
+        public static void FollowGround(Rider r, double dt, double spd, double[] n, Input input)
         {
             var pack = r.Pack;
             double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
@@ -248,6 +252,8 @@ namespace SnowboardAnywhere.Sim
                     double flex = LipFlex * Math.Max(0, Math.Abs(r.Lean) - 0.5) / 0.5;
                     preload = LipPreload * Math.Max(r.JumpCharge, flex) * (1 - bumps);
                     r.Vz += preload;
+                    // knees held soft take some of the kicker's climb instead; with a jump charging they are a spring
+                    if (r.OffKicker && !input.JumpHeld) r.Vz -= Math.Min(SoakMost * r.Vz, r.AirTune.Soak * r.Squat);
                 }
                 // the held jump is spent on the lip, unless it is let go right after it
                 r.LatePop.Open(r.AirTune.Pop, n, preload, lip);

@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
         {
             var pack = scene.Stream.Reader;
             if (pack.Features.Parks == null) return;
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks);
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             var parks = PackParks.Lay(pack.Features, scene.Terrain.Moguls.Ground);
             Debug.Log(parks.Text());
             foreach (var p in parks.Problems) Debug.Log("Parks: " + p);

@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                         ? new Vector3(0, 2.6f, -3f)
                         : new Vector3(side * view.Facing * 3.2f, 1.2f, 0.8f));
                     cam.transform.LookAt(at + new Vector3(0, side == 0 ? 1.2f : lookY, 0));
-                    var tex = StillCapture.Render(cam, rt);
+                    var tex = StillCapture.Still(cam, rt);
                     string png = Path.Combine(outDir, $"unity-{s.name}-{label}.png");
                     File.WriteAllBytes(png, tex.EncodeToPNG());
                     File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
