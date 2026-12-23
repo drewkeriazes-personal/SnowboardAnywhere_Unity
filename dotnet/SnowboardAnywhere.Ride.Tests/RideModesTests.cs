@@ -373,9 +373,9 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [TestCase("slow=0.4", 1, 0.06), TestCase("", 1, 0.1)]
-        [TestCase("", 0.8, 0.08, TestName = "the grind camera's own slowing")]
-        [TestCase("slow=0.2", 0.8, 0.08, TestName = "Light with the camera's: a fifth, not a third")]
-        [TestCase("slow=0.5", 0.8, 0.05, TestName = "Strong with the camera's: half, no slower")]
+        [TestCase("", 0.7, 0.07, TestName = "the grind camera's own slowing")]
+        [TestCase("slow=0.2", 0.7, 0.07, TestName = "Light with the camera's: the camera's, no slower")]
+        [TestCase("slow=0.5", 0.7, 0.05, TestName = "Strong with the camera's: half, no slower")]
         public void AGrindSlowsTheRideAndTheTrialsClockTogetherByTheSlowerOfTheTwo(string knobs, double camera, double ran)
         {
             Ride(Mode.trial);

@@ -5,9 +5,10 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Cameras
 {
     /// <summary>
-    /// The chase cameras on a rail or box, in Realistic: low and tight behind him, looking down it: straight
-    /// behind with the board along the rail, off to the side the board is turned to with it across. The game runs slower as they come in. It goes by one weight, a spring that starts before he is on and lets go
-    /// before the end; off a rail nothing changes.
+    /// The chase cameras on a rail or box, in Realistic: low and tight behind him, looking down it. With the board along the
+    /// rail it is straight behind; with the board across, it is off to the side the board is turned to. The game runs slower
+    /// as they come in. The view goes by one weight, a spring that starts <see cref="GrindIn"/> before he is on and lets go
+    /// <see cref="GrindOut"/> before the end; off a rail nothing changes.
     /// </summary>
     public sealed partial class ChaseCamera
     {
@@ -28,7 +29,7 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>the time on a rail that is worth the whole move (s); less is a share of it</summary>
         const double GrindWhole = 1;
         /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its depth (a share)</summary>
-        const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.2;
+        const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.3;
         /// <summary>the springs' rates, and how fast the camera follows its place there (1/s)</summary>
         const float GrindRate = 8, SlowRate = 10, GrindFollow = 10, SideRate = 6;
 
