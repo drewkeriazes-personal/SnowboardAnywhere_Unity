@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var feed = Session.Colliders;
             double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
-            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady); // each shown once the ground under it is real
+            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady, _options.Heroes); // each shown once the ground under it is real
             var walls = new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked };
             _liftLines = new LiftLines(stream, _lifts.All, walls, transform);
             var buildings = stream.Reader.Features.Buildings;
@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Game.Riding
         void BuildChair()
         {
             if (_lifts == null) return;
-            _chair = new RiderChair(transform, _lifts.Material, _view.Rig.mats[(int)RiderRig.M.Board]);
+            _chair = new RiderChair(transform, _lifts.Material, _view.Rig.mats[(int)RiderRig.M.Board], _lifts.Dressed);
         }
 
         /// <summary>

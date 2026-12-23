@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -37,6 +38,7 @@ namespace SnowboardAnywhere.Game.Lifts
 
         readonly Transform hanger;
         readonly Material lit, glass, board;
+        readonly Func<LiftRuntime, bool> dressed;
         readonly Mesh hangerMesh, boardMesh;
         GameObject seat;
         Mesh seatMesh, glassMesh;
@@ -46,8 +48,10 @@ namespace SnowboardAnywhere.Game.Lifts
 
         /// <param name="lit">the lifts' material (<see cref="LiftNetwork.Material"/>)</param>
         /// <param name="board">the rider's board material, for the board in the gondola's rack</param>
-        public RiderChair(Transform parent, Material lit, Material board)
+        /// <param name="dressed">whether a lift's chairs are drawn in real materials (<see cref="LiftNetwork.Dressed"/>); null: none</param>
+        public RiderChair(Transform parent, Material lit, Material board, Func<LiftRuntime, bool> dressed = null)
         {
+            this.dressed = dressed;
             this.lit = lit;
             this.board = board;
             Root = new GameObject("rider chair").transform;
@@ -74,8 +78,9 @@ namespace SnowboardAnywhere.Game.Lifts
                 return;
             }
             bool gondola = lift.kind == LiftKind.gondola;
-            string want = gondola ? "gondola" : $"chair{lift.seats}";
-            if (want != kind) Build(want, gondola, lift.seats);
+            bool real = dressed != null && dressed(lift);
+            string want = gondola ? "gondola" : $"{(real ? "hero " : "")}chair{lift.seats}";
+            if (want != kind) Build(want, gondola, lift.seats, real);
             Root.gameObject.SetActive(true);
             // the grip placed so the seat top (the chair's, or the cabin's bench) is SEAT_TOP above the rider origin
             double seatTop = gondola ? LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H : LiftRuntime.CHAIR_SEAT_TOP;
@@ -105,7 +110,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>the chair for `seats`, or the cabin with its glass and racked board, the back bench under the rider</summary>
-        void Build(string want, bool gondola, int seats)
+        void Build(string want, bool gondola, int seats, bool real)
         {
             LiftNetwork.Gone(seat);
             LiftNetwork.Gone(seatMesh);
@@ -114,8 +119,8 @@ namespace SnowboardAnywhere.Game.Lifts
             kind = want;
             if (!gondola)
             {
-                seatMesh = LiftModels.Chair(seats);
-                seat = Part("chair", Root, seatMesh, lit, true);
+                seatMesh = real ? BuiltLook.ToMesh(LiftKit.Chair(seats), "hero chair") : LiftModels.Chair(seats);
+                seat = Part("chair", Root, seatMesh, real ? BuiltLook.Material : lit, true);
                 return;
             }
             seat = new GameObject("rider cabin");

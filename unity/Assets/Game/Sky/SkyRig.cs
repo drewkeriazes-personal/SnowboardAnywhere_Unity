@@ -71,6 +71,7 @@ namespace SnowboardAnywhere.Game.Sky
             CloudSunId = Shader.PropertyToID("_SA_CloudSun"), CloudSkyId = Shader.PropertyToID("_SA_CloudSky"),
             CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
+            MirrorSunId = Shader.PropertyToID("_SA_MirrorSun"),
             SunDiscId = Shader.PropertyToID("_SA_SunDisc"), NightId = Shader.PropertyToID("_SA_Night"),
             NightZenithId = Shader.PropertyToID("_SA_NightZenith"), NightHorizonId = Shader.PropertyToID("_SA_NightHorizon"),
             MoonId = Shader.PropertyToID("_SA_Moon");
@@ -179,6 +180,9 @@ namespace SnowboardAnywhere.Game.Sky
             var m = pass.Material;
             m.SetVectorArray(AtmoId, atmo);
             m.SetTexture(SkyViewId, skyView);
+            // built metal and glass mirror this table (World/Shaders/Surface.hlsl), but not where the sky drawn is not it
+            Shader.SetGlobalTexture(SkyViewId, skyView);
+            Shader.SetGlobalVector(MirrorSunId, new Vector4(atmo[1].x, atmo[1].y, atmo[1].z, L.Storm || L.Deck[3] > 0.5 ? 0 : 1 - (float)L.Night));
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
             pass.Clouds = Weather.Coverage(Drawn) > 0 ? CloudMaterial() : null;

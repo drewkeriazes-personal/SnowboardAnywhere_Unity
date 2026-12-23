@@ -17,13 +17,18 @@
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/RoofBox.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkSignPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
@@ -107,6 +112,9 @@
     <Compile Include="../../unity/Assets/Game/World/GoldenHex.cs" />
     <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -24,6 +26,14 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly Material lit, cable, ring, glass;
         /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
         public Material Material => lit;
+        /// <summary>the lift -heroes draws in real materials, for its look to be judged before the rest get it</summary>
+        public const string Hero = "Wildwood Express Lift";
+        readonly bool heroes;
+        /// <summary>lift l's towers and chairs are drawn in real materials (<see cref="LiftKit"/>)</summary>
+        public bool Dressed(LiftRuntime l) => heroes && l.kind == LiftKind.chair && l.feature.Name == Hero;
+        /// <summary>how many of lift l's towers draw in real materials</summary>
+        public int DressedTowers(LiftRuntime l) => carriers.Stands(lifts.IndexOf(l));
+        readonly Dictionary<string, BuiltInstances> pieces = new Dictionary<string, BuiltInstances>();
         readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
         readonly Mesh ringMesh;
 
@@ -32,10 +42,12 @@ namespace SnowboardAnywhere.Game.Lifts
         /// is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
         /// is hidden until it is under its whole cable; null shows them at once
         /// </param>
+        /// <param name="heroes">draw <see cref="Hero"/> in real materials (-heroes)</param>
         public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE,
-            Func<double, double, double, double, bool> groundReady = null)
+            Func<double, double, double, double, bool> groundReady = null, bool heroes = false)
             : this(stream, ShippedContract.Value.LiftTowers, ringRadius, groundReady)
         {
+            this.heroes = heroes;
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
             // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants the
@@ -141,6 +153,8 @@ namespace SnowboardAnywhere.Game.Lifts
             Gone(Root);
             foreach (var m in models.Values) Gone(m);
             models.Clear();
+            foreach (var p in pieces.Values) p.Dispose();
+            pieces.Clear();
             Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring); Gone(glass);
         }
 
@@ -186,7 +200,8 @@ namespace SnowboardAnywhere.Game.Lifts
 
             Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead);
             Mesh foot = Model("footing", LiftModels.Footing);
-            foreach (var t in l.towers)
+            bool dressed = Dressed(l);
+            if (!dressed) foreach (var t in l.towers)
             {
                 Put(mast, U(t[0], t[1], t[2]), Quaternion.identity, new Vector3(1, (float)t[3], 1));
                 Put(head, U(t[0], t[1], t[2] + t[3]), yaw, Vector3.one);
@@ -227,9 +242,22 @@ namespace SnowboardAnywhere.Game.Lifts
             var box = new Bounds(verts[0] + o, Vector3.zero);
             foreach (var v in verts) box.Encapsulate(v + o);
             box.Expand(reach);
+            if (dressed) foreach (var t in l.towers) box.Encapsulate(U(t[0], t[1], t[2] - 1)); // their feet, a rope's height down
             var panes = l.kind == LiftKind.gondola ? Model("gondola glass", LiftModels.CabinGlass) : null;
             carriers.Set(i, cm, l.nCarriers, towers, box, panes);
+            if (dressed) Dress(i, yaw);
             PlaceRing(i);
+        }
+
+        /// <summary>lift i's towers and chairs in real materials, the same piece shared by every tower of a height</summary>
+        void Dress(int i, Quaternion yaw)
+        {
+            var l = lifts[i];
+            BuiltInstances Piece(string key, Func<double, BuiltMesh> make) =>
+                pieces.TryGetValue(key, out var p) ? p : pieces[key] = new BuiltInstances(BuiltDetail.Make(make), key);
+            var masts = l.towers.GroupBy(t => Math.Round(t[3], 2)).Select(g => (Piece($"tower {g.Key}", f => LiftKit.Tower(g.Key, f)),
+                g.Select(t => Matrix4x4.TRS(U(t[0], t[1], t[2]), yaw, Vector3.one)).ToList())).ToList();
+            carriers.Dress(i, Piece($"chair {l.seats}", f => LiftKit.Chair(l.seats, f)), masts);
         }
 
         MeshRenderer Solid(GameObject parent, string name, List<CombineInstance> parts, bool shadows)
