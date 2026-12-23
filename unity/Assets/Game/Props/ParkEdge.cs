@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.Props
                     && !OnFeature(b, jumps, jibs);
                 net[i] = BesideJump(m, half, jumps);
             }
-            int start = Array.IndexOf(stands, false); // the exit at least is open, so a run of spans never wraps past here
+            int start = Math.Max(0, Array.IndexOf(stands, false)); // from an open span, so no run wraps past here; 0 when all stand
             for (int k = 0; k < n;)
             {
                 int run = 0;
