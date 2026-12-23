@@ -54,6 +54,11 @@ namespace SnowboardAnywhere.Game.Terrain
     {
         public const int MaxLevel = 14, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
+        /// <summary>
+        /// the finest spacing under a park jump (m): 1 m cells leave teeth where its sides meet the hill, and 25 cm ones cost the
+        /// GPU twice as much again for little to see in the stills
+        /// </summary>
+        const double JumpRes = 0.5;
         const int EvictFrames = 600;
         const int RetryFrames = 120;
         const int N = ChunkMesh.N, Ring = ChunkMesh.Ring;
@@ -83,7 +88,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public TerrainExposure Exposure { get; }
         /// <summary>the tree wells once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
         public TerrainWells Wells { get; private set; }
-        /// <summary>the park's built shapes in the snow (<see cref="SetEdits"/>), else null</summary>
+        /// <summary>the park's built shapes in the snow as drawn (<see cref="SetEdits"/>), else null</summary>
         public TerrainEdits Edits { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
         public IReadOnlyList<TerrainChunk> Shown => _shown;
@@ -244,6 +249,10 @@ namespace SnowboardAnywhere.Game.Terrain
             return (Pack.Far?.Meta.Res ?? 128) / 2;
         }
 
+        /// <summary>a node still coarser than <see cref="JumpRes"/> over a jump</summary>
+        bool UnderJump(double size, double minX, double minY) =>
+            Edits != null && size / N > JumpRes && Edits.Shaded(minX, minY, minX + size, minY + size);
+
         /// <summary>
         /// Choose chunks under one node (TS Terrain.update) and add what to draw to <see cref="Shown"/>; true when the
         /// node's square is covered. A wanted chunk that is not built yet draws its built children, else its parent draws
@@ -257,7 +266,8 @@ namespace SnowboardAnywhere.Game.Terrain
             double zmid = (Pack.Meta.ZMin + Pack.Meta.ZMax) / 2;
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (size / N > MinRes(minX + size / 2, minY + size / 2) && level < MaxLevel && dist < size * SplitK)
+            bool fine = size / N <= MinRes(minX + size / 2, minY + size / 2);
+            if (level < MaxLevel && dist < size * SplitK && (!fine || UnderJump(size, minX, minY)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;
@@ -443,15 +453,16 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>
         /// Build <paramref name="edits"/> into the snow (null: none): <see cref="Moguls"/>.Ground rides them from now on, and the
         /// built chunks under them are rebuilt, still drawn meanwhile, as the wells' are. Only between batches with every chunk
-        /// uploaded: a chunk built across the change could hold either set and never be marked.
+        /// uploaded: a chunk built across the change could hold either set and never be marked. <paramref name="drawn"/>: what the
+        /// chunks draw instead, for a shape with a mesh of its own over them (a pipe).
         /// </summary>
-        public void SetEdits(TerrainEdits edits)
+        public void SetEdits(TerrainEdits edits, TerrainEdits drawn = null)
         {
             if (Busy || _ready.Count > 0) throw new InvalidOperationException("SetEdits while chunks are building or waiting to upload");
             var old = Edits;
-            Edits = edits;
+            Edits = drawn ?? edits;
             Moguls.Ground.edits = edits;
-            foreach (var e in new[] { old, edits })
+            foreach (var e in new[] { old, Edits })
                 if (e != null && e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
         }
 

@@ -372,6 +372,21 @@ namespace SnowboardAnywhere.Ride.Tests
             CollectionAssert.AreEqual(new[] { "Replay", "Rewound" }, _host.Cancels);
         }
 
+        [TestCase("slow=0.4", 0.06), TestCase("", 0.1)]
+        public void TheSlowStartSlowsTheRideAndTheTrialsClockTogether(string knobs, double ran)
+        {
+            Ride(Mode.trial);
+            Running();
+            var r = _host.FakeRide.Rider;
+            r.GrindKnobs = GrindTune.Parse(knobs, JumpMode.Real);
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
+            r.Rail.Time = 0.25;
+            double before = _modes.Trial.time;
+            _modes.Step(0.1, new Input(), false);
+            Assert.That(_host.Ridden, Is.EqualTo(ran).Within(1e-9));
+            Assert.That(_modes.Trial.time - before, Is.EqualTo(ran).Within(1e-9));
+        }
+
         [Test]
         public void ARewindThatDidNotLandInterruptsNothing()
         {

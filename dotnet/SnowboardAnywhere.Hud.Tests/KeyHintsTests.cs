@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Hud.Tests
         public void RidingKeyboard()
         {
             Assert.AreEqual(
-                "[A / ←] [D / →] steer · [W / ↑] tuck · [S / ↓] brake · hold [Space] jump (+ W / S nollie / ollie, then W / S balance; + press: cancel) · "
+                "[A / ←] [D / →] steer · [W / ↑] tuck · [S / ↓] brake · hold [Space] jump (+ [A / ←] [D / →] winds up a spin; "
+                + "+ W / S nollie / ollie, loads a flip, then W / S balance; + press: cancel) · "
                 + "[Shift / R Shift] squat (+ steer: hard carve) · "
                 + "[Q] [Z] press (W / S balance) · hold [X] skate (back foot out)\n"
                 + "[E] interact · hold [G] look behind · [C] camera · [M] map · hold [R] restart · Esc pause",
@@ -50,10 +51,22 @@ namespace SnowboardAnywhere.Hud.Tests
         [Test]
         public void RidingPad()
         {
-            StringAssert.StartsWith("[L stick] steer · [R2] tuck · [L2] brake · hold [✕] jump (+ [L stick] up / down nollie / ollie, then [L stick] balance; + press: cancel)",
+            StringAssert.StartsWith("[L stick] steer · [R2] tuck · [L2] brake · hold [✕] jump (+ [L stick] winds up a spin; "
+                + "+ [L stick] up / down nollie / ollie, loads a flip, then [L stick] balance; + press: cancel)",
                 KeyHints.Text(new Defaults { Pad = true }, true, Riding));
             StringAssert.EndsWith("\n[△] interact · hold [R3] look behind · [D-pad ↑] camera · [M] map · [Options] pause",
                 KeyHints.Text(new Defaults { Pad = true }, true, Riding));
+        }
+
+        [Test]
+        public void ARailSaysHowToRideIt()
+        {
+            var p = new Defaults { Pad = true };
+            Assert.AreEqual("[✕] hop on straight: 50-50 · then hold [L2]: boardslide ([L stick] picks the side)",
+                KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }));
+            Assert.AreEqual(KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }), KeyHints.Text(p, true, new HintState { RailAhead = true }), "in the hop too");
+            Assert.AreEqual("[A / ←] [D / →] balance · hold [S / ↓] boardslide, let go: 50-50 · [Q] [Z] press · hold [Space] and let go: pop",
+                KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, OnRail = true }));
         }
 
         [Test]
@@ -66,7 +79,7 @@ namespace SnowboardAnywhere.Hud.Tests
                 KeyHints.Text(k, false, new HintState { OutrunRunning = true, OnGround = true }));
             Assert.AreEqual("WASD walk · [Shift / R Shift] sprint · [Space] jump / climb · [E] strap in · [G] look behind",
                 KeyHints.Text(k, false, new HintState { OnFoot = true, OnGround = true }));
-            Assert.AreEqual("[A / ←] [D / →] spin · [W / ↑] front flip · [S / ↓] backflip · [Shift / R Shift] grab",
+            Assert.AreEqual("[A / ←] [D / →] spin · [W / ↑] front flip · [S / ↓] backflip · [Shift / R Shift] grab (set up on the snow: the full trick)",
                 KeyHints.Text(k, false, new HintState()));
             Assert.AreEqual("[E] ride the lift · [B] unstrap · [S / ↓] brake",
                 KeyHints.Text(k, false, new HintState { OnGround = true, LiftNearby = true }));
@@ -75,7 +88,7 @@ namespace SnowboardAnywhere.Hud.Tests
                 KeyHints.Text(p, true, new HintState { OnLift = true }));
             Assert.AreEqual("[L stick] walk · [□] sprint · [✕] jump / climb · [△] strap in · [R3] look behind",
                 KeyHints.Text(p, true, new HintState { OnFoot = true, OnGround = true }));
-            Assert.AreEqual("[L stick] spin · [R2] front flip · [L2] backflip · [□] grab", KeyHints.Text(p, true, new HintState()));
+            Assert.AreEqual("[L stick] spin · [R2] front flip · [L2] backflip · [□] grab (set up on the snow: the full trick)", KeyHints.Text(p, true, new HintState()));
             Assert.AreEqual("[△] ride the lift · [○] unstrap · [L2] brake",
                 KeyHints.Text(p, true, new HintState { OnGround = true, LiftNearby = true }));
         }

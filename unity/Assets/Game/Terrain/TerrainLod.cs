@@ -216,9 +216,9 @@ namespace SnowboardAnywhere.Game.Terrain
         public void SetTrees(ITreeSource trees) => Tree.SetTrees(trees);
 
         /// <summary><see cref="TerrainQuadtree.SetEdits"/>; the shader's park table follows on the next Tick</summary>
-        public void SetEdits(TerrainEdits edits)
+        public void SetEdits(TerrainEdits edits, TerrainEdits drawn = null)
         {
-            Tree.SetEdits(edits);
+            Tree.SetEdits(edits, drawn);
             _parkAt = (double.NaN, double.NaN);
         }
 

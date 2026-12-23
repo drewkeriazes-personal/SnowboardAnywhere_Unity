@@ -1,0 +1,49 @@
+using System;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// A straight glide on groomed snow in plain energy, by the ride's own snow and upright air drag: down or up the hill a metre
+    /// at a time, up a kicker, and off its lip. Speeds down the hill are over the map, which is what gravity and drag change there.
+    /// </summary>
+    internal static class JumpGlide
+    {
+        const double G = 9.81, D2R = Math.PI / 180;
+        static readonly double Snow = new SnowState().drag0, Air = Tuning.FeelBoard.Aero;
+
+        /// <summary>the squared speed a metre further down, after a fall of `drop` m over it; 0: he stops</summary>
+        public static double Down(double v2, double drop) =>
+            Math.Max(0, v2 * Math.Exp(-2 * Air) + 2 * (G * drop / (1 + drop * drop) - Snow));
+
+        /// <summary>the squared speed a metre back up, before a fall of `drop` m; 0 or less: from a standstill within that metre</summary>
+        public static double Up(double v2, double drop) => (v2 - 2 * (G * drop / (1 + drop * drop) - Snow)) * Math.Exp(2 * Air);
+
+        /// <summary>
+        /// The speed at a lip of `lipDeg` (horizontal m/s, what the rider's Speed reads there) for `start` m/s at the run-in's start
+        /// on a hill of `hillDeg`: the kicker's `climb` and its drag over `length` m
+        /// </summary>
+        public static double ToLip(double start, double hillDeg, double lipDeg, double climb, double length)
+        {
+            double v = start / Math.Cos(hillDeg * D2R); // up the kicker it is his speed along the snow
+            double v2 = v * v * Math.Exp(-2 * Air * length) - 2 * (G * climb + Snow * length);
+            return v2 > 0 ? Math.Sqrt(v2) * Math.Cos(lipDeg * D2R) : 0;
+        }
+
+        /// <summary>the squared speed at the run-in's start that gives `lip` m/s at the lip: <see cref="ToLip"/> the other way</summary>
+        public static double FromLip(double lip, double hillDeg, double lipDeg, double climb, double length)
+        {
+            double v = lip / Math.Cos(lipDeg * D2R), level = Math.Cos(hillDeg * D2R);
+            return (v * v + 2 * (G * climb + Snow * length)) * Math.Exp(2 * Air * length) * level * level;
+        }
+
+        /// <summary>
+        /// The horizontal speed at the lip that flies `ahead` m on to a point `rise` m over it (projectile physics, leaving up `slope`
+        /// with `boost` times the speed); NaN when no speed does
+        /// </summary>
+        public static double LipSpeed(double ahead, double rise, double slope, double boost)
+        {
+            double lift = ahead * slope - rise;
+            return lift > 0 ? Math.Sqrt(G * ahead * ahead / (2 * lift)) / boost : double.NaN;
+        }
+    }
+}

@@ -247,7 +247,13 @@ namespace SnowboardAnywhere.Ride.Tests
             Log.Add("FovBoost");
             Fov = degrees;
         }
-        public void Ride(double dt, Input input, bool interact) => Log.Add("Ride");
+        /// <summary>the seconds the ride has run</summary>
+        public double Ridden;
+        public void Ride(double dt, Input input, bool interact)
+        {
+            Log.Add("Ride");
+            Ridden += dt;
+        }
         public void Held(double dt) => Log.Add("Held");
 
         public void FeedPad(double dt, bool riding)

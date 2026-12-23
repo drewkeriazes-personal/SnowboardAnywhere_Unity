@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Sim
                     double dig = Math.Min(1, Math.Max(0, lead / CatchEdge));
                     double bare = (1 - dig) * (1 - Math.Min(1, Math.Max(0, -lead / CatchGuard)));
                     double rough = CatchRough + snow.jolt + Math.Min(1, r.Surface.Moguls / 0.4);
-                    r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed;
+                    r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed * c.Weight;
                     if (r.Rng.next() < r.CatchRisk * dt)
                     {
                         r.Crash(1.3, why: FallReason.Catch); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";

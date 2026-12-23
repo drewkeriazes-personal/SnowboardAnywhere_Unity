@@ -21,6 +21,11 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public interface IShadedEdit : ITerrainEdit
     {
+        /// <summary>whether its built snow lies over the box (pack metres), tighter than its own box: where the chunks go finer</summary>
+        bool Meets(double minX, double minY, double maxX, double maxY);
+
+        /// <summary>moves a vertex of a grid of `res` m onto the shape's crease beside it, so the mesh folds there; false: stays</summary>
+        bool Snap(double res, ref double x, ref double y);
     }
 
     /// <summary>
@@ -79,6 +84,41 @@ namespace SnowboardAnywhere.Sim
         }
 
         public double At(double x, double y) => At(x, y, out _, out _);
+
+        /// <summary>
+        /// How many times its speed a rider going over a kicker's lip from (px, py) to (x, y) leaves with
+        /// (<see cref="JumpSpec.LipBoost"/>); 1 off anything else. The same point twice is a pop there on the face.
+        /// </summary>
+        public double LipBoost(double px, double py, double x, double y)
+        {
+            if (!(px >= MinX && px <= MaxX && py >= MinY && py <= MaxY)) return 1;
+            foreach (var e in _edits)
+                if (e is JumpShape j && px >= j.MinX && px <= j.MaxX && py >= j.MinY && py <= j.MaxY)
+                {
+                    double b = j.BoostFrom(px, py, x, y);
+                    if (b > 1) return b;
+                }
+            return 1;
+        }
+
+        /// <summary>whether an edit the shader shapes lies over the box (pack metres)</summary>
+        public bool Shaded(double minX, double minY, double maxX, double maxY)
+        {
+            if (!(minX < MaxX && maxX > MinX && minY < MaxY && maxY > MinY)) return false;
+            foreach (var e in _edits)
+                if (e is IShadedEdit s && s.Meets(minX, minY, maxX, maxY)) return true;
+            return false;
+        }
+
+        /// <summary>the first shaded edit's <see cref="IShadedEdit.Snap"/> that moves the vertex; false: it stays</summary>
+        public bool Snap(double res, ref double x, ref double y)
+        {
+            if (!(x >= MinX - res && x <= MaxX + res && y >= MinY - res && y <= MaxY + res)) return false;
+            foreach (var e in _edits)
+                if (e is IShadedEdit s && x >= e.MinX - res && x <= e.MaxX + res && y >= e.MinY - res && y <= e.MaxY + res
+                    && s.Snap(res, ref x, ref y)) return true;
+            return false;
+        }
 
         /// <summary>the summed offset here (m) of the edits the shader does not shape (<see cref="IShadedEdit"/>)</summary>
         public double Unshaded(double x, double y)

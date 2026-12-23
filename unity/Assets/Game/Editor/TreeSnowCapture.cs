@@ -92,7 +92,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 shed.Step(r, dt);
                 puffs.Advance(dt);
                 if (shot == null) continue;
-                var tex = StillCapture.Render(cam, rt);
+                var tex = StillCapture.Still(cam, rt);
                 File.WriteAllBytes(Path.Combine(outDir, $"shot-{shot}.jpg"), tex.EncodeToJPG(90));
                 stills.Add((shot, tex));
                 var s = shed.Brush;

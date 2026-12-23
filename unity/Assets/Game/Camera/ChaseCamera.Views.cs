@@ -52,6 +52,7 @@ namespace SnowboardAnywhere.Game.Cameras
             float fl = UnityMath.Sqrt((float)((double)fx * fx + (double)fy * fy));
             if (fl == 0) fl = 1;
             var aim = new Float3(fx / fl, 0, fy / fl);
+            if (_pipeW > 0) aim = Float3.LerpUnclamped(aim, _pipeAim, _pipeW);
             if (_fpLook.SqrMagnitude == 0) _fpLook = aim;
             _fpLook = Float3.LerpUnclamped(_fpLook, aim, 1 - UnityMath.Exp(-dt * (onLift ? 3 : 9))).Normalized;
             if (onLift)
@@ -84,6 +85,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 _fpZ = pz + al * res;
                 _fpZv += be * res / Math.Max(dt, 1e-4);
             }
+            if (_pipeW > 0) _fpZ += (r.Z - _fpZ) * _pipeW; // up a wall the steadying would leave the head behind
             float steady = (float)(_fpZ - r.Z);
             _fpBob = (float)(_fpBob + (double)dt * (4 + (double)spd * 0.3f));
             float bob = UnityMath.Sin(_fpBob) * bobAmp;
@@ -118,6 +120,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 ? UnityMath.Clamp(
                     (float)(-(double)(float)r.EdgeAngle * FpRollK * UnityMath.Min(1, spd / FpRollFullSpeed)), -FpRollMax, FpRollMax)
                 : 0;
+            rollT = PipeOver(rollT, _pipeRoll);
             _fpRoll = (float)(_fpRoll + ((double)rollT - _fpRoll) * UnityMath.Min(1, dt * 6));
             // pitch: a quarter of the slope down it, eased over FpPitchTau
             float slopePitch = r.OnGround
@@ -125,8 +128,10 @@ namespace SnowboardAnywhere.Game.Cameras
                 : 0;
             _fpPitch = (float)(_fpPitch + ((double)slopePitch - _fpPitch) * (1 - (double)UnityMath.Exp(-dt / FpPitchTau)));
             // turned round, the slope tilt flips, so looking back you look up the run
+            double lookPitch = (double)_fpPitch - (tuck ? 0.06f : 0);
+            if (_pipeW > 0) lookPitch += (_pipePitch - lookPitch) * _pipeW;
             float pch = UnityMath.Clamp(
-                (float)(((double)_fpPitch - (tuck ? 0.06f : 0)) * UnityMath.Cos(_lookYaw) + _lookPitch), -1.2f, 1.2f);
+                (float)(lookPitch * UnityMath.Cos(_lookYaw) + _lookPitch), -1.2f, 1.2f);
             // a flip turns the view about the heading's side axis, which in the air is the view's right; it is past the
             // clamp so the view goes all the way over, and reverses looking behind as the slope tilt does
             if (_fpFlip != 0) pch -= _fpFlip * UnityMath.Cos(_lookYaw);
@@ -236,27 +241,29 @@ namespace SnowboardAnywhere.Game.Cameras
             var riderPos = WorldFrame.Point(r.X, r.Y, ab ? abZ : r.Z);
             float fall = FallAhead(r, bw);
             _fall = float.IsNaN(_fall) ? fall : (float)(_fall + ((double)fall - _fall) * (1 - (double)UnityMath.Exp(-dt / SightTau)));
-            if (f.Sight > 0)
+            if (f.Sight > 0 && _pipeW < 1)
             {
                 // swung up over the rider on a slope so the run ahead stays over their head; looking behind lets it go
                 var (sb, sh) = Framing.SeeOver(dist, height, _fall, f.Sight);
-                dist = (float)(dist + ((double)sb - dist) * (1 - (double)g));
-                height = (float)(height + ((double)sh - height) * (1 - (double)g));
+                dist = (float)(dist + ((double)sb - dist) * (1 - (double)g) * (1 - (double)_pipeW));
+                height = (float)(height + ((double)sh - height) * (1 - (double)g) * (1 - (double)_pipeW));
             }
             // looking behind, come down near the rider's height
             height = (float)(height + ((double)UnityMath.Min(height, GlanceHeight) - height) * g);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
-            var back = _subject.TurnAboutUp(orbitDeg, _fwd);
+            var back = _subject.TurnAboutUp(orbitDeg, PipeForward(_fwd));
             _desired = riderPos - back * (dist * cp) + Float3.Up * (float)((double)height - (tuck ? f.TuckDrop : 0) + (double)dist * sp);
             if (f.Side != 0) _desired += new Float3(back.Z, 0, -back.X) * f.Side;
+            _desired = PipeKeepInside(_desired);
             // keep the camera above the snow
-            float ground = Ground(_desired);
-            if (_desired.Y < (double)ground + f.Clear) _desired.Y = ground + f.Clear;
+            float ground = Ground(_desired), clear = PipeOver(f.Clear, PipeClear);
+            if (_desired.Y < (double)ground + clear) _desired.Y = ground + clear;
             // a trunk, rock or wall between the rider and the camera pulls the camera in front of it, quickly
             bool blocked = PullIn(r, dt, ref _desired);
-            float k = 1 - UnityMath.Exp(-dt * (blocked ? 20 : orbiting ? 12 : cine ? 1.6f : r.OnGround ? 5 : 3));
+            float k = 1 - UnityMath.Exp(-dt * (blocked ? 20 : orbiting ? 12 : PipeOver(cine ? 1.6f : r.OnGround ? 5 : 3, 5)));
             // lead the target by the steady-state lag so the camera holds its distance at speed
             float vz = r.OnGround ? (float)(ab ? abVz : r.Vz) : 0;
+            vz = PipeOver(vz, (float)r.Vz);
             float lead = f.Lead * LagTime(dt, k);
             var vel = new Float3((float)r.Vx, vz, (float)r.Vy);
             _pos = Float3.LerpUnclamped(_pos, _desired + vel * lead, k);
@@ -275,6 +282,7 @@ namespace SnowboardAnywhere.Game.Cameras
                     gy, (float)(riderPos.Y - (double)ahead * AimDrop), (float)(riderPos.Y + (double)ahead * AimRise)) + f.LookUp;
             }
             else aim.Y += orbiting ? 1.0f : f.LookUp;
+            if (_pipeW > 0 && !orbiting) aim = Float3.LerpUnclamped(aim, PipeAim(r, riderPos, back), _pipeW);
             if (g > 0.001f) aim = Float3.LerpUnclamped(aim, GlanceAim(r, back, fovNow), g);
             float kl = 1 - UnityMath.Exp(-dt * 8);
             aim += vel * (f.Lead * LagTime(dt, kl));

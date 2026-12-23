@@ -93,6 +93,7 @@ namespace SnowboardAnywhere.Game.App
         readonly GameConfig _config;
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
+        readonly PipeStills _pipeStills;
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
         readonly RideOverlays _overlays;
@@ -127,6 +128,7 @@ namespace SnowboardAnywhere.Game.App
             _config = config;
             _hudStill = args.HudStill;
             _perf = args.Perf;
+            _pipeStills = args.PipeStills;
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);
@@ -189,10 +191,11 @@ namespace SnowboardAnywhere.Game.App
             _crowdView.Model = RiderModelSetting;
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
+            _ = new FallLog(r, line => UnityEngine.Debug.Log(line));
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
             r.GrindEnded += g => { if (g.Distance >= 1) _hud.Toast(Grind.Name(g) + " " + Units.Distance(g.Distance, Metric), HudText.TrickMs); };
-            r.Fell += why => { if (why == FallReason.Rail) _hud.Toast("Hung up on the rail", HudText.TrickMs); };
+            r.Fell += why => { if (HudText.RailFall(why) is string fall) _hud.Toast(fall, HudText.TrickMs); };
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
@@ -276,7 +279,9 @@ namespace SnowboardAnywhere.Game.App
                 r.FallLine = ride.FallLine;
                 r.JumpMode = ride.JumpMode;
                 r.LineAssist = assist;
-                r.HoldKnobs = JumpHoldOption(ride.JumpMode);
+                r.HoldKnobs = Tune("jumpHold", RunOptions.Current.JumpHold, ride.JumpMode, JumpHoldTune.Parse);
+                r.AirKnobs = Tune("airTrick", RunOptions.Current.AirTrick, ride.JumpMode, AirTune.Parse);
+                r.GrindKnobs = Tune("grind", RunOptions.Current.Grind, ride.JumpMode, GrindTune.Parse);
                 r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
@@ -305,24 +310,20 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>-lineAssist over the jump mode's assist, or the mode's alone when it does not parse</summary>
-        static LineAssistTune LineAssistOption(JumpMode mode)
-        {
-            try { return LineAssistTune.Parse(RunOptions.Current.LineAssist, mode); }
-            catch (FormatException e)
-            {
-                Debug.LogWarning($"-lineAssist ignored: {e.Message}");
-                return LineAssistTune.For(mode);
-            }
-        }
+        static LineAssistTune LineAssistOption(JumpMode mode) =>
+            Tune("lineAssist", RunOptions.Current.LineAssist, mode, LineAssistTune.Parse);
 
-        /// <summary>-jumpHold over the jump mode's numbers, or the mode's alone when it does not parse</summary>
-        static JumpHoldTune JumpHoldOption(JumpMode mode)
+        /// <summary>
+        /// a tune's option <paramref name="text"/> over the jump mode's numbers, or the mode's alone (what no text parses to)
+        /// when it does not parse
+        /// </summary>
+        static T Tune<T>(string option, string text, JumpMode mode, Func<string, JumpMode, T> parse)
         {
-            try { return JumpHoldTune.Parse(RunOptions.Current.JumpHold, mode); }
+            try { return parse(text, mode); }
             catch (FormatException e)
             {
-                Debug.LogWarning($"-jumpHold ignored: {e.Message}");
-                return JumpHoldTune.For(mode);
+                Debug.LogWarning($"-{option} ignored: {e.Message}");
+                return parse(null, mode);
             }
         }
 

@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// far end, a boardslide, square entries and side hits crashing, the balance tipping you off unless you steer, and a
     /// spin carried on and off the rail.
     /// </summary>
-    public class GrindTests
+    public partial class GrindTests
     {
         const double Hill = 15;
         static readonly JibProfile[] Profiles = (JibProfile[])Enum.GetValues(typeof(JibProfile));
@@ -275,11 +275,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jib(length: 10);
             double top = j.TopAt(3, out _);
             j.Point(3, GrindTune.Real.Radius + j.HalfTop + 0.1, out double x, out double y);
-            var run = Start(j, x, y, 0, 0);
+            j.Point(3, GrindTune.Real.Radius + j.HalfTop + GrindTune.Real.Line + 0.1, out double wx, out double wy);
+            var run = Start(j, wx, wy, 0, 0);
             var r = run.R;
             r.Z = top + 0.04; r.OnGround = false; r.Vy = 6; r.Vz = -0.5;
             Ride(run, 0.3);
-            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: no snap at 0.5 m");
+            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: past the snap and the line's help");
             var arcade = Start(j, x, y, 0, 0);
             arcade.R.JumpMode = JumpMode.Arcade;
             arcade.R.Z = top + 0.04; arcade.R.OnGround = false; arcade.R.Vy = 6; arcade.R.Vz = -0.5;
@@ -367,6 +368,39 @@ namespace SnowboardAnywhere.Sim.Tests
             run.R.Update(DT, inp);
             double rate = angle(r.Heading - h0) * D / DT;
             Assert.That(rate, Is.EqualTo(Tuning.JumpPopFor(r.JumpMode).Spin).Within(1e-6), "spinning off at the full wound rate");
+        }
+
+        [Test]
+        public void ALateSpinAnswersOffTheEndButNotOffASide()
+        {
+            double Rate(Run run)
+            {
+                Assert.That(run.R.OnGround, Is.False, "off it into the air");
+                double h0 = run.R.Heading;
+                run.R.Update(DT, new Input { Steer = 1 });
+                return angle(run.R.Heading - h0) * D / DT;
+            }
+            var end = Start(Jib(), 0, 8, 0, 7);
+            Ride(end, 4, until: r => end.Ends.Count > 0);
+            Assert.That(end.Ends.Single().How, Is.EqualTo(GrindExit.End));
+            Assert.That(Rate(end), Is.EqualTo(AirTune.Real.Spin * Tuning.JumpPopReal.Spin).Within(1e-6), "the late share, as off a lip");
+
+            var side = Start(Jib(JibType.Box, JibProfile.Down, 30, hill: 6), 0, 12, 0, 6, PressMode.Hard, hill: 6);
+            Ride(side, 8, until: r => side.Ends.Count > 0);
+            Assert.That(side.Ends.Single().How, Is.EqualTo(GrindExit.Side));
+            Assert.That(Rate(side), Is.EqualTo(0), "the steer was balancing, not spinning");
+        }
+
+        [Test]
+        public void ARailCaughtInsideTheLatePopsWaitSpendsTheJump()
+        {
+            var j = Jib(length: 10);
+            var run = Start(j, 0, 21, 0, 0);
+            var r = run.R;
+            r.Z = j.TopAt(1, out _) + 0.04; r.OnGround = false; r.Vy = 6; r.Vz = -1; r.JumpCharge = 1;
+            r.LatePop.Left = 0.1; r.LatePop.Spent = true;
+            Ride(run, 0.1, until: x => x.Grinding);
+            Assert.That((r.Grinding, r.JumpCharge, r.LatePop.Left), Is.EqualTo((true, 0.0, 0.0)));
         }
 
         [Test]
