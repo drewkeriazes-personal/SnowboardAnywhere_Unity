@@ -71,8 +71,9 @@ namespace SnowboardAnywhere.Sim
             if (!pipe && r.CrashAir)
             {
                 r.Vz -= G * dt;
+                double was = r.Z;
                 r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
-                double g = Collision.GroundAt(r, r.X, r.Y, r.Z);
+                double g = Collision.AirGround(r, was);
                 if (r.Z <= g)
                 {
                     // landed: the snow takes the speed into it, and a share of the slide with it
@@ -115,7 +116,8 @@ namespace SnowboardAnywhere.Sim
             // trunks, rocks, walls and people: push out and take the speed into them
             if (r.Collider != null)
             {
-                var hit = r.Collider.resolve(r.X, r.Y, r.Z, BodyR);
+                var hit = r.Collider.resolve(r.X, r.Y, r.Z, BodyR,
+                    r.CrashAir && r.JumpMode == JumpMode.Real ? Aloft.Falling : Aloft.No);
                 if (hit != null)
                 {
                     r.X = hit.x; r.Y = hit.y;

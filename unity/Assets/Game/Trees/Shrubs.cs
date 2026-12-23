@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>a shrub is drawn only when this much of it (m) shows above the snow</summary>
         public const double MinShow = 0.04;
         /// <summary>a young conifer standing this tall above the snow (m) is a trunk to hit, not brush</summary>
-        const double TrunkHeight = 1.5;
+        public const double TrunkHeight = 1.5;
         /// <summary>brush this low above the snow (m) is not felt</summary>
         const double BrushMin = 0.1;
         /// <summary>the aspect is taken from a difference this wide (m): the slope the snow lies on, not the 1 m bumps</summary>
@@ -252,7 +252,7 @@ namespace SnowboardAnywhere.Game.Trees
             bool young = look.Kind == ShrubKit.YoungConifer, trunkUp = young && above >= TrunkHeight;
             if (young)
             {
-                if (c.Trunk[i] == null && trunkUp) c.Trunk[i] = _feed.Cylinder(owner, x, y, Math.Max(0.12, h * 0.02), gz - 1, gz + above);
+                if (c.Trunk[i] == null && trunkUp) c.Trunk[i] = _feed.Trunk(owner, x, y, gz, above, Math.Max(0.12, h * 0.02));
                 var t = c.Trunk[i];
                 if (t != null) { t[3] = trunkUp ? (float)(gz - 1) : Off; t[4] = trunkUp ? (float)(gz + above) : Off; }
             }

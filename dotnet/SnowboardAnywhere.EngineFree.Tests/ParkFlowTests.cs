@@ -3,7 +3,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -73,13 +75,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
         List<ParkFeature> _features;
         DemGround _ground;
         IGround _snow;
+        RideSession _session;
+        ICollider _solid;
         readonly List<(string Name, List<JumpShape> Jumps)> _lines = new List<(string, List<JumpShape>)>();
 
         void Open(string slug, bool groomed)
         {
             var pack = PackReader.Load(Repo.PackDir(slug));
             if (pack.Features.Parks == null) Assert.Ignore($"the {slug} pack has no parks in it");
-            var session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
+            var session = _session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
             PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             _ground = session.Ground;
             _parks = PackParks.Lay(pack.Features, _ground);
@@ -88,6 +92,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             _ground.edits = _parks.Ridden();
             _snow = groomed ? new Groomed(_ground) : (IGround)_ground;
             _lines.Clear();
+            _solid = null;
             foreach (var park in pack.Features.Parks.Parks)
                 foreach (var line in park.Lines)
                 {
@@ -154,6 +159,103 @@ namespace SnowboardAnywhere.EngineFree.Tests
             });
         }
 
+        sealed class Walls : IBuildingColliders
+        {
+            readonly ColliderFeed _feed;
+            public Walls(ColliderFeed feed) { _feed = feed; }
+            public void Post(double x, double y, double radius, double zBase, double zTop) =>
+                _feed.Cylinder(this, x, y, radius, zBase, zTop);
+            public void Footprint(double[][] pts, double zBase, double zTop) => _feed.Footprint(pts, zBase, zTop);
+        }
+
+        /// <summary>
+        /// Every jump of every line, pointed and carved into, and every rail and box, hopped onto and ridden straight at, with the
+        /// resort's trees and buildings solid round them: the same ride as with nothing there.
+        /// </summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void NothingStandsInAFlightOverAParkFeature(string slug)
+        {
+            Open(slug, true);
+            var pack = _session.Pack;
+            var burial = _session.Trees.Burial = new TreeBurial(pack, Snowpack.snowpackState(2, SnowDay.mid, 0));
+            BuildingMesh.Cells(pack.Features, new Dictionary<BuildingFeature, Shelter>(), new Walls(_session.Colliders),
+                Repo.Contract.BigLodge);
+            var generator = new TreeGenerator(pack, Repo.Contract) { Burial = burial };
+            var cells = new Dictionary<(int, int), TreeCell>();
+            var stems = new StemColliders(() => cells, _session.Colliders);
+            var inst = pack.Meta.Instances;
+            void Round(double x, double y)
+            {
+                _session.Surround(x, y);
+                double reach = inst.CellSize / 2 + StemColliders.Reach;
+                foreach (var c in generator.Cells())
+                    if (!cells.ContainsKey(c) && Math.Abs(inst.MinX + (c.cx + 0.5) * inst.CellSize - x) < reach
+                        && Math.Abs(inst.MinY + (c.cy + 0.5) * inst.CellSize - y) < reach) cells[c] = generator.Build(c.cx, c.cy, 1, false);
+                stems.Update(x, y);
+            }
+            var solid = _session.Colliders.Collider;
+            int near = 0, jumped = 0, slid = 0;
+            Assert.Multiple(() =>
+            {
+                foreach (var (name, jumps) in _lines)
+                    for (int i = 0; i < jumps.Count; i++)
+                    {
+                        Round(jumps[i].X, jumps[i].Y);
+                        near += solid.near(jumps[i].X, jumps[i].Y, 8).Count;
+                        foreach (var style in new[] { Point, Carves })
+                        {
+                            _solid = null;
+                            var clear = Ride(jumps, i, style);
+                            _solid = solid;
+                            var run = Ride(jumps, i, style);
+                            Assert.That((run.Lip, run.Down, run.Quality), Is.EqualTo((clear.Lip, clear.Down, clear.Quality)),
+                                $"{name}, {i + 1}, {style.Name}");
+                            if (!double.IsNaN(run.Down)) jumped++;
+                        }
+                    }
+                foreach (var jib in _parks.Jibs)
+                {
+                    Round(jib.X, jib.Y);
+                    foreach (bool hop in new[] { false, true })
+                    {
+                        var clear = Slide(jib, null, hop, out bool grind);
+                        Assert.That(Slide(jib, solid, hop, out _), Is.EqualTo(clear),
+                            $"{jib.Type} {jib.Profile} at ({jib.X:F0}, {jib.Y:F0}), hop {hop}");
+                        if (grind) slid++;
+                    }
+                }
+            });
+            TestContext.Out.WriteLine($"{jumped} jump flights and {slid} slides of {_parks.Jibs.Count} rails and boxes, "
+                + $"{solid.cylinderCount} trunks and posts in, {near} within 8 m of a jump's run-in");
+            Assert.That(jumped, Is.GreaterThan(0));
+            Assert.That(_parks.Jibs.Count == 0 || slid > 0);
+        }
+
+        /// <summary>straight down a rail's line from above it, off its end and 2 s on: where he ends up, and by which way</summary>
+        (double, double, double, double) Slide(JibShape jib, ICollider solid, bool hop, out bool grind)
+        {
+            var r = new Rider(_snow, solid) { PressMode = PressMode.Off, Jibs = _parks.Jibs };
+            jib.Point(-PackParks.JibDropInAbove, 0, out double x, out double y);
+            r.Reset(x, y, jib.Heading);
+            r.Z = _snow.groundHeight(x, y);
+            var n = _snow.groundNormal(x, y);
+            r.Vx = Math.Sin(jib.Heading) * 8; r.Vy = Math.Cos(jib.Heading) * 8; r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            grind = false;
+            double path = 0;
+            for (int i = 0; i < 6 / Tuning.Step; i++)
+            {
+                double s = (r.X - jib.X) * Math.Sin(jib.Heading) + (r.Y - jib.Y) * Math.Cos(jib.Heading);
+                r.Update(Tuning.Step, new Input
+                {
+                    JumpHeld = hop && s < -2, JumpReleased = hop && s >= -2 && r.JumpCharge > 0.1 && r.OnGround,
+                });
+                grind |= r.Grinding;
+                path += r.X + r.Y + r.Z; // any step apart shows
+            }
+            return (r.X, r.Y, r.Z, path);
+        }
+
         /// <summary>a jump's box with a NaN in it takes every built feature of the resort off the ground</summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]
@@ -208,7 +310,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>a rider on the snow among everything built, `speed` m/s down `heading`</summary>
         Rider Rider(double x, double y, double heading, double speed)
         {
-            var r = new Rider(_snow, null) { PressMode = PressMode.Off, Pipes = _parks.Pipes };
+            var r = new Rider(_snow, _solid) { PressMode = PressMode.Off, Pipes = _parks.Pipes };
             r.Reset(x, y, heading);
             var n = _ground.groundNormal(x, y);
             r.Vx = Math.Sin(heading) * speed; r.Vy = Math.Cos(heading) * speed;

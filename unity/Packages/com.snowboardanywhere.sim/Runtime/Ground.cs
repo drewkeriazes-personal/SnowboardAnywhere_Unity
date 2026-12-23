@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>0 = hard wall (tree trunk, tall boulder), 1 = rampable rock</summary>
         public int kind;
         public double top, radius;
-        /// <summary>BUG-141: a rideable rock's snow height at its centre (NaN for everything else)</summary>
+        /// <summary>BUG-141: a rock's snow height at its centre (NaN for everything else)</summary>
         public double ground;
         public bool inside, ledge;
     }
@@ -93,12 +93,15 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>What the rider asks of TS Collider (trees, rocks, walls, decks, brush); `Collider` (U-23) is the spatial hash.</summary>
+    /// <summary>how a rider asking what he hits is off the snow: not at all, flying, or a crashed body falling</summary>
+    public enum Aloft { No, Flying, Falling }
+
     public interface ICollider
     {
         RockDome rockDome(double x, double y, double span, RockDome @out);
         double floorAt(double x, double y, double z, double reach);
-        /// <summary>null when nothing is hit</summary>
-        Hit resolve(double x, double y, double z, double r);
+        /// <summary>null when nothing is hit; off the snow a trunk tapers, and a flying rider has no rock in his way</summary>
+        Hit resolve(double x, double y, double z, double r, Aloft aloft = Aloft.No);
         double brushAt(double x, double y, double z, double r);
         /// <summary>the first trunk, rock or wall on a -> b padded by `pad`, as a share 0..1 of the way; 1 when clear</summary>
         double segmentHit(double ax, double ay, double az, double bx, double by, double bz, double pad = 0.4);

@@ -161,7 +161,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 {
                     var d = pack.ReadRecords("trees", cell);
                     for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
-                        collider.add(d[i], d[i + 1], Math.Max(0.15, d[i + 3] * 0.02), d[i + 2] - 1.0, d[i + 2] + (double)d[i + 3]);
+                        collider.add(d[i], d[i + 1], Math.Max(0.15, d[i + 3] * 0.02), d[i + 2] - 1.0, d[i + 2] + (double)d[i + 3],
+                            tapers: true);
                 }
                 pack.Canopy?.Load(); // as RideSession loads it: the stand the snow reads, which the traces' snow-free days leave unchanged
                 return world = new Loaded { ground = new DemGround(pack), collider = collider };
