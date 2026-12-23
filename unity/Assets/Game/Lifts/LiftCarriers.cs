@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Game.World.Built;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,6 +22,9 @@ namespace SnowboardAnywhere.Game.Lifts
         sealed class Line
         {
             public Mesh mesh, glass;
+            /// <summary>the carriers in real materials (null: the plain ones), and the towers with where each height's stand</summary>
+            public BuiltInstances chairs;
+            public IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts;
             public Renderer towers;
             public Bounds bounds;
             public Matrix4x4[] poses;
@@ -57,11 +62,24 @@ namespace SnowboardAnywhere.Game.Lifts
             var l = lines[i];
             l.mesh = count > 0 ? mesh : null;
             l.glass = glass;
+            (l.chairs, l.masts) = (null, null);
             l.towers = towers;
             l.bounds = bounds;
             if (l.poses == null || l.poses.Length != count) l.poses = new Matrix4x4[count];
             l.hidden = -1;
         }
+
+        /// <summary>
+        /// lift i's chairs and towers drawn in real materials from now until its next <see cref="Set"/>: `masts` is a tower
+        /// of each height and where they stand (object to world)
+        /// </summary>
+        public void Dress(int i, BuiltInstances chairs, IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts)
+        {
+            (lines[i].chairs, lines[i].masts) = (chairs, masts);
+        }
+
+        /// <summary>lift i's towers drawn in real materials (0 for a plain lift)</summary>
+        public int Stands(int i) => i < lines.Count && lines[i].masts != null ? lines[i].masts.Sum(m => m.stands.Count) : 0;
 
         /// <summary>lift i's carrier poses (object to world), in carrier order, to write; empty with no carriers</summary>
         public Matrix4x4[] Poses(int i) => i < lines.Count ? lines[i].poses : Array.Empty<Matrix4x4>();
@@ -93,6 +111,8 @@ namespace SnowboardAnywhere.Game.Lifts
                     receiveShadows = true, lightProbeUsage = LightProbeUsage.BlendProbes,
                     reflectionProbeUsage = ReflectionProbeUsage.BlendProbes,
                 };
+                if (l.masts != null) foreach (var (mast, stands) in l.masts) mast.Draw(rp, stands);
+                if (l.chairs != null) { l.chairs.Draw(rp, l.poses, l.hidden); continue; }
                 LiftNetwork.CarrierRuns(l.poses.Length, l.hidden, MaxPerDraw, runs);
                 foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.mesh, 0, l.poses, count, start);
                 if (l.glass == null) continue;
