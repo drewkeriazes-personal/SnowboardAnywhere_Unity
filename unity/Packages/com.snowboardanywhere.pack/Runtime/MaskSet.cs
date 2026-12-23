@@ -6,14 +6,14 @@ namespace SnowboardAnywhere.Pack
 {
     /// <summary>
     /// A mask tile set (TS game/src/pack/MaskSet.ts): the surface class mask (R rock, G scree, B groomed, A canopy, RGBA
-    /// bytes exactly as stored), and the sets on the same grid: single-channel ao, dir and moguls (one byte per pixel, the
-    /// first channel) and RGB traffic. Values read 0..1 (byte / 255); zeros where the tile is not loaded.
+    /// bytes exactly as stored), and the sets on the same grid: single-channel ao, dir, moguls and afternoonBumps (one byte per
+    /// pixel, the first channel) and RGB traffic. Values read 0..1 (byte / 255); zeros where the tile is not loaded.
     /// </summary>
     public sealed class MaskSet
     {
         public readonly GridMeta Meta;
         public readonly double Size;
-        /// <summary>one byte per pixel (ao, dir, moguls); else four (mask, traffic)</summary>
+        /// <summary>one byte per pixel (ao, dir, moguls, afternoonBumps); else four (mask, traffic)</summary>
         public readonly bool Single;
         /// <summary>the tile folder, &lt;pack&gt;/&lt;set&gt;</summary>
         public readonly string Dir;

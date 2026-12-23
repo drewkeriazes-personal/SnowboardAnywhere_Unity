@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Sim
     /// wells' <see cref="IWellGround"/> too (fall line and groomed share). Not yet: bridge decks (registered by render
     /// modules, U-29), and the coarse-fallback counts.
     /// </summary>
-    public sealed class DemGround : IGround, IWellGround, IBuiltGround
+    public sealed class DemGround : IGround, IWellGround, IBuiltGround, ISoftBumpGround
     {
         /// <summary>chunks at this resolution or finer carry the trench and bumps in their geometry</summary>
         public const double MOGUL_MAX_RES = 2;
@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Sim
         public readonly TreeLines treeLines;
         /// <summary>amplitude multiplier (new snow softens the bumps) and uphill creep in metres (season date)</summary>
         public double mogulScale = 1, mogulCreep = 0;
+        /// <summary>how far the busy groomers' bumps have grown today, 0 (fresh corduroy) to 1</summary>
+        public double Afternoon { get; private set; }
         /// <summary>the mogul field's shape knobs (-mogulShape), fixed for the ground's life as its chunks are built with it</summary>
         public readonly MogulShape mogulShape;
         /// <summary>FEAT-216: the tree wells near the rider (m, &lt;= 0, added to terrainHeight); null: none</summary>
@@ -58,6 +60,8 @@ namespace SnowboardAnywhere.Sim
 
         public void setMoguls(double scale, double creepM) { mogulScale = Math.Max(0, Math.Min(1, scale)); mogulCreep = creepM; }
 
+        public void SetAfternoon(double grown) => Afternoon = grown > 0 ? Math.Min(1, grown) : 0; // NaN: none
+
         public double demHeight(double x, double y) => pack.DemHeight(x, y);
 
         /// <summary>FEAT-333: how far a tree line has dug the snow down here, m (a little positive on its berm), 0 off them</summary>
@@ -87,8 +91,36 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the field's downhill vector here, its length the slope, a 30 m difference of the DEM (BUG-064)</summary>
         public double[] fallAt(double x, double y, double[] o) => Moguls.downhillFrom(baseFn, x, y, o, Moguls.MOGUL_FALL_D);
 
-        /// <summary>FEAT-059: the bump height at a point</summary>
-        public double bumpAt(double x, double y)
+        /// <summary>the pack's layer by how far the day has grown it; none in a park's groomed lane, as for the moguls</summary>
+        public double SoftBumps(double x, double y)
+        {
+            if (Afternoon <= 0 || pack.AfternoonBumps == null) return 0;
+            double a = pack.AfternoonBumps.SampleBilinear(x, y, mogTmp)[0] * Afternoon;
+            return a > 0 && edits?.Lanes != null ? a * (1 - edits.Lanes.Share(x, y)) : a;
+        }
+
+        double SoftBumpAt(double x, double y)
+        {
+            double strength = SoftBumps(x, y);
+            if (strength <= 0) return 0;
+            var f = fallAt(x, y, fallTmp);
+            return AfternoonBumps.At(x, y, strength, f[0], f[1]);
+        }
+
+        /// <summary>the afternoon bumps' height and slope here, [h, dh/dx, dh/dy] into `o`; false where there are none</summary>
+        public bool SoftBumpGrad(double x, double y, double[] o)
+        {
+            double strength = SoftBumps(x, y);
+            if (strength <= 0) return false;
+            var f = fallAt(x, y, fallTmp);
+            AfternoonBumps.Grad(x, y, strength, f[0], f[1], o);
+            return true;
+        }
+
+        /// <summary>the bumps' height at a point: the moguls' and, on groomed runs, the afternoon's</summary>
+        public double bumpAt(double x, double y) => MogulAt(x, y) + SoftBumpAt(x, y);
+
+        double MogulAt(double x, double y)
         {
             double a = mogulAmp(x, y, true, lineTmp);
             if (mogulScale <= 0) return 0;

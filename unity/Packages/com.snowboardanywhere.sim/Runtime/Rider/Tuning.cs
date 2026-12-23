@@ -118,6 +118,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the slowest a rider leaves the snow over a rollover, and over a built kicker's lip (m/s)</summary>
         public const double TakeoffSpeed = 6, KickerSpeed = 2;
         public const double LipRise = 0.1;
+        /// <summary>
+        /// <see cref="TakeoffLift"/> on a fully bumped up groomer: standing on stiff legs the board leaves where the snow falls
+        /// away at about 1.5 g, on soft knees (a full squat) at about 3.5 g, as the moguls' legs hold it
+        /// </summary>
+        public const double SoftLiftStiff = 0.04, SoftLiftKnees = 0.2;
         public const double LipPreload = 0.8, LipFlex = 0.6;
 
         // ---- press balance (FEAT-140, FEAT-152)
