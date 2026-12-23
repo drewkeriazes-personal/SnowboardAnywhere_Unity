@@ -179,6 +179,33 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 + $"past 60% or missed {100.0 * all.Count(x => x > 0.6) / all.Count:F1}%");
 
         /// <summary>
+        /// Every jump of the parks keeps its wind-up: ridden at down its line with jump held and the stick over, no rail or box is
+        /// near enough past the lip to take the stick for his line onto it.
+        /// </summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void AJumpStillWindsUpASpinWithRailsBelowIt(string slug)
+        {
+            Open(slug);
+            Assert.That(_parks.Jumps, Is.Not.Empty);
+            Assert.Multiple(() =>
+            {
+                foreach (var jump in _parks.Jumps)
+                    foreach (double v in new[] { 6.0, 10, 14, 18 })
+                        foreach (double back in new[] { 1.0, 5, 10 })
+                        {
+                            double ux = Math.Sin(jump.Heading), uy = Math.Cos(jump.Heading), at = jump.LipS - back;
+                            double x = jump.X + ux * at, y = jump.Y + uy * at;
+                            var r = new Rider(_ground, null) { Jibs = _parks.Jibs };
+                            r.Reset(x, y, jump.Heading);
+                            r.Z = _ground.groundHeight(x, y); r.Vx = ux * v; r.Vy = uy * v;
+                            r.Update(Tuning.Step, new Input { JumpHeld = true, Steer = 1 });
+                            Assert.That(r.SpinCharge, Is.GreaterThan(0), $"{jump.Size} at {v} m/s, {back} m before its lip");
+                        }
+            });
+        }
+
+        /// <summary>
         /// The snow is built on the hill as it is, so a rail over a hump lies in it, and he rides off it onto
         /// the snow: each stands clear all the way down.
         /// </summary>

@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Game.Ride
     /// <summary>One frame of the Ride actions' values (Ride.inputactions): each button's travel 0..1, the left stick's axes.</summary>
     public struct RideSnapshot
     {
-        public float Left, Right, Tuck, Brake, Jump, Grab, Squat, PressNose, PressTail, Skate;
+        public float Left, Right, Tuck, Brake, Jump, Grab, Squat, PressNose, PressTail, Skate, AcrossLeft, AcrossRight;
         /// <summary>the left stick, y up</summary>
         public float StickX, StickY;
     }
@@ -61,10 +61,14 @@ namespace SnowboardAnywhere.Game.Ride
             bool stickTuck = padY > 0.5, stickBrake = padY < -0.5;
             if (stickTuck) tk = true;
             if (stickBrake) br = true;
-            // the board across a rail: the brake's own key or trigger pulled half way, since the stick is balancing. Held
-            // across it is only that, so a jump charged in a slide pops flat instead of loading the tail
-            i.Across = Held(s.Brake) && Depth(s.Brake, false) >= 0.5;
-            if (i.Across && r.Rail.Asked) br = false;
+            // the board across a rail. On one that is all they do: a jump charged in a slide pops flat instead of loading an end
+            i.AcrossLeft = Held(s.AcrossLeft) ? Depth(s.AcrossLeft, false) : 0;
+            i.AcrossRight = Held(s.AcrossRight) ? Depth(s.AcrossRight, false) : 0;
+            if (r.Grinding && RailAim.Helps(r))
+            {
+                tk = stickTuck || tk && i.AcrossRight == 0;
+                br = stickBrake || br && i.AcrossLeft == 0;
+            }
             if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(s.PressNose) ? 1 : 0) - (Held(s.PressTail) ? 1 : 0);
