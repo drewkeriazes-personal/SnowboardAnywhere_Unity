@@ -107,7 +107,7 @@ A park's rails and boxes stand on snow built round them: a ramp up to the uphill
 5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
 6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees. Realistic also rides like someone who has done it before: a hop sets down on the first third of the rail, and a line up to 0.3 m past the snap is finished for you, once you charge the jump, but you land off the middle and start tipped. Wider than that you miss. Steering away turns the help down.
 7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
-8. In Realistic the chase cameras drop low behind you as you come onto one, a little to the right, and time eases to about 80% on the way in. It pulls back out before the end so you see the landing. Short rails get a smaller move. Settings > Camera > Grind camera turns it off, and so does Reduce motion.
+8. In Realistic the chase cameras drop low behind you as you come onto one, and time eases to about 80% on the way in. A 50-50 is seen from straight behind, down the line; turn the board across and the camera eases to that side, left or right. It pulls back out before the end so you see the landing. Short rails get a smaller move. Settings > Camera > Grind camera turns it off, and so does Reduce motion.
 
 ### Skating
 
