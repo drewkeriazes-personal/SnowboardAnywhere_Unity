@@ -88,6 +88,10 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 5. A toast gives the press time and distance, with your best for the resort.
 6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
 
+### Terrain parks
+
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.

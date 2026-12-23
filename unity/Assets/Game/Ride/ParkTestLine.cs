@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Game.Ride
                 if (line == null) return new ParkTestLine(null, none, "the pack has no named run inside its bounds");
             }
             var jumps = JumpLine.Along(ground, line.Points, Sizes);
+            for (int i = 1; i < jumps.Count; i++) jumps[i].JoinLane(jumps[i - 1]);
             string problem = jumps.Count == Sizes.Length ? null
                 : string.Format(CultureInfo.InvariantCulture, "only {0} of {1} jumps fit on the {2:F0} m of {3} inside the pack's bounds",
                     jumps.Count, Sizes.Length, line.Length, line.Name);

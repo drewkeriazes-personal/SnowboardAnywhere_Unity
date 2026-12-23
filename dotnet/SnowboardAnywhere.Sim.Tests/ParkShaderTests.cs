@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
         const double Foot = 0.25, LaneEdge = 1.5; // TerrainPark.hlsl's PARK_FOOT and PARK_LANE_EDGE
 
-        /// <summary>TerrainPark.hlsl's ParkAt for one packed jump, line for line: the slope, built or not, the dye, the lane</summary>
+        /// <summary>TerrainPark.hlsl's ParkAt for one packed jump, line for line but for the spray's noise: the slope, built or not, the dye's bands, the lane</summary>
         static bool Read(double[] r, double px, double py, double pix, out double gx, out double gy, out double dye, out double lane)
         {
             gx = 0; gy = 0; dye = 0; lane = 0;
@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double fade = SmoothStep(0, Foot, h);
             gx = (hs * r[2] + ht * r[3]) * fade; gy = (hs * r[3] - ht * r[2]) * fade;
             double onTop = Math.Abs(t) <= hw ? 1 : 0, w = r[34];
-            dye = Math.Max(Band(s, r[32] - w, w, pix), Band(s, r[33], w, pix)) * onTop;
+            double leg = s <= r[32] && s >= r[32] - r[35] ? Band(Math.Abs(t), hw - w, 0.8 * w, pix) : 0;
+            dye = Math.Max(leg, Math.Max(Band(s, r[32] - w, w, pix), Band(s, r[33], w, pix))) * onTop;
             return true;
         }
 
@@ -112,6 +113,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double face = j.LipS - 1;
             Assert.AreEqual(0, Dye(face, kick), "no line down the kicker's edges: no U round the takeoff");
             Assert.AreEqual(0, Dye(face, -kick));
+            Assert.AreEqual(1, Dye(j.LipS - 0.6, kick - 0.2), "but a short leg up from each corner");
+            Assert.AreEqual(0, Dye(j.LipS - JumpShape.DyeCorner - 0.3, kick - 0.2), "which ends there");
             Assert.AreEqual(0, Dye((j.LipS + j.KnuckleS) / 2, deck), "no box round the deck");
             Assert.AreEqual(0, Dye(j.LandingS + j.LandingLength / 2, 0), "nor a line across the landing");
         }

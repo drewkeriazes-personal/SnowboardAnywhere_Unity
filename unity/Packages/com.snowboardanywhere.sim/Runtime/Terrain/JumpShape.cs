@@ -86,8 +86,16 @@ namespace SnowboardAnywhere.Sim
         public const double MinLead = 15, MaxLead = 60;
         /// <summary>the longest gap (m) a lane is groomed across to join the jump above it in a line</summary>
         public const double MaxJoin = 120;
-        /// <summary>doubles <see cref="Pack"/> writes: eleven rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
-        public const int PackedLength = 44;
+        /// <summary>doubles <see cref="Pack"/> writes: twelve rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
+        public const int PackedLength = 48;
+        /// <summary>where the groomed lane's row and the marks' row start in it, the same for every <see cref="IParkFeature"/></summary>
+        public const int LaneRow = 40, MarkRow = 44;
+        /// <summary>
+        /// how far the lip's dye turns up the hill at each corner (m): crews spray an L there (mountaincreek.com/terrain-park)
+        /// </summary>
+        public const double DyeCorner = 1.2;
+        /// <summary>the packed drop-in mark of a feature with none: past any lane</summary>
+        public const double NoMark = 1e6;
         /// <summary>the shortest landing a jump may have, as a share of its spec's: below it the hill is too flat to build on</summary>
         public const double MinLandingShare = 0.75;
         const double G = 9.81, D2R = Math.PI / 180;
@@ -106,6 +114,11 @@ namespace SnowboardAnywhere.Sim
         readonly double _ux, _uy, _tanHill, _kickerHalf, _deckHalf, _kickerTan, _deckTan, _flare;
         double _reach;
         readonly double[] _start, _length, _z, _from, _to;
+        /// <summary>
+        /// The speed check mark (m up the line from the run-in's start; NaN: none): where a rider who drops in from a stop and
+        /// glides straight down groomed snow reaches <see cref="ClearSpeed"/> at the lip.
+        /// </summary>
+        public double DropMark { get; private set; }
         /// <summary>how far before the run-in its groomed lane starts (m): its <see cref="Lead"/>, or up to the jump above</summary>
         public double LaneLead { get; private set; }
         public double MinX { get; private set; }
@@ -135,6 +148,7 @@ namespace SnowboardAnywhere.Sim
             LipS = _start[2]; KnuckleS = _start[3]; LandingS = _start[4]; RunOutS = _start[5]; EndS = _start[n];
             LipHeight = Profile(LipS, out _);
             LaneLead = Lead;
+            DropMark = GlideTo(ClearSpeed);
             Bounds();
         }
 
@@ -189,6 +203,31 @@ namespace SnowboardAnywhere.Sim
             above.LaneEnd(out double ex, out double ey);
             double gap = -((ex - X) * _ux + (ey - Y) * _uy);
             if (gap > Lead && gap <= MaxJoin) LaneLead = gap;
+            if (gap <= DropMark) DropMark = double.NaN; // he comes off the one above, not from a stop
+        }
+
+        /// <summary>no <see cref="DropMark"/> where it would lie on another feature's snow (a line may start under another's end)</summary>
+        public void KeepMarkOff(IEnumerable<ITerrainEdit> features)
+        {
+            if (double.IsNaN(DropMark)) return;
+            PointAt(-DropMark, out double x, out double y);
+            foreach (var f in features)
+                if (f.Offset(x, y, out _, out _) > 0) { DropMark = double.NaN; return; }
+        }
+
+        /// <summary>
+        /// The straight glide (m of plan distance above the run-in) that brings a standing rider to `lip` m/s over the ground
+        /// at the lip, by the ride's own groomed snow and upright air drag: down the hill v^2 = (a / k)(1 - e^(-2kd)), then
+        /// what the kicker costs, its climb and its drag. NaN when this hill never gets him there.
+        /// </summary>
+        double GlideTo(double lip)
+        {
+            double hill = HillDeg * D2R, snow = new SnowState().drag0, k = Tuning.FeelBoard.Aero;
+            double a = G * Math.Sin(hill) * Math.Cos(hill) - snow, climb = LipHeight - _tanHill * LipS;
+            double atLip = lip / Math.Cos(Spec.LipDeg * D2R); // the rider's Speed is over the ground, the climb slows him along the snow
+            double v = Math.Sqrt((atLip * atLip + 2 * (G * climb + snow * LipS)) * Math.Exp(2 * k * LipS)) * Math.Cos(hill);
+            double share = v * v * k / a;
+            return a > 0 && share < 1 ? -Math.Log(1 - share) / (2 * k) : double.NaN;
         }
 
         /// <summary>where the jump's run-out ends: the next feature's lane joins here</summary>
@@ -197,8 +236,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The jump as the terrain shader draws it, into `dst` from `at` (<see cref="PackedLength"/> doubles): the line's
         /// start and direction; the hill's grade, the kicker's half width, the length and the reach across; each piece's
-        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, a spare); the deck's half width, the kicker's and the deck's wall slopes, the shoulder; the flare's
-        /// length and the groomed lane (half width, from, to). The shader evaluates <see cref="Offset"/>'s slope from it per
+        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, the corner's length); the deck's half width,
+        /// the kicker's and the deck's wall slopes, the shoulder; the flare's length and the groomed lane (half width, from,
+        /// to); the marks (a jib's run-up strokes from and to, the speed check mark, the end line's half width). The shader evaluates <see cref="Offset"/>'s slope from it per
         /// pixel, so a lip's edge is sharp at any distance where the 1 m vertex normals would round it over two metres.
         /// </summary>
         public void Pack(double[] dst, int at)
@@ -217,9 +257,10 @@ namespace SnowboardAnywhere.Sim
             }
             double[] tail =
             {
-                LipS, KnuckleS, DyeWidth / 2, 0, // the fourth is spare
+                LipS, KnuckleS, DyeWidth / 2, DyeCorner,
                 _deckHalf, _kickerTan, _deckTan, Spec.Shoulder,
                 _flare, _reach + LaneSide, -LaneLead, EndS + LaneTail,
+                0, 0, double.IsNaN(DropMark) ? NoMark : -DropMark, 0,
             };
             Array.Copy(tail, 0, dst, at + 32, tail.Length);
         }
@@ -231,14 +272,24 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public double BoostFrom(double px, double py, double x, double y)
         {
-            double dx = px - X, dy = py - Y, s = dx * _ux + dy * _uy, t = dx * _uy - dy * _ux;
+            Local(px, py, out double s, out double t);
             if (!(s > 0 && s <= LipS && Math.Abs(t) <= _kickerHalf + KickerShoulder * _kickerTan)) return 1;
             bool popped = px == x && py == y, over = (x - X) * _ux + (y - Y) * _uy > LipS;
             return popped || over ? 1 + (Spec.LipBoost - 1) * Smooth(s / LipS, out _) : 1;
         }
 
         /// <summary>the point `s` metres along the line from the run-in's start</summary>
-        public void PointAt(double s, out double x, out double y) { x = X + _ux * s; y = Y + _uy * s; }
+        public void PointAt(double s, out double x, out double y) => Point(s, 0, out x, out y);
+
+        /// <summary>the point `s` metres along the line and `t` to its right (pack metres)</summary>
+        public void Point(double s, double t, out double x, out double y) { x = X + _ux * s + _uy * t; y = Y + _uy * s - _ux * t; }
+
+        /// <summary>how far along the line and to its right a point lies</summary>
+        public void Local(double x, double y, out double s, out double t)
+        {
+            double dx = x - X, dy = y - Y;
+            s = dx * _ux + dy * _uy; t = dx * _uy - dy * _ux;
+        }
 
         /// <summary>the built snow's height over the hill at `s` along the line (0 off the ends), its slope along the line</summary>
         public double Profile(double s, out double slope)
@@ -255,7 +306,7 @@ namespace SnowboardAnywhere.Sim
         public double Offset(double x, double y, out double gx, out double gy)
         {
             gx = 0; gy = 0;
-            double dx = x - X, dy = y - Y, s = dx * _ux + dy * _uy, t = dx * _uy - dy * _ux;
+            Local(x, y, out double s, out double t);
             double p = Profile(s, out double slope);
             if (p <= 0) return 0;
             double b = Smooth((s - LipS) / _flare, out double db);
@@ -371,7 +422,7 @@ namespace SnowboardAnywhere.Sim
             foreach (double s in new[] { 0, EndS })
                 foreach (double t in new[] { -reach, reach })
                 {
-                    double x = X + _ux * s + _uy * t, y = Y + _uy * s - _ux * t;
+                    Point(s, t, out double x, out double y);
                     MinX = Math.Min(MinX, x); MaxX = Math.Max(MaxX, x); MinY = Math.Min(MinY, y); MaxY = Math.Max(MaxY, y);
                 }
         }
