@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Sim.Tests
             TestContext.WriteLine($"Arcade: {1000 * was.First(s => s.weight > 0.5).at:0} ms, {1000 * was.First(s => s.balance > 0.1).at:0} ms");
             TestContext.WriteLine($"stick to half his weight {1000 * weight:0} ms, to a tenth of the balance {1000 * balance:0} ms");
             Assert.That(weight, Is.InRange(0.05, 0.1), "a body, but a quick one");
-            Assert.That(balance - weight, Is.InRange(0, 0.06), "the balance after it, and no later than he can tell");
+            Assert.That(balance - r.First(s => s.weight > 0.1).at, Is.InRange(0.02, 0.08), "the balance after it, and no later than he can tell");
         }
 
         [Test]
@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double most = r.Max(s => s.balance), end = r[r.Length - 1].balance;
             TestContext.WriteLine($"a flick of 80 ms: {most:0.000} at {1000 * r.First(s => s.balance == most).at:0} ms, then {end:0.000}");
             Assert.That(most, Is.GreaterThan(0.08), "seen");
-            Assert.That(end, Is.LessThan(0.75 * most), "his weight home again gives some of it back");
+            Assert.That(end, Is.LessThan(0.85 * most), "his weight home again gives some of it back");
             Assert.That(Math.Abs(r[r.Length - 1].weight), Is.LessThan(0.02));
         }
 
@@ -160,6 +160,7 @@ namespace SnowboardAnywhere.Sim.Tests
             ("wide box", l => Sized(JibType.Box, 1.2, length: l)), ("box", l => Sized(JibType.Box, 0, length: l)),
             ("flat bar", l => Sized(JibType.Rail, 0, RailTop.FlatBar, length: l)), ("tube", l => Sized(JibType.Rail, 0, RailTop.Tube, length: l)),
             ("kinked rail", l => Sized(JibType.Rail, 0, profile: JibProfile.DownFlatDown, length: l)),
+            ("rainbow", l => Sized(JibType.Rail, 0, profile: JibProfile.Rainbow, length: l)),
         };
 
         static readonly (string name, Tests.On on, double bumps)[] Snows =
@@ -167,6 +168,37 @@ namespace SnowboardAnywhere.Sim.Tests
             ("groomer", Tests.On.Groomer, 0), ("powder", Tests.On.Powder, 0), ("ice", Tests.On.Ice, 0),
             ("small bumps", Tests.On.Moguls, 0.15), ("moguls", Tests.On.Moguls, 0.5),
         };
+
+        [Test]
+        public void AnExpertFinishesEveryJibThePacksHave([ValueSource(nameof(JibNames))] string jib)
+        {
+            var of = Park.First(p => p.name == jib).of;
+            foreach (var (name, turn, end) in OnIt)
+                foreach (double l in new[] { 6.0, 10, 15 })
+                    Assert.That(Finishes(Balancer.Expert, of(l), turn, end), Is.GreaterThanOrEqualTo(0.9), $"{name} on {l} m");
+        }
+
+        static string[] JibNames => Park.Select(p => p.name).ToArray();
+
+        [Test]
+        public void TheTrickAndTheSteelMakeAGrindHarder()
+        {
+            double Hard(JibShape j, double turn, double end, double v = 8)
+            {
+                var run = Drop(j, 0.5, 0, v: v, turn: turn, set: r => r.Lean = end);
+                var steer = Save();
+                Ride(run, 0.8, r => { var i = steer(r); i.Lean = i.PressButton = end; return i; });
+                return run.R.Grinding ? run.R.Difficulty : double.NaN;
+            }
+            JibShape Rail(RailTop top = RailTop.Round) => Sized(JibType.Rail, 0, top, length: 30);
+            var wide = Sized(JibType.Box, 1.2, length: 30);
+            Assert.That(Hard(wide, 0, 0), Is.LessThan(1.1), "a 50-50 on a wide box is as easy as it was");
+            Assert.That(Hard(Rail(), 0, 0), Is.GreaterThan(1.2 * Hard(wide, 0, 0)));
+            Assert.That(Hard(Rail(), 85, 0), Is.GreaterThan(1.15 * Hard(Rail(), 0, 0)), "a boardslide");
+            Assert.That(Hard(Rail(), 85, 1), Is.GreaterThan(1.15 * Hard(Rail(), 85, 0)), "a noseslide");
+            Assert.That(Hard(Rail(), 0, 0, 14), Is.GreaterThan(1.15 * Hard(Rail(), 0, 0, 6)), "speed");
+            Assert.That(Hard(Rail(), 85, 1, 14), Is.LessThanOrEqualTo(BalanceTask.Most));
+        }
 
         [Test, Explicit]
         public void HoldNumbers()

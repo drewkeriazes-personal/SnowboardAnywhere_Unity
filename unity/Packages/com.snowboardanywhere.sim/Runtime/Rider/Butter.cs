@@ -79,6 +79,9 @@ namespace SnowboardAnywhere.Sim
             return true;
         }
 
+        /// <summary>how fast the board comes round, 0 to 1 at the most it ever does</summary>
+        internal static double Quickness(Rider r) => r.Triggers.Buttering ? Math.Min(1, Math.Abs(r.Triggers.TurnRate) / (Turns * 2 * Math.PI)) : 0;
+
         /// <summary>the board turned as fast as the trigger asks, or on to the nearer end, about the end he presses</summary>
         static void Spin(Rider r, RideStep c, double dt)
         {
