@@ -86,6 +86,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-hudStillAt` | number >= 0 | boot | seconds before `-hudStill` saves (U-73) |
 | `-hudStillMode` | free, trial, outrun | boot | the mode -hudStill rides; default free (U-73) |
 | `-inputView` | flag | live | the input display on (U-73) |
+| `-inputLog` | a path | boot | log the sticks, triggers and buttons and what the board does (speed, angle, slope, snow, state, braking, falls) every sim step to `ride-<time>.sbalog` in this folder, on this machine only: 14 MB an hour, 64 MB a run at the most, and none once the folder holds 512 MB. `python tools/input_log.py <folder>` says how the triggers are used ([ride.md](ride.md)) |
 | `-accounts` | flag | boot | open the menu's account panel once the menu is live |
 | `-uiStill` | a path | boot | save the settings (Camera, Feature flags) and pause stills into this folder (U-72) |
 | `-loadFrames` | a path | boot | save the screen into this folder every 10th frame from boot (`frame-<n>-<seconds since launch>s.png`, `-live` once the menu is live) until 3 s after the menu goes live, then quit: what a load shows (the menu's still, then its crossfade to the live view), where the other stills wait for the menu to settle. It keeps the player's profile, so the kept still a run saves shows on the next run's load |

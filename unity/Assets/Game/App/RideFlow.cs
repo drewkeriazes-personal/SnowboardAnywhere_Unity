@@ -103,6 +103,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
         readonly InputActionAsset _actions;
         RideControls _controls;
+        InputLog _inputLog;
         /// <summary>the lens on the ride camera, whose worn lens the lightbar shows (null until first asked)</summary>
         GoggleLens _lens;
         readonly RideModes _modes;
@@ -204,6 +205,8 @@ namespace SnowboardAnywhere.Game.App
             RideSettings.From(_settings).ApplyTo(_yeti.egg, RunOptions.Current);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            if (RunOptions.Current.InputLog is string folder)
+                _inputLog = InputLog.Open(r, () => _controls != null ? _controls.Now : default, folder, UnityEngine.Debug.LogWarning);
             _scene.RecordingClock = () => _replays.Recording.t;
             return Session;
         }
@@ -436,6 +439,7 @@ namespace SnowboardAnywhere.Game.App
         {
             DualSenseService.Feedback.Stop(); // TS Session dispose: motors and triggers off, the next session starts fresh
             _controls?.Dispose();
+            _inputLog?.Dispose();
             UnityEngine.Object.Destroy(_actions);
         }
     }

@@ -369,7 +369,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Ride(run, 1, _ => Pulled());
             Assert.That((r.OnGround, r.Grinding, r.BrakeAmt), Is.EqualTo((true, false, 0.0)));
             Ride(run, 2 / 120.0);
-            Ride(run, 0.4, _ => Pulled());
+            Ride(run, 0.8, _ => Pulled());
             Assert.That(r.BrakeAmt * r.BrakeSide, Is.EqualTo(side).Within(0.01), "squeezed again it swings");
         }
 

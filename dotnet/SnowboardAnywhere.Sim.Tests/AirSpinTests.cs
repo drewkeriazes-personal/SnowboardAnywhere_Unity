@@ -48,7 +48,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Rate(0, 1, 0), Is.EqualTo(stick).Within(15), "one spin, once the board's swing has died into it");
             Assert.That(Rate(1, 0, 0), Is.EqualTo(-stick).Within(15));
             Assert.That(Rate(0, 1, 1), Is.EqualTo(stick).Within(5), "both together are no faster");
-            Assert.That(Math.Abs(Rate(1, 0, 1)), Is.LessThan(5), "against each other");
+            Assert.That(Rate(1, 0, 1), Is.InRange(0.5 * stick, 0.75 * stick), "against each other the stick wins, and is held back");
+            Assert.That(Rate(1, 0, 0.3), Is.LessThan(-0.6 * stick), "a thumb that drifts does not stop a spin");
             Assert.That(Rate(0, 0.5, 1), Is.EqualTo(stick).Within(5), "a light one takes nothing off the stick");
             Assert.That(Math.Abs(Spun(how, 1, 1, 0)), Is.LessThan(5), "both triggers");
             Assert.That(Math.Abs(Spun(how, 1, 0.7, 0)), Is.LessThan(5), "both, one deeper");

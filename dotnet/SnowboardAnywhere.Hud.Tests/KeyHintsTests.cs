@@ -65,10 +65,11 @@ namespace SnowboardAnywhere.Hud.Tests
             string pad = KeyHints.Text(new Defaults { Pad = true }, true, new HintState { OnGround = true, Swings = true });
             StringAssert.StartsWith("[L stick] steer · [L stick] up downhill · [L2] + [R2] tuck · [L2] [R2] swing the board: check, stop · hold [✕] jump", pad);
             StringAssert.Contains("[Q] [Z] press (+ swing: butter)", pad);
+            StringAssert.Contains("+ [Q] / [Z] loads a front / back flip, then [L stick] balance)", pad);
             string keys = KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, Swings = true });
             StringAssert.Contains("[W / ↑] tuck · [1] [3] swing the board: check, stop · hold [Space]", keys);
             StringAssert.Contains("[Q] [Z] press (+ swing: butter)", keys);
-            StringAssert.StartsWith("[L stick] or [L2] [R2] spin · [L stick] up front flip · [L stick] down backflip",
+            StringAssert.StartsWith("[L stick] or [L2] [R2] spin · [Q] front flip · [Z] backflip · [□] grab (load a flip with the jump, or it only tips you)",
                 KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true }));
         }
 
