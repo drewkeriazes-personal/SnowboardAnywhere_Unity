@@ -43,6 +43,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-133: eased steer while braking, and the brake's snow-cut edge angle</summary>
         public double BrakeMod, BrakePsi;
         public double Spin;
+        /// <summary>how fast he spins in the air (rad/s), as of the last step; and how his body goes ahead of the board</summary>
+        public double SpinRate;
+        public BodyLead BodyLead;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
@@ -261,7 +264,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public void LeaveSnow(double lateFrom, bool loaded = false)
         {
-            OnGround = false; AirTime = 0; Spin = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
+            OnGround = false; AirTime = 0; Spin = 0; SpinRate = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
             LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false;
         }
 
@@ -397,6 +400,7 @@ namespace SnowboardAnywhere.Sim
                 Lean = Butter.Weigh(this, Step);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;

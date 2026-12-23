@@ -20,6 +20,11 @@ namespace SnowboardAnywhere.Sim
         public bool SpinsLeft, SpinsRight;
         /// <summary>the spin they ask for, added to the steer's in the air and as a jump winds up (-1 left .. +1 right)</summary>
         public double Spin;
+        /// <summary>they turn him round, not just the board under him: held to the end, or wound up</summary>
+        public bool Spinning;
+        /// <summary>let go, he comes out of it to the board's nearer end; what is left of the board's swing in the spin (rad/s)</summary>
+        public bool Closing;
+        public double Whirl;
         /// <summary>how long he has charged this jump, and how long he was last in the air (s)</summary>
         public double Charging, Aloft;
         /// <summary>both held: a tuck</summary>
@@ -54,7 +59,7 @@ namespace SnowboardAnywhere.Sim
         public void Clear()
         {
             Square();
-            Left = Right = default; Tucked = SpinsLeft = SpinsRight = false; Spin = Charging = Aloft = 0;
+            Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = Whirl = 0;
             FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = 0;
         }
     }
@@ -75,11 +80,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how long the board takes from straight to all the way across, or back (s)</summary>
         const double Sweep = 0.14;
         /// <summary>a lone trigger waits this long (s) for the other, so a tuck starts with the board still</summary>
-        const double Wait = 0.08;
+        internal const double Wait = 0.08;
         /// <summary>till then it brings the board this share of the way, so the finger is answered at once</summary>
         const double Answer = 0.03;
-        /// <summary>a squeeze this long (s) before the jump is charged, or before the lip, was meant for the air</summary>
-        const double BeforeCharge = 0.15, BeforeLip = Wait;
         /// <summary>held through more air than `Hop` (s), a swing comes back this slowly as he lands (s)</summary>
         const double Hop = 0.3, Settle = 0.45;
         /// <summary>two squeezed this close together are a tuck (s); so are two held for `Meant`, longer than passing over takes</summary>
@@ -149,7 +152,7 @@ namespace SnowboardAnywhere.Sim
             Hold(ref s.Left, ref s.FirmLeft, raw.SwingLeft, raw.AcrossLeft, raw.AcrossKey, dt, rail || r.Rail.ToLeft.Live);
             Hold(ref s.Right, ref s.FirmRight, raw.SwingRight, raw.AcrossRight, raw.AcrossKey, dt, rail || r.Rail.ToRight.Live);
             bool both = s.FirmLeft > 0 && s.FirmRight > 0;
-            Spins(r, raw, both, dt);
+            AirSwing.Squeezed(r, raw, both, dt);
             s.AfterTuck = Math.Max(0, s.AfterTuck - dt);
             if (s.Tucked && !both) { s.Tucked = false; s.AfterTuck = Leaving; }
             else if (both && !s.Tucked)
@@ -171,35 +174,6 @@ namespace SnowboardAnywhere.Sim
             s.Side = !counts ? 0 : right ? 1 : -1;
             s.Want = counts ? want : 0;
             s.Depth = counts ? q.Depth : 0;
-        }
-
-        /// <summary>
-        /// The triggers' spin. As he charges a jump a squeeze winds him up and leaves the board on its line; in the air one
-        /// turns him. One he was already checking his speed with does neither, and off a rail's way on they are the rail's.
-        /// </summary>
-        static void Spins(Rider r, Input raw, bool both, double dt)
-        {
-            var s = r.Triggers;
-            bool charges = r.OnGround && raw.JumpHeld && !r.JumpCancelled && !r.InPipe && RailAim.Winds(r);
-            s.Charging = charges ? s.Charging + dt : r.OnGround ? 0 : s.Charging;
-            if (!r.OnGround) s.Aloft = r.AirTime;
-            double since = charges ? s.Charging + BeforeCharge : r.OnGround ? -1 : r.AirTime + BeforeLip;
-            bool his = !r.Grinding && !r.Rail.Asked && !r.Rail.Bound(r);
-            s.SpinsLeft = Is(s.SpinsLeft, s.Left, s.FirmLeft);
-            s.SpinsRight = Is(s.SpinsRight, s.Right, s.FirmRight);
-            s.Spin = both || !his || !(charges || !r.OnGround) ? 0
-                : (s.SpinsRight ? Across(s.Right.Depth) : 0) - (s.SpinsLeft ? Across(s.Left.Depth) : 0);
-
-            bool Is(bool was, Squeeze q, double firm) =>
-                q.Depth > 0 && !r.JumpCancelled && (was && !(r.OnGround && firm == 0 && !charges)
-                    || his && (firm > 0 ? firm : q.Time) <= since);
-        }
-
-        /// <summary>the turn he asks for in the air, and winds up for: the stick's and the triggers' together, no more than either alone</summary>
-        internal static double Turning(Rider r, double steer)
-        {
-            double spin = r.Triggers.Spin;
-            return spin == 0 ? steer : Math.Max(-1, Math.Min(1, steer + spin));
         }
 
         /// <summary>the share of the way across a depth asks for: a little from the first touch, more for each bit the deeper it goes</summary>

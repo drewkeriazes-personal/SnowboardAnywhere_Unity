@@ -98,7 +98,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 return most;
             }
             double all = Hardest(0.5, 0.9, false);
-            Assert.That(Hardest(0, 0.15, true), Is.LessThan(0.55 * all), "slammed, it does not bite at once");
+            TestContext.WriteLine($"{how} | {Hardest(0, 0.2, true) / all}");
+            Assert.That(Hardest(0, 0.2, true), Is.LessThan((how == Dig ? 0.4 : 0.55) * all), "slammed, it does not bite at once");
             Assert.That(Hardest(0, 0.6, true), Is.GreaterThan(0.93 * all), "held, it gets there");
         }
 
