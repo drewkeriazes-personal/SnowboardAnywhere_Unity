@@ -165,7 +165,7 @@ namespace SnowboardAnywhere.Game.App
         void SwitchTo(Camera cam)
         {
             Shown = cam != _game;
-            _game.enabled = !Shown;
+            if (_game != null) _game.enabled = !Shown; // the game may be quitting with the room open
             Stage.Camera.enabled = Shown;
             _panel.Camera = cam;
         }
