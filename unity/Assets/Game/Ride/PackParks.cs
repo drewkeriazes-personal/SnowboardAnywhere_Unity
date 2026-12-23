@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.Ride
 
         public IReadOnlyList<JumpShape> Jumps => _jumps;
         public IReadOnlyList<JibShape> Jibs => _jibs;
+        /// <summary>the jumps line by line, in the order they are ridden</summary>
+        public IReadOnlyList<IReadOnlyList<JumpShape>> JumpLines => _jumpLines;
         /// <summary>each feature the hill would not take, or the game does not build, and why</summary>
         public IReadOnlyList<string> Problems => _problems.ConvertAll(p => p.Text);
         /// <summary><see cref="Problems"/> as data</summary>
@@ -36,6 +38,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>what was built of a pack entry, or null</summary>
         public IParkFeature Built(ParkFeature f) => _built.TryGetValue(f, out var built) ? built : null;
+        readonly List<IReadOnlyList<JumpShape>> _jumpLines = new List<IReadOnlyList<JumpShape>>();
 
         PackParks(ParksBlock block, IGround ground, string pipeKnobs)
         {
@@ -55,6 +58,7 @@ namespace SnowboardAnywhere.Game.Ride
                 {
                     IParkFeature above = null; // a line is groomed end to end, its jumps, rails and boxes in one lane
                     JumpShape before = null; // the jump a rider brings his speed off
+                    int first = parks._jumps.Count;
                     foreach (var f in line.Features)
                     {
                         string where = park.Name + " / " + line.Name;
@@ -66,6 +70,7 @@ namespace SnowboardAnywhere.Game.Ride
                         above = built;
                         before = built as JumpShape ?? before;
                     }
+                    if (parks._jumps.Count > first) parks._jumpLines.Add(parks._jumps.GetRange(first, parks._jumps.Count - first));
                 }
             foreach (var j in parks._jumps)
             {
