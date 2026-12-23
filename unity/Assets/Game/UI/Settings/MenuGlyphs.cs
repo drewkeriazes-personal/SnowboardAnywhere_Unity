@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.UI
                 case "back": return "Esc";
                 case "peek": return "V";
                 case "reset": return "R";
+                case "putback": return "Del";
                 case "discipline": return "B";
                 default: return "";
             }
@@ -51,6 +52,7 @@ namespace SnowboardAnywhere.Game.UI
                 case "back": return PadGlyph(k, 1);
                 case "peek": return PadGlyph(k, 3);
                 case "reset": case "discipline": return PadGlyph(k, 2);
+                case "putback": return PadGlyph(k, 11);
                 default: return "";
             }
         }

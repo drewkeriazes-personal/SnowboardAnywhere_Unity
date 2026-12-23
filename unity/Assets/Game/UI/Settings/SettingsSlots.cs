@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.UI
                 Text(keysHost, "sub", g.ToUpperInvariant());
                 foreach (var (act, label) in list)
                 {
-                    var ctl = KeyRow(keysHost, label);
+                    var ctl = KeyRow(keysHost, label, act, false, string.Join(" / ", editor.DefaultKeys(act).Select(Settings.KeyName)));
                     var codes = s.keys(act);
                     for (int i = 0; i < 2; i++)
                     {
@@ -70,14 +70,14 @@ namespace SnowboardAnywhere.Game.UI
                 Text(padHost, "sub", g.ToUpperInvariant());
                 foreach (var (act, label) in list)
                 {
-                    var ctl = KeyRow(padHost, label);
+                    var ctl = KeyRow(padHost, label, act, true, string.Join(" / ", editor.DefaultPadKeys(act).Select(b => MenuNav.PadGlyph(kind, b))));
                     var bs = s.padKeys(act);
                     for (int i = 0; i < 2; i++)
                         SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner[bs[i]].Count > 1, new Slot { action = act, i = i, pad = true });
                 }
             }
             DrawCredits();
-            if (search.value != "") ApplySearch();
+            if (Filtering) ApplySearch();
             if (o != null) screen.Refresh();
         }
 
@@ -110,11 +110,15 @@ namespace SnowboardAnywhere.Game.UI
             Text(host, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
         }
 
-        VisualElement KeyRow(VisualElement host, string label)
+        VisualElement KeyRow(VisualElement host, string label, string action, bool pad, string dflt)
         {
             var row = Add(host, "keyrow");
             row.userData = label.ToLowerInvariant();
-            Text(row, "lbl", label);
+            var names = Add(row, "names");
+            Text(names, "lbl", label);
+            DefaultBtn(names, () => PutBackSlot(new Slot { action = action, pad = pad }));
+            bool changed = editor.IsSlotChanged(action, pad);
+            FillDefault(row, changed, SettingsEditor.DefaultLine(changed, dflt == "" ? "none" : dflt));
             var ctl = Add(row, "ctl");
             ctl.AddToClassList("keys");
             return ctl;
@@ -172,6 +176,7 @@ namespace SnowboardAnywhere.Game.UI
             MenuNav.suspended = false;
             DrawSlots();
             screen.Focus(SlotButton(slot), false);
+            screen.Refresh(); // the Changed list drops an action set back to its defaults
         }
 
         void TickListen()

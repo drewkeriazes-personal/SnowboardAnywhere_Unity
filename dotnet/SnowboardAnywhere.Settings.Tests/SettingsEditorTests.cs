@@ -85,6 +85,27 @@ namespace SnowboardAnywhere.Settings.Tests
             CollectionAssert.AreEqual(new[] { "shadows" }, e.Pending());
         }
 
+        /// <summary>the rows whose value is kept out of Defaults(), so copying the defaults over the live settings misses them</summary>
+        [Test]
+        public void ResetAllResetsTheValuesKeptOutOfTheDefaults()
+        {
+            var e = Editor();
+            var picks = new (string id, object v)[]
+            {
+                ("ghostStyle", "fire"), ("ghostAbilities", true), ("otherRiders", true), ("riderDensity", "busy"), ("dayClock", 60.0),
+                ("outfit.model", "v3"), ("outfit.head", "beanie"),
+            };
+            foreach (var (id, v) in picks) R(id).set(e.Live, v);
+            e.Live["keysNote"] = true;
+            e.Reset("all");
+            var d = Game.UI.Settings.Defaults();
+            Assert.Multiple(() =>
+            {
+                foreach (var (id, _) in picks) Assert.AreEqual(R(id).get(d), R(id).get(e.Live), id);
+                Assert.False(e.Live.on("keysNote"), "the keys are the defaults, so their note is done");
+            });
+        }
+
         [Test]
         public void ResetGraphicsWaitsForApply()
         {
