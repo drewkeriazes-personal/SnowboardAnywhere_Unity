@@ -57,11 +57,43 @@ namespace SnowboardAnywhere.Game.RiderBody
                     r.BakeMesh(baked);
                     at = (r.sharedMesh, baked.vertices, baked.normals);
                     Gone(baked);
+                    HoldSlides(r, at.Item2, at.Item3);
                 }
                 if (r.name == "body far") Room(new List<(Mesh, Vector3[], Vector3[])> { at }, null);
                 else near.Add(at);
             }
             Room(near, board);
+        }
+
+        /// <summary>how far toward the limb (of its whole move) a vertex may slide before it is held still</summary>
+        const float SlideIn = 0.3f;
+
+        /// <summary>
+        /// the reach of cloth that would close on its limb, in the pose drawn now: the shader never moves cloth down, so a
+        /// crease under a raised arm slides out level, which can be toward the arm. The more it does, the less it moves
+        /// </summary>
+        void HoldSlides(SkinnedMeshRenderer r, Vector3[] pos, Vector3[] nrm)
+        {
+            var m = r.sharedMesh;
+            var col = m.colors;
+            var w = m.boneWeights;
+            if (col.Length != w.Length) return;
+            var joint = Array.ConvertAll(bones, b => body.InverseTransformPoint(b.position));
+            var mainOf = Array.ConvertAll(r.bones, b =>
+            {
+                int main;
+                while ((main = Array.IndexOf(bones, b)) < 0) b = b.parent;
+                return main;
+            });
+            for (int i = 0; i < col.Length; i++)
+            {
+                var d = col[i].a < 0 ? -nrm[i] : nrm[i];
+                if (col[i].r <= 0 || d.y >= 0) continue;
+                d.y = 0;
+                float toward = -Vector3.Dot(d, (pos[i] - OnBones(pos[i], joint, mainOf[Heaviest(w[i])])).normalized);
+                if (toward > 0) col[i].a *= Mathf.Clamp01(1 - toward / SlideIn);
+            }
+            m.colors = col;
         }
 
         /// <summary>
