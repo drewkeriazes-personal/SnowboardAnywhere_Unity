@@ -68,18 +68,18 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// the press meter while a press is held and the rail's while grinding; both at once (an ollie loaded on a rail) stack,
-        /// the press's on top
+        /// the press meter while a press is held and the rail's while grinding, which is a press's too in Realistic; where a
+        /// press on a rail keeps its own (the rail's then shown by its knobs only), they stack, the press's on top
         /// </summary>
         void Meters(Sim.Rider r, bool eating)
         {
             bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
-            Meter(_hud.railMeter, rail, r.Rail.Balance, 0, 0);
-            Meter(_hud.pressMeter, shown && r.Pressing, r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
+            Meter(_hud.railMeter, rail, r.Rail.Balance, Grind.LoadedSide(r), 0, Grind.Haste(r));
+            Meter(_hud.pressMeter, shown && r.Pressing && !Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }
 
         /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
-        void Meter(PressMeter meter, bool on, double balance, double dir, float lift)
+        void Meter(PressMeter meter, bool on, double balance, double dir, float lift, double haste = 1)
         {
             var size = _hud.el.layout.size;
             Vector2? at = null;
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.App
                 if (v.z > 0 && v.z <= _cam.farClipPlane) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
             }
             if (at is Vector2 p) at = new Vector2(p.x, p.y - lift);
-            meter.Update(on && at != null, balance, dir, at);
+            meter.Update(on && at != null, balance, dir, at, haste);
         }
     }
 }
