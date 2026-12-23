@@ -54,33 +54,6 @@ namespace SnowboardAnywhere.Game.Props
             return g.ToTexture("board lettering", 8);
         }
 
-        /// <summary>weathered timber grain, streaks running along u (the length of a box built long in x)</summary>
-        public static Texture2D GrainTexture()
-        {
-            const int W = 512, H = 64;
-            long s = 7;
-            double Rnd() { s = s * 16807 % 2147483647; return s / 2147483647.0; }
-            var row = new double[H];
-            for (int i = 0; i < H; i++) row[i] = Rnd();
-            var px = new Color32[W * H];
-            for (int y = 0; y < H; y++)
-            {
-                double ph = Rnd() * 6.28;
-                for (int x = 0; x < W; x++)
-                {
-                    double yy = y + 2.5 * Math.Sin(x * 0.013 + ph * 0.3);
-                    double streak = 0.5 + 0.5 * Math.Sin(yy * 1.7 + row[(int)Math.Floor(Math.Abs(yy)) % H] * 4);
-                    double v = 0.8 + 0.16 * streak + 0.06 * (Rnd() - 0.5);
-                    byte b = (byte)Math.Floor(255 * Math.Min(1, v) + 0.5);
-                    px[(H - 1 - y) * W + x] = new Color32(b, b, b, 255); // canvas rows run down, texture rows up
-                }
-            }
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true, false) { name = "timber grain", anisoLevel = 4, wrapMode = TextureWrapMode.Clamp };
-            t.SetPixels32(px);
-            t.Apply(true, true);
-            return t;
-        }
-
         /// <summary>a lumpy snow pile along the top of a box, x along the length, its base at y = 0; `profile` the thickness (0..1 of h) from t = 0 (left) to 1</summary>
         public static Geo SnowPile(float len, float depth, float h, float seed, Func<double, double> profile = null)
         {

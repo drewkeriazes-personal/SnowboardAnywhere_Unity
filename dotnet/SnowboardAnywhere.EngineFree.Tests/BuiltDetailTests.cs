@@ -24,12 +24,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (int seats in new[] { 2, 4, 6 })
                 yield return new TestCaseData((Func<double, BuiltMesh>)(f => LiftKit.Chair(seats, f)),
                     25.0).SetName($"a {seats} seat chair");
-            foreach (JibProfile k in new[] { JibProfile.Rainbow, JibProfile.Down })
-            {
-                var j = JibShape.Build(JibType.Rail, k, 11, 40, -25, 0.7, 14, 100, 0, RailTop.FlatBar);
-                yield return new TestCaseData((Func<double, BuiltMesh>)(f => RailKit.FlatBar(j, (j.X, j.Y, j.TopAt(0, out _)), f)), 25.0)
-                    .SetName($"a {k} rail");
-            }
+            foreach (var j in JibKitTests.Jibs(new[] { 11.0 }, new[] { 0.0 }))
+                yield return new TestCaseData((Func<double, BuiltMesh>)(f => JibKit.Build(j, f)), 25.0)
+                    .SetName($"a {j.Profile} {j.Type} {(j.Type == JibType.Rail ? j.Top.ToString() : "")}");
         }
 
         [TestCaseSource(nameof(Pieces))]

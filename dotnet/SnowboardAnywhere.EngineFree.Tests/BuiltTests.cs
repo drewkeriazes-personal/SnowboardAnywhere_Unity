@@ -166,32 +166,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(seat.Max(p => p.Y), Is.EqualTo(LiftRuntime.CHAIR_SEAT_TOP).Within(0.005));
         }
 
-        [TestCase(JibProfile.Rainbow)]
-        [TestCase(JibProfile.Flat)]
-        [TestCase(JibProfile.Down)]
-        [TestCase(JibProfile.DownFlatDown)]
-        public void TheRailsTopIsTheLineTheBoardGrinds(JibProfile kind)
-        {
-            var j = JibShape.Build(JibType.Rail, kind, 11, 40, -25, 0.7, 14, 100, 0, RailTop.FlatBar);
-            double z0 = j.TopAt(0, out _);
-            var m = RailKit.FlatBar(j, (j.X, j.Y, z0));
-            Sound(m, $"a {kind} rail");
-            double half = j.HalfTop - 0.006, sin = Math.Sin(j.Heading), cos = Math.Cos(j.Heading);
-            var top = new SortedSet<double>();
-            for (int i = 0; i < m.Pos.Count; i++)
-            {
-                var p = m.Pos[i];
-                double s = p.X * sin + p.Z * cos, t = p.X * cos - p.Z * sin;
-                if (s < -1e-4 || s > j.PlanLength + 0.02) continue; // the nose, bent down into its ramp
-                double over = p.Y + z0 - j.TopAt(Math.Max(0, Math.Min(j.PlanLength, s)), out _);
-                if (over > 0.001) Assert.Fail($"something stands {over:F4} m over the rail at {s:F2}, {t:F2}");
-                if (Math.Abs(over) < 0.001 && Math.Abs(Math.Abs(t) - half) < 0.001) top.Add(Math.Round(s, 2));
-            }
-            Assert.That(top.Min, Is.EqualTo(0).Within(0.01));
-            Assert.That(top.Max, Is.EqualTo(j.PlanLength).Within(0.01));
-            Assert.That(top.Zip(top.Skip(1), (a, b) => b - a).Max(), Is.LessThan(0.26), "a gap in the top");
-        }
-
         /// <summary>the shader's own numbers for glass and snow, and its table's room, follow the enum</summary>
         [Test]
         public void TheShaderCountsTheSurfacesAsTheEnumDoes()

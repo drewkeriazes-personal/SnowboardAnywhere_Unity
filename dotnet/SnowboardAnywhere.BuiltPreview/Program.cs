@@ -31,12 +31,12 @@ namespace SnowboardAnywhere.BuiltPreview
             var chair = BuiltDetail.Make(f => LiftKit.Chair(4, f));
             Write(args[1], "tower", tower);
             Write(args[1], "chair", chair);
-            var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 11, 0, 0, 0, 14, 0, 0, RailTop.FlatBar);
-            Write(args[1], "rail", BuiltDetail.Make(f => RailKit.FlatBar(rail, (rail.X, rail.Y, rail.TopAt(0, out _)), f)));
+            foreach (var (name, levels) in Props.Pieces()) Write(args[1], name, levels);
             File.WriteAllText(Path.Combine(args[1], "levels.json"), "[" + string.Join(",", Enumerable.Range(0, BuiltDetail.Levels)
                 .Select(i => BuiltDetail.Finest(i).ToString(CultureInfo.InvariantCulture))) + "]");
             if (args.Contains("--cost"))
             {
+                Props.Cost(features);
                 Cost.Village(features, dressed[0].Origin);
                 Cost.Lift(features, "unity/Assets/StreamingAssets", tower, chair);
             }

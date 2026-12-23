@@ -289,7 +289,6 @@ namespace SnowboardAnywhere.Game.Riding
         void BuildBridgesAndRoads(SnowboardAnywhere.Pack.PackReader pack, Shader shader)
         {
             _bridges = Child<Bridges>("Bridges");
-            _bridges.shader = shader;
             _bridges.focus = _cam.transform;
             _bridges.Init(pack, _options.BridgeGuess);
             _roads = Child<Roads.Roads>("Roads");
