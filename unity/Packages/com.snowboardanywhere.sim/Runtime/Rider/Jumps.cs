@@ -242,10 +242,8 @@ namespace SnowboardAnywhere.Sim
                     r.Vz += preload;
                 }
                 // the held jump is spent on the lip, unless it is let go right after it
-                var late = r.LatePop;
-                late.Left = r.AirTune.Pop; late.Lift = preload; late.Spent = lip;
-                Array.Copy(n, late.N, 3);
-                if (lip && !(late.Left > 0)) r.SpendJump();
+                r.LatePop.Open(r.AirTune.Pop, n, preload, lip);
+                if (lip && !(r.LatePop.Left > 0)) r.SpendJump();
             }
             else
             {

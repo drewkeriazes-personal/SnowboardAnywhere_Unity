@@ -48,6 +48,7 @@ namespace SnowboardAnywhere.Sim
         double sx, sy, sz, svx, svy, svz, sHeading, sBoardYaw, sLateralG, sEdge, sLean, sFlip, sSquat, sJumpCharge, sCrashed, sSpeed, sTurnRate, sPressBalance, sHardCarve, sCrashFall, sCrashSide;
         bool sOnGround, sOnFoot, sSwitch, sGoofy, sPressing;
         readonly double[] savedN = new double[3];
+        JibShape savedJib;
 
         /// <summary>One fixed sim step of recording (hook to Rider.OnStep).</summary>
         public void step(Rider r, bool tuck)
@@ -114,6 +115,7 @@ namespace SnowboardAnywhere.Sim
                 sSpeed = r.Speed; sOnFoot = r.IsOnFoot; sTurnRate = r.TurnRate; sSwitch = r.Switch; sGoofy = r.Goofy; sPressBalance = r.PressBalance;
                 sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
                 Array.Copy(r.Normal, savedN, 3);
+                savedJib = r.Rail.Jib;
                 overlaid = true;
             }
             r.X = s.x; r.Y = s.y; r.Z = s.z; r.Vx = s.vx; r.Vy = s.vy; r.Vz = s.vz; r.Heading = s.hd; r.BoardYaw = s.h;
@@ -121,6 +123,7 @@ namespace SnowboardAnywhere.Sim
             r.EdgeTarget = r.Edge; r.LeanTarget = r.Lean; r.TurnRate = 0; // BUG-056: the steer target and turn rate are not recorded
             r.Switch = (s.f & 8) != 0; r.Goofy = (s.f & 16) != 0; // FEAT-139
             r.PressBalance = 0; r.Pressing = false; // FEAT-140: the balance is not recorded
+            r.Rail.Jib = null; // nor the grind: the replayed rider is not on the rail he left
             r.Crashed = (s.f & 4) != 0 ? 0.5 : 0; r.CrashFall = s.cf; r.CrashSide = s.cs; // FEAT-148
             r.Speed = Geom2D.Length(s.vx, s.vy); r.IsOnFoot = s.on != 0;
             pack.groundNormal(s.x, s.y, r.Normal);
@@ -134,6 +137,7 @@ namespace SnowboardAnywhere.Sim
             r.Speed = sSpeed; r.IsOnFoot = sOnFoot; r.TurnRate = sTurnRate; r.Switch = sSwitch; r.Goofy = sGoofy; r.PressBalance = sPressBalance;
             r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
             Array.Copy(savedN, r.Normal, 3);
+            r.Rail.Jib = savedJib; savedJib = null;
             overlaid = false;
         }
     }

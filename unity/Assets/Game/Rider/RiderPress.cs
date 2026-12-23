@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float PRESS_RANGE = (float)Tuning.PressRange;
         /// <summary>FEAT-140: wobble added as the balance runs out, the extra pelvis roll (rad) and the hips' slide (m) per unit of balance</summary>
         const float FLAIL_BAL = 1.6f, BAL_ROLL = 0.4f * PRESS_RANGE, BAL_SHIFT = 0.14f * PRESS_RANGE;
+        /// <summary>how far the body leans over the side at full tip on a rail (rad)</summary>
+        const float RailLean = 22 * D2R;
         /// <summary>FEAT-125: the fore-aft swing as a share of the up-down wave, the elbow's bend (deg) per rad of wave, the pop's length (s) and lift (rad)</summary>
         const float FLAIL_SWING = 0.6f, FLAIL_ELBOW = 40, POP_T = 0.4f, POP_LIFT = 0.45f;
 
@@ -164,7 +166,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             // leaning toward the loaded end (flexDir is -1 or 1; a NaN lean is not)
             float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
-            balF.To(free && r.Pressing ? Facing * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
+            Grind.Weight(r, out _, out double railAlong);
+            balF.To(free ? Facing * (float)((r.Pressing ? r.PressBalance : 0) + railAlong) : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP
                 - Facing * SKATE_HIP * Smooth(0.5f, 1, (float)r.SkateFoot); // BUG-054: skating, the weight over the front foot
         }
