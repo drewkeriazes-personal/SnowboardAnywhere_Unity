@@ -199,15 +199,20 @@ namespace SnowboardAnywhere.Sim
         public string LandTrick = "";
         public double LandStep = -1e9, PressLock;
         /// <summary>
-        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), and
+        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), what
+        /// it cost, and
         /// whether it was a rail's. For what is shown; nothing in the sim reads it
         /// </summary>
         double _lostStep = -1e9;
         public double LostEnd { get; private set; }
+        public TipEnd LostTo { get; private set; }
         public bool LostOnRail { get; private set; }
         /// <summary>how long ago that was (s)</summary>
         public double LostAgo => (Steps - _lostStep) * Tuning.Step;
-        internal void LoseBalance(bool rail, double end) { _lostStep = Steps; LostOnRail = rail; LostEnd = Math.Sign(end); }
+        internal void LoseBalance(bool rail, double end, TipEnd to)
+        {
+            _lostStep = Steps; LostOnRail = rail; LostEnd = Math.Sign(end); LostTo = to;
+        }
         /// <summary>none lost (a reset, a rewind)</summary>
         public void ForgetLost() => _lostStep = -1e9;
         /// <summary>the step a landing's settle ends at (<see cref="EdgeModel.Settling"/>)</summary>
@@ -224,6 +229,7 @@ namespace SnowboardAnywhere.Sim
         readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
         readonly IStandGround _stand;
         readonly IBuiltGround _built;
+        readonly ISoftBumpGround _soft;
         readonly double[] _prev = new double[5];
         readonly double[] _end = { double.NaN, double.NaN, double.NaN, double.NaN };
         readonly double[] _stash = new double[5];
@@ -239,6 +245,7 @@ namespace SnowboardAnywhere.Sim
             Collider = collider;
             _stand = pack as IStandGround;
             _built = pack as IBuiltGround;
+            _soft = pack as ISoftBumpGround;
         }
 
         /// <summary>the shapes built into the snow under the ride (a park's), or null</summary>
@@ -547,6 +554,7 @@ namespace SnowboardAnywhere.Sim
             var lt = _lineTmp; lt[0] = 0;
             double mogA = Pack.mogulAmp(X, Y, false, lt);
             Surface.Moguls = mogA * Moguls.lineEase(Math.Tan(SlopeDeg / 57.2958), lt[0]);
+            Surface.Soft = _soft != null ? _soft.SoftBumps(X, Y) : 0;
             Surface.Shrub = Collider != null ? Collider.brushAt(X, Y, Z, 0.35) : 0; // FEAT-159
             Surface.Worn = Pack.wornAt(X, Y); // FEAT-333
             SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053

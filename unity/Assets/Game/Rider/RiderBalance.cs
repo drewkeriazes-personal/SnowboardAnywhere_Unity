@@ -37,9 +37,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var b = balance.Now;
             // abduction is - for the left arm and + for the right
-            p.lShoulder.z = -Reach(-p.lShoulder.z, b.LeftArm * FpDamp);
-            p.rShoulder.z = Reach(p.rShoulder.z, b.RightArm * FpDamp);
-            p.lShoulder.x += b.Swing * FpDamp; p.rShoulder.x += b.Swing * FpDamp;
+            p.lShoulder.z = -Reach(-p.lShoulder.z, (b.LeftArm + b.LeftOut) * FpDamp);
+            p.rShoulder.z = Reach(p.rShoulder.z, (b.RightArm + b.RightOut) * FpDamp);
+            p.lShoulder.x += (b.Swing + b.LeftFront) * FpDamp; p.rShoulder.x += (b.Swing + b.RightFront) * FpDamp;
         }
 
         /// <summary>an arm out by `more`, within its limits unless the pose has it past them already</summary>

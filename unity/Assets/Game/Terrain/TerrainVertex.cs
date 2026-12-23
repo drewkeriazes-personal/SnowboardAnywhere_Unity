@@ -12,7 +12,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// downhill vector) and MogLine its tree line weight, zero on chunks coarser than 16 m. Track: the old tracks' travel
     /// direction (pack east, north; length the coherence) and density (<see cref="TerrainTracks"/>), zero on chunks coarser
     /// than 4 m. Exposure: the ridge scour (R, before its forest gate) and the talus apron (G, zero on chunks coarser than
-    /// 8 m), <see cref="TerrainExposure"/>; zero where the build has none. Lift: how far the shader raises forested ground
+    /// 8 m), <see cref="TerrainExposure"/>; zero where the build has none; B and A the slope of a groomed run's afternoon bumps
+    /// (<see cref="TerrainMoguls.SoftSlope"/>). Lift: how far the shader raises forested ground
     /// by its canopy past the drawn trees (m, <see cref="TerrainLift"/>), zero on chunks with the mask.
     ///
     /// Plain structs with the byte layout Unity's Vector3, Color32, Vector2 and Vector4 gave it (80 bytes), so the

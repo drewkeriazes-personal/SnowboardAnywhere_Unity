@@ -50,7 +50,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         SkateState skate { get; }
         Discipline discipline { get; }
         bool pressing { get; }
+        /// <summary>Arcade's press alone, as TS sounds it; Realistic's balance is <see cref="tipping"/></summary>
         double pressBalance { get; }
+        /// <summary>how near he is to losing his balance, on a press or a rail (<see cref="Tipping.Alarm"/>, 0 to 1)</summary>
+        double tipping { get; }
         /// <summary>the rail or box being ground, null off them (FEAT-555)</summary>
         JibType? grind { get; }
     }
@@ -94,7 +97,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public SkateState skate => r.Skate;
         public Discipline discipline => r.Discipline;
         public bool pressing => r.Pressing;
-        public double pressBalance => r.PressBalance;
+        public double pressBalance => r.JumpMode == JumpMode.Real ? 0 : r.PressBalance;
+        public double tipping => Tipping.Held(r).Alarm;
         public JibType? grind => r.Grinding && !Hopping ? r.Rail.Jib.Type : (JibType?)null;
     }
 }

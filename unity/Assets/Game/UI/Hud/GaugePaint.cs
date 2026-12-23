@@ -3,15 +3,17 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>the look the gauge round the speed and the balance meter share: the dark panel, the track, the marks and their
-    /// tones: green is good, amber near the limit, red only what has failed</summary>
+    /// <summary>the look the gauge round the speed and the balance meter share: the dark edge, the marks and their tones:
+    /// green is good, amber near the limit, red what has failed or is about to</summary>
     static class GaugePaint
     {
-        public static readonly Color Fan = new Color32(20, 24, 34, 189), Edging = new Color32(20, 24, 34, 242);
-        public static readonly Color Track = new Color(1, 1, 1, 0.26f);
+        public static readonly Color Edging = new Color32(20, 24, 34, 242);
         public static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Failed = Hex(0xff4d4d);
 
         public static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+
+        /// <summary>`c` let through, 0 all the way to 1 as it is</summary>
+        public static Color Clear(Color c, float alpha) { c.a *= alpha; return c; }
 
         /// <summary>the point `deg` off straight up from `c` (+ clockwise) at radius `r`</summary>
         public static Vector2 On(Vector2 c, float deg, float r)
@@ -28,6 +30,14 @@ namespace SnowboardAnywhere.Game.UI
             g.Stroke();
         }
 
+        public static void Disc(Painter2D g, Vector2 c, float r, Color color)
+        {
+            g.fillColor = color;
+            g.BeginPath();
+            g.Arc(c, r, 0, 360);
+            g.Fill();
+        }
+
         public static void Line(Painter2D g, Vector2 a, Vector2 b, Color color, float width, LineCap cap)
         {
             Stroke(g, color, width, cap);
@@ -37,10 +47,10 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>a mark across the track, dark round its edge so it reads on snow and on the track</summary>
-        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to, Color color)
+        public static void Tick(Painter2D g, Vector2 c, float at, float width, float from, float to, Color color, float alpha = 1)
         {
-            Line(g, On(c, at, from), On(c, at, to), Edging, width + 4, LineCap.Butt);
-            Line(g, On(c, at, from + 1), On(c, at, to - 1), color, width, LineCap.Butt);
+            Line(g, On(c, at, from), On(c, at, to), Clear(Edging, alpha), width + 4, LineCap.Butt);
+            Line(g, On(c, at, from + 1), On(c, at, to - 1), Clear(color, alpha), width, LineCap.Butt);
         }
 
         /// <summary>a cross on `c`, turned by `deg`, its arms `arm` long</summary>

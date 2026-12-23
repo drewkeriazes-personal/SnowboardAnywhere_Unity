@@ -97,6 +97,17 @@ The mogul fields are drawn as TS draws them (`terrain/Terrain.ts`, `TerrainMater
 - `Sim.DrawnGround` (BUG-065, TS `terrain/drawnGround.ts`): the bumps as the 1 m triangles draw them, for snow tracks and the board as drawn (`Sim.BumpAbsorb`, `docs/dev/rider.md`).
 - StillCapture: `-nomoguls` and `-debugMoguls`; the eye sits over the ground with the bumps, in TS's default season.
 
+## Afternoon bumps on the busy groomers
+
+Low, soft mounds that grow on a busy groomed run from first chair to last. MapPacker says where (`meta.json` `afternoonBumps`, a grey tile set of strength 0 to 1 laid out as `moguls/`; none on greens, under 15 degrees, on cat tracks, queues or parks); a pack without the layer rides and draws as before.
+
+- The snow: `Sim.AfternoonBumps`, the mogul field's lines (`Moguls.mogulHeight`) at twice the size with none of its shelves: a big mound is about 28 cm over its trough (a rare one is a third higher) and about 9 m from the next, whatever the pitch. `DemGround.bumpAt` adds it, so the ride, the chunks, the stitching, the tracks and the drawn board (`DrawnGround`, `BumpAbsorb`) all read one height.
+- The day: `DaySnow.Bumps(hour, newSnow)`: 0 at 8:30, full at 16:00, held for the evening, groomed out from 23:00 to midnight; new snow fills up to 60% of them. `RideScene.ApplyDaySnow` sets it each frame through `TerrainLod.SetAfternoon`, and sets 0 in Arcade, with `-nomoguls` and under the menu's shot.
+- `TerrainMoguls.SetAfternoon` moves in 20 steps a day, the ridden and the drawn snow together. A step rebuilds only the chunks of 2 m and finer that touch the layer (`Grows`), still drawn meanwhile. On Vail's The Slot that is 51 chunks, about 0.1 s on the workers and 1 to 3 ms on the main thread.
+- The look: as the moguls, the vertex normal stays the hill's. The bumps' slope rides in the vertex's spare exposure bytes (`TerrainMoguls.SoftSlope`; 128 level, 0 none) and `Moguls.hlsl` `SoftBumpShade` tilts the light by it.
+- The ride: `SurfaceInfo.Soft` (`ISoftBumpGround`) is the strength under the board. `Jumps.FollowGround` lets go of the snow where it falls away at about 1.5 g on straight legs and 3.5 g in a full squat (`Tuning.SoftLiftStiff`, `SoftLiftKnees`), and soft knees take the kick. The HUD says `bumpy` over 0.3.
+- Tests: `AfternoonBumpsTests` in `Sim.Tests` (size, soft knees against stiff legs) and `Terrain.Tests` (drawn is ridden, only the busy chunks rebuild, the morning comes back exactly).
+
 ## Roads, bridges and the piste overlay (FEAT-443, U-54)
 
 `unity/Assets/Game/Roads/` (`SnowboardAnywhere.Game.Roads`, referencing Game.World, Game.Terrain, Game.Ride, the pack and sim packages) ports TS `Roads.ts`, `Bridges.ts` and `RunsOverlay.ts`:

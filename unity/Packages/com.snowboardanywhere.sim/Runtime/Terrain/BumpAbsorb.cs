@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the hips this much lower on a full field (m), so there is travel both ways</summary>
         const double AbsorbStance = 0.12;
         /// <summary>the mogul amplitude that counts as a full field (m)</summary>
-        const double FullField = 0.4;
+        internal const double FullField = 0.4;
         /// <summary>how fast the absorb comes in and goes out at a field's edge (s)</summary>
         const double FieldTau = 0.3;
         /// <summary>how fast the drawn board's offset comes in on landing and goes out on take-off (s)</summary>

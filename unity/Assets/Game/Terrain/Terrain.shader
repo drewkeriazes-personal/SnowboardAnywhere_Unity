@@ -153,7 +153,7 @@ Shader "SnowboardAnywhere/Terrain"
             {
                 float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2;
                 float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6;
-                float2 expo : TEXCOORD7;
+                float4 expo : TEXCOORD7;
             };
 
             V vert(A a)
@@ -168,7 +168,7 @@ Shader "SnowboardAnywhere/Terrain"
                 o.mogul = a.mogul;
                 o.mogLine = a.mogLine;
                 o.track = a.track.xyz;
-                o.expo = a.expo.xy;
+                o.expo = a.expo;
                 return o;
             }
 
@@ -309,6 +309,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
                 float mogK = 0.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
+                SoftBumpShade(i.expo.zw, wSnow, sun.direction, nMog, baseH); // a busy groomer's afternoon bumps
                 base = baseH;
                 float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngN; // TS frame; nMog starts from the vertex's natural normal
 
