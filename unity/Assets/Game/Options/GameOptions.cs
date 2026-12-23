@@ -143,6 +143,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
@@ -444,6 +445,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool InputView => Has("inputView");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
+        public string GearStill => Text("gearStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");

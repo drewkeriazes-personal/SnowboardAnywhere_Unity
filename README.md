@@ -37,7 +37,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | R (hold) | | restart |
 | Esc | Options (Start) | pause and settings |
 
-Every action can be rebound in Settings > Controls. Menus take the arrows or the D-pad, Enter or ✕ to pick and Esc or ○ to go back.
+Every action can be rebound in Settings > Controls. Menus take the arrows or the D-pad, Enter or ✕ to pick and Esc or ○ to go back. Gear, on the main and pause menus, opens the gear room: change your outfit, board and goggles on your rider.
 
 ## Resorts and music
 

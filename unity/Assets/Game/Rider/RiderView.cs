@@ -187,6 +187,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves) =>
             RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
 
+        /// <summary>the goggles' colour, the lens worn as it looks from outside (0xRRGGBB, Lenses.Swatch; TS RiderView.setLens)</summary>
+        public void SetLens(int rgb) =>
+            mats[(int)RiderRig.M.Goggles].SetColor("_BaseColor", new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255));
+
         /// <summary>destroy the rider's objects, meshes and materials</summary>
         public void Destroy()
         {

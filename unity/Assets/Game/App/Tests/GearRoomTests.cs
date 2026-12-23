@@ -1,0 +1,157 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// The gear room through Main.unity: opened from the live menu and from a paused ride, a piece changed on the rider in it
+    /// and on the one riding, and everything it borrows given back (the camera, the sun, the fog and ambient, the menus, the
+    /// ride where it stood, the rider's snow). Play mode, with packs/synth.
+    /// </summary>
+    public sealed class GearRoomTests
+    {
+        const string RoomObject = "Gear room";
+        static readonly int SnowCover = Shader.PropertyToID("_RiderSnowCoverK"), Wind = Shader.PropertyToID("_RiderWind");
+        App _app;
+
+        [SetUp]
+        public void Profile() => App.TestProfile = true;
+
+        [TearDown]
+        public void NoProfile()
+        {
+            App.TestProfile = false;
+            RunOptions.Current = null;
+            UnityEngine.Cursor.lockState = CursorLockMode.None;
+        }
+
+        IEnumerator Boot(bool live)
+        {
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
+                Assert.Ignore("no synth pack (set SBA_PACKS)");
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            SceneManager.LoadScene("Main");
+            yield return null;
+            _app = Object.FindAnyObjectByType<App>();
+            yield return Until(() => _app.Menu != null && (!live || _app.Menu.ready), 540, "the menu");
+        }
+
+        static IEnumerator Until(System.Func<bool> done, float seconds, string what)
+        {
+            for (float t0 = Time.realtimeSinceStartup; !done();)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, seconds, what);
+                yield return null;
+            }
+        }
+
+        static Camera Drawing() => Camera.allCameras.Single();
+        static bool RoomExists => GameObject.Find(RoomObject) != null;
+
+        IEnumerator Enter(Button by)
+        {
+            NavScreen.Press(by);
+            yield return Until(RoomReady, 30, "the room opens");
+            Assert.True(RoomExists);
+            Assert.AreEqual("Gear room camera", Drawing().name, "the room's camera is the only one drawing");
+            Assert.False(_app.Scene.Sky.Sun.enabled, "the mountain's sun does not light the room");
+            Assert.False(RenderSettings.fog, "no fog indoors");
+        }
+
+        bool RoomReady() => RoomExists && _app.Menu.el.panel.visualTree.Q("gear").Q(className: "black").style.opacity.value == 0;
+
+        IEnumerator Leave()
+        {
+            NavScreen.Press(_app.Menu.el.panel.visualTree.Q<Button>("gear-done"));
+            yield return Until(() => _app.Menu.el.panel.visualTree.Q("gear").style.display == DisplayStyle.None, 30, "the room shuts");
+            Assert.False(RoomExists, "nothing of it is left in the scene");
+            Assert.True(_app.Scene.Sky.Sun.enabled, "the sun is back");
+        }
+
+        /// <summary>what the room borrows from the whole game</summary>
+        string Borrowed() => string.Join("; ", Drawing().name, RenderSettings.fog, RenderSettings.ambientMode,
+            RenderSettings.ambientSkyColor,
+            RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor, RenderSettings.reflectionIntensity,
+                Probe(RenderSettings.ambientProbe),
+            Shader.GetGlobalFloat(SnowCover), Shader.GetGlobalVector(Wind));
+
+        static string Probe(SphericalHarmonicsL2 p) => $"{p[0, 0]:F4} {p[1, 0]:F4} {p[2, 0]:F4} {p[0, 1]:F4}";
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator FromTheMenuAndBack()
+        {
+            yield return Boot(false);
+            if (!_app.Menu.ready)
+            {
+                _app.Menu.PressGear();
+                yield return null;
+                Assert.False(RoomExists, "not before the resort has loaded");
+                StringAssert.Contains("gear room", _app.Menu.note);
+            }
+            yield return Until(() => _app.Menu.ready, 540, "the menu goes live");
+            yield return null;
+            string before = Borrowed();
+            yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
+            Assert.AreEqual(DisplayStyle.None, _app.Menu.el.style.display.value, "the menu steps out");
+
+            var gear = _app.Menu.el.panel.visualTree.Q("gear");
+            string preset = GearRows.Value(_app.Settings, "outfit.preset");
+            string jacket = GearRows.Hex(_app.Settings, "outfit.jacket");
+            NavScreen.Press(gear.Q("g-outfit.preset").Query<Button>(className: "arr").Last());
+            yield return null;
+            Assert.AreNotEqual(preset, GearRows.Value(_app.Settings, "outfit.preset"), "the setting changed");
+            Assert.AreNotEqual(jacket, GearRows.Hex(_app.Settings, "outfit.jacket"));
+            ColorUtility.TryParseHtmlString(GearRows.Hex(_app.Settings, "outfit.jacket"), out var worn);
+            var jackets = GameObject.Find(RoomObject).GetComponentsInChildren<SkinnedMeshRenderer>().SelectMany(r => r.sharedMaterials)
+                .Where(m => m.name == "jacket").ToList();
+            Assert.That(jackets, Is.Not.Empty);
+            Assert.That(jackets.All(m => m.GetColor("_BaseColor") == worn), "he wears it at once");
+            Assert.That(GameObject.Find(RoomObject).GetComponentsInChildren<Renderer>(true).Select(r =>
+                r.gameObject.layer).Distinct().Single(),
+                Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
+
+            yield return Leave();
+            yield return null;
+            Assert.AreEqual(AppState.Menu, _app.State);
+            Assert.AreEqual(DisplayStyle.Flex, _app.Menu.el.style.display.value, "the menu is back");
+            Assert.AreSame(_app.Menu.nav, MenuNav.top, "and has the keys");
+            Assert.AreEqual(before, Borrowed(), "nothing leaks out of the room");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator FromAPausedRideAndBackToTheSameSpot()
+        {
+            yield return Boot(true);
+            NavScreen.Press(_app.Menu.el.Q<Button>("ride"));
+            for (int i = 0; i < 60; i++) yield return null;
+            _app.Rides.OpenPause();
+            yield return null;
+            yield return null;
+            var r = _app.Scene.Session.Rider;
+            var at = (r.X, r.Y, r.Z, r.Vx, r.Vy, r.Heading);
+            string before = Borrowed();
+            for (int visit = 0; visit < 2; visit++)
+            {
+                yield return Enter(_app.Pause.el.Q<Button>("gear"));
+                for (int i = 0; i < 30; i++) yield return null;
+                Assert.AreEqual(at, (r.X, r.Y, r.Z, r.Vx, r.Vy, r.Heading), "the ride waits as it was");
+                yield return Leave();
+                yield return null;
+                Assert.True(_app.Rides.Paused, "still paused");
+                Assert.AreSame(_app.Pause.screen, MenuNav.top, "the pause menu has the keys");
+                Assert.AreEqual(before, Borrowed(), "nothing leaks out of the room");
+            }
+            Assert.AreEqual(at, (r.X, r.Y, r.Z, r.Vx, r.Vy, r.Heading));
+        }
+    }
+}

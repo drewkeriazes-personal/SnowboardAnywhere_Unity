@@ -1,0 +1,124 @@
+using System.Collections;
+using System.IO;
+using SnowboardAnywhere.Game.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App
+{
+    /// <summary>
+    /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
+    /// each stop, two outfits, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back,
+    /// so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and
+    /// out and the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
+    /// </summary>
+    sealed class GearStill
+    {
+        /// <summary>s a view settles before its still, and s a cost is measured over</summary>
+        const float Settle = 1.6f, Measured = 3;
+
+        readonly string _dir;
+        int _n;
+
+        public GearStill(string dir) { _dir = Path.GetFullPath(dir); }
+
+        public IEnumerator Run(App app) => PerfRun.Guarded(Steps(app));
+
+        IEnumerator Steps(App app)
+        {
+            Directory.CreateDirectory(_dir);
+            var room = app.Gear;
+            var screen = room.Screen;
+            yield return new WaitForSecondsRealtime(6);
+            yield return Shot("menu-before");
+            yield return Watch("into the room from the menu", app.OpenGear, () => room.Ready);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("rider");
+            yield return Cost("the room, rider stop");
+            screen.Change("outfit.preset", 1);
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Shot("rider-turning-to-show-a-new-outfit");
+            yield return new WaitForSecondsRealtime(2.5f);
+            screen.Change("outfit.model", 1);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("rider-other-model");
+
+            screen.Go(GearStop.Outfit);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("outfit-head");
+            foreach (var (row, name) in new[] { ("outfit.jacket", "outfit-top"), ("outfit.pants", "outfit-legs") })
+            {
+                screen.nav.Focus(screen.el.Q("g-" + row));
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot(name);
+            }
+            screen.Go(GearStop.Goggles);
+            for (int i = 0; i < 10; i++)
+            {
+                yield return Shot($"swing-{i}");
+                yield return new WaitForSecondsRealtime(0.06f);
+            }
+            yield return new WaitForSecondsRealtime(Settle);
+            foreach (string lens in new[] { "yellow", "rose", "blue" })
+            {
+                for (int i = 0; i < 12 && app.Settings.str("goggleLens") != lens; i++) screen.Change("goggleLens", 1);
+                yield return new WaitForSecondsRealtime(2.5f);
+                yield return Shot("goggles-" + lens);
+            }
+            yield return Cost("the room, goggles stop");
+            yield return Watch("out of the room to the menu", room.Leave, () => !room.Open);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("menu-after");
+
+            app.OnRide(Mode.free);
+            yield return new WaitForSecondsRealtime(4);
+            app.Rides.OpenPause();
+            yield return new WaitForSecondsRealtime(1);
+            yield return Shot("pause-before");
+            yield return Watch("into the room from the pause menu", app.OpenGear, () => room.Ready);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("rider-from-pause");
+            yield return Watch("out of the room to the pause menu", room.Leave, () => !room.Open);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("pause-after");
+            app.Pause.Hide();
+            yield return new WaitForSecondsRealtime(1);
+            yield return Shot("ride-after");
+            Application.Quit();
+        }
+
+        IEnumerator Shot(string name)
+        {
+            string path = Path.Combine(_dir, $"{_n++:D2}-{name}.png");
+            ScreenCapture.CaptureScreenshot(path);
+            yield return null; // taken at the end of this frame
+            yield return null;
+            Debug.Log($"GearStill: {path}");
+        }
+
+        /// <summary>the longest frame from `go` until `done`: a hitch shows here</summary>
+        static IEnumerator Watch(string what, System.Action go, System.Func<bool> done)
+        {
+            float worst = 0, from = Time.realtimeSinceStartup;
+            go();
+            while (!done() && Time.realtimeSinceStartup - from < 20)
+            {
+                yield return null;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+            }
+            Debug.Log(System.FormattableString.Invariant(
+                $"GearStill: {what}: {Time.realtimeSinceStartup - from:F2} s, worst frame {worst * 1000:F1} ms"));
+            if (!done()) throw new System.TimeoutException($"GearStill: {what} never finished");
+        }
+
+        static IEnumerator Cost(string what)
+        {
+            var row = new PerfRow();
+            using var probe = new PerfProbe(new string[0]);
+            yield return probe.Measure(row, Measured);
+            Debug.Log(System.FormattableString.Invariant(
+                $"GearStill: {what}: GPU {row.gpuMs.median:F2} ms, frame {row.frameMs.median:F2} ms, {row.drawCalls} draws, ")
+                + $"{row.triangles} triangles");
+        }
+    }
+}
