@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -9,7 +10,8 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// What stands in and round the parks: a size sign and two lip flags at each jump, a pair of padded posts with discs at each
+    /// What stands in and round the parks: a sign for each jump up where its speed is set
+    /// (<see cref="ParkSignPlan"/>), two flags at its lip, a pair of padded posts with discs at each
     /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, the net along a pipe's decks, and its entrance.
     /// Looks from photos: the red poles, tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
     /// (Commons: Wintersports terrain park P1391), the red net at Terry Peak. Built once, still, and not solid. Each park is
@@ -25,9 +27,8 @@ namespace SnowboardAnywhere.Game.Props
         const int RopePieces = 4, Tags = 2;
         const float TagW = 0.1f, TagH = 0.2f;
         const float FlagHigh = 0.95f, FlagW = 0.36f, FlagH = 0.22f;
-        /// <summary>a size sign's panel, and how far it stands left of the kicker (m)</summary>
-        const float SignW = 0.8f, SignH = 1.2f, SignFoot = 1.1f;
-        const double SignAside = 2.2;
+        /// <summary>a jump sign's foot over the snow (m): his own body, low in the chase view, is not in front of it</summary>
+        const float SignFoot = 1.3f;
         const float PadR = 0.14f, PadHigh = 1.3f, DiscR = 0.3f;
         const double PadAside = 1.5;
         const float GateHigh = 3.4f, GatePost = 0.24f, HeadH = 1.25f;
@@ -36,24 +37,45 @@ namespace SnowboardAnywhere.Game.Props
         readonly Func<double, double, double> _height;
         readonly ParkPaintwork _paint;
         readonly Material _net;
+        readonly List<ParkSign> _signs;
+        readonly List<ParkEdge> _edges;
+        bool _metric;
 
         /// <summary>`height`: the ridden ground (pack metres), the parks' built snow included; NaN where there is none</summary>
-        public ParkFurniture(Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs,
-            IReadOnlyList<PipeShape> pipes, IReadOnlyList<PipeSnow> pipeSnows, Func<double, double, double> height)
+        public ParkFurniture(Features features, IReadOnlyList<IReadOnlyList<JumpShape>> lines, IReadOnlyList<JibShape> jibs,
+            IReadOnlyList<PipeShape> pipes, IReadOnlyList<PipeSnow> pipeSnows, Func<double, double, double> height, bool metric)
         {
             _height = height;
+            _metric = metric;
+            var jumps = lines.SelectMany(l => l).ToList();
             var edges = new List<ParkEdge>();
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 if (ParkEdge.Plan(park, features, jumps, jibs, pipeSnows) is ParkEdge edge) edges.Add(edge);
-            _paint = new ParkPaintwork(jumps, edges);
+            _signs = ParkSignPlan.Plan(lines, jibs, pipeSnows, edges, out int left);
+            if (left > 0) Debug.LogWarning($"Parks: no room for {left} jump sign(s)");
+            _edges = edges;
+            _paint = new ParkPaintwork(_signs, edges, metric);
             var shader = Resources.Load<Shader>("ParkNet") ?? throw new MissingReferenceException("Resources/ParkNet.shader is missing");
             _net = new Material(shader) { name = "park net" };
             var signs = new SolidMesh();
-            foreach (var j in jumps) Jump(signs, j);
+            foreach (var j in jumps) Flags(signs, j);
+            foreach (var s in _signs) Sign(signs, s);
             foreach (var j in jibs) Jib(signs, j);
             if (jumps.Count + jibs.Count > 0) Part("park signs", signs, true);
             foreach (var e in edges) Fence(e.Name, e.Spans, e);
             foreach (var p in pipes) Fence("halfpipe", ParkEdge.AlongPipe(p));
+        }
+
+        /// <summary>the signs' speeds in km/h, or mph (Settings > Units)</summary>
+        public bool Metric
+        {
+            get => _metric;
+            set
+            {
+                if (value == _metric) return;
+                _metric = value;
+                _paint.Take(new ParkPaintwork(_signs, _edges, value));
+            }
         }
 
         void Part(string name, SolidMesh mesh, bool shadows) =>
@@ -70,9 +92,10 @@ namespace SnowboardAnywhere.Game.Props
         static (Vector3 right, Vector3 ahead) Facing(double heading) =>
             (WorldFrame.Dir(Math.Cos(heading), -Math.Sin(heading), 0), WorldFrame.Dir(Math.Sin(heading), Math.Cos(heading), 0));
 
-        void Jump(SolidMesh m, JumpShape j)
+        /// <summary>pennants at the lip's corners</summary>
+        void Flags(SolidMesh m, JumpShape j)
         {
-            var (right, ahead) = Facing(j.Heading);
+            var (right, _) = Facing(j.Heading);
             double half = j.Spec.Width / 2;
             foreach (int side in new[] { -1, 1 })
             {
@@ -83,16 +106,22 @@ namespace SnowboardAnywhere.Game.Props
                 var corner = top - Vector3.up * FlagH - (side < 0 ? right * FlagW : Vector3.zero);
                 m.TwoSided(corner, right * FlagW, Vector3.up * FlagH, _paint.Pink);
             }
-            j.Point(0, -(half + SignAside), out double x, out double y);
-            if (Ground(x, y, out var at)) Board(m, at, right, ahead, SignW, SignH, SignFoot, _paint.Sign(j), 1);
         }
 
-        /// <summary>a panel facing the rider on one or two timber legs</summary>
-        void Board(SolidMesh m, Vector3 foot, Vector3 right, Vector3 ahead, float w, float h, float lift, Rect face, int legs)
+        /// <summary>a jump's sign, turned to a rider coming down its line</summary>
+        void Sign(SolidMesh m, ParkSign s)
         {
-            for (int i = 0; i < legs; i++)
+            var (right, ahead) = Facing(s.Jump.Heading);
+            if (Ground(s.X, s.Y, out var at))
+                Board(m, at, right, ahead, (float)ParkSignPlan.Width, (float)ParkSignPlan.Height, SignFoot, _paint.Sign(s));
+        }
+
+        /// <summary>a panel facing the rider on two timber legs</summary>
+        void Board(SolidMesh m, Vector3 foot, Vector3 right, Vector3 ahead, float w, float h, float lift, Rect face)
+        {
+            for (int i = 0; i < 2; i++)
             {
-                var at = foot + ahead * 0.06f + right * (legs == 1 ? 0 : (i - 0.5f) * (w - 0.2f));
+                var at = foot + ahead * 0.06f + right * ((i - 0.5f) * (w - 0.2f));
                 float high = lift + h * 0.9f + Sink;
                 m.Box(at + Vector3.up * (high / 2 - Sink), right * 0.09f, Vector3.up * high, ahead * 0.09f, _paint.Timber, _paint.Timber);
             }
@@ -180,7 +209,7 @@ namespace SnowboardAnywhere.Game.Props
             var middle = new Vector3((left.x + far.x) / 2, head + HeadH / 2, (left.z + far.z) / 2);
             m.Box(middle, right * (wide - GatePost), Vector3.up * HeadH, ahead * 0.08f, _paint.Name(e), _paint.Timber);
             if (Beside(-ParkEdge.GateHalf - 1.6, out var board))
-                Board(m, board - ahead * 0.6f, right, ahead, 1.2f, 1.8f, 0.7f, _paint.Freestyle, 2);
+                Board(m, board - ahead * 0.6f, right, ahead, 1.2f, 1.8f, 0.7f, _paint.Freestyle);
         }
 
         /// <summary>the net's strips: metres along it, up from its foot and its height, for ParkNet.shader's grid</summary>

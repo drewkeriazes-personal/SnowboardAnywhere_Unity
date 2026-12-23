@@ -454,7 +454,8 @@ namespace SnowboardAnywhere.Game.App
             bool viewer = _replays.ViewerOpen;
             _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current,
                 _controls.Dead, _controls.TrigDead);
-            _rideHud.Frame(dt, OutrunRunning, _modes.Eating);
+            _hud.el.EnableInClassList("viewer", viewer);
+            _rideHud.Frame(dt, OutrunRunning, _modes.Eating, Replaying);
             _overlays.Frame(dt, _modes.Eating, Replaying);
         }
 

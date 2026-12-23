@@ -83,8 +83,12 @@ namespace SnowboardAnywhere.Sim
         /// glides straight down groomed snow reaches <see cref="ClearSpeed"/> at the lip.
         /// </summary>
         public double DropMark { get; private set; }
-        /// <summary>how far before the run-in its groomed lane starts (m): its <see cref="Lead"/>, or up to the jump above</summary>
-        public double LaneLead { get; private set; }
+        /// <summary>
+        /// how far before the run-in its groomed lane starts (m): up to the feature above; else its <see cref="Lead"/>, or its
+        /// <see cref="DropMark"/> when that is further up, whose glide is one on groomed snow
+        /// </summary>
+        public double LaneLead => !double.IsNaN(_joined) ? _joined : double.IsNaN(DropMark) ? Lead : Math.Max(Lead, DropMark + TerrainEdits.LaneEdge);
+        double _joined = double.NaN;
         /// <summary>half the groomed lane's width (m)</summary>
         public double LaneHalf => _reach + LaneSide;
         public double MinX { get; private set; }
@@ -141,7 +145,6 @@ namespace SnowboardAnywhere.Sim
         void SetSpeeds(Func<double, double> ground)
         {
             ClearSpeed = SpeedToClear();
-            LaneLead = Lead;
             DropMark = GlideTo(ClearSpeed, ground);
         }
 
@@ -173,6 +176,25 @@ namespace SnowboardAnywhere.Sim
         /// of the speeds that land on the straight, which uneven ground can leave a narrow band of.
         /// </summary>
         public double ClearSpeed { get; private set; }
+        /// <summary>
+        /// the slowest and the fastest speed at the lip, as <see cref="ClearSpeed"/>, that comes down on the straight landing: what a
+        /// rider has to be between
+        /// </summary>
+        public double LeastSpeed { get; private set; }
+        public double MostSpeed { get; private set; }
+
+        /// <summary>
+        /// the speeds that land in whole km/h or mph, as its sign and the HUD's gauge both say them: every whole number between them
+        /// lands
+        /// </summary>
+        public (int from, int to) Lands(bool metric)
+        {
+            double per = metric ? 3.6 : 2.23694;
+            int from = (int)Math.Ceiling(LeastSpeed * per), to = (int)Math.Floor(MostSpeed * per);
+            if (from <= to) return (from, to);
+            int clear = (int)Math.Round(ClearSpeed * per); // a band with no whole number in it
+            return (clear, clear);
+        }
 
         double SpeedToClear()
         {
@@ -184,6 +206,7 @@ namespace SnowboardAnywhere.Sim
                 least = Math.Max(least, RideSpeedTo(KnuckleS + (LandingS - KnuckleS) * i / 20));
                 most = Math.Max(most, RideSpeedTo(LandingS + LandingLength * i / 20));
             }
+            LeastSpeed = least; MostSpeed = most;
             return Math.Min(v, (least + most) / 2);
         }
 
@@ -220,7 +243,7 @@ namespace SnowboardAnywhere.Sim
         {
             above.LaneEnd(out double ex, out double ey);
             double gap = -((ex - X) * _ux + (ey - Y) * _uy);
-            if (gap > Lead && gap <= MaxJoin) LaneLead = gap;
+            if (gap > Lead && gap <= MaxJoin) _joined = gap;
             if (gap <= DropMark) DropMark = double.NaN; // he comes off the one above, not from a stop
         }
 
@@ -275,6 +298,27 @@ namespace SnowboardAnywhere.Sim
             double v = along * Math.Max(0, 1 - Tricks.CleanCost - into * Tricks.CleanCostPerImpact), v2 = v * v;
             for (; s < EndS; s++) v2 = JumpGlide.Down(v2, Level(s) - Level(s + 1));
             EndSpeed = Math.Sqrt(v2);
+        }
+
+        /// <summary>
+        /// The speed at the lip (m/s, as <see cref="ClearSpeed"/>) of a rider `s` m along the line, on the snow before the lip, who
+        /// glides on straight from `v2`, his squared speed: over the map above the run-in, along the snow on it. 0 when he never
+        /// gets there. `snow` is the drag of what he rides on (m/s²).
+        /// </summary>
+        internal double GlideFrom(double s, double v2, IGround ground, double snow)
+        {
+            if (s >= 0) return JumpGlide.UpFace(v2, Spec.LipDeg, LipRise - Level(s), LipS - s, snow);
+            PointAt(s, out double x, out double y);
+            double here = ground.groundHeight(x, y);
+            while (s < 0 && v2 > 0)
+            {
+                double step = Math.Min(1, -s);
+                PointAt(s += step, out x, out y);
+                double below = ground.groundHeight(x, y);
+                v2 = JumpGlide.Down(v2, (here - below) / step, snow, step);
+                here = below;
+            }
+            return v2 > 0 ? JumpGlide.ToLip(Math.Sqrt(v2), HillDeg, Spec.LipDeg, LipRise, LipS, snow) : 0;
         }
 
         /// <summary>the snow's height at `s` over the run-in's start, and the lip's own</summary>
