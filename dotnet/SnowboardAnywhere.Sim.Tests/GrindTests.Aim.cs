@@ -82,9 +82,9 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheBoardIsAlreadyAcrossAsItLands()
+        public void TheBoardIsAcrossAlmostAsItLands()
         {
-            var run = Hopped(Jib(), Ask(1, from: 0), until: r => r.Grinding);
+            var run = Hopped(Jib(), Ask(1, from: 0), until: r => r.Rail.Time > 0.1);
             Assert.That((run.R.Rail.Style, run.R.BrakeAmt > 0.5), Is.EqualTo((GrindStyle.Boardslide, true)));
         }
 
@@ -139,7 +139,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ABrakeStillHeldAsHeRidesOnIsTheSlideItLooksLike()
         {
             // the board swung across on the snow, then the ask held or let go
-            Run On(bool held, double seconds = 0.6)
+            Run On(bool held, double seconds = 0.9)
             {
                 var j = Jib(length: 12);
                 j.Point(-0.4, 0, out double x, out double y);

@@ -117,6 +117,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the share of the braking (squared) the stick hard over takes for the turn, and the speeds it all comes in over (m/s)</summary>
         const double Shared = 0.75, BendFrom = 1, BendFull = 3;
         /// <summary>
+        /// what the turn itself scrubs off, as a share of it: the board thrown into it costs about what the carve did, and thrown
+        /// across it he skids round and it costs clearly more. Twice this with the board only just off his line, where the
+        /// snow brakes it least
+        /// </summary>
+        const double Turns = 0.1, Skids = 0.33;
+        /// <summary>
         /// driving a hard carve (<see cref="Rider.HardCarve"/>) on the leading edge past `WrongEdge` (rad) as the swing began, the
         /// stick still holding it by `WrongSteer` this share of the way across, at this speed (m/s): it digs in
         /// </summary>
@@ -280,7 +286,8 @@ namespace SnowboardAnywhere.Sim
             double turn = Math.Max(Math.Min(carve, Math.Max(hold, carve / Slashed)), into * hold) * (1 - (1 - swing) * (1 - r.BrakeAmt));
             double way = Geom2D.Sign(steer);
             side += (way * turn - side) * k;
-            along *= Math.Sqrt(1 - Shared * steer * steer * k);
+            double scrubs = (with ? Turns : Skids) * (2 - r.BrakeAmt);
+            along = along * Math.Sqrt(1 - Shared * steer * steer * k) - scrubs * turn * k;
             r.Heading += way * turn * k / c.Spd * dt;
         }
     }

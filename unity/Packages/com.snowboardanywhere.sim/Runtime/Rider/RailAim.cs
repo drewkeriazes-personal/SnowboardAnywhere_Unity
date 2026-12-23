@@ -279,10 +279,10 @@ namespace SnowboardAnywhere.Sim
             return to < Along ? 0 : to > Square ? 1 : to;
         }
 
-        /// <summary>one step of the board toward `to` of the way across; under 0 is to the other side</summary>
-        internal static void Toward(Rider r, double dt, double to)
+        /// <summary>one step of the board toward `to` of the way across; under 0 is to the other side. `swing` for a pace of its own</summary>
+        internal static void Toward(Rider r, double dt, double to, double swing = 0)
         {
-            double now = BoardPace.Step(Geom2D.SmoothStep(r.BrakeAmt, 0, 1), to, r.GrindTune.Swing, dt);
+            double now = BoardPace.Step(Geom2D.SmoothStep(r.BrakeAmt, 0, 1), to, swing > 0 ? swing : r.GrindTune.Swing, dt);
             if (now < 0) { r.BrakeSide = -r.BrakeSide; now = -now; }
             r.BrakeAmt = now <= 0 ? 0 : now >= 1 ? 1 : Swing(now);
         }

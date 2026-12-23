@@ -149,16 +149,16 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>the least that must get the slide he meant (%); a late one down a short fast grind is still named a 50-50</summary>
         static readonly (string Name, double Least, Action<Random, Try> Set)[] Slides =
         {
-            ("squeezed after the release", 97, (g, t) => Squeeze(g, t)),
+            ("squeezed after the release", 98, (g, t) => Squeeze(g, t)),
             ("the same, line held", 96, (g, t) => { t.Line = LineOf(g); Squeeze(g, t); }),
             ("line held, let go in the air", 96, (g, t) => { t.Line = LineOf(g); t.Held = 0.05; Squeeze(g, t); }),
             ("a light squeeze (0.3 to 0.6)", 0, (g, t) => { t.Travel = U(g, 0.3, 0.6); Squeeze(g, t); }),
             ("up to 0.1 s before the release", 99, (g, t) => { t.At = -U(g, 0, 0.1); Squeeze(g, t); }),
-            ("tucked in, up, squeezed again", 80, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
-            ("braked in, up, squeezed again", 78, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
+            ("tucked in, up, squeezed again", 93, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
+            ("braked in, up, squeezed again", 89, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("tucked in, held, then L2", 97, (g, t) => { Came(g, t, 1, 99); t.Pulls = t.Pulls.Append(new Pull(-1, t.Travel, t.At)).ToArray(); }),
-            ("the other one first", 65, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
-            ("rode on, then squeezed", 49, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
+            ("the other one first", 90, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
+            ("rode on, then squeezed", 72, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
         };
 
         static readonly (string Name, Action<Random, Try> Set)[] Straights =
@@ -278,7 +278,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var sides = new List<double>();
             foreach (double later in new[] { 0.0, 1, 0 })
             {
-                Ride(run, 0.6, _ => new Input
+                Ride(run, 0.8, _ => new Input
                 {
                     AcrossLeft = first < 0 ? 1 : later, AcrossRight = first < 0 ? later : 1, Steer = Clamp1(-6 * r.Rail.Balance),
                 });

@@ -200,6 +200,19 @@ namespace SnowboardAnywhere.Sim.Tests
                 }
         }
 
+        /// <summary>a full-stick carve of a second, then a trigger against it for another: his speed then (m/s) by the pull, 0 the carve alone</summary>
+        [Test]
+        public void Against()
+        {
+            foreach (var how in Both)
+                foreach (double side in new[] { -1.0, 1 }) foreach (double v in new[] { 10.0, 15, 20, 25 })
+                    TestContext.WriteLine($"{how,-6}{(side < 0 ? "against" : "into")} {v,3} | " + string.Join("  ", new[] { 0, 0.3, 0.5, 0.65, 0.8, 0.9, 1 }.Select(pull =>
+                    {
+                        var h = new SwingHands(v, how).Ride(2, s => { s.X = 1; double p = s.T > 1 ? pull : 0; s.L2 = side < 0 ? p : 0; s.R2 = side > 0 ? p : 0; });
+                        return $"{pull}: {f(h.R.Speed, 1)}{(h.Falls.Count > 0 ? " falls" : "")}, turned {f(h.Turned, 0)}'";
+                    })));
+        }
+
         /// <summary>stick and trigger together for a second and a half: how far his line went the stick's way (degrees), the speed left, the board's angle, falls</summary>
         [Test]
         public void Together()
