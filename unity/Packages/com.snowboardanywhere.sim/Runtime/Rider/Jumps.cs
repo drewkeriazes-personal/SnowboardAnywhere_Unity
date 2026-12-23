@@ -12,6 +12,7 @@ namespace SnowboardAnywhere.Sim
         public static void AirStep(Rider r, double dt, Input input)
         {
             LatePopStep(r, dt, input);
+            RailAim.Step(r, dt, input);
             Turn(r, dt, input);
             r.Vz -= G * dt;
             double px = r.X, py = r.Y, pz = r.Z;
@@ -27,8 +28,9 @@ namespace SnowboardAnywhere.Sim
         internal static void Turn(Rider r, double dt, Input input)
         {
             r.LateralG *= Math.Exp(-dt * 4);
-            // the board squares up quickly once off the snow
-            r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
+            // the board squares up quickly once off the snow, unless it is asked across a rail he is coming down on
+            if (!RailAim.AirTurn(r, dt, input)) r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
+            bool asked = r.Rail.Asked; // the brake and the steer turn the board then, not the rider
             r.BrakeAcc = 0; r.Scrape *= Math.Exp(-dt * 10); r.Slip = 0;
             r.Edge *= Math.Exp(-dt * 5); r.EdgeTarget = 0; r.BrakePsi *= Math.Exp(-dt * 8); r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0;
             if (r.BrakeAmt == 0) r.BrakeSide = 0;
@@ -37,11 +39,11 @@ namespace SnowboardAnywhere.Sim
             // share, which a hop off a bump has none of, so it holds its heading and lands on the line
             var tune = r.AirTune;
             double late = Math.Clamp((r.AirTime - r.LateFrom) / LateEase, 0, 1), coil = Math.Abs(r.SpinCharge);
-            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin * (coil + (1 - coil) * tune.Spin * late);
+            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin * (coil + (asked ? 0 : (1 - coil) * tune.Spin * late));
             r.Spin += spinRate * dt;
             r.Heading += spinRate * dt;
             // FEAT-110: Up/W pitches forward (front flip), Down/S back (backflip)
-            double want = (input.Tuck ? 1 : 0) - (input.Brake ? 1 : 0);
+            double want = (input.Tuck ? 1 : 0) - (input.Brake && !asked ? 1 : 0);
             if (!r.FlipLoaded && tune.Flip < 360) LateFlip(r, dt, want, tune.Flip * D2R, late);
             else Flip(r, dt, want);
             r.Flip += r.FlipRate * dt;

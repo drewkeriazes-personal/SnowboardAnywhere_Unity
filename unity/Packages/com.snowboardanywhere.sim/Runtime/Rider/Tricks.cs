@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Sim
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             // tipped off a rail: what that costs is settled here, where the board meets the snow
             double tipOff = r.Rail.TipOff;
-            r.Rail.TipOff = 0; r.Rail.KeySide = 1;
+            r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
             // off a kicker the drop itself costs, as far as it would be onto the flat
             double drop = r.OffKicker && r.AirTune.Drop > 0 ? impact * impact / (2 * G) / r.AirTune.Drop : 0;
             r.OffKicker = false;

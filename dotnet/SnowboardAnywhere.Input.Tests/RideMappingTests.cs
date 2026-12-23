@@ -74,6 +74,29 @@ namespace SnowboardAnywhere.InputTests
         }
 
         [Test]
+        public void TheBrakesOwnTravelAsksTheBoardAcrossARail()
+        {
+            var m = new RideMapping();
+            var r = OnSnow();
+            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 1 }, r).Across, "a key");
+            Assert.IsFalse(m.Map(new RideSnapshot { Brake = 0.5f }, r).Across, "a light pull only checks the speed");
+            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 0.7f }, r).Across);
+            Assert.IsFalse(m.Map(new RideSnapshot { StickY = -1 }, r).Across, "the stick is balancing");
+            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 1, PressNose = 1 }, r).Across, "a press held with it keeps it");
+            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r).Lean, "on the snow it still loads an ollie");
+        }
+
+        [Test]
+        public void AJumpChargedInAHeldSlideLoadsNoTail()
+        {
+            var m = new RideMapping();
+            var r = OnSnow();
+            r.Rail.Asked = true;
+            var i = m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r);
+            Assert.AreEqual((true, true, 0.0, false), (i.Across, i.JumpHeld, i.Lean, i.Brake));
+        }
+
+        [Test]
         public void TheJumpReleaseLatchesUntilTheSimTakesIt()
         {
             var m = new RideMapping();

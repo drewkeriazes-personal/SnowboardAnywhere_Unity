@@ -59,6 +59,17 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
+        public void ARailSaysHowToRideIt()
+        {
+            var p = new Defaults { Pad = true };
+            Assert.AreEqual("[✕] hop on straight: 50-50 · then hold [L2]: boardslide ([L stick] picks the side)",
+                KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }));
+            Assert.AreEqual(KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }), KeyHints.Text(p, true, new HintState { RailAhead = true }), "in the hop too");
+            Assert.AreEqual("[A / ←] [D / →] balance · hold [S / ↓] boardslide, let go: 50-50 · [Q] [Z] press · hold [Space] and let go: pop",
+                KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, OnRail = true }));
+        }
+
+        [Test]
         public void EachStateHasItsLine()
         {
             var k = new Defaults();
