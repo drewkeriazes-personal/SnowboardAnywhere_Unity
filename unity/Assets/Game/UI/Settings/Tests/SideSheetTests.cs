@@ -150,6 +150,23 @@ namespace SnowboardAnywhere.Game.UI.Tests
         }
 
         [UnityTest]
+        public IEnumerator SettingsShowsTheColourAmongTheOutfits()
+        {
+            SettingsScreen screen = null;
+            yield return OpenSettings(x => screen = x);
+            screen.PickColour(SettingsRows.ById("outfit.jacket"));
+            screen.Colours.Try("#00ff00");
+            yield return null;
+            yield return null;
+            var band = screen.Colours.el.Q("band-outfit.jacket").Q(className: "fill");
+            Assert.AreEqual(Color.green, band.style.backgroundColor.value, "live, whatever hides the rider");
+            Assert.Greater(band.worldBound.height, 40, "and big enough to judge");
+            Assert.NotNull(screen.Colours.el.Q("band-outfit.pants"));
+            Assert.Null(screen.Colours.el.Q("band-outfit.faceColor"), "no balaclava worn");
+            screen.Close();
+        }
+
+        [UnityTest]
         public IEnumerator ClosingSettingsUnderTheWheelPutsTheColourBack()
         {
             SettingsScreen screen = null;
@@ -271,6 +288,12 @@ namespace SnowboardAnywhere.Game.UI.Tests
                         Assert.LessOrEqual(e.worldBound.yMax, panel.yMax + 0.5f, $"{w}x{h} {id}: .{e.GetClasses().First()} is on the panel");
                         Assert.GreaterOrEqual(e.worldBound.yMin, bottom - 0.5f, $"{w}x{h} {id}: .{e.GetClasses().First()} overlaps the one above");
                         bottom = e.worldBound.yMax;
+                    }
+                    foreach (var key in sheet.el.Query(className: "kbd").ToList())
+                    {
+                        var word = key.parent.Q(className: "hint-text").worldBound;
+                        Assert.Less(key.worldBound.width, panel.width / 2, $"{w}x{h} {id}: a key is a small cap");
+                        Assert.GreaterOrEqual(word.xMin, key.worldBound.xMax - 0.5f, $"{w}x{h} {id}: its word is beside it");
                     }
                     if (id == SettingsRows.MyOutfits) gear.Outfits.Close(); else gear.Colours.Cancel();
                 }
