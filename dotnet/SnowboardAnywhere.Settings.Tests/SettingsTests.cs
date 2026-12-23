@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Settings.Tests
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
         /// a setting of Unity's own</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "reduceMotion" };
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion" };
 
         [OneTimeSetUp]
         public void Load()
