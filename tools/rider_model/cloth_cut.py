@@ -62,7 +62,7 @@ def neck_cut(p):
     """positive in the neck's opening: an upright tube round it, so the shoulders beside it stay whole,
     wider above the collar's seam"""
     r = np.hypot(p[:, 0], p[:, 1] - 0.004)
-    return np.maximum(np.minimum(p[:, 2] - 1.49, 0.090 - r), np.minimum(p[:, 2] - 1.525, 0.125 - r))
+    return np.maximum(np.minimum(p[:, 2] - 1.49, 0.090 - r), np.minimum(p[:, 2] - 1.525, 0.105 - r))
 
 
 def manikin():
@@ -93,6 +93,40 @@ def manikin_mesh(cell=0.014):
                                                                       x in bones.items()}))))
         base += len(v)
     return np.concatenate(vs), np.concatenate(qs), np.concatenate(ws)
+
+
+def shoulders(p):
+    """
+    the shoulders of a coat on a rider who stands with the arms down: the line falls about 20 degrees from the collar, turns
+    over a round cap at the joint, and the sleeve hangs from it (left side)
+    """
+    line = capsule(p, (0.055, 0.006, 1.452), (0.168, 0.004, 1.409), 0.076, 0.068)
+    sleeve = capsule(p, (0.174, 0.004, 1.402), (0.187, 0.0, 1.21), 0.067, 0.070)
+    return smin(line, sleeve, 0.03)
+
+
+def _drawn_in(q, shape, zone, keep, fold=0.012):
+    """points past `shape` brought back onto it over the share `zone`, keeping up to `fold` of what stood off times `keep`"""
+    d, eps = shape(q), 1e-4
+    g = np.stack([(shape(q + eps * np.eye(3)[i]) - d) / eps for i in range(3)], axis=1)
+    over = np.maximum(d, 0)
+    return q - g * (zone(q, g) * (over - keep * fold * np.tanh(over / fold)))[:, None]
+
+
+def stood_up(bind):
+    """
+    the jacket's bind places for a rider who stands: the drape is of a crouch with raised arms, and straightening that stacks
+    the cloth into a square corner over each joint and a belly in front. Both come in to a standing coat's line, the folds kept
+    """
+    trunk = Loft(TORSO_KEYS, n=2.5, cap=(False, False))
+    q = _drawn_in(left(bind), shoulders, lambda q, g: smoothstep(1.27, 1.37, q[:, 2]) * smoothstep(0.075, 0.115, q[:, 0])
+                  * smoothstep(-0.35, 0.15, g[:, 0] + g[:, 2]), 0.33)
+    q = _drawn_in(q, trunk, lambda q, g: smoothstep(0.90, 1.00, q[:, 2]) * smoothstep(1.40, 1.30, q[:, 2])
+                  * smoothstep(0.17, 0.13, q[:, 0]) * smoothstep(0.3, 0.7, -g[:, 1]), 0.6)
+    yoke = lambda q: (q[:, 2] - 1.516 + 0.38 * (np.hypot(q[:, 0], q[:, 1] - 0.004) - 0.10)) / 1.07
+    q = _drawn_in(q, yoke, lambda q, g: smoothstep(0.19, 0.15, np.hypot(q[:, 0], q[:, 1])), 0.0)  # under the collar's foot
+    q[:, 0] *= np.where(bind[:, 0] < 0, -1.0, 1.0)
+    return q
 
 
 LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back)

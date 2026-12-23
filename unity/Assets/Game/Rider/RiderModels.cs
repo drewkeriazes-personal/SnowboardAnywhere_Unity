@@ -16,8 +16,11 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         public GameObject Modelled { get => modelled; set => modelled = value; }
 
-        /// <summary>the variant meshes the model carries, worn in place of its helmet and gloves (RiderRigModel)</summary>
-        public const string Beanie = "Rider_Beanie", Mitts = "Rider_Mitts";
+        /// <summary>
+        /// the variant meshes the model carries, worn in place of its helmet, its gloves and its face (RiderRigModel); the
+        /// rainbow is a balaclava with its colours in the texture
+        /// </summary>
+        public const string Beanie = "Rider_Beanie", Mitts = "Rider_Mitts", Balaclava = "Rider_Balaclava", Rainbow = "Rider_Rainbow";
 
         /// <summary>
         /// the settings list the model's head and hand variants from its own file: at a player's start, and in the Editor at

@@ -152,7 +152,8 @@ def cloth_pants(p):
 
 # ---------------------------------------------------------------- slots
 
-VARIANTS = {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}  # variant: the default piece it replaces
+VARIANTS = {  # variant: the default piece it replaces
+    "Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves", "Rider_Balaclava": "Rider_Skin", "Rider_Rainbow": "Rider_Skin"}
 SLOTS = ["Jacket", "Pants", "Helmet", "Gloves", "Boots", "Skin", "Goggles"]
 COLOURS = {  # RiderRig.DefaultMaterials; an outfit sets the first four
     "Jacket": 0xef4444, "Pants": 0x1f2937, "Helmet": 0x111111, "Gloves": 0x111111, "Boots": 0x22262e, "Skin": 0xd9b08c,

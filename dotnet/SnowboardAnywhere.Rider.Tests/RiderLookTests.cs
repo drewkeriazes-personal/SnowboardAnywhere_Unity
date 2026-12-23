@@ -78,6 +78,33 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
+        public void ReadsTheBalaclava()
+        {
+            RiderLook V4(params (string k, object v)[] kv) => Of(kv).WithModel(RiderModel.V4);
+            Assert.AreEqual((FacePiece.Bare, (int?)null), (V4().Face, V4().FaceTint), "none until the player picks one: his own skin");
+            Assert.AreEqual(FacePiece.Bare, V4(("face", "scarf")).Face, "unknown is bare");
+            Assert.AreEqual(FacePiece.Black, V4(("face", "black"), ("faceColor", "#00ff00")).Face);
+            Assert.AreNotEqual(0x00ff00, V4(("face", "black"), ("faceColor", "#00ff00")).FaceTint, "only custom takes the picked colour");
+            Assert.AreEqual(FacePiece.Rainbow, V4(("face", "rainbow")).Face);
+            Assert.AreEqual(0x12abef, V4(("face", "custom"), ("faceColor", "#12ABef")).FaceTint);
+            foreach (object bad in new object[] { null, "", "red", "#12abe", "#12abeg", "#+2abef", 5.0 })
+                Assert.AreEqual(0xef4444, V4(("face", "custom"), ("faceColor", bad)).FaceTint, $"{bad ?? "null"}: the default colour");
+            Assert.AreEqual(0xef4444, V4(("face", "custom")).FaceTint, "custom with no colour picked yet");
+        }
+
+        [Test]
+        public void BalaclavaIsTheModelsAndItsColourNeverRebuildsTheRig()
+        {
+            var original = Of(("face", "custom"), ("faceColor", "#123456"));
+            Assert.AreEqual((FacePiece.Bare, (int?)null), (original.Face, original.FaceTint), "Original has none");
+            Assert.AreEqual(0x123456, original.WithModel(RiderModel.V4).FaceTint, "the pick is kept for the model that has it");
+            RiderLook Custom(string hex) => Of(("model", "v4"), ("face", "custom"), ("faceColor", hex));
+            Assert.AreEqual(Custom("#123456"), Custom("#654321"), "a turn of the wheel paints, it does not rebuild");
+            Assert.AreNotEqual(Custom("#123456"), Of(("model", "v4")), "putting it on does");
+            Assert.AreNotEqual(Custom("#123456"), Of(("model", "v4"), ("face", "rainbow")));
+        }
+
+        [Test]
         public void ModelHasItsOwnFit()
         {
             var slim = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Puffy, BottomFit.Slim);

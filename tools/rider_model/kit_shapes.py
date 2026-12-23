@@ -5,6 +5,8 @@ the jacket's collar and hood, and the gaiter. build_rider.py meshes each finely,
 
 Frame: Blender's, metres, the rider facing -y, x to the rider's left, z up, the body origin between the feet.
 """
+import functools
+
 import numpy as np
 
 import cloth_cut as C
@@ -29,12 +31,13 @@ def line(p, pts, r):
 
 # ---------------------------------------------------------------- head
 
-def face():
+def face(soft=0.0):
+    """the bare face; `soft` bridges its hollows by about that much, for the knit over it: no nostrils, folds or slit"""
     skull = lambda p: ellipsoid(p, (0, 0.008, 1.715), (0.076, 0.098, 0.108))
     jaw = lambda p: ellipsoid(p, (0, -0.030, 1.655), (0.062, 0.066, 0.056))
     jawbone = both_sides(lambda p: capsule(p, (0.058, 0.005, 1.640), (0.016, -0.074, 1.606), 0.014, 0.013))
     chin = lambda p: ellipsoid(p, (0, -0.080, 1.609), (0.021, 0.017, 0.017))
-    cheek = both_sides(lambda p: ellipsoid(p, (0.043, -0.062, 1.680), (0.028, 0.030, 0.022)))
+    cheek = both_sides(lambda p: ellipsoid(p, (0.043, -0.060, 1.680), (0.028, 0.029, 0.022)))
     bridge = lambda p: capsule(p, (0, -0.090, 1.716), (0, -0.1095, 1.682), 0.0080, 0.0080)
     tip = lambda p: ellipsoid(p, (0, -0.1125, 1.6755), (0.0092, 0.0095, 0.0080))
     wing = both_sides(lambda p: ellipsoid(p, (0.0108, -0.1010, 1.6725), (0.0060, 0.0095, 0.0066)))
@@ -53,9 +56,11 @@ def face():
         d = smin(d, cheek(p), 0.020)
         d = smin(d, chin(p), 0.014)
         d = smin(d, base(p), 0.014)
-        d = smin(d, bridge(p), 0.010)
-        d = smin(d, smin(tip(p), wing(p), 0.0045), 0.0055)
-        d = smin(d, smin(up_l(p), low_l(p), 0.0012), 0.0038)
+        d = smin(d, bridge(p), 0.010 + soft)
+        d = smin(d, smin(tip(p), wing(p), 0.0045 + soft / 2), 0.0055 + soft)
+        d = smin(d, smin(up_l(p), low_l(p), 0.0012 + soft / 2), 0.0038 + soft)
+        if soft:
+            return smin(d, neck(p), 0.028)
         d = smax(d, -groove(p), 0.004)
         d = smax(d, -under(p), 0.006)
         d = d + 0.0009 * np.exp(-(fold(p) / 0.0055) ** 2)
@@ -182,46 +187,91 @@ def beanie():
     return _on_head(f)
 
 
-# The goggles wrap round a vertical axis behind the face: (arc length from the front, radius, height)
-GOG_AXIS, GOG_Z, GOG_FRONT, GOG_GAP = np.array([0.0, 0.025]), 1.728, 0.1435, 0.004
+# The goggles wrap round an upright axis behind the face: (arc length from the front, radius, height). Their proportions are
+# the common ones of six current models, measured off product photos: a frame 1.7 to 1.75 times as wide as high, the nose
+# cut a third of the height deep and a quarter of the width across where it flares, the lowest points beside the nose, the
+# bottom edge rising a quarter of the height to the temples, the lens bent both ways (toric), its sides 5 cm behind its front.
+GOG_AXIS, GOG_R, GOG_Z = np.array([0.0, -0.0200]), 0.100, 1.7260
+GOG_HALF, GOG_HIGH, GOG_GAP, LENS_IN = 0.0865, 0.091, 0.003, 0.0045
+GOG_EDGE = [  # the frame's edge seen from the front: (share of the half width, share of the height down from the top)
+    (0.0, 0.0), (0.30, 0.010), (0.58, 0.05), (0.80, 0.125), (0.93, 0.225), (0.995, 0.40), (1.0, 0.56), (0.965, 0.72),
+    (0.87, 0.845), (0.72, 0.94), (0.56, 0.99), (0.42, 1.0), (0.33, 0.975), (0.262, 0.91), (0.205, 0.82), (0.150, 0.735),
+    (0.080, 0.69), (0.0, 0.675)]
 
 
 def goggle_space(p):
-    x, y = p[:, 0] - GOG_AXIS[0], p[:, 1] - GOG_AXIS[1]
-    return 0.112 * np.arctan2(x, -y), np.hypot(x, y), p[:, 2] - GOG_Z
+    x, y, dz = p[:, 0] - GOG_AXIS[0], p[:, 1] - GOG_AXIS[1], p[:, 2] - GOG_Z
+    # the upright curve and a lean in toward the cheeks, as if the radius grew off the middle height
+    return GOG_R * np.arctan2(x, -y), np.hypot(x, y) + 2.0 * dz ** 2 - 0.03 * dz, dz
+
+
+@functools.lru_cache(maxsize=None)
+def _goggle_map(step=0.0005, wide=0.135, high=0.075):
+    """the distance off the frame's edge over (arc, height), once, on a grid"""
+    k = np.array(GOG_EDGE)
+    pts = np.stack([GOG_R * np.arcsin(k[:, 0] * GOG_HALF / GOG_R), GOG_HIGH * (0.5 - k[:, 1])], axis=1)
+    pts = np.concatenate([pts, pts[-2:0:-1] * (-1, 1)])
+    for _ in range(4):  # corner cutting: the points' smooth closed curve
+        after = np.roll(pts, -1, axis=0)
+        pts = np.stack([.75 * pts + .25 * after, .25 * pts + .75 * after], axis=1).reshape(-1, 2)
+    a, z = np.arange(-wide, wide + step, step), np.arange(-high, high + step, step)
+    q = np.stack(np.meshgrid(a, z, indexing="ij"), axis=-1).reshape(-1, 2)
+    best, inside = np.full(len(q), 1.0), np.zeros(len(q), bool)
+    for b, c in zip(pts, np.roll(pts, -1, axis=0)):
+        e, w = c - b, q - b
+        t = np.clip(w @ e / max(e @ e, 1e-15), 0, 1)
+        best = np.minimum(best, np.hypot(*(w - t[:, None] * e).T))
+        cross = (b[1] > q[:, 1]) != (c[1] > q[:, 1])
+        if cross.any():
+            inside[cross] ^= q[cross, 0] < b[0] + (q[cross, 1] - b[1]) * e[0] / e[1]
+    return np.where(inside, -best, best).reshape(len(a), len(z)), a[0], z[0], step
 
 
 def goggle_outline(a, dz, inset=0.0):
-    """the goggles seen from the front, in (arc, height): a rounded oblong, wider at the top, with the nose cut up into it"""
-    half, r = np.array([0.101 - inset, 0.043 - inset]), 0.034 - inset
-    q = np.stack([np.abs(a) * (1 - 0.9 * np.minimum(dz, 0)), np.abs(dz)], axis=1) - (half - r)
-    box = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0) - r
-    nose = np.hypot(a / 0.027, (dz + 0.050) / 0.036) - 1.0
-    return smax(box, -nose * 0.026 + inset, 0.009)
+    """the distance off the frame's edge seen from the front, in (arc, height); `inset` for the lens' own"""
+    grid, a0, z0, step = _goggle_map()
+    u = np.clip((a - a0) / step, 0, grid.shape[0] - 1.001)
+    v = np.clip((dz - z0) / step, 0, grid.shape[1] - 1.001)
+    i, k = u.astype(int), v.astype(int)
+    fu, fv = u - i, v - k
+    return ((grid[i, k] * (1 - fu) + grid[i + 1, k] * fu) * (1 - fv)
+            + (grid[i, k + 1] * (1 - fu) + grid[i + 1, k + 1] * fu) * fv) + inset
+
+
+def goggle_shell(p):
+    """the hard frame: a slim rim round a flush lens, its body behind it, the outriggers to the strap"""
+    a, rho, dz = goggle_space(p)
+    o = goggle_outline(a, dz)
+    rim = smax(np.abs(rho - GOG_R + 0.005) - 0.005, smax(o, -(o + 0.0055), 0.001), 0.0022)
+    body = smax(smax(np.abs(rho - GOG_R + 0.0085) - 0.0075, o + 0.0015, 0.004), -(o + 0.0095), 0.003)
+    q = np.column_stack([np.abs(p[:, 0]), p[:, 1], np.zeros(len(p))])
+    tall = 0.0185 + 0.0105 * smoothstep(-0.040, -0.066, p[:, 1])
+    side = smax(capsule(q, (0.0815, -0.066, 0), (0.1000, -0.022, 0), 0.0042), np.abs(dz - 0.003) - tall, 0.003)
+    return np.minimum(smin(rim, body, 0.0015), side)
+
+
+def goggle_foam(p):
+    """the foam from the frame back onto the face, coming in to the sides of the nose; `goggle_frame` lays it on the skin"""
+    a, rho, dz = goggle_space(p)
+    o = goggle_outline(a, dz)
+    nose = smoothstep(0.036, 0.020, np.abs(a)) * smoothstep(0.005, -0.015, dz) * smoothstep(-0.049, -0.036, dz)
+    return smax(smax(rho - GOG_R + 0.0145, 0.050 - rho, 0.004), smax(o - 0.0005 - 0.0130 * nose, -(o + 0.013), 0.004), 0.004)
 
 
 def goggle_frame():
-    """the frame, a rim 5 mm wide round a flush lens, its outriggers to the strap, and the foam behind it on the face"""
     skin = face()
 
     def f(p):
-        a, rho, dz = goggle_space(p)
-        o = goggle_outline(a, dz)
-        rim = smax(np.abs(rho - 0.1325) - (GOG_FRONT - 0.1325), smax(o, -(o + 0.0055), 0.001), 0.0022)
-        body = smax(smax(np.abs(rho - 0.122) - 0.0125, o + 0.002, 0.004), -(o + 0.0095), 0.003)
-        foam = smax(smax(np.abs(rho - 0.103) - 0.013, o + 0.0035, 0.004), -(o + 0.017), 0.004)
-        side = smax(np.abs(rho - 0.127) - 0.0045, smax(np.abs(np.abs(a) - 0.106) - 0.013, np.abs(dz - 0.003) - 0.019, 0.006), 0.003)
-        d = np.minimum(smin(rim, body, 0.0015), smin(foam, side, 0.001))
-        return smax(d, GOG_GAP - skin(p), 0.003)
+        s = skin(p)
+        return np.minimum(smax(goggle_shell(p), GOG_GAP - s, 0.003), smax(goggle_foam(p), -0.0012 - s, 0.001))
     return _on_head(f)
 
 
 def goggle_lens():
-    """a big lens curved round the face, flush in its rim"""
+    """a big lens bent both ways round the face, flush in its rim"""
     def f(p):
         a, rho, dz = goggle_space(p)
-        rho = rho + 0.55 * dz ** 2
-        return smax(np.abs(rho - (GOG_FRONT - 0.0052)) - 0.0040, goggle_outline(a, dz, 0.0035), 0.0020)
+        return smax(np.abs(rho - GOG_R + 0.0052) - 0.0040, goggle_outline(a, dz, LENS_IN), 0.0020)
     return _on_head(f)
 
 
@@ -243,28 +293,60 @@ def beanie_strap():
     return goggle_strap(lambda p: ellipsoid(p, BEANIE_C, BEANIE_R + 0.0060))
 
 
-def covered(p):
-    """head skin nobody can see: under both the helmet and the beanie, behind the goggles, down in the gaiter"""
+def _capped(p):
+    """under both the helmet and the beanie, or behind the goggles"""
     a, rho, dz = goggle_space(head_space(p))
-    eyes = (goggle_outline(a, dz) < -0.013) & (p[:, 1] < 0) & (rho < GOG_FRONT - 0.006)
-    return (np.maximum(helmet()(p), beanie()(p)) < -0.004) | eyes | (p[:, 2] < 1.555)
+    eyes = (goggle_outline(a, dz) < -0.013) & (p[:, 1] < 0) & (rho < GOG_R - 0.010)
+    return (np.maximum(helmet()(p), beanie()(p)) < -0.004) | eyes
+
+
+def covered(p):
+    """head skin nobody can see: capped, or down in the gaiter"""
+    return _capped(p) | (p[:, 2] < 1.555)
+
+
+def under_knit(p):
+    """the balaclava's knit nobody can see: capped, or down in the collar"""
+    return _capped(p) | (p[:, 2] < 1.520)
 
 
 # ---------------------------------------------------------------- collar, hood, gaiter
 
+COLLAR_KEYS = [(1.455, 0, 0.010, 0.094, 0.094, 0.088, 0.096), (1.50, 0, 0.008, 0.099, 0.099, 0.104, 0.102),
+               (1.545, 0, 0.004, 0.090, 0.090, 0.103, 0.095),
+               (1.575, 0, 0.002, 0.082, 0.082, 0.099, 0.086), (1.64, 0, 0.000, 0.077, 0.077, 0.098, 0.080)]
+
+
+def _slack(z, th):
+    """soft cloth standing by itself: a fold or two leaning round it, less at the front where the zip holds it"""
+    front = np.exp(-((th + np.pi / 2) / 0.45) ** 2)
+    up = smoothstep(1.50, 1.54, z)
+    d = 0.0046 * np.sin(2 * np.pi * (z - 1.50) / 0.052 + 1.7 * np.sin(2 * th + 0.6)) + 0.0022 * np.sin(3 * th + 1.1)
+    return up * (d * (1 - 0.75 * front) + 0.0015 * front)
+
+
+COLLAR_IN = Loft(COLLAR_KEYS, n=2.1, cap=(False, False), disp=lambda z, th: _slack(z, th) - 0.0075)
+
+
+def collar_top(p):
+    """the collar's top edge: higher behind, not quite level"""
+    th = np.arctan2(p[:, 1], p[:, 0])
+    return 1.594 + 0.12 * p[:, 1] + 0.0030 * np.sin(2 * th + 0.5) + 0.0018 * np.sin(5 * th)
+
+
 def collar():
-    """the stand collar the hood is sewn to: open wide enough for the chin, its top edge rolled"""
-    keys = [(1.455, 0, 0.010, 0.112, 0.112, 0.118, 0.116), (1.50, 0, 0.008, 0.104, 0.104, 0.112, 0.108),
-            (1.545, 0, 0.004, 0.092, 0.092, 0.102, 0.096),
-            (1.575, 0, 0.000, 0.088, 0.088, 0.100, 0.092), (1.64, 0, -0.004, 0.092, 0.092, 0.108, 0.094)]
-    out, hollow = Loft(keys, n=2.1, cap=(False, False)), Loft(keys, n=2.1, cap=(False, False), disp=lambda z, th: -0.0075)
+    """the soft stand collar the hood is sewn to, leaning in to the neck"""
+    out = Loft(COLLAR_KEYS, n=2.1, cap=(False, False), disp=_slack)
 
     def f(p):
-        top = 1.594 + 0.12 * p[:, 1]
-        seam = C.neck_line(p)
-        d = smax(out(p), -hollow(p), 0.003)
-        return smax(d, np.maximum(p[:, 2] - top, -0.040 - seam), 0.006)
+        d = smax(out(p), -COLLAR_IN(p), 0.003)
+        return smax(d, np.maximum(p[:, 2] - collar_top(p), -0.040 - C.neck_line(p)), 0.006)
     return f
+
+
+HOOD_RIM = np.array([  # the brim's middle line, left side: from behind the neck round to the front of the collar
+    (0.0, 0.140, 1.580), (0.058, 0.130, 1.577), (0.094, 0.090, 1.564), (0.104, 0.038, 1.542), (0.097, -0.024, 1.520),
+    (0.066, -0.074, 1.502)])
 
 
 def hood():
@@ -281,25 +363,44 @@ def hood():
         bag = ellipsoid(p, (0, 0.142, 1.500), (0.132, 0.046, 0.080))
         tail = ellipsoid(p, (0, 0.156, 1.415), (0.104, 0.038, 0.088))
         d = smin(bag, tail, 0.075) - sag
-        rim = [(0.0, 0.158, 1.585), (0.062, 0.146, 1.583), (0.104, 0.098, 1.572), (0.112, 0.040, 1.548), (0.104, -0.022, 1.520),
-               (0.088, -0.066, 1.496)]
         roll = np.min([capsule(np.column_stack([ax, y, z]), a, b, r0, r1) for a, b, r0, r1 in
-                       zip(rim[:-1], rim[1:], (0.026, 0.026, 0.027, 0.025, 0.021), (0.026, 0.027, 0.025, 0.021, 0.012))], axis=0)
+                       zip(HOOD_RIM[:-1], HOOD_RIM[1:], (0.026, 0.026, 0.027, 0.025, 0.021), (0.026, 0.027, 0.025, 0.021, 0.012))], axis=0)
         d = smin(d, roll - 0.6 * sag, 0.022)
-        mouth = ellipsoid(p, (0, 0.120, 1.592), (0.082, 0.026, 0.070))  # down into it, behind the neck
+        mouth = ellipsoid(p, (0, 0.112, 1.594), (0.078, 0.020, 0.062))  # down into it, behind the neck
         d = smax(d, -mouth, 0.014)
-        neck = ellipsoid(p, (0, 0.0, 1.56), (0.091, 0.096, 0.16))
+        neck = ellipsoid(p, (0, 0.0, 1.56), (0.083, 0.088, 0.16))  # into the collar's wall: the brim grows out of it
         return smax(d, -neck, 0.010)
     return f
 
 
+def balaclava():
+    """
+    a thin stretch knit over the nose, the mouth, the jaw and the neck, down into the collar: the face's own shape with
+    its fine parts bridged, 2 mm off the skin, so it runs under the goggles' foam, the chin strap and the helmet
+    """
+    face_, neck = face(soft=0.014), Loft(NECK_KEYS, n=2.0, cap=(True, True), round_r=0.008,
+                                         disp=lambda z, th: 0.0016 * np.sin(2 * np.pi * z / 0.034 + 1.3 * np.sin(2 * th + 0.4)))
+
+    def f(p):
+        tube = smax(neck(p), COLLAR_IN(p) + 0.0008 + 1.2 * np.maximum(p[:, 2] - collar_top(p) + 0.010, 0), 0.003)
+        return smin(face_(p) - 0.0022, tube, 0.022)
+    return f
+
+
+NECK_KEYS = [(1.49, 0, 0.010, 0.096, 0.096, 0.106, 0.098), (1.55, 0, 0.004, 0.090, 0.090, 0.102, 0.092),
+             (1.578, 0, 0.002, 0.084, 0.084, 0.098, 0.084), (1.598, 0, 0.004, 0.073, 0.073, 0.088, 0.073),
+             (1.618, 0, 0.008, 0.058, 0.058, 0.066, 0.060)]
+
+
 def gaiter():
-    """a knit neck tube under the chin, in soft rings"""
-    keys = [(1.49, 0, 0.012, 0.072, 0.072, 0.078, 0.070), (1.54, 0, 0.008, 0.069, 0.069, 0.078, 0.068),
-            (1.585, 0, 0.002, 0.070, 0.070, 0.082, 0.070), (1.62, 0, 0.004, 0.066, 0.066, 0.070, 0.070)]
-    fold = lambda z, th: 0.0030 * np.sin(2 * np.pi * z / 0.026 + 1.2 * np.sin(th * 1.0) + 0.6 * np.sin(3 * th))
-    tube = Loft(keys, n=2.0, cap=(True, False), disp=fold, round_r=0.008)
-    return lambda p: smax(tube(p), p[:, 2] - (1.594 + 0.10 * p[:, 1]), 0.007)
+    """a knit neck tube bunched up between the collar and the jaw: it fills the collar to the wall and closes on the neck"""
+    fold = lambda z, th: 0.0032 * np.sin(2 * np.pi * z / 0.021 + 1.6 * np.sin(th + 0.7) + 0.9 * np.sin(3 * th))
+    tube = Loft(NECK_KEYS, n=2.0, cap=(True, True), disp=fold, round_r=0.008)
+
+    def f(p):
+        inside = COLLAR_IN(p) + 0.0008 + 1.2 * np.maximum(p[:, 2] - collar_top(p) + 0.010, 0)  # and in from its edge
+        return smax(smax(tube(p), inside, 0.003), p[:, 2] - (1.604 + 0.12 * p[:, 1]), 0.010)
+    return f
 
 
 # ---------------------------------------------------------------- hands

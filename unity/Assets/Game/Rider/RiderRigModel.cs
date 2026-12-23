@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own 18 bones
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
     /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. It uses what
-    /// the file carries: the texture set's UV0, the Beanie and Mitts variants, the cloth chains (vertex colour B the region,
+    /// the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
     /// UV1 u the chain's share and v the place along it), the corrective shape keys, Rider_LOD1 for far riders and the Binding.
     /// </summary>
     public sealed partial class RiderRig
@@ -67,6 +67,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
+            if (Look.Face != FacePiece.Bare)
+                Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
             var parts = near.Select(r => Import(root, r)).ToList();
             var far = lod != null ? Import(root, lod) : null;
             BuildChains(farOnly && far != null ? new List<Source> { far } : parts);
@@ -89,7 +91,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>a variant piece (worn only in place of the default one) or the hidden reference body: never drawn as is</summary>
-        static bool NotWorn(string name) => name == RiderModels.Beanie || name == RiderModels.Mitts || name == "Body";
+        static bool NotWorn(string name) => name is RiderModels.Beanie or RiderModels.Mitts
+            or RiderModels.Balaclava or RiderModels.Rainbow or "Body";
 
         /// <summary>one model mesh into the body's frame through its bind matrix, its bones and slots by name</summary>
         Source Import(Transform root, SkinnedMeshRenderer r)

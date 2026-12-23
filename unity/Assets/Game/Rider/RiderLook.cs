@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace SnowboardAnywhere.Game.RiderBody
 {
@@ -8,6 +9,9 @@ namespace SnowboardAnywhere.Game.RiderBody
 
     /// <summary>What the rider wears on the hands</summary>
     public enum HandPiece { Gloves, Mitts }
+
+    /// <summary>Over the face, under the goggles, on the modelled body: nothing, or a balaclava in one of its colours</summary>
+    public enum FacePiece { Bare, Black, Rainbow, Custom }
 
     /// <summary>The jacket's fit: a shell, a puffy, a hoodie (hem lower, a hood on the back), a tall tee (long past the hips)</summary>
     public enum TopFit { Shell, Puffy, Hoodie, TallTee }
@@ -110,6 +114,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool OnePiece { get; }
         /// <summary>the body the rig is built from</summary>
         public RiderModel Model { get; }
+        /// <summary>the balaclava; always bare on Original, which has none</summary>
+        public FacePiece Face { get; }
+        /// <summary>
+        /// what the face's material is tinted (0xRRGGBB), null for the rider's own skin. A tint alone never rebuilds the rig, so
+        /// the look is equal without it. The rainbow has its colours in the texture: its tint is the far body's, one flat colour
+        /// </summary>
+        public int? FaceTint { get; }
 
         /// <summary>
         /// the default rider: helmet and gloves, a shell top with its flared hem over baggy pants (Drew's default, Dec 14,
@@ -118,15 +129,31 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static readonly RiderLook Default = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves);
 
         public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false,
-            RiderModel model = RiderModel.Original)
+            RiderModel model = RiderModel.Original, FacePiece face = FacePiece.Bare, int faceColour = DefaultFaceColour)
         {
             Model = model;
+            Face = model == RiderModel.Original ? FacePiece.Bare : face;
+            FaceTint = Face switch
+            {
+                FacePiece.Black => 0x101114,
+                FacePiece.Rainbow => 0xb04a6e,
+                FacePiece.Custom => faceColour,
+                _ => (int?)null,
+            };
+            this.face = face;
+            this.faceColour = faceColour;
             Head = head;
             Hands = hands;
             Top = top;
             Bottom = bottom;
             OnePiece = onePiece;
         }
+
+        /// <summary>the picks as they were made, kept for <see cref="WithModel"/></summary>
+        readonly FacePiece face;
+        readonly int faceColour;
+        /// <summary>a custom balaclava's colour until the player picks one</summary>
+        const int DefaultFaceColour = 0xef4444;
 
         /// <summary>
         /// the fit's shape for the rig; a modelled body has one fit, a shell jacket over wide pants, which the deck clearance
@@ -135,26 +162,32 @@ namespace SnowboardAnywhere.Game.RiderBody
         public FitShape Fit => Model == RiderModel.Original ? FitShape.Of(Top, Bottom) : FitShape.Of(RiderPieces.ModelTop, RiderPieces.ModelBottom);
 
         /// <summary>
-        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`); null, or a key missing or
-        /// unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
+        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`, `face`, `faceColor`); null, or a
+        /// key missing or unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
         /// </summary>
         public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
                 Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
                 outfit != null && outfit.TryGetValue("model", out var m) && Array.IndexOf(Retired, m) >= 0 ? RiderModel.V4
-                    : Parse(outfit, "model", Default.Model));
+                    : Parse(outfit, "model", Default.Model),
+                Parse(outfit, "face", FacePiece.Bare), Rgb(outfit, "faceColor", DefaultFaceColour));
 
         /// <summary>the setting strings of the model's earlier rounds, no longer in the game</summary>
         static readonly string[] Retired = { "v1", "v2", "v3" };
 
         /// <summary>this look with another body</summary>
-        public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model);
+        public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model, face, faceColour);
 
         /// <summary>an enum from a setting string by member name only: never a number string ("1"), never an unknown name</summary>
         static T Parse<T>(IDictionary<string, object> o, string key, T fallback) where T : struct, Enum =>
             o != null && o.TryGetValue(key, out var v) && v is string s
             && Array.Exists(Enum.GetNames(typeof(T)), n => string.Equals(n, s, StringComparison.OrdinalIgnoreCase))
             && Enum.TryParse(s, true, out T e) ? e : fallback;
+
+        /// <summary>a colour from a "#rrggbb" setting string</summary>
+        static int Rgb(IDictionary<string, object> o, string key, int fallback) =>
+            o != null && o.TryGetValue(key, out var v) && v is string s && s.Length == 7 && s[0] == '#'
+            && int.TryParse(s.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb) ? rgb : fallback;
 
         /// <summary>the setting string for a piece</summary>
         public static string Key<T>(T piece) where T : struct, Enum
@@ -164,9 +197,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         public bool Equals(RiderLook o) =>
-            o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece && Model == o.Model;
+            o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece && Model == o.Model
+            && Face == o.Face;
         public override bool Equals(object o) => Equals(o as RiderLook);
-        public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0) | (int)Model << 20;
-        public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}{(Model != RiderModel.Original ? " " + Model : "")}";
+        public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0) | (int)Model << 20
+            | (int)Face << 24;
+        public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}{(Model != RiderModel.Original ? " " + Model : "")}"
+            + (Face != FacePiece.Bare ? $" {Face} balaclava" : "");
     }
 }

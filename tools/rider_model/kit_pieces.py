@@ -119,8 +119,12 @@ class Made:
         self.w = R.limit(piece.weights(lp), np.where(self.share > 0, 2, 4)) if piece.weights else None
         self.bind = D.unmoved(lv, self.w, m) if self.w is not None else lv.copy()
         self.drop = hem_drop(lp, self.bind) if piece.name == "jacket" else None
+        self.eased, self.stood = np.zeros(len(lp)), np.zeros_like(lv)
         if self.drop:
             self.bind[:, 2] -= self.drop(lp)
+            hung, self.bind = self.bind, C.stood_up(self.bind)
+            self.stood = self.bind - hung
+            self.eased = smoothstep(.001, .008, np.linalg.norm(self.stood, axis=1))
         self.pn = T.vertex_normals(lp, lf)  # which way the pattern looks, for front from back
         self.lining = np.zeros(len(lf), bool)
 
@@ -131,6 +135,9 @@ class Made:
             return
         turn = np.einsum("vb,bij->vij", self.w, m)[:, :3, :3]
         self.bn = T.unit(np.linalg.solve(turn, self.ln[:, :, None])[:, :, 0])
+        if self.eased.any():  # the shoulders have a shape of their own at rest: its normals
+            e = self.eased[:, None]
+            self.bn = T.unit(self.bn * (1 - e) + T.vertex_normals(self.bind, self.lf) * e)
 
 
 def solid(piece, m):
@@ -162,43 +169,51 @@ FAR = dict(jacket=800, pants=720, collar=60, hood=160, gaiter=50, head=200, helm
 
 
 def far(made, m):
-    """a much lighter copy of a piece on the same texture set, each face taking the map of the light one's face behind its middle"""
+    """a much lighter copy of a piece on the same texture set, each face on the chart of the light one's face behind its middle"""
     hv, hf = made.hv, made.hf
     if made.piece.name == "boots":  # the laces' loops stop the collapse: without them, from a grid too coarse to hold them
         hp, q = sdf.surface_nets(K.boot_plain, made.piece.lo, made.piece.hi, .004)
         hv, hf = D.moved(hp, R.limit(made.piece.weights(hp)), m), T.triangles(q)
     v, f = lighter(hv, hf, FAR[made.piece.name])
+    if made.piece.name == "gaiter":  # clear of the collar, whose few faces cut its corners
+        v = v - .007 * T.vertex_normals(v, f)
     out = Made(made.piece, made.hv, made.hf, made.hp, v, f, nearest_on(made.hv, made.hf, made.hp, v), m)
     own = made.lf[~made.lining]
     bvh = T.tree(made.lv, own)
     tri = np.array([bvh.find_nearest(x)[2] for x in v[f].mean(axis=1).tolist()])
-    a, b, c = (made.lv[own[tri, k]] for k in range(3))
-    uv = made.uv[~made.lining][tri]
-    n = T.unit(np.cross(b - a, c - a))
-    out.uv = np.stack([_plane_uv(v[f[:, k]], a, b, c, n, uv) for k in range(3)], axis=1)
+    uv = made.uv[~made.lining]
+    part = _charts(uv)
+    out.uv = np.zeros((len(f), 3, 2))
+    for k in np.unique(part[tri]):  # each corner at the chart's nearest point, so no face reaches over onto another chart
+        of, mine = np.nonzero(part[tri] == k)[0], np.nonzero(part == k)[0]
+        t = np.arange(3 * len(mine)).reshape(-1, 3)
+        out.uv[of] = nearest_on(made.lv[own[mine]].reshape(-1, 3), t, uv[mine].reshape(-1, 2), v[f[of]].reshape(-1, 3)).reshape(-1, 3, 2)
     out.sky = nearest_on(made.lv, own, made.sky[:, None], v)[:, 0]
     out.rest_normals(m)
     print(f"  far {made.piece.name}: {len(f)}", flush=True)
     return out
 
 
-def _plane_uv(p, a, b, c, n, uv):
-    """the map of a face carried on over its plane to points p"""
-    p = p - n * ((p - a) * n).sum(1)[:, None]
-    e, g, q = b - a, c - a, p - a
-    ee, eg, gg, qe, qg = (e * e).sum(1), (e * g).sum(1), (g * g).sum(1), (q * e).sum(1), (q * g).sum(1)
-    den = np.maximum(ee * gg - eg * eg, 1e-14)
-    s, t = np.clip((gg * qe - eg * qg) / den, -1, 2), np.clip((ee * qg - eg * qe) / den, -1, 2)
-    return uv[:, 0] + s[:, None] * (uv[:, 1] - uv[:, 0]) + t[:, None] * (uv[:, 2] - uv[:, 0])
+def _charts(uv):
+    """which chart each face of the map (faces, 3, 2) is on: faces that share a corner of it"""
+    _, corner = np.unique(np.round(uv.reshape(-1, 2) * 1e6).astype(int), axis=0, return_inverse=True)
+    corner, part = corner.reshape(-1, 3), np.arange(len(uv))
+    while True:
+        low = np.full(corner.max() + 1, len(uv))
+        np.minimum.at(low, corner.ravel(), np.repeat(part, 3))
+        new = low[corner].min(axis=1)
+        if (new == part).all():
+            return part
+        part = new
 
 
 def lay_over(made, inner, top, gap=.007):
     """the jacket's hem (the pattern under `top`) moved off the pants it hangs over, at rest, by at least `gap`"""
     bvh = T.tree(inner.bind, inner.lf[~inner.lining])
-    push = np.zeros_like(made.bind)
+    push, inside = np.zeros_like(made.bind), np.isin(np.arange(len(made.bind)), made.lf[made.lining])
     for i in np.nonzero((made.lp[:, 2] < top) & (trunk(made.lp) > .5))[0]:
         at, normal, _, _ = bvh.find_nearest(made.bind[i])
-        short = gap - (made.bind[i] - np.array(at)) @ np.array(normal)
+        short = (gap - .0045 * inside[i]) - (made.bind[i] - np.array(at)) @ np.array(normal)
         if short > 0:
             push[i] = np.array(normal) * min(short, .04)
     e = np.concatenate([made.lf[:, [0, 1]], made.lf[:, [1, 2]], made.lf[:, [2, 0]]])
@@ -238,7 +253,11 @@ def turn_in(made, near_edge, m, depth=.0045):
     under = D.unmoved(inner, made.w[len(lp):], m)
     if made.drop:
         under[:, 2] -= made.drop(lp[used])
+        ease = made.eased[used][:, None]  # where the cloth outside was moved to stand, the inside follows its new face
+        inside = made.bind[used] - depth * T.vertex_normals(made.bind, lf)[used]
+        under = (under + made.stood[used]) * (1 - ease) + inside * ease
     made.bind = np.concatenate([made.bind, under])
+    made.eased = take(made.eased)
     made.lf = np.concatenate([lf, extra])
     made.lining = np.concatenate([np.zeros(len(lf), bool), np.ones(len(extra), bool)])
 
@@ -247,6 +266,12 @@ def turn_in(made, near_edge, m, depth=.0045):
 
 def w_collar(p):
     return R.to_matrix(len(p), (1.0, R.chain(p[:, 2], ["Neck", "Spine2"], [1.575], [0.10])))
+
+
+def w_knit(p):
+    """on the face the head's, on the neck the gaiter's, so it stretches between the two"""
+    t = smoothstep(1.625, 1.585, p[:, 2] - .25 * p[:, 1])[:, None]
+    return (1 - t) * R.w_head_skin(p) + t * w_collar(p)
 
 
 def w_hood(p):
@@ -288,9 +313,13 @@ def pieces():
         Piece("collar", "Rider_Jacket", "Jacket", P.collar, 700, w_collar, K.collar, (-.13, -.14, 1.44), (.13, .14, 1.65), .0020),
         Piece("hood", "Rider_Jacket", "Jacket", P.hood, 1800, w_hood, K.hood, (-.20, -.12, 1.30), (.20, .26, 1.64), .0024, 1.0,
               sway=sway_hood, cloth=cloth_hood),
-        Piece("gaiter", "Rider_Skin", "Skin", P.gaiter, 560, R.w_head_skin, K.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0020, .9),
+        Piece("gaiter", "Rider_Skin", "Skin", P.gaiter, 700, w_collar, K.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0020, .9),
         Piece("head", "Rider_Skin", "Skin", P.head, 3200, R.w_head_skin, K.head_skin, (-.1, -.14, 1.50), (.1, .13, 1.85), .0011, 1.7,
               hidden=K.covered),
+        Piece("balaclava", "Rider_Balaclava", "Skin", P.balaclava, 1500, w_knit, K.balaclava, (-.11, -.14, 1.48), (.11, .13, 1.85),
+              .0016, 1.0, hidden=K.under_knit),
+        Piece("rainbow", "Rider_Rainbow", "Skin", lambda p, n: P.balaclava(p, n, True), 1500, w_knit, K.balaclava,
+              (-.11, -.14, 1.48), (.11, .13, 1.85), .0016, 1.0, hidden=K.under_knit),
         Piece("helmet", "Rider_Helmet", "Helmet", P.helmet, 4200, head, K.helmet, (-.13, -.15, 1.55), (.13, .19, 1.89), .0013, 1.1),
         Piece("strap", "Rider_Helmet", "Helmet", P.goggle_strap, 500, head, K.goggle_strap, (-.14, -.04, 1.68), (.14, .19, 1.80), .0013,
               1.2),

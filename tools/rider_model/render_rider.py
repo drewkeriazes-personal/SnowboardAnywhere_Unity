@@ -35,6 +35,11 @@ SHOTS = {  # pose, on the board, lean, camera, target, lens (or -fov y), (w, h)
     "face": ("relaxed", False, 0, (0.10, -0.80, 1.62), (0, -.05, 1.645), 110, (1, 1)),
     "head_side": ("relaxed", False, 0, (1.1, -0.10, 1.72), (0, 0.02, 1.655), 85, (1, 1)),
     "head_back": ("relaxed", False, 0, (-0.55, 1.05, 1.78), (0, 0.02, 1.63), 80, (1, 1)),
+    "nose": ("relaxed", False, 0, (0.12, -0.55, 1.44), (0, -.08, 1.675), 120, (1, 1)),
+    "head_above": ("relaxed", False, 0, (-0.50, 1.00, 2.10), (0, 0.02, 1.60), 80, (1, 1)),
+    "head_turned": ("headTurned", False, 0, (0.55, -0.95, 1.70), (0, 0, 1.655), 85, (1, 1)),
+    "head_up": ("headUp", False, 0, (1.1, -0.10, 1.72), (0, 0.02, 1.655), 85, (1, 1)),
+    "head_tucked": ("headTucked", False, 0, (1.1, -0.10, 1.72), (0, 0.02, 1.655), 85, (1, 1)),
     "beanie": ("relaxed", False, 0, (0.55, -0.95, 1.70), (0, 0, 1.655), 85, (1, 1)),
     "front": ("relaxed", False, 0, (0.0, -4.6, 1.2), (0, 0, 0.90), 80, (.7, 1)),
     "three_quarter": ("relaxed", False, 0, (2.9, -3.6, 1.4), (0, 0, 0.90), 80, (.7, 1)),
@@ -55,6 +60,8 @@ SHOTS = {  # pose, on the board, lean, camera, target, lens (or -fov y), (w, h)
     "grab": ("tuckGrab", True, 0, (-2.2, -2.9, 0.9), (0, 0, 0.62), 60, (1, 1)),
     "arms_out": ("armsOut", False, 0, (0.9, -3.2, 1.5), (0, 0, 1.2), 60, (1.3, 1)),
     "arms_up": ("armsUpHigh", False, 0, (1.2, -3.4, 1.4), (0, 0, 1.45), 60, (.8, 1)),
+    "chase_stand": ("relaxed", False, 0, (0, 3.6, 2.2), (0, 0, 1.0), 60, (1, 1)),
+    "chase_side": ("neutral", True, 0, (-3.4, 3.4, 1.9), (0, 0, 0.9), 60, (1, 1)),
     "chase": ("neutral", True, 0, (0, 4.6, 2.1), (0, 0, 0.6), -70, (1.6, 1)),
     "chase_carve": ("carveToeDeep", True, 25, (0, 4.6, 2.1), (0, 0, 0.6), -70, (1.6, 1)),
     "lod1": ("neutral", True, 0, (-4.2, -2.4, 1.5), (0, 0, 0.78), 70, (1, 1)),
@@ -216,9 +223,9 @@ def place(rig, board, lean_deg):
     board.matrix_world = m
 
 
-def shoot(scene, rig, board, snow, sun, name, path, size):
+def shoot(scene, rig, board, snow, sun, name, path, size, wear=frozenset()):
     pose, on, lean, pos, target, lens, (w, h) = SHOTS[name]
-    show = SHOW.get(name, set())
+    show = SHOW.get(name, set()) | wear
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig and o.name != "Body"]
     for o in meshes:
         o.hide_render = o.name not in show if "Rider_LOD1" in show else (
@@ -264,6 +271,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     looks = presets(arg("--presets", SETTINGS))
     want = only.split(",") if only else list(SHOTS)
+    wear = frozenset(w for w in arg("--wear", "").split(",") if w)  # variants on for every picture: Rider_Balaclava,Rider_Beanie
+    R.COLOURS["Skin"] = int(arg("--face", "%06x" % R.COLOURS["Skin"]).lstrip("#"), 16)  # what the balaclava is tinted
     for name in want:
         if name == "presets":
             for i, (_, o) in enumerate(looks):
@@ -272,7 +281,7 @@ def main():
                     shoot(scene, rig, board, snow, sun, view, os.path.join(OUT, f"{tag}preset_{i}_{view}.png"), size)
             continue
         outfit(slots, looks[int(arg("--look", "0"))][1])
-        shoot(scene, rig, board, snow, sun, name, os.path.join(OUT, f"{tag}{name}.png"), size)
+        shoot(scene, rig, board, snow, sun, name, os.path.join(OUT, f"{tag}{name}.png"), size, wear)
 
 
 main()

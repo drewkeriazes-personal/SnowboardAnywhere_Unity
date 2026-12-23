@@ -234,7 +234,7 @@ def collar(p, n):
     c = Coat(len(p), smooth=.32)
     worn_cloth(c, p, 3)
     x, y, z = p.T
-    top = 1.594 + .12 * y
+    top = K.collar_top(p)
     inside = smoothstep(.2, -.2, (n * np.column_stack([x, y, np.zeros(len(p))]) / np.maximum(np.hypot(x, y), 1e-6)[:, None]).sum(1))
     c.stitches(z - top + .007, np.arctan2(x, y) * .09, 1 - inside)
     c.seam(z - top + .034, np.arctan2(x, y) * .09, 1 - inside, stitch=1)
@@ -253,8 +253,7 @@ def hood(p, n):
     x, y, z = p.T
     ax = np.abs(x)
     c.seam(ax - (.046 + .10 * np.maximum(1.50 - z, 0)), z, y > .10, stitch=2)
-    rim = np.array([(0.0, .158, 1.585), (.062, .146, 1.583), (.104, .098, 1.572), (.112, .040, 1.548), (.104, -.022, 1.520),
-                    (.088, -.066, 1.496)])
+    rim = K.HOOD_RIM
     q = C.left(p)
     d = np.min([capsule(q, a, b, 0) for a, b in zip(rim[:-1], rim[1:])], axis=0)
     out = d - .0225
@@ -437,7 +436,7 @@ def goggle_frame(p, n):
     q = K.head_space(p)
     a, rho, dz = K.goggle_space(q)
     c.fill(np.ones(len(p)), BLACK * 1.25)
-    foam = smoothstep(.1155, .1140, rho)
+    foam = smoothstep(K.GOG_R - .0142, K.GOG_R - .0150, rho)
     c.fill(foam, CHARCOAL * 1.7, 0, .05, 0)
     c.h += foam * .3 * MM * noise(q, .0022, 2)
     return c
@@ -446,8 +445,8 @@ def goggle_frame(p, n):
 def goggle_lens(p, n):
     c = Coat(len(p), rgb=1, smooth=.94, weave=0)
     a, rho, dz = K.goggle_space(K.head_space(p))
-    c.tone(.72 + .28 * smoothstep(-.04, .035, dz))
-    o = K.goggle_outline(a, dz, .0052)
+    c.tone(.72 + .28 * smoothstep(-.045, .035, dz))
+    o = K.goggle_outline(a, dz, K.LENS_IN)
     c.shade(smoothstep(-.0022, -.0008, o), .15)
     ink = smoothstep(.0003, -.0003, peaks(a - .058, dz + .020, .15))
     c.shade(ink, 1.6)
@@ -486,6 +485,22 @@ def beanie(p, n):
     crown = smoothstep(1.835, 1.850, z)
     c.shade(crown * (np.abs(((ang / (2 * np.pi)) * 6) % 1 - .5) < .03), .6)
     del r
+    return c
+
+
+RAINBOW = [(.62, .085, .075), (.78, .27, .055), (.80, .57, .10), (.12, .40, .15), (.075, .24, .58), (.24, .11, .42)]  # linear
+
+
+def balaclava(p, n, rainbow=False):
+    """stretch knit the outfit colours; or a rainbow of its own, one soft band after another down the face to the collar"""
+    c = Coat(len(p), rgb=.95, smooth=.10, weave=KNIT)
+    if rainbow:
+        at = (1.712 + .012 * np.cos(np.arctan2(p[:, 0], -p[:, 1])) - p[:, 2]) / .0205  # the bands droop a little to the front
+        k = np.floor(at).astype(int)
+        colour = np.array(RAINBOW)
+        blend = smoothstep(.82, 1.0, at - k)[:, None]
+        c.own, c.dye = colour[k % 6] * (1 - blend) + colour[(k + 1) % 6] * blend, np.zeros(len(p))
+    knit(c, np.arctan2(p[:, 0], p[:, 1]) * .072, p[:, 2], .55, wale=2 * np.pi * .072 / 170, rows=.0025)
     return c
 
 

@@ -6,7 +6,7 @@ are in git up to commit e427ba9d.
 
 ```
 blender --background --factory-startup --python tools/rider_model/build_rider.py [-- --quick] [--drape cache.npz]
-blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name --tag r1- --size 640]
+blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name --tag r1- --size 640 --wear Rider_Balaclava --face #2080c0]
 ```
 
 | Step | Where |
@@ -21,10 +21,15 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`
 to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
 runs. After a build, put its `detail_tiles` in `Resources/RiderKit.mat` (the `_DetailAlbedoMap` tiling). What each map holds
-is in `docs/dev/rider.md` > The modelled rider. `render_rider.py --presets <Settings.cs>` renders every preset outfit.
+is in `docs/dev/rider.md` > The modelled rider. `render_rider.py --presets <Settings.cs>` renders every preset outfit; `--wear`
+puts variants on in every picture and `--face` tints the balaclava.
 
 Renders and references stay local, out of git: `docs/compare/rider-v4/` (gitignored) and Drew's copy at
 `C:\Users\Drew\Projects\SA_Unity\rider-model-renders\`.
+
+The goggles' proportions (`kit_shapes.GOG_EDGE`) are what six current models have in common, measured off their makers'
+product photos; no outline is a copy of one. The jacket is draped on a rider in a crouch with the arms out, so
+`cloth_cut.stood_up` rounds its shoulders and flattens its front for one who stands.
 
 References: Drew's photos and two turnaround videos of paid Sketchfab assets (look only, never copied, traced or
 imported), board and binding pictures (look only), and "Snowboarder Onirix" (https://skfb.ly/oYyrt) by onirix, licensed

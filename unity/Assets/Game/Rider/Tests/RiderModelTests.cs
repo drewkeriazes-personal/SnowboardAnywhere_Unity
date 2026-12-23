@@ -164,6 +164,33 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(new[] { HeadPiece.Helmet, HeadPiece.Beanie }, RiderPieces.Of(RiderModel.V4).Heads, "read from the file in play mode");
         }
 
+        /// <summary>on in the face's place with its colour, a new colour painted on the same rig, off with the skin back</summary>
+        [Test]
+        public void WearsABalaclava()
+        {
+            RiderLook Face(FacePiece f, int rgb = 0) =>
+                new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, model: RiderModel.V4, face: f, faceColour: rgb);
+            int Tris(RiderRig r) => r.head.sharedMesh.GetTriangles((int)M.Skin).Length;
+            var view = View(RiderLook.Default.WithModel(RiderModel.V4));
+            Color Worn() => view.Rig.worn[(int)M.Skin].GetColor("_BaseColor");
+            var skin = Worn();
+            int bare = Tris(view.Rig);
+            view.SetLook(Face(FacePiece.Custom, 0x3366cc));
+            Assert.AreNotEqual(bare, Tris(view.Rig), "the knit in place of the face");
+            Assert.Greater(Tris(view.Rig), 900);
+            Assert.AreEqual(0xcc / 255f, Worn().b, 0.02f, "in the picked colour");
+            var rig = view.Rig;
+            view.SetLook(Face(FacePiece.Custom, 0xcc6633));
+            Assert.AreSame(rig, view.Rig, "a colour alone keeps the rig");
+            Assert.AreEqual(0xcc / 255f, Worn().r, 0.02f, "and paints it");
+            view.SetLook(Face(FacePiece.Rainbow));
+            Assert.AreNotSame(rig, view.Rig);
+            Assert.Greater(Tris(view.Rig), 900);
+            view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
+            Assert.AreEqual(bare, Tris(view.Rig));
+            Assert.AreEqual(skin, Worn(), "his own skin again");
+        }
+
         [Test]
         public void CorrectivesFollowTheBend()
         {

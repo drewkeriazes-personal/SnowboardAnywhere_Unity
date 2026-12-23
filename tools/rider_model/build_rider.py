@@ -241,7 +241,7 @@ def checks(mades):
     q = K.head_space(head.lp)
     a, _, dz = K.goggle_space(q)
     front = (K.goggle_outline(a, dz) < 0) & (q[:, 1] < 0)
-    out["skin_in_goggles"] = int((front & (np.minimum(K.goggle_frame()(head.lp), K.goggle_lens()(head.lp)) < 0.0015)).sum())
+    out["skin_in_goggles"] = int((front & (np.minimum(K.goggle_shell(q), K.goggle_lens()(head.lp)) < 0.0015)).sum())
     out["pole"] = {n: pole_grip(getattr(K, n)()) for n in ("gloves", "mitts")}
     return out
 

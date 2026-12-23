@@ -140,6 +140,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Lean = new GameObject("rider Lean").transform;
             Lean.SetParent(Group, false);
             mats = materials;
+            skin = mats[(int)RiderRig.M.Skin].GetColor("_BaseColor");
             snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
             Rig = new RiderRig(Lean, mats, goofy, discipline);
         }
@@ -156,12 +157,27 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// FEAT-595: the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change
+        /// the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change, and a
+        /// balaclava's colour alone only paints it
         /// </summary>
         public void SetLook(RiderLook look)
         {
-            if (!Rig.Look.Equals(look ?? RiderLook.Default)) Rebuild(look);
+            look ??= RiderLook.Default;
+            bool tint = look.FaceTint != faceTint;
+            if (tint)
+            {
+                faceTint = look.FaceTint;
+                mats[(int)RiderRig.M.Skin].SetColor("_BaseColor", faceTint is int c ? Rgb(c) : skin);
+            }
+            if (!Rig.Look.Equals(look)) Rebuild(look);
+            else if (tint) RiderKit.Paint(mats, Rig.worn);
         }
+
+        /// <summary>the face's own colour, for when the balaclava comes off, and the tint it has on now</summary>
+        readonly Color skin;
+        int? faceTint;
+
+        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         /// <summary>
         /// a new rig for the gear and `look`, in the same materials, starting afresh (TS rebuild()): the pose from the
@@ -193,7 +209,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the goggles' colour, the lens worn as it looks from outside (0xRRGGBB, Lenses.Swatch; TS RiderView.setLens)</summary>
         public void SetLens(int rgb)
         {
-            mats[(int)RiderRig.M.Goggles].SetColor("_BaseColor", new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255));
+            mats[(int)RiderRig.M.Goggles].SetColor("_BaseColor", Rgb(rgb));
             RiderKit.Paint(mats, Rig.worn);
         }
 
