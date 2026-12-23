@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.People
                 var plant = k.root.TransformPoint(V(s * 0.42f, -s * downhill * 0.42f * Mathf.Tan(slope) + 0.02f, -0.12f));
                 grip.rotation = Quaternion.FromToRotation(Vector3.down, (plant - grip.position).normalized);
             }
-            Add(k.root, frame);
+            Bake(k, frame);
         }
 
         /// <summary>RiderView's KNEE_BOW: a snowboarder's knees bowed toward each other along the board</summary>
@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Game.People
                 rig.poleL.rotation = Quaternion.FromToRotation(Vector3.down, trail);
                 rig.poleR.rotation = Quaternion.FromToRotation(Vector3.down, trail);
             }
-            Add(k.root, frame);
+            Bake(k, frame);
         }
 
         /// <summary>
@@ -193,7 +193,7 @@ namespace SnowboardAnywhere.Game.People
                 rig.poleR.rotation = Quaternion.FromToRotation(Vector3.down, hang);
             }
             foreach (var g in gear) g.gameObject.SetActive(!cabin);
-            Add(k.root, frame);
+            Bake(k, frame);
             foreach (var g in gear) g.gameObject.SetActive(true);
             rig.RestCarriers();
         }
@@ -220,6 +220,13 @@ namespace SnowboardAnywhere.Game.People
                     rig[i == 0 ? B.LeftHand : B.RightHand],
                     k.root.TransformPoint(new Vector3(kp.x + 0.12f, kp.y - 0.02f, kp.z * 0.6f)), k.root.TransformDirection(V(0, -0.6f, side).normalized));
             }
+            Bake(k, frame);
+        }
+
+        /// <summary>the posed body and its gear</summary>
+        void Bake(Kit k, Matrix4x4 frame)
+        {
+            k.rig.FinishPose();
             Add(k.root, frame);
         }
 

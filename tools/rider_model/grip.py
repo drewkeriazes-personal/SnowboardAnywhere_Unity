@@ -1,5 +1,5 @@
 """
-The hand opened to hold a board: the gloves' and mitts' shape keys Grip_L and Grip_R (no bpy here).
+The hand opened to hold a board: the gloves' and mitts' shape keys Grip_L and Grip_R.
 
 The modelled hand is a loose fist, right round a ski pole. A board is 2.2 cm thick and comes out of the hand past the
 fingertips, so the key opens the fingers into a hook and lays the thumb along the palm. Each vertex goes with the parts
@@ -78,3 +78,26 @@ def hooked(edge, inward, far):
 def cupped(edge, inward, far):
     """the same with the edge on the palm and the fingers up the face `far`"""
     return np.array(edge, float), np.array(far, float), np.array(inward, float), CUP
+
+
+def add_keys(objects):
+    """the shape keys Grip_L and Grip_R on the gloves and the mitts (Blender objects)"""
+    for ob in objects:
+        co = np.empty(len(ob.data.vertices) * 3)
+        ob.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        side = np.sign(co[:, 0])
+        q = co * np.stack([side, np.ones(len(co)), np.ones(len(co))], axis=1)
+        q = opened(q - K.HAND, "Mitt" in ob.name) + K.HAND
+        q[:, 0] *= side
+        if ob.data.shape_keys is None:
+            ob.shape_key_add(name="Basis", from_mix=False)
+        for key, s in (("Grip_L", 1), ("Grip_R", -1)):
+            ob.shape_key_add(name=key, from_mix=False).data.foreach_set("co", np.where((side == s)[:, None], q, co).ravel())
+
+
+def drive(objects, gripping):
+    """the right hand's key set to how far it is on something it holds"""
+    for ob in objects:
+        if ob.data.shape_keys:
+            ob.data.shape_keys.key_blocks["Grip_R"].value = gripping

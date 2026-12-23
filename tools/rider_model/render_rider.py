@@ -21,7 +21,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import binding as B  # noqa: E402
-import correctives  # noqa: E402
+import grip  # noqa: E402
 import poses  # noqa: E402
 import rider_parts as R  # noqa: E402
 import spread  # noqa: E402
@@ -82,6 +82,9 @@ SHOTS = {  # pose, on the board, lean, camera, target, lens (or -fov y), (w, h)
     "press_tail": ("pressTail", True, 0, (-3.2, -1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
     "press_nose": ("pressNose", True, 0, (-3.2, 1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
     "windmill": ("windmill", True, 0, (-3.2, -1.2, 1.4), (0, 0, 1.0), 60, (1, 1)),
+    "arms_up_close": ("armsUpHigh", False, 0, (.9, -2.3, 1.5), (0, 0, 1.55), 60, (1, 1)),
+    "press_close": ("pressTail", True, 0, (-1.9, -1.1, 1.5), (0, 0, 1.25), 55, (1, 1)),
+    "windmill_close": ("windmill", True, 0, (-1.9, -1.3, 1.6), (0, 0, 1.3), 50, (1, 1)),
     "windmill_back": ("windmillBack", True, 0, (3.0, 1.8, 1.4), (0, 0, 1.0), 60, (1, 1)),
     "squat_knees": ("squat", True, 0, (-1.7, -1.5, 0.75), (-.1, 0, 0.38), 60, (1, 1)),
     "carve_knees": ("carveToeDeep", True, 40, (-1.9, -1.9, 0.9), (-.35, 0, 0.42), 60, (1, 1)),
@@ -261,7 +264,7 @@ def shoot(scene, rig, board, snow, sun, name, path, size, wear=frozenset()):
     on_board = poses.apply(rig, pose, lean)
     spread.pose(rig)
     carried = pose in poses.GEAR
-    correctives.drive(rig, meshes, float(carried))
+    grip.drive(meshes, float(carried))
     place(rig, board, lean)
     if carried:
         board.matrix_world = poses.carried(pose)

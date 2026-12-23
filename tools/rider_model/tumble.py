@@ -18,6 +18,18 @@ AIM = [("Hips", "Spine", "UpLeg"), ("Spine", "Spine1", None), ("Spine1", "Spine2
        (("Arm", "ForeArm"), ("ForeArm", "Hand"), ("UpLeg", "Leg"), ("Leg", "Foot"))]
 
 
+# RiderRagdoll.Turns: the most a bone turns about its own length from its parent's (degrees), about a body's own range
+TURNS = {"Neck": 60, "Head": 30, "Arm": 70, "ForeArm": 80, "UpLeg": 45, "Leg": 15}
+
+
+def limit(name, parent, cur):
+    """`cur` turned back about the bone's own length to within TURNS of how it hangs from `parent`"""
+    most = TURNS[name.replace("Left", "").replace("Right", "")]
+    q = parent.inverted() @ cur
+    twist = poses._twist(q)
+    return parent @ q @ Quaternion((0, 0, 1), math.radians(min(max(twist, -most), most) - twist))
+
+
 def _falls(speed, seed, pose, turn_limb):
     rng = np.random.default_rng(seed)
     hipsY, L, _ = poses.solve(pose)
@@ -73,12 +85,12 @@ def _turn(W, p, turn_limb):
                 t, sx = t - want * t.dot(want), sx - want * sx.dot(want)
                 if t.length > 1e-3 and sx.length > 1e-3:
                     cur = sx.rotation_difference(t) @ cur
-            elif turn_limb and parent is not None:
-                cur = turn_limb(b, W[R.BONES[parent]], cur)
+            elif turn_limb and not b.startswith("Spine"):
+                cur = limit(b, W[R.BONES[parent]], cur)
         W[b] = cur
 
 
-def falls(turn_limb=None):
+def falls(turn_limb=True):
     """(what, turns, places) every few frames of a few crashes"""
     for speed in (6, 14, 25):
         for seed in range(4):

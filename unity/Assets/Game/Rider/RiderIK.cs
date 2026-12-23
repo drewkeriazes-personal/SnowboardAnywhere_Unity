@@ -63,6 +63,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             lower.rotation = keep;
         }
 
+        /// <summary>a bone's turn from its parent with its twist about its own length held to `most` (deg) either way</summary>
+        public static Quaternion HoldTwist(Quaternion q, float most)
+        {
+            float twist = Twist(q);
+            return q * Quaternion.AngleAxis(Mathf.Clamp(twist, -most, most) - twist, Vector3.up);
+        }
+
         /// <summary>a rotation's turn about the bone's own length, its y (deg, -180 to 180)</summary>
         static float Twist(Quaternion q) => Mathf.DeltaAngle(0, 2 * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg);
 

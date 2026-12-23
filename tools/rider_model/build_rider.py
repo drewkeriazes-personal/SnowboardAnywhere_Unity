@@ -1,7 +1,7 @@
 """
 Build the modelled rider from nothing: the clothes cut and draped (cloth_cut.py, drape.py), the hard kit modelled
 (kit_shapes.py), each piece's fine mesh baked onto a light one in a single texture set (kit_atlas.py), all of it skinned
-to RiderRig's 18 bones with its cloth chain shares, the correctives and a far copy, then saved and exported for Unity.
+to RiderRig's 18 bones with its cloth chain shares, the hands' keys and a far copy, then saved and exported for Unity.
 
     blender --background --factory-startup --python tools/rider_model/build_rider.py [-- --quick] [--drape file.npz]
 
@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import binding as B  # noqa: E402
 import cloth_cut as C  # noqa: E402
-import correctives  # noqa: E402
+import grip  # noqa: E402
 import drape as D  # noqa: E402
 import kit_atlas  # noqa: E402
 import kit_bake as T  # noqa: E402
@@ -327,8 +327,7 @@ def main():
     default = [o for o in meshes if o.name not in R.VARIANTS]
     m = D.skins(D.riding_pose())
     lod = build_object("Rider_LOD1", lay_hem([P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS]), rig, rider_coll, mats)
-    keys = correctives.add(rig, meshes)
-    correctives.add_grips([o for o in meshes if o.name in ("Rider_Gloves", "Rider_Mitts")])
+    grip.add_keys([o for o in meshes if o.name in ("Rider_Gloves", "Rider_Mitts")])
     build_body(ref_coll, rig, mats)
     binding = build_binding(rider_coll, next(m for m in mades if m.piece.static))
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
@@ -342,7 +341,7 @@ def main():
     scene["detail_tiles"] = round(SIZE / density / 0.05)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     tri = {o.name: len(o.data.polygons) for o in meshes + [lod, binding]}
-    print("@@JSON@@" + json.dumps(dict(tris=tri, default_total=sum(tri[o.name] for o in default), keys=keys, filled=round(filled, 3),
+    print("@@JSON@@" + json.dumps(dict(tris=tri, default_total=sum(tri[o.name] for o in default), filled=round(filled, 3),
                                        texels_per_m=round(density), detail_tiles=scene["detail_tiles"], checks=checks(mades),
                                        seconds=round(time.time() - t0))))
 

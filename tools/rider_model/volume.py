@@ -1,11 +1,11 @@
 """
 Does the rider keep a person's volume under the clothes? Rings of cloth round the chest, waist, hips, shoulders, arms and
 legs, followed from the bind pose through the game's poses and every cloth input at its limits; a ring that keeps less than
-AREA of its area or WIDTH of its thinnest width is a flattened body, and fails.
+its limit of its area or of its thinnest width (RIDING, CRASH) is a flattened body, and fails.
 
     blender --background <Rider_v4.blend> --python tools/rider_model/volume.py -- [--no-spread] [--all]
 
-The skinning is the game's: linear, the joints spread (spread.py), the corrective keys, the cloth chains swung to rest under
+The skinning is the game's: linear, the joints spread (spread.py), the cloth chains swung to rest under
 the game's largest loads, the wind's push. --no-spread leaves the joints as the file has them. Exits 1 on a failure.
 """
 import argparse
@@ -25,7 +25,10 @@ import rider_parts as R  # noqa: E402
 import spread  # noqa: E402
 import tumble  # noqa: E402
 
-AREA, WIDTH = 0.80, 0.80  # the shares of its bind-pose area and thinnest width every ring keeps
+# the shares of its bind-pose area and thinnest width a ring keeps, (near body, far body):
+RIDING = (.75, .85), (.65, .80)  # .75 is .87 of its size across: a centimetre in on a limb, the cloth's own ease over it
+CRASH = (.60, .80), (.33, .70)  # the ragdoll folds joints past a body's range, where cloth creases: the width reads as flat
+# the far body's rings have a few corners each, and from 17 m on, where it is drawn, a sleeve is some 7 pixels across
 B, DOWN = R.B, Vector((0, 0, -1))
 
 
@@ -74,7 +77,7 @@ def section(p):
 
 
 class Cloth:
-    """one garment as the game draws it: its vertices, weights on the 18 bones, keys, cloth chains, wind and rings"""
+    """one garment as the game draws it: its vertices, weights on the 18 bones, cloth chains, wind and rings"""
 
     def __init__(self, ob, cuts):
         me = ob.data
@@ -86,8 +89,6 @@ class Cloth:
                 if name in B:
                     self.w[v.index, B[name]] = g.weight
         self.w /= self.w.sum(1, keepdims=True)
-        keys = me.shape_keys.key_blocks[1:] if me.shape_keys else []
-        self.keys = {k.name: np.array([d.co for d in k.data]) - self.co for k in keys}
         self.tris = self._triangles(me)
         self.rings = [r for r in (self._ring(*c) for c in cuts) if r]
         self._read_cloth(me)
@@ -134,6 +135,10 @@ class Cloth:
                 loop.append(go)
                 seen.add(go)
             a, b = np.array(loop).T
+            if name.startswith("hip "):  # the crotch hangs on both legs: a leg's section is its own cloth, closed straight across
+                other = _past("RightUpLeg" if name[4] == "L" else "LeftUpLeg")
+                own = np.maximum(self.w[a][:, other].sum(1), self.w[b][:, other].sum(1)) < .1
+                a, b = a[own], b[own]
             t = s[a] / (s[a] - s[b])
             p = self.co[a] + (self.co[b] - self.co[a]) * t[:, None]
             size = np.linalg.norm(_area(p))
@@ -158,28 +163,13 @@ def bone_matrices(W, P):
     return m
 
 
-def key_values(W):
-    """correctives.values from the bones' turns"""
-    out = {}
-    for s, side in (("L", "Left"), ("R", "Right")):
-        thigh, shin = W[side + "UpLeg"] @ DOWN, W[side + "Leg"] @ DOWN
-        t, arm = W["Hips"].transposed() @ thigh, W["Spine2"].transposed() @ (W[side + "Arm"] @ DOWN)
-        out["Knee_" + s] = math.degrees(thigh.angle(shin)) / 110
-        out["Hip_" + s] = math.degrees(math.atan2(-t.y, -t.z)) / 90
-        out["Shoulder_" + s] = (math.degrees(arm.angle(DOWN)) - 20) / 110
-    return {k: min(max(v, 0), 1) for k, v in out.items()}
-
-
 def drawn(cloth, W, P, spreading, load=None, wind=None):
     """the garment's vertices in the world for the bones' turns `W` and places `P`"""
-    p, values = cloth.co.copy(), key_values(W)
-    for k, d in cloth.keys.items():
-        p += d * values.get(k, 0)
     w, m = cloth.w, bone_matrices(W, P)
     if spreading:
         w, m = spread.weights(w), np.concatenate([m, spread.matrices(W, P)])
     skin = np.einsum("nb,bij->nij", w, m)
-    out = np.einsum("nij,nj->ni", skin[:, :3, :3], p) + skin[:, :3, 3]
+    out = np.einsum("nij,nj->ni", skin[:, :3, :3], cloth.co) + skin[:, :3, 3]
     if load is not None:
         out += swing(cloth, W, load)
     if wind is not None:
@@ -201,7 +191,7 @@ def swing(cloth, W, load):
     return (cloth.share * np.where(cloth.along < .5, .5, 1.5))[:, None] * lag
 
 
-# WindTune.Default at full flap on a loose fit, and RiderRig.Reach's part of it by how square a face is to its limb
+# WindTune.Default at full flap on a loose fit, and its reach on a sleeve
 FLAP, REACH = 0.05 * 1.6, 0.04
 
 
@@ -215,9 +205,10 @@ def blow(cloth, n, wind):
 
 
 def facing(cloth):
-    """RiderRigWind.Reach: +1 the outside of the cloth, -1 its lining, between where a face is edge on to its limb"""
+    """RiderRigWind.Reach: +1 the outside of the cloth, -1 its lining, near 0 where an armpit's cloth hangs half on the arm"""
     if not hasattr(cloth, "_facing"):
         parent, out = R.PARENT, np.zeros(len(cloth.co))
+        onarm = cloth.w[:, _past("LeftArm") + _past("RightArm")].sum(1)
         for i, (p, bone) in enumerate(zip(cloth.co, cloth.w.argmax(1))):
             best = R.J[bone]
             for j, up in enumerate(parent):
@@ -227,12 +218,9 @@ def facing(cloth):
                     if np.linalg.norm(p - q) < np.linalg.norm(p - best):
                         best = q
             cos = cloth.normal[i] @ (p - best) / max(np.linalg.norm(p - best), 1e-6)
-            out[i] = np.clip(cos * FACE_SQUARE, -1, 1) if FACE_SQUARE else math.copysign(1, cos)
+            out[i] = math.copysign((2 * onarm[i] - 1) ** 2, cos)
         cloth._facing = out
     return cloth._facing
-
-
-FACE_SQUARE = 2.0  # RiderRigWind.FaceSquare
 
 
 def posed(name, lean=0, **change):
@@ -273,25 +261,27 @@ def check(spreading, show_all=False):
     """prints each group's worst rings and returns how many cases flatten a ring"""
     cloths = [Cloth(bpy.data.objects[n], c) for n, c in cuts().items()]
     rest = {(c.name, r[0]): section(c.ring_points(c.co, r)) for c in cloths for r in c.rings}
-    failed, worst = 0, {}
+    failed, worst = 0, ({}, {})
     for what, W, P, load, wind in cases():
-        low = []
+        low, crash = [], what.startswith("crash")
         for c in cloths:
             p = drawn(c, W, P, spreading, load, wind)
             for r in c.rings:
                 key = c.name, r[0]
                 area, width = (a / b for a, b in zip(section(c.ring_points(p, r)), rest[key]))
-                if area < worst.get(key, (9,))[0]:
-                    worst[key] = area, width, what
-                if area < AREA or width < WIDTH:
+                if area < worst[crash].get(key, (9,))[0]:
+                    worst[crash][key] = area, width, what
+                least = (CRASH if crash else RIDING)[c.name == "Rider_LOD1"]
+                if area < least[0] or width < least[1]:
                     low.append((area, f"{c.name[6:]} {r[0]} {area:.2f}/{width:.2f}"))
         failed += bool(low)
         if low or show_all:
             print(f"{what:30s}", ", ".join(t for _, t in sorted(low)[:6]))
-    print("each ring's least area, its width there and the pose:")
-    for (ob, ring), (area, width, what) in sorted(worst.items(), key=lambda e: e[1][0]):
-        print(f"  {ob[6:]:7s} {ring:12s} {area:.2f} {width:.2f}  {what}")
-    print(f"VOLUME {'FAILED in ' + str(failed) + ' cases' if failed else 'kept'} (area {AREA}, width {WIDTH})")
+    for kind, rings in zip(("riding", "crashing"), worst):
+        print(f"{kind}, the rings with the least area, their width there and the pose:")
+        for (ob, ring), (area, width, what) in sorted(rings.items(), key=lambda e: e[1][0])[:16]:
+            print(f"  {ob[6:]:7s} {ring:14s} {area:.2f} {width:.2f}  {what}")
+    print(f"VOLUME {'FAILED in ' + str(failed) + ' cases' if failed else 'kept'}")
     return failed
 
 

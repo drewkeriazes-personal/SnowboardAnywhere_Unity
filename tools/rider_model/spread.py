@@ -13,6 +13,7 @@ JOINTS = {  # joint: the steps from its parent to it: a limb's turns far, the tr
     **{s + b: 4 for b in ("ForeArm", "Leg", "Arm", "UpLeg") for s in ("Left", "Right")},
     **{b: 2 for b in ("LeftHand", "RightHand", "Neck", "Spine2", "Spine1", "Spine")},
 }
+DRAWN_IN = {"LeftArm": .15, "RightArm": .15}  # how much of linear skinning's shrink a shoulder keeps, so a raised arm's cap is no balloon
 COUNT = sum(JOINTS.values()) - len(JOINTS)
 
 
@@ -49,9 +50,11 @@ def matrices(W, P):
     for name, steps in JOINTS.items():
         child = R.B[name]
         a, b = W[R.BONES[R.PARENT[child]]].to_quaternion(), W[name].to_quaternion()
+        half = a.rotation_difference(b).angle / 2
         for k in range(1, steps):
-            m = np.eye(4)
-            m[:3, :3] = np.array(a.slerp(b, k / steps).to_matrix())
+            m, t = np.eye(4), k / steps
+            size = 1 - DRAWN_IN.get(name, 0) * (1 - np.sqrt(1 - 4 * t * (1 - t) * np.sin(half) ** 2))
+            m[:3, :3] = np.array(a.slerp(b, t).to_matrix()) * size
             m[:3, 3] = np.array(P[name]) - m[:3, :3] @ R.J[child]
             out.append(m)
     return np.array(out)

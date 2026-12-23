@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// <summary>
     /// The modelled rider (Settings > Rider model) on the shipped rig: it imports readable on RiderRig's bones in its bind
     /// pose, builds the head, torso and limbs renderers, uses what it carries (the texture set, the variants, the cloth
-    /// chains, the correctives, LOD1, the binding), takes the outfit's colours, switches live, hides the head and torso in
+    /// chains, the hands' keys, LOD1, the binding), takes the outfit's colours, switches live, hides the head and torso in
     /// first person, keeps the skier's poles in the gloves, and never destroys the imported asset; a squat opens the knees.
     /// </summary>
     public sealed class RiderModelTests
@@ -116,8 +116,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.IsNotNull(lod, "far riders take LOD1");
             var far = lod.GetLODs()[1].renderers.Single();
             Assert.Less(far.GetComponent<SkinnedMeshRenderer>().sharedMesh.triangles.Length / 3, 3500);
-            int keys = rig.core.sharedMesh.blendShapeCount + Part(rig, "body limbs").sharedMesh.blendShapeCount;
-            Assert.Greater(keys, 0, "the correctives");
+            var keys = Part(rig, "body limbs").sharedMesh;
+            CollectionAssert.AreEquivalent(new[] { "Grip_L", "Grip_R" },
+                Enumerable.Range(0, keys.blendShapeCount).Select(keys.GetBlendShapeName),
+                "the hands' keys, and none on a joint the spread bones already fill");
             var bind = rig.deck.Find("binding front").GetComponent<MeshRenderer>();
             Assert.Greater(bind.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, 500, "the modelled binding");
             Assert.AreEqual(3, bind.sharedMaterials.Length, "plate, highback, straps");
@@ -191,25 +193,6 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Assert.AreEqual(bare, Tris(view.Rig));
             Assert.AreEqual(skin, Worn(), "his own skin again");
-        }
-
-        [Test]
-        public void CorrectivesFollowTheBend()
-        {
-            var rig = Rig(RiderModel.V4);
-            var pants = Part(rig, "body limbs");
-            int knee = pants.sharedMesh.GetBlendShapeIndex("Knee_L");
-            Assert.GreaterOrEqual(knee, 0, "the knee key on the legs");
-            rig.DriveCorrectives();
-            Assert.AreEqual(0, pants.GetBlendShapeWeight(knee), 0.1f, "straight leg: none");
-            rig[B.LeftLeg].localRotation = RigMath.Euler(-110 * RigMath.D2R, 0, 0);
-            rig.DriveCorrectives();
-            Assert.AreEqual(100, pants.GetBlendShapeWeight(knee), 0.5f, "bent 110 degrees: all in");
-            rig[B.LeftLeg].localRotation = Quaternion.identity;
-            rig[B.LeftUpLeg].localRotation = RigMath.Euler(45 * RigMath.D2R, 0, 0);
-            rig.DriveCorrectives();
-            var hipOn = new[] { rig.core, pants }.Select(r => (r, i: r.sharedMesh.GetBlendShapeIndex("Hip_L"))).First(e => e.i >= 0);
-            Assert.AreEqual(50, hipOn.r.GetBlendShapeWeight(hipOn.i), 1, "the thigh 45 degrees forward: half");
         }
 
         [Test]

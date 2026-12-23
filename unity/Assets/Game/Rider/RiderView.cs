@@ -238,7 +238,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
         {
             Draw(r, dt, tuck, grab, seated);
-            Rig.DriveCorrectives(); // last: after the pose, the IK, the ragdoll and the cloth
+            Rig.FinishPose(); // last: after the pose, the IK, the ragdoll and the cloth
             if (!fitWind) return;
             Rig.FitBillow(); // on the mesh as drawn, its shape keys and all
             fitWind = false;

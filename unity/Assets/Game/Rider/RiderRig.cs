@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (model != null)
             {
                 (head, core) = ModelBody(farOnly);
-                FindCorrectives();
+                FindGrips();
             }
             else (head, core) = CodeBody();
             board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);

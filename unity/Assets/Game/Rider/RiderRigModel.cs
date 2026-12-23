@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
     /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. It uses what
     /// the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
-    /// UV1 u the chain's share and v the place along it), the corrective shape keys, Rider_LOD1 for far riders and the Binding.
+    /// UV1 u the chain's share and v the place along it), the hands' shape keys, Rider_LOD1 for far riders and the Binding.
     /// </summary>
     public sealed partial class RiderRig
     {
@@ -45,12 +45,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly GameObject model;
         /// <summary>each cloth region's chain: the bone of segment 0 and 1 (null where the model carries none)</summary>
         readonly int[][] regionChain = new int[8][];
-        /// <summary>each corrective key on a renderer, as (renderer, its blend shape index, the index into CorrectiveKeys)</summary>
-        readonly List<(SkinnedMeshRenderer r, int shape, int key)> correctives = new List<(SkinnedMeshRenderer, int, int)>();
+        /// <summary>each hand's shape key on a renderer, as (renderer, its blend shape index, the hand)</summary>
+        readonly List<(SkinnedMeshRenderer r, int shape, int hand)> grips = new List<(SkinnedMeshRenderer, int, int)>();
         /// <summary>each hand (left, right) from its loose fist (0) to open round a board's edge (1)</summary>
         public readonly float[] HandOpen = new float[2];
-        /// <summary>each key's value this frame, worked out once for all the renderers that carry it</summary>
-        readonly float[] correctiveValues = new float[CorrectiveKeys.Length];
 
         /// <summary>the rig's body from the model: the head and torso renderers (the same one far-only)</summary>
         (SkinnedMeshRenderer head, SkinnedMeshRenderer core) ModelBody(bool farOnly)
@@ -74,6 +72,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var parts = near.Select(r => Import(root, r)).ToList();
             var far = lod != null ? Import(root, lod) : null;
             BuildChains(farOnly && far != null ? new List<Source> { far } : parts);
+            SpreadJoints();
             if (farOnly)
             {
                 var one = Skin("body far", Assemble(far != null ? new List<Source> { far } : parts, null));
@@ -126,12 +125,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             s.shapes = new (string, Vector3[], Vector3[])[mesh.blendShapeCount];
             for (int k = 0; k < s.shapes.Length; k++)
             {
-                Vector3[] d = new Vector3[mesh.vertexCount], n = new Vector3[mesh.vertexCount];
-                mesh.GetBlendShapeFrameVertices(k, mesh.GetBlendShapeFrameCount(k) - 1, d, n, null);
-                for (int i = 0; i < d.Length; i++) { d[i] = m.MultiplyVector(d[i]); n[i] = m.MultiplyVector(n[i]); }
-                string name = mesh.GetBlendShapeName(k);
-                if (name.StartsWith("Grip")) n = NormalsMoved(s.pos, d, mesh.triangles);
-                s.shapes[k] = (name, d, n);
+                var d = new Vector3[mesh.vertexCount];
+                mesh.GetBlendShapeFrameVertices(k, mesh.GetBlendShapeFrameCount(k) - 1, d, null, null);
+                for (int i = 0; i < d.Length; i++) d[i] = m.MultiplyVector(d[i]);
+                s.shapes[k] = (mesh.GetBlendShapeName(k), d, NormalsMoved(s.pos, d, mesh.triangles));
             }
             return s;
         }
@@ -290,7 +287,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// a vertex's skin with its cloth share: the body bones times 1 - u, u on its chain's segment (v under half the
+        /// a vertex's skin with its cloth share: the body bones, the joints spread, times 1 - u, u on its chain's segment (v under half the
         /// first), the hem's split between its two nearest quadrants by cos^2 and sin^2 round the hips (RigMesh.Flap)
         /// </summary>
         BoneWeight Clothed(Source s, int i)
@@ -299,14 +296,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             var g = RegionOf(s.col[i]);
             bool hem = g >= Region.HemFront && g <= Region.HemRight;
             var chain = regionChain[(int)(hem ? Region.HemFront : g)];
-            if (u <= 0 || g == Region.None || chain == null) return s.w[i];
+            var ws = SpreadOver(s.w[i]);
+            if (u <= 0 || g == Region.None || chain == null) return RigMesh.Weights(ws.ToArray());
             int seg = s.cloth[i].y < 0.5f ? 0 : 1;
-            var w = s.w[i];
-            var ws = new List<(int bone, float w)>
-            {
-                (w.boneIndex0, w.weight0 * (1 - u)), (w.boneIndex1, w.weight1 * (1 - u)),
-                (w.boneIndex2, w.weight2 * (1 - u)), (w.boneIndex3, w.weight3 * (1 - u)),
-            };
+            for (int k = 0; k < ws.Count; k++) ws[k] = (ws[k].bone, ws[k].w * (1 - u));
             if (!hem) ws.Add((chain[seg], u));
             else
             {
@@ -399,58 +392,25 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>zeros up to `n` (the vertices of a part without the key)</summary>
         static void Pad(List<Vector3> l, int n) { while (l.Count < n) l.Add(Vector3.zero); }
 
-        /// <summary>
-        /// the corrective shape keys and what drives each (tools/rider_model/correctives.py): the knee's by its bend, all
-        /// in at 110 degrees; the hip's by the thigh's swing forward in the pelvis's frame, all in at 90; the shoulder's by
-        /// the upper arm's rise from hanging in the chest's frame (any way: out, forward, up), from 20 degrees, all in at 130;
-        /// a hand's grip (grip.py) by <see cref="HandOpen"/>.
-        /// A key a mesh does not carry is skipped.
-        /// </summary>
-        static readonly (string key, Func<RiderRig, float> value)[] CorrectiveKeys =
-        {
-            ("Knee_L", r => r.Knee(B.LeftUpLeg, B.LeftLeg, B.LeftFoot)),
-            ("Knee_R", r => r.Knee(B.RightUpLeg, B.RightLeg, B.RightFoot)),
-            ("Hip_L", r => r.Hip(B.LeftUpLeg, B.LeftLeg)),
-            ("Hip_R", r => r.Hip(B.RightUpLeg, B.RightLeg)),
-            ("Shoulder_L", r => r.Shoulder(B.LeftArm, B.LeftForeArm)),
-            ("Shoulder_R", r => r.Shoulder(B.RightArm, B.RightForeArm)),
-            ("Grip_L", r => r.HandOpen[0]), ("Grip_R", r => r.HandOpen[1]),
-        };
+        /// <summary>the hands' shape keys (tools/rider_model/grip.py), left and right, driven by <see cref="HandOpen"/></summary>
+        static readonly string[] GripKeys = { "Grip_L", "Grip_R" };
 
-        const float KneeFull = 110, HipFull = 90, ShoulderFrom = 20, ShoulderFull = 130;
-
-        float Knee(B upLeg, B leg, B foot) =>
-            Mathf.Clamp01(Vector3.Angle(this[leg].position - this[upLeg].position, this[foot].position - this[leg].position) / KneeFull);
-
-        float Hip(B upLeg, B leg)
-        {
-            var t = this[B.Hips].InverseTransformDirection(this[leg].position - this[upLeg].position);
-            return Mathf.Clamp01(Mathf.Atan2(t.z, -t.y) * Mathf.Rad2Deg / HipFull);
-        }
-
-        float Shoulder(B arm, B foreArm)
-        {
-            var up = this[B.Spine2].InverseTransformDirection(this[foreArm].position - this[arm].position);
-            return Mathf.Clamp01((Vector3.Angle(up, Vector3.down) - ShoulderFrom) / (ShoulderFull - ShoulderFrom));
-        }
-
-        /// <summary>find each corrective key on the rig's renderers</summary>
-        void FindCorrectives()
+        /// <summary>find each hand's key on the rig's renderers</summary>
+        void FindGrips()
         {
             foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>())
-                for (int k = 0; k < CorrectiveKeys.Length; k++)
+                for (int k = 0; k < GripKeys.Length; k++)
                 {
-                    int i = r.sharedMesh.GetBlendShapeIndex(CorrectiveKeys[k].key);
-                    if (i >= 0) correctives.Add((r, i, k));
+                    int i = r.sharedMesh.GetBlendShapeIndex(GripKeys[k]);
+                    if (i >= 0) grips.Add((r, i, k));
                 }
         }
 
-        /// <summary>the corrective shape keys for the bones as posed now (after the pose, the IK and the ragdoll)</summary>
-        public void DriveCorrectives()
+        /// <summary>the skin fitted to the bones as posed now, after the pose, the IK and the ragdoll: the joints and the hands</summary>
+        public void FinishPose()
         {
-            if (correctives.Count == 0) return;
-            for (int k = 0; k < CorrectiveKeys.Length; k++) correctiveValues[k] = CorrectiveKeys[k].value(this);
-            foreach (var (r, shape, key) in correctives) r.SetBlendShapeWeight(shape, 100 * correctiveValues[key]);
+            TurnJoints();
+            foreach (var (r, shape, hand) in grips) r.SetBlendShapeWeight(shape, 100 * HandOpen[hand]);
         }
 
         /// <summary>

@@ -32,6 +32,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             (B.RightUpLeg, (int)B.RightLeg, -1, -1), (B.RightLeg, (int)B.RightFoot, -1, -1),
         };
 
+        /// <summary>
+        /// the most a limb turns about its own length from its parent's (deg), about a body's own range: the particles give no
+        /// twist, so nothing else keeps a tumble from winding it round. None on the trunk, which follows the hips and shoulders
+        /// </summary>
+        static float? Turns(B b) => b switch
+        {
+            B.Neck => 60, B.Head => 30,
+            B.LeftArm or B.RightArm => 70, B.LeftForeArm or B.RightForeArm => 80,
+            B.LeftUpLeg or B.RightUpLeg => 45, B.LeftLeg or B.RightLeg => 15,
+            _ => null,
+        };
+
         public readonly RagdollBody body = new RagdollBody();
         /// <summary>TS Math.random for the tumble; a still or a check pins it</summary>
         public Func<double> random = new System.Random().NextDouble;
@@ -102,6 +114,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                     t -= want * Vector3.Dot(t, want);
                     sx -= want * Vector3.Dot(sx, want);
                     if (t.sqrMagnitude > 1e-6f && sx.sqrMagnitude > 1e-6f) cur = Quaternion.FromToRotation(sx, t) * cur;
+                }
+                else if (Turns(bone) is float most)
+                {
+                    var over = b.parent.rotation;
+                    cur = over * RiderIK.HoldTwist(Quaternion.Inverse(over) * cur, most);
                 }
                 b.rotation = cur;
             }
