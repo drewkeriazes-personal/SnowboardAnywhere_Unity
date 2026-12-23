@@ -219,19 +219,24 @@ namespace SnowboardAnywhere.Sim
         public static double Balance(double p, double spd, double turn, Feel F, double phiMax, double nz, double gIn)
             => Math.Min((spd * spd * turn) / (F.Sidecut * Math.Cos(p)), Math.Max(0, G * nz * Math.Tan(Math.Min(phiMax, p * (1 - F.Angulation))) * turn + gIn));
 
+        /// <summary>how fast the steer turns the board with no edge (rad/s): a pivot when slow, a little yaw at speed</summary>
         static double Yaw(RideStep c, double pivot, double H)
         {
             double fade = c.F.PivotFade, steerFade = Math.Max(0, Math.Min(1, c.Spd / fade - 0.5));
             return pivot * Math.Max(0, 1 - c.Spd / fade) + SteerYaw * steerFade * (1 - H);
         }
 
-        /// <summary>the lateral acceleration (m/s^2) the steer would turn him with here, the board straight: the carve and the feet, no more than the snow holds</summary>
+        /// <summary>
+        /// the lateral acceleration (m/s^2) the steer would turn him with here, the board straight: the carve and the feet, no more
+        /// than the snow holds
+        /// </summary>
         internal static double Carves(Rider r, Input input, RideStep c)
         {
             var F = c.F;
             double psi = Math.Abs(input.Steer) * EdgeCap(r, input, F, c.Powder, c.Spd, c.DeepPow);
             double holds = G * c.GripBase * (F.GripFlat + F.GripEdge * Math.Min(1, psi / GripEdge));
-            return Math.Min(holds, Balance(psi, c.Spd, c.Snow.turn, F, PhiMax, c.N[2], 0) + Math.Abs(input.Steer) * Yaw(c, F.Pivot, 0) * c.Spd);
+            double feet = Math.Abs(input.Steer) * Yaw(c, F.Pivot, 0) * c.Spd;
+            return Math.Min(holds, Balance(psi, c.Spd, c.Snow.turn, F, PhiMax, c.N[2], 0) + feet);
         }
 
         /// <summary>FEAT-148: how fast the edge rolls (rad/s)</summary>

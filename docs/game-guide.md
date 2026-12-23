@@ -62,7 +62,7 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 ### Jumps and tricks
 
 1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
-2. In the air, W / S flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
+2. In the air, W / S (or R1 / L1, Q / Z, with the triggers swinging) flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
 3. Shift grabs in the air.
 4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
@@ -100,20 +100,22 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
 
-1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about a quarter shorter. A slammed trigger builds up over a third of a second, so a careless one costs less than a held one. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
-2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, and a light squeeze skims. You bring the board round at your own pace, however fast the finger is, and it is all the way across four fifths of the way down: a plain slide. From there to the end the board stays put and the pull is how hard the edge bites, so squeeze and ease between 80 and 100% to feather your speed; the end digs in and stops you shortest. On a DualSense the trigger stiffens where that starts. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+2. **Swing**: the same hands, with less at the end of the pull: it brakes as the old brake did and never digs in.
 3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
 
 In both swing options:
 
 - **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
-- **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
+- **Check and stop:** a quick pull let go is a whole speed check: out, and back in line. Held, it is a stop.
+- **Stick and trigger together:** the stick is where you go, the trigger is how the board sits. The same way they slash a tighter turn; opposite ways you drift, the board across and your line still going the stick's way.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
-- **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
+- **Catching an edge:** only if you squat into a hard carve at speed and throw the board against that edge with the stick still held. Let the stick go first and it never catches.
 - **Press:** R1 for the nose, L1 for the tail; the stick balances it. Your weight goes on first, then the other end lifts; a tap stays small.
 - **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
 - **In the air:** L2 turns the board left and R2 right, as on a rail: part way down it comes that far across and goes back in line when you let go. Held to the end it takes you round with it. Let go and you come out along your travel, so let go of a 180 past the half and of a 360 a little before it is round. For a fast spin hold jump, then squeeze: your shoulders wind up while the board keeps its line and speed, and the pop lets it go. Without that a 180 is there after the pop, but not a 360. Both at once: no spin. A trigger you were already checking your speed with does not turn you. A spin still held as you land waits for a new squeeze.
-- **Jumps and flips:** with jump held, the stick's up and down load a nollie or ollie, and in the air they flip you. A swing held off a lip comes straight in the air, and eases back in as you land.
+- **Flips:** hold R1 (forward) or L1 (backward) with jump on the ramp, keep it held in the air, and let go as you see the snow come round to open up for the landing. Held too long you go over too far and fall. Add L2 or R2 for a cork. Pressed only after the pop it just tips you. The stick pushed up or down after you hold jump loads a flip too; held since the snow it is only the way you were going. A press you ride into the lip stays a press: let it up and press again to flip.
+- **Off a lip:** A swing held off a lip comes straight in the air, and eases back in as you land.
 - **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
 
 ### Rails and boxes
@@ -278,13 +280,13 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up: point downhill, down: sit back; balance a press; flip in the air (Classic and Arcade: tuck and brake) |
+| left stick | steer; up: point downhill, down: sit back; balance a press; pushed after jump is held, flip (Classic and Arcade: tuck and brake) |
 | L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
-| R1 / L1 (RB / LB) | nose / tail press |
+| R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |
 | right stick, R3 | look around, look behind |
 | L3 | strap in or out, anywhere; boost while Outrun runs |
 | D-pad up / left / down | camera / piste lines / next song |
