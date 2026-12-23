@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.UI
     /// spot is green between two ticks, and the ends carry shapes as well as red: a cross at the loaded end (you slam)
     /// and a flat bar at the other (the board drops flat). It fades in and out with the press (Hud.uss); after a press
     /// ends the needle stays where it was lost while the meter fades. What it shows is <see cref="PressMeterState"/>; this
-    /// places and paints it. Lying flat it is a rail's balance: up is then right, and both ends are bars.
+    /// places and paints it. Lying flat it is a rail's balance: up is then right, and both ends are bars. A press held on the
+    /// rail narrows the green, and in a slide the loaded end's side carries the cross.
     /// Port of game/src/ui/PressMeter.ts, drawn with Painter2D in the SVG's units times <see cref="Scale"/>.
     /// </summary>
     public sealed class PressMeter
@@ -22,11 +23,7 @@ namespace SnowboardAnywhere.Game.UI
         const float Scale = 1.7f;
         /// <summary>where the end glyphs sit, past the arc's ends (in balance units)</summary>
         const float EndAt = 1.27f;
-        static readonly (float from, float to, Color color)[] Zones =
-        {
-            (-1, -0.7f, Hex(0xef4444)), (-0.7f, -0.3f, Hex(0xf59e0b)), (-0.3f, 0.3f, Hex(0x22c55e)),
-            (0.3f, 0.7f, Hex(0xf59e0b)), (0.7f, 1, Hex(0xef4444)),
-        };
+        static readonly Color Red = Hex(0xef4444), Amber = Hex(0xf59e0b), GreenZone = Hex(0x22c55e);
 
         public readonly VisualElement el = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly PressMeterState _state = new PressMeterState();
@@ -56,12 +53,13 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>
         /// Show the meter while <paramref name="pressing"/>, the needle at <paramref name="balance"/> (-1 .. 1, + up) and the
         /// loaded end <paramref name="dir"/> (+1 top, -1 bottom), its bottom centre at <paramref name="at"/> in HUD pixels
-        /// (null: where it was, the head is off the view); or let it fade.
+        /// (null: where it was, the head is off the view), the green narrower for a <paramref name="haste"/> over 1; or let it
+        /// fade.
         /// </summary>
-        public void Update(bool pressing, double balance, double dir, Vector2? at)
+        public void Update(bool pressing, double balance, double dir, Vector2? at, double haste = 1)
         {
             bool wasVisible = _state.Visible;
-            _state.Update(pressing, balance, dir);
+            _state.Update(pressing, balance, dir, haste);
             if (pressing) el.MarkDirtyRepaint();
             if ((pressing || wasVisible) && at is Vector2 p)
             {
@@ -87,9 +85,14 @@ namespace SnowboardAnywhere.Game.UI
         {
             var g = ctx.painter2D;
             Arc(g, -1, 1, new Color(0, 0, 0, 0.6f), 14, LineCap.Round);
-            foreach (var (from, to, color) in Zones) Arc(g, from, to, color, 9, LineCap.Butt);
+            float green = (float)_state.Green, amber = (float)PressMeterState.AmberTo;
+            Arc(g, -1, -amber, Red, 9, LineCap.Butt);
+            Arc(g, -amber, -green, Amber, 9, LineCap.Butt);
+            Arc(g, -green, green, GreenZone, 9, LineCap.Butt);
+            Arc(g, green, amber, Amber, 9, LineCap.Butt);
+            Arc(g, amber, 1, Red, 9, LineCap.Butt);
             // the sweet spot's edges
-            foreach (var b in new[] { -0.3f, 0.3f }) Line(g, Pt(b, R - 8), Pt(b, R + 8), Color.white, 2.5f, LineCap.Butt);
+            foreach (var b in new[] { -green, green }) Line(g, Pt(b, R - 8), Pt(b, R + 8), Color.white, 2.5f, LineCap.Butt);
             for (int i = 0; i < 2; i++) End(g, i);
             float needle = (float)_state.Needle;
             Vector2 n0 = Pt(needle, R - 20), n1 = Pt(needle, R + 10);

@@ -66,8 +66,9 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The jump of `size` whose run-in starts at (x, y) heading `heading` (radians clockwise from north), built on the
-        /// hill's grade there over its own length; null when the hill is too flat or too steep for it
-        /// (<see cref="JumpShape.Build"/>); `hillDeg` is the grade it was built on, or the last one tried
+        /// hill's grade there over its own length and with the speeds for that ground; null when the hill is too flat or too
+        /// steep for it (<see cref="JumpShape.Build"/>) or so rough that no speed clears it;
+        /// `hillDeg` is the grade it was built on, or the last one tried
         /// </summary>
         public static JumpShape At(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg)
         {
@@ -81,7 +82,8 @@ namespace SnowboardAnywhere.Sim
                 if (jump == null) return null;
                 ahead = jump.EndS;
             }
-            return jump;
+            jump.MeetGround(ground);
+            return double.IsNaN(jump.ClearSpeed) ? null : jump;
         }
 
         /// <summary>the hill's grade downhill along `heading` over `length` m from (x, y), degrees</summary>

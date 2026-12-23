@@ -78,8 +78,33 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AStraightGlideFromTheMarkLandsTheJump(JumpSize size, double hill)
         {
             var j = JumpShape.Build(size, 0, 0, 0, hill);
+            GlideFromTheMark(j, ParkPlane.Falling(hill));
+        }
+
+        /// <summary>ground falling at 13 deg from the jump's run-in down, and at `above` deg over it, eased from one to the other</summary>
+        static ParkPlane Approach(double above)
+        {
+            double a = Math.Tan(above * Math.PI / 180), b = Math.Tan(Hill13 * Math.PI / 180);
+            double Ease(double y) => (1 + Math.Tanh((y + 12) / 4)) / 2;
+            return new ParkPlane((x, y) => -a * y - (b - a) * (y / 2 + 2 * Math.Log(Math.Cosh((y + 12) / 4))),
+                (x, y) => (0, -a - (b - a) * Ease(y)));
+        }
+        const double Hill13 = 13;
+
+        [Test]
+        public void TheMarkCountsAnApproachUnlikeTheJumpsHill([Values] JumpSize size, [Values(10, 18)] double above)
+        {
+            var g = Approach(above);
+            GlideFromTheMark(JumpLine.At(g, 0, 0, 0, size, out _), g);
+        }
+
+        [Test]
+        public void NoMarkWhereTheApproachNeverGetsHimThere() =>
+            Assert.That(JumpLine.At(Approach(0), 0, 0, 0, JumpSize.Medium, out _).DropMark, Is.NaN);
+
+        static void GlideFromTheMark(JumpShape j, ParkPlane g)
+        {
             Assert.That(j.DropMark, Is.GreaterThan(5).And.LessThan(250));
-            var g = ParkPlane.Falling(hill);
             g.Edits = new TerrainEdits();
             g.Edits.Add(j);
             var r = new Rider(g, null) { PressMode = PressMode.Off };
@@ -98,7 +123,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (r.OnGround && s < j.LipS) lip = Geom2D.Length(r.Vx, r.Vy);
                 if (!was && r.OnGround && s > j.LipS) down = s;
             }
-            TestContext.WriteLine($"{size} on {hill} deg: from {j.DropMark:F0} m, lip {lip:F2} m/s (clear {j.ClearSpeed:F2}), down at {down:F1}, {landed}");
+            TestContext.WriteLine($"{j.Size} on {j.HillDeg:F1} deg: from {j.DropMark:F0} m, lip {lip:F2} m/s " +
+                $"(clear {j.ClearSpeed:F2}), down at {down:F1}, {landed}");
             Assert.That(lip, Is.EqualTo(j.ClearSpeed).Within(0.05 * j.ClearSpeed));
             Assert.That(down, Is.InRange(j.LandingS, j.RunOutS));
             Assert.That(landed, Is.EqualTo(LandingQuality.Clean));

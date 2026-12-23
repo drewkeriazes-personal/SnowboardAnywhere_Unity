@@ -18,11 +18,12 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// the pack's park features, logged with any the hill would not take; -parkTest [park, line or park/line] drops in
-        /// above its first built feature. A pack without parks takes -parkTest's line down the named run (bare: the longest) instead.
+        /// above its first built feature. A pack without parks takes -parkTest's line down the named
+        /// run (bare: the longest with room) instead.
         /// </summary>
         void BuildParks(SnowboardAnywhere.Pack.PackReader pack)
         {
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks);
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             var ground = Terrain.Moguls.Ground;
             var parks = PackParks.Lay(pack.Features, ground);
             foreach (var p in parks.Problems) Debug.LogWarning("Parks: " + p);
@@ -36,7 +37,7 @@ namespace SnowboardAnywhere.Game.Riding
                 return;
             }
             if (_options.ParkTest == null) return;
-            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.ParkTest);
+            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.ParkTest, Session.Surround);
             if (line.Problem != null) Debug.LogWarning("-parkTest: " + line.Problem);
             if (line.Jumps.Count == 0) return;
             SetEdits(line.Jumps, System.Array.Empty<JibShape>());
