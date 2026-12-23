@@ -44,7 +44,8 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{walk} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}"
                     + $"{K("glance")} look behind";
             if (s.OnRail)
-                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} boardslide left / right, let go: 50-50{Dot}{K("pressNose")} {K("pressTail")} press{Dot}"
+                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} boardslide left / right, let go: 50-50{Dot}"
+                    + $"{K("pressNose")} {K("pressTail")} press{Dot}"
                     + $"hold {K("jump")} and let go: pop";
             if (s.RailAhead)
                 return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
