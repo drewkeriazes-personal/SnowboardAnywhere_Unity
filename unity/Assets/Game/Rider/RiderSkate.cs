@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 snowQ = Quaternion.Slerp(bindQ, snowQ, kOut);
             }
             if (b == 0) { aL = snowA; qL = snowQ; } else { aR = snowA; qR = snowQ; }
-            FootGap = RiderIK.SolveLegs(Rig, aL, aR, qL, qR, lp, rp);
+            FootGap = RiderIK.SolveLegs(Rig, aL, aR, qL, qR, lp, rp, limit: Boot);
             // a print each time the boot comes down: the first pushing frame, then each time the phase wraps round
             float phase = pushing ? (float)r.SkatePhase : -1;
             if (pushing && (skatePh < 0 || phase < skatePh)) OnPlant?.Invoke(new Plant { side = b, x = px, y = py, yaw = yaw });

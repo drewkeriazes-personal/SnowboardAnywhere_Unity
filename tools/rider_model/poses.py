@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 
 import grip
 import rider_parts as R
+import stance
 
 M3 = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))
 
@@ -50,7 +51,7 @@ BOARD = {
     # not in the game's table: the stress poses and the tucked grab Drew asked to see (knees to the chest, the front
     # hand on the toe edge by IK, the back arm out)
     "armsUp": (0.92, (0, -90, 0), (0, 45, 0), (0, 40, 0), (0, 0, -165), (0, 0, 165), 10, 10),
-    "tuckGrab": (0.30, (30, -90, 0), (70, 50, 0), (-55, 45, 0), (60, 0, -30), (-30, 0, 100), 40, 20),
+    "tuckGrab": (0.30, (45, -90, 0), (70, 50, 0), (-55, 45, 0), (60, 0, -30), (-30, 0, 100), 40, 20),
 }
 # Poses.cs, standing on the snow, the chest over the feet; the right hand (the skier's both) moved by ARM_IK
 STANDING = {
@@ -86,17 +87,17 @@ def _fk_locals(p):
     L["Head"] = three_euler(-head[0] * 0.6, head[1] * 0.6, head[2] * 0.6)
     L["LeftArm"], L["RightArm"] = three_euler(*ls), three_euler(*rs)
     L["LeftForeArm"], L["RightForeArm"] = three_euler(le, 0, 0), three_euler(re, 0, 0)
-    return hipsY, L
+    return Vector((0, 0, hipsY)), L
 
 
-def _world(hipsY, L):
+def _world(hips, L):
     """each bone's world rotation (rest frames taken as identity, as the game's are) and joint position"""
     W, P = {}, {}
     for i, b in enumerate(R.BONES):
         par = R.PARENT[i]
         if par is None:
             W[b] = L[b]
-            P[b] = Vector((0, 0, hipsY))
+            P[b] = hips.copy()
         else:
             pb = R.BONES[par]
             W[b] = W[pb] @ L[b]
@@ -260,16 +261,16 @@ HEAD_CHECKS = {"headTurned": (_Rz(20), _Rz(45)), "headUp": (_Rx(-12), _Rx(-18)),
 
 
 def solve(name, lean_deg=0.0):
-    """{bone: local rotation (3x3, rest = identity)} and the hips' height for a named pose at a lean (degrees, + toeside)"""
+    """the hips' place and {bone: local rotation (3x3, rest = identity)} for a named pose at a lean (degrees, + toeside)"""
     if name in HEAD_CHECKS:
-        hipsY, L, _ = solve("relaxed")
+        hips, L, _ = solve("relaxed")
         L["Neck"], L["Head"] = HEAD_CHECKS[name]
-        return hipsY, L, False
+        return hips, L, False
     if name in ARM_CHECKS:
-        hipsY, L, _ = solve("relaxed")
+        hips, L, _ = solve("relaxed")
         L["LeftArm"], L["RightArm"], elbow = ARM_CHECKS[name]
         L["LeftForeArm"] = L["RightForeArm"] = elbow
-        return hipsY, L, False
+        return hips, L, False
     if name == "relaxed":
         L = {b: Matrix.Identity(3) for b in R.BONES}
         L["LeftArm"], L["RightArm"] = three_euler(*RELAXED["lShoulder"]), three_euler(*RELAXED["rShoulder"])
@@ -279,9 +280,9 @@ def solve(name, lean_deg=0.0):
             L[up], L[low], L[foot] = (Matrix.Rotation(-a, 3, "X"), Matrix.Rotation(2 * a, 3, "X"),
                                       Matrix.Rotation(-a, 3, "X"))
         drop = (0.44 + 0.42) * (1 - math.cos(a))
-        return R.J[0][2] - drop, L, False
+        return Vector((0, 0, R.J[0][2] - drop)), L, False
     standing = name in STANDING
-    hipsY, L = _fk_locals((STANDING if standing else BOARD)[name])
+    hips, L = _fk_locals((STANDING if standing else BOARD)[name])
     if standing:
         _, relaxed, _ = solve("relaxed")
         thigh, knee = STANDING_LEGS.get(name, (None, None))
@@ -291,21 +292,39 @@ def solve(name, lean_deg=0.0):
             if knee:
                 L[s + "UpLeg"], L[s + "Leg"] = three_euler(thigh, 0, 0), three_euler(-knee, 0, 0)
                 L[s + "Foot"] = three_euler(knee - thigh + 15, 0, 0)
-    W, P = _world(hipsY, L)
-    _hands(name, W, P, lean_deg)
+    W, P = _world(hips, L)
     if standing:
-        return hipsY, _locals(W), False
-    chest = W["Hips"] @ Vector((0, -1, 0))
-    for (up, low, foot), hint in zip((("LeftUpLeg", "LeftLeg", "LeftFoot"), ("RightUpLeg", "RightLeg", "RightFoot")),
-                                     knee_poles(chest, lean_deg)):
-        pos, rot = binding_ankle(foot)
-        wu, wl = two_bone(P[up], pos, 0.44, 0.42, hint, Vector((0, -1, 0)))
-        W[up], W[low], W[foot] = wu, wl, rot
+        _hands(name, W, P, lean_deg)
+        return hips, _locals(W), False
+    feet = [(s + "UpLeg", *binding_ankle(s + "Foot"), hint)
+            for s, hint in zip(("Left", "Right"), knee_poles(W["Hips"] @ Vector((0, -1, 0)), lean_deg))]
+    by = stance.sit(P, feet, abs(lean_deg) > math.degrees(DEEP_FROM))
+    at = {b: p + by for b, p in P.items()}
+
+    def legs():
+        for up, ankle, boot, hint in feet:
+            low, foot = up.replace("Up", ""), up.replace("UpLeg", "Foot")
+            W[up], W[low] = two_bone(at[up], ankle, 0.44, 0.42, stance.over_boot(at[up], ankle, boot, hint)[0], Vector((0, -1, 0)))
+            W[foot] = boot
+            at[low], at[foot] = at[up] + W[up] @ Vector((0, 0, -0.44)), ankle
+    legs()
+    deg = stance.fold(at)
+    pivot = (at["LeftUpLeg"] + at["RightUpLeg"]) / 2
+    pelvis, back, neck = stance.turn(deg * stance.PELVIS_SHARE), stance.turn(deg), stance.turn(deg / 2)
+    hips = pivot + pelvis @ (at["Hips"] - pivot)
+    W["Hips"] = pelvis @ W["Hips"]
+    for b in ("Spine", "Spine1", "Spine2"):
+        W[b] = back @ W[b]
+    W["Neck"] = neck @ W["Neck"]
+    W, P = _world(hips, _locals(W))  # the arms point where they did
+    at = P
+    legs()
+    _hands(name, W, P, lean_deg)
     if name == "tuckGrab":  # the front hand on the toe edge between the bindings
         target = three_point(0.15, 0.15, -0.12)  # the wrist, the mitten's palm over the edge
         print("grab reach", round((target - P["LeftArm"]).length, 3), "of", 0.54)
         reach(W, P, "Left", target, Vector((-0.1, -0.6, 0.8)))  # the elbow out toward the nose and up
-    return hipsY, _locals(W), True
+    return hips, _locals(W), True
 
 
 def _locals(W):
@@ -318,15 +337,15 @@ def _locals(W):
 
 def carried(name):
     """the carried gear's matrix in the world"""
-    hipsY, L, _ = solve(name)
-    W, P = _world(hipsY, L)
+    hips, L, _ = solve(name)
+    W, P = _world(hips, L)
     turn, at = gear_place(name, W, P)
     return Matrix.Translation(at) @ turn.to_4x4()
 
 
 def apply(rig, name, lean_deg=0.0):
     """pose the armature object `rig`; returns True when the pose stands on the board (False: standing on the snow)"""
-    hipsY, L, on_board = solve(name, lean_deg)
+    at, L, on_board = solve(name, lean_deg)
     for pb in (rig.pose.bones[b] for b in R.BONES):
         rest = pb.bone.matrix_local.to_3x3()
         pb.rotation_mode = "QUATERNION"
@@ -334,7 +353,7 @@ def apply(rig, name, lean_deg=0.0):
         pb.location = (0, 0, 0)
     hips = rig.pose.bones["Hips"]
     rest = hips.bone.matrix_local.to_3x3()
-    hips.location = rest.transposed() @ Vector((0, 0, hipsY - R.J[0][2]))
+    hips.location = rest.transposed() @ (at - Vector((0, 0, R.J[0][2])))
     return on_board
 
 

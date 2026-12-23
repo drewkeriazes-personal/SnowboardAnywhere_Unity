@@ -188,6 +188,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Blend.Reset(P.neutral);
             ShowFirstPerson();
             ResetPress();
+            ResetStance();
             Tumble.Reset();
             Absorb.Reset();
             ResetArms();
@@ -246,6 +247,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
         {
+            eyeHeld = false;
             waist = Quaternion.identity;
             SetGear(r.Goofy, r.Discipline);
             LandingKick(r, !visLive);
@@ -554,8 +556,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             // a deep crouch is a squat: the hips sit back toward the heel edge as they drop
             float squat = Board && free ? Smooth(SQUAT_FROM, SQUAT_FULL, p.hipsY) : 0;
             var back = Rig[B.Hips].parent.InverseTransformDirection(Lean.rotation * Vector3.left) * (SQUAT_BACK * squat);
+            var at = new HipsAt { x = hipX, z = hipZ, knees = knees, back = back };
             ApplyFK(p, hipX, hipZ, knees);
-            Rig[B.Hips].localPosition += back;
             bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge, or a skier's tips), a snowboarder's bowed a little toward each
             // other, opening apart over each foot's end of the board as a crouch deepens into a squat, so the knees stay high
@@ -566,21 +568,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             float toeIn = Board && LeanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, LeanAngle) : 0;
             Vector3 lp = fwd + nose * (toeIn - bow), rp = fwd + nose * (toeIn + bow);
             bool press = Board && free, deckCheck = Board && free && r.OnGround;
-            if (press) PressLegs(r);
-            FootGap = FeetOnGear(lp, rp);
-            if (nearSnow || deckCheck)
-                for (int it = 0; it < 4; it++)
-                {
-                    // a knee sits about halfway between the hips and the boot, so it rises about half as far
-                    float snow = nearSnow ? SnowDeficit() / Mathf.Max(0.4f, Mathf.Cos(LeanAngle)) : 0;
-                    float lift = Mathf.Max(snow, deckCheck ? DeckDeficit() : 0);
-                    if (lift < 0.003f) break;
-                    p.hipsY += lift;
-                    ApplyFK(p, hipX, hipZ);
-                    Rig[B.Hips].localPosition += back;
-                    if (press) PressLegs(r);
-                    FootGap = RiderIK.PinFeet(Rig, lp, rp);
-                }
+            if (!press) ResetStance();
+            eyeHeld = press && firstPerson;
+            if (eyeHeld)
+            {
+                PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, false, dt);
+                headForEye = Rig[B.Head].position;
+            }
+            PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, press, dt);
             if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
             BackHands();
             p.hipsY = hy; p.torso.x = tx;

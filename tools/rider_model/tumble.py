@@ -32,8 +32,8 @@ def limit(name, parent, cur):
 
 def _falls(speed, seed, pose, turn_limb):
     rng = np.random.default_rng(seed)
-    hipsY, L, _ = poses.solve(pose)
-    W, P = poses._world(hipsY, L)
+    hips, L, _ = poses.solve(pose)
+    W, P = poses._world(hips, L)
     p = np.array([P[b] for b in R.BONES] + [P["Head"] + W["Head"] @ Vector((0, 0, .2))])
     p[:, 2] += .15
     v = np.array([0, -speed, 0.0])

@@ -42,7 +42,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             t.rShoulder.z *= FP_SPREAD;
         }
 
-        /// <summary>the eyes in Unity world, from the posed head (TS RiderView.eye), for <c>ICameraTarget.Eye</c></summary>
-        public Vector3 Eye() => Rig[B.Head].TransformPoint(V(0, 0.1f, -0.02f));
+        bool eyeHeld;
+        Vector3 headForEye;
+
+        /// <summary>
+        /// the eyes in Unity world, from the posed head (TS RiderView.eye), for <c>ICameraTarget.Eye</c>. On a board the head's
+        /// place is the pose's own, before he sits back over his boots: how he is drawn does not move the camera
+        /// </summary>
+        public Vector3 Eye() => (eyeHeld ? headForEye : Rig[B.Head].position) + Rig[B.Head].rotation * V(0, 0.1f, -0.02f);
     }
 }
