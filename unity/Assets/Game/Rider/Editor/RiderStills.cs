@@ -2,8 +2,8 @@
 // heel side, to judge beside the TS stills of the same states (tools/ts_rider_stills.mjs). From the repo root, on the
 // GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
-//     [-size 960x720] [-out docs/compare/unity/rider] [-model v3] [-only squat,tuck]
-// -model draws a modelled round (Settings > Rider model) instead of Original; -only shoots those states.
+//     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck]
+// -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states.
 // Writes unity-<state>-<toe|heel|back>.png and .jpg (back: from behind and above, the shoulders as the chase camera
 // sees them), and logs each state's worst boot-to-binding gap. No pack: the rider
 // stands on a flat plane at the origin, and only the rider is drawn (the crash states step the sim on a plane and draw

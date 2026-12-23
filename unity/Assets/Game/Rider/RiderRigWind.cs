@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the reach cut to the room in the bind pose, where the arms hang at the sides and the legs stand together, and in the
         /// pose drawn now, where bent knees press the calves to the highbacks and the hands come to the hips. RiderView calls
         /// it once, at the end of a new rig's first riding frame (after the corrective shape keys), for a view the wind moves
-        /// (about 0.15 s on V3 in the Editor, so never per frame)
+        /// (about 0.15 s on the model in the Editor, so never per frame)
         /// </summary>
         public void FitBillow()
         {

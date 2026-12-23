@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
-    /// The sway mask the wind reads (the colour stream's R) on the shipped rig, code-built and modelled (V3, the body Drew
+    /// The sway mask the wind reads (the colour stream's R) on the shipped rig, code-built and modelled (V4, the body Drew
     /// rides): the whole top sways below the collar, the sleeves and the torso agree where they meet at the shoulders, and
     /// the modelled hood sways on its own, more than the back it lies on.
     /// </summary>
@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         static float NeckY(RiderRig rig) => rig.body.InverseTransformPoint(rig[B.Neck].position).y;
 
         [TestCase(RiderModel.Original)]
-        [TestCase(RiderModel.V3)]
+        [TestCase(RiderModel.V4)]
         public void TheWholeTopSways(RiderModel model)
         {
             var rig = Rig(model);
@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [TestCase(RiderModel.Original)]
-        [TestCase(RiderModel.V3)]
+        [TestCase(RiderModel.V4)]
         public void TheShouldersMoveAsOne(RiderModel model)
         {
             var rig = Rig(model);
@@ -84,14 +84,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void TheModelledHoodSwaysOnItsOwn()
         {
-            var rig = Rig(RiderModel.V3);
+            var rig = Rig(RiderModel.V4);
             var core = Jacket(rig, "body core");
             var hood = core.Where(e => Mathf.RoundToInt(e.c.b * 8) == 7).ToList();
-            Assert.Greater(hood.Count, 10, "V3 carries a hood region");
+            Assert.Greater(hood.Count, 10, "V4 carries a hood region");
             float lo = hood.Min(e => e.p.y), hi = hood.Max(e => e.p.y);
             var back = core.Where(e => Mathf.RoundToInt(e.c.b * 8) == 0 && e.p.y >= lo && e.p.y <= hi).ToList();
             float hoodFree = hood.Max(e => e.c.r), hoodMean = hood.Average(e => e.c.r), backMean = back.Average(e => e.c.r);
-            Debug.Log($"V3 hood: free end {hoodFree:F2}, mean {hoodMean:F2}; the jacket at its heights {backMean:F2}");
+            Debug.Log($"V4 hood: free end {hoodFree:F2}, mean {hoodMean:F2}; the jacket at its heights {backMean:F2}");
             Assert.GreaterOrEqual(hoodFree, 0.8f, "the hood's free end sways nearly fully");
             Assert.GreaterOrEqual(hoodMean - backMean, 0.15f, "the hood sways more than the jacket round it, so it reads");
         }
@@ -122,10 +122,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void TheInsideOfAModelledShellMovesOut()
         {
-            var rig = Rig(RiderModel.V3);
+            var rig = Rig(RiderModel.V4);
             var sleeve = Jacket(rig, "body limbs").Where(e => e.c.r > 0).ToList();
             var inside = sleeve.Where(e => e.c.a < 0).ToList();
-            Assert.Greater(inside.Count, 10, "V3's sleeves are a shell: the faces inside it carry a negative reach");
+            Assert.Greater(inside.Count, 10, "V4's sleeves are a shell: the faces inside it carry a negative reach");
             Assert.Greater(sleeve.Count(e => e.c.a > 0), inside.Count, "and the outside, the most of it, a positive one");
         }
 

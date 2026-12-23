@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action<PauseAction, string> onAction;
         /// <summary>Settings from here (the screen opens over the game)</summary>
         public Action openSettings;
+        /// <summary>the gear room from here, the ride still paused behind it</summary>
+        public Action openGear;
         /// <summary>closes the Settings screen opened from here, with the pause (a listening slot stops, a change waiting drops)</summary>
         public Action closeSettings;
         public readonly NavScreen screen, modeScreen;
@@ -67,7 +69,8 @@ namespace SnowboardAnywhere.Game.UI
             col.Add(body);
             mainEl = SettingsScreen.Add(body, "main");
             var list = SettingsScreen.Add(mainEl, "list");
-            foreach (var (a, label) in new[] { ("resume", "RESUME"), ("restart", "RESTART"), ("map", "MAP"), ("mode", "MODE"), ("replay", "REPLAY"), ("settings", "SETTINGS") })
+            foreach (var (a, label) in new[] { ("resume", "RESUME"), ("restart", "RESTART"), ("map", "MAP"), ("mode", "MODE"),
+                ("replay", "REPLAY"), ("gear", "GEAR"), ("settings", "SETTINGS") })
             {
                 var b = SettingsScreen.Btn(list, "item", "", () => Press(a));
                 b.name = a;
@@ -213,6 +216,7 @@ namespace SnowboardAnywhere.Game.UI
         void Press(string a)
         {
             if (a == "settings") { openSettings?.Invoke(); return; }
+            if (a == "gear") { openGear?.Invoke(); return; }
             if (a == "mode") { OpenMode(); return; }
             if (a == "replay" && info?.replayBlocked != null) return;
             if (a == "quit" && clock() - quitArmed > 3)

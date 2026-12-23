@@ -138,7 +138,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Lean = new GameObject("rider Lean").transform;
             Lean.SetParent(Group, false);
             mats = materials;
-            snowCovered = mats.Length > 0 && mats[0].shader.name == "SnowboardAnywhere/RiderSnow";
+            skin = mats[(int)RiderRig.M.Skin].GetColor("_BaseColor");
+            snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
             Rig = new RiderRig(Lean, mats, goofy, discipline);
         }
 
@@ -154,12 +155,27 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// FEAT-595: the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change
+        /// the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change, and a
+        /// balaclava's colour alone only paints it
         /// </summary>
         public void SetLook(RiderLook look)
         {
-            if (!Rig.Look.Equals(look ?? RiderLook.Default)) Rebuild(look);
+            look ??= RiderLook.Default;
+            bool tint = look.FaceTint != faceTint;
+            if (tint)
+            {
+                faceTint = look.FaceTint;
+                mats[(int)RiderRig.M.Skin].SetColor("_BaseColor", faceTint is int c ? Rgb(c) : skin);
+            }
+            if (!Rig.Look.Equals(look)) Rebuild(look);
+            else if (tint) RiderKit.Paint(mats, Rig.worn);
         }
+
+        /// <summary>the face's own colour, for when the balaclava comes off, and the tint it has on now</summary>
+        readonly Color skin;
+        int? faceTint;
+
+        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         /// <summary>
         /// a new rig for the gear and `look`, in the same materials, starting afresh (TS rebuild()): the pose from the
@@ -182,8 +198,30 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the outfit's colours on this rider (TS RiderView.setOutfit; RiderRig.SetOutfit)</summary>
-        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves) =>
+        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves)
+        {
             RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
+            RiderKit.Paint(mats, Rig.worn);
+        }
+
+        string lens;
+
+        /// <summary>
+        /// The goggles in the lens worn, its colour and its shine as they look from outside (a Lenses id, "auto" resolved; TS
+        /// RiderView.setLens). Cheap when it is worn already, so it can be set every frame; a new rig keeps it, since every
+        /// body draws its lens in the Goggles material.
+        /// </summary>
+        public void SetLens(string worn)
+        {
+            if (worn == lens) return;
+            lens = worn;
+            var (metallic, smoothness) = Lens.Lenses.Finish(worn);
+            var goggles = mats[(int)RiderRig.M.Goggles];
+            goggles.SetColor("_BaseColor", Rgb(Lens.Lenses.Swatch(worn)));
+            goggles.SetFloat("_Metallic", metallic);
+            goggles.SetFloat("_Smoothness", smoothness);
+            RiderKit.Paint(mats, Rig.worn);
+        }
 
         /// <summary>destroy the rider's objects, meshes and materials</summary>
         public void Destroy()

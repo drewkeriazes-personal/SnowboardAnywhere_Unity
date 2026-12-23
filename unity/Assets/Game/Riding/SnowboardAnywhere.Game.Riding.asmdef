@@ -26,6 +26,7 @@
         "SnowboardAnywhere.Game.Audio.Music",
         "SnowboardAnywhere.Game.Audio.Dsp",
         "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.Lens.Model",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.Options",
         "Unity.RenderPipelines.Core.Runtime",
