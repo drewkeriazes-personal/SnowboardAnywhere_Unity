@@ -12,11 +12,14 @@ namespace SnowboardAnywhere.Game.Props
         readonly List<int> _tri = new List<int>();
 
         /// <summary>a flat sheet from its foot's left corner, `right` across and `up` high as seen from its face</summary>
-        public void Sheet(Vector3 foot, Vector3 right, Vector3 up, Rect uv)
+        public void Sheet(Vector3 foot, Vector3 right, Vector3 up, Rect uv) => Quad(foot, foot + up, foot + up + right, foot + right, uv);
+
+        /// <summary>four corners as seen from its face: the left's foot and top, then the right's top and foot</summary>
+        public void Quad(Vector3 left, Vector3 leftTop, Vector3 rightTop, Vector3 right, Rect uv)
         {
             int o = _pos.Count;
-            var n = Vector3.Cross(up, right).normalized;
-            _pos.Add(foot); _pos.Add(foot + up); _pos.Add(foot + up + right); _pos.Add(foot + right);
+            var n = Vector3.Cross(leftTop - left, right - left).normalized;
+            _pos.Add(left); _pos.Add(leftTop); _pos.Add(rightTop); _pos.Add(right);
             _uv.Add(new Vector2(uv.xMin, uv.yMin)); _uv.Add(new Vector2(uv.xMin, uv.yMax));
             _uv.Add(new Vector2(uv.xMax, uv.yMax)); _uv.Add(new Vector2(uv.xMax, uv.yMin));
             for (int i = 0; i < 4; i++) _nrm.Add(n);

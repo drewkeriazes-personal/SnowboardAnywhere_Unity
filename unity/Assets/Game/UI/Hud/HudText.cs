@@ -118,14 +118,13 @@ namespace SnowboardAnywhere.Game.UI
         public static string Raw(string s) => string.IsNullOrEmpty(s) ? "" : $"<noparse>{s}</noparse>";
 
         /// <summary>
-        /// TS hudLine: speed, height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run
+        /// TS hudLine without its speed, which <see cref="SpeedReadout"/> shows: height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run
         /// so far, then the frame rate and position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
         /// </summary>
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {
             var s = new System.Text.StringBuilder();
-            string speed = metric ? $"<b>{Units.F(r.Speed * 3.6, 0)}</b> km/h" : $"<b>{Units.F(r.Speed * 2.23694, 0)}</b> mph";
-            s.Append(speed).Append(Gap).Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
+            s.Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
             // FEAT-053: what the snow is here; on foot, how deep the boots sink in it. FEAT-221: on the board, what it is doing to you
             if (r.IsOnFoot)
                 s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.Snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')

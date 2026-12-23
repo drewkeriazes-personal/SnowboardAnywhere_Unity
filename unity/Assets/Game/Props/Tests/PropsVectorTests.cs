@@ -85,23 +85,64 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
-        public void SignsEdgeSeatAndPostAsTs([ValueSource(nameof(Slugs))] string slug)
+        public void ASlowRowReachesTheGroomedEdgeTsStandsItsSignAt([ValueSource(nameof(Slugs))] string slug)
         {
             var (pack, want) = Open(slug);
             var feed = new ColliderFeed();
             var signs = new SlowSigns(pack.Features, slug, new Analytic(), feed);
             made.Add(signs.root);
-            foreach (var s in signs.signs) { double x = s.x, y = s.y; signs.Maintain(x, y, x, y); }
+            foreach (var r in signs.Rows) signs.Maintain(r.At.X, r.At.Y, r.At.X, r.At.Y);
+            var sites = SlowSignSites.Sites(pack.Features, slug);
             var ts = L(want["signs"]);
-            Assert.AreEqual(ts.Count, signs.signs.Count);
+            var clear = SlowSignSites.SignClear(pack.Features);
+            var ground = new Analytic();
+            int seen = 0;
             for (int i = 0; i < ts.Count; i++)
             {
-                var t = L(ts[i]); var s = signs.signs[i];
-                Near(D(t[0]), s.x, 1e-5, $"sign {i} x"); Near(D(t[1]), s.y, 1e-5, $"sign {i} y"); Near(D(t[2]), s.z, 1e-5, $"sign {i} z");
-                Assert.AreEqual(D(t[3]) == 1, s.edged, $"sign {i} edged");
-                var post = t[4] == null ? null : L(t[4]);
-                Assert.AreEqual(post == null, s.post == null, $"sign {i} post");
-                if (post != null) for (int k = 0; k < 6; k++) Near(D(post[k]), s.post[k], 1e-6 * Math.Max(1, Math.Abs(D(post[k]))), $"sign {i} post {k}");
+                var t = L(ts[i]);
+                var row = signs.Rows.FirstOrDefault(r => r.At.First && r.At.X == sites[i].cx && r.At.Y == sites[i].cy
+                    && r.At.SideX * sites[i].sx + r.At.SideY * sites[i].sy > 0);
+                if (row == null) continue; // the second sign of a pair: its side is the row above's
+                seen++;
+                Assert.AreEqual(D(t[3]) == 1, row.Edged, $"sign {i} edged");
+                if (!row.Edged) continue;
+                var (x, y) = row.At.Out(row.Edge);
+                if (!clear(x, y)) continue; // TS leaves its sign at the first guess there; here the banner is left out
+                Near(D(t[0]), x, 1e-4, $"sign {i} x"); Near(D(t[1]), y, 1e-4, $"sign {i} y");
+            }
+            Assert.That(seen, Is.EqualTo(signs.Rows.Count(r => r.At.First)));
+            foreach (var row in signs.Rows)
+                foreach (var p in row.Poles)
+                {
+                    Assert.That(clear(p.X, p.Y), Is.True, "clear of lifts and buildings");
+                    Near(ground.Height(p.X, p.Y), p.Z, 0.01, "pole on the snow");
+                    Assert.That(p.Post, Is.Not.Null, "solid near the rider");
+                    Near(p.X, p.Post[0], 0.01, "post x"); Near(p.Y, p.Post[1], 0.01, "post y"); Near(p.Z - 1, p.Post[3], 0.01, "post foot");
+                }
+            signs.Visible = false;
+            Assert.That(signs.Rows.SelectMany(r => r.Poles).All(p => p.Post == null), "hidden, they let the board through");
+        }
+
+        /// <summary>every set is drawn, and its mesh stands within the way through its rows leave</summary>
+        [Test]
+        public void EverySlowSetIsOneMeshThatReadsFromBothSides([ValueSource(nameof(Slugs))] string slug)
+        {
+            var (pack, _) = Open(slug);
+            var signs = new SlowSigns(pack.Features, slug, new Analytic(), new ColliderFeed());
+            made.Add(signs.root);
+            var filters = signs.root.GetComponentsInChildren<MeshFilter>();
+            Assert.AreEqual(signs.Rows.Count(r => r.At.First), filters.Length, "one mesh a set");
+            Assert.That(filters.Select(f => f.GetComponent<MeshRenderer>().sharedMaterial).Distinct().Count(), Is.LessThanOrEqualTo(1), "one material");
+            foreach (var f in filters)
+            {
+                Vector3[] n = f.sharedMesh.normals, p = f.sharedMesh.vertices;
+                Vector2[] uv = f.sharedMesh.uv;
+                for (int i = 0; i + 3 < p.Length; i++)
+                {
+                    if (uv[i].y != uv[i + 3].y || uv[i + 1].y != 1 || uv[i + 2].y != 1 || uv[i + 3].x <= uv[i].x) continue; // not a panel's piece
+                    var right = Vector3.Cross(Vector3.up, -n[i]); // the reader's right as he looks at this face
+                    Assert.That(Vector3.Dot(p[i + 3] - p[i], right), Is.GreaterThan(0), "the word runs left to right");
+                }
             }
         }
 

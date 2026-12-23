@@ -200,24 +200,25 @@ namespace SnowboardAnywhere.Game.Props
             {
                 j.Local(p[0], p[1], out double s, out double t);
                 if (s > -j.Lead && s < j.EndS + JumpShape.LaneTail && Math.Abs(t) < j.Spec.LandingWidth / 2 + LaneClear) return true;
-                if (OnSnow(j, p)) return true;
+                if (OnSnow(j, p[0], p[1], SnowClear)) return true;
             }
             foreach (var j in jibs)
             {
                 j.Local(p[0], p[1], out double s, out double t);
                 if (s > -JibShape.LaneLeadMin && s < j.PlanLength + JibShape.LaneTail
                     && Math.Abs(t) < JibShape.LaneHalf + LaneClear) return true;
-                if (OnSnow(j, p)) return true;
+                if (OnSnow(j, p[0], p[1], SnowClear)) return true;
             }
             return _pipes.Any(s => s.Covers(p[0], p[1]));
         }
 
-        static bool OnSnow(ITerrainEdit e, double[] p)
+        /// <summary>within `clear` m of a feature's built snow</summary>
+        internal static bool OnSnow(ITerrainEdit e, double x, double y, double clear)
         {
-            if (p[0] < e.MinX - SnowClear || p[0] > e.MaxX + SnowClear || p[1] < e.MinY - SnowClear || p[1] > e.MaxY + SnowClear) return false;
+            if (x < e.MinX - clear || x > e.MaxX + clear || y < e.MinY - clear || y > e.MaxY + clear) return false;
             for (int k = -1; k <= 1; k++)
                 for (int q = -1; q <= 1; q++)
-                    if (e.Offset(p[0] + k * SnowClear, p[1] + q * SnowClear, out _, out _) > 0) return true;
+                    if (e.Offset(x + k * clear, y + q * clear, out _, out _) > 0) return true;
             return false;
         }
 

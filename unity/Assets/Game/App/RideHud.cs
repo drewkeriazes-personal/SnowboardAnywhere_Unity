@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Game.App
         readonly RideScene _scene;
         readonly Camera _cam;
         readonly RideHints _hints;
+        readonly Sim.JumpAhead _ahead = new Sim.JumpAhead();
 
         /// <summary>the session's start cleared Settings' key layout note (it shows once): save the settings</summary>
         public event Action KeysNoteShown;
@@ -49,13 +50,14 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>after the ride frame (under a replay the overlay's Pressing false keeps the meter down, TS's `!plan.replay`)</summary>
-        public void Frame(double dt, bool outrunRunning, bool eating)
+        public void Frame(double dt, bool outrunRunning, bool eating, bool replaying)
         {
             var session = _scene.Session;
             if (session == null) return;
             var r = session.Rider;
             Meters(r, eating);
             var lift = session.Lift;
+            Speed(dt, r, session.Ground, outrunRunning || eating || replaying || _scene.Detached || lift != null && lift.riding);
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
@@ -77,6 +79,14 @@ namespace SnowboardAnywhere.Game.App
             bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
             Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
             Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
+        }
+
+        /// <summary>the speed, and the gauge for a park jump ahead while he rides at one himself</summary>
+        void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool noGauge)
+        {
+            if (noGauge) _ahead.Clear();
+            else _ahead.Look(r, _scene.ParkJumps, ground);
+            _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead);
         }
 
         /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
