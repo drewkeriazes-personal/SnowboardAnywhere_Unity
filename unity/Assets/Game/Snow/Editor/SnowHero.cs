@@ -4,7 +4,7 @@
 // root, on the GPU (no -quit, no -nographics):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SnowHero.Shoot -logFile - -out <dir>
-//     [-view noon,low,dawn,close,powder,shade] [-size 1920x1080] [-each] [-cost <renders>]
+//     [-views noon,low,dawn,close,powder,shade] [-size 1920x1080] [-each] [-cost <renders>]
 // Writes <view>-before.png and <view>-after.png; -each adds <view>-no-<term>.png for every new term; -cost times each of
 // those looks, a frame at a time, in turn. Logs "SnowHero:" lines: the snow over the sky it stands against (linear, before
 // tone mapping), and with -cost the milliseconds each term adds at that size.
@@ -92,10 +92,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             try
             {
                 var (w, h) = Args.Size(1920, 1080);
-                string only = Args.Get("-view");
+                string only = Args.Get("-views");
                 var views = Views.Where(v => only == null || only.Split(',').Contains(v.Name)).ToList();
                 if (views.Count == 0)
-                    throw new ArgumentException($"-view {only}: not one of {string.Join(", ", Views.Select(v => v.Name))}");
+                    throw new ArgumentException($"-views {only}: not one of {string.Join(", ", Views.Select(v => v.Name))}");
                 string outDir = Path.GetFullPath(Args.Get("-out") ?? "shots/snow-hero");
                 Directory.CreateDirectory(outDir);
                 ShaderUtil.allowAsyncCompilation = false;
