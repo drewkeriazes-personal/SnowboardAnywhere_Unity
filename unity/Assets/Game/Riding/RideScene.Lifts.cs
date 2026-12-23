@@ -82,6 +82,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void LiftFrame(RideView view, float dt, double fx, double fy)
         {
+            using var mark = FrameMarks.Of("lifts");
             var r = Session.Rider;
             var lift = CarriedLift(view);
             // without a chair of its own the rider keeps the line's carrier under them

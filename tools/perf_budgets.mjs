@@ -2,7 +2,7 @@
 // Frame cost of the built player against the budgets in tools/perf_budgets.json (docs/dev/testing.md > Perf budgets).
 //   node tools/perf_budgets.mjs <pack> [spot ...] [--budget desktop] [--preset low|medium|high] [--size 1920x1080]
 //        [--hold 10] [--ride 10] [--vsync] [--compare <dir>] [--packs <dir>] [--exe <player>] [--out <json>]
-//        [--against <old perf.json>] [--ablate] [--terms] [--timeout 60]
+//        [--against <old perf.json>] [--ablate] [--terms] [--marks] [--timeout 60]
 //   node tools/perf_budgets.mjs <pack> --load [--warm 2] [--ride 10] [--size ...] [--packs <dir>] [--exe <player>]
 //   node tools/perf_budgets.mjs --check <perf.json> [--budget desktop] [--against <old perf.json>]
 // Runs the player with -perf (unity/Assets/Game/App/Perf/PerfRun.cs) over the resort's compare spots, found as
@@ -11,7 +11,9 @@
 // measured is a break. --against also breaks on a time more than 20% over the old report's. --ablate also times each
 // view with each scene group hidden in turn and without the shadow pass, and prints what each saves (TS playperf.mjs
 // --ablate). --terms also times each view with each term of the terrain shader off in turn, each between two windows of
-// the shipped shader, and prints what each costs (TS playperf.mjs --variants terrain-terms.json). --check reads a saved
+// the shipped shader, and prints what each costs (TS playperf.mjs --variants terrain-terms.json). --marks times each part
+// of the main thread's frame in every window and prints the slow frames with what ran in them. Every run also says how
+// busy the PC was (tools/pc_load.mjs). --check reads a saved
 // report and runs no player. Every report also prints its launch's load (steps, sim ready, menu live: TS loadperf.mjs)
 // and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
 // the player 1 + --warm times with no views, each a -perf run in a fresh user folder, prints each load and the repeat
@@ -21,6 +23,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addPcLoad, pcLine, startPcSampler } from './pc_load.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** a time may rise this much over the --against report before it is a break */
@@ -212,13 +215,28 @@ export function ablationLines(row) {
     + `  ${num(r.tris, 2, 1e6).padStart(5)} M tris  ${r.group}`)];
 }
 
+/** what --marks prints of a row: the slow frames, and the parts of each, worst first */
+const SLOW_SHOWN = 8, PARTS_SHOWN = 4;
+
+/** A row's marks as lines: the worst frame and the count over 33 ms, each slow frame's largest parts, then the slowest parts. */
+export function markLines(row) {
+  const m = row.marks;
+  if (!m?.frames) return [];
+  const ran = (v) => (m.ranMeasured ? `, ran ${v.toFixed(1)}` : '');
+  return [`  main thread (${m.frames} frames): worst ${m.worstMs.toFixed(1)} ms, over 33 ms ${m.over33}`,
+    ...m.slow.slice(0, SLOW_SHOWN).map((f) => `    ${f.ms.toFixed(1)} ms${ran(f.ranMs)} at ${f.atS.toFixed(2)} s: `
+      + f.parts.slice(0, PARTS_SHOWN).map((p) => `${p.part} ${p.ms.toFixed(1)}${ran(p.ranMs)} (usual ${p.usualMs.toFixed(1)})`).join('; ')),
+    `    slowest parts (max, p99, median ms): ${m.parts.slice(0, 8)
+      .map((p) => `${p.part} ${p.maxMs.toFixed(1)}/${p.p99Ms.toFixed(1)}/${p.medianMs.toFixed(1)}`).join('; ')}`];
+}
+
 /** The player's command line for a run. */
-export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, terms, log }) {
+export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, terms, marks, log }) {
   const [w, h] = size.split('x');
   return ['-pack', pack, '-packs', packs, '-perf', out, ...(spotFiles.length ? ['-perfSpots', spotFiles.join(';')] : []),
     '-perfHold', String(hold), '-perfRide', String(ride),
     ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
-    ...(terms ? ['-perfTerms'] : []),
+    ...(terms ? ['-perfTerms'] : []), ...(marks ? ['-perfMarks'] : []),
     '-weather', 'clear', '-time', '12',
     // no sound, the audio still running, so the run neither plays over the desk nor costs less than a played one
     '-mute',
@@ -249,12 +267,16 @@ async function run(o) {
   fs.mkdirSync(path.dirname(log), { recursive: true });
   const args = playerArgs({ ...o, spotFiles: spots.map((s) => path.join(compare, s, 'spot.json')), log });
   console.log(`${o.pack}: ${spots.length} spots from ${compare}, ${o.size}, packs ${o.packs}\n${o.exe} ${args.join(' ')}`);
+  const pc = startPcSampler();
   const player = spawn(o.exe, args, { stdio: 'ignore' });
   const timer = setTimeout(() => { console.log(`the player ran over ${o.timeout} min: stopped`); player.kill(); }, o.timeout * 60000);
   const code = await new Promise((r) => player.on('close', r));
   clearTimeout(timer);
+  const samples = pc.stop();
   if (code !== 0 || !fs.existsSync(o.out)) { console.log(`the player exited ${code} and wrote ${fs.existsSync(o.out) ? 'a' : 'no'} report; log ${log}`); return null; }
-  return JSON.parse(fs.readFileSync(o.out, 'utf8'));
+  const report = addPcLoad(JSON.parse(fs.readFileSync(o.out, 'utf8')), samples, player.pid);
+  fs.writeFileSync(o.out, JSON.stringify(report, null, 2));
+  return report;
 }
 
 async function main(argv) {
@@ -272,7 +294,7 @@ async function main(argv) {
   const size = opt('--size') ?? profile.size ?? '1920x1080';
   const o = {
     pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
-    ablate: argv.includes('--ablate'), terms: argv.includes('--terms'),
+    ablate: argv.includes('--ablate'), terms: argv.includes('--terms'), marks: argv.includes('--marks'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
     out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0] ?? '', 'perf.json')),
@@ -283,9 +305,12 @@ async function main(argv) {
 
   console.log(`${report.pack} build ${report.packBuild}, ${report.preset}, ${report.size}, ${report.vsync ? 'vsync on' : 'vsync and frame cap off'}, `
     + `${report.development ? 'development' : 'release'} player ${report.version} (Unity ${report.unityVersion}); ${report.gpu} (${report.api}), ${report.cpu}`);
+  console.log(pcLine(report));
   for (const l of loadLines(report.load)) console.log(l);
   for (const row of [...report.views, ...report.ride]) {
     console.log(line(row));
+    if (row.pc) console.log(`  ${pcLine(row)}`);
+    for (const l of markLines(row)) console.log(l);
     for (const l of ablationLines(row)) console.log(l);
     for (const l of termLines(row)) console.log(l);
     if (row.tiles) for (const l of tileLines(row.tiles)) console.log(l);

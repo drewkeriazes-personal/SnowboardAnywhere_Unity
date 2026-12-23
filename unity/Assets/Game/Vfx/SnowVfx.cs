@@ -111,6 +111,7 @@ namespace SnowboardAnywhere.Game.Vfx
 
         void Update()
         {
+            using var mark = FrameMarks.Of("snow effects");
             if (!Application.isPlaying) return;
             Advance(Time.deltaTime);
             if (!PuffsHeld) Puffs.Ring.Advance(Time.deltaTime);
@@ -126,6 +127,7 @@ namespace SnowboardAnywhere.Game.Vfx
 
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("snow effects: draw");
             if (cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             Puffs.Upload(); // the bursts emitted anywhere this frame draw this frame
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);

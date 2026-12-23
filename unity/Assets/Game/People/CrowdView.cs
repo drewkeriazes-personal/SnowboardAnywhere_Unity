@@ -91,6 +91,7 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>each game and scene camera as it starts: the frame's riders gathered once, then drawn for it</summary>
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("crowd: draw");
             if (_crowd == null || (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView)) return;
             if (_gathered != Time.frameCount) Gather(cam.transform.position);
             foreach (var kv in _batches)

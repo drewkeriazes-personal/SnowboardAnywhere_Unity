@@ -5,6 +5,7 @@ using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Roads
 {
@@ -128,6 +129,7 @@ namespace SnowboardAnywhere.Game.Roads
 
         void Update()
         {
+            using var mark = FrameMarks.Of("bridges");
             var f = focus != null ? focus : Camera.main != null ? Camera.main.transform : null;
             if (pack == null || f == null) return;
             transform.position = Drape.Anchor;

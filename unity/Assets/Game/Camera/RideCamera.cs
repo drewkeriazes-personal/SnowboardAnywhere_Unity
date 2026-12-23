@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Serialization;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
@@ -60,6 +61,7 @@ namespace SnowboardAnywhere.Game.Cameras
 
         void LateUpdate()
         {
+            using var mark = FrameMarks.Of("ride camera");
             if (!HostDriven) Frame(Time.deltaTime);
         }
 

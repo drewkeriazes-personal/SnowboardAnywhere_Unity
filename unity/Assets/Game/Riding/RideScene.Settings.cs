@@ -236,6 +236,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void ApplyDaySnow()
         {
+            using var mark = FrameMarks.Of("day snow");
             double hour = Sky.Clock.Hour(DateTime.UtcNow);
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
