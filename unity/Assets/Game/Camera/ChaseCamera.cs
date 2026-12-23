@@ -104,6 +104,7 @@ namespace SnowboardAnywhere.Game.Cameras
             r.ApplyRenderPose();
             try
             {
+                FollowGrind(r, dt);
                 if (Mode == CameraMode.free) return UpdateFree(dt, input);
                 FollowPipe(r, dt);
                 if (FirstPerson)
@@ -150,6 +151,7 @@ namespace SnowboardAnywhere.Game.Cameras
             _fall = float.NaN;
             _pull = 1;
             LeavePipe();
+            LeaveGrind();
             return new CameraPose { Aim = CameraAim.LookAt, Position = _pos, Target = _look, Fov = fov };
         }
 

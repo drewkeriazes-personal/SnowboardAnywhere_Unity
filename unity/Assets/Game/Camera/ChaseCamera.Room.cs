@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.Cameras
     /// Room for the gauge at the bottom of the picture: the third-person views hold the rider's board over it. They look down
     /// a little more, which moves the whole picture up and hides nothing, for as long as the horizon stays clear of the
     /// top; what is still missing they get by standing further back along the slope. A view that has the room already, and
-    /// free look, look behind, the pipe and a lift, are left as they are.
+    /// free look, look behind, the pipe, a lift and the grind view, are left as they are.
     /// </summary>
     public sealed partial class ChaseCamera
     {
@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Cameras
         public float GaugeRoom { get; set; }
 
         /// <summary>how much of the room a view makes now: none while it looks elsewhere</summary>
-        float RoomW(bool orbiting) => GaugeRoom > 0 && !orbiting ? (1 - _glanceW) * (1 - _pipeW) : 0;
+        float RoomW(bool orbiting) => GaugeRoom > 0 && !orbiting ? (1 - _glanceW) * (1 - _pipeW) * (1 - GrindW) : 0;
 
         /// <summary>the angle from the picture's middle to a line `share` of its height in from an edge (rad)</summary>
         static float ToLine(float share, float fov) =>

@@ -29,15 +29,19 @@ namespace SnowboardAnywhere.Sim
         const double Spare = 0.3;
         /// <summary>what a lip flatter than the speed asks for counts against it: it costs the size its height</summary>
         const double Flatter = 4;
+        /// <summary>what each metre a lip stands off the height asked for counts: many lips take the same speeds about as well</summary>
+        const double OffLip = 1;
         const int SampleMost = 100, PerMetre = 2;
         const double G = 9.81, D2R = Math.PI / 180;
 
         /// <summary>
         /// The build numbers for `size` on a hill of `hillDeg` where a rider reaches the run-in's start at `flow` m/s (over the
         /// map), at most `room` m long. `stray` is how far the ground at a distance down the line lies over the even hill. Where
-        /// nothing takes every speed, what comes nearest.
+        /// nothing takes every speed, what comes nearest. Of shapes that take them about as well, the one whose lip is nearest
+        /// `lipHeight` m over the hill (NaN: any).
         /// </summary>
-        public static JumpSpec For(JumpSize size, double hillDeg, double flow, double room, Func<double, double> stray)
+        public static JumpSpec For(JumpSize size, double hillDeg, double flow, double room, Func<double, double> stray,
+            double lipHeight = double.NaN)
         {
             var at = new double[SampleMost * PerMetre + 2]; // read over and over, and the ground is slow to ask
             for (int i = 0; i < at.Length; i++) at[i] = stray(i / (double)PerMetre);
@@ -50,12 +54,13 @@ namespace SnowboardAnywhere.Sim
             JumpSpec best = null;
             double least = double.PositiveInfinity;
             // slow ground wants a flatter lip than the size's: a steep one sends a slow rider up, to fall as far
-            foreach (double kick in new[] { 1, 0.8, 0.6 }) Search(size, kick, hillDeg, flow, room, stray, ref best, ref least);
+            foreach (double kick in new[] { 1, 0.8, 0.6 })
+                Search(size, kick, hillDeg, flow, room, stray, lipHeight, ref best, ref least);
             return best ?? JumpSpec.For(size);
         }
 
         static void Search(JumpSize size, double kick, double hillDeg, double flow, double room, Func<double, double> stray,
-            ref JumpSpec best, ref double least)
+            double lipHeight, ref JumpSpec best, ref double least)
         {
             JumpSpec usual = JumpSpec.For(size), own = JumpSpec.For(size);
             double lip = Math.Max(flow, 1);
@@ -76,6 +81,7 @@ namespace SnowboardAnywhere.Sim
                         if (!(JumpProfile.Outline.Of(spec, hillDeg) is JumpProfile.Outline o)) break; // no taller takeoff to stand it on
                         if (o.RunIn + o.Face + table + o.Roll + length + o.RunOut > room && best != null) break;
                         double miss = Miss(spec, o, hillDeg, flow, stray) + Flatter * (1 - kick);
+                        if (!double.IsNaN(lipHeight)) miss += OffLip * Math.Abs(o.Lip - lipHeight);
                         if (miss >= least) continue;
                         least = miss;
                         best = spec;

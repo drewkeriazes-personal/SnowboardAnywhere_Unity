@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.App;
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Sim.Tests;
 using SnowboardAnywhere.TreeKit.Tests;
 
 namespace SnowboardAnywhere.Ride.Tests
@@ -103,6 +106,73 @@ namespace SnowboardAnywhere.Ride.Tests
             _options = Parsed("-grind", "slow=fast");
             Assert.That(FrameOnARail().ride, Is.EqualTo(0.05).Within(1e-9), "one that does not parse falls back to the flag");
             Assert.That(_warned, Has.Count.EqualTo(1).And.Some.Contains("-grind ignored"));
+        }
+
+        sealed class Filmed : ICameraSubject
+        {
+            readonly IGround _ground;
+            public Filmed(Rider rider, IGround ground) { Rider = rider; _ground = ground; }
+            public Rider Rider { get; }
+            public bool Tuck => false;
+            public bool OnLift => false;
+            public bool LiftAirborne => false;
+            public bool Eye(out Float3 eye) { eye = default; return false; }
+            public double GroundHeight(double x, double y) => _ground.groundHeight(x, y);
+            public double BumpAt(double x, double y) => 0;
+            public bool Absorb(double x, double y, out double z, out double vz, out double weight) { z = vz = weight = 0; return false; }
+            public Float3 TurnAboutUp(float degrees, Float3 v) => v; // no free look here
+        }
+
+        /// <summary>
+        /// The slowest frame of a whole ride onto a 14 m rail and off its end, as a share of real time: the saved settings, the
+        /// ride's own frame and the real grind camera
+        /// </summary>
+        double SlowestOverARail()
+        {
+            const double dt = 1 / 60.0, tan = 0.26;
+            var store = new MemorySaveStore();
+            _settings.Save(store);
+            _settings = Settings.Load(store);
+            var ground = ParkPlane.Falling(Math.Atan(tan) * 180 / Math.PI);
+            var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 14, 0, 40, 0, Math.Atan(tan) * 180 / Math.PI, -tan * 40);
+            ground.Edits = new TerrainEdits();
+            ground.Edits.Add(rail);
+            var host = new FakeHost { Steps = true };
+            host.FakeRide = new FakeRide(host.Log, ground);
+            var modes = new RideModes(host);
+            modes.Pick(Mode.free);
+            modes.Place();
+            var r = host.FakeRide.Rider;
+            Apply(r);
+            r.Jibs = new[] { rail };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 20, 0);
+            (r.Z, r.Vy, r.Vz) = (ground.groundHeight(0, 20), 9, -9 * tan);
+            var camera = new ChaseCamera(new Filmed(r, ground), () => 0.5f) { GrindCam = SettingsRows.GrindCam(_settings) };
+            camera.Snap(68);
+            double least = 1;
+            bool on = false;
+            for (int i = 0; i < 600 && r.Y < 58; i++)
+            {
+                double before = host.Ridden;
+                modes.Step(dt, new Input { Steer = r.Grinding ? Math.Clamp(-6 * r.Rail.Balance, -1, 1) : 0 }, false);
+                least = Math.Min(least, (host.Ridden - before) / dt);
+                on |= r.Grinding;
+                camera.Update((float)dt, default, 68);
+                host.CameraTimeScale = camera.TimeScale;
+            }
+            Assert.That(on, "he rode the rail");
+            Assert.That(r.Y, Is.GreaterThan(54), "and off its end");
+            return least;
+        }
+
+        [TestCase("off", true, 0.7), TestCase("light", true, 0.7), TestCase("strong", true, 0.5)]
+        [TestCase("off", false, 1), TestCase("light", false, 0.8), TestCase("strong", false, 0.5)]
+        public void WithTheGrindCameraTheSlowerOfTheTwoHolds(string slowMotion, bool camera, double least)
+        {
+            Set("grindSlow", slowMotion);
+            Set("grindCam", camera);
+            Assert.That(SlowestOverARail(), Is.EqualTo(least).Within(0.02), "never the two multiplied");
         }
 
         // ---------------------------------------------------------------- line assist

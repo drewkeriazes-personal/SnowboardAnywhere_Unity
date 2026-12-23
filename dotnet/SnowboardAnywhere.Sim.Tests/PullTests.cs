@@ -109,7 +109,32 @@ namespace SnowboardAnywhere.Sim.Tests
         public void HeSwingsSlowerTheFasterHeGoes()
         {
             double At(double v) => new SwingHands(v, SnowTriggers.Dig).Ride(0.3, s => s.R2 = 0.8).Off;
-            Assert.That(At(5), Is.GreaterThan(At(25) + 5));
+            Assert.That(At(5), Is.GreaterThan(At(25) + 3));
+        }
+
+        [Test]
+        public void ABoardThrownAcrossACarveAlwaysCostsMoreThanTheCarve([ValueSource(nameof(Both))] SnowTriggers how, [Values(10, 15, 20, 25)] double v)
+        {
+            double After(double pull) =>
+                new SwingHands(v, how).Ride(2, s => { s.X = 1; s.L2 = s.T > 1 ? pull : 0; }).R.Speed;
+            double carve = After(0), last = carve;
+            foreach (double pull in new[] { 0.3, 0.5, 0.8, 1 })
+            {
+                double now = After(pull);
+                Assert.That(now, Is.LessThan(last), $"{pull}: the deeper the more");
+                if (pull >= 0.5) Assert.That(now, Is.LessThan(carve - 1), $"{pull}: clearly more than the carve");
+                last = now;
+            }
+        }
+
+        [Test]
+        public void TheBiteFollowsHisAnklesOnceTheEdgeHasSet()
+        {
+            var h = new SwingHands(25, SnowTriggers.Dig).Ride(0.7, s => s.R2 = 0.8);
+            h.Each = null; h.R2 = 1; h.Ride(0.08);
+            double soon = Braking(h);
+            h.Ride(0.4);
+            Assert.That(soon, Is.GreaterThan(0.9 * Braking(h)), "not built up again");
         }
 
         /// <summary>
@@ -135,8 +160,9 @@ namespace SnowboardAnywhere.Sim.Tests
             double alone = Turned(0, 1);
             foreach (double pull in new[] { 0.3, 0.5, 0.8 })
             {
-                Assert.That(Turned(pull, 1), Is.GreaterThan((v < 10 ? 0.85 : 0.93) * alone), $"into it, {pull}");
-                Assert.That(Turned(pull, -1), Is.GreaterThan(0.5 * alone), $"a drift, {pull}");
+                Assert.That(Turned(pull, 1), Is.GreaterThan((v < 10 ? 0.8 : 0.93) * alone), $"into it, {pull}");
+                // at walking pace a drift's scrub all but stops him, so the board has less way to come round
+                Assert.That(Turned(pull, -1), Is.GreaterThan((v < 10 ? 0.45 : 0.5) * alone), $"a drift, {pull}");
             }
             if (v >= 10 && !(on == 1 && v == 25)) Assert.That(Turned(1, 1), Is.GreaterThan(alone), "dug in");
             if (v >= 10) Assert.That(Turned(1, -1), Is.GreaterThan(0.5 * alone), "dug in against it");

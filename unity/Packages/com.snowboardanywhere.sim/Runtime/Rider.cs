@@ -46,6 +46,15 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how fast he spins in the air (rad/s), as of the last step; and how his body goes ahead of the board</summary>
         public double SpinRate;
         public BodyLead BodyLead;
+        /// <summary>where his balance and the stick take his weight, for the drawn body</summary>
+        public BodyWeight BodyWeight;
+        /// <summary>how fast his weight moves in a press or a grind (its own range, 1/s), see <see cref="BalanceWeight"/></summary>
+        public double LeanRate;
+        /// <summary>his weight across the board on an edge, which rolls it (<see cref="EdgeShift"/>)</summary>
+        public WeightAcross WeightAcross;
+        /// <summary>what makes his balance hard, and how hard it is now: 1 easy, to <see cref="BalanceTask.Most"/>, for the body and the meter</summary>
+        public readonly BalanceTask Task = new BalanceTask();
+        public double Difficulty => Task.Difficulty;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
@@ -261,9 +270,12 @@ namespace SnowboardAnywhere.Sim
         {
             Heading += Math.PI; BoardYaw += Math.PI;
             Edge = -Edge; EdgeTarget = -EdgeTarget;
+            WeightAcross.At = -WeightAcross.At; WeightAcross.Rate = -WeightAcross.Rate; WeightAcross.Ask = -WeightAcross.Ask;
             LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
+            // his weight stays over the end it was over, now the other one
+            if (JumpMode == JumpMode.Real) { PbCorr = -PbCorr; LeanRate = -LeanRate; }
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
@@ -303,6 +315,9 @@ namespace SnowboardAnywhere.Sim
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
             DropGrind();
+            BodyWeight = default;
+            LeanRate = 0;
+            Task.Clear();
             Triggers.Clear();
             EndSkate();
             Rng.seed(seed);
@@ -374,6 +389,7 @@ namespace SnowboardAnywhere.Sim
         public void SquareBoard()
         {
             BoardYaw = TravelYaw = Heading;
+            WeightAcross = default;
             Triggers.Square();
             BrakeAmt = 0; BrakeSide = 0; BrakeAcc = 0; BrakePsi = 0; BrakeMod = 0; Scrape = 0; Slip = 0; RockOn = false;
         }
@@ -410,9 +426,11 @@ namespace SnowboardAnywhere.Sim
                 // jump held in the air leaves W / S to the flips, but a load rides its lean through a short hop
                 LeanTarget = (OnGround || !input.JumpHeld || Loading) && PressLock == 0 ? want : 0;
                 Lean = Butter.Weigh(this, Step);
+                Task.Step(this, Step, input);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
                 BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
+                BodyWeight = BodyWeight.Of(this);
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;

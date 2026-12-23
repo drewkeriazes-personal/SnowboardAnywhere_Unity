@@ -123,6 +123,8 @@ namespace SnowboardAnywhere.Game.UI
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
         static string Times(double v) => Units.F(v, 2) + "x";
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
+        /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
+        public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
         static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
         /// <summary>what each choice of <see cref="SnowTriggers"/> feels like under the finger</summary>
         static string SnowTriggersDesc(Settings s)
@@ -130,10 +132,10 @@ namespace SnowboardAnywhere.Game.UI
             switch (SnowTriggersOf(s))
             {
                 case SnowTriggers.Classic: return "L2 brakes and R2 tucks, as before. The stick's up and down tuck and brake too.";
-                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze, both tuck; in the air they spin you. "
-                    + "Stick forward goes downhill. Feel for how far it comes across.";
-                default: return "L2 and R2 swing the board left and right, both tuck; in the air they spin you. "
-                    + "Stick forward goes downhill. Feel for the pressure: a light squeeze skims, the last of the pull digs the edge in.";
+                case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze and at his own pace, both tuck; "
+                    + "in the air they spin you. Stick forward goes downhill. The last fifth of the pull is how hard you brake.";
+                default: return "L2 and R2 swing the board left and right at his own pace, both tuck; "
+                    + "in the air they spin you. Stick forward goes downhill. A light squeeze skims, the last fifth of the pull digs the edge in.";
             }
         }
         static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
@@ -310,6 +312,8 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "camera", title = "Motion", rows = new[] {
                 Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").Flag().With(r => r.note = Motion),
                 Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").Flag().With(r => r.note = Motion),
+                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time by about a third on the way in. In Realistic, in the chase cameras.")
+                    .Flag().With(r => { r.get = s => GrindCam(s); r.note = Motion; }),
                 Slider("fpShake", "First person shake", 0, 1, 0.05, Pct, "How much the first person and helmet cameras shake. 0 is smooth.").With(r => r.note = Motion),
             } },
             new Section { cat = "camera", title = "Goggles", rows = new[] {
@@ -442,7 +446,7 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("uiScale", "UI scale", 0.8, 1.5, 0.05, Pct, "Scales the menus, the HUD, prompts and the touch controls."),
             } },
             new Section { cat = "access", title = "Motion", rows = new[] {
-                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake and speed lines off together, and the menus stop animating."),
+                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake, speed lines and the grind camera off together, and the menus stop animating."),
             } },
 
             new Section { cat = "launcher", title = "Browser", rows = new[] {

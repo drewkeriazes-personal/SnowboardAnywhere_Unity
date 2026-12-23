@@ -19,10 +19,11 @@ namespace SnowboardAnywhere.Sim
             double H = r.HardCarve;
 
             // ---- FEAT-127 edge and carve: the edge rolls toward the steer's target at F.roll, quicker through the flat
-            double want = input.Steer * EdgeCap(r, input, F, powder, spd, deepPow) * (1 - r.BrakeAmt);
+            double cap = EdgeCap(r, input, F, powder, spd, deepPow), want = input.Steer * cap * (1 - r.BrakeAmt);
             r.EdgeTarget = want;
             double roll = RollRate(r, F, spd) * dt * (want * r.Edge < 0 ? EdgeSnap : 1);
-            r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
+            if (EdgeShift.On(r)) EdgeShift.Step(r, input.Steer, 1 - r.BrakeAmt, cap, RollRate(r, F, spd), dt);
+            else r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
             double psi = Math.Abs(r.Edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
             double phiMax = PhiMax + (HardPhi - PhiMax) * H;
@@ -76,7 +77,7 @@ namespace SnowboardAnywhere.Sim
                 if (fall > 0.03) fallRate += FallYaw * fall * Math.Sin(toFall) * lead * climb * flat / (1 + spd / FallYawSpeed);
             }
             // slow or flat: a pivot straight from the steer, gone by F.PivotFade; then a small steer yaw (SteerYaw)
-            double pivotRate = input.Steer * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) * (1 - r.BrakeAmt);
+            double pivotRate = (input.Steer * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, input.Steer) * Yaw(c, 0, H)) * (1 - r.BrakeAmt);
             if (r.FallLine > 0 && spd < 1 && fall > 0.03 && input.Steer * gLat < 0) pivotRate *= spd;
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
             double turnRate = carveRate + pivotRate + fallRate + c.LinePull;
@@ -196,6 +197,7 @@ namespace SnowboardAnywhere.Sim
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
             double rate = RollRate(r, F, Geom2D.Length(r.Vx, r.Vy));
+            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate);
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EdgeSnap : 1);
@@ -219,19 +221,24 @@ namespace SnowboardAnywhere.Sim
         public static double Balance(double p, double spd, double turn, Feel F, double phiMax, double nz, double gIn)
             => Math.Min((spd * spd * turn) / (F.Sidecut * Math.Cos(p)), Math.Max(0, G * nz * Math.Tan(Math.Min(phiMax, p * (1 - F.Angulation))) * turn + gIn));
 
+        /// <summary>how fast the steer turns the board with no edge (rad/s): a pivot when slow, a little yaw at speed</summary>
         static double Yaw(RideStep c, double pivot, double H)
         {
             double fade = c.F.PivotFade, steerFade = Math.Max(0, Math.Min(1, c.Spd / fade - 0.5));
             return pivot * Math.Max(0, 1 - c.Spd / fade) + SteerYaw * steerFade * (1 - H);
         }
 
-        /// <summary>the lateral acceleration (m/s^2) the steer would turn him with here, the board straight: the carve and the feet, no more than the snow holds</summary>
+        /// <summary>
+        /// the lateral acceleration (m/s^2) the steer would turn him with here, the board straight: the carve and the feet, no more
+        /// than the snow holds
+        /// </summary>
         internal static double Carves(Rider r, Input input, RideStep c)
         {
             var F = c.F;
             double psi = Math.Abs(input.Steer) * EdgeCap(r, input, F, c.Powder, c.Spd, c.DeepPow);
             double holds = G * c.GripBase * (F.GripFlat + F.GripEdge * Math.Min(1, psi / GripEdge));
-            return Math.Min(holds, Balance(psi, c.Spd, c.Snow.turn, F, PhiMax, c.N[2], 0) + Math.Abs(input.Steer) * Yaw(c, F.Pivot, 0) * c.Spd);
+            double feet = Math.Abs(input.Steer) * Yaw(c, F.Pivot, 0) * c.Spd;
+            return Math.Min(holds, Balance(psi, c.Spd, c.Snow.turn, F, PhiMax, c.N[2], 0) + feet);
         }
 
         /// <summary>FEAT-148: how fast the edge rolls (rad/s)</summary>

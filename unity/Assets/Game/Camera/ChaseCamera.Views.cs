@@ -224,7 +224,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 dist = (float)(SlowDist + ((double)f.Dist - SlowDist) * b);
                 height = (float)(SlowHeight + ((double)f.Height - SlowHeight) * b);
             }
-            float g = _glanceW;
+            float g = _glanceW, rail = GrindW;
             // on a mogul field follow the smoothed ground and ease the heading
             bool ab = _subject.Absorb(r.X, r.Y, out double abZ, out double abVz, out double abW);
             float bw = ab ? (float)abW : 0;
@@ -248,6 +248,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 dist = (float)(dist + ((double)sb - dist) * (1 - (double)g) * (1 - (double)_pipeW));
                 height = (float)(height + ((double)sh - height) * (1 - (double)g) * (1 - (double)_pipeW));
             }
+            if (rail > 0) f = OntoRail(r, f, rail, ref dist, ref height);
             // looking behind, come down near the rider's height
             height = (float)(height + ((double)UnityMath.Min(height, GlanceHeight) - height) * g);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
@@ -259,7 +260,7 @@ namespace SnowboardAnywhere.Game.Cameras
             float ground = Ground(_desired), clear = PipeOver(f.Clear, PipeClear);
             if (_desired.Y < (double)ground + clear) _desired.Y = ground + clear;
             // the FOV opens with speed (about +15 deg at 25 m/s) and a little more in a tuck
-            float fov = (float)((cine ? (double)BaseFov - 22 : BaseFov)
+            float fov = (float)((cine ? BaseFov - 22 * (1 - (double)rail) : BaseFov)
                 + (SpeedFov ? (double)UnityMath.Min(22, (float)r.Speed * 0.6f) + (tuck ? 4 : 0) : 0));
             var aim = AimAhead(f, riderPos, back, orbiting, bw);
             float room = RoomW(orbiting);
@@ -267,18 +268,20 @@ namespace SnowboardAnywhere.Game.Cameras
             _desired += stand;
             // a trunk, rock or wall between the rider and the camera pulls the camera in front of it, quickly
             bool blocked = PullIn(r, dt, ref _desired);
-            float k = 1 - UnityMath.Exp(-dt * (blocked ? 20 : orbiting ? 12 : PipeOver(cine ? 1.6f : r.OnGround ? 5 : 3, 5)));
+            float follow = GrindOver(PipeOver(cine ? 1.6f : r.OnGround ? 5 : 3, 5), GrindFollow);
+            float k = 1 - UnityMath.Exp(-dt * (blocked ? 20 : orbiting ? 12 : follow));
             // lead the target by the steady-state lag so the camera holds its distance at speed
             float vz = r.OnGround ? (float)(ab ? abVz : r.Vz) : 0;
-            vz = PipeOver(vz, (float)r.Vz);
+            vz = GrindOver(PipeOver(vz, (float)r.Vz), (float)r.Vz);
             float lead = f.Lead * LagTime(dt, k);
-            var vel = new Float3((float)r.Vx, vz, (float)r.Vy);
+            var vel = new Float3((float)r.Vx, vz, (float)r.Vy) * _ran;
             _pos = Float3.LerpUnclamped(_pos, _desired + vel * lead, k);
             // a transient (crest, a lead that just changed) must not dip the lens into the snow
             float under = Ground(_pos) + 0.8f;
             if (_pos.Y < under) _pos.Y = under;
             if (room > 0) aim = LookLower(aim + stand, riderPos, back, fov, room);
             if (_pipeW > 0 && !orbiting) aim = Float3.LerpUnclamped(aim, PipeAim(r, riderPos, back), _pipeW);
+            if (rail > 0 && !orbiting) aim = Float3.LerpUnclamped(aim, RailAhead(r, riderPos, back), rail);
             if (g > 0.001f) aim = Float3.LerpUnclamped(aim, GlanceAim(r, back, fovNow), g);
             float kl = 1 - UnityMath.Exp(-dt * 8);
             aim += vel * (f.Lead * LagTime(dt, kl));

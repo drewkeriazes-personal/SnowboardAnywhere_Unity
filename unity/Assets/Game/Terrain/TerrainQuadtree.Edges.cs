@@ -78,9 +78,10 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         double LevelHeight(int level, double x, double y)
         {
-            Edits?.Snap(_sizeAt[level] / N, ref x, ref y);
-            return ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, _sizeAt[level] / N)
-                + (Wells != null ? Wells.Drawn.at(x, y) : 0) + (Edits != null ? Edits.At(x, y) : 0);
+            double res = _sizeAt[level] / N;
+            Edits?.Snap(res, ref x, ref y);
+            return ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, res)
+                + (Wells != null ? Wells.Drawn.at(x, y) : 0) + (Edits != null ? Edits.At(x, y) + ChunkMesh.Lift(Edits, x, y, res) : 0);
         }
 
         /// <summary>the vertex of a level's grid point (x, y) at height `h`, as the mesh has it, relative to chunk `c`</summary>

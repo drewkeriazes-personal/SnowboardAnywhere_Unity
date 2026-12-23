@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Hud.Tests
             };
 
             var m = new BalanceMeterState();
-            bool grind = false, butter = false, up = false;
+            bool grind = false, butter = false, up = false, lost = false;
             int step = 0, blinks = 0;
             double marker = 0, level = 0, most = 0, turned = 0;
             h.Ride(3.5, s =>
@@ -73,10 +73,10 @@ namespace SnowboardAnywhere.Hud.Tests
                 if (up && !m.Visible && r.Grinding) blinks++;
                 if (up && m.Visible)
                 {
-                    most = Math.Max(most, Math.Abs(m.Marker - marker));
+                    if (!lost) most = Math.Max(most, Math.Abs(m.Marker - marker)); // out of the red a new balance starts, from its end
                     turned = Math.Max(turned, Math.Abs(m.Level - level));
                 }
-                up = m.Visible; marker = m.Marker; level = m.Level;
+                lost = now.Lost; up = m.Visible; marker = m.Marker; level = m.Level;
             });
             Assert.That((grind, butter), Is.EqualTo((true, swing < 99)), "he got on, the way he meant to");
             Assert.That(blinks, Is.Zero);
@@ -92,6 +92,21 @@ namespace SnowboardAnywhere.Hud.Tests
             r.Pressing = true; r.Loading = loading; r.PressDir = end; r.PressBalance = 0.4;
             var b = BalanceReading.Of(r);
             Assert.That((b.On, b.Across, b.At, b.Slams), Is.EqualTo((true, false, 0.4, (double)end)));
+        }
+
+        [Test]
+        public void TheHarderTheTrickTheHarderItReads()
+        {
+            double Hard(double v)
+            {
+                var h = new SwingHands(v, SnowTriggers.Dig);
+                h.Ride(1, s => s.Press(1));
+                var b = BalanceReading.Of(h.R);
+                Assert.That(b.On);
+                return b.Hard;
+            }
+            Assert.That(Hard(5), Is.EqualTo(BalanceReading.Usual).Within(0.05), "a slow one on a groomer");
+            Assert.That(Hard(22), Is.InRange(Hard(5) + 0.15, 1), "at 50 mph");
         }
 
         [Test]

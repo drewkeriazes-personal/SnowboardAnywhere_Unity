@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         TerrainEdits Edits(IEnumerable<PipeSnow> pipes)
         {
-            var edits = new TerrainEdits();
+            var edits = new TerrainEdits { Lanes = _lanes };
             foreach (var e in pipes.Concat<ITerrainEdit>(_jumps).Concat(_jibs)) edits.Add(e);
             return edits;
         }

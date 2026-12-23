@@ -108,7 +108,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                                 line.Add(double.IsNaN(h.Down) ? h.Miss : $"{100 * share:F0}");
                                 // the first half, or a late release and its short hop
                                 double most = Math.Max(0.5 * j.PlanLength, (Math.Max(0, late) + 0.32) * v + 0.3);
-                                Assert.That(share * j.PlanLength, Is.LessThan(Math.Min(most, 0.7 * j.PlanLength)),
+                                // the 5 cm: a box on a hump stood low in its snow, and on groomed snow stands its full height
+                                Assert.That(share * j.PlanLength, Is.LessThan(Math.Min(most, 0.7 * j.PlanLength + 0.05)),
                                     $"{what}, {v} m/s, {late} s, wound {wound}");
                             }
                             TestContext.Out.WriteLine($"  {(wound > 0 ? "wound" : "     ")} {v,2} m/s: "

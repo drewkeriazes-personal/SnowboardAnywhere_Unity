@@ -55,20 +55,27 @@ namespace SnowboardAnywhere.Sim
         public double KeySide = 1;
         /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
         public bool Asked;
-        /// <summary>a butter brought the board across onto it: it goes on out into the slide and stays, until he asks with a trigger</summary>
+        /// <summary>a butter brought the board across onto it: it goes on out and stays, until he asks with a trigger</summary>
         public bool Buttered;
         public double AcrossT;
+        /// <summary>how long a trigger has been bringing it there, not half the way yet (s)</summary>
+        public double TurningT;
         /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
         public Squeeze ToLeft, ToRight;
         public bool Hopped;
         /// <summary>the rider's step on which he was last coming onto a jib, and riding at one on the snow</summary>
         public int BoundAt = -1, HeadedAt = -1;
         public bool Bound(Rider r) => BoundAt == r.Steps;
+        /// <summary>the jib he was coming onto then, the time until he is on it and the time he will have on it (s)</summary>
+        public JibShape Next;
+        public double NextIn, NextFor;
+        /// <summary>as <see cref="Bound"/> between frames, when the last step is already counted</summary>
+        public bool Coming(Rider r) => Next != null && BoundAt == r.Steps - 1;
 
         public void Clear()
         {
-            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
-            Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
+            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = TurningT = 0; KeySide = 1;
+            Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 
@@ -171,8 +178,8 @@ namespace SnowboardAnywhere.Sim
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
             if (Math.Abs(a) > Math.PI / 2 && r.Discipline == Discipline.Board) { r.TurnRound(); a = RiderMath.Wrap(a + Math.PI); }
-            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = 0;
-            g.Corr = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
+            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = g.TurningT = 0;
+            g.Corr = r.LeanRate = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
             g.Lift = 0; g.Charged = g.Held; g.Held = false;
             var tune = r.GrindTune;
             double across = r.Vx * uy - r.Vy * ux;
@@ -180,7 +187,7 @@ namespace SnowboardAnywhere.Sim
             g.Balance = dir * (tune.Offset * past / (j.HalfTop - flat + tune.Radius)
                 + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
             g.DriftSign = r.Rng.next() < 0.5 ? -1 : 1;
-            if (Math.Abs(g.Balance) > DriftFrom) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
+            if (Math.Abs(g.Balance) > (BalanceTask.On(r) ? 0 : DriftFrom)) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
             // spun across, or swung across by the ask or the brake as he rode on
             bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
             bool slide = spun || swung && r.BrakeAmt >= 0.5;
@@ -361,13 +368,13 @@ namespace SnowboardAnywhere.Sim
             if (r.PressMode == PressMode.Off) { g.Balance = 0; return false; }
             var (e, u) = PbLevel(r.PressMode);
             double hold = 1 + PbHoldMax * (1 - Math.Exp(-g.Time / PbHoldT));
-            double ease = r.GrindTune.Ease, beat = (ease > 0 ? Math.Min(1, g.Time / ease) : 1) * Haste(r);
+            double ease = r.GrindTune.Ease, beat = (ease > 0 ? Math.Min(1, g.Time / ease) : 1) * BalanceTask.Haste(r);
             double side = LoadedSide(r);
             double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * (side != 0 ? side : g.DriftSign);
             double runaway = beat * PbUnstable * u * hold * g.Balance;
-            g.Corr += (Math.Max(-1, Math.Min(1, input.Steer)) - g.Corr) * Math.Min(1, dt / PbShiftT);
-            double corr = g.Corr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(runaway)));
-            g.Balance += (drift + runaway + corr) / PressRange * dt;
+            g.Corr = BalanceWeight.Lean(r, g.Corr, input.Steer, dt);
+            double corr = BalanceWeight.Pull(r, g.Corr, Math.Abs(drift) + Math.Abs(runaway));
+            g.Balance += (drift + runaway + corr) / PressRange * dt + BalanceTask.Kink(r, side != 0 ? side : g.DriftSign, dt);
             return Math.Abs(g.Balance) >= 1;
         }
 

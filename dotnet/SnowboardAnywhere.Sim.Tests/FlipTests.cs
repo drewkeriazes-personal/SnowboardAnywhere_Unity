@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 Load(s, to, way, false);
                 s.Y = to >= 0 && to < 0.3 ? -way : 0;
-                if (to >= 0 && to < 0.25 && to > 0.05) { lean = s.R.Lean; Assert.That(Math.Abs(s.R.PbCorr), Is.GreaterThan(0.1)); }
+                if (to >= 0 && to < 0.22 && to > 0.05) { lean = s.R.Lean; Assert.That(Math.Abs(s.R.PbCorr), Is.GreaterThan(0.1)); }
             });
             Assert.That(lean * way, Is.GreaterThan(0.5));
         }

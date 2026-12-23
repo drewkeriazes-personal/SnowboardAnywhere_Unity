@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Sim
                 side = s.Side; want = Math.Max(want, check); depth = Math.Max(depth, Swing.Full);
             }
             else s.Checking = false;
-            if (side == 0 || s.Threw && !s.Checking && time > Brief) s.Threw = false;
+            if (side == 0) s.Threw = false;
             s.Side = side; s.Want = side == 0 ? 0 : want; s.Depth = side == 0 ? 0 : depth;
         }
     }
