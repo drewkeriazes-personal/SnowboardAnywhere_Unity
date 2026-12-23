@@ -63,6 +63,8 @@ namespace SnowboardAnywhere.Game.App
 
         public Camera Camera { get; }
         public RoomSounds Sounds { get; }
+        /// <summary>the yeti by the stove (null until placed)</summary>
+        public GearYeti Yeti { get; private set; }
 
         readonly Transform _root;
         readonly GearRoomShell _shell;
@@ -131,6 +133,9 @@ namespace SnowboardAnywhere.Game.App
         public IEnumerable<string> Place(Texture view, string resort)
         {
             foreach (string step in _shell.Place(_root, view, resort)) yield return step;
+            Yeti = new GearYeti(_root, _shell.Mug, Camera);
+            for (int i = 0; i < 40; i++) Yeti.Frame(1 / 30f, true, _root.position); // his hair hangs still, his face at ease
+            yield return "yeti";
             for (int i = 0; i < 40; i++) _view.Update(_rider, 1 / 30f, false, false); // settled before anyone sees him
             foreach (var t in _root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             _layered = _view.Rig;
@@ -233,6 +238,7 @@ namespace SnowboardAnywhere.Game.App
         {
             _changedAt = _time;
             _side = -_side;
+            Yeti?.Notice();
             Sounds.Mix.Rustle();
         }
 
@@ -244,7 +250,11 @@ namespace SnowboardAnywhere.Game.App
             var to = ShotOf(stop, part);
             if (to.Eye == _goal.Eye) return;
             _goal = to;
-            if (stop != _stop) _turned = 0;
+            if (stop != _stop)
+            {
+                _turned = 0;
+                Yeti?.Pass();
+            }
             _stop = stop;
             Sounds.Mix.Swing();
             if (Still) Snap();
@@ -284,6 +294,7 @@ namespace SnowboardAnywhere.Game.App
             _rider.Heading = _heading.x;
             _rider.Squat = !Still && since < DipSeconds ? Dip * Mathf.Sin(Mathf.PI * since / DipSeconds) : 0;
             _view.Update(_rider, dt, false, false);
+            Yeti.Frame(dt, Still, _root.TransformPoint(StandX, 1.6f, StandZ));
             // new pieces are new objects, made on the default layer
             if (_view.Rig != _layered)
             {
@@ -295,6 +306,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Dispose()
         {
+            Yeti?.Destroy();
             _view.Destroy();
             _shell.Destroy();
             Object.Destroy(_root.gameObject);

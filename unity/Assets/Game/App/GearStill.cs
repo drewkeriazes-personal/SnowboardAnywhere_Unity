@@ -35,9 +35,21 @@ namespace SnowboardAnywhere.Game.App
             yield return new WaitForSecondsRealtime(Settle);
             yield return Shot("rider");
             yield return Cost("the room, rider stop");
+            var yeti = room.Stage.Yeti;
+            yeti.Visible = false;
+            yield return null;
+            yield return Cost("the same without the yeti");
+            yeti.Visible = true;
+            for (float from = Time.realtimeSinceStartup; yeti.Sip < 1 && Time.realtimeSinceStartup - from < 30;) yield return null;
+            yield return Shot("yeti-sips");
+            yield return Close(room.Stage, "yeti-sips-close");
+            while (yeti.Sip > 0) yield return null;
+            yield return Close(room.Stage, "yeti-close");
             screen.Change("outfit.preset", 1);
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot("rider-turning-to-show-a-new-outfit");
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Close(room.Stage, "yeti-looks-over");
             yield return new WaitForSecondsRealtime(2.5f);
             screen.Change("outfit.model", 1);
             yield return new WaitForSecondsRealtime(2.5f);
@@ -85,6 +97,14 @@ namespace SnowboardAnywhere.Game.App
             yield return new WaitForSecondsRealtime(1);
             yield return Shot("ride-after");
             Application.Quit();
+        }
+
+        /// <summary>the yeti's face and mug, the room's camera put before him for a frame</summary>
+        IEnumerator Close(GearStage stage, string name)
+        {
+            var eye = stage.Yeti.Head + new Vector3(-0.35f, 0.05f, -1.5f);
+            stage.Camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(stage.Yeti.Head + Vector3.down * 0.2f - eye));
+            yield return Shot(name);
         }
 
         IEnumerator Shot(string name)

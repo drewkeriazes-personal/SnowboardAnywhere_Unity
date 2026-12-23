@@ -61,10 +61,11 @@ namespace SnowboardAnywhere.Game.Monster
         {
             Trunk(new Vector3(0, seat + 0.40f, 0), new Vector3(0.20f, 0, 0), new Vector3(0.06f, 0, 0.02f),
                 new Vector3(-0.06f + 0.012f * breath, 0.06f, 0),
-                new Vector3(-0.10f, 0.05f * look, 0), new Vector3(-0.05f + 0.1f * sip, -0.12f + 0.08f * look, 0.05f));
+                new Vector3(-0.10f, 0.05f * look, 0), new Vector3(-0.05f + 0.16f * sip, (-0.12f + 0.08f * look) * (1 - sip),
+                    0.05f * (1 - sip)));
             Foot(MB.LFoot, new Vector3(-0.50f, ANKLE, -0.98f), new Vector3(-0.64f, 2, -1), 0.25f);
             Foot(MB.RFoot, new Vector3(0.50f, ANKLE, -0.86f), new Vector3(0.64f, 2, -1), -0.25f);
-            var mug = Vector3.Lerp(new Vector3(0.44f, seat + 1.05f, -0.86f), new Vector3(0.40f, seat + 1.62f, -0.62f), sip);
+            var mug = Vector3.Lerp(new Vector3(0.44f, seat + 1.05f, -0.86f), new Vector3(0.30f, seat + 1.36f, -0.42f), sip);
             Mug(mug, new Vector3(2.2f, -1.6f, 0.6f), sip);
             lHand = Limb(MB.LArm, MB.LFore, MB.LHand, Local(-0.52f, seat + 0.42f, -0.62f), LocalDir(-2.2f, 0.2f, 1));
         }
@@ -95,7 +96,7 @@ namespace SnowboardAnywhere.Game.Monster
         {
             rHand = Limb(MB.RArm, MB.RFore, MB.RHand, Local(to.x, to.y, to.z), LocalDir(elbow.x, elbow.y, elbow.z));
             var back = -LocalDir(-0.62f, 0.05f, -0.78f);
-            this[MB.RHand].rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0.15f + 0.5f * sip), back), back);
+            this[MB.RHand].rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0.15f + 0.65f * sip), back), back);
         }
     }
 }
