@@ -94,6 +94,7 @@ namespace SnowboardAnywhere.Sim
                 string name = flipped > 0 ? TrickName(r.Flip, r.Spin, flipped) : clean && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
                 if (name.Length > 0) r.RaiseTrickLanded(SwitchName(name, r.Switch));
                 r.LandTrick = name.Length > 0 ? SwitchName(name, r.Switch) : ""; r.LandStep = r.Steps;
+                EdgeModel.OpenSettle(r, pipe.HasValue);
             }
             // FEAT-139: landed with the board backwards: ride away switch
             bool back = pipe.HasValue ? pipe.Value.Along < 0 : spd > 0.5 && r.Vx * hx + r.Vy * hy < 0;

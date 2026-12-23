@@ -174,6 +174,8 @@ namespace SnowboardAnywhere.Sim
         public double SquatUp = 9, HardDrive, ChopT, TravelYaw, BrakeGamma = StopGamma;
         public string LandTrick = "";
         public double LandStep = -1e9, PressLock;
+        /// <summary>the step a landing's settle ends at (<see cref="EdgeModel.Settling"/>)</summary>
+        internal double SettleTo;
         public double PbDrift = 1, PbPushT, PbPushLeft, PbPushV, PbNoise, PbNoiseTo, PbNoiseT, PbBump, PbVz, PbCorr;
         public double WalkVx, WalkVy;
         public bool HopHeld;
@@ -267,7 +269,7 @@ namespace SnowboardAnywhere.Sim
             LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
-            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
+            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0; SettleTo = 0;
             _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
