@@ -11,10 +11,11 @@ namespace SnowboardAnywhere.Game.Ride
     /// <summary>
     /// The features of a pack's terrain parks (features.json `parks`, MapPacker DATA-018). Every jump of every line has
     /// its run-in starting at the feature's x, y and facing its heading, built on the hill there (<see cref="JumpLine.At"/>).
-    /// Every rail and box runs its length down the heading from the feature's x, y (<see cref="JibShape"/>). The pack says
-    /// where, which size and which profile; the game owns the shape.
+    /// Every rail and box runs its length down the heading from the feature's x, y (<see cref="JibShape"/>). Every halfpipe runs
+    /// from the top of its line (<see cref="PipeLine.At"/>). The pack says where, which size and which profile; the game owns
+    /// the shape.
     /// </summary>
-    public sealed class PackParks
+    public sealed partial class PackParks
     {
         /// <summary>how far above a park's first jump its drop-in is (m back up the jump's heading)</summary>
         public const double DropInAbove = 40;
@@ -34,12 +35,19 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the pack entries that were built, for the drop-in</summary>
         readonly HashSet<ParkFeature> _built = new HashSet<ParkFeature>();
 
-        PackParks(ParksBlock block) { _block = block; }
-
-        /// <summary>the jumps, rails and boxes of every park in `features` on `ground`; none when the pack has no parks</summary>
-        public static PackParks Lay(Features features, IGround ground)
+        PackParks(ParksBlock block, IGround ground, string pipeKnobs)
         {
-            var parks = new PackParks(features.Parks);
+            _block = block;
+            LayPipes(ground, pipeKnobs);
+        }
+
+        /// <summary>
+        /// the pipes, jumps, rails and boxes of `features` on `ground`; none when the pack has no parks. `pipeKnobs`: -pipeTest's,
+        /// over the pipes' own sizes
+        /// </summary>
+        public static PackParks Lay(Features features, IGround ground, string pipeKnobs = null)
+        {
+            var parks = new PackParks(features.Parks, ground, pipeKnobs);
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
                 {
@@ -59,6 +67,7 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 j.KeepMarkOff(parks._jumps);
                 j.KeepMarkOff(parks._jibs);
+                j.KeepMarkOff(parks._pipeSnow);
             }
             return parks;
         }
@@ -67,35 +76,46 @@ namespace SnowboardAnywhere.Game.Ride
         const double GroundReach = 40;
 
         /// <summary>
-        /// The finest height tiles under every park, now: they stream in round the rider, so without this the parks' snow,
-        /// rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives.
+        /// The finest height tiles under every park and pipe, now: they stream in round the rider, so without this the parks'
+        /// snow, rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives. Under a
+        /// pipe the `masks` (null ones skipped) come in too: the bumps they give are levelled only if they are there.
         /// </summary>
-        public static void LoadGround(HeightSet fine, ParksBlock block)
+        public static void LoadGround(HeightSet fine, ParksBlock block, params MaskSet[] masks)
         {
-            if (fine == null || block == null) return;
-            var missing = new HashSet<(int x, int y)>();
-            foreach (var park in block.Parks)
-            {
-                double x0 = double.PositiveInfinity, y0 = x0, x1 = double.NegativeInfinity, y1 = x1;
-                void Grow(double x, double y)
-                {
-                    x0 = Math.Min(x0, x - GroundReach); x1 = Math.Max(x1, x + GroundReach);
-                    y0 = Math.Min(y0, y - GroundReach); y1 = Math.Max(y1, y + GroundReach);
-                }
-                foreach (var p in park.Outline) Grow(p[0], p[1]);
-                foreach (var line in park.Lines)
-                    foreach (var f in line.Features) Grow(f.X, f.Y);
-                var m = fine.Meta;
-                int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / fine.Size)));
-                if (!(x1 > m.MinX && x0 < m.MaxX && y1 > m.MinY && y0 < m.MaxY)) continue; // no outline and nothing in it, or off the set
-                for (int ty = Tile(y0, m.MinY, m.TilesY); ty <= Tile(y1, m.MinY, m.TilesY); ty++)
-                    for (int tx = Tile(x0, m.MinX, m.TilesX); tx <= Tile(x1, m.MinX, m.TilesX); tx++)
-                        if (!fine.IsLoaded(tx, ty) && File.Exists(fine.TilePath(tx, ty))) missing.Add((tx, ty));
-            }
+            if (block == null) return;
+            var parks = block.Parks.Select(p => Around(p.Outline.Concat(p.Lines.SelectMany(l => l.Features).Select(f => new[] { f.X, f.Y }))));
+            var pipes = block.Pipes.Where(p => SpecOf(p) != null).Select(p => Around(p.Line)).ToList();
+            foreach (var set in masks.Where(k => k != null))
+                foreach (var (tx, ty) in pipes.SelectMany(b => Tiles(set.Meta, set.Size, b)).Distinct())
+                    if (!set.Has(set.Meta.MinX + (tx + 0.5) * set.Size, set.Meta.MinY + (ty + 0.5) * set.Size)) set.LoadTile(tx, ty);
+            if (fine == null) return;
+            var missing = parks.Concat(pipes).SelectMany(b => Tiles(fine.Meta, fine.Size, b)).Distinct()
+                .Where(at => !fine.IsLoaded(at.x, at.y) && File.Exists(fine.TilePath(at.x, at.y)));
             // a tile takes 15 ms to decode and a park covers a dozen: decoded together, put in here
             float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
-            var tiles = missing.AsParallel().Select(t => (t, data: Read(t))).ToList();
+            var tiles = missing.ToList().AsParallel().Select(t => (t, data: Read(t))).ToList();
             foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
+        }
+
+        /// <summary>the box round `points` with <see cref="GroundReach"/> to spare; inside out when there are none</summary>
+        static (double x0, double y0, double x1, double y1) Around(IEnumerable<double[]> points)
+        {
+            double x0 = double.PositiveInfinity, y0 = x0, x1 = double.NegativeInfinity, y1 = x1;
+            foreach (var p in points)
+            {
+                x0 = Math.Min(x0, p[0] - GroundReach); x1 = Math.Max(x1, p[0] + GroundReach);
+                y0 = Math.Min(y0, p[1] - GroundReach); y1 = Math.Max(y1, p[1] + GroundReach);
+            }
+            return (x0, y0, x1, y1);
+        }
+
+        /// <summary>the tiles of a set under a box; none for a box off the set or with nothing in it</summary>
+        static IEnumerable<(int x, int y)> Tiles(GridMeta m, double size, (double x0, double y0, double x1, double y1) b)
+        {
+            int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / size)));
+            if (!(b.x1 > m.MinX && b.x0 < m.MaxX && b.y1 > m.MinY && b.y0 < m.MaxY)) yield break;
+            for (int ty = Tile(b.y0, m.MinY, m.TilesY); ty <= Tile(b.y1, m.MinY, m.TilesY); ty++)
+                for (int tx = Tile(b.x0, m.MinX, m.TilesX); tx <= Tile(b.x1, m.MinX, m.TilesX); tx++) yield return (tx, ty);
         }
 
         /// <summary>the jump of `f`, or null when it does not build</summary>
@@ -109,6 +129,8 @@ namespace SnowboardAnywhere.Game.Ride
             var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
             if (jump != null)
             {
+                double half = jump.Spec.LandingWidth / 2;
+                if (OnPipe(where, f, "jump", jump.EndS, half, jump.Point)) return null;
                 _jumps.Add(jump);
                 _built.Add(f);
                 return jump;
@@ -132,7 +154,13 @@ namespace SnowboardAnywhere.Game.Ride
             double drop = z0 - ground.groundHeight(f.X + Math.Sin(h) * ahead, f.Y + Math.Cos(h) * ahead);
             double hill = Math.Atan2(drop, ahead) * 180 / Math.PI;
             var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0);
-            if (jib != null) { _jibs.Add(jib); _built.Add(f); return jib; }
+            if (jib != null)
+            {
+                if (OnPipe(where, f, type.ToString(), jib.PlanLength, JibShape.LaneHalf, jib.Point)) return null;
+                _jibs.Add(jib);
+                _built.Add(f);
+                return jib;
+            }
             _problems.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, or a hill over 6 deg up or 30 deg down)",
                 where, f.Length, type, f.At, hill));
@@ -207,8 +235,8 @@ namespace SnowboardAnywhere.Game.Ride
                         else if (f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box) jibs++;
                 parts.Add(string.Format(c, "{0} ({1} jumps, {2} rails and boxes in {3} lines)", park.Name, jumps, jibs, park.Lines.Count));
             }
-            return string.Format(c, "Parks ({0}): {1} jump(s) and {2} rail(s) and box(es) built: {3}",
-                _block?.Season ?? "no season", Jumps.Count, Jibs.Count, string.Join(", ", parts));
+            return string.Format(c, "Parks ({0}): {1} jump(s), {2} rail(s) and box(es) and {3} pipe(s) built: {4}",
+                _block?.Season ?? "no season", Jumps.Count, Jibs.Count, Pipes.Count, string.Join(", ", parts.Concat(_pipeText)));
         }
     }
 }

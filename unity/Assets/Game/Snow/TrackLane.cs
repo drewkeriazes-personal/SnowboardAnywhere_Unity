@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Snow
         const int Max = TrackRing.Max, Block = 250, Blocks = (Max + Block - 1) / Block;
         static readonly int P = TrackProfile.P;
         static readonly (float Sx, float Dx, float H, float A)[] Profile = TrackProfile.Vertices;
-        const int SEC = 16;
+        const int SEC = 18;
 
         [StructLayout(LayoutKind.Sequential)]
         struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector2 stamp; }
@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Game.Snow
         readonly GameObject go;
         readonly Vert[] verts = new Vert[Max * P];
         readonly int[] idx = new int[Max * (P - 1) * 6];
-        /// <summary>per section: centre x, y, z (world), across x, z, half width, depth, tilt, ridge, ridge side, polish, slope normal x, y, z, soft, berm</summary>
+        /// <summary>per section: centre x, y, z (world), across x, z, half width, depth, tilt, ridge, ridge side, polish, slope normal x, y, z, soft, berm, across y, 1 in a pipe</summary>
         readonly float[] sec = new float[Max * SEC];
         readonly float[] ground = new float[Max * P];
         readonly TrackRing ring = new TrackRing();
@@ -84,11 +84,12 @@ namespace SnowboardAnywhere.Game.Snow
             sec[o] = c.x; sec[o + 1] = c.y; sec[o + 2] = c.z; sec[o + 3] = ax; sec[o + 4] = az; sec[o + 5] = half;
             sec[o + 6] = t.Depth; sec[o + 7] = tilt; sec[o + 8] = t.Ridge; sec[o + 9] = t.RidgeSide; sec[o + 10] = t.Polish;
             sec[o + 11] = gn.x; sec[o + 12] = gn.y; sec[o + 13] = gn.z; sec[o + 14] = t.Soft; sec[o + 15] = berm;
+            sec[o + 16] = t.AcrossZ; sec[o + 17] = t.InPipe ? 1 : 0;
             float lw = TrackProfile.Lip(berm);
             for (int k = 0; k < P; k++)
             {
                 float off = TrackProfile.Offset(k, half, lw, tilt);
-                ground[s * P + k] = surface(c.x + ax * off, c.z + az * off);
+                ground[s * P + k] = t.InPipe ? c.y : surface(c.x + ax * off, c.z + az * off);
             }
             Shape(s);
             Bound(s);
@@ -142,7 +143,9 @@ namespace SnowboardAnywhere.Game.Snow
         void Shape(int s)
         {
             int o = s * SEC;
-            float cx = sec[o], cz = sec[o + 2], ax = sec[o + 3], az = sec[o + 4], half = sec[o + 5];
+            float cx = sec[o], cz = sec[o + 2], ax = sec[o + 3], az = sec[o + 4], half = sec[o + 5], ay = sec[o + 16];
+            bool pipe = sec[o + 17] > 0;
+            var gn = new Vector3(sec[o + 11], sec[o + 12], sec[o + 13]);
             float ridgeSide = sec[o + 9], polish = sec[o + 10], soft = sec[o + 14], lw = TrackProfile.Lip(sec[o + 15]);
             // tilt -1..1, + the right-hand edge engaged: that side of the floor deepest with a near-vertical wall
             float tilt = sec[o + 7];
@@ -168,17 +171,16 @@ namespace SnowboardAnywhere.Game.Snow
                 xs[k] = off; ys[k] = ground[s * P + k] + h * depth + rh;
                 ref var v = ref verts[s * P + k];
                 v.pos = new Vector3(cx + ax * off, ys[k], cz + az * off);
-                v.spread = new Vector4(ax * side, 0, az * side, Math.Abs(off));
+                if (pipe) v.pos = new Vector3(cx + ax * off, sec[o + 1] + ay * off, cz + az * off) + gn * (h * depth + rh);
+                v.spread = new Vector4(ax * side, ay * side, az * side, Math.Abs(off));
                 // stamp: the floor packed (polished when scraped, less in soft snow), the wall top half, the lips loose
                 float packed = (pr.H < 0 ? 0.6f + 0.4f * polish : pr.H < 0.2f ? 0.3f : 0) * (1 - 0.5f * soft) * Math.Min(1, fill * 3);
-                v.stamp = new Vector2(h * depth + rh, packed);
+                v.stamp = pipe ? Vector2.zero : new Vector2(h * depth + rh, packed); // the sag is a height map, which a wall is not
             }
             // normals from the profile slope across the track, tilted onto the slope (BUG-021); a carve's wall vertices take
             // the wall's own slope so a 1 cm wall still catches the light
-            float gx = sec[o + 11], gy = sec[o + 12], gz = sec[o + 13];
-            float ad = ax * gx + az * gz;
-            var ta = new Vector3(ax - gx * ad, -gy * ad, az - gz * ad).normalized;
-            var g = new Vector3(gx, gy, gz);
+            var aside = new Vector3(ax, ay, az);
+            var ta = (aside - gn * Vector3.Dot(aside, gn)).normalized;
             for (int k = 0; k < P; k++)
             {
                 int k0 = Math.Max(0, k - 1), k1 = Math.Min(P - 1, k + 1);
@@ -192,7 +194,7 @@ namespace SnowboardAnywhere.Game.Snow
                 }
                 float len = Hyp(dx, dy);
                 ref var v = ref verts[s * P + k];
-                v.nor = ta * (-dy / len) + g * (dx / len);
+                v.nor = ta * (-dy / len) + gn * (dx / len);
                 // the terrain's snow (the shader's _Snow), the polished floor a little brighter, a knife cut's slot darker
                 bool floor = Profile[k].H < 0;
                 float tone = floor ? 1 + 0.03f * polish : 0.98f;

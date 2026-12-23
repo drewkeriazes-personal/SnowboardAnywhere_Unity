@@ -7,8 +7,13 @@ namespace SnowboardAnywhere.Game.Snow
     public struct TrackSection
     {
         public double X, Y, Z;
-        /// <summary>unit vector across the travel, to the right, pack axes</summary>
-        public float AcrossX, AcrossY;
+        /// <summary>
+        /// unit vector across the travel, to the right, pack axes: level on the hill, where the section drapes over the snow's
+        /// heights, and along the snow in a pipe
+        /// </summary>
+        public float AcrossX, AcrossY, AcrossZ;
+        /// <summary>on a pipe's snow: the section lies in the plane square to its normal, since a wall has no height for each spot</summary>
+        public bool InPipe;
         /// <summary>m</summary>
         public float HalfWidth, Depth;
         /// <summary>-1..1, + the right-hand edge engaged</summary>

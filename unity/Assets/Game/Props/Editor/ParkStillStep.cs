@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
-    /// <summary>the parks in the stills as the ride builds them: the shaped snow, the rails and boxes, the signs and fences</summary>
+    /// <summary>the parks in the stills as the ride builds them: the shaped snow, the rails, boxes and pipes, the signs and fences</summary>
     sealed class ParkStillStep : StillStep
     {
         public override int Order => 450;
@@ -15,16 +15,15 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
         {
             var pack = scene.Stream.Reader;
             if (pack.Features.Parks == null) return;
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks);
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Mask, pack.Moguls);
             var parks = PackParks.Lay(pack.Features, scene.Terrain.Moguls.Ground);
             Debug.Log(parks.Text());
             foreach (var p in parks.Problems) Debug.Log("Parks: " + p);
-            var edits = new TerrainEdits();
-            foreach (var j in parks.Jumps) edits.Add(j);
-            foreach (var j in parks.Jibs) edits.Add(j);
-            scene.Terrain.SetEdits(edits);
+            scene.Terrain.SetEdits(parks.Ridden(), parks.Drawn());
             if (parks.Jibs.Count > 0) new ParkJibs(parks.Jibs);
-            new ParkFurniture(pack.Features, parks.Jumps, parks.Jibs, (x, y) => scene.Terrain.Moguls.Ground.groundHeight(x, y));
+            for (int i = 0; i < parks.Pipes.Count; i++) PipeMesh.Build(parks.Pipes[i], parks.PipeSnows[i]);
+            new ParkFurniture(pack.Features, parks.Jumps, parks.Jibs, parks.Pipes, parks.PipeSnows,
+                (x, y) => scene.Terrain.Moguls.Ground.groundHeight(x, y));
         }
     }
 }

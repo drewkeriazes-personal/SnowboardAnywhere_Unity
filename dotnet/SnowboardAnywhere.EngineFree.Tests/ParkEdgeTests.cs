@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         const double Length = 400, Half = 20;
         static readonly JumpShape[] NoJumps = new JumpShape[0];
         static readonly JibShape[] NoJibs = new JibShape[0];
+        static readonly PipeSnow[] NoPipes = new PipeSnow[0];
 
         static Features Pack(string rest = "", string park = null)
         {
@@ -26,8 +27,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return Features.Parse("{\"parks\":{\"season\":\"s\",\"parks\":[" + park + "]}" + rest + "}");
         }
 
-        static ParkEdge Plan(Features f, JumpShape[] jumps = null, JibShape[] jibs = null) =>
-            ParkEdge.Plan(f.Parks.Parks[0], f, jumps ?? NoJumps, jibs ?? NoJibs);
+        static ParkEdge Plan(Features f, JumpShape[] jumps = null, JibShape[] jibs = null, PipeSnow[] pipes = null) =>
+            ParkEdge.Plan(f.Parks.Parks[0], f, jumps ?? NoJumps, jibs ?? NoJibs, pipes ?? NoPipes);
 
         /// <summary>the fence down one side (-1 west, 1 east) crosses y</summary>
         static bool Fenced(ParkEdge e, int side, double y) =>
