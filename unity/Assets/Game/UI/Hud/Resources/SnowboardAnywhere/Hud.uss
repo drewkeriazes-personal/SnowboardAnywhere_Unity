@@ -130,9 +130,9 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
-/* the press and rail balance meters over the head (TS .press-meter); TS's drop shadow is left out */
-.balance-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
-.balance-meter.show { opacity: 1; }
+/* the balance meter over the head (TS .press-meter) */
+#balance-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#balance-meter.show { opacity: 1; }
 
 /* peak and town names on the horizon (TS #labels); each label's bottom centre is its point */
 #labels { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }

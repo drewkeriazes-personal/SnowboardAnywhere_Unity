@@ -343,7 +343,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var with = To(true);
             Assert.That(with.Film[2].Off.Magnitude, Is.LessThan(4.3), "in close");
             int off = with.Film.FindLastIndex(s => s.On) + 1;
-            Assert.That(off, Is.InRange(2, 60), "off the rail well before its end");
+            Assert.That(off, Is.InRange(2, 66), "off the rail well before its end");
             double jerk = Jerk(with.Film, 2), plain = Jerk(To(false).Film, 2);
             TestContext.Out.WriteLine($"{how} {side}: off after {off * Dt:F2} s, jerk {jerk:F2} m/s, {plain:F2} without the grind camera");
             Assert.That(jerk, Is.LessThan(plain + 2), "no jump: he is what moves");

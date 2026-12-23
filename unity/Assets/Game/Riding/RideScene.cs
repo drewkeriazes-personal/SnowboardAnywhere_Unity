@@ -102,6 +102,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float FovBoost { get; set; }
         /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
         public float PhotoFov { get; set; }
+        /// <summary>the share of the picture's height the HUD's gauge wants under the rider's board, 0 for none</summary>
+        public float GaugeRoom { get; set; }
         /// <summary>
         /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
         /// first person and free fly win over it
@@ -524,6 +526,7 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
                 rig.grindCam = _grindCam;
+                rig.gaugeRoom = GaugeRoom;
             }
             bool modeCamera = false;
             if (view == RideView.Riding)
