@@ -136,8 +136,9 @@ Shader "SnowboardAnywhere/ParkPipe"
                 wall *= lerp(1.0, ICE, 0.12 + 0.5 * ice);
                 // edges' scratches along the way riders cross the wall
                 float2 slant = float2(s * 0.8 + u * 0.6, u * 0.8 - s * 0.6), slantPix = pix.x + pix.y;
-                float scratch = smoothstep(0.62, 0.8, ParkNoise(slant / float2(3.0, 0.07), slantPix / float2(3.0, 0.07))) * onWall;
-                wall *= 1.0 - 0.08 * scratch;
+                float scratch = smoothstep(0.7, 0.9, ParkNoise(slant / float2(2.2, 0.035), slantPix / float2(2.2, 0.035)))
+                    * smoothstep(0.5, 0.75, ParkNoise(float2(s / 3.1, u / 1.7 + 11.0), pix / float2(3.1, 1.7))) * (1.0 - up) * onWall;
+                wall *= 1.0 - 0.1 * scratch;
                 // where the wall starts neither the cutter nor the groomer finishes the snow: a chopped strip
                 float2 chopP = float2(s / 0.35, u / 0.09), chopF = pix / float2(0.35, 0.09);
                 float chop = smoothstep(_Pipe.y - 0.1, _Pipe.y + 0.3, u) * smoothstep(_Pipe.y + 2.4, _Pipe.y + 0.9, u);

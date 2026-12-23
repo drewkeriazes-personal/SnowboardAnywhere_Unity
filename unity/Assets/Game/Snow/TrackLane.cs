@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.Snow
         static readonly int P = TrackProfile.P;
         static readonly (float Sx, float Dx, float H, float A)[] Profile = TrackProfile.Vertices;
         const int SEC = 18;
+        /// <summary>a groove in a pipe's hard, bluish wall: its snow against the hill's, and how much of the wall it hides</summary>
+        static readonly Color PipeTone = new Color(0.9f, 0.94f, 0.98f, 0.7f);
 
         [StructLayout(LayoutKind.Sequential)]
         struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector2 stamp; }
@@ -200,6 +202,7 @@ namespace SnowboardAnywhere.Game.Snow
                 float tone = floor ? 1 + 0.03f * polish : 0.98f;
                 if (k >= 2 && k <= 5) tone *= 1 - 0.22f * ec;
                 v.col = new Color(tone, tone, tone, Profile[k].A * Math.Min(1, fill * 3));
+                if (pipe) v.col *= PipeTone;
             }
             DirtyVerts(s * P, s * P + P);
         }

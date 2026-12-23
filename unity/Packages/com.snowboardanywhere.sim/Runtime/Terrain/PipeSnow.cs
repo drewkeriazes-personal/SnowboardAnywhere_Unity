@@ -5,8 +5,8 @@ namespace SnowboardAnywhere.Sim
     /// <summary>
     /// The snow shaped round a <see cref="PipeShape"/>: under its walls and a deck along each lip the hill is moved to the
     /// pipe's own shape, bumps and all; past the decks it is cut or filled only where it lies outside a bank up or down from
-    /// the deck's edge, so a pipe in a trench keeps the trench's sides; and past both ends, which are open at the flat, the
-    /// shape fades into the hill. As drawn the snow is the same outside <see cref="Edge"/> and <see cref="Run"/>, and sunk
+    /// the deck's edge, so a pipe in a trench keeps the trench's sides; and past both ends, which are open at the flat, what
+    /// it adds fades out. As drawn the snow is the same outside <see cref="Edge"/> and <see cref="Run"/>, and sunk
     /// under the pipe's own mesh inside them, where 1 m terrain would poke through.
     /// </summary>
     public sealed class PipeSnow : IParkFeature
@@ -84,17 +84,11 @@ namespace SnowboardAnywhere.Sim
                 gy = (Banked(x, y + e) - Banked(x, y - e)) / (2 * e);
                 return Banked(x, y);
             }
-            double natural = Natural(x, y);
-            double offset = Shaped(along, across, natural, out double slopeAlong, out double slopeAcross, out double left);
-            if (left > 0)
-            {
-                _pipe.FromPlan(slopeAlong, slopeAcross, out gx, out gy);
-                gx -= left * (Natural(x + e, y) - Natural(x - e, y)) / (2 * e);
-                gy -= left * (Natural(x, y + e) - Natural(x, y - e)) / (2 * e);
-            }
+            double offset = Shaped(along, across, out double slopeAlong, out double slopeAcross);
+            _pipe.FromPlan(slopeAlong, slopeAcross, out gx, out gy);
             if (!_drawn) return offset;
             // the slope stays the ridden snow's: where the two differ the mesh covers it
-            double sunk = Math.Min(0, Plane(along) - natural) - Sunk;
+            double sunk = Math.Min(0, Plane(along) - Natural(x, y)) - Sunk;
             return offset + (sunk - offset) * Covered(along, across);
         }
 
@@ -112,31 +106,43 @@ namespace SnowboardAnywhere.Sim
         double Plane(double along) => _pipe.Z - along * _tan;
 
         /// <summary>
-        /// what the pipe and its decks add to the hill (m), and that height's own slope along and across the pipe's line; `left`
-        /// how much of the shape is left past an end
+        /// what the pipe and its decks add to the hill (m), and its slope along and across the pipe's line. Past an end it is
+        /// what they add at that end, fading out: the hill's own bends go on under it, so where it levels off below the pipe
+        /// there is no dip and no kicker.
         /// </summary>
-        double Shaped(double along, double across, double natural, out double slopeAlong, out double slopeAcross, out double left)
+        double Shaped(double along, double across, out double slopeAlong, out double slopeAcross)
         {
+            const double e = 0.5; // half the natural samples' spacing
             var c = _pipe.Under(across, out _);
             double rise = Math.Abs(across) < _pipe.HalfWidth ? Math.Tan(c.Wall) : 0;
-            double past = Past(along, c.Height, out int end), d = Plane(along) + c.Height / _pipe.CosPitch - natural;
-            left = Fade(past / Run, out double fall);
-            fall *= d / Run;
-            slopeAlong = -left * _tan - end * fall;
-            slopeAcross = rise * (left / _pipe.CosPitch + end * _pipe.SinPitch * fall);
-            return left * d;
+            double past = Past(along, c.Height, out int end), at = along + end * past;
+            double add = Plane(at) + c.Height / _pipe.CosPitch - NaturalAt(at, across), left = Fade(past / Run, out double fall);
+            double hillAlong = (NaturalAt(at + e, across) - NaturalAt(at - e, across)) / (2 * e);
+            double hillAcross = (NaturalAt(at, across + e) - NaturalAt(at, across - e)) / (2 * e);
+            double lean = end == 0 ? 0 : rise * _pipe.SinPitch; // how fast the end moves down the hill across the wall
+            fall *= add / Run;
+            slopeAlong = end == 0 ? -_tan - hillAlong : -end * fall;
+            slopeAcross = left * (rise / _pipe.CosPitch - hillAcross - lean * (_tan + hillAlong)) + end * lean * fall;
+            return left * add;
         }
 
-        /// <summary>what the banks past the decks add to the hill (m)</summary>
+        /// <summary>what the banks past the decks add to the hill (m); past an end as <see cref="Shaped"/></summary>
         double Banked(double x, double y)
         {
             _pipe.Plan(x, y, out double along, out double across);
-            double natural = Natural(x, y), beyond = Math.Abs(across) - _deckEdge;
-            if (beyond < 0) return Shaped(along, across, natural, out _, out _, out _);
+            double beyond = Math.Abs(across) - _deckEdge;
+            if (beyond < 0) return Shaped(along, across, out _, out _);
+            double height = Math.Max(0, (BankAt(along, across, beyond) - Plane(along)) * _pipe.CosPitch);
+            double past = Past(along, height, out int end), at = along + end * past;
+            return (BankAt(at, across, beyond) - NaturalAt(at, across)) * Fade(past / Run, out _)
+                * Geom2D.SmoothStep(_half - Math.Abs(across), 0, Ease);
+        }
+
+        /// <summary>the hill cut and filled to within a bank's slope of the deck's edge, `beyond` m past it</summary>
+        double BankAt(double along, double across, double beyond)
+        {
             double deck = Plane(along) + _pipe.Spec.Wall / _pipe.CosPitch, reach = beyond * Bank / _pipe.CosPitch;
-            double want = Math.Clamp(natural, deck - reach, deck + reach);
-            double height = Math.Max(0, (want - Plane(along)) * _pipe.CosPitch);
-            return (want - natural) * Fade(Past(along, height, out _) / Run, out _) * Geom2D.SmoothStep(_half - Math.Abs(across), 0, Ease);
+            return Math.Clamp(NaturalAt(along, across), deck - reach, deck + reach);
         }
 
         /// <summary>
@@ -169,6 +175,12 @@ namespace SnowboardAnywhere.Sim
         {
             double inside = Math.Min(Edge - Math.Abs(across), Run - Past(along, _pipe.Under(across, out _).Height, out _));
             return Geom2D.SmoothStep(inside, Overlap, 2 * Overlap);
+        }
+
+        double NaturalAt(double along, double across)
+        {
+            _pipe.FromPlan(along, across, out double dx, out double dy);
+            return Natural(_pipe.X + dx, _pipe.Y + dy);
         }
 
         double Natural(double x, double y)

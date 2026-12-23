@@ -119,12 +119,105 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
         }
 
+        /// <summary>a pipe entry where -pipeTest finds room for one on synth, with these sizes</summary>
+        string PipeEntry(out PipeShape at, string sizes = "\"wall\":6.7,\"width\":19,\"length\":120")
+        {
+            var session = new RideSession(new PackStream(_pack, new ConcurrentQueue<string>().Enqueue));
+            at = PipeTestLine.Lay(_pack.Features, _pack.Meta.Bounds, session.Ground, "length=120", session.Surround).Pipe;
+            Assume.That(at, Is.Not.Null);
+            at.FromPlan(at.Length * at.CosPitch, 0, out double dx, out double dy);
+            return string.Format(CultureInfo.InvariantCulture,
+                "{{\"name\":\"Synth Pipe\",\"park\":\"Synth Park\",\"line\":[[{0},{1}],[{2},{3}]],\"heading\":{4},{5}}}",
+                at.X, at.Y, at.X + dx, at.Y + dy, (at.Heading * 180 / Math.PI + 360) % 360, sizes);
+        }
+
+        static Features Pipes(string entry, string parks = "") =>
+            Features.Parse("{\"parks\":{\"season\":\"s\",\"parks\":[" + parks + "],\"pipes\":[" + entry + "]}}");
+
+        [Test]
+        public void APackPipeIsBuiltAtItsPlaceAndSize()
+        {
+            var parks = PackParks.Lay(Pipes(PipeEntry(out var at)), _ground);
+            Assert.That(parks.Problems, Is.Empty);
+            var p = parks.Pipes.Single();
+            Assert.That((p.X, p.Y), Is.EqualTo((at.X, at.Y)).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
+            Assert.That((p.Spec.Wall, p.Spec.Width, p.Length), Is.EqualTo((6.7, 19.0, 120.0)));
+            Assert.That(p.HillDeg, Is.EqualTo(at.HillDeg).Within(2));
+            Assert.That(parks.Ridden().All.Count, Is.EqualTo(1));
+            Assert.That(parks.Drawn().All.Single(), Is.Not.SameAs(parks.Ridden().All.Single()), "the terrain draws it sunk under the mesh");
+            var d = parks.PipeDropIn();
+            p.Plan(d[0], d[1], out double along, out double across);
+            Assert.That((along, across), Is.EqualTo((-40.0, 0.0)).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
+            Assert.That(parks.Text(), Does.Contain("Synth Pipe"));
+        }
+
+        [TestCase("\"wall\":6.7,\"width\":19")]
+        [TestCase("\"width\":12")]
+        [TestCase("\"wall\":60,\"width\":19,\"length\":120")]
+        [TestCase("\"wall\":6.7,\"width\":19,\"length\":0")]
+        [TestCase("\"wall\":null")]
+        public void APipeWithoutAllItsSizesOrOneNoPipeHasIsLeftOut(string sizes)
+        {
+            var parks = PackParks.Lay(Pipes(PipeEntry(out _, sizes)), _ground);
+            Assert.That(parks.Pipes, Is.Empty);
+            Assert.That(parks.Problems.Single(), Does.Contain("Synth Pipe"));
+            Assert.That(parks.Drawn(), Is.Null);
+            Assert.That(parks.Ridden().All, Is.Empty);
+            Assert.That(parks.PipeDropIn(), Is.Null);
+        }
+
+        [Test]
+        public void PipeTestsKnobsGoOverThePacksSizesAndABadOneKeepsThem()
+        {
+            var f = Pipes(PipeEntry(out _));
+            var s = PackParks.Lay(f, _ground, "wall=5").Pipes.Single().Spec;
+            Assert.That((s.Wall, s.Width), Is.EqualTo((5.0, 19.0)));
+            var bad = PackParks.Lay(f, _ground, "depth=5");
+            Assert.That(bad.Pipes.Single().Spec.Wall, Is.EqualTo(6.7));
+            Assert.That(bad.Problems.Single(), Does.Contain("depth"));
+        }
+
+        [Test]
+        public void AJumpOrARailOnThePipesSnowIsLeftOut()
+        {
+            string pipe = PipeEntry(out var at);
+            string Feature(string kind, double along)
+            {
+                at.FromPlan(along, 0, out double dx, out double dy);
+                return string.Format(CultureInfo.InvariantCulture, "{{{0},\"at\":10,\"offset\":0,\"x\":{1},\"y\":{2},\"heading\":{3}}}",
+                    kind, at.X + dx, at.Y + dy, (at.Heading * 180 / Math.PI + 360) % 360);
+            }
+            const string jump = "\"type\":\"jump\",\"size\":\"small\"", rail = "\"type\":\"rail\",\"kind\":\"flat\",\"length\":6";
+            string Park(params string[] features) => "{\"name\":\"Synth Park\",\"width\":40,\"line\":[],\"outline\":[],\"lines\":[{\"name\":\"Main\","
+                + "\"features\":[" + string.Join(",", features) + "]}]}";
+            var on = PackParks.Lay(Pipes(pipe, Park(Feature(jump, 40), Feature(rail, 60))), _ground);
+            Assert.That(on.Jumps, Is.Empty);
+            Assert.That(on.Jibs, Is.Empty);
+            Assert.That(on.Problems.Count(p => p.Contains("pipe's snow")), Is.EqualTo(2), string.Join("\n", on.Problems));
+            var clear = PackParks.Lay(Pipes(pipe, Park(Feature(rail, -40))), _ground);
+            Assert.That(clear.Jibs.Count, Is.EqualTo(1), string.Join("\n", clear.Problems));
+        }
+
+        [Test]
+        public void TheGroundUnderAPipeIsInBeforeItIsLaid()
+        {
+            var f = Pipes(PipeEntry(out var at)); // no park round it
+            var pack = PackReader.Load(Repo.PackDir("synth"));
+            Assume.That(double.IsNaN(pack.Fine.SampleNearest(at.X, at.Y)), "its tile is not in at load");
+            PackParks.LoadGround(pack.Fine, f.Parks, pack.Mask, pack.Moguls);
+            Assert.That(pack.Fine.SampleNearest(at.X, at.Y), Is.Not.NaN);
+            foreach (var masks in new[] { pack.Mask, pack.Moguls })
+                if (masks != null && masks.Contains(at.X, at.Y)) Assert.That(masks.Has(at.X, at.Y), "the bumps' masks too");
+        }
+
         [Test]
         public void APackWithoutParksBuildsNone()
         {
             Assert.That(_pack.Features.Parks, Is.Null, "synth has no parks block");
             var parks = PackParks.Lay(_pack.Features, _ground);
             Assert.That(parks.Jumps, Is.Empty);
+            Assert.That(parks.Pipes, Is.Empty);
+            Assert.That(parks.Drawn(), Is.Null, "the terrain draws the ridden snow");
             Assert.That(parks.DropIn("", out _), Is.Null);
         }
     }
