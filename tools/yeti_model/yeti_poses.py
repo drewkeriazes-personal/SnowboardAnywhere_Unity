@@ -204,12 +204,12 @@ def eat(jaw=.45):
 
 def seated(seat=.42, sip=0.0):
     r = Rig()
-    trunk(r, (0, seat + .40, 0), (.20, 0, 0), (.06, 0, .02), (-.06, .06, 0), (-.10, 0, 0), (-.05 + .1 * sip, -.12, .05))
+    trunk(r, (0, seat + .40, 0), (.20, 0, 0), (.06, 0, .02), (-.06, .06, 0), (-.10, 0, 0), (-.05 + .16 * sip, -.12 * (1 - sip), .05 * (1 - sip)))
     for s, lat in (("L", -.40), ("R", .40)):
         limb(r, s, False, (lat * 1.25, ANKLE, -.86 - (.12 if s == "L" else 0)), (lat * 1.6, 2, -1))
         r.set_world(s + "Foot", ry(-.25 * np.sign(lat)))
-    limb(r, "R", True, np.array([.44, seat + 1.05, -.86]) * (1 - sip) + np.array([.40, seat + 1.62, -.62]) * sip, (2.2, -1.6, .6))
-    hold(r, "R", (-.62, .05, -.78), (0, 1, .15 + .5 * sip))
+    limb(r, "R", True, np.array([.44, seat + 1.05, -.86]) * (1 - sip) + np.array([.30, seat + 1.36, -.42]) * sip, (2.2, -1.6, .6))
+    hold(r, "R", (-.62, .05, -.78), (0, 1, .15 + .65 * sip))
     limb(r, "L", True, (-.52, seat + .42, -.62), (-2.2, .2, 1.0))
     fingers(r, "R", .42, .80, .55)
     fingers(r, "L", .35, .45)

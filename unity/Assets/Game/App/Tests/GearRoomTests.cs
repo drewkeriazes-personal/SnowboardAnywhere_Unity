@@ -85,6 +85,8 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Probe(RenderSettings.ambientProbe),
             Shader.GetGlobalFloat(SnowCover), Shader.GetGlobalVector(Wind));
 
+        static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
+
         static string Probe(SphericalHarmonicsL2 p) => $"{p[0, 0]:F4} {p[1, 0]:F4} {p[2, 0]:F4} {p[0, 1]:F4}";
 
         [UnityTest, Timeout(600000)]
@@ -101,6 +103,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Until(() => _app.Menu.ready, 540, "the menu goes live");
             yield return null;
             string before = Borrowed();
+            int fur = Furs();
             yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
             Assert.AreEqual(DisplayStyle.None, _app.Menu.el.style.display.value, "the menu steps out");
 
@@ -120,8 +123,22 @@ namespace SnowboardAnywhere.Game.App.Tests
                 r.gameObject.layer).Distinct().Single(),
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
 
+            var mug = GameObject.Find("mug").transform;
+            Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
+            Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");
+            var eye = Drawing();
+            var rider = GameObject.Find(RoomObject).GetComponentsInChildren<SkinnedMeshRenderer>()
+                .First(r => r.sharedMaterials.Any(m => m.name == "jacket")).bounds.center;
+            foreach (var part in new[] { mug, mug.root.GetComponentsInChildren<Transform>().First(t => t.name == "LFoot") })
+            {
+                var seen = eye.WorldToViewportPoint(part.position);
+                Assert.That(seen.x, Is.InRange(0.6f, 1f), $"{part.name}: right of the rider and well clear of the panel");
+                Assert.Greater(seen.z, eye.WorldToViewportPoint(rider).z, $"{part.name}: behind the rider");
+            }
+
             yield return Leave();
             yield return null;
+            Assert.AreEqual(fur, Furs(), "the yeti's materials went with him");
             Assert.AreEqual(AppState.Menu, _app.State);
             Assert.AreEqual(DisplayStyle.Flex, _app.Menu.el.style.display.value, "the menu is back");
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "and has the keys");
