@@ -199,11 +199,14 @@ Shader "SnowboardAnywhere/Terrain"
 
                 float3 snow = lerp(SNOW_SHADE, SNOW, 0.75) * 0.955; // the perf run's constant mid tone
                 TERM_BRANCH if (TERM_ON(TERM_SNOW_TONE)) snow = snowTone(wp, dist, pixM); // ungroomed (TerrainSnow.hlsl)
-                // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
-                // axis is not on U-41's chunks), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
+                // groomed: even snow, corduroy down the run (the old tracks' travel direction on chunks of 4 m and finer, else the
+                // smooth vertex normal's fall line), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
                 float4 cd = 0.0; float3 groomed = GROOMED;
                 bool inPark = parkLane > 0.5; // a park lane's corduroy runs along its line
                 float2 cordDir = inPark ? float2(parkDir.x, -parkDir.y) : ngW.xz / max(ngW.y, 0.1);
+                // where riders all go one way the groomer went it too: the run's axis, not each bump's fall line
+                float2 runDir = float2(i.track.x, -i.track.y);
+                if (!inPark) cordDir = lerp(cordDir, dot(runDir, cordDir) < 0.0 ? -runDir : runDir, smoothstep(0.3, 0.6, length(runDir)));
                 [branch] if (wGroom > 0.001)
                 {
                     float passTone = 0.5, seam = 0.0;
