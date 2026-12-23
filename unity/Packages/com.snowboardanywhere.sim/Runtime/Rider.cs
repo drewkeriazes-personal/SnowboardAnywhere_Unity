@@ -108,6 +108,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
+        /// <summary>skating on his own: the feel numbers, off until the ride sets them, and what he makes of the ground ahead</summary>
+        public SkateTune SkateTune = SkateTune.Off;
+        public readonly SkateSense SkateSense = new SkateSense();
         /// <summary>raised as the boot plants for a skate stroke</summary>
         public event Action SkateStroked;
         /// <summary>raised with the trick's name on a landing that is not a crash; a string, not an enum, because names are built from spin and flip counts</summary>
@@ -368,6 +371,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         public bool Skating => Skate == SkateState.On;
+        /// <summary>the foot is out and waits off the snow between two pushes</summary>
+        public bool SkateGliding => Skater.Waiting(this);
         public bool OneFooted => Skate != SkateState.None && Discipline == Discipline.Board;
         /// <summary>BUG-054: how far the back foot is out, 0 strapped in .. 1 on the snow skating</summary>
         public double SkateFoot
@@ -375,12 +380,12 @@ namespace SnowboardAnywhere.Sim
             get
             {
                 if (Discipline != Discipline.Board) return 0;
-                if (Skate == SkateState.Unclip) return Math.Min(1, SkateT / SkateUnclip);
-                if (Skate == SkateState.Clip) return Math.Max(0, 1 - SkateT / SkateClip);
+                if (Skate == SkateState.Unclip) return Math.Min(1, SkateT / SkateTune.Unclip);
+                if (Skate == SkateState.Clip) return Math.Max(0, 1 - SkateT / SkateTune.Clip);
                 return Skate == SkateState.On ? 1 : 0;
             }
         }
-        public void EndSkate() { Skate = SkateState.None; SkateT = 0; SkatePhase = 0; }
+        public void EndSkate() { Skater.Done(this); SkateSense.Clear(); }
 
         /// <summary>Back on the board at once (boarding a lift on foot, or skating onto it: BUG-054).</summary>
         public void StrapInNow()
@@ -420,9 +425,10 @@ namespace SnowboardAnywhere.Sim
         {
             while (_accum >= Step)
             {
-                // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
+                Skater.Look(this, raw, Step);
                 var input = Swing.Read(this, raw, _riding, Step);
-                if (OneFooted) input = SkateInput(raw);
+                // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
+                if (OneFooted) input = Skater.OneFooted(raw, _skateIn);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
@@ -447,40 +453,6 @@ namespace SnowboardAnywhere.Sim
         }
 
         readonly Input _skateIn = new Input(), _riding = new Input();
-        Input SkateInput(Input raw)
-        {
-            var s = _skateIn;
-            s.Steer = raw.Steer * SkateSteer; s.Skate = raw.Skate;
-            return s;
-        }
-
-        /// <summary>BUG-054: the back foot out and back in (skis have no binding to open: they skate while held)</summary>
-        void SkateStep(double dt, Input input)
-        {
-            double spd = Geom2D.Length(Vx, Vy);
-            bool can = input.Skate && OnGround && SlopeDeg < SkateSlope;
-            bool keep = can && spd < SkateMax, start = can && spd < SkateMax - SkateHyst;
-            if (Discipline != Discipline.Board)
-            {
-                if (!keep) EndSkate();
-                else if (Skate != SkateState.On) { Skate = SkateState.On; SkatePhase = 0; }
-                return;
-            }
-            var s = Skate;
-            if (s == SkateState.None) { if (start) { Skate = SkateState.Unclip; SkateT = 0; } return; }
-            SkateT += dt;
-            if (s == SkateState.Unclip)
-            {
-                if (!keep) { Skate = SkateState.Clip; SkateT = (1 - Math.Min(1, SkateT / SkateUnclip)) * SkateClip; }
-                else if (SkateT >= SkateUnclip) { Skate = SkateState.On; SkateT = 0; SkatePhase = 0; RaiseSkateStroked(); }
-            }
-            else if (s == SkateState.On)
-            {
-                if (!keep) { Skate = SkateState.Clip; SkateT = 0; }
-            }
-            else if (start) { Skate = SkateState.Unclip; SkateT = Math.Max(0, 1 - SkateT / SkateClip) * SkateUnclip; }
-            else if (SkateT >= SkateClip) EndSkate();
-        }
 
         /// <summary>FEAT-111: blend into or out of the squat, and time how long ago a deep squat was released</summary>
         void EaseSquat(double dt, bool held)
@@ -574,7 +546,7 @@ namespace SnowboardAnywhere.Sim
             }
             _crashing = false;
             if (Grinding) { Grind.Step(this, dt, input); return; }
-            SkateStep(dt, input);
+            Skater.Step(this, dt, input);
             PipeDrop.Step(this, dt, input);
             if (!OnGround)
             {
