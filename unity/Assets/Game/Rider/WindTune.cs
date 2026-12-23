@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly double Top;
         /// <summary>
         /// the most a sleeve's cloth billows off the arm (m): about its ease over the arm, so a sleeve ripples along the arm
-        /// and never flares into a bell toward the cuff (RiderWindBodyTests measures it on V3)
+        /// and never flares into a bell toward the cuff (RiderWindBodyTests measures it on V4)
         /// </summary>
         public readonly double Sleeve;
         /// <summary>the most the jacket's body, hem and hood billow off the torso (m)</summary>

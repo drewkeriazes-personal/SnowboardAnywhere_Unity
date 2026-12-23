@@ -98,9 +98,7 @@ namespace SnowboardAnywhere.Game.People.Tests
             }
             try
             {
-                int v1 = Tris(RiderModel.V1), v3 = Tris(RiderModel.V3);
-                Assert.Greater(v1, 12000, "v1 has no LOD1: the full body");
-                Assert.Less(v3, 5500, "v3: LOD1 (about 2.8k), its two bindings (762 each) and the deck");
+                Assert.That(Tris(RiderModel.V4), Is.InRange(3000, 4500), "LOD1 (about 3k), the plain bindings and the deck");
             }
             finally
             {

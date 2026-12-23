@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.Sim
             _drawn = new DrawnGround(ground);
         }
 
-        public double MogulAmp(double x, double y) => _ground.mogulAmp(x, y, false, _line);
+        public double MogulAmp(double x, double y) =>
+            _ground.mogulAmp(x, y, false, _line) + BumpAbsorb.FullField * _ground.SoftBumps(x, y);
         public double BumpAt(double x, double y) => _ground.bumpAt(x, y);
         public double TerrainHeight(double x, double y) => _ground.terrainHeight(x, y);
         public double BumpError(double x, double y) => _drawn.bumpError(x, y);

@@ -1,33 +1,32 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 
 namespace SnowboardAnywhere.Pack
 {
     /// <summary>
     /// A mask tile set (TS game/src/pack/MaskSet.ts): the surface class mask (R rock, G scree, B groomed, A canopy, RGBA
-    /// bytes exactly as stored), and the sets on the same grid: single-channel ao, dir and moguls (one byte per pixel, the
-    /// first channel) and RGB traffic. Values read 0..1 (byte / 255); zeros where the tile is not loaded.
+    /// bytes exactly as stored), and the sets on the same grid: single-channel ao, dir, moguls and afternoonBumps (one byte per
+    /// pixel, the first channel) and RGB traffic. Values read 0..1 (byte / 255); zeros where the tile is not loaded. Any thread
+    /// may read while tiles come and go.
     /// </summary>
     public sealed class MaskSet
     {
         public readonly GridMeta Meta;
         public readonly double Size;
-        /// <summary>one byte per pixel (ao, dir, moguls); else four (mask, traffic)</summary>
+        /// <summary>one byte per pixel (ao, dir, moguls, afternoonBumps); else four (mask, traffic)</summary>
         public readonly bool Single;
         /// <summary>the tile folder, &lt;pack&gt;/&lt;set&gt;</summary>
         public readonly string Dir;
-        readonly Dictionary<int, byte[]> tiles = new Dictionary<int, byte[]>();
+        readonly TileGrid<byte[]> tiles;
 
         public MaskSet(string dir, GridMeta meta, bool single)
         {
             Dir = dir;
             Meta = meta;
+            tiles = new TileGrid<byte[]>(meta);
             Single = single;
             Size = meta.Res * meta.TileSize;
         }
-
-        static int Key(int tx, int ty) => ty * 4096 + tx;
 
         public bool Contains(double x, double y) =>
             x >= Meta.MinX && x < Meta.MinX + Meta.TilesX * Size && y >= Meta.MinY && y < Meta.MinY + Meta.TilesY * Size;
@@ -43,10 +42,8 @@ namespace SnowboardAnywhere.Pack
             return o;
         }
 
-        public void SetTile(int tx, int ty, byte[] data)
-        {
-            if (data == null) tiles.Remove(Key(tx, ty)); else tiles[Key(tx, ty)] = data;
-        }
+        /// <summary>a decoded tile in, or null to drop it</summary>
+        public void SetTile(int tx, int ty, byte[] data) => tiles.Set(tx, ty, data);
 
         public bool LoadTile(int tx, int ty)
         {
@@ -67,7 +64,7 @@ namespace SnowboardAnywhere.Pack
         {
             int n = Meta.TileSize;
             int tx = (int)Math.Floor((x - Meta.MinX) / Meta.Res / n), ty = (int)Math.Floor((y - Meta.MinY) / Meta.Res / n);
-            return tiles.ContainsKey(Key(tx, ty));
+            return tiles.Get(tx, ty) != null;
         }
 
         /// <summary>out = the cell's channels 0..1 (a single-channel set fills out[0] only); zeros when not loaded</summary>
@@ -77,7 +74,8 @@ namespace SnowboardAnywhere.Pack
             double fx = (x - Meta.MinX) / Meta.Res, fy = (y - Meta.MinY) / Meta.Res;
             int n = Meta.TileSize;
             int tx = (int)Math.Floor(fx / n), ty = (int)Math.Floor(fy / n);
-            if (!tiles.TryGetValue(Key(tx, ty), out var t)) return o;
+            var t = tiles.Get(tx, ty);
+            if (t == null) return o;
             int col = Math.Min(n - 1, Math.Max(0, (int)Math.Floor(fx - tx * n)));
             int rowFromSouth = Math.Min(n - 1, Math.Max(0, (int)Math.Floor(fy - ty * n)));
             int p = (n - 1 - rowFromSouth) * n + col;

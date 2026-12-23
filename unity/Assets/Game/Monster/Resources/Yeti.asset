@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a3534ec4b4d338bed23ecde3b97bf59, type: 3}
+  m_Name: Yeti
+  m_EditorClassIdentifier: SnowboardAnywhere.Game.Monster::SnowboardAnywhere.Game.Monster.YetiModel
+  model: {fileID: 919132149155446097, guid: 515dca8e729929cdcdca00a184a8b7f9, type: 3}
+  locks: {fileID: 2800000, guid: 9a12b22dea9a4d18c9471bcd298ae9db, type: 3}
+  strands: {fileID: 2800000, guid: 3a0f6a102c8e5772dffd7bcad969da97, type: 3}
+  skin: {fileID: 2800000, guid: 3f304ac0c8bc5e02049e9822f554daee, type: 3}
+  fur: {fileID: 4800000, guid: e2ac66f98116ea069b3c34c7ed342184, type: 3}

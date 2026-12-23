@@ -54,11 +54,12 @@ namespace SnowboardAnywhere.Sim.Tests
             expect("between bogging and floating", rider(both(powder(0.36), r => r.Speed = 9)), "Powder 14 in");
             expect("edges skittering", rider(ice), "Ice · edges skittering");
             expect("bumpy (chop jolts)", rider(r => snow(r, 0.1, SnowKind.chop, 0.075, chop: 0.9, jolt: 0.75)), "Chop · bumpy");
+            expect("bumpy (an afternoon groomer)", rider(r => r.Surface.Soft = 0.5), "Groomed · bumpy");
             expect("heavy and slow", rider(r => snow(r, 0.3, SnowKind.slush, 0.06, slush: 0.7, grip: 0.93)), "Slush · heavy and slow");
             expect("catchy", rider(r => r.CatchRisk = 0.8), "Groomed · catchy");
             expect("brushing shrubs", rider(r => r.Surface.Shrub = 0.3), "Groomed · brushing shrubs");
             expect("in the trees", rider(r => r.Surface.Canopy = 0.6), "Groomed · in the trees");
-            expect("just under every threshold", rider(r => { r.Washout = 0.5; r.NoseSink = 0.3; r.CatchRisk = 0.5; r.Surface.Shrub = 0.2; r.Surface.Canopy = 0.4; r.Snow.grip = 0.75; r.Snow.jolt = 0.3; }), "Groomed");
+            expect("just under every threshold", rider(r => { r.Washout = 0.5; r.NoseSink = 0.3; r.CatchRisk = 0.5; r.Surface.Shrub = 0.2; r.Surface.Soft = 0.3; r.Surface.Canopy = 0.4; r.Snow.grip = 0.75; r.Snow.jolt = 0.3; }), "Groomed");
 
             // at most two tags, first match wins
             expect("two tags", rider(both(powder(0.41), r => { r.Speed = 3; r.NoseSink = 0.5; })), "Powder 16 in · bogging down, nose sinking");

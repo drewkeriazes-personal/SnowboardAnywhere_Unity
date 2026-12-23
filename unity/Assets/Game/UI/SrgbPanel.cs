@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.UI
     public sealed class SrgbPanel : MonoBehaviour
     {
         /// <summary>the camera the UI is composited onto: the one that shows the game</summary>
-        public Camera Camera { get; private set; }
+        public Camera Camera { get; set; }
         /// <summary>the panel's texture: sRGB values, premultiplied alpha</summary>
         public RenderTexture Target { get; private set; }
 
