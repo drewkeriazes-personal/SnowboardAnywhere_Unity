@@ -31,7 +31,7 @@ Across the line: a narrow kicker with walls cut at 55 deg and edges rolled over 
 2. The table (down to `MinTable`: 3, 8, 14 m), the landing's angle and its length (up to 40 m) are searched together. The pointed run lands with room below him, a light speed check still clears the knuckle, and nobody drops harder than about 2 m onto the flat.
 3. It ends 5 m before the next feature in its way (`PackParks.Room`). Where nothing fits it all, the nearest shape stands: a pack's jump is never left out for it.
 
-A hill that can't take the size as it is meant still gets none. `ParkFlowTests` rides every line of both packs, on today's snow and on snow groomed all over, and prints the table: pointed, setup carves, a light check, two hard checks, and in from far above. Way too fast still overshoots, and the flat costs.
+A hill that can't take the size as it is meant still gets none. `ParkFlowTests` rides every line of both packs, with the snow groomed in the lanes and groomed all over, and prints the table: pointed, setup carves, a light check, two hard checks, and in from far above. Way too fast still overshoots, and the flat costs.
 
 **How long a jump is**, run-in start to run-out end (`EndS`), in metres. It grows with the hill's angle and with the speed at the lip (mph, in brackets), so a jump that follows another is longer than the first. On an even hill, 20 m of snow between jumps, with room to be as long as it likes:
 
@@ -68,9 +68,46 @@ In the packs' parks: Small 14 to 46 m (7 to 21 deg), Medium 33 to 59 m (13 to 17
 
 **Dye.** A 30 cm blue band across the lip's top with a 1.2 m leg up the hill at each corner, and one across the landing's crown, so a rider reads both terrain changes in flat light; nothing along the deck or the landing. Rails and boxes have strokes down the last 9 m of the run-up in line with the feature, and a line across the uphill end (`JibShape.MarkRunUp`). It is spray, not a decal: a noise moves the edge and leaves droplets past it, the coat is patchy, and where boards cross it is scrubbed into streaks along the line, thin in the middle and full at the corners. Snow soaks dye up, so a coat multiplies the snow's own colour (Beer-Lambert: thin is pale, thick is deep). Each noise octave fades to its mean before a pixel reaches its size, measured along and across the line separately, so from the run-in it is a clean line that does not shimmer. It is the terrain's own albedo: the snow's light shades it and the tracks cut over it. References: [Mountain Creek](https://mountaincreek.com/terrain-park/) (sprayed L corners), [Are 2013](https://commons.wikimedia.org/wiki/File:Jesper-tjader-are-2013.jpg) (dye scrubbed into streaks, full at the corners).
 
-**Speed check marks.** A pair of sprayed ticks either side of the run-in, at `JumpShape.DropMark`: where a rider who drops in from a stop and glides straight reaches `ClearSpeed` at the lip, walked back up the real ground a metre at a time with the ride's own groomed drag (`SnowState.drag0`, `Tuning.FeelBoard.Aero`) after what the kicker's climb costs. The ride takes its snow from the pack's surface mask, so where a pack has no grooming under a park (Vail, #803) a glide from the mark comes in up to 12% slow. None where a feature above is closer than that (he comes off that one, not from a stop) or where it would lie on another feature's snow, so mostly a line's first jump has one. `ParkMarksTests` rides from the mark to a clean landing.
+**Speed check marks.** A pair of sprayed ticks either side of the run-in, at `JumpShape.DropMark`: where a rider who drops in from a stop and glides straight reaches `ClearSpeed` at the lip, walked back up the real ground a metre at a time with the ride's own groomed drag (`SnowState.drag0`, `Tuning.FeelBoard.Aero`) after what the kicker's climb costs. The first metres of a glide can lie above the groomed lane, on the run's own snow: where a pack has no grooming there (Vail), it comes in 1 to 4% slow, and one jump's 7% (#815). None where a feature above is closer than that (he comes off that one, not from a stop) or where it would lie on another feature's snow, so mostly a line's first jump has one. `ParkMarksTests` rides from the mark to a clean landing.
 
-**The groomed lane.** Each jump sits in a groomed lane 4 m wider than its snow each side, from its in-run (the run a rider needs from a standstill to reach `ClearSpeed` on that hill at a 0.05 glide, 15 to 60 m, `JumpShape.Lead`) to 15 m past its run-out; a jump in a pack line grooms up to the run-out of the jump above it (`JoinLane`, gaps up to 120 m), so a line reads as one groomed lane end to end, as resorts groom them. The lane takes the groomed look (corduroy, groomer passes, no drift relief), its corduroy along the line over the jumps too, the way the cat drives it: the finisher's fine ribs, about 7 cm apart and shallow, in the line's exact direction (the runs keep the TS look, 30 cm ribs on 15 degree direction bins, whose blend beats into broad bands on one fixed direction). `ParkShaderTests` reads the packed table the way the shader does: the exact slope over every size, the bands where they belong, the lane and its joins.
+**The groomed lane.** Each jump sits in a groomed lane 4 m wider than its snow each side, from its in-run (the run a rider needs from a standstill to reach `ClearSpeed` on that hill at a 0.05 glide, 15 to 60 m, `JumpShape.Lead`) to 15 m past its run-out; a jump in a pack line grooms up to the run-out of the jump above it (`JoinLane`, gaps up to 120 m), so a line reads as one groomed lane end to end, as resorts groom them. The lane takes the groomed look (corduroy, groomer passes, no drift relief), its corduroy along the line over the jumps too, the way the cat drives it: the finisher's fine ribs, about 7 cm apart and shallow, in the line's exact direction (the runs keep the TS look, 30 cm ribs on 15 degree direction bins, whose blend beats into broad bands on one fixed direction). `ParkShaderTests` reads the packed table the way the shader does: the exact slope over every size, the bands where they belong, the lane and its joins. The ride takes the lanes as they are drawn: `DemGround.maskSample` raises the pack's groomed share to `TerrainEdits.Groomed`, the shader's own formula and soft edge on the same packed numbers, whether or not the pack's mask knows of the park (Vail's does not). So everything that reads the rider's snow (glide, grip, sound, spray, a crash's slide) has it groomed, and tree wells stay out of a lane. Rock in a lane stays rock.
+
+## The park check (FEAT-826)
+
+`dotnet/SnowboardAnywhere.ParkCheck/` is a console tool that says what the game does with a pack's parks: each feature built or not and why, and for a jump whether a rider lands it. It compiles the game's own files (`PackParks`, `RideSession`, the sim), so it has no jump numbers of its own. It needs the .NET SDK, no Unity and no licence. MapPacker asks it before it puts a generated park in a pack.
+
+```
+dotnet run -c Release --project dotnet/SnowboardAnywhere.ParkCheck -- <pack folder> [candidates.json]
+```
+
+The JSON goes to stdout and messages to stderr. It exits 0 when everything is `ok`, 1 when something is not, 2 when it could not check (no pack, a pack format this build does not read, a list it can't read). Vail or Breckenridge takes about 5 s.
+
+Another repo can build it at a pinned commit from a sparse checkout (2.7 MB) of `dotnet/SnowboardAnywhere.ParkCheck`, `.Pack`, `.Sim` and `.Trees`, `unity/Packages/com.snowboardanywhere.pack/Runtime` and `com.snowboardanywhere.sim/Runtime`, `unity/Assets/Game/Ride`, `World` and `Trees`, and `unity/Assets/StreamingAssets/pack`.
+
+**The report.** `ok`, `pack` (the slug), `build` (the pack's stamp), `parks` (each `name` and `lines`; a line's `name` and `features`) and `pipes`. Metres, m/s and degrees, each heading clockwise from north. A key with nothing to say is left out; a number that does not exist is null. A feature has the pack's `type`, `size` or `kind` and `length`, `at`, `offset`, `x`, `y` and `heading`, and:
+
+| Key | What |
+| --- | --- |
+| `built` | the game builds it |
+| `ok` | built; a jump is also no longer than its `room`, and `lands` in both rides |
+| `reason` | why it is not ok. Not built: `hill` (too flat, too steep or too rough; a rail or box with no length), `unknownType`, `unknownSize`, `unknownKind`, `onPipe` (on a halfpipe's snow), `pipeSize`. Built: `noRoom` (it runs onto the next feature), `doesNotLand` |
+| `problem` | the game's log sentence, when it is not built |
+| `hillDeg` | the hill's grade it was built on, or tried on |
+| `jump` | `length` (run-in start to run-out end), `room` (null: nothing below it), `landing` (the straight), `lipHeight`, `speedMark` (how far above the run-in the speed check mark is, or null), `sign` and `pointed` |
+| `sign`, `pointed` | the ride at the speed on its sign (`ClearSpeed`), and at the speed the game works out for a rider who points it down the line (`FlowSpeed`): `speed` at the lip, `distance` from the lip to where he comes down, `lands` (clean, on the landing's straight), `quality` (`clean`, `sketchy`, `crash`) |
+
+A pipe has `name`, `park`, `ok`, `built`, `reason`, `problem` and `hillDeg`. One with no sizes is OpenStreetMap's bare mark: not built, and still `ok`. Rails and boxes are only built or not; nobody grinds them here.
+
+**Candidates.** The second argument is a list of proposed parks for that pack, laid instead of its own: the shape of the pack's `parks` block, or only its list of parks. A feature with no `x`, `y` and `heading` is placed by `at` and `offset` on its park's `line`, which starts at the higher end. The pack's pipes stand unless the list has `pipes`. For example:
+
+```json
+[{"name": "New Park", "line": [[-977, 3261], [-1076, 3370]],
+  "lines": [{"name": "Main", "features": [{"type": "jump", "size": "medium", "at": 10, "offset": 0}]}]}]
+```
+
+Each jump then also has `sizes`, the same answer (`ok`, `built`, `reason`, `problem`, `hillDeg`, `jump`) for `small`, `medium` and `large` at that spot, and `fits`, the ones that are ok. A size is tried off the features above it as listed, with the room the list leaves it. So pick sizes from the top of a line down, and check the whole list once more: a new size changes the speed for the jumps below. Give the park's `outline` too when there is one: the finest ground is loaded round it, as the game does.
+
+**Tests.** `ParkCheckTests` (synth, and both packs' own parks). The ride is `ParkRide`, which `ParkSignSpeedTests` rides too. `ParkFlowTests` keeps its own, which steers whole lines.
 
 ## Signs, edges and the entrance (FEAT-556)
 

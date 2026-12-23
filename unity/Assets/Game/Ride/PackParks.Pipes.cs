@@ -45,18 +45,22 @@ namespace SnowboardAnywhere.Game.Ride
                 var spec = SpecOf(p);
                 if (spec == null)
                 {
-                    _problems.Add($"{where}: no line, or not all of a wall, a width and a length: not built");
+                    _problems.Add(new ParkProblem(ParkProblemReason.PipeSize,
+                        $"{where}: no line, or not all of a wall, a width and a length: not built", pipe: p));
                     continue;
                 }
                 try { spec = PipeSpec.Parse(knobs, spec); }
-                catch (FormatException e) { _problems.Add($"{where}: {e.Message}; the pack's own sizes instead"); }
+                catch (FormatException e)
+                {
+                    _problems.Add(new ParkProblem(ParkProblemReason.PipeKnobs, $"{where}: {e.Message}; the pack's own sizes instead", pipe: p));
+                }
                 var pipe = PipeLine.At(ground, p.Line[0][0], p.Line[0][1], p.Heading * Tuning.D2R, spec, out double hill);
                 var snow = pipe == null ? null : new PipeSnow(pipe, (x, y) => ground.groundHeight(x, y));
                 if (snow == null || !snow.Whole)
                 {
-                    _problems.Add(string.Format(CultureInfo.InvariantCulture,
+                    _problems.Add(new ParkProblem(ParkProblemReason.Hill, string.Format(CultureInfo.InvariantCulture,
                         "{0}: a {1} m wall, {2} m wide and {3} m long, does not build on a {4:F1} deg hill", where, spec.Wall, spec.Width,
-                        spec.Length, hill));
+                        spec.Length, hill), pipe: p, hillDeg: hill));
                     continue;
                 }
                 _pipes.Add(pipe);
@@ -83,8 +87,8 @@ namespace SnowboardAnywhere.Game.Ride
                     {
                         point(s, side * half, out double x, out double y);
                         if (!snow.Covers(x, y)) continue;
-                        _problems.Add(string.Format(CultureInfo.InvariantCulture,
-                            "{0}: the {1} at {2:F0} m down the run is on a pipe's snow: not built", where, what, f.At));
+                        _problems.Add(new ParkProblem(ParkProblemReason.OnPipe, string.Format(CultureInfo.InvariantCulture,
+                            "{0}: the {1} at {2:F0} m down the run is on a pipe's snow: not built", where, what, f.At), f));
                         return true;
                     }
             return false;
