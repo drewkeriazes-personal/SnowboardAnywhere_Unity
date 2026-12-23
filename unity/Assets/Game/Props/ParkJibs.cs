@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.Props
         /// </summary>
         static readonly string[] RailPaint = { "#c8282c", "#f0b81c", "#e8641c", "#2f63c0" };
         static readonly string[] PanelPaint = { "#2467b0", "#b8322a", "#2f8fc8" };
-        static readonly string[] TubePaint = { "#4b403a", "#a8302a" };
+        static readonly string[] TubePaint = { "#6e5d50", "#a8302a" };
         const string FramePaint = "#26272a";
 
         public readonly GameObject root = new GameObject("park jibs");
@@ -151,7 +151,7 @@ namespace SnowboardAnywhere.Game.Props
                 for (int i = 0; i < n; i++)
                 {
                     if ((l[i + 1] - l[i]).sqrMagnitude < 1e-8f) continue;
-                    Quad(1, l[i], l[i + 1], r[i + 1], r[i], Vector3.up);
+                    Quad(i == 0 ? 0 : 1, l[i], l[i + 1], r[i + 1], r[i], Vector3.up); // no board slides on the bent end
                     Quad(0, l[i], l[i + 1], l[i + 1] + deep, l[i] + deep, -Right);
                     Quad(0, r[i], r[i + 1], r[i + 1] + deep, r[i] + deep, Right);
                     Quad(0, l[i] + deep, l[i + 1] + deep, r[i + 1] + deep, r[i] + deep, Vector3.down);

@@ -109,8 +109,42 @@ namespace SnowboardAnywhere.EngineFree.Tests
                             TestContext.Out.WriteLine($"  {(wound > 0 ? "wound" : "     ")} {v,2} m/s: " + string.Join(" ", line.Select(l => l.PadLeft(6))));
                         }
                 }
-            TestContext.Out.WriteLine($"SUMMARY {slug}: {all.Count} hops, mean {100 * all.Average():F0}% along, past 60% or missed {100.0 * all.Count(x => x > 0.6) / all.Count:F0}%");
+                TestContext.Out.WriteLine($"SUMMARY {slug}: {all.Count} hops, mean {100 * all.Average():F0}% along, past 60% or missed {100.0 * all.Count(x => x > 0.6) / all.Count:F0}%");
             });
+        }
+
+        /// <summary>
+        /// The snow is built on the hill as it is, so a rail over a hump lies in it: each stands clear of its snow, and not on
+        /// stilts, all the way down.
+        /// </summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void EachStandsAnEvenHeightOverItsSnow(string slug)
+        {
+            Open(slug);
+            Assert.Multiple(() =>
+            {
+                foreach (var j in _parks.Jibs)
+                {
+                    var (low, high) = Over(j);
+                    string what = $"{j.Type} {j.Profile} {j.Length} m on {j.HillDeg:F1} deg";
+                    TestContext.Out.WriteLine($"{what}: its top {low:F2} to {high:F2} m over the snow, {j.Stand:F2} meant");
+                    Assert.That((low, high), Is.EqualTo((j.Stand, j.Stand)).Within(0.25), what);
+                }
+            });
+        }
+
+        /// <summary>the least and the most the top stands over the snow past its buried end (m)</summary>
+        (double low, double high) Over(JibShape j)
+        {
+            double low = double.PositiveInfinity, high = double.NegativeInfinity;
+            for (double s = JibShape.StandIn; s <= j.PlanLength; s += 0.25)
+            {
+                j.Point(s, 0, out double x, out double y);
+                double over = j.TopAt(s, out _) - _ground.groundHeight(x, y);
+                low = Math.Min(low, over); high = Math.Max(high, over);
+            }
+            return (low, high);
         }
     }
 }
