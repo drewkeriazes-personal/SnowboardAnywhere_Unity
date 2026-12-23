@@ -229,10 +229,20 @@ namespace SnowboardAnywhere.Game.Ride
         };
 
         /// <summary>
-        /// The drop-in (pack x, y and heading in radians) above the first built feature of the park or line named `name`
+        /// The drop-in (pack x, y and heading in radians) above the built `f`: <see cref="JumpLine.DropIn"/> m up a jump's heading,
+        /// <see cref="JibDropInAbove"/> m up a rail's or box's, on a pipe's flat where that is in a pipe (<see cref="OffWalls"/>).
+        /// </summary>
+        public double[] DropIn(ParkFeature f)
+        {
+            double h = f.Heading * Math.PI / 180;
+            double back = f.Type == ParkFeatureType.Jump ? JumpLine.DropIn(Size(f.Size).Value) : JibDropInAbove;
+            return OffWalls(f, new[] { f.X - Math.Sin(h) * back, f.Y - Math.Cos(h) * back, h });
+        }
+
+        /// <summary>
+        /// The <see cref="DropIn(ParkFeature)"/> above the first built feature of the park or line named `name`
         /// (a park's name first, then a line's, or "park/line"; empty: the first park with a built feature):
-        /// <see cref="JumpLine.DropIn"/> m up a jump's heading, <see cref="JibDropInAbove"/> m up a rail's or box's. Null when
-        /// there is no such park or line, or nothing in it built. `parkName` names what matched.
+        /// Null when there is no such park or line, or nothing in it built. `parkName` names what matched.
         /// </summary>
         public double[] DropIn(string name, out string parkName)
         {
@@ -252,10 +262,8 @@ namespace SnowboardAnywhere.Game.Ride
                     foreach (var f in line.Features)
                     {
                         if (!_built.ContainsKey(f)) continue;
-                        double h = f.Heading * Math.PI / 180;
-                        double back = f.Type == ParkFeatureType.Jump ? JumpLine.DropIn(Size(f.Size).Value) : JibDropInAbove;
                         parkName = byPark && linePart == null ? park.Name : park.Name + " / " + line.Name;
-                        return new[] { f.X - Math.Sin(h) * back, f.Y - Math.Cos(h) * back, h };
+                        return DropIn(f);
                     }
                 }
             }
