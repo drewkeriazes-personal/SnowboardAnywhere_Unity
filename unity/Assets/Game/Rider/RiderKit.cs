@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public const float Darkest = 0.022f, Lightest = 0.8f;
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Metallic = Shader.PropertyToID("_Metallic"),
+            Smoothness = Shader.PropertyToID("_Smoothness"),
             Accent = Shader.PropertyToID("_SpecColor"), Indoors = Shader.PropertyToID("_ClearCoatMask");
 
         /// <summary>
@@ -33,7 +34,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             var kit = Array.ConvertAll(mats, m =>
             {
                 var k = new Material(template) { name = m.name + " kit" };
-                k.SetFloat(Metallic, m.GetFloat(Metallic));
                 k.SetFloat(Indoors, outdoors ? 0 : 1);
                 return k;
             });
@@ -41,14 +41,20 @@ namespace SnowboardAnywhere.Game.RiderBody
             return kit;
         }
 
-        /// <summary>the outfit's colours as they are on `mats` now, onto the kit</summary>
+        /// <summary>
+        /// the outfit's colours and the lens's shine as they are on `mats` now, onto the kit; the lens is no cloth, so it takes
+        /// its colour exactly
+        /// </summary>
         public static void Paint(Material[] mats, Material[] kit)
         {
             if (kit == mats) return;
             var accent = Worn(mats[(int)RiderRig.M.Gloves].GetColor(BaseColor));
             for (int i = 0; i < kit.Length; i++)
             {
-                kit[i].SetColor(BaseColor, Worn(mats[i].GetColor(BaseColor)));
+                var picked = mats[i].GetColor(BaseColor);
+                kit[i].SetColor(BaseColor, i == (int)RiderRig.M.Goggles ? picked : Worn(picked));
+                kit[i].SetFloat(Metallic, mats[i].GetFloat(Metallic));
+                kit[i].SetFloat(Smoothness, mats[i].GetFloat(Smoothness));
                 kit[i].SetColor(Accent, accent);
             }
         }

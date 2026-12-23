@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -88,6 +89,15 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Probe(RenderSettings.ambientProbe),
             Shader.GetGlobalFloat(SnowCover), Shader.GetGlobalVector(Wind));
 
+        static Color Swatch(string lens)
+        {
+            int rgb = Lenses.Swatch(lens);
+            return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+        }
+
+        static Color Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+            .First(m => m.name == "goggles").GetColor("_BaseColor");
+
         static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
 
         static string Probe(SphericalHarmonicsL2 p) => $"{p[0, 0]:F4} {p[1, 0]:F4} {p[2, 0]:F4} {p[0, 1]:F4}";
@@ -126,6 +136,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 r.gameObject.layer).Distinct().Single(),
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
 
+            string lens = Game.UI.Settings.OUTFIT_LENS[GearRows.Value(_app.Settings, "outfit.preset")];
+            Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room");
+
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
             Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");
@@ -141,6 +154,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             yield return Leave();
             yield return null;
+            Assert.AreEqual(Swatch(lens), Goggles(_app.Scene.PlayerView.Group), "and on the rider outside");
             Assert.AreEqual(fur, Furs(), "the yeti's materials went with him");
             Assert.AreEqual(AppState.Menu, _app.State);
             Assert.AreEqual(DisplayStyle.Flex, _app.Menu.el.style.display.value, "the menu is back");

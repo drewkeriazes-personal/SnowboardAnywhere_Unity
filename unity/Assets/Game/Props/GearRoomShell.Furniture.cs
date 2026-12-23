@@ -93,24 +93,6 @@ namespace SnowboardAnywhere.Game.Props
                 GearRoomPaint.Wall(3, 0.8f, 0.32f), bark);
         }
 
-        /// <summary>his wooden mug of beer, foam and all, sized to his fist: its middle at the origin, its handle on -x</summary>
-        void BuildMug()
-        {
-            const float foot = -0.12f, rim = 0.12f, radius = 0.08f, grip = -0.14f;
-            Vector2 stave = GearRoomPaint.Floor(1, 0.4f, 0.1f).center, iron = GearRoomPaint.Point(Tile.Iron);
-            // a rod closes only its far end: two from the middle close both, and he turns the mug every way
-            void Pipe(Vector3 a, Vector3 b, float r, int sides, Vector2 paint)
-            {
-                _mug.Rod((a + b) / 2, a, r, sides, paint, true);
-                _mug.Rod((a + b) / 2, b, r, sides, paint, true);
-            }
-            Pipe(V(0, foot, 0), V(0, rim, 0), radius, 20, stave);
-            foreach (float y in new[] { -0.085f, 0.06f }) Pipe(V(0, y, 0), V(0, y + 0.018f, 0), radius + 0.004f, 20, iron);
-            Pipe(V(0, rim, 0), V(0, rim + 0.025f, 0), radius - 0.007f, 18, GearRoomPaint.Point(Tile.Snow));
-            Pipe(V(grip, -0.075f, 0), V(grip, 0.065f, 0), 0.015f, 10, stave);
-            foreach (float y in new[] { -0.075f, 0.065f }) Pipe(V(grip, y, 0), V(-radius + 0.01f, y, 0), 0.015f, 10, stave);
-        }
-
         /// <summary>the boot bench under the window, a blanket folded on it and a pair of boots before it</summary>
         void BuildBench()
         {
@@ -167,13 +149,7 @@ namespace SnowboardAnywhere.Game.Props
                     0.03f, dark);
                 Block(x + (i == 0 ? 0.062f : -0.062f), -0.2f, 0.028f, 0.08f, 0.03f, dark);
             }
-            // the goggles on their strap
-            foreach (int side in new[] { -1, 1 })
-                Box(_wood, V(1.98f + side * 0.045f, y - 0.075f, z), V(0.02f, 0, 0), V(side * 0.075f, -0.16f, 0) * -1, V(0, 0, 0.012f),
-                    cream);
-            Block(1.98f, -0.2f, 0.2f, 0.095f, 0.05f, dark);
-            _lit.Sheet(V(1.892f, y - 0.236f, z - 0.0265f), V(0.176f, 0, 0), V(0, 0.072f, 0),
-                GearRoomPaint.Of(Tile.Fire, 0.3f, 0.35f, 0.4f, 0.2f));
+            Goggles(V(2.09f, y - 0.21f, z - 0.01f));
         }
 
         /// <summary>an old rope-tow sheave hung over the window, a turn of rope still on it</summary>

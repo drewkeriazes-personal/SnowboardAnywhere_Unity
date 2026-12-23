@@ -204,10 +204,22 @@ namespace SnowboardAnywhere.Game.RiderBody
             RiderKit.Paint(mats, Rig.worn);
         }
 
-        /// <summary>the goggles' colour, the lens worn as it looks from outside (0xRRGGBB, Lenses.Swatch; TS RiderView.setLens)</summary>
-        public void SetLens(int rgb)
+        string lens;
+
+        /// <summary>
+        /// The goggles in the lens worn, its colour and its shine as they look from outside (a Lenses id, "auto" resolved; TS
+        /// RiderView.setLens). Cheap when it is worn already, so it can be set every frame; a new rig keeps it, since every
+        /// body draws its lens in the Goggles material.
+        /// </summary>
+        public void SetLens(string worn)
         {
-            mats[(int)RiderRig.M.Goggles].SetColor("_BaseColor", Rgb(rgb));
+            if (worn == lens) return;
+            lens = worn;
+            var (metallic, smoothness) = Lens.Lenses.Finish(worn);
+            var goggles = mats[(int)RiderRig.M.Goggles];
+            goggles.SetColor("_BaseColor", Rgb(Lens.Lenses.Swatch(worn)));
+            goggles.SetFloat("_Metallic", metallic);
+            goggles.SetFloat("_Smoothness", smoothness);
             RiderKit.Paint(mats, Rig.worn);
         }
 
