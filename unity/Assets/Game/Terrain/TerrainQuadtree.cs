@@ -463,7 +463,11 @@ namespace SnowboardAnywhere.Game.Terrain
             Edits = drawn ?? edits;
             Moguls.Ground.edits = edits;
             foreach (var e in new[] { old, Edits })
-                if (e != null && e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
+            {
+                if (e == null) continue;
+                if (e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
+                if (e.Lanes is LaneSnow l) MarkStale(l.MinX, l.MinY, l.MaxX, l.MaxY); // they reach past the shapes
+            }
         }
 
         /// <summary>
@@ -492,7 +496,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public double GroundNow(double x, double y)
         {
             double g = Tiles.GroundNow(x, y) + (Wells != null ? Wells.Sim.at(x, y) : 0);
-            if (Edits != null) g += Edits.At(x, y);
+            if (Edits != null) g += Edits.At(x, y) + Edits.Lift(x, y);
             if (!Moguls.Any) return g;
             double d = Sim.Moguls.MOGUL_FALL_D; // the fall line's samples
             Tiles.GroundNow(x + d, y); Tiles.GroundNow(x - d, y); Tiles.GroundNow(x, y + d); Tiles.GroundNow(x, y - d);

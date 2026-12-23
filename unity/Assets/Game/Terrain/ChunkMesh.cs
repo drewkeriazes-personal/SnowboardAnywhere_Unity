@@ -125,7 +125,8 @@ namespace SnowboardAnywhere.Game.Terrain
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
         /// With `edits`: the park's built shapes in every height, so the exposure terms never read a kicker as a ridge, and in
         /// the normals unless the shader shapes them (<see cref="IShadedEdit"/>: it tilts the normal by their exact slope), with
-        /// the vertices beside a shaded edit's creases moved onto them (<see cref="TerrainEdits.Snap"/>).
+        /// the vertices beside a shaded edit's creases moved onto them (<see cref="TerrainEdits.Snap"/>), and under them the
+        /// lanes' groomed snow (<see cref="Lift"/>) in every height and normal, but not in the exposure, as for the ride.
         /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
         /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
         /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS. With `cover` and no mask: the
@@ -148,7 +149,7 @@ namespace SnowboardAnywhere.Game.Terrain
                     int k = (j + 1) * b + i + 1;
                     bare[k] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
                     if (hb == bare) continue;
-                    double natural = bare[k] + (wells != null ? wells.at(x, y) : 0);
+                    double natural = bare[k] + (wells != null ? wells.at(x, y) : 0) + Lift(edits, x, y, res);
                     hb[k] = natural + (edits != null ? edits.At(x, y) : 0);
                     if (nb != hb) nb[k] = natural + edits.Unshaded(x, y);
                 }
@@ -156,7 +157,7 @@ namespace SnowboardAnywhere.Game.Terrain
             double Hn(int i, int j) => nb[(j + 1) * b + i + 1];
             double Natural(double x, double y) => Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
             double Smooth(double x, double y) =>
-                Natural(x, y) + (wells != null ? wells.at(x, y) : 0) + (edits != null ? edits.Unshaded(x, y) : 0);
+                Natural(x, y) + (wells != null ? wells.at(x, y) : 0) + (edits != null ? edits.Unshaded(x, y) + Lift(edits, x, y, res) : 0);
             bool finer = res < SlopeStep; // under a park jump: the slopes come from the ground, not from the grid
             Func<double, double, double> afar = null;
             if (finer) afar = Natural;
@@ -212,6 +213,13 @@ namespace SnowboardAnywhere.Game.Terrain
             o.MinY = lo - skirt;
             o.MaxY = hi;
         }
+
+        /// <summary>
+        /// how far the parks' lanes moved the snow (m) under a chunk of spacing `res`: only on the 1 m heights it was worked out
+        /// for, which the chunks read as fine as they carry the moguls; the coarser sets have few of the bumps in them
+        /// </summary>
+        public static double Lift(TerrainEdits edits, double x, double y, double res) =>
+            edits != null && res <= DemGround.MOGUL_MAX_RES ? edits.Lift(x, y) : 0;
 
         /// <summary>
         /// the bare height at a grid point and at its four neighbours: from the grid (`bare`, index `k`, `b` a row), or, on a

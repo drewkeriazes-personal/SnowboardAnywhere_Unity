@@ -84,12 +84,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void AJumpAmongMogulsIsBuiltAndDoesNotLand()
+        public void AJumpAmongMogulsStandsOnGroomedSnowAndLands()
         {
             var (code, report, _) = Run(Repo.PackDir("synth"), Parks(Jump("medium", TestLine("Fall Line", onMoguls: true)[1])));
             var jump = Features(report).Single();
-            Assert.That(code, Is.EqualTo(1));
-            Assert.That(((bool)jump["built"], (bool)jump["ok"], (string)jump["reason"]), Is.EqualTo((true, false, "doesNotLand")), jump.ToString());
+            Assert.That(code, Is.Zero);
+            Assert.That(((bool)jump["built"], (bool)jump["ok"]), Is.EqualTo((true, true)), jump.ToString());
         }
 
         [Test]

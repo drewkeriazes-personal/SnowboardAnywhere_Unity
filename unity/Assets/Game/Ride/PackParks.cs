@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Ride
     /// its run-in starting at the feature's x, y and facing its heading, built on the hill there (<see cref="JumpLine.At"/>).
     /// Every rail and box runs its length down the heading from the feature's x, y (<see cref="JibShape"/>). Every halfpipe runs
     /// from the top of its line (<see cref="PipeLine.At"/>). The pack says where, which size and which profile; the game owns
-    /// the shape.
+    /// the shape. All of it is laid on, and stands on, snow groomed smooth in its lanes (<see cref="SmoothSnow"/>).
     /// </summary>
     public sealed partial class PackParks
     {
@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary><see cref="Problems"/> as data</summary>
         public IReadOnlyList<ParkProblem> ProblemList => _problems;
         readonly ParksBlock _block;
+        /// <summary>the hill smoothed in the lanes of everything built</summary>
+        LaneSnow _lanes;
         readonly List<JumpShape> _jumps = new List<JumpShape>();
         readonly List<JibShape> _jibs = new List<JibShape>();
         readonly List<ParkProblem> _problems = new List<ParkProblem>();
@@ -52,6 +54,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// </summary>
         public static PackParks Lay(Features features, IGround ground, string pipeKnobs = null)
         {
+            var snow = new SmoothSnow(ground);
+            ground = snow;
             var parks = new PackParks(features.Parks, ground, pipeKnobs);
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
@@ -78,11 +82,14 @@ namespace SnowboardAnywhere.Game.Ride
                 j.KeepMarkOff(parks._jibs);
                 j.KeepMarkOff(parks._pipeSnow);
             }
+            parks._lanes = snow.Groom(parks._pipeSnow.Concat<IParkFeature>(parks._jumps).Concat(parks._jibs));
             return parks;
         }
 
         /// <summary>how far round a park the finest heights are loaded before its features are laid (m): a jump's reach and more</summary>
         const double GroundReach = 40;
+        /// <summary>how far above a line's first feature they are too (m): its lane and the speed a rider brings start up there</summary>
+        const double GroundAbove = 100;
 
         /// <summary>
         /// The finest height tiles under every park and pipe, now: they stream in round the rider, so without this the parks'
@@ -93,7 +100,8 @@ namespace SnowboardAnywhere.Game.Ride
         {
             if (fine == null || block == null) return;
             var boxes = block.Parks
-                .Select(p => Around(p.Outline.Concat(p.Lines.SelectMany(l => l.Features).Select(f => new[] { f.X, f.Y }))))
+                .Select(p => Around(p.Outline.Concat(p.Lines.SelectMany(l => l.Features).Select(f => new[] { f.X, f.Y }))
+                    .Concat(p.Lines.Where(l => l.Features.Count > 0).Select(l => Above(l.Features[0])))))
                 .Concat(block.Pipes.Where(p => SpecOf(p) != null).Select(p => Around(p.Line))).ToList();
             if (moguls != null)
                 foreach (var (tx, ty) in boxes.SelectMany(b => Tiles(moguls.Meta, moguls.Size, b)))
@@ -107,6 +115,12 @@ namespace SnowboardAnywhere.Game.Ride
             float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
             var tiles = missing.AsParallel().Select(t => (t, data: Read(t))).ToList();
             foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
+        }
+
+        static double[] Above(ParkFeature f)
+        {
+            double h = f.Heading * Math.PI / 180;
+            return new[] { f.X - Math.Sin(h) * GroundAbove, f.Y - Math.Cos(h) * GroundAbove };
         }
 
         /// <summary>the box round `points` with <see cref="GroundReach"/> to spare; inside out when there are none</summary>
