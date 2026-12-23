@@ -285,30 +285,16 @@ namespace SnowboardAnywhere.Sim.Tests
             var run = Drop(FlatRail(), 2, 0.3);
             var r = run.R;
             double b = r.Rail.Balance;
+            var next = r.Rail.Next = r.Rail.Jib;
+            r.Rail.BoundAt = r.Steps - 1;
             var rp = new Replay();
             rp.samples.Add(new ReplaySample { t = 0, x = 0, y = 8, f = 1 });
             rp.overlay(r, rp.at(0), run.Ground);
             rp.overlay(r, rp.at(0), run.Ground);
             Assert.That(r.Grinding, Is.False, "the replayed rider is not on the rail");
+            Assert.That(r.Rail.Coming(r), Is.False, "nor coming onto one");
             rp.restore(r);
-            Assert.That((r.Grinding, r.Rail.Balance), Is.EqualTo((true, b)));
-        }
-
-        [Test]
-        public void TheSlowStartIsOffUntilSetAndEndsWithTheGrind()
-        {
-            var plain = Drop(FlatRail(), 0.8, 0);
-            Ride(plain, 0.25);
-            Assert.That((plain.R.Grinding, Grind.TimeScale(plain.R)), Is.EqualTo((true, 1.0)), "off by default");
-            var run = Drop(FlatRail(), 0.8, 0, set: r => r.GrindKnobs = GrindTune.Parse("slow=0.4", JumpMode.Real));
-            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "eases in");
-            Ride(run, 0.25);
-            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(0.6).Within(1e-6));
-            Ride(run, 0.4);
-            Assert.That((run.R.Grinding, Grind.TimeScale(run.R)), Is.EqualTo((true, 1.0)), "over");
-            run.R.Rail.Time = 0.25;
-            run.R.DropGrind();
-            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "off the rail");
+            Assert.That((r.Grinding, r.Rail.Balance, r.Rail.Next), Is.EqualTo((true, b, next)));
         }
 
         [Test]
@@ -325,6 +311,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreSame(t, r.GrindTune, "the rider rides the knobs");
             r.PressMode = PressMode.Off;
             Assert.AreEqual(0, r.GrindTune.Offset, "Press balance Off keeps the plain grind");
+            Assert.AreEqual((0.2, 0.0), (r.GrindTune.Slow, GrindTune.Arcade.Slow), "and the slowing, which Arcade has none of");
         }
     }
 }

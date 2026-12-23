@@ -46,6 +46,10 @@ namespace SnowboardAnywhere.Game.Cameras
         public bool speedFov { get => _core.SpeedFov; set => _core.SpeedFov = value; }
         public bool camShake { get => _core.CamShake; set => _core.CamShake = value; }
         public float fpShake { get => _core.FpShake; set => _core.FpShake = value; }
+        /// <summary>the grind camera on, its framing (-grindCam's knobs over ChaseCamera.OnRail) and the time scale it asks for</summary>
+        public bool grindCam { get => _core.GrindCam; set => _core.GrindCam = value; }
+        public Framing grindView { get => _core.GrindView; set => _core.GrindView = value; }
+        public double timeScale => _core.TimeScale;
         /// <summary>look behind held (first person turns the head round; the chase cams orbit); set after each frame as TS does</summary>
         public bool glance { get => _core.Glance; set => _core.Glance = value; }
         /// <summary>Outrun: footfall kick 0..1 on the chase cameras, decays on its own</summary>

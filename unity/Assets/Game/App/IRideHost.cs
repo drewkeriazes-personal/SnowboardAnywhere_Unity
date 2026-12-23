@@ -91,6 +91,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the boundary rope is drawn</summary>
         bool RopeVisible { get; }
         void FovBoost(float degrees);
+        /// <summary>how fast the ride runs, 1 but while the camera comes in on a grind (ChaseCamera.TimeScale)</summary>
+        double TimeScale { get; }
         /// <summary>the ride scene's frame: the lift ride or the rider's steps, and what follows the rider</summary>
         void Ride(double dt, Input input, bool interact);
         /// <summary>a frame behind the map: no step, but a lift ride carries on with the rider drawn on it</summary>

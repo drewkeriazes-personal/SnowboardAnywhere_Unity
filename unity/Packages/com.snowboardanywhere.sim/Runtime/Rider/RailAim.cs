@@ -79,6 +79,7 @@ namespace SnowboardAnywhere.Sim
                 double off = t + across * meet;
                 if (!(Math.Abs(off) <= reach + past)) continue;
                 r.Rail.BoundAt = r.Steps;
+                (r.Rail.Next, r.Rail.NextIn, r.Rail.NextFor) = (j, meet, (j.PlanLength - Math.Max(0, u + v * meet)) / v);
                 double wide = Math.Abs(off) - Sloppy * reach, pull = -Math.Sign(off);
                 if (tune.Line > 0 && wide > 0 && !(r.OnGround && input.Steer * pull * dir < -Firm))
                     BendTravel(r, along, across, pull * Math.Min(Bend * dt, wide / Math.Max(dt, meet)));

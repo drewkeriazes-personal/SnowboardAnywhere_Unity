@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public const float MinDist = 0.5f;
 
         /// <summary>
-        /// <paramref name="over"/> with <c>dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4</c> laid on it (any subset), each
-        /// clamped to 0..<see cref="MaxKnob"/> (dist from <see cref="MinDist"/>). Null or empty is <paramref name="over"/>.
+        /// <paramref name="over"/> with <c>dist=3.2,height=2.8,side=0.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4</c>
+        /// laid on it (any subset), each clamped to 0..<see cref="MaxKnob"/> (dist from <see cref="MinDist"/>). Null or empty is <paramref name="over"/>.
         /// Throws <see cref="FormatException"/> on an unknown name or a bad number.
         /// </summary>
         public static Framing Parse(string text, Framing over)
@@ -42,12 +42,13 @@ namespace SnowboardAnywhere.Game.Cameras
                 {
                     case "dist": f.Dist = Math.Max(MinDist, v); break;
                     case "height": f.Height = v; break;
+                    case "side": f.Side = v; break;
                     case "clear": f.Clear = v; break;
                     case "ahead": f.LookAhead = v; break;
                     case "up": f.LookUp = v; break;
                     case "sight": f.Sight = v; break;
                     default:
-                        throw new FormatException($"camera framing: unknown knob '{kv[0].Trim()}' (dist, height, clear, ahead, up, sight)");
+                        throw new FormatException($"camera framing: unknown knob '{kv[0].Trim()}' (dist, height, side, clear, ahead, up, sight)");
                 }
             }
             return f;

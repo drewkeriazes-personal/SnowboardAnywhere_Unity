@@ -103,6 +103,8 @@ namespace SnowboardAnywhere.Game.UI
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
         static string Times(double v) => Units.F(v, 2) + "x";
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
+        /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
+        public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
 
@@ -265,6 +267,8 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "camera", title = "Motion", rows = new[] {
                 Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").With(r => r.note = Motion),
                 Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").With(r => r.note = Motion),
+                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time a little on the way in. In Realistic, in the chase cameras.")
+                    .With(r => { r.get = s => GrindCam(s); r.note = Motion; }),
                 Slider("fpShake", "First person shake", 0, 1, 0.05, Pct, "How much the first person and helmet cameras shake. 0 is smooth.").With(r => r.note = Motion),
             } },
             new Section { cat = "camera", title = "Goggles", rows = new[] {
@@ -390,7 +394,7 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("uiScale", "UI scale", 0.8, 1.5, 0.05, Pct, "Scales the menus, the HUD, prompts and the touch controls."),
             } },
             new Section { cat = "access", title = "Motion", rows = new[] {
-                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake and speed lines off together, and the menus stop animating."),
+                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake, speed lines and the grind camera off together, and the menus stop animating."),
             } },
 
             new Section { cat = "launcher", title = "Browser", rows = new[] {

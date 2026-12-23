@@ -32,6 +32,8 @@ namespace SnowboardAnywhere.Game.Riding
         public bool SpeedFov { get; private set; }
         /// <summary>Reduce motion turns the camera shake off</summary>
         public bool CamShake { get; private set; }
+        /// <summary>the grind camera and its slowing, off under Reduce motion</summary>
+        public bool GrindCam { get; private set; }
         /// <summary>first person shake 0..1, 0 under Reduce motion</summary>
         public float FpShake { get; private set; }
         public float LookSpeed { get; private set; }
@@ -95,6 +97,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Fov = (float)s.num("fov"),
                 SpeedFov = s.on("speedFov"),
                 CamShake = s.on("camShake") && !reduceMotion,
+                GrindCam = SettingsRows.GrindCam(s) && !reduceMotion,
                 FpShake = reduceMotion ? 0 : (float)s.num("fpShake"),
                 LookSpeed = (float)s.num("lookSens"),
                 InvertLookY = s.on("invertLookY"),
