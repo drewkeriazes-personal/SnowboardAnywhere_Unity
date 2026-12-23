@@ -7,28 +7,28 @@ ankle anchor at (-0.04, 0.01 + ANKLE_H, 0), so the game swaps this mesh in for i
 shapes are symmetric in z (ratchets on both sides), so the same mesh serves the left and the right foot. In Blender the
 mesh is stored as (-x, -z, y), which the Unity FBX preset turns back into this frame.
 
-Regions (each its own material slot, so the game colours them as it likes): plate, highback, straps. Vertex colour G
-darkens the ratchets and ladders inside the straps' slot.
+Regions (each its own material slot, so the game colours them as it likes): plate, highback, straps. paint() is their
+texture (kit_atlas.py).
 """
 import numpy as np
 
-import garments as G
+import kit_paint as Q
+import kit_shapes as K
 import rider_parts as R
 from sdf import capsule, ellipsoid, rbox, smax, smin, smoothstep
 
 SLOTS = ["BindingPlate", "BindingHighback", "BindingStraps"]
-COLOURS = {  # the black plate, red highback and white straps of Drew's reference 9 (white board)
-    "BindingPlate": (0x1b1b1d, 0.55, 0.0), "BindingHighback": (0xb8212a, 0.45, 0.0), "BindingStraps": (0xe6e6e8, 0.7, 0.0),
+COLOURS = {  # shown in Blender only; the game's come from the outfit
+    "BindingPlate": 0x1b1b1d, "BindingHighback": 0xb8212a, "BindingStraps": 0xe6e6e8,
 }
 ANKLE = np.array([-0.04, 0.01 + R.ANKLE_H, 0.0])
 LEAN = np.radians(16.0)  # the highback's forward lean: a riding shin leans 30 degrees or more over the boot
 HIGHBACK_TOP = 0.27
-DARK = 0.28  # vertex colour G on the ratchets and ladders
 
 
 def _boot():
-    """the rider's left boot (bind pose) in the binding's frame: x toe, y up, z along the board"""
-    boots = G.boot_left()
+    """the rider's left boot (bind pose), without its laces and rand, in the binding's frame: x toe, y up, z along the board"""
+    boots = K._upper
     foot = R.J[R.B["LeftFoot"]]
 
     def f(p):
@@ -69,39 +69,33 @@ def highback():
         ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.13, 0)  # the axis it curves round, leaned above the heel
         rho = np.hypot(x - ax, z)
         ang = np.abs(np.arctan2(z, -(x - ax)))  # 0 straight behind the heel
-        half = np.radians(100) - np.radians(55) * smoothstep(0.05, HIGHBACK_TOP, y)  # wraps the heel, tapers up
+        half = np.radians(98) - np.radians(38) * smoothstep(0.05, HIGHBACK_TOP, y)  # wraps the heel, tapers up
         flare = 0.118 + 0.035 * smoothstep(0.12, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
         shell = np.abs(rho - flare) - 0.005  # 1 cm thick
         d = smax(shell, (ang - half) * 0.1, 0.006)
-        top = HIGHBACK_TOP - 0.06 * np.clip(ang / np.radians(50), 0, 1)  # the top cut at an angle toward the sides
+        top = HIGHBACK_TOP - 0.045 * np.clip(ang / np.radians(50), 0, 1)  # the top cut at an angle toward the sides
         d = smax(d, smax(y - top, 0.03 - y, 0.01), 0.008)
-        window = smax(np.abs(y - 0.18) - 0.045, (ang - np.radians(16)) * 0.1, 0.01)
+        window = smax(np.abs(y - 0.135) - 0.026, np.abs(ang - np.radians(24)) * 0.1 - 0.010, 0.008)  # two slots
         return smax(d, -window, 0.006)
     return f
 
 
-def _arch(p, base, tilt, span, rise, thick, width):
+def _hug(p, boot, base, tilt, width, thick, floor):
     """
-    a padded strap: a band arching over the boot from one side wall to the other, in a plane through `base` (x, y)
-    leaned by `tilt` (radians, + toward the toe); `span` its half-width along the board, `rise` its height over the base
+    a strap laid over the boot: the layer `thick` over it, in a band `width` wide round a plane through `base` (x, y) leaned
+    by `tilt` (radians, + toward the toe), down to the height `floor` on both sides
     """
-    up = np.array([np.sin(tilt), np.cos(tilt)])
-    dx, dy = p[:, 0] - base[0], p[:, 1] - base[1]
-    h = dx * up[0] + dy * up[1]  # up the strap's plane
-    n = dx * up[1] - dy * up[0]  # across it
-    z = p[:, 2]
-    k = np.hypot(z / span, np.maximum(h, 0) / rise)
-    ring = np.abs(k - 1) * min(span, rise) - thick / 2
-    ring = np.maximum(ring, -h)  # the ends stand on the walls (ankle) or the plate (toe)
-    return smax(ring, np.abs(n) - width / 2, 0.006)
+    across = (p[:, 0] - base[0]) * np.cos(tilt) - (p[:, 1] - base[1]) * np.sin(tilt)
+    over = np.abs(boot - 0.005 - thick / 2) - thick / 2
+    return smax(smax(over, np.abs(across) - width / 2, 0.004), floor - p[:, 1], 0.004)
 
 
 def straps(boot):
-    """the padded ankle strap over the instep and the narrower toe strap over the toe cap, both clear of the boot"""
+    """the padded ankle strap over the instep and the narrower cap strap round the toe"""
     def f(p):
-        ankle = _arch(p, (-0.035, 0.035), np.radians(42), 0.1, 0.175, 0.02, 0.055)
-        toe = _arch(p, (0.112, 0.012), np.radians(10), 0.082, 0.128, 0.014, 0.036)
-        return np.minimum(ankle, toe)
+        b = boot(p)
+        return np.minimum(_hug(p, b, (0.022, 0.085), np.radians(48), 0.054, 0.013, 0.045),
+                          _hug(p, b, (0.118, 0.035), np.radians(14), 0.034, 0.010, 0.012))
     return f
 
 
@@ -127,5 +121,40 @@ def shape():
     return lambda p: np.minimum(smin(r["BindingPlate"](p), r["BindingHighback"](p), 0.008), r["BindingStraps"](p))
 
 
-BOX = ((-0.17, -0.02, -0.13), (0.20, 0.30, 0.13))
-CELL, TRIS = 0.0022, 900
+def shape_blender():
+    """the same in Blender's frame, as the mesh is stored: (-x, -z, y)"""
+    f = shape()
+    return lambda p: f(own(p))
+
+
+def own(p):
+    return np.stack([-p[:, 0], p[:, 2], -p[:, 1]], axis=1)
+
+
+def paint(p, n):
+    """moulded black plate, a ribbed highback the outfit tints, padded straps in dark leather, their ratchets and ladders"""
+    c = Q.Coat(len(p), smooth=.40, tint=0, weave=Q.PLASTIC)
+    q = own(p)
+    x, y, z = q.T
+    r = regions()
+    near = np.stack([r[s](q) for s in SLOTS], axis=1).argmin(axis=1)
+    c.fill(np.ones(len(p)), Q.BLACK * 1.35)
+    up, ang = y, np.arctan2(z, -(x - ANKLE[0]))
+    back = near == 1
+    c.fill(back * 1.0, np.array([.9] * 3), 1, .44)
+    c.h += back * 1.4 * Q.MM * smoothstep(.35, .75, np.abs(((up - .3 * np.abs(ang) * .12) / .021) % 1 - .5) * 2) * (up > .065) * (up < .235)
+    c.shade(back * smoothstep(.232, .236, up), .35)  # the soft top edge
+    strap = near == 2
+    c.fill(strap * 1.0, Q.CHARCOAL * .9, 0, .34, Q.LEATHER)
+    ribs = np.abs((z / .017) % 1 - .5)
+    c.h += strap * (-1.3 * Q.MM) * np.exp(-((ribs) / .10) ** 2) * (np.abs(z) < .07)
+    c.shade(strap * np.exp(-((ribs) / .10) ** 2) * (np.abs(z) < .07), .6)
+    c.fill(strap * (np.abs(z) < .0062) * 1.0, None, None, .5, Q.PLASTIC, accent=0)
+    rat = ratchets(q)
+    metal = strap & (rat < .0008)
+    c.fill(metal * 1.0, Q.STEEL * .8, 0, .62, 0)
+    c.h += metal * .9 * Q.MM * np.sin(up * 2 * np.pi / .0036)
+    disc = (near == 0) & (np.hypot(x, z) < .073) & (y > .006)
+    c.fill(disc * 1.0, Q.CHARCOAL * 1.5, 0, .4)
+    c.h += disc * .5 * Q.MM * np.sin(np.arctan2(z, x) * 40)
+    return c

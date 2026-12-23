@@ -8,12 +8,12 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// The rig's body from a Blender model round (<see cref="RiderModel"/>, tools/rider_model/README.md) instead of the
+    /// The rig's body from the Blender model (<see cref="RiderModel"/>, tools/rider_model/README.md) instead of the
     /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own 18 bones
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
-    /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. A round
-    /// uses what it carries: the Beanie and Mitts variants, the cloth chains (vertex colour B the region, UV0 u the chain's
-    /// share and v the place along it), the corrective shape keys, Rider_LOD1 for far riders and the v3 Binding.
+    /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. It uses what
+    /// the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
+    /// UV1 u the chain's share and v the place along it), the corrective shape keys, Rider_LOD1 for far riders and the Binding.
     /// </summary>
     public sealed partial class RiderRig
     {
@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             public Vector3[] pos, nrm;
             public Color[] col;
-            public Vector2[] cloth;
+            public Vector2[] uv, cloth;
+            public Vector4[] tan;
             public BoneWeight[] w;
             public (int slot, int[] tris)[] subs;
             public (string name, Vector3[] d, Vector3[] n)[] shapes;
@@ -66,6 +67,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
+            if (Look.Face != FacePiece.Bare)
+                Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
             var parts = near.Select(r => Import(root, r)).ToList();
             var far = lod != null ? Import(root, lod) : null;
             BuildChains(farOnly && far != null ? new List<Source> { far } : parts);
@@ -88,7 +91,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>a variant piece (worn only in place of the default one) or the hidden reference body: never drawn as is</summary>
-        static bool NotWorn(string name) => name == RiderModels.Beanie || name == RiderModels.Mitts || name == "Body";
+        static bool NotWorn(string name) => name is RiderModels.Beanie or RiderModels.Mitts
+            or RiderModels.Balaclava or RiderModels.Rainbow or "Body";
 
         /// <summary>one model mesh into the body's frame through its bind matrix, its bones and slots by name</summary>
         Source Import(Transform root, SkinnedMeshRenderer r)
@@ -104,7 +108,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 pos = Array.ConvertAll(mesh.vertices, v => m.MultiplyPoint3x4(v)),
                 nrm = Array.ConvertAll(mesh.normals, n => m.MultiplyVector(n).normalized),
                 col = mesh.colors.Length == mesh.vertexCount ? mesh.colors : Enumerable.Repeat(RigMesh.Plain, mesh.vertexCount).ToArray(),
-                cloth = mesh.uv.Length == mesh.vertexCount ? mesh.uv : new Vector2[mesh.vertexCount],
+                uv = mesh.uv,
+                tan = Array.ConvertAll(mesh.tangents, t => Turned(m, t)),
+                cloth = mesh.uv2.Length == mesh.vertexCount ? mesh.uv2 : new Vector2[mesh.vertexCount],
                 w = Array.ConvertAll(mesh.boneWeights, w => new BoneWeight
                 {
                     boneIndex0 = bones[w.boneIndex0], weight0 = w.weight0, boneIndex1 = bones[w.boneIndex1], weight1 = w.weight1,
@@ -126,6 +132,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             return s;
         }
 
+        /// <summary>a tangent through `m`, which flips its handedness when it mirrors</summary>
+        static Vector4 Turned(Matrix4x4 m, Vector4 t)
+        {
+            Vector4 v = m.MultiplyVector(t).normalized;
+            v.w = m.determinant < 0 ? -t.w : t.w;
+            return v;
+        }
+
         /// <summary>the model's own sway mask is kept up to this far over the hips (m): above its hem's and sleeves' ramps</summary>
         const float OwnSwayTo = 0.2f;
         /// <summary>
@@ -137,9 +151,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// a modelled jacket's sway mask as the code-built jacket's: the whole top's share below the collar (<see cref="TopSway"/>),
         /// the hood's free end by its own chain (0 at the pivot by the collar to 1 at the bottom), and below the chest the
-        /// model's own mask (the hem, the sleeves' cuffs). The model's mask above the chest is a slab over the whole upper back
-        /// for the hood (tools/rider_model/rider_parts.py sway_jacket): it moved the back with the hood, so the hood never read
-        /// on its own and the back tore from the sleeves at the shoulders, so it is dropped
+        /// model's own mask (the hem, the sleeves' cuffs). Its mask above the chest is dropped: the back must not move with the
+        /// hood, or the hood never reads on its own
         /// </summary>
         void JacketSway(Source s, int[] tris)
         {
@@ -301,6 +314,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var pos = new List<Vector3>();
             var nrm = new List<Vector3>();
             var col = new List<Color>();
+            var uv = new List<Vector2>();
+            var tan = new List<Vector4>();
             var w = new List<BoneWeight>();
             var subs = new List<int>[Enum.GetValues(typeof(M)).Length];
             var shapes = new Dictionary<string, (List<Vector3> d, List<Vector3> n)>();
@@ -313,6 +328,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     if (map.TryGetValue(i, out int o)) return o;
                     map[i] = o = pos.Count;
                     pos.Add(s.pos[i]); nrm.Add(s.nrm[i]); col.Add(s.col[i]); w.Add(Clothed(s, i));
+                    uv.Add(s.uv[i]); tan.Add(s.tan[i]);
                     return o;
                 }
                 foreach (var (slot, tris) in s.subs)
@@ -333,6 +349,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             mesh.SetVertices(pos);
             mesh.SetNormals(nrm);
             mesh.SetColors(col);
+            mesh.SetUVs(0, uv);
+            mesh.SetTangents(tan);
             mesh.boneWeights = w.ToArray();
             int count = Array.FindLastIndex(subs, l => l != null) + 1;
             mesh.subMeshCount = count;
@@ -355,7 +373,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the corrective shape keys and what drives each (tools/rider_model/correctives.py): the knee's by its bend, all
         /// in at 110 degrees; the hip's by the thigh's swing forward in the pelvis's frame, all in at 90; the shoulder's by
         /// the upper arm's rise from hanging in the chest's frame (any way: out, forward, up), from 20 degrees, all in at 130.
-        /// A key a round does not carry is skipped.
+        /// A key a mesh does not carry is skipped.
         /// </summary>
         static readonly (string key, Func<RiderRig, float> value)[] CorrectiveKeys =
         {
@@ -404,9 +422,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// the round's binding (v3), in the binding transform's frame (tools/rider_model/binding.py: the same ankle anchor,
+        /// the model's binding, in the binding transform's frame (tools/rider_model/binding.py: the same ankle anchor,
         /// so no IK change): the plate and the straps in the boots' material, the highback in the helmet's (taste call).
-        /// Null when the round has none.
+        /// Null when the model has none.
         /// </summary>
         (Mesh mesh, Material[] mats)? ModelBinding()
         {
@@ -418,13 +436,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             mesh.SetVertices(Array.ConvertAll(src.vertices, v => m.MultiplyPoint3x4(v)));
             mesh.SetNormals(Array.ConvertAll(src.normals, n => m.MultiplyVector(n).normalized));
             if (src.colors.Length == src.vertexCount) mesh.SetColors(src.colors);
+            mesh.uv = src.uv;
+            mesh.tangents = Array.ConvertAll(src.tangents, t => Turned(m, t));
             mesh.subMeshCount = src.subMeshCount;
             var slots = new Material[src.subMeshCount];
             var names = f.GetComponent<MeshRenderer>().sharedMaterials;
             for (int i = 0; i < slots.Length; i++)
             {
                 mesh.SetTriangles(src.GetTriangles(i), i);
-                slots[i] = mats[names[i].name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots];
+                slots[i] = worn[names[i].name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots];
             }
             mesh.RecalculateBounds();
             return (mesh, slots);

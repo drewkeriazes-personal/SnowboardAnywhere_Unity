@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Put(s, "jacket", "#0f766e");
             Put(s, "pants", "#111111");
             Put(s, "head", "beanie");
-            Put(s, "model", "v3");
+            Put(s, "model", "v4");
             s["goggleLens"] = "blue";
             var o = OwnOutfits.Keep(s);
             Assert.That(o.Name, Is.EqualTo("Teal and black"));

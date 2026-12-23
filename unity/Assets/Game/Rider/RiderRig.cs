@@ -62,6 +62,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the ski poles' grips, children of the hands; each shaft runs down the grip's local -y (null on a board)</summary>
         public readonly Transform poleL, poleR;
         public readonly Material[] mats;
+        /// <summary>what the body and the bindings are drawn in: <see cref="mats"/>, or the modelled rider's textures over them</summary>
+        public readonly Material[] worn;
         /// <summary>FEAT-118: the deck's bend (null on skis)</summary>
         public readonly BoardFlex flex;
         /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
@@ -90,6 +92,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
             model = RiderModels.Get(Look.Model);
+            worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
             if (model != null)
@@ -99,7 +102,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             else (head, core) = CodeBody();
             board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);
-            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy);
+            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy, farOnly);
             else
             {
                 (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
@@ -138,7 +141,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// The snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m half-width at the
         /// nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
         /// </summary>
-        (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy)
+        (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy, bool farOnly)
         {
             var deck = New("deck", board);
             const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
@@ -156,7 +159,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
-            var (bindingMesh, bindingMats) = ModelBinding() ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
+            // a crowd takes the boxes: two modelled bindings outweigh the far body they carry
+            var (bindingMesh, bindingMats) = (farOnly ? null : ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];
@@ -284,7 +288,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
 
-        /// <summary>destroy the body and board objects and the meshes built for them (the materials belong to the caller)</summary>
+        /// <summary>destroy the body and board objects and the meshes built for them (`mats` belong to the caller)</summary>
         public void Destroy()
         {
             var meshes = new HashSet<Mesh>();
@@ -293,6 +297,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var f in body.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh); // the poles
             Gone(body.gameObject);
             Gone(board.gameObject);
+            if (worn != mats)
+                foreach (var m in worn) Gone(m);
             foreach (var m in meshes) Gone(m);
         }
 
@@ -328,7 +334,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             r.sharedMesh = mesh;
             r.bones = all;
             r.rootBone = this[B.Hips];
-            r.sharedMaterials = mats[..mesh.subMeshCount];
+            r.sharedMaterials = worn[..mesh.subMeshCount];
             r.updateWhenOffscreen = true;
             return r;
         }
@@ -347,7 +353,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the player rider's template: URP Lit with the snow cover (RiderSnow.shader)</summary>
-        public const string SNOW_TEMPLATE = "RiderSnow";
+        public const string SNOW_TEMPLATE = "RiderSnow", SNOW_SHADER = "SnowboardAnywhere/RiderSnow";
 
         /// <summary>
         /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
