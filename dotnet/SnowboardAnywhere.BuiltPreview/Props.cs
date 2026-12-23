@@ -14,14 +14,13 @@ namespace SnowboardAnywhere.BuiltPreview
     {
         public static IEnumerable<(string name, BuiltMesh[] levels)> Pieces()
         {
-            JibShape Rail(RailTop top, double x, JibProfile k = JibProfile.Down) =>
-                JibShape.Build(JibType.Rail, k, top == RailTop.Tube ? 7 : 11, x, 0, 0, 14, 0, 0, top);
+            JibShape Rail(RailTop top, double x) =>
+                JibShape.Build(JibType.Rail, JibProfile.Down, top == RailTop.Tube ? 7 : 11, x, 0, 0, 14, 0, 0, top);
             foreach (var (name, jib) in new[]
             {
                 ("rail", Rail(RailTop.FlatBar, 1)), ("round", Rail(RailTop.Round, 2)), ("double", Rail(RailTop.Double, 3)),
-                ("tube", Rail(RailTop.Tube, 0)), ("rainbow", Rail(RailTop.Round, 0, JibProfile.Rainbow)),
+                ("tube", Rail(RailTop.Tube, 0)),
                 ("box", JibShape.Build(JibType.Box, JibProfile.Down, 7.3, 0, 0, 0, 14, 0, 0.9, RailTop.Round)),
-                ("box_kink", JibShape.Build(JibType.Box, JibProfile.DownFlatDown, 10, 1, 0, 0, 14, 0, 0.5, RailTop.Round)),
             })
                 yield return (name, BuiltDetail.Make(f => JibKit.Build(jib, f)));
             foreach (bool road in new[] { false, true })

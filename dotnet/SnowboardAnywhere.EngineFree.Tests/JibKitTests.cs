@@ -62,10 +62,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void AJibIsAsWideAsItRides()
         {
-            foreach (var j in Jibs(new[] { 11.0 }, new[] { 0.0 }))
+            foreach (var j in Jibs(new[] { 11.0 }, new[] { 0, JibShape.MinWidth, JibShape.MaxWidth }))
             {
-                bool tube = j.Type == JibType.Rail && j.Top == RailTop.Tube; // its widest is a radius down, with no legs there
-                double widest = Points(j, JibKit.Build(j)).Where(p => tube || p.over > -0.03).Max(p => Math.Abs(p.t));
+                // a pipe is widest a radius down, and legs start under it
+                double down = j.Type == JibType.Rail && (j.Top == RailTop.Round || j.Top == RailTop.Tube) ? j.HalfTop : 0.005;
+                double widest = Points(j, JibKit.Build(j)).Where(p => p.over > -down - 0.002 && p.s > 0).Max(p => Math.Abs(p.t));
                 double want = j.Type == JibType.Box ? j.HalfTop + Lip : j.HalfTop;
                 Assert.That(widest, Is.LessThanOrEqualTo(want + 0.004), Name(j));
                 Assert.That(widest, Is.GreaterThan(j.HalfTop * 0.8), Name(j));
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void EveryLengthAndWidthAPackCanAskForIsSound()
         {
             foreach (var j in Jibs(new[] { 0.3, 1, 2.5, 40 }, new[] { JibShape.MinWidth, 0.6, JibShape.MaxWidth }))
-                for (int i = 0; i < BuiltDetail.Levels; i++) BuiltTests.Sound(JibKit.Build(j, BuiltDetail.Finest(i)), $"{Name(j)}, level {i}");
+                for (int i = 0; i < BuiltDetail.Levels; i++)
+                    BuiltTests.Sound(JibKit.Build(j, BuiltDetail.Finest(i)), $"{Name(j)}, level {i}");
         }
 
         /// <summary>a tube lies in the snow; every other rail that stands clear of it has legs down into it</summary>

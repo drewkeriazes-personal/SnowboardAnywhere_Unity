@@ -35,3 +35,15 @@ Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:R
 - One deep box beam, about 20 cm (estimated), in yellow enamel, scratched and chipped to grey steel.
 - The top is worn to bare grey steel, and the wear runs a little way down the sides.
 - Lifting slots near the ends, a weld seam between lengths, and short splayed legs half buried in a heap of shovelled snow.
+
+## Park rails: pipes, and boxes
+
+Photos: [Rabbit Hill's terrain park](https://www.rabbithill.com/explore-rabbit-hill/terrain-park/), and the rail jam above for the legs.
+
+- Round rails are painted pipe, ground to steel along the top, on splayed legs under a small cross plate. Every kind of rail here gets the flat bar's legs.
+- The fat pipe lies half in the snow with nothing under it. Its open end and 12 mm wall are estimated.
+- A box is white plastic sheets on a frame: a dark steel edge, rubbed bare where boards lock on, with painted panels between black posts. The sheets' 2.4 m length, their joints and the screws are estimated.
+
+## Bridges
+
+No usable photo was found of a ski run's bridge. [Val Cenis](https://structurae.net/en/structures/val-cenis-bridge) is listed as underslung girders with a wooden deck and railing, so a run's bridge is timber here; a road's is a concrete slab on concrete beams with the same timber railings. Which is which is a taste call. Every size is the game's own.

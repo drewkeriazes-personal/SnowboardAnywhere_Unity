@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void ABridgeOfNoLengthDrawsNothing()
         {
             var m = new BuiltMesh();
-            BridgeKit.Add(m, new Deck { ax = 5, ay = 5, az = 1, bx = 5, by = 5, bz = 1, hw = 3 }, true);
+            Assert.That(BridgeKit.Add(m, new Deck { ax = 5, ay = 5, az = 1, bx = 5, by = 5, bz = 1, hw = 3 }, true), Is.False);
             Assert.That(m.Pos, Is.Empty);
         }
     }

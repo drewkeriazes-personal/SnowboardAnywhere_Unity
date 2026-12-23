@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Props
         const double PipeR = 0.03, Wall = 0.012;
         /// <summary>how far round from the top a thin pipe and a tube are ground bare (radians)</summary>
         const double ThinWorn = 0.9, TubeWorn = 0.42;
-        const double LegEvery = 3.2, LegSplay = 0.24, Sink = 0.35, SeamEvery = 3;
+        const double LegEvery = 3.2, LegSplay = 0.24, Plate = 0.012, Sink = 0.35, SeamEvery = 3;
         /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
         const double NoseBack = 0.45, NoseDown = 0.32;
 
@@ -144,13 +144,13 @@ namespace SnowboardAnywhere.Game.Props
             {
                 double s = n == 1 ? f.End - first : first + i * run / (n - 1), down = f.Stand(s);
                 if (down < under + 0.2) continue; // the rail still lies in its ramp here
-                m.Box(f.At(s, 0, -under - 0.006), f.Right * (float)(2 * half + 0.05), new Float3(0, 0.012f, 0), f.Forward(s) * 0.16f,
-                    paint);
+                m.Box(f.At(s, 0, -under - Plate / 2), f.Right * (float)(2 * half + 0.05), new Float3(0, (float)Plate, 0),
+                    f.Forward(s) * 0.16f, paint);
                 m.Keep = m.Finest < 0.3;
                 foreach (int side in new[] { -1, 1 })
                 {
                     double t = side * (half - 0.012), slope = Math.Min(0.7, LegSplay / (down - under));
-                    m.Beam(f.At(s, t, -under), f.At(s, t + side * slope * (down + Sink - under), -down - Sink), 0.06, 0.06,
+                    m.Beam(f.At(s, t, -under - Plate), f.At(s, t + side * slope * (down + Sink - under), -down - Sink), 0.06, 0.06,
                         f.Forward(s), paint, 0.006);
                 }
                 m.Keep = false;

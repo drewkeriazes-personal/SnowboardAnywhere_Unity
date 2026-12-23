@@ -186,8 +186,7 @@ namespace SnowboardAnywhere.Game.Roads
         {
             double dx = d.bx - d.ax, dy = d.by - d.ay, dz = d.bz - d.az;
             double lh = Geom2D.Length(dx, dy);
-            if (!(lh > 1e-6)) return; // a bridge that ends where it starts has no direction for its railings
-            BridgeKit.Add(built, d, road);
+            if (!BridgeKit.Add(built, d, road)) return; // no direction, so no railings either
             dirty = true;
             // railings stop the rider (5 m pieces so each wall's z band follows the deck slope)
             double lx = -dy / lh, ly = dx / lh;
