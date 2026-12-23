@@ -145,6 +145,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((p.X, p.Y), Is.EqualTo((at.X, at.Y))
                 .Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) < 1e-6));
             Assert.That((p.Spec.Wall, p.Spec.Width, p.Length), Is.EqualTo((6.7, 19.0, 120.0)));
+            Assert.That(Math.Cos(p.Heading - at.Heading), Is.EqualTo(1).Within(1e-9), "down the pack's heading");
             Assert.That(p.HillDeg, Is.EqualTo(at.HillDeg).Within(2));
             Assert.That(parks.Ridden().All.Count, Is.EqualTo(1));
             Assert.That(parks.Drawn().All.Single(), Is.Not.SameAs(parks.Ridden().All.Single()), "the terrain draws it sunk under the mesh");
@@ -156,6 +157,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [TestCase("\"wall\":6.7,\"width\":19")]
+        [TestCase("\"wall\":6.7,\"length\":120")]
         [TestCase("\"width\":12")]
         [TestCase("\"wall\":60,\"width\":19,\"length\":120")]
         [TestCase("\"wall\":6.7,\"width\":19,\"length\":0")]
