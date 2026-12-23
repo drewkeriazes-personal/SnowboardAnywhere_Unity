@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float loose { get; private set; }
 
         /// <summary>`mesh` is the deck (every vertex bends); the bindings are children of the deck, in their rest place</summary>
-        public BoardFlex(Mesh mesh, Transform[] bindings, float half = RiderRig.BOARD_HALF, bool cambered = false)
+        public BoardFlex(Mesh mesh, Transform[] bindings, float half, bool cambered)
         {
             this.half = half;
             this.mesh = mesh;

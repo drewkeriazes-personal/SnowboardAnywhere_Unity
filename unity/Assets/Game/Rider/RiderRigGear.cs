@@ -61,13 +61,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             return m;
         }
 
-        /// <summary>a board's mesh, its nose at Unity's +z, or turned round; the caller's to destroy</summary>
-        public static Mesh BoardMesh(BoardArt art, bool goofy = false) => TurnedRound(GearMesh(BoardFile(art)), goofy);
+        /// <summary>a board's mesh, its nose at Unity's +z; the caller's to destroy</summary>
+        public static Mesh BoardMesh(BoardArt art) => GearMesh(BoardFile(art));
 
-        Mesh BoardDeck(bool goofy) => TurnedRound(GearMesh(boardMesh), goofy);
-
-        static Mesh TurnedRound(Mesh mesh, bool goofy)
+        /// <summary>this rig's board, turned round for goofy</summary>
+        Mesh BoardDeck(bool goofy)
         {
+            var mesh = GearMesh(boardMesh);
             if (!goofy) return mesh;
             mesh.vertices = Array.ConvertAll(mesh.vertices, v => new Vector3(-v.x, v.y, -v.z));
             mesh.normals = Array.ConvertAll(mesh.normals, n => new Vector3(-n.x, n.y, -n.z));

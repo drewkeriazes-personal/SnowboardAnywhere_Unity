@@ -139,7 +139,8 @@ namespace SnowboardAnywhere.Settings.Tests
             string colour = GearRows.Hex(s, "outfit.board");
             Assert.That(Step(s, "outfit.boardArt", 1), Is.True);
             Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("mountainRepair"));
-            Assert.That(before.Except(GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id))), Is.EqualTo(new[] { "outfit.board" }));
+            var after = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id));
+            Assert.That(before.Except(after), Is.EqualTo(new[] { "outfit.board" }));
             s["discipline"] = "ski";
             Assert.That(GearRows.Shown(s, "outfit.board"), Is.True, "skis are always in the picked colour");
             s["discipline"] = "board";
