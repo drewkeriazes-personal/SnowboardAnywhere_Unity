@@ -63,6 +63,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 4.5
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "../../Terrain/Shaders/TerrainNoise.hlsl"
             #include "../../Terrain/Shaders/TerrainSnow.hlsl"
 
