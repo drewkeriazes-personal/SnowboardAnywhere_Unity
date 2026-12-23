@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Sim
         public double KeySide = 1;
         /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
         public bool Asked;
-        /// <summary>a butter brought the board across onto it: it goes on out into the slide and stays, until he asks with a trigger</summary>
+        /// <summary>a butter brought the board across onto it: it goes on out and stays, until he asks with a trigger</summary>
         public bool Buttered;
         public double AcrossT;
         /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>

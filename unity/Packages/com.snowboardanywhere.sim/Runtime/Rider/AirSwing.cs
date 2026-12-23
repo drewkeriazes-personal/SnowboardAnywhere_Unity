@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Sim
         const double Round = Swing.Full, Wound = 0.15;
         /// <summary>his shoulders start it: the board is up to speed this long after the finger (s)</summary>
         const double Start = 0.1;
-        /// <summary>what a trigger pulled against the stick takes off its spin, and how far over the stick is when it is all the stick's</summary>
+        /// <summary>what a trigger against the stick takes off its spin, and how far over the stick is when the spin is all its</summary>
         const double Against = 0.4, Leans = 0.4;
         /// <summary>how fast the board's swing dies into the spin (s)</summary>
         const double Settle = 0.12;

@@ -131,9 +131,9 @@ namespace SnowboardAnywhere.Game.UI
             {
                 case SnowTriggers.Classic: return "L2 brakes and R2 tucks, as before. The stick's up and down tuck and brake too.";
                 case SnowTriggers.Swing: return "L2 and R2 swing the board left and right, as far as you squeeze, both tuck; in the air they spin you. "
-                    + "Stick forward goes downhill. Feel for how far it comes across.";
+                    + "Stick forward goes downhill. The last fifth of the pull is how hard you brake.";
                 default: return "L2 and R2 swing the board left and right, both tuck; in the air they spin you. "
-                    + "Stick forward goes downhill. Feel for the pressure: a light squeeze skims, the last of the pull digs the edge in.";
+                    + "Stick forward goes downhill. A light squeeze skims, the last fifth of the pull digs the edge in.";
             }
         }
         static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;

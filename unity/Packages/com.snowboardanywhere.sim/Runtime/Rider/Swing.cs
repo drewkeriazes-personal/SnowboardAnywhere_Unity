@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Sim
         public double Pushed;
         /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
         public double FallX, FallY, Going;
-        /// <summary>how long R1 or L1 has been down on the snow with no jump held (s), and that it is a press until let up (<see cref="Flips"/>)</summary>
+        /// <summary>how long R1 or L1 has been down on the snow with no jump held (s); it is a press until let up (<see cref="Flips"/>)</summary>
         public double PressFor;
         public bool Kept;
         /// <summary>the side the board is asked to now (+1 right, -1 left, 0 none), and how far across and how deep the squeeze is (0..1)</summary>
@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Sim
         public bool Set;
         /// <summary>how fast the board goes across (of all the way, 1/s)</summary>
         public double Pace;
-        /// <summary>what he means by the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
+        /// <summary>the pull (<see cref="Pull"/>): he is at the top of it, he threw it, it is a speed check; and its deepest</summary>
         public bool Top, Threw, Checking;
         public double Deepest;
 
