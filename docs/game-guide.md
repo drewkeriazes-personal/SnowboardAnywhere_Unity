@@ -297,7 +297,7 @@ In menus the D-pad or left stick moves, ✕ picks, ○ goes back (resumes from t
 
 **Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums, then beats faster and harder as the needle nears either end: a heavy rumble when it is about to catch the loaded end (ease off), a light buzz when the board is about to drop flat (lean in more). On a rail in Realistic the side you are tipping to buzzes, harder the further you tip.
 
-**Input display:** Settings > Controls > Input display (off by default) shows your input low in the middle of the view while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
+**Input display:** Settings > Controls > Input display (off by default) shows your input in the top left corner while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
 
 ## Music
 
