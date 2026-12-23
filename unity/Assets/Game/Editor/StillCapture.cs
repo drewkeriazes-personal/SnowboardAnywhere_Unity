@@ -255,6 +255,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
+            UI.GraphicsApply.SetAo(cam, Options.Ao);
             return cam;
         }
 

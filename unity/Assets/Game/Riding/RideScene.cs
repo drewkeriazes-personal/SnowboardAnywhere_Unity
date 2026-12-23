@@ -225,6 +225,7 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.transform.SetParent(transform, false);
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            GraphicsApply.SetAo(_cam, _options.Ao);
         }
 
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>

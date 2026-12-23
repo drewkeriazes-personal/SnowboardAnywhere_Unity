@@ -329,6 +329,12 @@ class MarkTests(unittest.TestCase):
         self.assertIn("-perfMarks", call("playerArgs", {**base, "marks": True}))
         self.assertNotIn("-perfMarks", call("playerArgs", base))
 
+    def test_ao_goes_on_to_the_player(self):
+        base = {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": [], "size": "1920x1080", "hold": 3, "ride": 3, "log": "l.log"}
+        with_ao = call("playerArgs", {**base, "ao": "off"})
+        self.assertEqual(with_ao[with_ao.index("-ao") + 1], "off")
+        self.assertNotIn("-ao", call("playerArgs", base))
+
 
 if __name__ == "__main__":
     unittest.main()

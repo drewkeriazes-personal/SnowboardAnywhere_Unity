@@ -68,6 +68,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |
 | `-clumpfar` | number >= 0 | boot | metres the clump impostors reach at least; default 9000 (FEAT-292) |
 | `-lod0` | number >= 0 | boot | metres the LOD0 branch-card trees reach, at least 10 (BUG-107; default 800 High, 400 Medium, 200 Low) |
+| `-ao` | normals, off, depth | boot | screen-space ambient occlusion: normals (the default; its prepass draws the near trees twice), off, or depth (no prepass, blended over the whole picture). For #441's choice; the two that lose go |
 | `-shadowtype` | basic, pcf, soft, off | live | the sun shadow filter; off: no sun shadows (FEAT-237). basic is URP's hard shadows, pcf soft at Low quality (4 taps), soft (the default) soft at the pipeline's quality |
 | `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237); URP takes the nearest power of two from 256 to 8192 |
 | `-yetiodds` | number 0 to 1 (clamped) | live | the chance a boundary rope crossing wakes the yeti, 0 to 1; wins over Settings > Yeti, whose default is 1/30 (FEAT-305) |

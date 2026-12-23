@@ -10,6 +10,7 @@ using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -25,7 +26,9 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// pass the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
     /// occlusion and SSAO see the hills (U-11's spike terrain has no DepthNormals pass). -midcards sets TreeRenderer.midCards (2000: no one-quad cards), -ssaoreach TreeRenderer.ssaoReach (1e8: every tree in the
-    /// SSAO prepass), -ssaodepth TreeRenderer.ssaoDepth (1e8: no tree left out of it by its eye depth). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
+    /// SSAO prepass), -ssaodepth TreeRenderer.ssaoDepth (1e8: no tree left out of it by its eye depth).
+    /// -ao draws every pass with that ambient occlusion; in -before it is the before pass's, with its own pass without the
+    /// trees ("off before"), since the two differ in more than the trees. JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {
@@ -54,13 +57,15 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             hold = (float)Args.Number("-hold", hold);
-            var after = Switches.Of(trees).With(Args);
+            var after = Switches.Of(trees).With(Args, RunOptions.Current.Ao ?? AmbientOcclusion.Normals);
             after.Apply(trees);
             var passes = new List<Pass> { new Pass("after", true, after) };
             if (Args.Get("-before") is string b)
             {
                 var words = b.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                passes.Add(new Pass("before", true, after.With(new CommandArgs(words))));
+                var before = after.With(new CommandArgs(words), GameOptions.Parse(words).Ao ?? after.Ao);
+                passes.Add(new Pass("before", true, before));
+                if (before.Ao != after.Ao) passes.Add(new Pass("off before", false, before));
             }
             passes.Add(new Pass("off", false, after));
             trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
@@ -126,23 +131,28 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         {
             readonly bool occlusion, shadowReach;
             readonly float midCards, ssaoReach, ssaoDepth;
+            public readonly AmbientOcclusion Ao;
 
-            Switches(bool occlusion, bool shadowReach, float midCards, float ssaoReach, float ssaoDepth)
+            Switches(bool occlusion, bool shadowReach, float midCards, float ssaoReach, float ssaoDepth, AmbientOcclusion ao)
             {
+                Ao = ao;
                 this.occlusion = occlusion; this.shadowReach = shadowReach;
                 this.midCards = midCards; this.ssaoReach = ssaoReach; this.ssaoDepth = ssaoDepth;
             }
 
-            public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.shadowReach, t.midCards, t.ssaoReach, t.ssaoDepth);
+            public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.shadowReach, t.midCards, t.ssaoReach, t.ssaoDepth,
+                AmbientOcclusion.Normals);
 
-            public Switches With(CommandArgs a) => new Switches(
+            public Switches With(CommandArgs a, AmbientOcclusion ao) => new Switches(
                 occlusion && !a.Has("-noocclusion"), shadowReach && !a.Has("-noshadowreach"),
-                (float)a.Number("-midcards", midCards), (float)a.Number("-ssaoreach", ssaoReach), (float)a.Number("-ssaodepth", ssaoDepth));
+                (float)a.Number("-midcards", midCards), (float)a.Number("-ssaoreach", ssaoReach),
+                (float)a.Number("-ssaodepth", ssaoDepth), ao);
 
             public void Apply(TreeRenderer t)
             {
                 t.occlusion = occlusion; t.shadowReach = shadowReach;
                 t.midCards = midCards; t.ssaoReach = ssaoReach; t.ssaoDepth = ssaoDepth;
+                GraphicsApply.SetAo(t.targetCamera, Ao);
             }
         }
 
