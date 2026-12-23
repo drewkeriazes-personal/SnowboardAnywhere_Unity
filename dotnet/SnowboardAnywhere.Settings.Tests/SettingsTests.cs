@@ -32,8 +32,8 @@ namespace SnowboardAnywhere.Settings.Tests
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
-        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource" };
+        /// <summary>descriptions that name the browser where Unity has none, the music the web game shipped and this one downloads, or a place on the screen Unity draws elsewhere</summary>
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView" };
 
         [OneTimeSetUp]
         public void Load()
