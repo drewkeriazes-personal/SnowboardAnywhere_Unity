@@ -18,7 +18,10 @@ namespace SnowboardAnywhere.Game.Vfx
         static readonly int VpId = Shader.PropertyToID("_SA_VP"), CamPosId = Shader.PropertyToID("_SA_CamPos"),
             CamFwdId = Shader.PropertyToID("_SA_CamFwd"), ViewId = Shader.PropertyToID("_SA_View"), ColorId = Shader.PropertyToID("_SA_Color"),
             WindId = Shader.PropertyToID("_SA_Wind"), SprayId = Shader.PropertyToID("_SA_Spray"), FlakesId = Shader.PropertyToID("_SA_Flakes"),
-            PuffsId = Shader.PropertyToID("_SA_Puffs");
+            PuffsId = Shader.PropertyToID("_SA_Puffs"), CamUpId = Shader.PropertyToID("_SA_CamUp"), SunId = Shader.PropertyToID("_SA_Sun"),
+            SunDirId = Shader.PropertyToID("_SA_SunDir"), SkyId = Shader.PropertyToID("_SA_Sky"), LineId = Shader.PropertyToID("_SA_Line"),
+            RiderId = Shader.PropertyToID("_SA_Rider"),
+            RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
@@ -53,6 +56,7 @@ namespace SnowboardAnywhere.Game.Vfx
             Vector4 fwd = cam.transform.forward;
             Set(sprayProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Spray.Time), fwd, view, vfx.SprayColor, vfx.Spray.Wind);
             sprayProps.SetBuffer(SprayId, vfx.Spray.Buffer);
+            SetSpray(cam, fwd);
             Set(snowProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Snow.Time), fwd, view, vfx.SnowColor, vfx.Snow.Wind);
             snowProps.SetBuffer(FlakesId, vfx.Snow.Seeds);
             Set(puffProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Puffs.Ring.Time), fwd, view, vfx.SprayColor, Vector2.zero);
@@ -72,6 +76,27 @@ namespace SnowboardAnywhere.Game.Vfx
                     if (d.puffN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 2, MeshTopology.Triangles, d.puffN * 6, 1, d.puffs);
                 });
             }
+        }
+
+        /// <summary>what the spray alone reads: its light, the line it keeps clear, its draw order and the camera's motion</summary>
+        void SetSpray(Camera cam, Vector4 fwd)
+        {
+            sprayProps.SetVector(CamUpId, cam.transform.up);
+            sprayProps.SetVector(SunId, vfx.SpraySun);
+            sprayProps.SetVector(SunDirId, vfx.SunDir);
+            sprayProps.SetVector(SkyId, vfx.SpraySky);
+            float along = Vector3.Dot(fwd, vfx.Travel);
+            // only for a camera that looks the way he goes: from the side the spray is what there is to see
+            var line = vfx.LineAhead;
+            line.w *= Mathf.InverseLerp(0.3f, 0.7f, along);
+            sprayProps.SetVector(LineId, line);
+            sprayProps.SetVector(RiderId, vfx.Chest);
+            // the old spray trails the rider: a camera looking his way has it nearest, so it is drawn last
+            bool newestFirst = along > 0;
+            sprayProps.SetVector(RingId, new Vector4(vfx.Spray.Head, Spray.Max, newestFirst ? 1 : 0, 0));
+            Vector4 motion = vfx.Motion.Of(cam);
+            motion.w = vfx.ReduceMotion ? 0 : 1;
+            sprayProps.SetVector(MotionId, motion);
         }
 
         static void Set(MaterialPropertyBlock p, Matrix4x4 vp, Vector4 camPos, Vector4 fwd, Vector4 view, Vector4 color, Vector2 wind)

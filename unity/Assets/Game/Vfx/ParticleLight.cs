@@ -15,6 +15,9 @@ namespace SnowboardAnywhere.Game.Vfx
         double sunlit = 1;
         /// <summary>the colour <see cref="Update"/> fills and returns, kept so the render loop makes no garbage</summary>
         readonly double[] color = new double[3];
+        /// <summary>the two halves of the last <see cref="Update"/>, for particles that shade themselves: the sun square on
+        /// (no N.L, the ridge's shade in it) and the sky, each times the snow's albedo over pi</summary>
+        public readonly double[] Sun = new double[3], Sky = new double[3];
 
         /// <summary>
         /// The colour (linear, TS units, before tone mapping). <paramref name="ground"/> is the terrain height in pack
@@ -28,7 +31,11 @@ namespace SnowboardAnywhere.Game.Vfx
             sunlit = dt <= 0 ? target : sunlit + (target - sunlit) * Math.Min(1, dt / ShadeEase);
             double nDotL = Math.Max(0, d[2]); // flat snow, normal straight up
             for (int i = 0; i < 3; i++)
+            {
+                Sun[i] = L.SunColor[i] * L.SunIntensity * sunlit * SnowAlbedo / Math.PI;
+                Sky[i] = L.HemiColor[i] * L.HemiIntensity * SnowAlbedo / Math.PI;
                 color[i] = (L.HemiColor[i] * L.HemiIntensity + L.SunColor[i] * L.SunIntensity * nDotL * sunlit) * SnowAlbedo / Math.PI;
+            }
             return color;
         }
 
