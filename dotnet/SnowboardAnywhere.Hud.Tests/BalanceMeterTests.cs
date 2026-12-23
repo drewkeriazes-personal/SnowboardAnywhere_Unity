@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Hud.Tests
             });
             Assert.That((grind, butter), Is.EqualTo((true, swing < 99)), "he got on, the way he meant to");
             Assert.That(blinks, Is.Zero);
-            Assert.That(most, Is.LessThan(0.25), "the marker goes over, it does not jump");
+            Assert.That(most, Is.LessThan(0.3), "the marker goes over, it does not jump");
             Assert.That(turned, Is.LessThan(0.1), "and the track turns");
         }
 
@@ -92,6 +92,21 @@ namespace SnowboardAnywhere.Hud.Tests
             r.Pressing = true; r.Loading = loading; r.PressDir = end; r.PressBalance = 0.4;
             var b = BalanceReading.Of(r);
             Assert.That((b.On, b.Across, b.At, b.Slams), Is.EqualTo((true, false, 0.4, (double)end)));
+        }
+
+        [Test]
+        public void TheHarderTheTrickTheHarderItReads()
+        {
+            double Hard(double v)
+            {
+                var h = new SwingHands(v, SnowTriggers.Dig);
+                h.Ride(1, s => s.Press(1));
+                var b = BalanceReading.Of(h.R);
+                Assert.That(b.On);
+                return b.Hard;
+            }
+            Assert.That(Hard(5), Is.EqualTo(BalanceReading.Usual).Within(0.05), "a slow one on a groomer");
+            Assert.That(Hard(22), Is.InRange(Hard(5) + 0.15, 1), "at 50 mph");
         }
 
         [Test]

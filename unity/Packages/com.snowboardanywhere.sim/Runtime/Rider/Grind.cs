@@ -367,7 +367,7 @@ namespace SnowboardAnywhere.Sim
             double runaway = beat * PbUnstable * u * hold * g.Balance;
             g.Corr = BalanceWeight.Lean(r, g.Corr, input.Steer, dt);
             double corr = BalanceWeight.Pull(r, g.Corr, Math.Abs(drift) + Math.Abs(runaway));
-            g.Balance += (drift + runaway + corr) / PressRange * dt + BalanceTask.Kink(r, side != 0 ? side : g.DriftSign);
+            g.Balance += (drift + runaway + corr) / PressRange * dt + BalanceTask.Kink(r, side != 0 ? side : g.DriftSign, dt);
             return Math.Abs(g.Balance) >= 1;
         }
 
