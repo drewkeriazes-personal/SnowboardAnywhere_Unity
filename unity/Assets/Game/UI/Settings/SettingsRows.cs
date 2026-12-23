@@ -39,8 +39,6 @@ namespace SnowboardAnywhere.Game.UI
         public bool flag;
         /// <summary>the command-line option that wins over this row right now, or null</summary>
         public Func<GameOptions, string> over;
-        /// <summary>the default where it hangs on another setting; null: what <see cref="get"/> reads from the defaults</summary>
-        public Func<Settings, object> dflt;
 
         /// <summary>the `what` passed to onChange</summary>
         public string What => what ?? id;
@@ -189,12 +187,6 @@ namespace SnowboardAnywhere.Game.UI
             Func<RiderLook, T> worn, string desc) where T : struct, Enum
         {
             IReadOnlyList<T> Can(Settings s) => offered(RiderPieces.Of(ModelOf(s)));
-            string Shown(Settings s, Dictionary<string, object> outfit)
-            {
-                var can = Can(s);
-                var p = worn(RiderLook.FromOutfit(outfit));
-                return RiderLook.Key(can.Contains(p) ? p : can[0]);
-            }
             return new Row
             {
                 kind = RowKind.pick, id = "outfit." + k, what = "outfit", label = label, desc = D(desc),
@@ -203,8 +195,12 @@ namespace SnowboardAnywhere.Game.UI
                     var can = Can(s);
                     return all.Where(p => can.Contains(p.piece)).Select(p => new Opt(RiderLook.Key(p.piece), p.label)).ToArray();
                 },
-                get = s => Shown(s, s.obj("outfit")),
-                dflt = s => Shown(s, null), // on the body picked now, so the default is always one it offers
+                get = s =>
+                {
+                    var can = Can(s);
+                    var p = worn(RiderLook.FromOutfit(s.obj("outfit")));
+                    return RiderLook.Key(can.Contains(p) ? p : can[0]);
+                },
                 set = (s, v) => s.obj("outfit")[k] = v,
             };
         }

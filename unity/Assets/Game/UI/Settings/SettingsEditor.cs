@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a row the player can change here and put back</summary>
         public static bool HasDefault(Row r) => r.valued && r.set != null && !r.external;
 
-        public object Default(Row r) => r.dflt != null ? r.dflt(Source(r)) : r.get(_defaults);
+        public object Default(Row r) => r.get(_defaults);
 
         /// <summary>the row reads other than its default (a held row by its draft, as it shows)</summary>
         public bool IsChanged(Row r) => HasDefault(r) && SettingsRows.Str(r.get(Source(r))) != SettingsRows.Str(Default(r));
