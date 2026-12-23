@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -39,20 +40,20 @@ namespace SnowboardAnywhere.Game.Ride
         }
 
         /// <summary>
-        /// the named run with the longest stretch inside <paramref name="bounds"/> (see <see cref="Inside"/>), cut to that
-        /// stretch; null when no named run comes inside
+        /// the named runs that come inside <paramref name="bounds"/>, each cut to its longest stretch there (see
+        /// <see cref="Inside"/>), the longest first
         /// </summary>
-        public static RunStart Longest(Features f, Box bounds, double inset)
+        public static List<RunStart> LongestFirst(Features f, Box bounds, double inset)
         {
-            RunStart best = null;
+            var runs = new List<RunStart>();
             var seen = new HashSet<string>();
             foreach (var r in f.Runs)
             {
                 if (string.IsNullOrEmpty(r.Name) || !seen.Add(r.Name)) continue;
                 var run = Find(f, r.Name)?.Inside(bounds, inset);
-                if (run != null && (best == null || run.Length > best.Length)) best = run;
+                if (run != null) runs.Add(run);
             }
-            return best;
+            return runs.OrderByDescending(r => r.Length).ToList();
         }
 
         /// <summary>

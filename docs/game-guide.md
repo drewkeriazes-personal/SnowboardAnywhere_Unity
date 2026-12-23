@@ -97,12 +97,20 @@ A park starts at the gate with its name on it. Red rope and net mark its sides; 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
 1. Ride or drop onto one with the board heading along it and you lock on. Board along it is a 50-50; spin or turn the board across it before you land on it for a boardslide. Come in 180 and you grind switch.
+<<<<<<< HEAD
+2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
+3. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
+4. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
+5. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees.
+6. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m"). Rails ring and boxes hiss.
+=======
 2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall. Settings > Gameplay > Press balance sets how hard it is (Off never tips).
 3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load (the cross). Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
 4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
 5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
 6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees.
 7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
+>>>>>>> origin/issue-771-presses
 
 ### Skating
 
