@@ -137,8 +137,8 @@ namespace SnowboardAnywhere.Sim
         /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or climbing more than <see cref="UpMax"/>.
         /// `width` is the top's (m), a rail's `top` its make; a width of none or no real one is the type's usual.
         /// </summary>
-        public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0,
-            double width = 0, RailTop top = RailTop.Round)
+        public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading,
+            double hillDeg, double z0, double width = 0, RailTop top = RailTop.Round)
         {
             if (!(length > 0 && length < 100) || !(hillDeg >= -UpMax && hillDeg <= DownMax) || double.IsNaN(z0)) return null;
             return new JibShape(type, profile, length, x, y, heading, hillDeg, z0, width, top);

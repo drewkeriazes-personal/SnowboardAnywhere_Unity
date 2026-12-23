@@ -122,8 +122,9 @@ namespace SnowboardAnywhere.Sim
                 }
                 bool square = meets && !r.OnGround && r.Vz < 0 && Math.Abs(t) <= j.HalfTop + HangUp;
                 j.Local(px, py, out double s0, out double t0);
-                bool into = Math.Sign(t0) != Math.Sign(t) || flat > 0 && Math.Abs(t0) >= j.HalfTop && Math.Abs(t) < j.HalfTop; // a wide box's side
-                bool crossed = r.OnGround && s > JibShape.StandIn / 2 && into && top - r.Z > CrossOver;
+                bool side = flat > 0 && Math.Abs(t0) >= j.HalfTop && Math.Abs(t) < j.HalfTop; // into a wide box's side
+                bool crossed = r.OnGround && s > JibShape.StandIn / 2 && top - r.Z > CrossOver
+                    && (side || Math.Sign(t0) != Math.Sign(t));
                 if (square || crossed)
                 {
                     r.Crash(1.3, CrashLoss, FallReason.Rail);
@@ -157,7 +158,8 @@ namespace SnowboardAnywhere.Sim
             var tune = r.GrindTune;
             double across = r.Vx * uy - r.Vy * ux;
             double flat = Flat(r, j), past = t - Math.Max(-flat, Math.Min(flat, t));
-            g.Balance = dir * (tune.Offset * past / (j.HalfTop - flat + tune.Radius) + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
+            g.Balance = dir * (tune.Offset * past / (j.HalfTop - flat + tune.Radius)
+                + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
             g.DriftSign = r.Rng.next() < 0.5 ? -1 : 1;
             if (Math.Abs(g.Balance) > DriftFrom) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
             // spun across, or swung across by the ask or a brake still held as he rode on
@@ -281,7 +283,7 @@ namespace SnowboardAnywhere.Sim
         static double Flat(Rider r, JibShape j) => RailAim.Helps(r) ? j.FlatHalf : 0;
         static double Calm(Rider r) => r.Grinding && RailAim.Helps(r) ? r.Rail.Jib.Calm : 1;
 
-        /// <summary>how far off the middle he is (m to the line's right): on a wide top the last of the balance takes him to its edge</summary>
+        /// <summary>how far right of the middle he is (m): on a wide top the last of the balance takes him to its edge</summary>
         static double Across(Rider r, GrindState g)
         {
             if (Flat(r, g.Jib) == 0) return g.T;
