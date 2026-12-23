@@ -42,13 +42,15 @@ namespace SnowboardAnywhere.Terrain.Tests
             {
                 var w = new SnowWorld
                 {
-                    hour = 7 + 10 * rng.NextDouble(), storm = i % 5 == 0 ? rng.NextDouble() : 0, newSnow = i % 3 == 0 ? rng.NextDouble() : 0,
+                    hour = 7 + 10 * rng.NextDouble(), storm = i % 5 == 0 ? rng.NextDouble() : 0,
+                    newSnow = i % 3 == 0 ? rng.NextDouble() : 0,
                     day = (SnowDay)(i % 3), zLow = 2475, zHigh = 3500,
                 };
                 double east = rng.NextDouble() - 0.5, north = rng.NextDouble() - 0.5, z = 2400 + 1200 * rng.NextDouble();
                 var ground = new SurfaceInfo { Groomed = i % 2 == 0 ? rng.NextDouble() : 0, Canopy = i % 4 == 0 ? rng.NextDouble() : 0 };
                 SnowConditions.snowAt(ground, new[] { east, north, Math.Sqrt(1 - east * east - north * north) }, z, w, s);
-                Assert.That(new SnowIce(w).Share(z, east, north, ground.Canopy, ground.Groomed), Is.EqualTo(s.ice).Within(1e-9), $"draw {i}");
+                Assert.That(new SnowIce(w).Share(z, east, north, ground.Canopy, ground.Groomed), 
+                    Is.EqualTo(s.ice).Within(1e-9), $"draw {i}");
                 if (s.ice > 0.2) icy++;
             }
             Assert.That(icy, Is.GreaterThan(200), "the draws reach icy snow");

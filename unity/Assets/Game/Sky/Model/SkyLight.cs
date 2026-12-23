@@ -160,7 +160,8 @@ namespace SnowboardAnywhere.Game.Sky
             if (transmittance == null || transmittance.Mie != air.mie) transmittance = new TransmittanceTable(air.mie);
             double sunEl = elDeg * Math.PI / 180;
             Atmo[4] = (float)SunDirThree[0]; Atmo[5] = (float)SunDirThree[1]; Atmo[6] = (float)SunDirThree[2];
-            string key = elDeg.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|" + air.mie.ToString(System.Globalization.CultureInfo.InvariantCulture) + (Midday ? "" : "|ts");
+            string key = elDeg.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|"
+                + air.mie.ToString(System.Globalization.CultureInfo.InvariantCulture) + (Midday ? "" : "|ts");
             var L3 = new double[3];
             if (key != lastKey)
             {
@@ -239,7 +240,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// The graded sky-view table for a sun at <paramref name="elDeg"/> into <paramref name="table"/> (renderer units
         /// before exposure); <paramref name="lut"/> is scratch. Pure, so the worker can run it.
         /// </summary>
-        internal static void GradedSkyView(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, double midday, float[] lut, float[] table)
+        internal static void GradedSkyView(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, double midday,
+            float[] lut, float[] table)
         {
             double w = Clamp01(elDeg / 40);
             Scattering.BuildSkyView(viewerAlt, elDeg * Math.PI / 180, 1, air, trans, lut);

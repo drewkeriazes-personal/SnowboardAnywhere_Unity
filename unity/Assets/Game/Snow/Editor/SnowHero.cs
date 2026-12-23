@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         const TerrainTerm Added = TerrainTerm.TrackLight | TerrainTerm.TrenchShadow | TerrainTerm.ShadowEdge | TerrainTerm.SnowDetail
             | TerrainTerm.CorduroyRibs | TerrainTerm.SnowIce | TerrainTerm.Glints;
 
-        /// <summary>where the rider starts (pack m), the heading down the run (deg), and the keys: steer held for frames, tucked or not</summary>
+        /// <summary>where the rider starts (pack m), the heading down the run (deg), and the keys: steer held for
+        /// frames, tucked or not</summary>
         sealed class Spot
         {
             public double X, Y, Heading;
@@ -64,12 +65,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>a 36 m groomer with open powder on both sides: a carve each way on it, then off its left edge into the powder</summary>
         static readonly Spot Ridge = new Spot
         {
-            X = -540, Y = 310, Heading = 132, Keys = new[] { (0, 120, true), (-1, 20, false), (0, 40, false), (1, 40, false), (-1, 60, false), (0, 150, false) },
+            X = -540, Y = 310, Heading = 132,
+            Keys = new[] { (0, 120, true), (-1, 20, false), (0, 40, false), (1, 40, false), (-1, 60, false), (0, 150, false) },
         };
         /// <summary>a narrower groomer with tall trees close on its left, which the morning sun stands behind</summary>
         static readonly Spot Timber = new Spot
         {
-            X = -2040, Y = 390, Heading = 146, Keys = new[] { (0, 120, true), (1, 8, false), (0, 40, false), (-1, 14, false), (0, 130, false) },
+            X = -2040, Y = 390, Heading = 146,
+            Keys = new[] { (0, 120, true), (1, 8, false), (0, 40, false), (-1, 14, false), (0, 130, false) },
         };
         static readonly View[] Views =
         {
@@ -90,7 +93,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 var (w, h) = Args.Size(1920, 1080);
                 string only = Args.Get("-view");
                 var views = Views.Where(v => only == null || only.Split(',').Contains(v.Name)).ToList();
-                if (views.Count == 0) throw new ArgumentException($"-view {only}: not one of {string.Join(", ", Views.Select(v => v.Name))}");
+                if (views.Count == 0)
+                    throw new ArgumentException($"-view {only}: not one of {string.Join(", ", Views.Select(v => v.Name))}");
                 string outDir = Path.GetFullPath(Args.Get("-out") ?? "shots/snow-hero");
                 Directory.CreateDirectory(outDir);
                 ShaderUtil.allowAsyncCompilation = false;
@@ -138,7 +142,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     SnowTrail.Frame(tracks, deform, session.Rider, Dt);
                 }
             var r = session.Rider;
-            Debug.Log(F("SnowHero: rode to x {0:F1} y {1:F1} at {2:F1} m/s on {3}, {4} track sections", r.X, r.Y, r.Speed, r.Snow.kind, tracks.Sections));
+            Debug.Log(F("SnowHero: rode to x {0:F1} y {1:F1} at {2:F1} m/s on {3}, {4} track sections",
+                r.X, r.Y, r.Speed, r.Snow.kind, tracks.Sections));
 
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             foreach (var view in views)
@@ -157,7 +162,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     File.WriteAllBytes(png, tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     if (!look.Name.StartsWith("no-", StringComparison.Ordinal))
-                        Debug.Log(F("SnowHero: {0} {1}: sun {2:F1} deg, sunlit snow over the sky 7.5 deg up {3:F2}", view.Name, look.Name, sky.Light.Elevation, SnowOverSky(cam, sky, w, h)));
+                        Debug.Log(F("SnowHero: {0} {1}: sun {2:F1} deg, sunlit snow over the sky 7.5 deg up {3:F2}",
+                            view.Name, look.Name, sky.Light.Elevation, SnowOverSky(cam, sky, w, h)));
                     Debug.Log($"SnowHero: wrote {png}");
                 }
                 if (Args.Has("-cost")) Cost(view, cam, sky, rt, (int)Args.Number("-cost", 60));
@@ -232,7 +238,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 }
             double Median(List<double> v) { v.Sort(); return v[v.Count / 2]; }
             double before = Median(ms[0]), after = Median(ms[1]);
-            Debug.Log(F("SnowHero: cost {0} {1}x{2}: before {3:F2} ms, after {4:F2} ms, so all of it {5:F2} ms; GPU {6}", view.Name, rt.width, rt.height, before, after, after - before, SystemInfo.graphicsDeviceName));
+            Debug.Log(F("SnowHero: cost {0} {1}x{2}: before {3:F2} ms, after {4:F2} ms, so all of it {5:F2} ms; GPU {6}",
+                view.Name, rt.width, rt.height, before, after, after - before, SystemInfo.graphicsDeviceName));
             for (int i = 2; i < looks.Count; i++)
                 Debug.Log(F("SnowHero: cost {0} {1}: {2:F2} ms", view.Name, looks[i].Name.Substring(3), after - Median(ms[i])));
         }

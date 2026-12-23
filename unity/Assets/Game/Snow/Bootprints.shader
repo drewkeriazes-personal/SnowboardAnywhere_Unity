@@ -2,7 +2,8 @@
 // Bootprints' buffer (Bootprints.hlsl). COLOR is a tint of _Snow (the rim is the snow, the walls and floor toward the blue
 // shade) and the alpha (the outer ring blends into the snow, the fill-in fades it). The hollow is below the terrain, so
 // its depth is pulled toward the camera by about its own depth (nearer objects still cover it), and it rides the
-// deformation's soft sag. Lit as the snow it is pressed into, with its rim's own shadow (SnowCut.hlsl): keep _Snow equal to the terrain's snow colour.
+// deformation's soft sag. Lit as the snow it is pressed into, with its rim's own shadow (SnowCut.hlsl): keep
+// _Snow equal to the terrain's snow colour.
 Shader "SnowboardAnywhere/Bootprints"
 {
     Properties

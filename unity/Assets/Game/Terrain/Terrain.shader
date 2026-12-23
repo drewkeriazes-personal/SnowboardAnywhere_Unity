@@ -449,7 +449,8 @@ Shader "SnowboardAnywhere/Terrain"
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
                 // crystals sparkle most on untracked snow; plants and wet spring snow do not, nor does snow in flat light
-                float glintW = snowW * smoothstep(32.0, 12.0, dist) * (1.0 - 0.6 * wGroom) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring) * (1.0 - flatL);
+                float glintW = snowW * smoothstep(32.0, 12.0, dist) * (1.0 - 0.6 * wGroom) * (1.0 - vegK)
+                    * (1.0 - 0.6 * _TerrainSpring) * (1.0 - flatL);
                 float glint = 0.0;
                 [branch] if (TERM_ON(TERM_GLINTS) && glintW > 0.01)
                 {

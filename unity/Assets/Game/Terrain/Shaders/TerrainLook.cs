@@ -116,7 +116,8 @@ namespace SnowboardAnywhere.Game.Terrain
                 detail = DetailMaps(1);
                 for (int k = 0; k < SnowDetail.Layers; k++) detail.SetPixelData(new byte[] { 128, 128, 128, 255 }, 0, k);
                 detail.Apply(false, false);
-                detailTexels = Task.Run(() => Enumerable.Range(0, SnowDetail.Layers).Select(k => SnowDetail.Make((SnowDetail.Layer)k)).ToArray());
+                detailTexels = Task.Run(() => Enumerable.Range(0, SnowDetail.Layers)
+                    .Select(k => SnowDetail.Make((SnowDetail.Layer)k)).ToArray());
             }
             Shader.SetGlobalTexture(DetailId, detail);
         }
@@ -136,7 +137,8 @@ namespace SnowboardAnywhere.Game.Terrain
             return true;
         }
 
-        static Texture2DArray DetailMaps(int size) => new Texture2DArray(size, size, SnowDetail.Layers, TextureFormat.RGBA32, size > 1, true)
+        static Texture2DArray DetailMaps(int size) =>
+            new Texture2DArray(size, size, SnowDetail.Layers, TextureFormat.RGBA32, size > 1, true)
         {
             wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8, name = "Snow detail",
             hideFlags = HideFlags.DontSave,

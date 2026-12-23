@@ -51,7 +51,8 @@ namespace SnowboardAnywhere.Game.Terrain
     }
 
     /// <summary>
-    /// Switches terms of the terrain, track and boot print shaders off for a perf run. <see cref="TerrainTerm.None"/> is the shader every frame
+    /// Switches terms of the terrain, track and boot print shaders off for a perf run.
+    /// <see cref="TerrainTerm.None"/> is the shader every frame
     /// ships with: the keyword off, so its terms compile with no switch in them at all.
     /// </summary>
     public static class TerrainTerms
