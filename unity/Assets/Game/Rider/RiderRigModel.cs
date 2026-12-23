@@ -65,6 +65,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 near.RemoveAll(r => r.name == piece);
                 near.Add(v);
             }
+            if (ownBoots) near.RemoveAll(r => r.name == "Rider_Boots");
             if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             if (Look.Face != FacePiece.Bare)
@@ -80,11 +81,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             var head = Skin("body head", Assemble(parts, Part.Head));
             var core = Skin("body core", Assemble(parts, Part.Core));
             var limbs = Skin("body limbs", Assemble(parts, Part.Limbs));
-            if (far != null)
+            if (far == null) HangBoots();
+            else
             {
                 var lods = body.gameObject.AddComponent<LODGroup>();
                 var farBody = Skin("body far", Assemble(new List<Source> { far }, null));
-                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }), new LOD(0, new Renderer[] { farBody }) });
+                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()), new LOD(0, new Renderer[] { farBody }) });
                 lods.RecalculateBounds();
             }
             return (head, core);
@@ -430,24 +432,27 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var f = model == null ? null : Array.Find(model.GetComponentsInChildren<MeshFilter>(true), m => m.name == "Binding");
             if (f == null) return null;
+            var mesh = Copied(model, f);
+            var slots = Array.ConvertAll(f.GetComponent<MeshRenderer>().sharedMaterials,
+                m => worn[m.name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots]);
+            return (mesh, slots);
+        }
+
+        /// <summary>a file's rigid mesh as one of the rig's own (it destroys its meshes), in the frame of the file's root</summary>
+        static Mesh Copied(GameObject file, MeshFilter f)
+        {
             var src = f.sharedMesh;
-            var m = model.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
-            var mesh = new Mesh { name = "binding" };
+            var m = file.transform.worldToLocalMatrix * f.transform.localToWorldMatrix;
+            var mesh = new Mesh { name = f.name };
             mesh.SetVertices(Array.ConvertAll(src.vertices, v => m.MultiplyPoint3x4(v)));
             mesh.SetNormals(Array.ConvertAll(src.normals, n => m.MultiplyVector(n).normalized));
             if (src.colors.Length == src.vertexCount) mesh.SetColors(src.colors);
             mesh.uv = src.uv;
             mesh.tangents = Array.ConvertAll(src.tangents, t => Turned(m, t));
             mesh.subMeshCount = src.subMeshCount;
-            var slots = new Material[src.subMeshCount];
-            var names = f.GetComponent<MeshRenderer>().sharedMaterials;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                mesh.SetTriangles(src.GetTriangles(i), i);
-                slots[i] = worn[names[i].name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots];
-            }
+            for (int i = 0; i < src.subMeshCount; i++) mesh.SetTriangles(src.GetTriangles(i), i);
             mesh.RecalculateBounds();
-            return (mesh, slots);
+            return mesh;
         }
     }
 }

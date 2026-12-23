@@ -89,6 +89,20 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Probe(RenderSettings.ambientProbe),
             Shader.GetGlobalFloat(SnowCover), Shader.GetGlobalVector(Wind));
 
+        /// <summary>the mouse pressed and let go on the room, at a place in its camera's view</summary>
+        static void Press(VisualElement gear, Vector2 share)
+        {
+            var room = gear.worldBound;
+            var at = new Vector2(room.x + share.x * room.width, room.y + (1 - share.y) * room.height);
+            using (var down = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = at })) Send(down);
+            using (var up = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, mousePosition = at })) Send(up);
+            void Send(EventBase e)
+            {
+                e.target = gear.Q(className: "turn");
+                e.target.SendEvent(e);
+            }
+        }
+
         static Color Swatch(string lens)
         {
             int rgb = Lenses.Swatch(lens);
@@ -151,6 +165,27 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.That(seen.x, Is.InRange(0.6f, 1f), $"{part.name}: right of the rider and well clear of the panel");
                 Assert.Greater(seen.z, eye.WorldToViewportPoint(rider).z, $"{part.name}: behind the rider");
             }
+
+            var walls = GameObject.Find(RoomObject).transform;
+            Transform Wall(string mesh) => walls.Find("wall " + mesh);
+            foreach (string piece in new[] { "Board_Plain", "Board_MountainRepair", "Board_RetroStripes", "Board_NightMoon", "Board_TealLeaves",
+                "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
+                Assert.NotNull(Wall(piece), $"{piece} is in the room");
+            MenuNav.top.Focus(gear.Q("g-outfit.boardArt"));
+            for (int i = 0; i < 90; i++) yield return null;
+            object Worn(string piece) => _app.Settings.obj("outfit")[piece];
+            void ClickAt(Vector3 world) => Press(gear, Drawing().WorldToViewportPoint(world));
+            void Click(string mesh) => ClickAt(Wall(mesh).GetComponent<Renderer>().bounds.center);
+            Click("Board_NightMoon");
+            Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board in the rack puts it under him");
+            Click("Board_RetroStripes");
+            Assert.AreEqual("retroStripes", Worn("boardArt"));
+            Click("Board_RetroStripes");
+            Assert.AreEqual("plain", Worn("boardArt"), "a click on the one he has puts it back");
+            Click("Boot_L");
+            Assert.AreEqual("strapless", Worn("boots"));
+            ClickAt(walls.TransformPoint(0.25f, 0.9f, 0.45f));
+            Assert.AreEqual(("plain", "strapless"), (Worn("boardArt"), Worn("boots")), "a click on him changes nothing");
 
             yield return Leave();
             yield return null;

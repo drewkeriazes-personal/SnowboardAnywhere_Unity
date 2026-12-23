@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
 
-        readonly SolidMesh _wood = new SolidMesh(), _iron = new SolidMesh(), _lit = new SolidMesh(), _board = new SolidMesh(),
+        readonly SolidMesh _wood = new SolidMesh(), _iron = new SolidMesh(), _lit = new SolidMesh(),
             _outside = new SolidMesh(), _mug = new SolidMesh(),
             _beer = new SolidMesh(), _lens = new SolidMesh();
         readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
@@ -37,9 +37,6 @@ namespace SnowboardAnywhere.Game.Props
         int _seed;
 
         GearRoomShell() { }
-
-        /// <summary>the wall board's material, for the rider's board colour (null until placed)</summary>
-        public Material Board { get; private set; }
 
         /// <summary>the yeti's mug, at the room's middle until he takes it (null until placed)</summary>
         public Transform Mug { get; private set; }
@@ -60,7 +57,7 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildRail();
             s.BuildSheave();
             s.BuildLantern();
-            s.BuildBoard();
+            s.BuildRack();
             s._pixels = GearRoomPaint.Pixels();
             return s;
         }
@@ -89,8 +86,6 @@ namespace SnowboardAnywhere.Game.Props
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "iron", _iron, true, PropMaterial.Lit("gear room iron", "#ffffff", 0.5f, 0.35f, texture));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
-            Board = PropMaterial.Lit("gear room board", "#1d4ed8", 0.3f, 0.1f);
-            Part(parent, "board", _board, true, Board);
             // brighter than the picture is on the screen: from a dim room the snow outside is the brightest thing there
             Part(parent, "view", _outside, false, PropMaterial.Lit("gear room view", "#000000", 1, 0, null, "#ffffff", view, 1.25f));
             yield return "meshes";

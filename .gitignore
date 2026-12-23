@@ -82,6 +82,7 @@ obj/
 /release/
 
 # rider model renders and reference images stay local (C:/Users/Drew/Projects/SA_Unity/rider-model-renders)
+docs/compare/gear/
 docs/compare/rider-model/
 docs/compare/rider-v4/
 docs/compare/yeti-model/

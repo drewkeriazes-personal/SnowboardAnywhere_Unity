@@ -178,11 +178,11 @@ def worn(mades, instead=None):
             vs.append(m.lv * [flip, 1, 1])
             fs.append((m.lf if flip > 0 else m.lf[:, ::-1]) + base)
             base += len(m.lv)
-    return T.tree(np.concatenate(vs), np.concatenate(fs))
+    return T.tree(np.concatenate(vs), np.concatenate(fs)) if vs else None  # a set of single pieces has none
 
 
-def bake(mades, lining, size, out, over=1, rays=40):
-    """the four textures into the folder `out`; `lining` the corners of its square; `over` texels a side for each one kept"""
+def bake(mades, lining, size, out, over=1, rays=40, name="RiderKit"):
+    """the set `name` of three textures, and the detail every set shares, into the folder `out`; `lining` the corners of its square; `over` texels a side for each one kept"""
     big = size * over
     colour, normal, mask = np.zeros((big * big, 4), np.float32), np.zeros((big * big, 3), np.float32), np.zeros((big * big, 4), np.float32)
     normal[:] = (.5, .5, 1)
@@ -243,16 +243,17 @@ def bake(mades, lining, size, out, over=1, rays=40):
     colour[k], mask[k], filled[k] = (*(kit_paint.CHARCOAL * 1.1), .10), (.45, .15, .9, 0), True
     os.makedirs(out, exist_ok=True)
     full = filled.reshape(big, big)
-    for name, img in (("Color", colour), ("Normal", normal), ("Mask", mask)):
+    for kind, img in (("Color", colour), ("Normal", normal), ("Mask", mask)):
         a = T.spread(img.reshape(big, big, -1), full, 12 * over)
         if over > 1:
             a = a.reshape(size, over, size, over, -1).mean(axis=(1, 3))
-        if name == "Normal":
+        if kind == "Normal":
             a = T.unit(a * 2 - 1) * .5 + .5
-        if name == "Color":
+        if kind == "Color":
             a[..., :3] = srgb(a[..., :3])
-        T.write_png(os.path.join(out, f"RiderKit_{name}.png"), a[::-1])
-    T.write_png(os.path.join(out, "RiderKit_Detail.png"), T.detail()[::-1])
+        T.write_png(os.path.join(out, f"{name}_{kind}.png"), a[::-1])
+    if name == "RiderKit":
+        T.write_png(os.path.join(out, "RiderKit_Detail.png"), T.detail()[::-1])
     return float(filled.mean())
 
 

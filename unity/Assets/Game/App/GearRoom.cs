@@ -59,6 +59,10 @@ namespace SnowboardAnywhere.Game.App
             };
             Screen.previewed = () => Stage?.Dress(app.Settings, app.Scene);
             Screen.looked = (stop, part) => Stage?.Look(stop, part);
+            Screen.pointed = share =>
+            {
+                if (Stage?.At(share, app.Settings) is (string row, string value)) Screen.Pick(row, value);
+            };
             Screen.dragged = share => Stage?.Turn(-share * DragTurn);
             panel.Root.Insert(panel.Root.IndexOf(screens.Toasts.el), Screen.el);
         }

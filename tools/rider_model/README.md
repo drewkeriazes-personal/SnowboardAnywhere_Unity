@@ -9,6 +9,10 @@ blender --background --factory-startup --python tools/rider_model/build_rider.py
 blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name --tag r1- --size 640 --wear Rider_Balaclava --face #2080c0]
 ```
 
+`build_gear.py` builds the strapless boots, their bindings and the mini board's own (`gear_shapes.py`), with the boards from
+[`../gear_art`](../gear_art/README.md), into `Resources/Gear/RiderGear.fbx`; `--boards` makes only the boards again (a second).
+After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_gear.py` renders them.
+
 | Step | Where |
 | --- | --- |
 | The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose, so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |
