@@ -8,8 +8,9 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>Wide and narrow boxes, and the makes of rail: their sizes, and what the width does to the grind in Realistic.</summary>
     public partial class GrindTests
     {
-        static JibShape Sized(JibType type, double width, RailTop top = RailTop.Round, JibProfile profile = JibProfile.Flat, double length = 12)
-            => JibShape.Build(type, profile, length, 0, 20, 0, Hill, -Math.Tan(Hill * D) * 20, width, top);
+        static JibShape Sized(JibType type, double width, RailTop top = RailTop.Round, JibProfile profile = JibProfile.Flat,
+            double length = 12) =>
+            JibShape.Build(type, profile, length, 0, 20, 0, Hill, -Math.Tan(Hill * D) * 20, width, top);
 
         /// <summary>dropped onto `j` `t` m right of its middle, 1 m along, with nothing held after</summary>
         static Run On(JibShape j, double t, JumpMode mode = JumpMode.Real, double turn = 0) =>
@@ -37,7 +38,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Sized(JibType.Rail, 0, RailTop.Double).HalfTop, Is.EqualTo(0.1));
             Assert.That(Sized(JibType.Rail, 0, RailTop.Tube).HalfTop, Is.EqualTo(0.2));
             Assert.That(Sized(JibType.Rail, 0.6, RailTop.Tube).Stand, Is.LessThan(0.6), "a tube lies in the snow");
-            Assert.That((Sized(JibType.Box, 0, RailTop.Tube).Top, Sized(JibType.Box, 0, RailTop.Tube).HalfTop), Is.EqualTo((RailTop.Round, 0.225)));
+            var box = Sized(JibType.Box, 0, RailTop.Tube);
+            Assert.That((box.Top, box.HalfTop), Is.EqualTo((RailTop.Round, 0.225)));
         }
 
         [Test]
@@ -63,7 +65,7 @@ namespace SnowboardAnywhere.Sim.Tests
             }
             double rail = Lasts(Sized(JibType.Rail, 0, length: 60)), narrow = Lasts(Sized(JibType.Box, 0.3, length: 60)),
                 butter = Lasts(Sized(JibType.Box, 0.7, length: 60)), floor = Lasts(Sized(JibType.Box, 1.2, length: 60));
-            TestContext.Out.WriteLine($"hands off he lasts {rail:F2} s on a rail, {narrow:F2} narrow box, {butter:F2} butter box, {floor:F2} dance floor");
+            TestContext.Out.WriteLine($"hands off: rail {rail:F2} s, narrow box {narrow:F2}, butter box {butter:F2}, dance floor {floor:F2}");
             Assert.That(narrow, Is.EqualTo(rail).Within(0.25));
             Assert.That(butter, Is.GreaterThan(1.2 * rail));
             Assert.That(floor, Is.GreaterThan(1.3 * butter));
@@ -121,10 +123,10 @@ namespace SnowboardAnywhere.Sim.Tests
             j.TopAt(1, out double up);
             j.TopAt(j.PlanLength - 1, out double down);
             Assert.That((Math.Atan(up) / D, down), Is.EqualTo((JibShape.UpDeg, -Math.Tan(Hill * D))).Within(1e-9));
-            var run = Hopped(j, Save2(), v: 9);
+            var run = Hopped(j, Saved(), v: 9);
             Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.End));
         }
 
-        static Func<Rider, double, Input> Save2() { var save = Save(); return (r, _) => save(r); }
+        static Func<Rider, double, Input> Saved() { var save = Save(); return (r, _) => save(r); }
     }
 }

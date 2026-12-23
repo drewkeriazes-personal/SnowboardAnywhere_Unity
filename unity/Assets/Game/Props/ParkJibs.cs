@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>HDPE: off-white, a soft sheen, scuffed</summary>
         static Material Plastic => _plastic ??= PropMaterial.Lit("jib top", "#e4e3dc", 0.5f, 0);
 
-        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top): paint, then the top (worn steel or plastic), then a box's frame</summary>
+        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top): paint, the worn or plastic top, a box's frame</summary>
         sealed class Builder
         {
             readonly JibShape _j;
@@ -239,7 +239,7 @@ namespace SnowboardAnywhere.Game.Props
                 for (double s = PostEvery; s < _j.PlanLength - PostEvery / 2; s += PostEvery) Post(s, 0, 2 * half + FrameW);
             }
 
-            /// <summary>the box's frame at `s`, `wide` across: a post, or a hoop right under the top that shows as a post each side</summary>
+            /// <summary>the box's frame at `s`, `wide` across: a post, or a hoop that shows as one each side</summary>
             void Post(double s, double t, float wide)
             {
                 float down = (float)_j.StandAt(s) + Sink;
