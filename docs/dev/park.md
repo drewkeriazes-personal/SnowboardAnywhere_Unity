@@ -82,6 +82,8 @@ dotnet run -c Release --project dotnet/SnowboardAnywhere.ParkCheck -- <pack fold
 
 The JSON goes to stdout and messages to stderr. It exits 0 when everything is `ok`, 1 when something is not, 2 when it could not check (no pack, a pack format this build does not read, a list it can't read). Vail or Breckenridge takes about 5 s.
 
+Another repo can build it at a pinned commit from a sparse checkout (2.7 MB) of `dotnet/SnowboardAnywhere.ParkCheck`, `.Pack`, `.Sim` and `.Trees`, `unity/Packages/com.snowboardanywhere.pack/Runtime` and `com.snowboardanywhere.sim/Runtime`, `unity/Assets/Game/Ride`, `World` and `Trees`, and `unity/Assets/StreamingAssets/pack`.
+
 **The report.** `ok`, `pack` (the slug), `build` (the pack's stamp), `parks` (each `name` and `lines`; a line's `name` and `features`) and `pipes`. Metres, m/s and degrees, each heading clockwise from north. A key with nothing to say is left out; a number that does not exist is null. A feature has the pack's `type`, `size` or `kind` and `length`, `at`, `offset`, `x`, `y` and `heading`, and:
 
 | Key | What |
