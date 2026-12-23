@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.World
                 Workers.Run(() =>
                 {
                     try { c.Records = _pack.ReadRecords(_kind, key); }
-                    catch (Exception e) { c.Records = Array.Empty<float>(); _logError($"{_kind}/{key}.bin: {e.Message}"); }
+                    catch (Exception e) { _logError($"{_kind}/{key}.bin: {e.Message}"); c.Records = Array.Empty<float>(); }
                 });
             return c;
         }
