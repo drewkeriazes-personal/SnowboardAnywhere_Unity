@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Sim
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
             double turnRate = carveRate + pivotRate + fallRate + c.LinePull;
             // FEAT-053 chop: a small random jolt every ChopGap s or so, from the seeded rng so replays match
-            if (snow.jolt > 0.05 && spd > 2 && r.BrakeAmt == 0)
+            if (snow.jolt > 0.05 && spd > 2 && Swing.Straight(r))
             {
                 r.ChopT -= dt;
                 if (r.ChopT <= 0)
@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Sim
             r.Skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.CarveShort / HardSkid)) - r.Skid) * Math.Min(1, dt * 10);
             // the edge catch (FEAT-134, realistic only): the board sliding sideways toward an edge that meets the snow
             r.CatchRisk = 0;
-            if (r.FallLine >= 1 && r.Crashed <= 0 && r.BrakeAmt == 0 && spd > 0.5)
+            if (r.FallLine >= 1 && r.Crashed <= 0 && Swing.Straight(r) && spd > 0.5)
             {
                 double slipA = Math.Asin(Math.Min(1, Math.Abs(vLat) / spd));
                 double exposed = Math.Min(1, Math.Max(0, (Math.Abs(vLat) - CatchDrift) / CatchDriftSpan)) * Math.Min(1, Math.Max(0, (slipA - CatchSlip) / CatchSlipSpan));

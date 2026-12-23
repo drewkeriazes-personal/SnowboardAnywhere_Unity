@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Sim
         {
             var s = r.Triggers;
             double most = Turns * 2 * Math.PI / (1 + c.Spd / Slow), left = Math.Round(s.Turned / Math.PI) * Math.PI - s.Turned;
-            double want = s.Side != 0 ? s.Side * most * Math.Min(1, s.Depth / Swing.Full) : Math.Max(-most, Math.Min(most, left * Close));
+            double want = s.Side != 0 ? s.Side * most * s.Want : Math.Max(-most, Math.Min(most, left * Close));
             s.TurnRate += (want - s.TurnRate) * Math.Min(1, dt / Build);
             double from = r.Heading + s.Turned, to = from + s.TurnRate * dt, near = Reach * r.Lean;
             r.X += near * (Math.Sin(from) - Math.Sin(to)); r.Y += near * (Math.Cos(from) - Math.Cos(to));
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Sim
             r.BoardYaw = r.Heading; r.Slip = 0;
             if (halves == 0) return;
             if (r.Pressing) Press.EndPress(r, null); // named with the butter, so not reported on its own
-            r.PressLock = s.Press != 0 ? s.Press : r.PressButtonWas;
+            r.PressLock = r.PressButtonWas;
             r.LeanTarget = 0;
             r.RaiseTrickLanded(Tricks.SwitchName(name, was));
         }

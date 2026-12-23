@@ -100,18 +100,20 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
 
-1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. How deep you squeeze is how far it comes across; a light squeeze skims and sheds little speed. It is fully across a bit past two thirds of the pull, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
 2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
 3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
 
 In both swing options:
 
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
 - **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
 - **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
-- **Press:** push the stick up for the nose or pull it back for the tail (or R1 / L1). All the way over holds it up; ease back when it tips too far.
+- **Press:** R1 for the nose, L1 for the tail; the stick balances it.
 - **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
-- **Jumps and flips:** the stick's up and down load a nollie or ollie and flip you. The triggers do neither. A swing held off a lip comes straight in the air, and swings again as you land.
+- **Spin:** in the air L2 turns you left and R2 right, deeper is faster, as fast as the stick and no faster with both. Let go and it stops, so you can land a 180 or a 360 on time. Both at once: no spin. For a full spin, hold jump first and then squeeze: he winds up while the board stays on its line, and turns once you pop. A trigger you were already checking your speed with does not spin you. One still held as you land waits until you let it up.
+- **Jumps and flips:** with jump held, the stick's up and down load a nollie or ollie, and in the air they flip you. A swing held off a lip comes straight in the air, and eases back in as you land.
 - **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
 
 ### Rails and boxes
@@ -265,8 +267,8 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up / down: press the nose / tail and balance it, flip in the air (Classic and Arcade: tuck and brake) |
-| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
+| left stick | steer; up: point downhill, down: sit back; balance a press; flip in the air (Classic and Arcade: tuck and brake) |
+| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |

@@ -45,6 +45,9 @@ namespace SnowboardAnywhere.Game.Ride
         double Across(float travel, bool tucked) =>
             Held(travel) ? Depth(travel, false) : tucked && travel > TrigDead / 2 ? 1e-3 : 0;
 
+        /// <summary>on the snow a trigger answers from the first touch, past a tenth of the dead zone: only noise is less</summary>
+        double Touch(float travel) => Math.Max(0, Math.Min(1, (travel - TrigDead / 10) / (1 - TrigDead / 10.0)));
+
         double Axis(float value)
         {
             double v = value;
@@ -69,6 +72,8 @@ namespace SnowboardAnywhere.Game.Ride
             bool swings = Swing.On(r) && !r.IsOnFoot;
             i.AcrossLeft = Across(s.AcrossLeft, swings && r.Triggers.Tucked);
             i.AcrossRight = Across(s.AcrossRight, swings && r.Triggers.Tucked);
+            i.SwingLeft = swings ? Touch(s.AcrossLeft) : 0;
+            i.SwingRight = swings ? Touch(s.AcrossRight) : 0;
             i.AcrossKey = s.AcrossKey;
             i.TuckButton = tk;
             i.Fore = swings ? padY : 0;
@@ -77,7 +82,7 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 // a tuck or brake on the same button gives way to the swing (Sim.Swing makes the tuck of the two)
                 if (i.AcrossLeft > 0 || i.AcrossRight > 0) { tk = br = false; keys = 0; }
-                // on the snow the stick's fore-aft is his weight; with the jump it loads an end, in the air it flips him
+                // on the snow the stick's forward is the way down; with the jump it loads an end, in the air it flips him
                 if (r.OnGround && !jp) stickTuck = stickBrake = false;
             }
             else if (r.Grinding && RailAim.Helps(r))

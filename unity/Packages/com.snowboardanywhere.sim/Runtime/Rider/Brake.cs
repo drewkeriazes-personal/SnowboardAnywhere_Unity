@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Sim
             // release rate when the trigger is let part way off
             double depth = input.Brake ? Math.Clamp(input.BrakeDepth, 0, 1) : 0;
             bool held = depth > 0;
-            if (snow.Side != 0) Swing.Turn(r, dt, input.Steer);
+            if (snow.Side != 0) Swing.Turn(r, dt);
             else if (held)
             {
                 snow.Swung = false;

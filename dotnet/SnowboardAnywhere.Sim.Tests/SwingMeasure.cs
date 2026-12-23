@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var on in Snows)
                 foreach (var v in Speeds)
                     foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Swing, SnowTriggers.Dig })
-                        TestContext.WriteLine($"{on,-8}{v,3} {how,-8}" + string.Join(" | ", new[] { 0.4, 0.5, 0.6, 0.72, 0.85, 1 }.Select(t => $"{t}: {Check(v, how, on, t),-20}")));
+                        TestContext.WriteLine($"{on,-8}{v,3} {how,-8}" + string.Join(" | ", new[] { 0.05, 0.1, 0.2, 0.35, 0.5, 0.72, 0.85, 1 }.Select(t => $"{t}: {Check(v, how, on, t),-20}")));
         }
 
         [Test]
@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Sim.Tests
                                     h.Ride(3, s =>
                                     {
                                         // weight on the end, the trigger once it is down, let go when he sees it past `aim`
-                                        s.Y = s.T > 0.2 && s.Tricks.Count == 0 ? end * 0.95 : 0;
+                                        s.Press(s.T > 0.2 && s.Tricks.Count == 0 ? end : 0);
                                         if (s.T > 0.5 && from < 0) { from = s.T; go = true; }
                                         if (Math.Abs(s.R.Triggers.Turned) > aim * D) go = false;
                                         double t = go ? 1 : 0;
@@ -211,6 +211,131 @@ namespace SnowboardAnywhere.Sim.Tests
                         + $" | squat {Go(SnowTriggers.Dig, 1, 0, 1)} | swing 1 {Go(SnowTriggers.Swing, 1, 1, 0)}"
                         + $" | dig .5 {Go(SnowTriggers.Dig, 1, 0.5, 0)} | dig .72 {Go(SnowTriggers.Dig, 1, 0.72, 0)}"
                         + $" | dig 1 {Go(SnowTriggers.Dig, 1, 1, 0)} | dig 1 stick .6 {Go(SnowTriggers.Dig, 0.6, 1, 0)}");
+                }
+        }
+
+        /// <summary>the stick held forward: how long to within 15 degrees of straight down and there to stay, and how far past it</summary>
+        [Test]
+        public void Downhill()
+        {
+            foreach (var on in Snows)
+                foreach (var v in new[] { 0.0, 2, 8, 15, 25 })
+                    TestContext.WriteLine($"{on,-8}{v,3}" + string.Join(" | ", new[] { SnowTriggers.Classic, SnowTriggers.Dig }.Select(how =>
+                        $"{how}: " + string.Join("  ", new[] { 30.0, 60, 90, 120, 170 }.Select(off =>
+                        {
+                            double past = 0, last = 0;
+                            var h = new SwingHands(v, how, on).Across(off, v);
+                            h.Ride(6, s =>
+                            {
+                                s.Y = 1;
+                                double a = s.R.Speed > 0.5 ? s.Turned : angle(s.R.Heading - s.Heading0);
+                                if (Math.Abs(a) > 15) last = s.T; else past = Math.Max(past, 0);
+                                past = Math.Max(past, -a * Math.Sign(off));
+                            });
+                            return h.Falls.Count > 0 ? $"{off} FELL {h.Falls[0]}" : $"{off}: {f(last, 1)}s past {f(past, 0)}' {f(h.R.Speed, 0)}m/s";
+                        })))));
+        }
+
+        /// <summary>
+        /// A spin over a park jump at its clear speed by a player who lets go as `turn` comes round, up to 0.06 s early or late: with
+        /// the trigger or the stick, from the charge on or from after the pop
+        /// </summary>
+        [Test]
+        public void Spins()
+        {
+            foreach (var size in new[] { JumpSize.Small, JumpSize.Medium })
+                foreach (double turn in new[] { 180.0, 360 })
+                    foreach (bool wound in new[] { true, false })
+                        TestContext.WriteLine($"{size,-7} {turn} {(wound ? "from the charge" : "after the pop"),-15} | " + string.Join(" | ",
+                            new[] { false, true }.Select(trigger => $"{(trigger ? "trigger" : "stick")}: {Spun(size, turn, wound, trigger)}")));
+        }
+
+        static string Spun(JumpSize size, double turn, bool wound, bool trigger)
+        {
+            int n = 0, right = 0, fell = 0; double off = 0, line = 0;
+            var rng = new Random(5);
+            for (int k = 0; k < 60; k++, n++)
+            {
+                double early = 0.3 + 0.4 * rng.NextDouble(), press = 0.03 + 0.12 * rng.NextDouble(), see = 0.12 * rng.NextDouble() - 0.06;
+                double depth = 0.8 + 0.2 * rng.NextDouble(), side = k % 2 * 2 - 1, rate = 0, last = 0, lipOff = 0, landed = double.NaN, spun = 0;
+                var j = JumpShape.Build(size, 0, 0, 0, SwingHands.Slope);
+                var g = ParkPlane.Falling(SwingHands.Slope);
+                g.Edits = new TerrainEdits(); g.Edits.Add(j);
+                var h = new SwingHands(j.ClearSpeed * 0.93, SnowTriggers.Dig, ground: g);
+                h.R.Y = j.LipS - j.ClearSpeed * 1.2; h.R.Z = g.groundHeight(0, h.R.Y);
+                h.R.Landed += l => { if (double.IsNaN(landed)) { landed = l.Spin; } };
+                bool done = false;
+                double wants = 0;
+                h.Ride(4, s =>
+                {
+                    double to = (j.LipS - s.R.Y) / Math.Max(1, s.R.Speed);
+                    bool air = !s.R.OnGround && s.R.AirTime > 0;
+                    s.Now.Jump = !air && to < early && to > 0.02 && double.IsNaN(landed) ? 1 : 0;
+                    spun = Math.Abs(s.R.Spin) / D; rate = (spun - last) / DT; last = spun;
+                    if (!air && to > 0) lipOff = Math.Max(lipOff, Math.Abs(s.Turned));
+                    if (air && spun + rate * see >= turn) done = true;
+                    bool go = !done && double.IsNaN(landed) && (air ? wound || s.R.AirTime > press : wound && to < early - 0.05);
+                    wants = go ? side : 0;
+                    if (trigger) { s.R2 = wants > 0 ? depth : 0; s.L2 = wants < 0 ? depth : 0; } else s.X = wants;
+                });
+                line = Math.Max(line, lipOff);
+                if (h.Falls.Count > 0) fell++;
+                else if (Math.Abs(landed - turn) < 45) right++;
+                off += Math.Abs(landed - turn);
+            }
+            return $"{right}/{n} landed it, {fell} fell, {f(off / n, 0)}' off, {f(line, 0)}' off line at the lip";
+        }
+
+        /// <summary>a rider checking his speed with a trigger as he goes off a jump, and popping it: how far that spins him</summary>
+        [Test]
+        public void Checked()
+        {
+            foreach (bool pop in new[] { false, true })
+                foreach (double from in new[] { 1.0, 0.6, 0.4, 0.3, 0.2, 0.1, 0.05 })
+                {
+                    double most = 0; int fell = 0;
+                    var j = JumpShape.Build(JumpSize.Small, 0, 0, 0, SwingHands.Slope);
+                    foreach (double travel in new[] { 0.4, 0.7, 1 })
+                    {
+                        var g = ParkPlane.Falling(SwingHands.Slope);
+                        g.Edits = new TerrainEdits(); g.Edits.Add(j);
+                        var h = new SwingHands(j.ClearSpeed + 3, SnowTriggers.Dig, ground: g);
+                        h.R.Y = j.LipS - j.ClearSpeed * 1.2; h.R.Z = g.groundHeight(0, h.R.Y);
+                        h.Ride(4, s =>
+                        {
+                            double to = (j.LipS - s.R.Y) / Math.Max(1, s.R.Speed);
+                            s.L2 = to < from && to > -0.5 ? travel : 0; s.Now.Jump = pop && to < 0.3 && to > 0.02 ? 1 : 0;
+                            most = Math.Max(most, Math.Abs(s.R.Spin) / D);
+                        });
+                        fell += h.Falls.Count;
+                    }
+                    TestContext.WriteLine($"{(pop ? "popped" : "rode off"),-9} squeezed {from} s before the lip | spun {f(most, 0)}', {fell} fell");
+                }
+        }
+
+        /// <summary>held at touchdown off a jump: what the first second costs, against no trigger</summary>
+        [Test]
+        public void Landings()
+        {
+            foreach (string held in new[] { "nothing", "checked before the lip", "spun and held on" })
+                foreach (var size in new[] { JumpSize.Small, JumpSize.Medium })
+                {
+                    var j = JumpShape.Build(size, 0, 0, 0, SwingHands.Slope);
+                    var g = ParkPlane.Falling(SwingHands.Slope);
+                    g.Edits = new TerrainEdits(); g.Edits.Add(j);
+                    var h = new SwingHands(j.ClearSpeed + (held[0] == 'c' ? 2 : 0), SnowTriggers.Dig, ground: g);
+                    h.R.Y = j.LipS - j.ClearSpeed * 1.2; h.R.Z = g.groundHeight(0, h.R.Y);
+                    double at = double.NaN, v0 = 0, v1 = 0, v2 = 0, most = 0, off = 0; bool flew = false;
+                    h.Ride(5, s =>
+                    {
+                        double to = (j.LipS - s.R.Y) / Math.Max(1, s.R.Speed);
+                        flew |= s.R.AirTime > 0.3;
+                        if (flew && s.R.OnGround && double.IsNaN(at)) { at = s.T; v0 = v1 = v2 = s.R.Speed; }
+                        if (s.T <= at + 0.2) { most = Math.Max(most, v1 - s.R.Speed); v2 = s.R.Speed; off = Math.Abs(s.Off); }
+                        if (s.T <= at + 1) v1 = s.R.Speed;
+                        s.L2 = held[0] == 'c' ? (to < 0.4 ? 0.8 : 0) : held[0] == 's' ? (flew ? 0.8 : 0) : 0;
+                    });
+                    TestContext.WriteLine($"{size,-7} {held,-23} | lost {f(v0 - v2, 1)} in 0.2 s, {f(v0 - v1, 1)} in 1 s, board {f(off, 0)}' at 0.2 s, falls {string.Join(",", h.Falls)}");
                 }
         }
     }

@@ -12,16 +12,28 @@ namespace SnowboardAnywhere.Sim
     /// <summary>The two triggers and the stick's fore-aft on the snow, kept between steps (<see cref="Swing"/>, <see cref="Butter"/>).</summary>
     public sealed class SwingState
     {
-        /// <summary>the triggers; one that is not live belongs to a rail until it is let up</summary>
+        /// <summary>the triggers from the first touch; one that is not live belongs to a rail until it is let up</summary>
         public Squeeze Left, Right;
+        /// <summary>how long each is held firmly, past where a trigger counts as pulled (s): only two of those are a tuck</summary>
+        public double FirmLeft, FirmRight;
+        /// <summary>each is his spin's, not a swing's, until it is let up: squeezed as he charged a jump, or in the air</summary>
+        public bool SpinsLeft, SpinsRight;
+        /// <summary>the spin they ask for, added to the steer's in the air and as a jump winds up (-1 left .. +1 right)</summary>
+        public double Spin;
+        /// <summary>how long he has charged this jump, and how long he was last in the air (s)</summary>
+        public double Charging, Aloft;
         /// <summary>both held: a tuck</summary>
         public bool Tucked;
         /// <summary>how long a trigger still down after a tuck goes on waiting (s)</summary>
         public double AfterTuck;
-        /// <summary>the end the stick presses (+1 nose, -1 tail, 0 none), and how long it has asked for one (s)</summary>
-        public double Press, PressTime;
-        /// <summary>the side the board is asked to now (+1 right, -1 left, 0 none), and how deep the squeeze is (0..1)</summary>
-        public double Side, Depth;
+        /// <summary>the stick's side to side as he holds it, before <see cref="Downhill"/> puts the way down into the steer</summary>
+        public double Steer;
+        /// <summary>the way he pushed the stick on the snow (+1 forward, -1 back), until it is back: in the air it does not flip him</summary>
+        public double Pushed;
+        /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
+        public double FallX, FallY, Going;
+        /// <summary>the side the board is asked to now (+1 right, -1 left, 0 none), and how far across and how deep the squeeze is (0..1)</summary>
+        public double Side, Want, Depth;
         /// <summary>the board is across, or on its way back, from a trigger and not from the brake's own key</summary>
         public bool Swung;
         /// <summary>how far he stood on the edge that would lead, as the swing began (rad), and that it dug in</summary>
@@ -37,33 +49,46 @@ namespace SnowboardAnywhere.Sim
         public void Clear()
         {
             Square();
-            Left = Right = default; Tucked = false; AfterTuck = 0; Press = PressTime = Side = Depth = 0;
+            Left = Right = default; Tucked = SpinsLeft = SpinsRight = false; Spin = Charging = Aloft = 0;
+            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = 0;
         }
     }
 
     /// <summary>
     /// The snow half of the triggers in Realistic: a squeeze swings the board across to its side as far as it is deep, both
-    /// together are a tuck, and the stick's fore-aft presses an end. The snow's forces are the brake's (<see cref="Brake"/>).
+    /// together are a tuck. The stick held forward takes him downhill (<see cref="Downhill"/>). The snow's forces are the brake's (<see cref="Brake"/>).
     /// Unity-only (no TS twin).
     /// </summary>
     public static class Swing
     {
-        /// <summary>the depth that brings the board all the way across, and a tuck all the way down, as on a rail</summary>
-        internal const double Full = 0.6;
+        /// <summary>the depth, from the first touch, that brings the board all the way across; past it he digs</summary>
+        internal const double Full = 0.8;
+        /// <summary>how fast it comes across from the first touch, as a share of an even pull: faint, then fine, then all of it</summary>
+        const double Faint = 0.3;
+        /// <summary>the depth of a tuck all the way down, from where a trigger counts as pulled: light to hold</summary>
+        const double TuckFull = 0.6;
         /// <summary>how long the board takes from straight to all the way across, or back (s)</summary>
         const double Sweep = 0.14;
         /// <summary>a lone trigger waits this long (s) for the other, so a tuck starts with the board still</summary>
-        const double Wait = 0.06;
+        const double Wait = 0.08;
+        /// <summary>till then it brings the board this share of the way, so the finger is answered at once</summary>
+        const double Answer = 0.03;
+        /// <summary>a squeeze this long (s) before the jump is charged, or before the lip, was meant for the air</summary>
+        const double BeforeCharge = 0.15, BeforeLip = Wait;
+        /// <summary>held through more air than `Hop` (s), a swing comes back this slowly as he lands (s)</summary>
+        const double Hop = 0.3, Settle = 0.45;
         /// <summary>two squeezed this close together are a tuck (s); so are two held for `Meant`, longer than passing over takes</summary>
         const double Together = 0.12, Meant = 0.3;
         /// <summary>one still down this long after a tuck is meant (s)</summary>
         const double Leaving = 0.15;
         /// <summary>a key has no depth: it starts here and is all the way in after this long (s)</summary>
-        const double KeyFrom = 0.2, KeyIn = 0.5;
-        /// <summary>the stick presses an end from `PressOn` for `PressWait` s, mostly fore-aft, until it is back inside `PressOff`</summary>
-        const double PressOn = 0.6, PressWait = 0.1, PressOff = 0.35, Mostly = 1.5, StillMostly = 0.5;
-        /// <summary>the stick this far over holds a press up; eased back from there it takes the weight off</summary>
-        const double Over = 0.85;
+        const double KeyFrom = 0.4, KeyIn = 0.45;
+        /// <summary>pushed this far fore or aft the stick was meant so</summary>
+        const double Push = 0.5;
+        /// <summary>the stick all the way back is this much weight on the tail: he sits back, and nothing lifts (a press is from 0.5)</summary>
+        const double SitBack = 0.2;
+        /// <summary>a swing this small (of BrakeAmt) is a touch: the board still rides, turns round and catches as a straight one</summary>
+        const double Touch = 0.25;
         /// <summary>the share of the snow's bite a light squeeze has: it skims (Dig)</summary>
         const double Skim = 0.35;
         /// <summary>how fast the edge is pressed in or let up (s)</summary>
@@ -76,10 +101,13 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         const double WrongEdge = 25 * D2R, WrongSteer = 0.5, WrongAt = 0.7, WrongSpeed = 8;
 
+        /// <summary>the board is along his travel, or as good as (<see cref="Touch"/>)</summary>
+        internal static bool Straight(Rider r) => r.BrakeAmt == 0 || r.Triggers.Swung && r.BrakeAmt < Touch;
+
         public static bool On(Rider r) => r.SnowTriggers != SnowTriggers.Classic && r.JumpMode == JumpMode.Real;
 
         /// <summary>
-        /// The step's riding input: the triggers and the stick's fore-aft made into a tuck, a swing or a press. What it is
+        /// The step's riding input: the triggers made into a tuck or a swing, and the stick's fore-aft into the way down. What it is
         /// given comes back as it is when they do none of that (Classic, Arcade, off the board, down, one-footed).
         /// </summary>
         internal static Input Read(Rider r, Input raw, Input riding, double dt)
@@ -96,75 +124,115 @@ namespace SnowboardAnywhere.Sim
             Squeezed(r, raw, dt);
             // in the air a tuck is a front flip, which the two triggers are not
             riding.Tuck = r.OnGround ? raw.Tuck || s.Tucked : raw.Tuck && !s.Tucked;
-            if (s.Tucked) riding.TuckDepth = Math.Min(1, Math.Max(s.Left.Depth, s.Right.Depth) / Full);
+            if (s.Tucked) riding.TuckDepth = Math.Min(1, Math.Max(raw.AcrossLeft, raw.AcrossRight) / TuckFull);
             if (r.OnGround && (s.Side != 0 || s.Tucked)) riding.Brake = false;
-            Weight(r, riding, dt);
+            Weight(r, riding);
+            s.Steer = raw.Steer;
+            Downhill.Step(r, riding, dt);
             return riding;
         }
 
-        /// <summary>the triggers' step: a tuck, or the side the board is asked to</summary>
+        /// <summary>the triggers' step: a tuck, or the side the board is asked to and how far</summary>
         static void Squeezed(Rider r, Input raw, double dt)
         {
             var s = r.Triggers;
             bool rail = r.Grinding || r.Rail.Asked;
-            Hold(ref s.Left, raw.AcrossLeft, raw.AcrossKey, dt, rail || r.Rail.ToLeft.Live);
-            Hold(ref s.Right, raw.AcrossRight, raw.AcrossKey, dt, rail || r.Rail.ToRight.Live);
-            bool both = s.Left.Depth > 0 && s.Right.Depth > 0;
+            Hold(ref s.Left, ref s.FirmLeft, raw.SwingLeft, raw.AcrossLeft, raw.AcrossKey, dt, rail || r.Rail.ToLeft.Live);
+            Hold(ref s.Right, ref s.FirmRight, raw.SwingRight, raw.AcrossRight, raw.AcrossKey, dt, rail || r.Rail.ToRight.Live);
+            bool both = s.FirmLeft > 0 && s.FirmRight > 0;
+            Spins(r, raw, both, dt);
             s.AfterTuck = Math.Max(0, s.AfterTuck - dt);
             if (s.Tucked && !both) { s.Tucked = false; s.AfterTuck = Leaving; }
             else if (both && !s.Tucked)
-                s.Tucked = Math.Abs(s.Left.Time - s.Right.Time) <= Together || Math.Min(s.Left.Time, s.Right.Time) >= Meant;
-            bool right = s.Right.Live && !(s.Left.Live && s.Left.Time < s.Right.Time);
-            var q = right ? s.Right : s.Left;
-            bool counts = q.Live && !s.Tucked && s.AfterTuck <= 0 && (q.Time > Wait || both);
+                s.Tucked = Math.Abs(s.FirmLeft - s.FirmRight) <= Together || Math.Min(s.FirmLeft, s.FirmRight) >= Meant;
+            bool leftOn = s.Left.Live && !s.SpinsLeft, rightOn = s.Right.Live && !s.SpinsRight;
+            // two pulls: the later one has the board. Else the deeper has it, less what the other still asks for
+            bool right = !leftOn || rightOn && (both ? s.FirmRight <= s.FirmLeft : s.Right.Depth > s.Left.Depth);
+            var (q, other) = right ? (s.Right, s.Left) : (s.Left, s.Right);
+            bool rests = leftOn && rightOn && !both, on = right ? rightOn : leftOn;
+            double want = Across(q.Depth) - (rests ? Across(other.Depth) : 0);
+            // the other finger is on its trigger too, so a pull waits for it as one from nothing does
+            double firm = right ? s.FirmRight : s.FirmLeft;
+            if (firm > 0 && firm <= Wait && rests) want = Math.Min(want, Math.Max(Answer, s.Want));
+            if (q.Time <= Wait && !both) want = Math.Min(want, Answer);
+            bool counts = on && !s.Tucked && s.AfterTuck <= 0 && want > 0;
             s.Side = !counts ? 0 : right ? 1 : -1;
+            s.Want = counts ? want : 0;
             s.Depth = counts ? q.Depth : 0;
         }
 
-        static void Hold(ref Squeeze q, double depth, bool key, double dt, bool rails)
-        {
-            if (!(depth > 0)) { q = default; return; }
-            q.Live = (q.Live || q.Time == 0) && !rails;
-            q.Time += dt;
-            q.Depth = Math.Min(1, key ? Math.Min(depth, KeyFrom + (1 - KeyFrom) * q.Time / KeyIn) : depth);
-        }
-
-        /// <summary>the stick held forward or back is the weight on that end: a press, balanced by how far over it is</summary>
-        static void Weight(Rider r, Input i, double dt)
+        /// <summary>
+        /// The triggers' spin. As he charges a jump a squeeze winds him up and leaves the board on its line; in the air one
+        /// turns him. One he was already checking his speed with does neither, and off a rail's way on they are the rail's.
+        /// </summary>
+        static void Spins(Rider r, Input raw, bool both, double dt)
         {
             var s = r.Triggers;
-            double fore = i.Fore, far = Math.Abs(fore), steer = Math.Abs(i.Steer);
-            if (i.JumpHeld || i.PressButton != 0) { s.Press = s.PressTime = 0; return; }
-            if (s.Press != 0)
-            {
-                if (!(fore * s.Press > PressOff && far > StillMostly * steer)) s.Press = s.PressTime = 0;
-            }
-            else if (r.OnGround && far > PressOn && far > Mostly * steer)
-            {
-                s.PressTime += dt;
-                if (s.PressTime >= PressWait) s.Press = Math.Sign(fore);
-            }
-            else s.PressTime = 0;
-            if (s.Press == 0) return;
-            // a press ridden off a lip stays one: the stick flips him only once it has been back
-            i.Tuck = r.OnGround && i.Tuck; i.Brake = r.OnGround && i.Brake;
-            i.Lean = s.Press;
-            i.Balance = far < Over ? -s.Press * Math.Min(1, (Over - far) / (Over - PressOff))
-                : r.PressBalance * r.PressDir < 0 ? s.Press : 0;
+            bool charges = r.OnGround && raw.JumpHeld && !r.JumpCancelled && !r.InPipe && RailAim.Winds(r);
+            s.Charging = charges ? s.Charging + dt : r.OnGround ? 0 : s.Charging;
+            if (!r.OnGround) s.Aloft = r.AirTime;
+            double since = charges ? s.Charging + BeforeCharge : r.OnGround ? -1 : r.AirTime + BeforeLip;
+            bool his = !r.Grinding && !r.Rail.Asked && !r.Rail.Bound(r);
+            s.SpinsLeft = Is(s.SpinsLeft, s.Left, s.FirmLeft);
+            s.SpinsRight = Is(s.SpinsRight, s.Right, s.FirmRight);
+            s.Spin = both || !his || !(charges || !r.OnGround) ? 0
+                : (s.SpinsRight ? Across(s.Right.Depth) : 0) - (s.SpinsLeft ? Across(s.Left.Depth) : 0);
+
+            bool Is(bool was, Squeeze q, double firm) =>
+                q.Depth > 0 && !r.JumpCancelled && (was && !(r.OnGround && firm == 0 && !charges)
+                    || his && (firm > 0 ? firm : q.Time) <= since);
+        }
+
+        /// <summary>the turn he asks for in the air, and winds up for: the stick's and the triggers' together, no more than either alone</summary>
+        internal static double Turning(Rider r, double steer)
+        {
+            double spin = r.Triggers.Spin;
+            return spin == 0 ? steer : Math.Max(-1, Math.Min(1, steer + spin));
+        }
+
+        /// <summary>the share of the way across a depth asks for: a little from the first touch, more for each bit the deeper it goes</summary>
+        internal static double Across(double depth)
+        {
+            double u = Math.Min(1, depth / Full);
+            return u * (Faint + (1 - Faint) * u);
+        }
+
+        static void Hold(ref Squeeze q, ref double firm, double touch, double pull, bool key, double dt, bool rails)
+        {
+            firm = pull > 0 ? firm + dt : 0;
+            if (!(touch > 0)) { q = default; return; }
+            if (rails) q.Live = false;
+            // a finger still resting on it counts as let up
+            else if (!q.Live && (q.Time == 0 || firm == 0)) { q.Live = true; q.Time = 0; }
+            q.Time += dt;
+            q.Depth = Math.Min(1, key ? Math.Min(touch, KeyFrom + (1 - KeyFrom) * q.Time / KeyIn) : touch);
+        }
+
+        /// <summary>the stick's fore-aft as his weight: back, he sits back a little. It never lifts an end, and no push from the snow flips him</summary>
+        static void Weight(Rider r, Input i)
+        {
+            var s = r.Triggers;
+            if (i.JumpHeld || Math.Abs(i.Fore) <= Push || i.Fore * s.Pushed < 0) s.Pushed = 0;
+            else if (r.OnGround) s.Pushed = Math.Sign(i.Fore);
+            if (!r.OnGround && s.Pushed != 0) i.Tuck = i.Brake = false;
+            if (r.OnGround && !r.Grinding && i.Lean == 0 && !i.JumpHeld) i.Lean = SitBack * Math.Min(0, i.Fore);
         }
 
         /// <summary>one step of the board on its way across to the asked side: an even turn that starts and stops at once</summary>
-        internal static void Turn(Rider r, double dt, double steer)
+        internal static void Turn(Rider r, double dt)
         {
             var s = r.Triggers;
             s.Swung = true;
             if (r.BrakeSide == 0) Begin(r);
-            double now = Share(r), want = r.BrakeSide == s.Side ? Math.Min(1, s.Depth / Full) : 0;
-            double to = now + Math.Max(-dt / Sweep, Math.Min(dt / Sweep, want - now));
+            double now = Share(r), want = r.BrakeSide == s.Side ? s.Want : 0;
+            double landed = (r.Steps - r.LandStep) * Step, held = s.Side > 0 ? s.Right.Time : s.Left.Time;
+            double sweep = s.Aloft > Hop && landed < Settle && held > landed ? Settle : Sweep;
+            double to = now + Math.Max(-dt / Sweep, Math.Min(dt / sweep, want - now));
             Set(r, to);
+            if (to < Touch) s.Stood = -r.Edge * r.BrakeSide;
             // through the middle and out to the other side
             if (to <= 0 && r.BrakeSide != s.Side) Begin(r);
-            s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
+            s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -s.Steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
         }
 
         static void Begin(Rider r)
@@ -172,7 +240,6 @@ namespace SnowboardAnywhere.Sim
             r.BrakeSide = r.Triggers.Side;
             r.BrakeGamma = r.Discipline == Discipline.Ski && r.Speed < PloughSpeed ? 0 : StopGamma;
             r.BrakeMod = 0;
-            r.Triggers.Stood = -r.Edge * r.BrakeSide;
         }
 
         /// <summary>the trigger let go: the board back along his travel</summary>

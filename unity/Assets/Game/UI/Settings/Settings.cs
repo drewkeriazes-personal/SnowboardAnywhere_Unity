@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>their rows on the Controls page, after the TS groups</summary>
         public static readonly (string group, (string action, string label)[] list)[] OWN_GROUPS =
         {
-            ("Swing the board: snow and rails (Realistic)", OWN_ACTIONS.Select(a => (a.action, a.label)).ToArray()),
+            ("Swing the board, spin in the air (Realistic)", OWN_ACTIONS.Select(a => (a.action, a.label)).ToArray()),
         };
 
         // ---------------------------------------------------------------- defaults and loading

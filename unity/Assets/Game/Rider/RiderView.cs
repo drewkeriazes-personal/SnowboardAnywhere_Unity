@@ -70,6 +70,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float LEAN_RATE = 8, BOARD_RATE = 5;
         /// <summary>the shoulders' counter-turn (rad) at a full spin wind-up, coiled against the spin to come. Taste value</summary>
         const float COIL_TWIST = 0.5f;
+        /// <summary>how fast the chest turns back down the hill as a trigger swings the board out from under it (1/s)</summary>
+        const float SwingTwist = 14;
         /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
         const float SKI_HIP_TWIST = 0.35f;
         /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
@@ -228,7 +230,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             // Landings, crashes, the chair and a jump in state snap it.
             bool snap = !visLive || seated || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
-            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
+            // a trigger has the board: it is drawn closer behind the finger
+            bool swung = r.OnGround && r.Triggers.Swung;
+            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), swung ? BoardLag / 2 : BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
             // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
             if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
@@ -420,7 +424,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // BUG-034: a skier's hockey stop keeps the chest square to the fall line with the skis 84 deg across, so skis take
                 // the full slip (to 90 deg); the snowboarder keeps 70 % up to 60 deg on top of the side-on stance
                 float k = Board ? 0.7f : 1, twistCap = Board ? 1.05f : Mathf.PI / 2;
-                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(6, dt);
+                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(r.Triggers.Swung ? SwingTwist : 6, dt);
             }
             else twist -= twist * Ease(6, dt);
             // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)

@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Sim
             // share, which a hop off a bump has none of, so it holds its heading and lands on the line
             var tune = r.AirTune;
             double late = Math.Clamp((r.AirTime - r.LateFrom) / LateEase, 0, 1), coil = Math.Abs(r.SpinCharge);
-            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin * (coil + (straight ? 0 : (1 - coil) * tune.Spin * late));
+            double spinRate = Swing.Turning(r, input.Steer) * JumpPopFor(r.JumpMode).Spin * (coil + (straight ? 0 : (1 - coil) * tune.Spin * late));
             r.Spin += spinRate * dt;
             r.Heading += spinRate * dt;
             // FEAT-110: Up/W pitches forward (front flip), Down/S back (backflip)
@@ -111,8 +111,9 @@ namespace SnowboardAnywhere.Sim
             if (charging) JumpHold.Charge(r, dt);
             // the spin's wind-up, as the press leans the ollie's: a turn held while the jump charges coils the body that
             // way (signed as the steer), and the pop unleashes it; otherwise the coil lets go
-            if (charging && input.Steer != 0 && RailAim.Winds(r))
-                r.SpinCharge = Math.Max(-1, Math.Min(1, r.SpinCharge + input.Steer * dt / SpinWindTime));
+            double winds = Swing.Turning(r, input.Steer);
+            if (charging && winds != 0 && RailAim.Winds(r))
+                r.SpinCharge = Math.Max(-1, Math.Min(1, r.SpinCharge + winds * dt / SpinWindTime));
             else if (!keepCoil) r.SpinCharge -= Math.Sign(r.SpinCharge) * Math.Min(Math.Abs(r.SpinCharge), dt / SpinWindFade);
             if (input.JumpReleased && r.JumpCharge > 0.1)
             {
