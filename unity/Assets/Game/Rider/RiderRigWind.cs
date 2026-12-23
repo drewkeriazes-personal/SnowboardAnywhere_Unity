@@ -69,8 +69,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SlideIn = 0.3f;
 
         /// <summary>
-        /// the reach of cloth that would close on its limb, in the pose drawn now: the shader never moves cloth down, so a
-        /// crease under a raised arm slides out level, which can be toward the arm. The more it does, the less it moves
+        /// the reach of cloth that would close on its limb, in the pose drawn now: a crease can turn toward the arm as the arm
+        /// comes up, and the shader never moves cloth down, so one under the arm slides out level. The more a vertex's way out
+        /// is toward the limb, the less it moves
         /// </summary>
         void HoldSlides(SkinnedMeshRenderer r, Vector3[] pos, Vector3[] nrm)
         {
@@ -88,8 +89,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int i = 0; i < col.Length; i++)
             {
                 var d = col[i].a < 0 ? -nrm[i] : nrm[i];
-                if (col[i].r <= 0 || d.y >= 0) continue;
-                d.y = 0;
+                if (col[i].r <= 0) continue;
+                d.y = Mathf.Max(d.y, 0);
                 float toward = -Vector3.Dot(d, (pos[i] - OnBones(pos[i], joint, mainOf[Heaviest(w[i])])).normalized);
                 if (toward > 0) col[i].a *= Mathf.Clamp01(1 - toward / SlideIn);
             }
