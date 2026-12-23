@@ -172,6 +172,15 @@ namespace SnowboardAnywhere.Sim
         public readonly PipeState Pipe = new PipeState();
         public bool InPipe => Pipe.Shape != null;
         public double CatchRisk;
+        /// <summary>the edge that would catch, or did: the one that leads as he slides (+1 the board's right, -1 its left)</summary>
+        public double CatchSide;
+        /// <summary>
+        /// the share of the edge's hold in use, signed as <see cref="Edge"/>: the force it gives now over the most this snow gives
+        /// a fully set edge, and swung across, over the hardest brake. Written on the snow only, for the HUD
+        /// </summary>
+        public double GripUsed;
+        /// <summary>the speed (m/s) under which deep snow takes the nose down (<see cref="NoseSink"/>)</summary>
+        public double SinkSpeed = Tuning.SinkSpeed;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
         /// time trial's ghost, Outrun's crumbs and a replay recorder each add and remove their own handler.
@@ -187,6 +196,18 @@ namespace SnowboardAnywhere.Sim
         public double SquatUp = 9, HardDrive, ChopT, TravelYaw, BrakeGamma = StopGamma;
         public string LandTrick = "";
         public double LandStep = -1e9, PressLock;
+        /// <summary>
+        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), and
+        /// whether it was a rail's. For what is shown; nothing in the sim reads it
+        /// </summary>
+        double _lostStep = -1e9;
+        public double LostEnd { get; private set; }
+        public bool LostOnRail { get; private set; }
+        /// <summary>how long ago that was (s)</summary>
+        public double LostAgo => (Steps - _lostStep) * Tuning.Step;
+        internal void LoseBalance(bool rail, double end) { _lostStep = Steps; LostOnRail = rail; LostEnd = Math.Sign(end); }
+        /// <summary>none lost (a reset, a rewind)</summary>
+        public void ForgetLost() => _lostStep = -1e9;
         /// <summary>the step a landing's settle ends at (<see cref="EdgeModel.Settling"/>)</summary>
         internal double SettleTo;
         public double PbDrift = 1, PbPushT, PbPushLeft, PbPushV, PbNoise, PbNoiseTo, PbNoiseT, PbBump, PbVz, PbCorr;
@@ -284,8 +305,8 @@ namespace SnowboardAnywhere.Sim
             LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
-            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0; SettleTo = 0;
-            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
+            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
+            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; ForgetLost();
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
