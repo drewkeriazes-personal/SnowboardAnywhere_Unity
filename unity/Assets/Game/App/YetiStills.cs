@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.App
         IEnumerator Steps(App app)
         {
             Directory.CreateDirectory(_dir);
+            app.Rides.Pick(UI.Mode.free); // a rider to stand him by, still behind the menu
             app.Rides.Place();
             var ground = app.Scene.Session.Ground;
             var rider = app.Scene.Session.Rider;
