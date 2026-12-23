@@ -55,6 +55,36 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void ABalaclavaIsAPieceLikeTheOthers()
+        {
+            var face = SettingsRows.ById("outfit.face");
+            var colour = SettingsRows.ById("outfit.faceColor");
+            var s = Game.UI.Settings.Defaults();
+            Assert.That((face.get(s), s.obj("outfit").ContainsKey("face")), Is.EqualTo(((object)"bare", false)), "an old save");
+            Put(s, "face", "custom");
+            Put(s, "faceColor", "#123456");
+            Assert.That(Preset.get(s), Is.EqualTo("Snow day"), "a preset keeps its name, as with a beanie");
+            string name = OwnOutfits.Keep(s).Name;
+            Preset.set(s, "Forest");
+            Assert.That(face.get(s), Is.EqualTo("custom"), "and keeps what is on the face");
+            Put(s, "face", "bare");
+            s = Saved(s);
+            Assert.That(OwnOutfits.Wear(s, name), Is.True);
+            Assert.That((face.get(s), colour.get(s)), Is.EqualTo(((object)"custom", (object)"#123456")));
+            Put(s, "faceColor", "#ff0000");
+            Assert.That(OwnOutfits.IsWorn(s, OwnOutfits.Picked(s)), Is.False, "another colour of it");
+            Put(s, "face", "black");
+            OwnOutfits.Update(s, name);
+            Put(s, "faceColor", "#00ff00");
+            Assert.That(OwnOutfits.IsWorn(s, OwnOutfits.Picked(s)), Is.True, "a colour nobody sees changes nothing");
+            foreach (object bad in new object[] { "ski mask", 3.0, null })
+            {
+                (s.obj("outfit")["face"], s.obj("outfit")["faceColor"]) = (bad, bad);
+                Assert.That((face.get(s), colour.get(s)), Is.EqualTo(((object)"bare", (object)"#ef4444")));
+            }
+        }
+
+        [Test]
         public void ThePresetRowReachesEachOnceBothWays()
         {
             var s = Game.UI.Settings.Defaults();
