@@ -98,8 +98,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var carry = Board ? GearCarry.Board : GearCarry.Ski;
             if (lift > 0) CarryGear(carry, lift, ph, a);
             float hold = Smooth(0.55f, 0.75f, u);
-            HandTo(1, Rig.board.localToWorldMatrix,
-                Board ? Grip.Lerp(carry.RightGrip, GearCarry.ShoulderGrip, _shoulder) : carry.RightGrip, hold);
+            var grip = Board ? Grip.Lerp(carry.RightGrip, GearCarry.ShoulderGrip, _shoulder).Outward(Rig.EdgeOut) : carry.RightGrip;
+            HandTo(1, Rig.board.localToWorldMatrix, grip, hold);
             if (_crawl > 0.02f) FreeHandOnSnow(r, ph, _crawl * hold);
             if (!Board) PolesInFreeHand(hold);
         }
@@ -222,7 +222,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var rot = Quaternion.Inverse(Lean.rotation) * refQ * sway;
             Rig.board.localPosition = at * lift;
             Rig.board.localRotation = Quaternion.Slerp(Quaternion.identity, rot, lift);
-            if (Board) return;
+            if (Board) { Rig.flex.Bend(0, -1, lift); return; }
             // the skis come together, bases touching
             Rig.RestCarriers();
             for (int i = 0; i < Rig.carriers.Length; i++)

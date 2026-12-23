@@ -34,6 +34,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static Grip Lerp(in Grip a, in Grip b, float t) => t <= 0 ? a : new Grip(Vector3.Lerp(a.Edge, b.Edge, t),
             Vector3.Slerp(a.Fingers, b.Fingers, t), Vector3.Slerp(a.Palm, b.Palm, t), Vector2.Lerp(a._on, b._on, t));
 
+        /// <summary>the same hold on a board whose edge is `m` further out</summary>
+        public Grip Outward(float m) => new Grip(Edge + Vector3.right * (Mathf.Sign(Edge.x) * m), Fingers, Palm, _on);
+
         /// <summary>the wrist's place and the hand bone's turn on a thing at `frame`; `side` 0 the left hand, 1 the right</summary>
         public (Vector3 wrist, Quaternion hand) On(Matrix4x4 frame, int side)
         {

@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>he stands right of the middle in every shot: the panel covers the left</summary>
         static Shot ShotOf(GearStop stop, GearPart part)
         {
+            // him and the boards along the right wall
+            if (part == GearPart.Board) return new Shot(-2.3f, 1.35f, -2.1f, 2.11f, 1.12f, 0.247f, 46);
             if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.36f, 1.1f, 0.6f, 47);
             if (stop == GearStop.Goggles) return new Shot(-0.65f, 1.62f, -1, -0.38f, 1.55f, 1.5f, 42);
             switch (part)
@@ -68,6 +70,7 @@ namespace SnowboardAnywhere.Game.App
 
         readonly Transform _root;
         readonly GearRoomShell _shell;
+        readonly GearWall _wall;
         readonly GoggleLens _lens;
         readonly Material[] _riderMats;
         readonly RiderView _view;
@@ -111,6 +114,7 @@ namespace SnowboardAnywhere.Game.App
 
             // plain Lit, never the ride's RiderSnow, whose snow, wind and hands are global shader values
             _riderMats = RiderRig.DefaultMaterials();
+            _wall = new GearWall(_root, _riderMats);
             _view = new RiderView(_root, _riderMats) { Ground = new PlaneGround(0) };
             _rider = new Rider(new PlaneGround(0), null);
             _rider.Reset(StandX, StandZ, Facing);
@@ -133,6 +137,7 @@ namespace SnowboardAnywhere.Game.App
         public IEnumerable<string> Place(Texture view, string resort)
         {
             foreach (string step in _shell.Place(_root, view, resort)) yield return step;
+            foreach (string step in _wall.Hang()) yield return step;
             Yeti = new GearYeti(_root, _shell.Mug, Camera);
             for (int i = 0; i < 40; i++) Yeti.Frame(1 / 30f, true, _root.position); // his hair hangs still, his face at ease
             yield return "yeti";
@@ -230,7 +235,7 @@ namespace SnowboardAnywhere.Game.App
             _rider.Discipline = s.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
             ride.WearLens(_lens);
             _lensStrength = _lens.Strength;
-            if (_shell.Board != null) _shell.Board.SetColor("_BaseColor", _riderMats[(int)RiderRig.M.Board].GetColor("_BaseColor"));
+            _wall.Dress(s);
         }
 
         /// <summary>a piece changed: he dips his knees and turns to show it, the other way from the last time</summary>
@@ -240,6 +245,14 @@ namespace SnowboardAnywhere.Game.App
             _side = -_side;
             Yeti?.Notice();
             Sounds.Mix.Rustle();
+        }
+
+        /// <summary>what a click there (0..1 across and up the screen) picks off the walls, or null</summary>
+        public (string row, string value)? At(Vector2 share, Settings s)
+        {
+            var ray = Camera.ViewportPointToRay(share);
+            var him = new Bounds(_root.TransformPoint(StandX, 0.95f, StandZ), new Vector3(0.5f, 1.9f, 0.5f));
+            return _wall.At(ray, him.IntersectRay(ray, out float d) ? d : float.MaxValue, s);
         }
 
         /// <summary>turned by hand (rad), kept until the camera moves to another stop</summary>
@@ -308,6 +321,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Yeti?.Destroy();
             _view.Destroy();
+            _wall.Destroy();
             _shell.Destroy();
             Object.Destroy(_root.gameObject);
             _saved.Restore();

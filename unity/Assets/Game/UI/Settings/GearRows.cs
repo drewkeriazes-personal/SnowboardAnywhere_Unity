@@ -6,8 +6,8 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>where the gear room's camera stands: the rider whole, his clothes, his goggles with the window beyond</summary>
     public enum GearStop { Rider, Outfit, Goggles }
 
-    /// <summary>what of the rider a row changes, which the Outfit stop looks at</summary>
-    public enum GearPart { Whole, Head, Top, Hands, Legs }
+    /// <summary>what of the rider a row changes, which the camera looks at; Board is him with the boards on the wall</summary>
+    public enum GearPart { Whole, Head, Top, Hands, Legs, Board }
 
     /// <summary>
     /// The gear room's rows: Settings > Rider's own and the goggle lens, sorted by camera stop, so both screens write the
@@ -19,7 +19,8 @@ namespace SnowboardAnywhere.Game.UI
         static readonly (string id, GearPart part, string label)[] Rider =
         {
             ("outfit.preset", GearPart.Whole, null), (SettingsRows.MyOutfits, GearPart.Whole, null),
-            ("outfit.model", GearPart.Whole, null), ("outfit.board", GearPart.Whole, "Board colour"),
+            ("outfit.model", GearPart.Whole, null), ("outfit.boardArt", GearPart.Board, "Board"),
+            ("outfit.board", GearPart.Board, "Board colour"), ("outfit.boots", GearPart.Board, null),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
         {
@@ -47,12 +48,12 @@ namespace SnowboardAnywhere.Game.UI
         public static IEnumerable<string> Ids(GearStop stop) => All(stop).Select(r => r.id);
 
         /// <summary>
-        /// the row has something to change: a piece the picked body wears only one way is left out, and so is the
-        /// balaclava's colour without a custom one
+        /// the row has something to change: a piece the picked body wears only one way is left out, and so are the
+        /// balaclava's colour without a custom one and the board's on a board with its own
         /// </summary>
         public static bool Shown(Settings s, string id)
         {
-            if (id == SettingsRows.FaceColour) return Off(s, id) == null;
+            if (id == SettingsRows.FaceColour || id == "outfit.board") return Off(s, id) == null;
             var opts = SettingsRows.ById(id).opts?.Invoke(s);
             return opts == null || opts.Length > 1;
         }

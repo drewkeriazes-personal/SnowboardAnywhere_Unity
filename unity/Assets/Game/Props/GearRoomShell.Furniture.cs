@@ -188,49 +188,25 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        /// <summary>one board up on the back wall over the sign, lying on its pegs, in the rider's board colour</summary>
-        void BuildBoard()
+        /// <summary>
+        /// where the boards are kept (App's GearWall puts them there): two pegs over the sign, a rack along the right wall
+        /// for the tails to stand in, and past it two pegs with laces hanging from them
+        /// </summary>
+        void BuildRack()
         {
-            const float left = 0.65f, y = 2.92f, len = 1.56f, z = Back - 0.13f;
-            const int n = 40;
-            var uv = new Rect(0, 0, 1, 1);
-            Vector3 On(float along, float across, float depth) => V(left + along, y - across, depth);
-            // half the width at s (0..1 along): round tips, a waist between the feet
-            float Half(float s)
+            Vector2 iron = GearRoomPaint.Point(Tile.Iron), lace = GearRoomPaint.Point(Tile.Cream);
+            foreach (float x in new[] { 0.99f, 1.85f }) _iron.Rod(V(x, 2.77f, Back - 0.05f), V(x, 2.785f, Back - 0.18f), 0.011f, 8, iron, true);
+            const float near = -2.6f, far = -1.04f;
+            Beam(V(HalfWidth - 0.13f, 0.36f, near), V(HalfWidth - 0.13f, 0.36f, far), 0.17f, 0.05f);
+            Beam(V(HalfWidth - 0.205f, 0.4f, near), V(HalfWidth - 0.205f, 0.4f, far), 0.02f, 0.05f); // the lip
+            Beam(V(HalfWidth - 0.075f, 1.5f, near), V(HalfWidth - 0.075f, 1.5f, far), 0.06f, 0.09f);
+            const float mini = -2.76f;
+            _iron.Rod(V(HalfWidth - 0.05f, 1.34f, mini), V(HalfWidth - 0.13f, 1.35f, mini), 0.01f, 8, iron, true);
+            foreach (float side in new[] { -1f, 1f })
             {
-                float d = 1 - Math.Min(1, Math.Min(s, 1 - s) * len / 0.17f), waist = (s - 0.5f) * 2;
-                return 0.147f * (float)Math.Sqrt(1 - d * d) * (0.87f + 0.13f * Math.Min(1, waist * waist * 1.6f));
-            }
-            // the tips turn up off the wall
-            float Lift(float s)
-            {
-                float d = 1 - Math.Min(1, Math.Min(s, 1 - s) * len / 0.2f);
-                return 0.05f * d * d;
-            }
-            // steps bunch at the tips, where the outline turns
-            float Step(int k) => 0.5f - 0.5f * (float)Math.Cos(Math.PI * k / n);
-            var t = V(0, 0, 0.012f);
-            for (int i = 0; i < n; i++)
-            {
-                float a = Step(i), b = Step(i + 1), wa = Half(a), wb = Half(b), za = z - Lift(a), zb = z - Lift(b);
-                Vector3 al = On(a * len, -wa, za), ar = On(a * len, wa, za), bl = On(b * len, -wb, zb), br = On(b * len, wb, zb);
-                _board.Quad(al, bl, br, ar, uv);
-                _board.Quad(ar + t, br + t, bl + t, al + t, uv);
-                _board.Quad(al + t, bl + t, bl, al, uv);
-                _board.Quad(ar, br, br + t, ar + t, uv);
-            }
-            Vector2 iron = GearRoomPaint.Point(Tile.Iron);
-            foreach (float along in new[] { 0.34f, 1.2f })
-                _iron.Rod(On(along, 0.145f, Back - 0.05f), On(along, 0.135f, z - 0.05f), 0.011f, 8, iron, true);
-            // its bindings: a base, a highback and two straps each
-            Rect dark = GearRoomPaint.Of(Tile.Rubber);
-            void Block(float across, float along, float out_, float w, float h, float d) =>
-                Box(_wood, On(along, across, z - out_), V(0, -w, 0), V(h, 0, 0), V(0, 0, d), dark);
-            foreach (float along in new[] { 0.52f, 1.04f })
-            {
-                Block(0, along, 0.02f, 0.23f, 0.11f, 0.03f);
-                Block(0.1f, along, 0.09f, 0.02f, 0.13f, 0.17f);
-                foreach (float step in new[] { -0.05f, 0.05f }) Block(-0.01f, along + step, 0.055f, 0.21f, 0.012f, 0.05f);
+                Vector3 peg = V(HalfWidth - 0.12f, 1.02f, mini + 0.05f * side);
+                _iron.Rod(V(HalfWidth - 0.05f, 1.02f, peg.z), peg, 0.008f, 8, iron, true);
+                _iron.Rod(peg, V(HalfWidth - 0.16f, 0.86f, mini + 0.065f * side), 0.0025f, 5, lace);
             }
         }
     }

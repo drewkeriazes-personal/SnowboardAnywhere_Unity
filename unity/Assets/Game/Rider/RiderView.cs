@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float CLEAR_KNEE = 0.06f, CLEAR_HIP = 0.17f, CLEAR_HAND = 0.05f;
         /// <summary>FEAT-148: in a hard carve the inside hand drags on the snow from this lean, all the way by the next</summary>
         const float HAND_DRAG_FROM = 0.95f, HAND_DRAG_FULL = 1.15f, HAND_DRAG_Y = 0.02f, HAND_DRAG_OUT = 0.08f;
-        /// <summary>BUG-066: the leg bones' least height over the deck (m) where they pass over the board, and the board's extent</summary>
+        /// <summary>BUG-066: the leg bones' least height over the deck (m) where they pass over the board, and the plain board's extent</summary>
         const float DECK_CLEAR = 0.115f, DECK_HALF_W = 0.13f + 0.05f, DECK_HALF_L = 0.8f, DECK_TOP = 0.022f;
         /// <summary>
         /// the shin's and thigh's ring radii at the shell fit (m, RiderRigClothes): a fatter fit's bones keep its extra radius
@@ -139,6 +139,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Lean.SetParent(Group, false);
             mats = materials;
             skin = mats[(int)RiderRig.M.Skin].GetColor("_BaseColor");
+            plainBoard = mats[(int)RiderRig.M.Board].GetColor("_BaseColor");
             snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
             Rig = new RiderRig(Lean, mats, goofy, discipline);
         }
@@ -168,7 +169,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 mats[(int)RiderRig.M.Skin].SetColor("_BaseColor", faceTint is int c ? Rgb(c) : skin);
             }
             if (!Rig.Look.Equals(look)) Rebuild(look);
-            else if (tint) RiderKit.Paint(mats, Rig.worn);
+            else if (tint) Rig.Paint();
         }
 
         /// <summary>the face's own colour, for when the balaclava comes off, and the tint it has on now</summary>
@@ -184,6 +185,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         void Rebuild(RiderLook look)
         {
             Rig.Destroy();
+            RiderRig.PaintBoard(mats, Board ? look : null, plainBoard);
             Rig = new RiderRig(Lean, mats, goofy, discipline, look);
             Blend.Reset(P.neutral);
             ShowFirstPerson();
@@ -201,8 +203,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves)
         {
             RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
-            RiderKit.Paint(mats, Rig.worn);
+            if (ColorUtility.TryParseHtmlString(board ?? "", out var picked)) plainBoard = picked;
+            RiderRig.PaintBoard(mats, Board ? Rig.Look : null, plainBoard);
+            Rig.Paint();
         }
+
+        /// <summary>the outfit's own board colour, which a plain board and skis take</summary>
+        Color plainBoard;
 
         string lens;
 
@@ -220,7 +227,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             goggles.SetColor("_BaseColor", Rgb(Lens.Lenses.Swatch(worn)));
             goggles.SetFloat("_Metallic", metallic);
             goggles.SetFloat("_Smoothness", smoothness);
-            RiderKit.Paint(mats, Rig.worn);
+            Rig.Paint();
         }
 
         /// <summary>destroy the rider's objects, meshes and materials</summary>
@@ -498,7 +505,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>how far a point (board frame) sits under the deck clearance plus `pad`, on the bend; 0 or less off the board</summary>
-        float UnderDeck(Vector3 x, float pad) => Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L
+        float UnderDeck(Vector3 x, float pad) => Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L + Rig.BoardLonger
             ? 0 : Rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR + pad - x.y; // the bend is in three.js z
 
         /// <summary>FEAT-126 / FEAT-148: a hand that would dip into the snow rests on it; in a hard carve the inside hand drags</summary>

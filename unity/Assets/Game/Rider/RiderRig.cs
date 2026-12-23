@@ -84,6 +84,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             this.mats = mats;
             this.discipline = discipline;
             Look = look ?? RiderLook.Default;
+            ownBoots = !farOnly && discipline == Discipline.Board && Look.Boots == BootPick.Strapless && GearFile != null;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++)
             {
@@ -92,6 +93,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
             model = RiderModels.Get(Look.Model);
+            boardMesh = BoardMeshName(farOnly);
             worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
@@ -134,33 +136,24 @@ namespace SnowboardAnywhere.Game.RiderBody
             var head = Skin("body head", headM.Build("body head"));
             var core = Skin("body core", coreM.Build("body core"));
             Skin("body limbs", limbsM.Build("body limbs"));
+            HangBoots();
             return (head, core);
         }
 
         /// <summary>
-        /// The snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m half-width at the
-        /// nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
+        /// The snowboard, its deck's vertices in rows along it for BoardFlex to bend: the modelled one, or the Original rider's
+        /// plain strip. FEAT-139: goofy's nose is three.js +z.
         /// </summary>
         (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy, bool farOnly)
         {
             var deck = New("deck", board);
-            const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
-            float nz = goofy ? -1 : 1;
-            float Outline(float z)
-            {
-                float w = Wd * (1 - 0.08f * Mathf.Clamp01((nz * z + L - tip) / (2 * (L - tip))));
-                float e = Mathf.Abs(z) - (L - tip);
-                return e <= 0 ? w : w * Mathf.Sqrt(Mathf.Max(0, 1 - (e / tip) * (e / tip)));
-            }
-            var deckM = new RigMesh();
-            deckM.Add(0, RigMesh.Strip(Outline, 0, 0.022f, -L, L, 41));
-            deckM.Add(1, RigMesh.Strip(_ => 0.03f, 0.022f, 0.026f, -0.65f, 0.65f, 34));
-            var deckMesh = deckM.Build("board");
-            Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
+            var deckMesh = boardMesh != null ? BoardDeck(goofy) : PlainDeck(goofy);
+            if (boardMesh != null) Rigid("board", deck, deckMesh, farOnly ? mats[(int)M.Board] : BoardMat);
+            else Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
             // a crowd takes the boxes: two modelled bindings outweigh the far body they carry
-            var (bindingMesh, bindingMats) = (farOnly ? null : ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
+            var (bindingMesh, bindingMats) = (farOnly ? null : StepIn() ?? ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];
@@ -176,7 +169,24 @@ namespace SnowboardAnywhere.Game.RiderBody
                 anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
-            return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds));
+            return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds, BoardHalf, boardMesh != null));
+        }
+
+        /// <summary>the Original's plain board: 0.13 m half-width at the nose tapering to 0.92 of that at the tail, rounded tips</summary>
+        static Mesh PlainDeck(bool goofy)
+        {
+            const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
+            float nz = goofy ? -1 : 1;
+            float Outline(float z)
+            {
+                float w = Wd * (1 - 0.08f * Mathf.Clamp01((nz * z + L - tip) / (2 * (L - tip))));
+                float e = Mathf.Abs(z) - (L - tip);
+                return e <= 0 ? w : w * Mathf.Sqrt(Mathf.Max(0, 1 - (e / tip) * (e / tip)));
+            }
+            var deckM = new RigMesh();
+            deckM.Add(0, RigMesh.Strip(Outline, 0, 0.022f, -L, L, 41));
+            deckM.Add(1, RigMesh.Strip(_ => 0.03f, 0.022f, 0.026f, -0.65f, 0.65f, 34));
+            return deckM.Build("board");
         }
 
         /// <summary>the code-built binding: a baseplate, the highback on the heel edge (-x), the toe and ankle straps</summary>
@@ -299,6 +309,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Gone(board.gameObject);
             if (worn != mats)
                 foreach (var m in worn) Gone(m);
+            foreach (var m in ownMats) Gone(m);
             foreach (var m in meshes) Gone(m);
         }
 

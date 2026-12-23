@@ -9,10 +9,10 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
-    /// each stop, two outfits, the colour wheel and the kept outfits at two UI scales, a swing in ten frames, three lenses,
-    /// the menu after. Then a ride: paused, in the room, back, and the wheel from Settings, so the before and after pairs
-    /// show anything the room leaves behind. The log has the worst frame of each way in and out and the room's frame and
-    /// GPU times. It rides the default settings, saves nothing of the player's and quits.
+    /// each stop, two outfits, the boards on the wall and under him, the colour wheel and the kept outfits at two UI scales, a
+    /// swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from Settings,
+    /// so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
+    /// the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill
     {
@@ -56,6 +56,7 @@ namespace SnowboardAnywhere.Game.App
             screen.Change("outfit.model", 1);
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Shot("rider-other-model");
+            yield return Boards(app);
 
             screen.Go(GearStop.Outfit);
             yield return new WaitForSecondsRealtime(Settle);
@@ -118,6 +119,51 @@ namespace SnowboardAnywhere.Game.App
             yield return new WaitForSecondsRealtime(1);
             yield return Shot("ride-after");
             Application.Quit();
+        }
+
+        /// <summary>
+        /// the walls with the boards up, then every board under both riders and v4's plain one, each held in the room and
+        /// close up; the strapless boots; a click on a board in the rack
+        /// </summary>
+        IEnumerator Boards(App app)
+        {
+            var (room, screen) = (app.Gear, app.Gear.Screen);
+            var worn = app.Settings.obj("outfit");
+            screen.nav.Focus(screen.el.Q("g-outfit.boardArt"));
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("boards-on-the-wall");
+            yield return Cost("the room, the boards' view");
+            yield return From(room.Stage, new Vector3(0.9f, 1.3f, -1.9f), new Vector3(3.4f, 1.2f, -1.95f), "boards-close");
+            yield return From(room.Stage, new Vector3(1.9f, 1.05f, -2.4f), new Vector3(3.4f, 1, -2.45f), "mini-board-close");
+            yield return From(room.Stage, new Vector3(1.7f, 0.9f, -1.5f), new Vector3(2.88f, 0.15f, -1.5f), "strapless-boots-close");
+            foreach (string model in new[] { "original", "v4" })
+            {
+                worn["model"] = model;
+                screen.Pick("outfit.boots", model == "v4" ? "strapless" : "standard");
+                for (int i = 0; i < 5; i++)
+                {
+                    if (i > 0 || model == "v4") screen.Change("outfit.boardArt", 1);
+                    yield return new WaitForSecondsRealtime(2.5f);
+                    string name = $"{model}-{worn["boardArt"]}";
+                    yield return Shot("board-" + name);
+                    if (model == "v4") yield return From(room.Stage, new Vector3(-0.5f, 1.2f, -1), new Vector3(0, 0.9f, 0.45f), "held-" + name);
+                }
+            }
+            screen.Pick("outfit.boardArt", "plain");
+            var at = room.Stage.Camera.WorldToViewportPoint(room.Stage.Camera.transform.parent.TransformPoint(3.39f, 1.2f, -2.01f));
+            screen.pointed(at);
+            if ((string)worn["boardArt"] != "nightMoon") Debug.LogError($"GearStill: a click on the moon board gave {worn["boardArt"]}");
+            screen.Pick("outfit.boardArt", "plain");
+            screen.Pick("outfit.boots", "standard");
+        }
+
+        /// <summary>a still from a place in the room's metres, the camera put there for a frame</summary>
+        IEnumerator From(GearStage stage, Vector3 eye, Vector3 to, string name)
+        {
+            var cam = stage.Camera.transform;
+            cam.localPosition = eye;
+            cam.localRotation = Quaternion.LookRotation(to - eye);
+            yield return Shot(name);
         }
 
         /// <summary>the colour wheel and the player's own outfits, at UI scale 1 and 1.5</summary>

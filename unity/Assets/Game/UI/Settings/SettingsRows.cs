@@ -90,6 +90,9 @@ namespace SnowboardAnywhere.Game.UI
         public const string Face = "outfit.face", FaceColour = "outfit.faceColor";
         static readonly Opt[] FACES = O(("bare", "Bare"), ("black", "Black balaclava"), ("rainbow", "Rainbow balaclava"), ("custom", "Custom balaclava"));
 
+        static readonly Opt[] BOARDS = O(("plain", "Plain"), ("mountainRepair", "Mountain repair 158W"), ("retroStripes", "Retro stripes 155"),
+            ("nightMoon", "Night moon 158"), ("tealLeaves", "Teal leaves 148"));
+        static readonly Opt[] BOOTS = O(("standard", "Lace-up"), ("strapless", "Strapless"));
         /// <summary>the row that opens the player's own outfits</summary>
         public const string MyOutfits = "outfit.own";
 
@@ -209,6 +212,10 @@ namespace SnowboardAnywhere.Game.UI
             kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
             get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
         };
+        /// <summary>a piece whose saved word may be one this build does not know, which is worn, and shown, as the default</summary>
+        static Row Gear(string k, string label, Opt[] opts, string desc) => Piece(k, label, opts, desc).With(r =>
+            r.get = s => s.obj("outfit").TryGetValue(k, out var v) && IndexOf(opts, v) >= 0 ? v : Settings.OUTFIT_LOOK[k]);
+
         /// <summary>what the outfit has over the face; a word this build does not know is a bare one</summary>
         public static string FaceOf(IReadOnlyDictionary<string, object> outfit) =>
             outfit.TryGetValue("face", out var v) && IndexOf(FACES, v) >= 0 ? (string)v : "bare";
@@ -446,7 +453,11 @@ namespace SnowboardAnywhere.Game.UI
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
                 Action(MyOutfits, "My outfits", "Open", "outfits",
                     "The outfits you made. Keep what you wear now, with its colours, pieces and lens, and it joins the presets above. Wear, change, rename or delete one here."),
-                Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
+                Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"),
+                Colour("board", "Board").With(r => r.off = s => Str(s["discipline"]) == "ski" || RiderLook.BoardOf(s.obj("outfit")) == BoardArt.Plain
+                    ? null : "This board has its own colours: pick Plain under Board design."),
+                Gear("boardArt", "Board design", BOARDS, "What you ride: the plain board in your own colour, or one from the gear room's wall. Click one there to take it. They all ride the same."),
+                Gear("boots", "Boots", BOOTS, "Lace-up boots, or strapless ones with a dial, with the bindings they step into. Worn on a snowboard."),
                 new Row
                 {
                     kind = RowKind.pick, id = "outfit.model", what = "outfit", label = "Rider model", opts = _ => RIDER_MODELS,

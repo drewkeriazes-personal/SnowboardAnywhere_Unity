@@ -158,11 +158,11 @@ class Nodes:
                 n.inputs[i].default_value = x
         return n.outputs[2]
 
-    def picture(self, name, srgb=False, tiles=1.0):
+    def picture(self, name, srgb=False, tiles=1.0, kit="RiderKit"):
         uv = self.new("ShaderNodeUVMap", uv_map="UVMap").outputs[0]
         if tiles != 1:
             uv = self.new("ShaderNodeVectorMath", uv, (tiles, tiles, 1), operation="MULTIPLY").outputs[0]
-        im = bpy.data.images.load(os.path.join(MODEL, f"RiderKit_{name}.png"), check_existing=True)
+        im = bpy.data.images.load(os.path.join(MODEL, f"{kit}_{name}.png"), check_existing=True)
         im.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
         im.alpha_mode = "CHANNEL_PACKED"
         t = self.new("ShaderNodeTexImage", uv, image=im)
@@ -170,12 +170,12 @@ class Nodes:
         return t, (*s.outputs[:3], t.outputs[1])
 
 
-def dress(material, tiles):
-    """the kit's look on one slot's material; returns the (outfit colour, accent colour) inputs"""
+def dress(material, tiles, kit="RiderKit"):
+    """the look of the texture set `kit` on one slot's material; returns the (outfit colour, accent colour) inputs"""
     n = Nodes(material)
-    colour, (_, _, _, tint) = n.picture("Color", True)
-    _, (occ, smooth, cloth, accent) = n.picture("Mask")
-    _, (nx, ny, _, _) = n.picture("Normal")
+    colour, (_, _, _, tint) = n.picture("Color", True, kit=kit)
+    _, (occ, smooth, cloth, accent) = n.picture("Mask", kit=kit)
+    _, (nx, ny, _, _) = n.picture("Normal", kit=kit)
     _, (wx, wy, gx, gy) = n.picture("Detail", tiles=tiles)
     own = n.new("ShaderNodeRGB")
     trim = n.new("ShaderNodeRGB")
@@ -320,4 +320,5 @@ def main():
         shoot(scene, rig, board, snow, sun, name, os.path.join(OUT, f"{tag}{name}.png"), size, wear)
 
 
-main()
+if __name__ == "__main__":
+    main()

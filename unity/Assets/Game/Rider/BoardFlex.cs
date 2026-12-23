@@ -7,14 +7,20 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// FEAT-118 board flex (TS RiderRig.ts bendBoard and deckY): the deck strips bend along their rows and the bindings
     /// ride the bend. The loaded end stays flat up to the back foot, past it the board rises as u^3 (2 - u) (no kink at the
     /// foot, steepening to the tip), walked as a bend angle so the board keeps its length. Worked in three.js's frame
-    /// (z negated from Unity's, RigMath) so the numbers are the TS ones. Allocates nothing per bend.
+    /// (z negated from Unity's, RigMath) so the numbers are the TS ones. A modelled board with no weight on it also takes its
+    /// camber back: its ends drop below the feet, which stay where they are. Allocates nothing per bend.
     /// </summary>
     public sealed class BoardFlex
     {
-        /// <summary>half the board's length (m), stations along it, the back foot's place from the loaded end (0..1), the tip's rise at full load (m)</summary>
-        const float HALF = RiderRig.BOARD_HALF, T0 = 0.3f, RISE = 0.28f;
+        /// <summary>stations along the board, the back foot's place from the loaded end (0..1), the tip's rise at full load (m)</summary>
+        const float T0 = 0.3f, RISE = 0.28f;
         public const int N = 41;
 
+        /// <summary>how far an unweighted board's middle stands off flat snow, how far in from its tips it touches, and the feet's place (m)</summary>
+        const float CAMBER = 0.008f, CONTACT = 0.19f, FEET = 0.29f;
+
+        /// <summary>half the board's length (m)</summary>
+        readonly float half;
         readonly Mesh mesh;
         readonly Vector3[] rest, restN, pos, nrm;
         readonly Transform[] bindings;
@@ -23,18 +29,25 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Quaternion[] bindQ;
         /// <summary>each station's bent z and height (three.js frame, board local), and its bend angle about x</summary>
         readonly float[] zs = new float[N], ys = new float[N], ang = new float[N];
+        /// <summary>how far each vertex drops with the camber out (m)</summary>
+        readonly float[] drop;
         float oz, oy, oa;
 
         /// <summary>the current bend: 0 flat .. 1 full load (a little under 0 on the pop), and the loaded end (-1 tail, +1 nose)</summary>
         public float amount { get; private set; }
         public int dir { get; private set; } = -1;
+        /// <summary>the share of the camber showing: 0 under a rider's weight .. 1 in the air or in the hand</summary>
+        public float loose { get; private set; }
 
         /// <summary>`mesh` is the deck (every vertex bends); the bindings are children of the deck, in their rest place</summary>
-        public BoardFlex(Mesh mesh, Transform[] bindings)
+        public BoardFlex(Mesh mesh, Transform[] bindings, float half, bool cambered)
         {
+            this.half = half;
             this.mesh = mesh;
             rest = mesh.vertices; restN = mesh.normals;
             pos = (Vector3[])rest.Clone(); nrm = (Vector3[])restN.Clone();
+            drop = new float[rest.Length];
+            for (int i = 0; cambered && i < rest.Length; i++) drop[i] = Arch(rest[i].z) - Arch(FEET);
             this.bindings = bindings;
             bindY = new float[bindings.Length]; bindZ = new float[bindings.Length]; bindQ = new Quaternion[bindings.Length];
             for (int i = 0; i < bindings.Length; i++)
@@ -49,6 +62,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             mesh.MarkDynamic();
         }
 
+        /// <summary>the camber's fall from the middle to `z` (m)</summary>
+        float Arch(float z)
+        {
+            float s = Mathf.Sin(Mathf.PI / 2 * Mathf.Min(1, Mathf.Abs(z) / (half - CONTACT)));
+            return CAMBER * s * s;
+        }
+
         /// <summary>BUG-047: the base's height (board local, m) at three.js z on the current bend; 0 when flat or past the tips</summary>
         public float DeckY(float z)
         {
@@ -61,14 +81,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             return 0;
         }
 
-        /// <summary>FEAT-118: bend to `amt` with the load on `d` (-1 the tail: nose up, an ollie or a tail press; +1 the nose)</summary>
-        public void Bend(float amt, int d)
+        /// <summary>FEAT-118: bend to `amt` with the load on `d` (-1 the tail: nose up, an ollie or a tail press; +1 the nose), `free` of the camber out</summary>
+        public void Bend(float amt, int d, float free = 0)
         {
             if (Mathf.Abs(amt) < 1e-4f) amt = 0;
-            if (amt == amount && (amt == 0 || d == dir)) return;
-            amount = amt; dir = d;
+            if (amt == amount && (amt == 0 || d == dir) && free == loose) return;
+            amount = amt; dir = d; loose = free;
             float s = d < 0 ? 1 : -1; // the loaded end's z sign (three.js): the tail (+z) for an ollie
-            const float len = 2 * HALF, ds = len / (N - 1);
+            float len = 2 * half, ds = len / (N - 1);
             float x = 0, y = 0;
             for (int i = 0; i < N; i++)
             {
@@ -76,12 +96,13 @@ namespace SnowboardAnywhere.Game.RiderBody
                 if (t > T0) { float u = (t - T0) / (1 - T0); slope = amt * RISE * (6 * u * u - 4 * u * u * u) / (1 - T0) / len; }
                 float th = Mathf.Atan(slope);
                 if (i > 0) { x += ds * Mathf.Cos(th); y += ds * Mathf.Sin(th); }
-                zs[i] = s * (HALF - x); ys[i] = y; ang[i] = th * s; // + about x lifts the nose (-z)
+                zs[i] = s * (half - x); ys[i] = y; ang[i] = th * s; // + about x lifts the nose (-z)
             }
             for (int v = 0; v < rest.Length; v++)
             {
                 // Unity z is three.js -z, on the way in and out
                 Vector3 r = rest[v], rn = restN[v];
+                r.y -= loose * drop[v];
                 At(s, -r.z);
                 float c = Mathf.Cos(oa), sn = Mathf.Sin(oa), nz = -rn.z;
                 pos[v] = new Vector3(r.x, oy + r.y * c, -(oz + r.y * sn));
@@ -100,8 +121,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>a rest z (three.js) to its bent station, linear between stations, into oz, oy, oa</summary>
         void At(float s, float z)
         {
-            const float ds = 2 * HALF / (N - 1);
-            float f = Mathf.Clamp((HALF - s * z) / ds, 0, N - 1);
+            float ds = 2 * half / (N - 1);
+            float f = Mathf.Clamp((half - s * z) / ds, 0, N - 1);
             int i = Mathf.Min(N - 2, (int)f);
             float k = f - i;
             oz = zs[i] + (zs[i + 1] - zs[i]) * k; oy = ys[i] + (ys[i + 1] - ys[i]) * k; oa = ang[i] + (ang[i + 1] - ang[i]) * k;
