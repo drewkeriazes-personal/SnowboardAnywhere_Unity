@@ -84,7 +84,8 @@ namespace SnowboardAnywhere.Game.Options
                 + "above them; bare: the run with the most room"),
             new OptionSpec("pipeTest", OptionKind.FlagOrText, false,
                 "build a test superpipe where a run is nearest a real one's pitch and start the ride above it; knobs change its size or "
-                + "feel, e.g. wall=5,width=18,drag=0.5 (any subset of wall, width, flat, lip, length, drag, follow, load, mu; Sim.PipeSpec)"),
+                + "feel, e.g. wall=5,width=18,drag=0.5 (any subset of wall, width, flat, lip, length, drag, follow, load, "
+                + "mu, pump, roll; Sim.PipeSpec)"),
             new OptionSpec("pipeStills", OptionKind.Text, false,
                 "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
                 + "row per frame into this folder, and quit"),
