@@ -91,9 +91,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     flew |= !r.OnGround;
                     input.Steer = r.OnGround || r.AirTime < until ? steer : 0;
                     input.Squat = input.Grab = squat && flew;
-                    run.Pipe.Section(r.X, r.Y, r.Z, out _, out double across, out _);
-                    // out past the deck he is the hill's, which puts a body hit in the air on its snow, as TS does
-                    if (t >= fall && t < fall + DT && Math.Abs(across) < run.Pipe.HalfWidth) r.Crash(1.3);
+                    if (t >= fall && t < fall + DT) r.Crash(1.3);
                     double x = r.X, y = r.Y, z = r.Z, had = run.True;
                     run.Ride(DT, input);
                     if (!r.InPipe && r.Pipe.Air == null && r.Crashed <= 0) break; // off it: the hill's

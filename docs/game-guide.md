@@ -10,7 +10,7 @@ RIDE plays in the full resort: the production terrain with its moguls and tree w
 
 1. **People.** Skier pairs stand chatting on the runs (sometimes right in the middle) and snowboarders sit taking in the view, the same people in the same places as in the browser game. Ride into one and you crash, as into a tree.
 2. **Other riders.** With Settings > Map and world > Other riders on (off by default), skiers and snowboarders ride the runs around you, few on the blacks and crowds on the greens at the base. They turn and brake like real riders (no sharper than a 40 degree lean, at cruising speeds), leave ski lines or a board's trench near you, and ease aside to give way to you; touching one brushes you past without a crash. They ride the lifts too: a share of the chairs and gondola cabins going up carry riders, more on the lifts at the base, never on your own chair. Settings > Map and world > Rider density picks Few, Normal or Busy (twice Normal, up to 80 around you). With the crowd on, the HUD adds a row under the stats: `riders <live>/<target> drawn <n>`.
-3. **SLOW signs** stand at the side of green and blue runs where they merge into another run or come into the base area (never on blacks, never up high).
+3. **SLOW banners**, yellow mesh strung between poles in staggered rows, stand across green and blue runs where they merge into another run or come into the base area (never on blacks, never up high). Slow down and weave between them: the poles are solid, the mesh is not.
 4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you (Settings > Map and world > Yeti makes it more often).
 5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
 6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
@@ -90,7 +90,7 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 
 ### Terrain parks
 
-A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, a gauge over your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
 
 ### The halfpipe
 
@@ -126,7 +126,7 @@ B on the menu, or the resort card, switches Snowboard / Skis (skis and poles on 
 
 ### Crashes
 
-Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
+Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. Thrown off a lip or a rail in the air, you fall from there and slide on from where you come down. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
 
 ## The snow
 
@@ -187,7 +187,7 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. The HUD shows speed, height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
+1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
 2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
 3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
 4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.

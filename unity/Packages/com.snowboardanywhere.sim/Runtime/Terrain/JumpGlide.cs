@@ -12,8 +12,11 @@ namespace SnowboardAnywhere.Sim
         static readonly double Snow = new SnowState().drag0, Air = Tuning.FeelBoard.Aero;
 
         /// <summary>the squared speed a metre further down, after a fall of `drop` m over it; 0: he stops</summary>
-        public static double Down(double v2, double drop) =>
-            Math.Max(0, v2 * Math.Exp(-2 * Air) + 2 * (G * drop / (1 + drop * drop) - Snow));
+        public static double Down(double v2, double drop) => Down(v2, drop, Snow);
+
+        /// <summary>as above on snow of another drag, over `length` m that fall `drop` m each</summary>
+        public static double Down(double v2, double drop, double snow, double length = 1) =>
+            Math.Max(0, v2 * Math.Exp(-2 * Air * length) + 2 * length * (G * drop / (1 + drop * drop) - snow));
 
         /// <summary>the squared speed a metre back up, before a fall of `drop` m; 0 or less: from a standstill within that metre</summary>
         public static double Up(double v2, double drop) => (v2 - 2 * (G * drop / (1 + drop * drop) - Snow)) * Math.Exp(2 * Air);
@@ -22,10 +25,19 @@ namespace SnowboardAnywhere.Sim
         /// The speed at a lip of `lipDeg` (horizontal m/s, what the rider's Speed reads there) for `start` m/s at the run-in's start
         /// on a hill of `hillDeg`: the kicker's `climb` and its drag over `length` m
         /// </summary>
-        public static double ToLip(double start, double hillDeg, double lipDeg, double climb, double length)
+        public static double ToLip(double start, double hillDeg, double lipDeg, double climb, double length) =>
+            ToLip(start, hillDeg, lipDeg, climb, length, Snow);
+
+        public static double ToLip(double start, double hillDeg, double lipDeg, double climb, double length, double snow)
         {
             double v = start / Math.Cos(hillDeg * D2R); // up the kicker it is his speed along the snow
-            double v2 = v * v * Math.Exp(-2 * Air * length) - 2 * (G * climb + Snow * length);
+            return UpFace(v * v, lipDeg, climb, length, snow);
+        }
+
+        /// <summary>the speed over the map at the lip from `v2` (squared, along the kicker), with `climb` and `length` left</summary>
+        public static double UpFace(double v2, double lipDeg, double climb, double length, double snow)
+        {
+            v2 = v2 * Math.Exp(-2 * Air * length) - 2 * (G * climb + snow * length);
             return v2 > 0 ? Math.Sqrt(v2) * Math.Cos(lipDeg * D2R) : 0;
         }
 

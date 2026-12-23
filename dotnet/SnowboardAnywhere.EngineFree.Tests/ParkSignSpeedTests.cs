@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Ride;
-using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.ParkCheck;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.EngineFree.Tests
@@ -14,22 +13,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// </summary>
     public sealed class ParkSignSpeedTests
     {
-        PackParks _parks;
-        DemGround _ground;
+        ParkRide _ride;
 
         void Open(string slug)
         {
             var pack = PackReader.Load(Repo.PackDir(slug));
             if (pack.Features.Parks == null) Assert.Ignore($"the {slug} pack has no parks in it");
-            var session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
-            PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
-            _ground = session.Ground;
-            _parks = PackParks.Lay(pack.Features, _ground);
-            Assert.That(_parks.Jumps, Is.Not.Empty);
-            foreach (var j in _parks.Jumps) session.Surround(j.X, j.Y); // what a rider there brings in
-            var edits = new TerrainEdits();
-            foreach (var j in _parks.Jumps) edits.Add(j);
-            _ground.edits = edits;
+            _ride = new ParkRide(pack, pack.Features, new ConcurrentQueue<string>().Enqueue);
+            Assert.That(_ride.Parks.Jumps, Is.Not.Empty);
+            _ride.Build(_ride.Parks.Jumps);
         }
 
         [TestCase("vail")]
@@ -39,9 +31,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Open(slug);
             Assert.Multiple(() =>
             {
-                foreach (var j in _parks.Jumps)
+                foreach (var j in _ride.Parks.Jumps)
                 {
-                    var run = AtTheLip(j, j.ClearSpeed);
+                    var run = _ride.AtTheLip(j, j.ClearSpeed);
                     string what = $"{j.Size} on {j.HillDeg:F1} deg at ({j.X:F0}, {j.Y:F0}), {j.ClearSpeed:F2} m/s: down " +
                         $"{run.Down - j.LandingS:F2} m into a {j.LandingLength:F1} m landing, {run.Quality}";
                     TestContext.Out.WriteLine(what);
@@ -51,17 +43,43 @@ namespace SnowboardAnywhere.EngineFree.Tests
             });
         }
 
-        /// <summary>Breckenridge only: Vail's surface mask has no grooming under its parks, and a mark is for groomed snow</summary>
-        [Test]
-        public void AGlideFromEachMarkReachesTheLipAtTheSignsSpeed()
+        /// <summary>both ends of the speeds on a sign land on the straight, or at the fast end on the first of the run-out</summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void EveryJumpLandsAtBothEndsOfItsSignsSpeeds(string slug)
         {
-            Open("breckenridge");
+            Open(slug);
             Assert.Multiple(() =>
             {
-                foreach (var j in _parks.Jumps)
+                foreach (var j in _ride.Parks.Jumps)
+                {
+                    var (from, to) = j.Lands(true);
+                    foreach (int kmh in new[] { from, to })
+                    {
+                        var run = _ride.AtTheLip(j, kmh / 3.6);
+                        string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}), {kmh} of {from}-{to} km/h, lip {run.Lip * 3.6:F1}: " +
+                            $"down {run.Down - j.LandingS:F2} m " +
+                            $"into a {j.LandingLength:F1} m landing, {run.Quality}";
+                        TestContext.Out.WriteLine(what);
+                        Assert.That(run.Down, Is.InRange(j.LandingS - 0.5, j.RunOutS + 2), what);
+                        Assert.That(run.Quality, Is.Not.EqualTo(LandingQuality.Crash), what);
+                    }
+                }
+            });
+        }
+
+        /// <summary>a mark is for groomed snow: the lanes', which reach up to it</summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void AGlideFromEachMarkReachesTheLipAtTheSignsSpeed(string slug)
+        {
+            Open(slug);
+            Assert.Multiple(() =>
+            {
+                foreach (var j in _ride.Parks.Jumps)
                 {
                     if (double.IsNaN(j.DropMark)) continue;
-                    double lip = Ride(j, -j.DropMark, 0).Lip;
+                    double lip = _ride.Ride(j, -j.DropMark, 0).Lip;
                     string what = $"{j.Size} on {j.HillDeg:F1} deg at ({j.X:F0}, {j.Y:F0}): from {j.DropMark:F0} m, {lip:F2} of {j.ClearSpeed:F2} m/s";
                     TestContext.Out.WriteLine(what);
                     Assert.That(lip, Is.EqualTo(j.ClearSpeed).Within(0.05 * j.ClearSpeed), what);
@@ -69,46 +87,42 @@ namespace SnowboardAnywhere.EngineFree.Tests
             });
         }
 
-        /// <summary>the ride from the run-in's start that has `speed` at the lip</summary>
-        (double Lip, double Down, LandingQuality? Quality) AtTheLip(JumpShape j, double speed)
-        {
-            double from = 1.2 * speed;
-            var run = Ride(j, 0, from);
-            for (int i = 0; i < 20 && Math.Abs(run.Lip - speed) > 0.0005 * speed; i++) run = Ride(j, 0, from *= speed / run.Lip);
-            return run;
-        }
-
         /// <summary>
-        /// Down the line from `from` at `speed`, no input, groomed, to the first landing past the lip. On the snow he is kept on
-        /// the line, as a rider's edge keeps him where the hill falls away to a side.
+        /// The gauge on the way in: from 30 m above the takeoff (less where he starts nearer), at a speed short of the band, in its
+        /// middle and past it, the lip speed it says is near the one a rider who glides on has, and its word is what then happens.
+        /// On Vail's steeper lines it reads up to 5% off, and once 7%.
         /// </summary>
-        (double Lip, double Down, LandingQuality? Quality) Ride(JumpShape j, double from, double speed)
+        [TestCase("vail", 0.06, 0.3)]
+        [TestCase("breckenridge", 0.03, 0)]
+        public void TheGaugeSaysOnTheWayInWhatThenHappens(string slug, double share, double off)
         {
-            double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading);
-            var r = new Rider(_ground, null) { PressMode = PressMode.Off };
-            r.Surface.Groomed = 1;
-            j.PointAt(from, out double x, out double y);
-            r.Reset(x, y, j.Heading);
-            var n = _ground.groundNormal(x, y);
-            r.Vx = ux * speed; r.Vy = uy * speed; r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
-            LandingQuality? quality = null;
-            double lip = double.NaN;
-            r.Landed += l => quality = l.Quality;
-            var idle = new Input();
-            for (double t = 0; t < 90; t += Tuning.Step)
+            Open(slug);
+            var ahead = new JumpAhead();
+            Assert.Multiple(() =>
             {
-                bool was = r.OnGround;
-                r.Update(Tuning.Step, idle);
-                j.Local(r.X, r.Y, out double s, out double across);
-                if (s > j.LipS && !was && r.OnGround) return (lip, s, quality);
-                if (s > j.EndS) break;
-                if (!r.OnGround || s >= j.LipS) continue;
-                double along = r.Vx * ux + r.Vy * uy;
-                r.X -= uy * across; r.Y += ux * across; r.Z = _ground.groundHeight(r.X, r.Y);
-                r.Vx = along * ux; r.Vy = along * uy; r.Heading = j.Heading;
-                lip = along;
-            }
-            return (lip, double.NaN, quality);
+                foreach (var j in _ride.Parks.Jumps)
+                    foreach (double at in new[] { -20.0, -5, 2 })
+                        foreach (double part in new[] { -0.5, 0.5, 1.5 })
+                        {
+                            double want = j.LeastSpeed + part * (j.MostSpeed - j.LeastSpeed), from = want;
+                            if (want < 3) continue; // stops on the kicker
+                            var run = _ride.Ride(j, at, from);
+                            for (int i = 0; i < 20 && !(Math.Abs(run.Lip - want) < 0.001 * want); i++)
+                                run = _ride.Ride(j, at, from *= double.IsNaN(run.Lip) ? 1.2 : want / run.Lip);
+                            if (from < 0.5) continue; // from there even a standing start gets more
+                            ahead.Clear();
+                            var r = _ride.Start(j, at, from);
+                            r.Update(Tuning.Step, new Input()); // the snow under him is read as he rides
+                            ahead.Look(r, _ride.Parks.Jumps, _ride.Ground);
+                            string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}) from {at} m at {from:F1} m/s: says {ahead.AtLip:F2}, " +
+                                $"has {run.Lip:F2}, {ahead.Verdict}, down {run.Down - j.LandingS:F1} m into {j.LandingLength:F1}";
+                            TestContext.Out.WriteLine(what);
+                            Assert.That(ahead.Jump, Is.SameAs(j), what);
+                            Assert.That(ahead.AtLip, Is.EqualTo(run.Lip).Within(share * run.Lip + off), what);
+                            var word = part < 0 ? LipSpeed.Short : part > 1 ? LipSpeed.Long : LipSpeed.Good;
+                            Assert.That(ahead.Verdict, Is.EqualTo(word), what);
+                        }
+            });
         }
     }
 }

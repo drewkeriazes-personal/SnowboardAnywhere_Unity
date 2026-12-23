@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -7,15 +6,15 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// Everything painted in the parks on one texture: the plain colours of posts, rope and flags; the size signs, each with
-    /// the speed that clears its jump; the rail and box discs; and each park's name board. The signs follow the terrain park
-    /// size sign (winsport.ca, "S-M-L-XL sign"): a black panel, "Freestyle Terrain" in white and an orange oval.
+    /// Everything painted in the parks on one texture: the plain colours of posts, rope and flags; the jumps' signs, each with
+    /// the speeds that land on it under its line's jumps in order, its own lit; the rail and box discs; and each park's name
+    /// board. The signs follow the terrain park size sign (winsport.ca, "S-M-L-XL sign"): a black panel and an orange oval.
     /// </summary>
     sealed class ParkPaintwork
     {
-        const int Width = 1024, Swatch = 32, SignW = 128, SignH = 192, HeadH = 128;
-        /// <summary>the freestyle board, read close up at the entrance: twice a size sign's scale, with the discs beside it</summary>
-        const int BoardW = 2 * SignW, BoardH = 2 * SignH, DiscPx = 128;
+        const int Width = 1024, Swatch = 32, SignW = 256, SignH = 192, HeadH = 128;
+        /// <summary>the freestyle board, read close up at the entrance, with the discs beside it</summary>
+        const int BoardW = 256, BoardH = 384, DiscPx = 128;
         const string Orange = "#f58220", Black = "#141414", White = "#f4f4f2";
 
         /// <summary>pole red, rope orange (a boundary rope's), pennant pink, timber, grey, padding, black</summary>
@@ -33,13 +32,14 @@ namespace SnowboardAnywhere.Game.Props
         readonly Canvas2D _c;
         readonly Font _font = Canvas2D.Family("Arial Black", "Helvetica Neue", "Arial");
         readonly Font _small = Canvas2D.Family("Arial", "Helvetica Neue");
-        readonly Dictionary<string, Rect> _signs = new Dictionary<string, Rect>(), _names = new Dictionary<string, Rect>();
+        readonly Dictionary<string, Rect> _names = new Dictionary<string, Rect>();
+        readonly Dictionary<ParkSign, Rect> _signs = new Dictionary<ParkSign, Rect>();
 
-        public ParkPaintwork(IReadOnlyList<JumpShape> jumps, IReadOnlyList<ParkEdge> parks)
+        /// <summary>the signs' speeds in km/h when `metric`, else mph; the places on the texture are the same in both</summary>
+        public ParkPaintwork(IReadOnlyList<ParkSign> signs, IReadOnlyList<ParkEdge> parks, bool metric)
         {
-            foreach (var j in jumps) _signs[SignKey(j)] = default;
             foreach (var p in parks) _names[NameKey(p)] = default;
-            int perRow = Width / SignW, rows = (_signs.Count + perRow - 1) / perRow, top = Swatch + BoardH;
+            int perRow = Width / SignW, rows = (signs.Count + perRow - 1) / perRow, top = Swatch + BoardH;
             _c = new Canvas2D(Width, Mathf.NextPowerOfTwo(top + rows * SignH + _names.Count * HeadH));
             for (int i = 0; i < Plain.Length; i++) _c.FillRect(i * Swatch, 0, Swatch, Swatch, Canvas2D.Hex(Plain[i]));
             int cell = 0;
@@ -47,8 +47,7 @@ namespace SnowboardAnywhere.Game.Props
             Freestyle = PaintFreestyle(new Rect(0, Swatch, BoardW, BoardH));
             RailDisc = PaintDisc(new Rect(BoardW, Swatch, DiscPx, DiscPx), false);
             BoxDisc = PaintDisc(new Rect(BoardW, Swatch + DiscPx, DiscPx, DiscPx), true);
-            foreach (var j in jumps)
-                if (_signs[SignKey(j)] == default) _signs[SignKey(j)] = PaintSize(Next(), j);
+            foreach (var s in signs) _signs[s] = PaintSign(Next(), s, metric);
             int y = top + rows * SignH;
             foreach (var p in parks)
                 if (_names[NameKey(p)] == default) { _names[NameKey(p)] = PaintName(new Rect(0, y, Width, HeadH), p); y += HeadH; }
@@ -57,13 +56,18 @@ namespace SnowboardAnywhere.Game.Props
             Material = PropMaterial.Lit("park paintwork", "#ffffff", 0.65f, 0, map, "#2c2c2c", map);
         }
 
-        public Rect Sign(JumpShape j) => _signs[SignKey(j)];
+        /// <summary>show another paintwork's picture of the same signs and parks, as after a change of units</summary>
+        public void Take(ParkPaintwork other)
+        {
+            PropMaterial.Destroy(Material.GetTexture("_BaseMap"));
+            Material.CopyPropertiesFromMaterial(other.Material);
+            PropMaterial.Destroy(other.Material);
+        }
+
+        public Rect Sign(ParkSign s) => _signs[s];
         public Rect Name(ParkEdge p) => _names[NameKey(p)];
 
-        static string SignKey(JumpShape j) => j.Size + " " + Kmh(j) + " " + Mph(j);
         static string NameKey(ParkEdge p) => p.Name + " " + p.Size;
-        static int Kmh(JumpShape j) => (int)Math.Round(j.ClearSpeed * 3.6);
-        static int Mph(JumpShape j) => (int)Math.Round(j.ClearSpeed * 2.23694);
 
         /// <summary>a plain colour's place: a point inside its swatch, clear of its neighbours in the smaller mips</summary>
         Rect Flat(int i) => Uv(new Rect(i * Swatch + Swatch / 2f, Swatch / 2f, 0, 0));
@@ -98,15 +102,22 @@ namespace SnowboardAnywhere.Game.Props
             _c.StrokeRect(r.x + 5, r.y + 5, r.width - 10, r.height - 10, 2, Canvas2D.Hex(White));
         }
 
-        Rect PaintSize(Rect r, JumpShape j)
+        /// <summary>the line's jumps across the top, this one lit, over the speeds that land: digits a third of the board high</summary>
+        Rect PaintSign(Rect r, ParkSign s, bool metric)
         {
-            float x = r.center.x;
             Panel(r);
-            Line(_font, "FREESTYLE", x, r.y + 20, 11, r.width - 24, White);
-            Oval(x, r.y + 72, 104, 68, Orange);
-            Line(_font, j.Size.ToString().Substring(0, 1), x, r.y + 73, 46, 60, Black);
-            Line(_font, Kmh(j) + " km/h", x, r.y + 132, 20, r.width - 22, White);
-            Line(_font, Mph(j) + " mph", x, r.y + 165, 20, r.width - 22, White);
+            int n = s.Line.Count;
+            float step = Mathf.Min(58, (r.width - 40) / n), x = r.center.x - (n - 1) * step / 2, y = r.y + 40;
+            for (int i = 0; i < n; i++)
+            {
+                bool own = i == s.At;
+                Oval(x + i * step, y, own ? 60 : 42, own ? 44 : 30, own ? Orange : White);
+                if (!own) Oval(x + i * step, y, 36, 24, Black);
+                Line(_font, s.Line[i].Size.ToString().Substring(0, 1), x + i * step, y + 1, own ? 30 : 15, 40, own ? Black : White);
+            }
+            var (from, to) = s.Jump.Lands(metric);
+            Line(_font, from == to ? from.ToString() : from + "-" + to, r.center.x, r.y + 106, 61, r.width - 24, White);
+            Line(_font, metric ? "km/h" : "mph", r.center.x, r.y + 162, 18, r.width - 24, White);
             return Uv(r);
         }
 

@@ -7,7 +7,12 @@ namespace SnowboardAnywhere.Sim
     public enum JibType { Rail, Box }
 
     /// <summary>a jib's line from its uphill end, relative to gravity (the park's names: Wikipedia, Terrain park)</summary>
-    public enum JibProfile { Flat, Down, FlatDown, DownFlatDown, Kinked, Rainbow }
+    public enum JibProfile { Flat, Down, FlatDown, DownFlatDown, Kinked, Rainbow, UpDown, UpFlatDown }
+
+    /// <summary>
+    /// what a rail is made of: a round pipe, a flat steel bar, two pipes side by side, or one fat pipe lying in the snow
+    /// </summary>
+    public enum RailTop { Round, FlatBar, Double, Tube }
 
     /// <summary>
     /// A rail or box set in the snow: its grind line, straight in plan down <see cref="Heading"/> from its uphill end at
@@ -43,12 +48,22 @@ namespace SnowboardAnywhere.Sim
         /// that end reaches past the top's sides: from the feature above the top is edge-on, the paint on the snow is not
         /// </summary>
         public const double MarkRunUp = 9, MarkGap = 1, MarkOver = 0.7;
-        /// <summary>a rainbow's arch over its chord (m)</summary>
-        public const double Arch = 0.5;
+        /// <summary>a rainbow's arch over its chord (m), and an up part's grade (deg over level)</summary>
+        public const double Arch = 0.5, UpDeg = 8;
+        /// <summary>
+        /// the top a type has when the pack gives no width (m): an 80 mm rail (park rails in photos run 2.5 to 4 inch pipe and
+        /// bar) and a 45 cm box; a 10 cm flat bar, two pipes 20 cm across, a 40 cm tube; and the widths that are taken
+        /// </summary>
+        public const double RailWidth = 0.08, BoxWidth = 0.45, BarWidth = 0.1, DoubleWidth = 0.2, TubeWidth = 0.4,
+            MinWidth = 0.05, MaxWidth = 3;
+        /// <summary>how much of a tube stands out of the snow</summary>
+        const double TubeOut = 0.8;
         const double D2R = Math.PI / 180;
 
         public readonly JibType Type;
         public readonly JibProfile Profile;
+        /// <summary>a rail's make; Round on a box</summary>
+        public readonly RailTop Top;
         /// <summary>the uphill end (pack metres) and the way down the line (radians clockwise from north)</summary>
         public readonly double X, Y, Heading;
         /// <summary>the feature's length along itself (m) and its length in plan</summary>
@@ -56,10 +71,14 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the hill's grade under it (degrees downhill) and the natural snow's height at the uphill end</summary>
         public readonly double HillDeg, Z0;
         /// <summary>
-        /// the top's height over the deck along the feature (m), and half the top's width a board rides on: an 80 mm rail
-        /// (park rails in photos run 2.5 to 4 inch pipe and bar) and a 45 cm box
+        /// the top's height over the deck along the feature (m), and half the top's width a board rides on
         /// </summary>
         public readonly double Stand, HalfTop;
+        /// <summary>
+        /// how far off the middle a board still lies flat on the top with nothing to pull it either way (m), and how fast the
+        /// balance runs on it: a box wider than <see cref="BoxWidth"/> holds him where he lands and tips him slower
+        /// </summary>
+        public readonly double FlatHalf, Calm;
         /// <summary>the top's height over the hill at the uphill end (m)</summary>
         public readonly double Entry;
         /// <summary>plan distances of the top's vertices from the uphill end: its kinks, and the rainbow's arch points</summary>
@@ -76,11 +95,16 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the top's vertices: plan distance from the uphill end, and height over the uphill end's top</summary>
         readonly double[] _s, _z;
 
-        JibShape(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0)
+        JibShape(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0,
+            double width, RailTop top)
         {
             Type = type; Profile = profile; Length = length; X = x; Y = y; Heading = heading; HillDeg = hillDeg; Z0 = z0;
-            Stand = type == JibType.Rail ? 0.55 : 0.4;
-            HalfTop = type == JibType.Rail ? 0.04 : 0.225;
+            Top = type == JibType.Rail ? top : RailTop.Round;
+            HalfTop = (width >= MinWidth && width <= MaxWidth ? width : UsualWidth(type, Top)) / 2;
+            Stand = type == JibType.Box ? 0.4 : Top == RailTop.Tube ? 2 * HalfTop * TubeOut : 0.55;
+            bool wide = type == JibType.Box && 2 * HalfTop > BoxWidth;
+            FlatHalf = wide ? HalfTop - BoxWidth / 2 : 0;
+            Calm = wide ? BoxWidth / (2 * HalfTop) : 1;
             _ux = Math.Sin(heading); _uy = Math.Cos(heading);
             _tanHill = Math.Tan(hillDeg * D2R); _tanSide = Math.Tan(SideDeg * D2R);
             _halfDeck = HalfTop + Shoulder;
@@ -110,22 +134,34 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The jib of `type` and `profile`, `length` m along itself, from its uphill end at (x, y) heading `heading`
         /// (radians clockwise from north) on a hill of `hillDeg` whose natural snow there is at `z0`; null for a length
-        /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or climbing more than <see cref="UpMax"/>
+        /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or climbing more than <see cref="UpMax"/>.
+        /// `width` is the top's (m), a rail's `top` its make; a width of none or no real one is the type's usual.
         /// </summary>
-        public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0)
+        public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading,
+            double hillDeg, double z0, double width = 0, RailTop top = RailTop.Round)
         {
             if (!(length > 0 && length < 100) || !(hillDeg >= -UpMax && hillDeg <= DownMax) || double.IsNaN(z0)) return null;
-            return new JibShape(type, profile, length, x, y, heading, hillDeg, z0);
+            return new JibShape(type, profile, length, x, y, heading, hillDeg, z0, width, top);
         }
 
-        /// <summary>the parts of each profile: share of the length and whether it runs down (false: level)</summary>
-        static (double share, bool down)[] Parts(JibProfile p) => p switch
+        static double UsualWidth(JibType type, RailTop top) => type == JibType.Box ? BoxWidth : top switch
         {
-            JibProfile.Flat => new[] { (1.0, false) },
-            JibProfile.Down => new[] { (1.0, true) },
-            JibProfile.FlatDown => new[] { (0.4, false), (0.6, true) },
-            JibProfile.DownFlatDown => new[] { (1 / 3.0, true), (1 / 3.0, false), (1 / 3.0, true) },
-            JibProfile.Kinked => new[] { (0.25, false), (0.5, true), (0.25, false) },
+            RailTop.FlatBar => BarWidth,
+            RailTop.Double => DoubleWidth,
+            RailTop.Tube => TubeWidth,
+            _ => RailWidth,
+        };
+
+        /// <summary>the parts of each profile: share of the length and whether it is level (0), runs down (-1) or up (+1)</summary>
+        static (double share, int way)[] Parts(JibProfile p) => p switch
+        {
+            JibProfile.Flat => new[] { (1.0, 0) },
+            JibProfile.Down => new[] { (1.0, -1) },
+            JibProfile.FlatDown => new[] { (0.4, 0), (0.6, -1) },
+            JibProfile.DownFlatDown => new[] { (1 / 3.0, -1), (1 / 3.0, 0), (1 / 3.0, -1) },
+            JibProfile.Kinked => new[] { (0.25, 0), (0.5, -1), (0.25, 0) },
+            JibProfile.UpDown => new[] { (0.5, 1), (0.5, -1) },
+            JibProfile.UpFlatDown => new[] { (1 / 3.0, 1), (1 / 3.0, 0), (1 / 3.0, -1) },
             _ => null,
         };
 
@@ -143,12 +179,12 @@ namespace SnowboardAnywhere.Sim
                 }
                 return (s.ToArray(), z.ToArray());
             }
-            double tanDown = Math.Tan(Math.Max(DownMin, Math.Min(DownMax, hillDeg)) * D2R), cosDown = 1 / Math.Sqrt(1 + tanDown * tanDown);
-            foreach (var (share, down) in Parts(profile))
+            double tanDown = Math.Tan(Math.Max(DownMin, Math.Min(DownMax, hillDeg)) * D2R), tanUp = Math.Tan(UpDeg * D2R);
+            foreach (var (share, way) in Parts(profile))
             {
-                double along = share * length, plan = down ? along * cosDown : along;
+                double grade = way < 0 ? -tanDown : way > 0 ? tanUp : 0, plan = share * length * (1 / Math.Sqrt(1 + grade * grade));
                 s.Add(s[s.Count - 1] + plan);
-                z.Add(z[z.Count - 1] - (down ? plan * tanDown : 0));
+                z.Add(z[z.Count - 1] + plan * grade);
             }
             return (s.ToArray(), z.ToArray());
         }

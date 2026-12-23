@@ -14,12 +14,21 @@ namespace SnowboardAnywhere.Sim
         const double LineFor = 0.8, Bend = 8;
         /// <summary>the share of the catch's reach a helped line still lands off the middle, so a sloppy one starts tipped</summary>
         const double Sloppy = 0.5;
-        /// <summary>a hop is set down when it leaves within this of the end (m), over its first moments (s), a late pop's too</summary>
-        const double SetFrom = 6, SetTime = 0.12;
+        /// <summary>
+        /// a hop is set down when it leaves within this of the end (m, the longest run-up), over its first moments (s), a late
+        /// pop's too
+        /// </summary>
+        const double SetFrom = 10, SetTime = 0.12;
         /// <summary>the least way along a hop is set down (m)</summary>
         const double SetLeast = 2;
-        /// <summary>a spin wound up this far keeps the air it needs</summary>
-        const double Wound = 0.5;
+        /// <summary>the fastest a hop may still be climbing as it clears the end (m/s)</summary>
+        const double MostOver = 1;
+        /// <summary>a spin wound up this far and still steered keeps its air, up to this share of the jib</summary>
+        const double Wound = 0.5, SpinShare = 0.6;
+        /// <summary>
+        /// a jump held as he rode on and let go this soon after (s) is still his hop onto the jib, and how long that hop is (s)
+        /// </summary>
+        const double HopLate = 0.2, HopTime = 0.25;
         /// <summary>a steer past this in the air picks the other side, and on the snow turns the help down</summary>
         const double Firm = 0.5;
         /// <summary>the hint shows from this far before a jib and this far off its line (m)</summary>
@@ -51,6 +60,8 @@ namespace SnowboardAnywhere.Sim
         {
             var tune = r.GrindTune;
             if (r.Jibs == null || r.Grinding || !Helps(r)) return;
+            // held from the snow on: one pressed again in the air is for a jump off the jib
+            r.Rail.Held = input.JumpHeld && (r.OnGround || r.Rail.Held);
             double h = Geom2D.Length(r.Vx, r.Vy);
             if (!(h > 1)) return;
             foreach (var j in r.Jibs)
@@ -63,7 +74,7 @@ namespace SnowboardAnywhere.Sim
                 if (r.OnGround && u >= 0) continue; // beside it: the catch or its side has him
                 // with no jump in it he may be riding past beside the jib
                 double reach = j.HalfTop + tune.Radius, past = r.OnGround && !input.JumpHeld ? 0 : tune.Line;
-                if (!r.OnGround && u < 0 && Math.Abs(t - across * u / v) <= reach + past) SetDown(r, j, u, v, dir);
+                if (!r.OnGround && Math.Abs(t - across * u / v) <= reach + past) SetDown(r, j, u, v, dir, input);
                 double meet = r.OnGround ? -u / v : Meet(r, j, u, v, dir);
                 double off = t + across * meet;
                 if (!(Math.Abs(off) <= reach + past)) continue;
@@ -106,15 +117,49 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// Just off the run-up's snow, his legs take the climb a hop does not need: down within the first
-        /// <see cref="GrindTune.Set"/> of the jib, but over its end. A down rail falls away from a hop as fast as he comes down.
+        /// <see cref="GrindTune.Set"/> of the jib, but over its end; one let go past the end is down a short hop on. A down rail
+        /// falls away from a hop as fast as he comes down.
         /// </summary>
-        static void SetDown(Rider r, JibShape j, double u, double v, double dir)
+        static void SetDown(Rider r, JibShape j, double u, double v, double dir, Input input)
         {
             double set = r.GrindTune.Set * j.PlanLength;
-            if (!(set > 0) || u < -SetFrom || r.AirTime > SetTime || Math.Abs(r.SpinCharge) >= Wound) return;
+            if (!(set > 0) || u < -SetFrom || r.AirTime > SetTime) return;
             double Climb(double at) { double T = (at - u) / v; return (Top(j, at, dir) - r.Z) / T + G * T / 2; }
-            r.Vz = Math.Min(r.Vz, Math.Max(Climb(Math.Min(Math.Max(SetLeast, set), j.PlanLength)), Climb(0)));
+            double to = Spinning(r, input) ? SpinShare * j.PlanLength : Math.Max(SetLeast, set);
+            to = Math.Min(j.PlanLength, u < 0 ? to : Math.Max(to, u + Math.Max(SetLeast, HopTime * v)));
+            if (to - u < v * Tuning.Step) return;
+            double climb = Climb(to), clear = u < 0 ? Climb(0) : climb;
+            // still climbing hard over the end he would fly on down the jib: off a steep run-up he comes down on it and rides on
+            if (clear + G * u / v < MostOver) climb = Math.Max(climb, clear);
+            r.Vz = Math.Min(r.Vz, climb);
         }
+
+        /// <summary>a wind-up he is turning into a spin, not one left from correcting his line</summary>
+        static bool Spinning(Rider r, Input input) =>
+            Math.Abs(r.SpinCharge) >= Wound && input.Steer * Math.Sign(r.SpinCharge) > Firm;
+
+        /// <summary>
+        /// A jump let go just after he rode onto the jib with it held is his hop onto it, a little late: a short lift along the
+        /// jib (<see cref="GrindState.Lift"/>), where a full pop would carry him most of the way down it. True when it was one.
+        /// With a spin in it he leaves the jib for the air, as any pop does, and may come back onto it (<see cref="LateSpin"/>).
+        /// </summary>
+        internal static bool LateHop(Rider r, Input input)
+        {
+            var g = r.Rail;
+            if (!Late(r, input) || Spinning(r, input)) return false;
+            double left = (g.Dir > 0 ? g.Jib.PlanLength - g.S : g.S) / Math.Max(1, r.Speed);
+            r.SpendJump();
+            if (r.Pressing) Press.EndPress(r, PressEnd.Clean);
+            g.Charged = false;
+            g.Lift = G * Math.Min(HopTime, left / 2) / 2;
+            return true;
+        }
+
+        /// <summary>a pop off the jib that is a late hop onto it, spinning: the jib takes him back at once</summary>
+        internal static bool LateSpin(Rider r, Input input) => Late(r, input) && Spinning(r, input);
+
+        static bool Late(Rider r, Input input) =>
+            r.Rail.Charged && r.Rail.Time <= HopLate && input.JumpReleased && r.JumpCharge > 0.1 && r.GrindTune.Set > 0;
 
         /// <summary>his travel bent by `dv` m/s to the right of the jib's line, his speed kept and the board turned with it</summary>
         static void BendTravel(Rider r, double along, double across, double dv)

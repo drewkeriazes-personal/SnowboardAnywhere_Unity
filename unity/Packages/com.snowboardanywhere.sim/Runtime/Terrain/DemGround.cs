@@ -116,8 +116,8 @@ namespace SnowboardAnywhere.Sim
         double naturalHeight(double x, double y) =>
             pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
 
-        /// <summary>the mask's groomed share (TS pack.mask.sample's channel 2), 0 without a mask</summary>
-        public double groomedAt(double x, double y) => pack.Mask != null ? pack.Mask.Sample(x, y, maskTmp)[2] : 0;
+        /// <summary>the groomed share <see cref="maskSample"/> gives, 0 without a mask</summary>
+        public double groomedAt(double x, double y) => maskSample(x, y, maskTmp)?[2] ?? 0;
 
         public double groundHeight(double x, double y, double z = double.NaN) => terrainHeight(x, y);
 
@@ -133,7 +133,16 @@ namespace SnowboardAnywhere.Sim
             return edits != null ? edits.Tilt(x, y, o) : o;
         }
 
-        public double[] maskSample(double x, double y, double[] o) => pack.Mask?.Sample(x, y, o);
+        /// <summary>
+        /// the pack's mask, groomed in the parks' lanes too: the shader draws them so, and a pack's mask may not know of them
+        /// </summary>
+        public double[] maskSample(double x, double y, double[] o)
+        {
+            if (pack.Mask == null) return null;
+            pack.Mask.Sample(x, y, o);
+            if (edits != null) o[2] = Math.Max(o[2], edits.Groomed(x, y));
+            return o;
+        }
 
         public double[] exposureAt(double x, double y, double[] o) => (exposure ??= new ExposureSampler(this)).at(x, y, o);
 

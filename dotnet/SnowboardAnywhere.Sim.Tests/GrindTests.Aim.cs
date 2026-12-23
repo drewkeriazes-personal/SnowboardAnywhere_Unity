@@ -268,6 +268,122 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(run.R.Rail.From, Does.EndWith("180"));
         }
 
+        /// <summary>
+        /// Ridden at `j` with jump held (and `steer` with it) and let go `late` s after he is on it. `on` is what is held after that.
+        /// </summary>
+        static Run LetGoLate(JibShape j, double late, double v = 10, double wound = 0, Func<Rider, Input> on = null, bool ask = false,
+            string knobs = null, JumpMode mode = JumpMode.Real, Func<Rider, bool> until = null)
+        {
+            j.Point(-v * 0.7, 0, out double x, out double y);
+            var run = Start(j, x, y, j.Heading, v, PressMode.On);
+            var r = run.R;
+            r.JumpMode = mode;
+            if (knobs != null) r.GrindKnobs = GrindTune.Parse(knobs, mode);
+            bool gone = false;
+            Ride(run, 4, _ =>
+            {
+                if (gone) return on?.Invoke(r) ?? new Input { Across = ask };
+                if (r.Grinding && wound != 0) r.SpinCharge = wound;
+                gone = r.Grinding && r.Rail.Time >= late - 1e-9;
+                return new Input { JumpHeld = !gone, JumpReleased = gone, Across = ask, Steer = gone && on != null ? on(r).Steer : 0 };
+            }, _ => gone && (until?.Invoke(r) ?? r.Rail.Lift == 0 && (r.Grinding || run.Ends.Count > 0)));
+            return run;
+        }
+
+        [Test]
+        public void AJumpLetGoJustAfterHeIsOnIsAShortHopAlongIt([Values(6.0, 10, 14)] double v, [Values(0.0, 0.1, 0.19)] double late,
+            [Values(0.0, 0.6)] double wound)
+        {
+            var j = Jib(length: 10);
+            double most = 0;
+            var run = LetGoLate(j, late, v, wound, until: r => { most = Math.Max(most, r.Rail.Drop); return most > 0 && !r.Rail.Lifted; });
+            Assert.That((run.R.Grinding, run.Ends.Count), Is.EqualTo((true, 0)), "one grind, still on it");
+            Assert.That(most, Is.InRange(0.04, 0.12), "it lifts him");
+            Assert.That(run.R.Rail.S, Is.LessThan(v * (late + 0.32) + 0.3), "down a quarter of a second on");
+            Ride(run, 4, Save(), _ => run.Ends.Count > 0);
+            Assert.That(run.Ends.Single().Distance, Is.GreaterThan(9), "named and measured from where he came on");
+        }
+
+        [Test]
+        public void ALateHopKeepsTheSlideHeHas()
+        {
+            var run = LetGoLate(Jib(length: 14), 0.15, ask: true, until: r => r.Rail.Time > 0.45);
+            Assert.That((run.R.Rail.Style, run.R.BrakeAmt), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
+        }
+
+        [Test]
+        public void ARunUpStillClimbingAtSpeedLeadsOntoTheJib()
+        {
+            // on the flat the snow climbs to the end, and at 16 m/s he comes up it too fast for a hop's catch
+            var j = Jib(profile: JibProfile.Rainbow, length: 8, hill: 1.8);
+            for (double s = -8; s < -1; s += 0.5)
+            {
+                j.Point(s, 0, out double x, out double y);
+                var run = Start(j, x, y, 0, 16, PressMode.On, hill: 1.8);
+                run.R.Z = run.Ground.groundHeight(x, y);
+                Ride(run, 1, until: r => r.Grinding || r.Y > j.Y + 8);
+                Assert.That(run.R.Grinding, $"from {s} m");
+            }
+        }
+
+        [Test]
+        public void HeldLongerItIsAnOllieOff()
+        {
+            var run = LetGoLate(Jib(length: 14), 0.25);
+            Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.Pop));
+        }
+
+        [Test]
+        public void AJumpPressedAgainInTheAirIsAnOllieOff()
+        {
+            var j = Jib(length: 14);
+            var run = Hopped(j, (r, t) => new Input { JumpHeld = t > 0.05 && r.Rail.Time < 0.12, JumpReleased = r.Grinding && r.Rail.Time >= 0.12 });
+            Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.Pop), "he popped onto it, so this is the next one");
+        }
+
+        [Test]
+        public void ALateHopNearTheEndRunsOffIt()
+        {
+            var run = LetGoLate(Jib(length: 2), 0.15, until: r => !r.Grinding);
+            Assert.That((run.Ends.Count, run.Falls.Count), Is.EqualTo((1, 0)));
+            Assert.That(run.R.Rail.Lifted, Is.False);
+        }
+
+        [Test]
+        public void ALateHopWithASpinInItSpinsOn()
+        {
+            var j = Jib(length: 12);
+            var run = LetGoLate(j, 0.05, 14, 1, r => new Input { Steer = (!r.Grinding || r.Rail.From == "") && Math.Abs(r.Spin) < 2.9 ? 1 : 0 },
+                until: r => r.Rail.Time > 0.1 && r.Rail.From != "");
+            Assert.That((run.R.Grinding, run.Ends.Count), Is.EqualTo((true, 0)), "back on, and the touch before it is no grind");
+            Assert.That(run.R.Rail.From, Does.EndWith("180"));
+            Assert.That(run.R.Rail.S, Is.LessThan(0.7 * j.PlanLength));
+        }
+
+        [Test]
+        public void ArcadeAndTheKnobAtNoneOllieOffAsEver([Values] bool arcade)
+        {
+            var run = LetGoLate(Jib(length: 14), 0.1, knobs: arcade ? null : "set=0", mode: arcade ? JumpMode.Arcade : JumpMode.Real);
+            Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.Pop));
+        }
+
+        [Test]
+        public void SomeWindUpFromSteeringHisLineIsSetDownToo()
+        {
+            var j = Jib(length: 10);
+            var run = Hopped(j, (r, t) => { if (t < 0.01) r.SpinCharge = 0.8; return new Input(); }, v: 12, until: r => r.Grinding || r.Y > j.Y + 9);
+            Assert.That(Down(run).s, Is.InRange(0, 3.4));
+        }
+
+        [Test]
+        public void AResetForgetsALateHop()
+        {
+            var run = LetGoLate(Jib(length: 14), 0.05, until: r => r.Rail.Lifted);
+            Assert.That(run.R.Rail.Lifted);
+            run.R.Reset(0, 0, 0);
+            Assert.That((run.R.Rail.Lifted, run.R.Rail.Lift, run.R.Rail.Charged), Is.EqualTo((false, 0.0, false)));
+        }
+
         [Test]
         public void ANearlyRightLineIsFinishedAndAWideOneMisses([Values(-1, 1)] int side)
         {
