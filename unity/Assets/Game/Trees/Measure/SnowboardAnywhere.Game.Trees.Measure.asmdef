@@ -8,6 +8,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
-        "SnowboardAnywhere.Game.Terrain"
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.UI"
     ]
 }

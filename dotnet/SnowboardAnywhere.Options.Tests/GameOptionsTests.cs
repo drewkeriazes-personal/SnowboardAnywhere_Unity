@@ -175,6 +175,12 @@ namespace SnowboardAnywhere.Options.Tests
                 Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
             Assert.That((o.Weather, o.Cover, o.ShadowType, o.People), Is.EqualTo(("clear", "off", (ShadowFilter?)ShadowFilter.Off, "sitters")));
             Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
+            Assert.That((Args().Ao, Args("-ao", "normals").Ao, Args("-ao", "off").Ao, Args("-ao", "depth").Ao), Is.EqualTo(
+                ((AmbientOcclusion?)null, (AmbientOcclusion?)AmbientOcclusion.Normals, (AmbientOcclusion?)AmbientOcclusion.Off,
+                    (AmbientOcclusion?)AmbientOcclusion.Depth)));
+            var none = Args("-ao", "none");
+            Assert.That((none.Ao, none.Warnings.Count), Is.EqualTo(((AmbientOcclusion?)null, 1)),
+                "an unknown one warns and changes nothing");
             foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
         }
 

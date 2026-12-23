@@ -79,7 +79,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             });
 
         /// <summary>the eye at Mid-Vail Wildwood looking along heading, the terrain and trees settled, then body</summary>
-        internal static void AtWildwood(double heading, double pitch, double fov, System.Action<Camera, TreeRenderer, RenderTexture> body)
+        internal static void AtWildwood(double heading, double pitch, double fov, System.Action<Camera, TreeRenderer, RenderTexture> body,
+            int samples = 1)
         {
             string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
             if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
@@ -88,7 +89,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             var stream = PackStream.Open("vail");
             var cam = StillCapture.MakeScene(stream, out var terrain);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
-            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = samples };
             try
             {
                 var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = heading, pitch = pitch, fov = fov, eye = 1.7 };
