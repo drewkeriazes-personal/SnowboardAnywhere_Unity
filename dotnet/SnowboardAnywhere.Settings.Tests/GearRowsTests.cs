@@ -70,10 +70,9 @@ namespace SnowboardAnywhere.Settings.Tests
         public void OnlyWhatTheBodyCanChangeIsShown()
         {
             var s = S();
-            foreach (var (model, v1Look) in new[] { ("original", true), ("v1", true), ("v3", false) })
+            foreach (string model in new[] { "original", "v4" })
             {
                 s.obj("outfit")["model"] = model;
-                Assert.That(GearRows.Shown(s, "outfit.v1Look"), Is.EqualTo(v1Look), model);
                 foreach (var stop in Stops)
                 {
                     var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();

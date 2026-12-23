@@ -62,6 +62,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the ski poles' grips, children of the hands; each shaft runs down the grip's local -y (null on a board)</summary>
         public readonly Transform poleL, poleR;
         public readonly Material[] mats;
+        /// <summary>what the body and the bindings are drawn in: <see cref="mats"/>, or the modelled rider's textures over them</summary>
+        public readonly Material[] worn;
         /// <summary>FEAT-118: the deck's bend (null on skis)</summary>
         public readonly BoardFlex flex;
         /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
@@ -90,6 +92,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
             model = RiderModels.Get(Look.Model);
+            worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
             if (model != null)
@@ -284,7 +287,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
 
-        /// <summary>destroy the body and board objects and the meshes built for them (the materials belong to the caller)</summary>
+        /// <summary>destroy the body and board objects and the meshes built for them (`mats` belong to the caller)</summary>
         public void Destroy()
         {
             var meshes = new HashSet<Mesh>();
@@ -293,6 +296,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var f in body.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh); // the poles
             Gone(body.gameObject);
             Gone(board.gameObject);
+            if (worn != mats)
+                foreach (var m in worn) Gone(m);
             foreach (var m in meshes) Gone(m);
         }
 
@@ -328,7 +333,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             r.sharedMesh = mesh;
             r.bones = all;
             r.rootBone = this[B.Hips];
-            r.sharedMaterials = mats[..mesh.subMeshCount];
+            r.sharedMaterials = worn[..mesh.subMeshCount];
             r.updateWhenOffscreen = true;
             return r;
         }
@@ -347,7 +352,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the player rider's template: URP Lit with the snow cover (RiderSnow.shader)</summary>
-        public const string SNOW_TEMPLATE = "RiderSnow";
+        public const string SNOW_TEMPLATE = "RiderSnow", SNOW_SHADER = "SnowboardAnywhere/RiderSnow";
 
         /// <summary>
         /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from

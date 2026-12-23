@@ -140,7 +140,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Lean = new GameObject("rider Lean").transform;
             Lean.SetParent(Group, false);
             mats = materials;
-            snowCovered = mats.Length > 0 && mats[0].shader.name == "SnowboardAnywhere/RiderSnow";
+            snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
             Rig = new RiderRig(Lean, mats, goofy, discipline);
         }
 
@@ -184,12 +184,18 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the outfit's colours on this rider (TS RiderView.setOutfit; RiderRig.SetOutfit)</summary>
-        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves) =>
+        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves)
+        {
             RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
+            RiderKit.Paint(mats, Rig.worn);
+        }
 
         /// <summary>the goggles' colour, the lens worn as it looks from outside (0xRRGGBB, Lenses.Swatch; TS RiderView.setLens)</summary>
-        public void SetLens(int rgb) =>
+        public void SetLens(int rgb)
+        {
             mats[(int)RiderRig.M.Goggles].SetColor("_BaseColor", new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255));
+            RiderKit.Paint(mats, Rig.worn);
+        }
 
         /// <summary>destroy the rider's objects, meshes and materials</summary>
         public void Destroy()

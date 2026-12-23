@@ -18,8 +18,7 @@ namespace SnowboardAnywhere.Game.UI
     {
         static readonly (string id, GearPart part, string label)[] Rider =
         {
-            ("outfit.preset", GearPart.Whole, null), ("outfit.model", GearPart.Whole, null), ("outfit.v1Look", GearPart.Whole, null),
-            ("outfit.board", GearPart.Whole, "Board colour"),
+            ("outfit.preset", GearPart.Whole, null), ("outfit.model", GearPart.Whole, null), ("outfit.board", GearPart.Whole, "Board colour"),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
         {
@@ -43,12 +42,10 @@ namespace SnowboardAnywhere.Game.UI
         public static IEnumerable<string> Ids(GearStop stop) => All(stop).Select(r => r.id);
 
         /// <summary>
-        /// the row has something to change: a piece the picked body wears only one way is left out, and so is the v1 look
-        /// off the body it belongs to
+        /// the row has something to change: a piece the picked body wears only one way is left out
         /// </summary>
         public static bool Shown(Settings s, string id)
         {
-            if (id == "outfit.v1Look") return SettingsRows.Str(SettingsRows.ById("outfit.model").get(s)) == "original";
             var opts = SettingsRows.ById(id).opts?.Invoke(s);
             return opts == null || opts.Length > 1;
         }

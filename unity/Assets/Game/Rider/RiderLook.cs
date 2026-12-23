@@ -16,11 +16,10 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum BottomFit { Shell, Baggy, Slim }
 
     /// <summary>
-    /// The rider's body: Original is the rig built in code (RiderRigClothes.cs); each other is a Blender model round
-    /// (Model/Rider_v1.fbx and on, RiderRigModel.cs), kept as a setting so a round can be compared live and the cheapest
-    /// rider stays one pick away. A new round adds a file and a value here.
+    /// The rider's body: Original is the rig built in code (RiderRigClothes.cs), the cheapest; V4 is the textured Blender model
+    /// (Model/Rider_v4.fbx, RiderRigModel.cs). A new round of the model replaces it: its value, its file and its texture set.
     /// </summary>
-    public enum RiderModel { Original, V1, V2, V3 }
+    public enum RiderModel { Original, V4 }
 
     /// <summary>
     /// What a body can wear, each list in the order the settings show it, its first entry the one the rig falls back to.
@@ -32,7 +31,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public const TopFit ModelTop = TopFit.Shell;
         public const BottomFit ModelBottom = BottomFit.Baggy;
 
-        /// <summary>whether a modelled round's file has its beanie and its mitts; none until the Unity side reads the files</summary>
+        /// <summary>whether a modelled body's file has its beanie and its mitts; none until the Unity side reads the files</summary>
         public static Func<RiderModel, (bool beanie, bool mitts)> ModelVariants = _ => (false, false);
 
         public IReadOnlyList<HeadPiece> Heads { get; }
@@ -137,16 +136,16 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`); null, or a key missing or
-        /// unknown, gives the default's. The settings offer Original (with or without the v1 body) and v3, so a saved v2
-        /// rides as v3.
+        /// unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
         /// </summary>
         public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
                 Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
-                Offered(Parse(outfit, "model", Default.Model)));
+                outfit != null && outfit.TryGetValue("model", out var m) && Array.IndexOf(Retired, m) >= 0 ? RiderModel.V4
+                    : Parse(outfit, "model", Default.Model));
 
-        /// <summary>the body a saved model rides as: v2 is no longer offered, and v3 is its next round</summary>
-        public static RiderModel Offered(RiderModel saved) => saved == RiderModel.V2 ? RiderModel.V3 : saved;
+        /// <summary>the setting strings of the model's earlier rounds, no longer in the game</summary>
+        static readonly string[] Retired = { "v1", "v2", "v3" };
 
         /// <summary>this look with another body</summary>
         public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model);

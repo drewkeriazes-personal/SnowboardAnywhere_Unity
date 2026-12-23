@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public void AModelledGhostKeepsItsFarBodyFarOut()
         {
             var g = Ghosts(Take("board", "regular", "Classic red"));
-            g.View(0).SetLook(RiderLook.Default.WithModel(RiderModel.V3));
+            g.View(0).SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             foreach (var y in new[] { -150.0, -400.0 })
             {
                 g.Restart(Cam(y, 20));
