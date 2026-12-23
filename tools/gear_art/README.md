@@ -13,7 +13,7 @@ blender --background --factory-startup --python tools/rider_model/build_gear.py 
 | --- | --- |
 | `outline.py` | Each board's length, widths and tips, its section and its mesh |
 | `canvas.py` | A side to draw on in millimetres: colour, how much of the outfit's colour shows, gloss and relief; channels, inserts, stomp pads, wear, the base's structure |
-| `boards.py`, `bases.py`, `stickers.py`, `mini.py` | The designs |
+| `boards.py`, `bases.py`, `stickers.py`, `dog.py`, `mini.py` | The designs |
 
 A board is 2048 x 1024: 448 rows of top, 448 of base (320 mm across each), 96 of sidewall, 32 of steel. x runs from the nose
 to the tail; the top is seen from above with a regular rider's toe edge up, the base from below with his heel edge up.

@@ -3,6 +3,7 @@ import numpy as np
 
 import stickers
 import bases
+from dog import dog
 from canvas import MARK, Board, curve, noise, ribbon, ring
 
 
@@ -367,7 +368,7 @@ def teal_leaves():
     b.fill(ring(772, 64, 23), CORAL)
     b.fill(peaks(772, 66, 10), NIGHT)
     b.fill(ring(803, -7, 90), "#cfd3c4")
-    b.fill(ring(803, -7, 84), NIGHT)
+    dog(b, 803, -7, 84)
     b.slots("#4a4c50")
     b.worn("#c9c6ba", .2, 11)
     bases.leaves(board.base, CREAM, CORAL, NIGHT)
