@@ -151,6 +151,7 @@ namespace SnowboardAnywhere.Game.App
             var input = _controls.Read(Session.Rider);
             _hudStill?.Drive(input);
             _perf?.Drive(input);
+            _pipeStills?.Drive(input, Session.Rider);
             return input;
         }
 

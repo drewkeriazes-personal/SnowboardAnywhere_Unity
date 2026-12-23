@@ -15,6 +15,11 @@ namespace SnowboardAnywhere.Sim
         /// the two inputs do is all or nothing.
         /// </summary>
         public double TuckDepth = 1, BrakeDepth = 1;
+        /// <summary>
+        /// the board asked across a rail or box (<see cref="RailAim"/>): the brake's key or trigger alone, whatever else is held
+        /// with it, so a press or a jump held in a slide keeps the slide
+        /// </summary>
+        public bool Across;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
         public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
@@ -90,20 +95,25 @@ namespace SnowboardAnywhere.Sim
     public readonly struct Landing
     {
         public readonly double Air, Spin, Flip;
+        /// <summary>the speed into the snow as it was judged (m/s), and the board off its travel, 0 to 90 (degrees)</summary>
+        public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
         }
     }
 
-    /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
-    public enum FallReason { Crash, Washout, Catch, Rail }
+    /// <summary>Why the rider went down: a slam or hit, a carve washing out, an edge catch, a rail hit square, or a fall off one</summary>
+    public enum FallReason { Crash, Washout, Catch, Rail, TipOff }
 
-    /// <summary>FEAT-555: a grind along the line (50-50) or with the board across it (boardslide)</summary>
-    public enum GrindStyle { FiftyFifty, Boardslide }
+    /// <summary>
+    /// FEAT-555: a grind along the line (50-50) or with the board across it (boardslide), and the same two with the weight
+    /// held on one end
+    /// </summary>
+    public enum GrindStyle { FiftyFifty, Boardslide, NosePress, TailPress, Noseslide, Tailslide }
     /// <summary>how a grind ended: off the end, tipped off a side (or stalled), or popped</summary>
     public enum GrindExit { End, Side, Pop }
 

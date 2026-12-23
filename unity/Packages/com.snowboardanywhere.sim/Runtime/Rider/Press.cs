@@ -30,6 +30,7 @@ namespace SnowboardAnywhere.Sim
             if (r.Crashed > 0) { EndPress(r, null); return; } // crashed into something else
             if (!r.OnGround && r.AirTime < PbAir && r.Crashed <= 0) return; // a short hop: the press rides through it
             if (!live || Math.Abs(L) < 0.5 || Geom2D.Sign(L) != r.PressDir) { EndPress(r, PressEnd.Clean); return; }
+            if (Grind.OneMeter(r)) { Grind.HoldPress(r, dt); return; } // the grind's balance is the press's too
             var (e, u) = PbLevel(r.PressMode == PressMode.Off ? PressMode.On : r.PressMode);
             if (r.Loading) e *= r.HoldTune.Drift;
             // a load's W / S picked its end: they balance it only once that key is let go (a pad's stick back inside half)

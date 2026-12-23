@@ -6,8 +6,10 @@
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Pack"
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim"
     ],
     "includePlatforms": [
         "Editor"

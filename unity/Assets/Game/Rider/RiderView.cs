@@ -72,6 +72,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float COIL_TWIST = 0.5f;
         /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
         const float SKI_HIP_TWIST = 0.35f;
+        /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
+        const float DECK_TURN = 5;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
@@ -228,11 +230,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             prevGround = r.OnGround; visLive = true;
             if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
-            if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
+            // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
+            if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
             if (restarted) { baseQ = q; restarted = false; }
+            else if (r.Pipe.Air != null && (r.Pipe.Decked || r.Pipe.DroppedIn)) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
             Group.rotation = baseQ;
             SetDown(r, dt, seated, n, f);
@@ -280,6 +284,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
+            // on a rail the weight shows over the side it is tipping to
+            Grind.Weight(r, out double railAcross, out _);
+            if (live) phi += Facing * (float)railAcross * RailLean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
             leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
             return live;
@@ -299,7 +306,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
             float ex = rollF.x - LeanAngle;
-            Lean.localPosition = V(pv, 0, 0);
+            Lean.localPosition = V(pv, 0, Board ? SlideAlong(r, dt) : 0);
             Lean.localRotation = Euler(0, 0, -LeanAngle);
             if (Board)
             {
@@ -336,6 +343,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 else t.torso.x += 0.3f * pressLean;
                 t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.Squat, (float)r.JumpCharge)));
             }
+            // a slide's board is across the rail, so tipping off it rolls the pelvis over an end, as a press's balance does
+            Grind.Weight(r, out _, out double railAlong);
+            float railRoll = Board ? BAL_ROLL * Facing * (float)railAlong : 0;
+            t.hipsRot.z += railRoll; roll += railRoll;
             SkatePose(t, r);
             if (r.LandingShock > 0)
             {

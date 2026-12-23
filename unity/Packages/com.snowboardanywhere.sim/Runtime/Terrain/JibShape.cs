@@ -38,6 +38,11 @@ namespace SnowboardAnywhere.Sim
         /// the cat built level, so the deck fills it; past this the feature is in the wrong place
         /// </summary>
         public const double UpMax = 6;
+        /// <summary>
+        /// the sprayed strokes on the run-up, in line with the feature (m before its uphill end), and how far the line across
+        /// that end reaches past the top's sides: from the feature above the top is edge-on, the paint on the snow is not
+        /// </summary>
+        public const double MarkRunUp = 9, MarkGap = 1, MarkOver = 0.7;
         /// <summary>a rainbow's arch over its chord (m)</summary>
         public const double Arch = 0.5;
         const double D2R = Math.PI / 180;
@@ -218,16 +223,17 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// a lane-only record for the shader's park table: its line and its lane, with no length, so the shader draws the
-        /// corduroy and leaves the shape to the chunks' heights and normals (rows as <see cref="JumpShape.Pack"/>)
+        /// a record for the shader's park table: its line, its lane and its run-up's spray, with no length, so the shader draws the
+        /// corduroy and the paint and leaves the shape to the chunks' heights and normals (rows as <see cref="JumpShape.Pack"/>)
         /// </summary>
         public void Pack(double[] dst, int at)
         {
             Array.Clear(dst, at, JumpShape.PackedLength);
             dst[at] = X; dst[at + 1] = Y; dst[at + 2] = _ux; dst[at + 3] = _uy;
             dst[at + 4] = _tanHill;
-            int lane = at + JumpShape.PackedLength - 4;
+            int lane = at + JumpShape.LaneRow, mark = at + JumpShape.MarkRow;
             dst[lane] = 1; dst[lane + 1] = LaneHalf; dst[lane + 2] = -LaneLead; dst[lane + 3] = PlanLength + _runOut + LaneTail;
+            dst[mark] = -MarkRunUp; dst[mark + 1] = -MarkGap; dst[mark + 2] = JumpShape.NoMark; dst[mark + 3] = HalfTop + MarkOver;
         }
 
         /// <summary>smoothstep of u clamped to 0..1, its derivative into `d`</summary>

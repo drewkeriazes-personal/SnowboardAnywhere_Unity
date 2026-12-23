@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Sim
     /// wells' <see cref="IWellGround"/> too (fall line and groomed share). Not yet: bridge decks (registered by render
     /// modules, U-29), and the coarse-fallback counts.
     /// </summary>
-    public sealed class DemGround : IGround, IWellGround
+    public sealed class DemGround : IGround, IWellGround, IBuiltGround
     {
         /// <summary>chunks at this resolution or finer carry the trench and bumps in their geometry</summary>
         public const double MOGUL_MAX_RES = 2;
@@ -28,6 +28,7 @@ namespace SnowboardAnywhere.Sim
         public TreeWells wells;
         /// <summary>the shapes built into the snow (park jumps), added to terrainHeight with their exact slope; null: none</summary>
         public TerrainEdits edits;
+        public TerrainEdits Built => edits;
 
         readonly double[] mogTmp = new double[4], fallTmp = new double[2], lineTmp = new double[1], coverTmp = new double[4], maskTmp = new double[4];
         readonly Func<double, double, double> baseFn;

@@ -61,10 +61,10 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 
 ### Jumps and tricks
 
-1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way; with no wind-up, steering spins nothing in the air).
-2. In the air, W / S flip front / back. You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
+1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
+2. In the air, W / S flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
 3. Shift grabs in the air.
-4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way.
+4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
 6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
 
@@ -88,16 +88,25 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 5. A toast gives the press time and distance, with your best for the resort.
 6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
 
+### Terrain parks
+
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+
+### The halfpipe
+
+A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
+
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
-1. Ride or drop onto one with the board heading along it and you lock on. Board along it is a 50-50; spin or turn the board across it before you land on it for a boardslide. Come in 180 and you grind switch.
-2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. Settings > Gameplay > Press balance sets how hard it is (Off never tips).
-3. Ride off the end, or pop off with Space. A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off.
-4. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
-5. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line; Arcade within 0.6 m and 45 degrees.
-6. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m"). Rails ring and boxes hiss.
+1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic hold the brake (S, or L2 past half way) for a boardslide: in the hop, or once you are on. The board comes across and stops there; let go and it comes back along the rail. A / D or the left stick as you press it picks which way the nose goes, else it is your heel side; let the stick go before you balance with it. The brake does not slow you in the air or on the rail. A spin wound up before the hop still lands a 180 or a 270, on Arcade a boardslide too: turn the board across before you land. Come in 180 and you grind switch.
+2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. A meter over your head and your rider's lean show it. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
+3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load (the cross). Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
+4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
+5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
+6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees. Realistic also rides like someone who has done it before: a hop sets down on the first third of the rail, and a line up to 0.3 m past the snap is finished for you, once you charge the jump, but you land off the middle and start tipped. Wider than that you miss. Steering away turns the help down.
+7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
 
 ### Skating
 
@@ -236,8 +245,8 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | DualSense (Xbox) | Action |
 | --- | --- |
 | left stick | steer; up / down tuck and brake, and balance a press |
-| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
-| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
+| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you); on or over a rail, L2 puts the board across it |
+| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
@@ -253,7 +262,7 @@ In menus the D-pad or left stick moves, ✕ picks, ○ goes back (resumes from t
 
 **DualSense on Windows.** The game talks to a DualSense directly, over USB or Bluetooth: rumble on its own motors, the lightbar, the adaptive triggers, the gyro and the touchpad (Unity alone gives only rumble and the lightbar, and only over USB). Pair it in Windows Settings > Bluetooth or plug it in; the game finds it within a couple of seconds. Programs that also drive the controller (Steam Input, DSX, DS4Windows) can fight over the lightbar and rumble, so close them if it misbehaves. `SnowboardAnywhere.exe -dualsenseTest` opens a test panel: each motor, lightbar colours, each trigger effect, and a live gyro, accelerometer, touch and button readout. On macOS these extras are not built yet (FEAT-486). Code: [The ride > DualSense extras](dev/ride.md#dualsense-extras-feat-462-u-79).
 
-**Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums, then beats faster and harder as the needle nears either end: a heavy rumble when it is about to catch the loaded end (ease off), a light buzz when the board is about to drop flat (lean in more).
+**Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums, then beats faster and harder as the needle nears either end: a heavy rumble when it is about to catch the loaded end (ease off), a light buzz when the board is about to drop flat (lean in more). On a rail in Realistic the side you are tipping to buzzes, harder the further you tip.
 
 **Input display:** Settings > Controls > Input display (off by default) shows your input low in the middle of the view while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
 

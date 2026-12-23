@@ -157,6 +157,23 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void ATuckHeldOverBumpsDoesNotPitchTheRider()
+        {
+            var r = new Rider(new MogulPlane(25, 0.7, MogulShape.Default), null);
+            r.Reset(0, 0, Math.PI, 1);
+            int air = 0;
+            double most = 0;
+            for (int i = 0; i < 1200 && r.Crashed <= 0; i++)
+            {
+                r.Update(1.0 / 120, inp(tuck: true));
+                if (r.OnGround || r.Y > -16) continue; // the field is full from 15 m down the run
+                air++; most = Math.Max(most, Math.Abs(r.Flip));
+            }
+            check("the ride leaves the snow off the bumps", air > 10, $"{air} steps in the air");
+            check("W held for the tuck is no flip off a bump", most == 0, deg(most));
+        }
+
+        [Test]
         public void PopDownASlope()
         {
             var slow = slopePop(JumpMode.Real, 20, 5);

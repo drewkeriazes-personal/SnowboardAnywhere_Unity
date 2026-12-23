@@ -67,7 +67,15 @@ So the launch detector and the feel are the same mechanism: you leave the ground
 
 From BUG-055, a real ollie adds roughly 0.3 to 0.6 m (a strong one about 1 m), a takeoff of about 2.5 to 4.6 m/s of `v_z`. That is the ceiling of what a rider makes on flat snow. Everything above it in the table in section 1 is terrain. So in Realistic mode the pop is a garnish on the terrain's air, and big air has to come from a real lip or kicker (FEAT-113), which is the intended feel. Arcade mode is free to scale both.
 
-## 6. References (published, no game internals)
+## 6. What riders do before a jump, and what a landing costs
+
+- **They don't brake as a rule.** "Set up carve in to jump one, speed check for jump number two, and point it for jump three" ([EdShreds](https://edshreds.com)); "a nice straight line into the jump" and "eliminate any last minute speed checks" ([Snowboard Addiction](https://snowboardaddiction.com)). The speed is chosen by where you drop in. A speed check is for too much of it.
+- **A popped jump goes further, an absorbed one shorter** (the same EdShreds guide). A 2007 WPI study of a Breckenridge jump puts an average pop at about 1 mph of approach speed.
+- **How wide the window is.** In that study 26 to 34 mph covers the whole landing. An older jump at Bear Valley needed the takeoff speed within 1 m/s ([Moore et al.](https://engrxiv.org/preprint/view/1585)), which its authors call too fine. A landing should catch every speed up to the design speed.
+- **Equivalent fall height** (the drop onto the flat that hits as hard, `v_n^2 / 2g`): legs absorb about 1.5 m, 3 to 10 m has caused spinal cord injuries, and one paralysing landing was about 4 m (McNeil; Moore). The game: sketchy from 4 m, a fall from 8 (`AirTune.Drop`).
+- No source gives mph by jump size.
+
+## 7. References (published, no game internals)
 
 - McNeil, Hubbard & Swedberg, *Designing, building, measuring and testing a constant equivalent fall height terrain park jump* (Sports Engineering, 2012; preprint [arXiv:1611.04448](https://arxiv.org/abs/1611.04448)). Takeoff angle, approach speed, landing surface shaped so the equivalent fall height stays constant. This is the ground truth for takeoff angle vs air.
 - Hubbard, *Equivalent fall height* as the measure of jump severity, [Springer](https://link.springer.com/article/10.1007/s12283-017-0253-y).

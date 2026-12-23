@@ -54,12 +54,13 @@ namespace SnowboardAnywhere.Game.App
             var session = _scene.Session;
             if (session == null) return;
             var r = session.Rider;
-            Press(r, eating);
+            Meters(r, eating);
             var lift = session.Lift;
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
                 LiftNearby = lift?.nearby != null,
+                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r),
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);
@@ -67,11 +68,20 @@ namespace SnowboardAnywhere.Game.App
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
         }
 
-        /// <summary>the meter over the head while a press is held, not in free fly or the eat; it follows the head while it fades</summary>
-        void Press(Sim.Rider r, bool eating)
+        /// <summary>
+        /// the press meter while a press is held and the rail's while grinding, which carries a press held there too; a press
+        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top
+        /// </summary>
+        void Meters(Sim.Rider r, bool eating)
         {
-            var meter = _hud.pressMeter;
-            bool on = r.Pressing && !_scene.Detached && !eating;
+            bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
+            Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
+            Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
+        }
+
+        /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
+        void Meter(PressMeter meter, bool on, double balance, double dir, float lift, double haste = 1)
+        {
             var size = _hud.el.layout.size;
             Vector2? at = null;
             var rig = _scene.Rig;
@@ -81,7 +91,8 @@ namespace SnowboardAnywhere.Game.App
                 var v = _cam.WorldToViewportPoint(eye + Vector3.up * OverHead);
                 if (v.z > 0 && v.z <= _cam.farClipPlane) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
             }
-            meter.Update(on && at != null, r.PressBalance, r.PressDir, at);
+            if (at is Vector2 p) at = new Vector2(p.x, p.y - lift);
+            meter.Update(on && at != null, balance, dir, at, haste);
         }
     }
 }

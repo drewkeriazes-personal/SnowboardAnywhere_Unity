@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 ride.Draw();
                 Log(s.name, ride, cam);
                 StillCapture.Settle(ride.terrain, cam);
-                var tex = StillCapture.Render(cam, rt);
+                var tex = StillCapture.Still(cam, rt);
                 string png = Path.Combine(outDir, $"cam-{s.name}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
                 File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
