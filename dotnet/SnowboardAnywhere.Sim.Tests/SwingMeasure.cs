@@ -273,7 +273,8 @@ namespace SnowboardAnywhere.Sim.Tests
                     s.Now.Jump = !air && to < early && to > 0.02 && double.IsNaN(landed) ? 1 : 0;
                     spun = Math.Abs(s.R.Spin) / D; rate = (spun - last) / DT; last = spun;
                     if (!air && to > 0) lipOff = Math.Max(lipOff, Math.Abs(s.Turned));
-                    if (air && spun + rate * see >= turn) done = true;
+                    // off the triggers he comes out by himself, so he lets go a third of the last half turn early
+                    if (air && spun + rate * see >= turn - (trigger ? 60 : 0)) done = true;
                     bool go = !done && double.IsNaN(landed) && (air ? wound || s.R.AirTime > press : wound && to < early - 0.05);
                     wants = go ? side : 0;
                     if (trigger) { s.R2 = wants > 0 ? depth : 0; s.L2 = wants < 0 ? depth : 0; } else s.X = wants;

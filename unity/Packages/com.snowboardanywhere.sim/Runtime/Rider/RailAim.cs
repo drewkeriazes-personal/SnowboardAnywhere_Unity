@@ -275,7 +275,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>one step of the board toward `to` of the way across</summary>
-        static void Toward(Rider r, double dt, double to)
+        internal static void Toward(Rider r, double dt, double to)
         {
             double now = Geom2D.SmoothStep(r.BrakeAmt, 0, 1), step = dt / r.GrindTune.Swing * (Arrive + Start * Math.Abs(to - now));
             now += Math.Max(-step, Math.Min(step, to - now));
