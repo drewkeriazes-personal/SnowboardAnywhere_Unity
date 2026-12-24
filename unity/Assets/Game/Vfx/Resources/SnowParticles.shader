@@ -312,15 +312,15 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float speed = length(_SA_Ridge.xy), t = u * LIFE;
                 float2 way = _SA_Ridge.xy / max(speed, 1e-3), left = float2(-way.y, way.x);
                 float beside = (frac(seed * 17.0) * 2.0 - 1.0) * WIDE, gone = speed * t * (0.6 + 0.4 * seed);
-                float size = lerp(2.5, 11.0, sqrt(u)) * (0.7 + 0.6 * seed);
+                float size = lerp(5.0, 20.0, sqrt(u)) * (0.7 + 0.6 * seed);
                 // it leaves the crest level and sinks into the lee behind it, slower than the ground falls away
                 float3 p = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
                 p.xz += left * beside + way * gone;
-                p.y += r.across * beside + 0.12 * size - min(r.lee, 0.6) * gone * 0.35 * u;
+                p.y += r.across * beside + 0.06 * size - min(r.lee, 0.6) * gone * 0.35 * u;
 
                 float3 q = p - _SA_CamPos.xyz;
                 float d = dot(q, _SA_CamFwd.xyz), dist = length(q);
-                float a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.2, 1.0, u)) * 0.6 * r.power * _SA_Ridge.z;
+                float a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.1, 1.0, u)) * 0.42 * r.power * _SA_Ridge.z;
                 a *= smoothstep(12.0, 45.0, dist) * (1.0 - smoothstep(420.0, 600.0, dist)) * exp(-_SA_Ridge.w * dist);
                 if (d < 1.0 || a < 0.01) return o;
 
@@ -332,7 +332,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float3 ws = p + right * at.x + up * at.y;
                 o.pos = mul(_SA_VP, float4(ws, 1.0));
                 o.uv = float4(TileUv(seed, c), c);
-                o.kind = float3(CLOUD, 0.0, 0.3 + 0.7 * u);
+                o.kind = float3(CLOUD, 0.0, 0.5);          // haze from the start: no puff has an edge of its own
                 o.sun = SunInSprite(q, right, up, along);
                 o.look = float4(a, 1.0, 1.0, MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
                 o.sky = _SA_Sky.rgb * SHADE_TINT;
