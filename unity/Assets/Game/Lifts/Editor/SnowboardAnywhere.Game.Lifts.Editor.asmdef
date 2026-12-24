@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Lifts.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.Lifts.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Buildings",
         "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.Options",
