@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/App/Perf/PerfReport.cs" />
     <Compile Include="../../unity/Assets/Game/App/Perf/PerfFrames.cs" />
+    <Compile Include="../../unity/Assets/Game/App/Perf/ThreadClock.cs" />
     <Compile Include="../../unity/Assets/Game/World/FrameLog.cs" />
     <Compile Include="../../unity/Assets/Game/World/LoadLog.cs" />
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
