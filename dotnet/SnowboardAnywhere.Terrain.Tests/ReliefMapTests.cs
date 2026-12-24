@@ -11,13 +11,13 @@ namespace SnowboardAnywhere.Terrain.Tests
         const double Degree = Math.PI / 180;
         const int Tile = 64;
 
-        /// <summary>a square height set, its middle at (0, 0), from the height at each sample's centre</summary>
-        static HeightSet Set(double res, int tiles, Func<double, double, double> z)
+        /// <summary>a square height set from the height at each sample's centre, its south-west corner at (min, min)</summary>
+        static HeightSet Set(double res, int tiles, double min, Func<double, double, double> z)
         {
-            double half = res * Tile * tiles / 2;
+            double max = min + res * Tile * tiles;
             var set = new HeightSet("none", new GridMeta
             {
-                Res = res, TileSize = Tile, TilesX = tiles, TilesY = tiles, MinX = -half, MinY = -half, MaxX = half, MaxY = half,
+                Res = res, TileSize = Tile, TilesX = tiles, TilesY = tiles, MinX = min, MinY = min, MaxX = max, MaxY = max,
             });
             for (int ty = 0; ty < tiles; ty++)
                 for (int tx = 0; tx < tiles; tx++)
@@ -25,9 +25,9 @@ namespace SnowboardAnywhere.Terrain.Tests
                     var data = new float[Tile * Tile];
                     for (int row = 0; row < Tile; row++) // a tile's first row is its north one
                     {
-                        double y = -half + ((ty + 1) * Tile - row - 0.5) * res;
+                        double y = min + ((ty + 1) * Tile - row - 0.5) * res;
                         for (int col = 0; col < Tile; col++)
-                            data[row * Tile + col] = (float)z(-half + (tx * Tile + col + 0.5) * res, y);
+                            data[row * Tile + col] = (float)z(min + (tx * Tile + col + 0.5) * res, y);
                     }
                     set.SetTile(tx, ty, data);
                 }
@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>4,096 m of 16 m heights, so 128 x 128 cells of 32 m</summary>
-        static ReliefMap Mid(Func<double, double, double> z) => ReliefMap.Mid(Set(16, 4, z));
+        static ReliefMap Mid(Func<double, double, double> z) => ReliefMap.Mid(Set(16, 4, -2048, z));
 
         /// <summary>the cell over (x, y), its values as they are before the known share is multiplied in</summary>
         static (double East, double North, double Rock, double Known) At(ReliefMap map, double x, double y)
@@ -105,19 +105,19 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
-        public void SharpRidgesAreSweptBareOnlyUpHigh()
+        public void SmallBumpsUpHighStayWhite()
         {
-            ReliefMap Ridge(double top) => Mid((x, y) => top - 0.4 * Math.Abs(x - 8));
-            Assert.Greater(At(Ridge(3700), 16, 16).Rock, 0.5);
-            Assert.AreEqual(0, At(Ridge(3700), 160, 16).Rock, "its sides are 22 degrees");
-            Assert.AreEqual(0, At(Ridge(2500), 16, 16).Rock);
+            // 5 m bumps 96 m apart: the terrain's swept ridge rule takes these for ridge tops
+            var map = Mid((x, y) => 3700 + 5 * Math.Cos(2 * Math.PI * x / 96) * Math.Cos(2 * Math.PI * y / 96));
+            for (double x = -96; x <= 96; x += 32)
+                for (double y = -96; y <= 96; y += 32) Assert.AreEqual(0, At(map, x, y).Rock, $"{x}, {y}");
         }
 
         [Test]
         public void AHoleIsLeftOutAndMakesNoCliff()
         {
             // one sample gone near the middle, and the south-west tile (up to -1,024 m)
-            var set = Set(16, 4, (x, y) => x == 8 && y == 8 ? double.NaN : 1500 + 0.1 * x);
+            var set = Set(16, 4, -2048, (x, y) => x == 8 && y == 8 ? double.NaN : 1500 + 0.1 * x);
             set.SetTile(0, 0, null);
             var map = ReliefMap.Mid(set);
             for (double x = map.MinX + map.Res / 2; x < -map.MinX; x += map.Res)
@@ -136,15 +136,16 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
-        public void TheMapEasesOutTowardItsBorder()
+        public void TheMapEasesOutTowardItsLastHeights([Values(4, 5)] int tiles)
         {
-            var map = Mid((x, y) => 1500 + 0.1 * x);
-            double edge = -map.MinX;
+            // five tiles reach past the last heights, at 2,048 m
+            const double Edge = 2048;
+            var map = ReliefMap.Mid(Set(16, tiles, -Edge, (x, y) => x > Edge || y > Edge ? double.NaN : 1500 + 0.1 * x));
             foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
             {
                 double Known(double metres)
                 {
-                    double d = edge - map.Res / 2 - metres; // from the outermost cell's centre
+                    double d = Edge - map.Res / 2 - metres; // from the outermost cell's centre
                     return At(map, dx * d + 1, dy * d + 1).Known;
                 }
                 Assert.AreEqual(0, Known(0), $"{dx}, {dy}");
@@ -153,14 +154,51 @@ namespace SnowboardAnywhere.Terrain.Tests
             }
         }
 
+        /// <summary>262 km of 128 m heights from -100 km, ending at <paramref name="last"/>, falling from an off-centre top</summary>
+        static ReliefMap Far(double last, double topX, double topY) => ReliefMap.Far(Set(128, 32, -100000, (x, y) =>
+            x > last || y > last ? double.NaN : 9000 - 0.1 * Geom2D.Length(x - topX, y - topY)));
+
         [Test]
-        public void TheFarMapIsTheMiddleOfItsSet()
+        public void TheFarMapIsRoundTheResort()
         {
             const double X = 9000, Y = -20000;
-            var map = ReliefMap.Far(Set(128, 18, (x, y) => 9000 - 0.1 * Geom2D.Length(x - X, y - Y)));
-            Assert.AreEqual((1024, 1024, 128.0, -65536.0, -65536.0), (map.Width, map.Height, map.Res, map.MinX, map.MinY));
+            var map = Far(100000, X, Y);
+            // the samples' grid puts it within one of them of the origin
+            Assert.AreEqual((1024, 1024, 128.0, -65568.0, -65568.0), (map.Width, map.Height, map.Res, map.MinX, map.MinY));
             Assert.AreEqual(-0.1, At(map, X + 4000, Y).East, 0.005);
             Assert.AreEqual(0.1, At(map, X, Y - 4000).North, 0.005);
+        }
+
+        [Test]
+        public void TheFarMapMovesOverToStayOnItsHeights()
+        {
+            var map = Far(40000, 0, 0);
+            Assert.AreEqual((1024, 1024), (map.Width, map.Height));
+            Assert.AreEqual(40000, map.MinX + map.Width * map.Res, map.Res);
+            Assert.AreEqual(1, At(map, 37000, 37000).Known, 1e-6, "whole 2 km inside the last heights");
+        }
+
+        [Test]
+        public void FarRockTellsRibsFromGulliesToo()
+        {
+            // a 36 degree face looking south, ribs 512 m apart, one through x = 64
+            double rise = Math.Tan(36 * Degree);
+            var map = ReliefMap.Far(Set(128, 4, -16384, (x, y) => 2000 + rise * y + 40 * Math.Cos(2 * Math.PI * (x - 64) / 512)));
+            for (double y = -8000; y <= 8000; y += 500)
+            {
+                Assert.Greater(At(map, 64, y).Rock, 0.9, $"rib, {y}");
+                Assert.Less(At(map, 320, y).Rock, 0.1, $"gully, {y}");
+            }
+        }
+
+        [Test]
+        public void EachMapStartsItsRockAtItsOwnSpacingsAngle()
+        {
+            double Face(double x, double y) => 2000 + Math.Tan(36 * Degree) * y;
+            double mid = At(Mid(Face), 16, 16).Rock, far = At(ReliefMap.Far(Set(128, 4, -16384, Face)), 64, 64).Rock;
+            Assert.AreEqual(Exposure.Steep(36 * Degree, 16), mid, 1e-3);
+            Assert.AreEqual(Exposure.Steep(36 * Degree, 128), far, 1e-3);
+            Assert.Greater(far, mid + 0.3, "128 m slopes come out gentler than the ground's");
         }
 
         [Test]
@@ -168,6 +206,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         {
             Assert.IsNull(ReliefMap.Mid(null));
             Assert.IsNull(ReliefMap.Far(null));
+            Assert.IsNull(ReliefMap.Mid(Set(16, 2, -1024, (x, y) => double.NaN)), "tiles with nothing in them");
         }
     }
 }

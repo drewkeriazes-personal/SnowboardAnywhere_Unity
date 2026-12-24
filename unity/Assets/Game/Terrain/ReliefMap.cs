@@ -6,7 +6,8 @@ namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
     /// The mountains past the resort in finer detail than the ground drawn there: which way each cell faces and how much of
-    /// it is steep rock. Only for drawing; the rock a rider grips is <see cref="Exposure"/>'s.
+    /// it is steep rock. Only for drawing; the rock a rider grips is <see cref="Exposure"/>'s. The swept ridges and the
+    /// cover's rock stay with the terrain, which has the forest that hides them.
     /// </summary>
     public sealed class ReliefMap
     {
@@ -39,18 +40,24 @@ namespace SnowboardAnywhere.Game.Terrain
             Cells = new float[width * height * Channels];
         }
 
-        /// <summary>The mid set at half its detail; null without one. Reads the tiles that are loaded, on any thread.</summary>
+        /// <summary>The mid set at half its detail; null without heights. Reads the tiles that are loaded, on any thread.</summary>
         public static ReliefMap Mid(HeightSet mid) => mid == null ? null : Bake(mid, 2, int.MaxValue);
 
-        /// <summary>The middle of the far set, a cell per sample; null without one.</summary>
+        /// <summary>The far set round the resort, a cell per sample; null without heights.</summary>
         public static ReliefMap Far(HeightSet far) => far == null ? null : Bake(far, 1, FarCells);
 
         static ReliefMap Bake(HeightSet set, int perCell, int maxCells)
         {
             var ground = new Ground(set);
             double res = set.Meta.Res;
-            int width = Math.Min(maxCells, ground.Cols / perCell), height = Math.Min(maxCells, ground.Rows / perCell);
-            int west = (ground.Cols - width * perCell) / 2, south = (ground.Rows - height * perCell) / 2;
+            int width = Math.Min(maxCells, (ground.East - ground.West) / perCell);
+            int height = Math.Min(maxCells, (ground.North - ground.South) / perCell);
+            if (width <= 0 || height <= 0) return null;
+            // round the pack's origin, the resort, as far as the heights allow
+            int Start(double min, int size, int from, int to) =>
+                Math.Clamp((int)Math.Round(-min / res) - size / 2, from, to - size);
+            int west = Start(set.Meta.MinX, width * perCell, ground.West, ground.East);
+            int south = Start(set.Meta.MinY, height * perCell, ground.South, ground.North);
             var map = new ReliefMap(set.Meta.MinX + west * res, set.Meta.MinY + south * res, res * perCell, width, height);
             for (int row = 0; row < height; row++)
                 for (int col = 0; col < width; col++)
@@ -79,7 +86,12 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>A height set's samples in one grid, south row first; NaN where there is none.</summary>
         sealed class Ground
         {
-            public readonly int Cols, Rows;
+            /// <summary>
+            /// the columns and rows that hold heights, up to but not including East and North: a set's grid is whole tiles, so
+            /// its heights can end well inside it
+            /// </summary>
+            public readonly int West = int.MaxValue, East, South = int.MaxValue, North;
+            readonly int _cols, _rows;
             readonly float[] _heights;
             readonly double _res;
             readonly int _reach;
@@ -89,15 +101,21 @@ namespace SnowboardAnywhere.Game.Terrain
                 var m = set.Meta;
                 _res = m.Res;
                 _reach = Math.Max(1, (int)Math.Round(RibReach / _res));
-                Cols = m.TilesX * m.TileSize; Rows = m.TilesY * m.TileSize;
-                _heights = new float[Cols * Rows];
-                for (int row = 0; row < Rows; row++)
-                    for (int col = 0; col < Cols; col++)
-                        _heights[row * Cols + col] = (float)set.SampleNearest(m.MinX + (col + 0.5) * _res, m.MinY + (row + 0.5) * _res);
+                _cols = m.TilesX * m.TileSize; _rows = m.TilesY * m.TileSize;
+                _heights = new float[_cols * _rows];
+                for (int row = 0; row < _rows; row++)
+                    for (int col = 0; col < _cols; col++)
+                    {
+                        double h = set.SampleNearest(m.MinX + (col + 0.5) * _res, m.MinY + (row + 0.5) * _res);
+                        _heights[row * _cols + col] = (float)h;
+                        if (double.IsNaN(h)) continue;
+                        West = Math.Min(West, col); East = Math.Max(East, col + 1);
+                        South = Math.Min(South, row); North = Math.Max(North, row + 1);
+                    }
             }
 
             double At(int col, int row) =>
-                (uint)col < (uint)Cols && (uint)row < (uint)Rows ? _heights[row * Cols + col] : double.NaN;
+                (uint)col < (uint)_cols && (uint)row < (uint)_rows ? _heights[row * _cols + col] : double.NaN;
 
             /// <summary>one sample's rise per metre east and north and its rock weight; false when a height it needs is missing</summary>
             public bool Look(int col, int row, out double east, out double north, out double rock)
@@ -110,7 +128,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (double.IsNaN(east + north + over)) return false;
                 double lean = RibLean * Math.Clamp(over / reach / RibFull, -1, 1);
                 double slope = Math.Atan(Geom2D.Length(east, north));
-                rock = Exposure.Rock(0, Exposure.Steep(slope + lean, _res), Exposure.Scour(h, over, reach), 0);
+                rock = Exposure.Steep(slope + lean, _res);
                 return true;
             }
         }
