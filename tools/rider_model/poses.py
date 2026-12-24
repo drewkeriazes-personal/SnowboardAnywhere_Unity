@@ -308,7 +308,8 @@ def solve(name, lean_deg=0.0):
             W[foot] = boot
             at[low], at[foot] = at[up] + W[up] @ Vector((0, 0, -0.44)), ankle
     legs()
-    deg = stance.fold(at)
+    laid = min(max(math.radians(lean_deg) / DEEP_FROM, 0), 1)  # over on his toes he keeps the chest up
+    deg = stance.fold(at) * (1 - laid * laid * (3 - 2 * laid))
     pivot = (at["LeftUpLeg"] + at["RightUpLeg"]) / 2
     pelvis, back, neck = stance.turn(deg * stance.PELVIS_SHARE), stance.turn(deg), stance.turn(deg / 2)
     hips = pivot + pelvis @ (at["Hips"] - pivot)
