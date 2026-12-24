@@ -185,7 +185,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Click("Boot_L");
             Assert.AreEqual("strapless", Worn("boots"));
             ClickAt(walls.TransformPoint(0.25f, 0.9f, 0.45f));
-            Assert.AreEqual(("plain", "strapless"), (Worn("boardArt"), Worn("boots")), "a click on him changes nothing");
+            Assert.AreEqual(("plain", "strapless"), ((string)Worn("boardArt"), (string)Worn("boots")), "a click on him changes nothing");
 
             yield return Leave();
             yield return null;
