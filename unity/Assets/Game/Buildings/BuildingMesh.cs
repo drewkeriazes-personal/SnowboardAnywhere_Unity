@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.Buildings
             var at = new Dictionary<(int, int), List<BuildingPlan>>();
             foreach (var p in Plans)
             {
-                var k = ((int)Math.Floor(p.Points[0][0] / size), (int)Math.Floor(p.Points[0][1] / size));
+                var k = ((int)Math.Floor(p.Corner[0] / size), (int)Math.Floor(p.Corner[1] / size));
                 if (!at.TryGetValue(k, out var bin)) { at[k] = bin = new List<BuildingPlan>(); bins.Add((k, bin)); }
                 bin.Add(p);
             }
@@ -121,7 +121,8 @@ namespace SnowboardAnywhere.Game.Buildings
             int seed = BuildingDress.SeedAt(b.Points[0][0], b.Points[0][1]);
             var dress = new BuildingDress(_region, style, area, named || ShopKinds.Contains(kind), seed);
             // the roof goes above the highest ground, or a big footprint on a slope is buried uphill
-            return new BuildingPlan(pts, area, b.ZBase, b.ZMax ?? b.ZBase, height, style, dress, named, kind == "roof", shelter);
+            return new BuildingPlan(pts, b.Points[0], area, b.ZBase, b.ZMax ?? b.ZBase, height, style, dress, named,
+                kind == "roof", shelter);
         }
 
         BuildingStyle StyleOf(BuildingFeature b, string kind, bool named, double area)

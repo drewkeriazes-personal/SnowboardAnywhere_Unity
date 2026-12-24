@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Game.Buildings
 
         /// <summary>the footprint, counter-clockwise, its closing point dropped</summary>
         public readonly List<double[]> Points;
+        /// <summary>the pack's own first corner, which says what square it is in; Points of a clockwise one start elsewhere</summary>
+        public readonly double[] Corner;
         public readonly double Bottom, Ground, Top, Pitch;
         public readonly BuildingStyle Style;
         public readonly BuildingDress Dress;
@@ -48,10 +50,11 @@ namespace SnowboardAnywhere.Game.Buildings
         public bool LeanTo => _fall > 0;
         public double Height => Top - Ground;
 
-        public BuildingPlan(List<double[]> points, double area, double lowest, double highest, double height, BuildingStyle style,
-            BuildingDress dress, bool named, bool roofOnly, Shelter shelter)
+        public BuildingPlan(List<double[]> points, double[] corner, double area, double lowest, double highest, double height,
+            BuildingStyle style, BuildingDress dress, bool named, bool roofOnly, Shelter shelter)
         {
             (Points, Bottom, Ground, Top, Style, Dress) = (points, lowest - Sink, highest, highest + height, style, dress);
+            Corner = corner;
             Pitch = Pitches[(int)style];
             Canopy = roofOnly || shelter != null;
             if (shelter != null && shelter.LeanTo) (_leanX, _leanY, _fall, _from) = Lean(points, shelter.wall);
