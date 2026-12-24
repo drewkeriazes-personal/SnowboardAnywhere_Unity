@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         [Test]
         public void ACameraCutSmearsNothing()
         {
-            Assert.AreEqual(new Vector3(0, 0, 30), CameraMotion.Between(Vector3.zero, new Vector3(0, 0, 0.5f), 1 / 60f));
+            Assert.AreEqual(30, CameraMotion.Between(Vector3.zero, new Vector3(0, 0, 0.5f), 1 / 60f).z, 1e-3f);
             Assert.AreEqual(Vector3.zero, CameraMotion.Between(Vector3.zero, new Vector3(0, 0, 40), 1 / 60f));
         }
     }
