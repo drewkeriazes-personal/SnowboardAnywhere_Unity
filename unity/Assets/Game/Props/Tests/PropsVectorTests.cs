@@ -209,9 +209,9 @@ namespace SnowboardAnywhere.Game.Props.Tests
                     double hi = c < 2 ? three.Max(m => D(m[10 + c]) + D(m[3 + c])) : -three.Min(m => D(m[9]) + D(m[5]));
                     Near(lo, ab.min[c], 1e-3, $"arch min {c}"); Near(hi, ab.max[c], 1e-3, $"arch max {c}");
                 }
-                // nothing hangs under the clearance between the posts: the lower rail is inside the arch's bounds, so they miss it
-                double inside = lm.list[i].span / 2 - 0.5;
-                Near(lm.list[i].clearance, arch.sharedMesh.vertices.Where(v => Math.Abs(v.x) < inside).Min(v => v.y), 1e-3, "arch clearance");
+                // the lower rail's ends, past the posts, hang at the clearance: the bounds miss a rail set too low
+                double past = lm.list[i].span / 2 + 0.5;
+                Near(lm.list[i].clearance, arch.sharedMesh.vertices.Where(v => Math.Abs(v.x) > past).Min(v => v.y), 1e-3, "arch clearance");
                 tm.RemoveAll(InArch);
                 Assert.AreEqual(tm.Count, meshes.Count, "mesh count");
                 for (int k = 0; k < tm.Count; k++)
