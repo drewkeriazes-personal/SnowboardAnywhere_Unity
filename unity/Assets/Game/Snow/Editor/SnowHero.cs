@@ -154,6 +154,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 sky.ApplyClock();
                 StillCapture.DrawDay(sky, SnowDay.mid, 0);
                 Aim(cam, session.Ground, spot, view);
+                Dent(deform, spot, view);
                 StillCapture.Settle(terrain, cam);
                 dress.Settle();
                 foreach (var look in Looks(Args.Has("-each")))
@@ -184,6 +185,17 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             sky.Light.Midday = look.Midday;
             sky.Light.LowSun = look.LowSun;
             sky.ApplyClock();
+        }
+
+        /// <summary>
+        /// the snow window round what the view looks at: it follows the rider, who has ridden on out of it. The game's
+        /// camera is never that far from the rider
+        /// </summary>
+        static void Dent(SnowDeform deform, Spot spot, View view)
+        {
+            double a = spot.Heading * Math.PI / 180, dx = Math.Sin(a), dy = Math.Cos(a);
+            double along = (view.Along + view.ToAlong) / 2, right = (view.Right + view.ToRight) / 2;
+            deform.Update(spot.X + dx * along + dy * right, spot.Y + dy * along - dx * right, 0, 0);
         }
 
         static void Aim(Camera cam, DemGround ground, Spot spot, View view)
