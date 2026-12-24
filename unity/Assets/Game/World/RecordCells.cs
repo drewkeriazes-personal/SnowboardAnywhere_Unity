@@ -81,8 +81,11 @@ namespace SnowboardAnywhere.Game.World
             else
                 Workers.Run(() =>
                 {
-                    try { c.Records = _pack.ReadRecords(_kind, key); }
-                    catch (Exception e) { _logError($"{_kind}/{key}.bin: {e.Message}"); c.Records = Array.Empty<float>(); }
+                    var records = Array.Empty<float>();
+                    try { records = _pack.ReadRecords(_kind, key); }
+                    catch (Exception e) { _logError($"{_kind}/{key}.bin: {e.Message}"); }
+                    // after the log, so a cell that reads as done has reported its error, and even when the log throws
+                    finally { c.Records = records; }
                 });
             return c;
         }
