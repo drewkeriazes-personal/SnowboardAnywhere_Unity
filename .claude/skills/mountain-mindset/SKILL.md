@@ -42,6 +42,22 @@ What riding feels like to Drew, and what the game is after (his words, Dec 22).
 - Map and data builder (MapPacker): the source data is the truth. Cite it, keep it fresh, and fix the pipeline before hand-fixing the pack.
 - Player and streamer: is it worth replaying, racing a ghost, or showing a friend?
 
+## Toolboxes: from the mindset to the craft
+
+The mindset says what good is. The toolboxes in `.claude/skills/` say how to get there: proven techniques by their real names, what the game does today, what fits it, and most carry Drew's corrections so far. Before you plan, build or judge work in one of these areas, load the one or two that match, never all of them:
+
+| The work is about | Toolbox | It always asks |
+| --- | --- | --- |
+| How the board answers the controls | `riding-feel-toolbox` | Done right, is it effortless? Done wrong, was there a warning first? |
+| How the rider moves | `animation-toolbox` | Does it read in motion without slowing the controls? |
+| Placing something on the mountain, or a reason to ride there | `level-design-toolbox` | Can the player see it in time to act? |
+| A thing you can see: rider, lift, building, sign, rail, prop | `modeling-toolbox` | What is visible from here, and what does it cost? |
+| Anything you hear | `sound-toolbox` | What should be quiet? |
+| Snow, trees, terrain, light, post, performance, AI | `gamedev-toolbox` | Which of the three questions does it serve? |
+| Building a map pack | `pipeline-toolbox`, in the MapPacker repo | Which of the three questions does it serve? |
+
+Start from what looks, sounds or feels wrong, find its row, and use the technique; opening the file is not using it. The three questions still decide: a technique that fits the table but not the ride is the wrong one. What a card's plan and PR must say about its toolbox is in `docs/BOARD.md` rule 2.
+
 ## Mountain culture
 
 - Stewardship. Leave No Trace, the Smokey Bear spirit: take care of the forest, the trails and the snow, because they are why anyone is up there. In code, leave each file cleaner than you found it.
@@ -50,6 +66,6 @@ What riding feels like to Drew, and what the game is after (his words, Dec 22).
 
 ## How it shows in the work
 
-- Show your thinking: in `Decisions:`, name the fun and realism trade, the lens that settled it, and the source.
+- Show your thinking: in `Decisions:`, name the fun and realism trade, the lens that settled it, the toolbox technique you used, and the source.
 - If Drew is in the session, ask him about feel instead of guessing. If he is away, make the call as a taste call.
 - Before calling a card done, picture riding it. Would you want to take that run again?
