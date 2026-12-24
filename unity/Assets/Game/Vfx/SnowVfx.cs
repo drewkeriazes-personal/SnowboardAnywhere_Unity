@@ -36,6 +36,8 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>the same light's halves for the spray, which shades itself: the sun square on, and the sky</summary>
         public Vector4 SpraySun { get; private set; } = new Vector4(0.7f, 0.7f, 0.7f, 0);
         public Vector4 SpraySky { get; private set; } = new Vector4(0.3f, 0.3f, 0.3f, 0);
+        /// <summary>the sun out of any ridge's shade</summary>
+        public Vector4 OpenSun { get; private set; }
         /// <summary>toward the sun, or the moon at night</summary>
         public Vector3 SunDir { get; private set; } = Vector3.up;
         /// <summary>the way the rider goes (level, unit; zero at rest)</summary>
@@ -49,6 +51,11 @@ namespace SnowboardAnywhere.Game.Vfx
         public readonly CameraMotion Motion = new CameraMotion();
         /// <summary>the line ahead starts to matter at this speed (m/s), and reaches this many seconds and metres on</summary>
         const float LineFrom = 3, LineSeconds = 0.8f, LineLeast = 6;
+        /// <summary>snow blown off the ridges round the camera, and the trees over a place (pack x, y; 0 open to 1 closed)</summary>
+        public Ridges Ridges { get; private set; }
+        public Func<double, double, double> Stand;
+        /// <summary>seconds, for what runs whether or not he rides or snow falls</summary>
+        public float Clock { get; private set; }
         readonly ParticleLight light = new ParticleLight();
 
         SnowVfxPass pass;
@@ -72,6 +79,7 @@ namespace SnowboardAnywhere.Game.Vfx
             Spray = new Spray(seed);
             Puffs = new Puffs(seed);
             Snow = new FallingSnow(seed);
+            Ridges = new Ridges((x, y) => Ground?.Invoke(x, y) ?? double.NaN, (x, y) => Stand?.Invoke(x, y) ?? 0);
             Material = new Material(Resources.Load<Shader>("SnowParticles")) { hideFlags = HideFlags.DontSave };
             Material.SetTexture("_SA_PuffsA", Resources.Load<Texture2D>("SnowPuffsA"));
             Material.SetTexture("_SA_PuffsB", Resources.Load<Texture2D>("SnowPuffsB"));
@@ -110,9 +118,7 @@ namespace SnowboardAnywhere.Game.Vfx
             var (x, y, z) = WorldFrame.ToPack(b.Surface);
             var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
             SprayColor = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)Sky.Light.Exposure);
-            SpraySun = new Vector4((float)light.Sun[0], (float)light.Sun[1], (float)light.Sun[2], 0);
-            SpraySky = new Vector4((float)light.Sky[0], (float)light.Sky[1], (float)light.Sky[2], 0);
-            SunDir = WorldFrame.Dir(Sky.Light.LightDirPack);
+            SpraySun = Rgb(Sky.Light.SunColor, Sky.Light.SunIntensity * light.Sunlit);
         }
 
         void LookAhead(in BoardSnow b)
@@ -133,6 +139,11 @@ namespace SnowboardAnywhere.Game.Vfx
             if (Sky == null) return;
             Snow.Set(Weather.FallingSnow(Sky.Drawn), Flakes);
             Snow.Update(dt);
+            Clock = Mathf.Repeat(Clock + dt, 3600); // a float's step stays under a millisecond
+            var L = Sky.Light;
+            OpenSun = Rgb(L.SunColor, L.SunIntensity);
+            SpraySky = Rgb(L.HemiColor, L.HemiIntensity);
+            SunDir = WorldFrame.Dir(L.LightDirPack);
             float k = 0.45f + 0.6f * (float)Sky.Light.HemiIntensity / 1.4f; // TS RideFrame snow.update brightness
             SnowColor = new Vector4(0.95f * k, 0.96f * k, k, (float)Sky.Light.Exposure);
         }
@@ -161,9 +172,22 @@ namespace SnowboardAnywhere.Game.Vfx
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            LookAtRidges(cam);
             Puffs.Upload(); // the bursts emitted anywhere this frame draw this frame
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
+
+        /// <summary>the ridges' snow for this camera; <paramref name="all"/>: every crest in reach now, for a still</summary>
+        public void LookAtRidges(Camera cam, bool all = false)
+        {
+            if (Sky == null) return;
+            double wind = Snow.Clock?.Speed(Sky.Drawn) ?? WindClock.MeanSpeed(Sky.Drawn);
+            Ridges.Look(cam.transform.position, Snow.Wind, wind, Sky.Light, all);
+        }
+
+        /// <summary>a light over pi, as URP's lights are</summary>
+        static Vector4 Rgb(double[] color, double intensity) => new Vector4((float)(color[0] * intensity / Math.PI),
+            (float)(color[1] * intensity / Math.PI), (float)(color[2] * intensity / Math.PI), 0);
 
         void OnDestroy()
         {
@@ -171,6 +195,7 @@ namespace SnowboardAnywhere.Game.Vfx
             Spray?.Dispose();
             Puffs?.Dispose();
             Snow?.Dispose();
+            Ridges?.Dispose();
             if (Material != null) DestroyImmediate(Material);
         }
     }

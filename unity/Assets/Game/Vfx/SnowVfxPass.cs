@@ -22,17 +22,18 @@ namespace SnowboardAnywhere.Game.Vfx
             SunDirId = Shader.PropertyToID("_SA_SunDir"), SkyId = Shader.PropertyToID("_SA_Sky"), LineId = Shader.PropertyToID("_SA_Line"),
             RiderId = Shader.PropertyToID("_SA_Rider"),
             RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion"),
-            DriftId = Shader.PropertyToID("_SA_Drift");
+            DriftId = Shader.PropertyToID("_SA_Drift"), CrestsId = Shader.PropertyToID("_SA_Crests"),
+            RidgeId = Shader.PropertyToID("_SA_Ridge");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
-            puffProps = new MaterialPropertyBlock();
+            puffProps = new MaterialPropertyBlock(), ridgeProps = new MaterialPropertyBlock();
 
         class PassData
         {
             public Material mat;
-            public MaterialPropertyBlock spray, snow, puffs;
-            public int sprayN, snowN, puffN;
+            public MaterialPropertyBlock spray, snow, puffs, ridges;
+            public int sprayN, snowN, puffN, ridgeN;
         }
 
         public SnowVfxPass(SnowVfx vfx)
@@ -68,16 +69,28 @@ namespace SnowboardAnywhere.Game.Vfx
             Set(puffProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Puffs.Ring.Time), fwd, view, vfx.SprayColor, Vector2.zero);
             puffProps.SetBuffer(PuffsId, vfx.Puffs.Buffer);
 
+            int ridgeN = vfx.Ridges.Count * Ridges.Puffs;
+            if (ridgeN > 0)
+            {
+                Set(ridgeProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Clock), fwd, view, vfx.SprayColor, Vector2.zero);
+                SetMotion(ridgeProps, cam, motion);
+                SetLight(ridgeProps, vfx.OpenSun);
+                ridgeProps.SetBuffer(CrestsId, vfx.Ridges.Buffer);
+                ridgeProps.SetVector(RidgeId, vfx.Ridges.Wind);
+            }
+
             using (var b = graph.AddRasterRenderPass<PassData>("SA Snow VFX", out var data, Sampler))
             {
                 data.mat = vfx.Material;
-                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps;
-                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN;
+                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps; data.ridges = ridgeProps;
+                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN; data.ridgeN = ridgeN;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
                 if (res.mainShadowsTexture.IsValid()) b.UseTexture(res.mainShadowsTexture); // the spray stands in the sun's shadows
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
+                    if (d.ridgeN > 0) // the farthest, so first
+                        ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 3, MeshTopology.Triangles, d.ridgeN * 6, 1, d.ridges);
                     ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 0, MeshTopology.Triangles, d.sprayN * 6, 1, d.spray);
                     if (d.snowN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 1, MeshTopology.Triangles, d.snowN * 6, 1, d.snow);
                     if (d.puffN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 2, MeshTopology.Triangles, d.puffN * 6, 1, d.puffs);

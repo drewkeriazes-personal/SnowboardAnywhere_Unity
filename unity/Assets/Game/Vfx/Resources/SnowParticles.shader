@@ -1,5 +1,5 @@
 // The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts) and the Outrun puffs
-// (pass 2, TS world/Puffs.ts), drawn by SnowVfxPass as camera-facing quads the size of TS's points (gl_PointSize, with its pixel clamps), after the atmosphere pass. Every
+// (pass 2, TS world/Puffs.ts) and the ridges' blown snow (pass 3), drawn by SnowVfxPass as camera-facing quads the size of TS's points (gl_PointSize, with its pixel clamps), after the atmosphere pass. Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // The spray is lit: its puffs carry the light they let through from six sides (tools/vfx/snow_puffs.py), so a flat sprite
 // shades as a lump for any sun, and glows when the sun is behind it. The flakes and the bursts are flat, as TS's are.
@@ -273,6 +273,64 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float a = (r < 0.5 ? lerp(1.0, 0.7, r * 2.0) : lerp(0.7, 0.0, saturate(r * 2.0 - 1.0))) * 0.9;
                 clip(a - 0.05);
                 return float4(Display(_SA_Color.rgb * i.color), a);
+            }
+            ENDHLSL
+        }
+
+        // snow blowing off the ridges (Ridges.cs): each crest runs RIDGE_PUFFS long puffs down the wind, one after another
+        Pass
+        {
+            Name "Ridges"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 4.5
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "SnowPuff.hlsl"
+
+            #define RIDGE_PUFFS 16
+            #define LIFE 4.5              // s in the air
+            #define WIDE 22.0             // how far along the ridge a crest's puffs start from it (m), either way
+            struct Crest { float3 at; float power; float across; float lee; float seed; };
+            StructuredBuffer<Crest> _SA_Crests;
+            float4 _SA_Ridge;             // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
+
+            S2F Vert(uint id : SV_VertexID)
+            {
+                S2F o = (S2F)0;
+                o.pos = float4(2, 2, 2, 1);
+                uint n = id / 6, k = n % RIDGE_PUFFS;
+                Crest r = _SA_Crests[n / RIDGE_PUFFS];
+                float turns = _SA_CamPos.w / LIFE + (k + r.seed) / RIDGE_PUFFS, u = frac(turns);
+                float seed = frac(sin(floor(turns) * 12.99 + k * 78.23 + r.seed * 311.7) * 43758.5);   // new for each puff it lets go
+                float speed = length(_SA_Ridge.xy), t = u * LIFE;
+                float2 way = _SA_Ridge.xy / max(speed, 1e-3), left = float2(-way.y, way.x);
+                float beside = (frac(seed * 17.0) * 2.0 - 1.0) * WIDE, gone = speed * t * (0.6 + 0.4 * seed);
+                float size = lerp(2.5, 11.0, sqrt(u)) * (0.7 + 0.6 * seed);
+                // it leaves the crest level and sinks into the lee behind it, slower than the ground falls away
+                float3 p = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
+                p.xz += left * beside + way * gone;
+                p.y += r.across * beside + 0.12 * size - min(r.lee, 0.6) * gone * 0.35 * u;
+
+                float3 q = p - _SA_CamPos.xyz;
+                float d = dot(q, _SA_CamFwd.xyz), dist = length(q);
+                float a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.2, 1.0, u)) * 0.6 * r.power * _SA_Ridge.z;
+                a *= smoothstep(12.0, 45.0, dist) * (1.0 - smoothstep(420.0, 600.0, dist)) * exp(-_SA_Ridge.w * dist);
+                if (d < 1.0 || a < 0.01) return o;
+
+                float3 up = _SA_CamUp.xyz, right = normalize(cross(up, _SA_CamFwd.xyz));
+                float2 along;
+                float reach = min(Smear(q, float3(_SA_Ridge.x, 0.0, _SA_Ridge.y) + _SA_Motion.xyz, right, up, along) * 0.8, 2.5 * size);
+                float2 c = Corners[id % 6], span = c * float2(size + reach, size);
+                float2 at = along * span.x + float2(-along.y, along.x) * span.y;
+                float3 ws = p + right * at.x + up * at.y;
+                o.pos = mul(_SA_VP, float4(ws, 1.0));
+                o.uv = float4(TileUv(seed, c), c);
+                o.kind = float3(CLOUD, 0.0, 0.3 + 0.7 * u);
+                o.sun = SunInSprite(q, right, up, along);
+                o.look = float4(a, 1.0, 1.0, MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
+                o.sky = _SA_Sky.rgb * SHADE_TINT;
+                return o;
             }
             ENDHLSL
         }
