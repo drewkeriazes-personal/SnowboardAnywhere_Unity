@@ -78,6 +78,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void TheCardLineStartsWithTheVersion()
+        {
+            Assert.AreEqual("v19 (latest) · top 3527 m", MenuInfo.CardLine("v19 (latest)", "top 3527 m"));
+            Assert.AreEqual("top 3527 m", MenuInfo.CardLine("", "top 3527 m"), "no version to show");
+            Assert.AreEqual("v5", MenuInfo.CardLine("v5", ""), "a pack with no numbers (synth)");
+        }
+
+        [Test]
         public void TheStartLineIsTsStartLabel()
         {
             var bigSky = new PackMeta { StartLabel = "Starts at the top of Powder Seeker 6", StartRun = "Morningstar" };
