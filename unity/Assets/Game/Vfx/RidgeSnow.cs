@@ -13,10 +13,10 @@ namespace SnowboardAnywhere.Game.Vfx
     public sealed class RidgeSnow
     {
         /// <summary>cells a side, and their width (m): crests are found out to half the grid</summary>
-        public const int Side = 32;
-        public const double Cell = 40;
+        public const int Side = 48;
+        public const double Cell = 20;
         /// <summary>how far up and down the wind from its middle a cell looks for its crest, and in what steps (m)</summary>
-        const double Walk = 25, Stride = 5;
+        const double Walk = 12, Stride = 2;
         /// <summary>the ground this far before and behind a crest says how sharp it is (m)</summary>
         const double Beside = 40;
         /// <summary>wind over open ridges against the wind over the canopy: they stand in faster air</summary>
@@ -31,8 +31,10 @@ namespace SnowboardAnywhere.Game.Vfx
             public float X, Y, Z;
             /// <summary>0..1: how much snow it gives</summary>
             public float Power;
-            /// <summary>its rise per metre to the wind's left, and its fall per metre behind it</summary>
-            public float Across, Lee;
+            /// <summary>where the crest is half a cell to the wind's left and right: metres down the wind from here, and up</summary>
+            public float LeftAlong, LeftUp, RightAlong, RightUp;
+            /// <summary>its fall per metre behind it</summary>
+            public float Lee;
             /// <summary>0..1, the cell's own</summary>
             public float Seed;
         }
@@ -88,13 +90,8 @@ namespace SnowboardAnywhere.Game.Vfx
 
         Crest Find(long ci, long cj, double e, double n)
         {
-            double x = (ci + 0.5) * Cell, y = (cj + 0.5) * Cell, top = double.NegativeInfinity, at = 0;
-            for (double s = -Walk; s <= Walk; s += Stride)
-            {
-                double h = _ground(x + e * s, y + n * s);
-                if (!(h > top)) continue; // NaN too
-                (top, at) = (h, s);
-            }
+            double x = (ci + 0.5) * Cell, y = (cj + 0.5) * Cell;
+            var (at, top) = Top(x, y, e, n);
             if (Math.Abs(at) >= Walk) return default; // still climbing at the end of the walk: another cell's crest
             x += e * at;
             y += n * at;
@@ -102,13 +99,29 @@ namespace SnowboardAnywhere.Game.Vfx
             double power = Geom2D.SmoothStep(before + behind, 8, 20) * Geom2D.SmoothStep(behind, 3, 10);
             if (!(power > 0)) return default;
             power *= 1 - Geom2D.SmoothStep(_stand(x, y), 0.1, 0.4);
-            double side = _ground(x - n * Stride, y + e * Stride) - _ground(x + n * Stride, y - e * Stride);
+            var (left, leftTop) = Top(x - n * Cell / 2, y + e * Cell / 2, e, n);
+            var (right, rightTop) = Top(x + n * Cell / 2, y - e * Cell / 2, e, n);
             return new Crest
             {
                 X = (float)x, Y = (float)y, Z = (float)top, Power = (float)power,
-                Across = double.IsNaN(side) ? 0 : (float)(side / (2 * Stride)), Lee = (float)(behind / Beside), Seed = Hash(ci, cj),
+                LeftAlong = (float)left, LeftUp = Up(leftTop, top), RightAlong = (float)right, RightUp = Up(rightTop, top),
+                Lee = (float)(behind / Beside), Seed = Hash(ci, cj),
             };
         }
+
+        /// <summary>the highest ground within a walk up and down the wind from (x, y): how far down it, and how high</summary>
+        (double at, double top) Top(double x, double y, double e, double n)
+        {
+            double at = 0, top = double.NegativeInfinity;
+            for (double s = -Walk; s <= Walk; s += Stride)
+            {
+                double h = _ground(x + e * s, y + n * s);
+                if (h > top) (at, top) = (s, h); // never NaN
+            }
+            return (at, top);
+        }
+
+        static float Up(double there, double here) => double.IsInfinity(there) ? 0 : (float)(there - here);
 
         static float Hash(long i, long j)
         {
