@@ -104,7 +104,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             if (!bone.IsChildOf(rig[joint])) return 0;
             string own = $"{joint} ";
-            return bone.name.StartsWith(own, StringComparison.Ordinal) ? int.Parse(bone.name.Substring(own.Length)) / 4f : 1;
+            // a cloth bone is named after its joint too, and hangs past it
+            return bone.name.StartsWith(own, StringComparison.Ordinal) && int.TryParse(bone.name.Substring(own.Length), out int step) ? step / 4f : 1;
         }
 
         /// <summary>
