@@ -122,9 +122,9 @@ namespace SnowboardAnywhere.Game.Vfx
         /// </summary>
         (float kind, float life, float size) Pick(double soft, double hard, double force)
         {
-            double big = 0.6 + 0.4 * force, cloud = 0.55 * soft + 0.2 * (1 - soft) * (1 - hard);
+            double big = 0.6 + 0.4 * force, cloud = 0.5 * soft + 0.2 * (1 - soft) * (1 - hard);
             if (_rnd.NextDouble() < cloud)
-                return (SprayKind.Cloud, (float)((0.45 + 0.55 * soft) * (0.8 + 0.7 * _rnd.NextDouble())),
+                return (SprayKind.Cloud, (float)((0.35 + 0.45 * soft) * (0.7 + 0.8 * _rnd.NextDouble())),
                     (float)((0.2 + 0.16 * soft + 0.2 * _rnd.NextDouble()) * big));
             if (_rnd.NextDouble() < 0.6 * hard)
                 return (SprayKind.Chip, (float)(0.45 + 0.45 * _rnd.NextDouble()),

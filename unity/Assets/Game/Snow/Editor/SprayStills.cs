@@ -22,18 +22,23 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
     /// <summary>
     /// The board's spray on a scripted hard carve, in powder, on a groomer and on ice, each shot from the same three views:
     /// the chase camera, against the sun, and across it. The ride and the cameras do not read the spray, so two checkouts
-    /// shoot the same frames. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
+    /// shoot the same frames. Two more scenes: the same carve in a storm, the camera riding with him so the flakes streak, and a
+    /// bare ridge in a strong wind on a clear day. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
     /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
-    /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 200]</c>.
+    /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 40]</c>.
     /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
-    /// carve and the snow in the air. -bench also times each view with the snow effects off and on. Exit 1 when the rider
-    /// fell or a carve threw no snow.
+    /// carve and the snow in the air. -bench then rides each carve again and times its views
+    /// with the snow effects off and on. Exit 1 when the rider fell, a carve threw no snow or the ridge gave none.
     /// </summary>
     public static class SprayStills
     {
         const float Dt = 1 / 60f;
         /// <summary>the carve: tuck to this speed (m/s), a turn one way, then the hard one the still catches (frames)</summary>
         const double CarveFrom = 14;
+        /// <summary>renders a view, off and on each: Unity frees what a render took only when the editor's frame ends, and about
+        /// 1,900 in this one frame ran an 8 GB card out of memory</summary>
+        const int MostBench = 60;
+        const int Warm = 10;
         const int FirstTurn = 20, Carve = 31, Longest = 1500;
         const double DefaultHour = 14, ChaseFov = 68;
         const float SideDistance = 6.5f, EyeHeight = 1.3f, LookHeight = 0.8f, SideFov = 50;
@@ -48,6 +53,12 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             /// <summary>squat drives the edge in; ice does not hold that and he falls</summary>
             public bool Hard = true;
             public HeldSnow Snow;
+            /// <summary>the weather, or null for -weather</summary>
+            public Cover? Cover;
+            /// <summary>the wind over the canopy (m/s), or null for the weather's</summary>
+            public double? Wind;
+            /// <summary>only the chase camera, or no ride at all: the ridge at X, Y from along it and from under it</summary>
+            public bool ChaseOnly, Ridge;
         }
 
         static readonly Scene[] Scenes =
@@ -55,6 +66,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             new Scene { Name = "powder", X = -734, Y = 1728, HeadingDeg = 20, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 } },
             new Scene { Name = "groomer", X = -3420, Y = 2317, HeadingDeg = 321, Snow = new HeldSnow { Groomed = 1, Depth = 0.025 } },
             new Scene { Name = "ice", X = 3676, Y = -72, HeadingDeg = 180, Hard = false, Snow = new HeldSnow { Ice = 1, Depth = 0.004 } },
+            new Scene
+            {
+                Name = "flakes", X = -734, Y = 1728, HeadingDeg = 20, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 },
+                Cover = Cover.Storm, ChaseOnly = true,
+            },
+            new Scene
+            {
+                Name = "ridge", X = -4020, Y = -3460, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 }, Wind = 8, Ridge = true,
+            },
         };
 
         /// <summary>one kind of snow everywhere, so a still shows that kind and not the day's mix</summary>
@@ -88,24 +108,28 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; // each carve opens a new scene, which destroys what is not kept
             int shot = 0;
             bool ok = true;
-            foreach (var scene in Scenes)
-            {
-                if (only != null && only != scene.Name) continue;
-                ok &= Shoot(scene, dir, rt);
-                shot++;
-            }
+            int bench = Math.Min(MostBench, (int)Args.Number("-bench", 0));
+            // every still first: timing takes hundreds of renders, and a run that dies in them has its pictures
+            foreach (int frames in bench > 0 ? new[] { 0, bench } : new[] { 0 })
+                foreach (var scene in Scenes)
+                {
+                    if (only != null && only != scene.Name) continue;
+                    ok &= Shoot(scene, dir, rt, frames);
+                    shot++;
+                }
             Object.DestroyImmediate(rt);
             if (shot == 0) Debug.LogError($"SprayStills: no carve named {only}");
             return ok && shot > 0 ? 0 : 1;
         }
 
-        static bool Shoot(Scene s, string dir, RenderTexture rt)
+        /// <summary>the carve ridden, and its views shot, or timed over <paramref name="bench"/> renders each</summary>
+        static bool Shoot(Scene s, string dir, RenderTexture rt, int bench)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string pack = RunOptions.Current.PackOr("vail");
             var cam = StillCapture.MakeScene(PackStream.Open(pack), out var terrain, out var sky, DefaultHour);
             sky.CloudTime = 0;
-            sky.SetWeather(Weather.Parse(RunOptions.Current.Cover ?? "clear").Value, false);
+            sky.SetWeather(s.Cover ?? Weather.Parse(RunOptions.Current.Cover ?? "clear").Value, false);
             cam.nearClipPlane = 0.1f;
             StillCapture.DrawDay(sky, SnowDay.mid, s.NewSnow);
 
@@ -118,25 +142,35 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 session.Place(s.X, s.Y, s.HeadingDeg * Tuning.D2R, s.Snow.Groomed > 0);
                 var r = session.Rider;
                 r.SnowPatch = s.Snow;
-                Ride(s, session, tracks, deform, dress);
+                var vfx = Object.FindAnyObjectByType<SnowVfx>();
+                vfx.Stand = session.Pack.CanopyAt;
+                if (s.Wind != null) vfx.Snow.Clock = new WindClock { ForcedSpeed = s.Wind };
+                if (s.Ridge) dress.Frame(Dt, new Sim.Input());
+                else Ride(s, session, tracks, deform, dress);
                 bool ok = r.Crashed <= 0;
-                foreach (var (view, pose) in Views(session, sky))
+                foreach (var (view, pose) in s.Ridge ? RidgeViews(s, session) : Views(session, sky))
                 {
+                    if (s.ChaseOnly && view != "chase") continue;
                     pose(cam);
+                    vfx.Motion.Held = view == "chase" ? WorldFrame.Dir(r.Vx, r.Vy, r.Vz) : Vector3.zero;
                     StillCapture.Settle(terrain, cam);
                     dress.Settle();
+                    vfx.LookAtRidges(cam, true);
+                    if (bench > 0)
+                    {
+                        Bench($"{s.Name} {view}", cam, rt, vfx, bench);
+                        continue;
+                    }
                     string png = Path.Combine(dir, $"spray-{s.Name}-{view}.png");
                     var still = StillCapture.Still(cam, rt);
                     File.WriteAllBytes(png, still.EncodeToPNG());
                     Object.DestroyImmediate(still);
-                    var vfx = Object.FindAnyObjectByType<SnowVfx>();
                     int live = Live(vfx.Spray);
-                    ok &= live > 0;
+                    ok &= s.Ridge ? vfx.Ridges.Count > 0 : live > 0;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                        "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, sun {7:F0} deg up, crashed {8}; wrote {9}",
-                        s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png));
-                    int frames = (int)Args.Number("-bench", 0);
-                    if (frames > 0) Bench($"{s.Name} {view}", cam, rt, vfx, frames);
+                        "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, {10} crests, "
+                        + "sun {7:F0} deg up, crashed {8}; wrote {9}",
+                        s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png, vfx.Ridges.Count));
                 }
                 return ok;
             }
@@ -188,6 +222,20 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             yield return ("side", cam => Beside(cam, session, across));
         }
 
+        /// <summary>the ridge from beside its crest, looking along it, and from the lee under it</summary>
+        static IEnumerable<(string, Action<Camera>)> RidgeViews(Scene s, RideSession session)
+        {
+            Action<Camera> From(double east, double north, double up, double toEast, double toNorth) => cam =>
+            {
+                Vector3 At(double x, double y, double over) => WorldFrame.ToUnity(x, y, session.Ground.groundHeight(x, y) + over);
+                var eye = At(s.X + east, s.Y + north, up);
+                cam.fieldOfView = 60;
+                cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(At(s.X + toEast, s.Y + toNorth, 6) - eye));
+            };
+            yield return ("along", From(-60, -230, 12, 10, 60));
+            yield return ("below", From(260, -120, 6, 0, 20));
+        }
+
         static void Beside(Camera cam, RideSession session, Vector3 way)
         {
             var r = session.Rider;
@@ -212,14 +260,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var ms = new[] { new List<double>(), new List<double>() };
             var request = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             var clock = new System.Diagnostics.Stopwatch();
-            for (int i = 0; i < 2 * frames; i++)
+            for (int i = 0; i < 2 * (Warm + frames); i++)
             {
                 int on = i % 2;
                 vfx.gameObject.SetActive(on == 1);
                 clock.Restart();
                 RenderPipeline.SubmitRenderRequest(cam, request);
                 AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1).WaitForCompletion();
-                if (i >= 20) ms[on].Add(clock.Elapsed.TotalMilliseconds);
+                if (i >= 2 * Warm) ms[on].Add(clock.Elapsed.TotalMilliseconds);
             }
             vfx.gameObject.SetActive(true);
             foreach (var list in ms) list.Sort();

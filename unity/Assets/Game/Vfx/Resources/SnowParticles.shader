@@ -1,5 +1,6 @@
-// The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts) and the Outrun puffs
-// (pass 2, TS world/Puffs.ts), drawn by SnowVfxPass as camera-facing quads the size of TS's points (gl_PointSize, with its pixel clamps), after the atmosphere pass. Every
+// The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts), the Outrun puffs (pass 2, TS world/Puffs.ts) and the
+// ridges' blown snow (pass 3), drawn by SnowVfxPass as camera-facing quads after the atmosphere pass. The Outrun puffs are
+// the size of TS's points (gl_PointSize, with its pixel clamps). Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // The spray is lit: its puffs carry the light they let through from six sides (tools/vfx/snow_puffs.py), so a flat sprite
 // shades as a lump for any sun, and glows when the sun is behind it. The flakes and the bursts are flat, as TS's are.
@@ -26,6 +27,8 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
         float4 _SA_View;      // x, y target size (px), z projection[1][1]
         float4 _SA_Color;     // rgb the particles' light (linear, TS units), w the exposure
         float4 _SA_Wind;      // xy wind (Unity x, z; m/s)
+        float4 _SA_CamUp;     // xyz the camera's up
+        float4 _SA_Motion;    // xyz the camera's velocity (m/s), w 1 or Reduce motion's 0
 
         struct V2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float alpha : TEXCOORD1; float kind : TEXCOORD2; };
 
@@ -53,6 +56,18 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             return o;
         }
 
+        // how fast something at q from the camera moving at v crosses the picture there (m/s), and which way; 0 under Reduce
+        // motion. What comes straight on spreads from the middle, so it streaks away from it
+        float Smear(float3 q, float3 v, float3 right, float3 up, out float2 along)
+        {
+            v = (v - _SA_Motion.xyz) * _SA_Motion.w;
+            float2 seen = float2(dot(v, right), dot(v, up))
+                - float2(dot(q, right), dot(q, up)) * dot(v, _SA_CamFwd.xyz) / max(dot(q, _SA_CamFwd.xyz), 0.1);
+            float speed = length(seen);
+            along = speed > 0.01 ? seen / speed : float2(1.0, 0.0);
+            return speed;
+        }
+
         V2F Hidden() { V2F o = (V2F)0; o.pos = float4(2, 2, 2, 1); return o; }
         ENDHLSL
 
@@ -63,44 +78,23 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 4.5
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "../../Terrain/Shaders/TerrainNoise.hlsl"
-            #include "../../Terrain/Shaders/TerrainSnow.hlsl"
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "SnowPuff.hlsl"
 
             struct Rec { float3 p0; float3 v0; float4 t; float seed; float3 snow; };
             StructuredBuffer<Rec> _SA_Spray;
-            TEXTURE2D(_SA_PuffsA); SAMPLER(sampler_SA_PuffsA);
-            TEXTURE2D(_SA_PuffsB);
-            float4 _SA_CamUp;     // xyz the camera's up
-            float4 _SA_Sun;       // rgb the sun on snow square to it, in the spray's units
-            float4 _SA_SunDir;    // xyz toward the sun
-            float4 _SA_Sky;       // rgb the sky's light on it
             float4 _SA_Line;      // xyz a point on the line ahead of the rider, w how much to keep clear of it
             float4 _SA_Rider;     // xyz his chest, kept clear with it
             float4 _SA_Ring;      // x the ring's next slot, y its size, z 1: newest first (SprayEmitter.Slot)
-            float4 _SA_Motion;    // xyz the camera's velocity (m/s), w 1 or Reduce motion's 0
 
-            #define CLUMP 0
-            #define CLOUD 1
-            #define GRAINS 2
-            #define CHIP 3
             //                                clump, cloud, grains, chip
             static const float Drag[4]    = { 3.0,  1.8,  1.6,  0.7 };   // air drag (1/s)
             static const float Settle[4]  = { 3.5,  0.7,  3.2,  7.0 };   // settling speed (m/s): dust falls slowly
-            static const float Grow[4]    = { 1.2,  1.9,  1.6,  0.0 };   // sizes it gains over its life
-            static const float Opacity[4] = { 0.7,  0.62, 0.95, 1.0 };
+            static const float Grow[4]    = { 1.2,  1.55, 1.4,  0.0 };   // sizes it gains over its life
+            static const float Opacity[4] = { 0.7,  0.85, 0.95, 1.0 };
             static const float FadeFrom[4] = { 0.5, 0.25, 0.55, 0.7 };   // share of its life
             #define SHUTTER 0.012         // s of motion a grain smears over
             #define LINE_KEEP 0.03        // what is left of the spray right on those lines: many layers of it add up
-
-            struct S2F
-            {
-                float4 pos : SV_POSITION;
-                float4 uv : TEXCOORD0;                     // xy within its tile, zw the quad's own -0.5..0.5
-                nointerpolation float4 sun : TEXCOORD1;    // xyz toward the sun in the sprite's frame, w its glow
-                nointerpolation float2 kind : TEXCOORD2;   // kind, tile
-                float3 look : TEXCOORD3;                   // opacity, height over the snow (in soft edges), light left so far down the wall
-            };
 
             uint Slot(uint i)
             {
@@ -138,7 +132,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float d = dot(q, _SA_CamFwd.xyz);
                 if (d < 0.1) return o;
                 // it opens fast off the edge, then slowly
-                float size = r.t.z * (1.0 + Grow[kind] * sqrt(u));
+                float grown = 1.0 + Grow[kind] * sqrt(u), size = r.t.z * grown;
                 float px = _SA_View.y * 0.5 * _SA_View.z / d;         // pixels a metre
                 float small = saturate(size * px / 1.5);              // under 1.5 pixels it dims instead of shrinking
                 size = max(size, 1.5 / px);
@@ -148,10 +142,8 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 if (kind == GRAINS || kind == CHIP)
                 {
                     // smeared along its motion across the eye while the shutter is open
-                    float3 v = (r.v0 * decay + wind * (1.0 - decay) - float3(0.0, vt * (1.0 - decay), 0.0) - _SA_Motion.xyz) * _SA_Motion.w;
-                    float2 seen = float2(dot(v, right), dot(v, up));
-                    float speed = length(seen);
-                    along = speed > 0.01 ? seen / speed : float2(1.0, 0.0);
+                    float speed = Smear(q, r.v0 * decay + wind * (1.0 - decay) - float3(0.0, vt * (1.0 - decay), 0.0),
+                        right, up, along);
                     reach = min(speed * SHUTTER, kind == CHIP ? 6.0 * size : 0.8 * size);
                 }
                 else
@@ -162,66 +154,27 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float2 c = Corners[id % 6], span = c * float2(size + reach, size);
                 float2 at = along * span.x + float2(-along.y, along.x) * span.y;
                 float3 ws = p + right * at.x + up * at.y;
-                o.pos = mul(_SA_VP, float4(ws, 1.0));
 
-                uint tile = (uint)(frac(r.seed * 37.0) * 16.0);
-                float2 cell = float2(tile % 4, tile / 4);
-                o.uv = float4((cell + float2(c.x + 0.5, 0.5 - c.y)) * 0.25, c);
-                o.kind = float2(kind, frac(r.seed * 91.0));
-
-                float3 s = _SA_SunDir.xyz;
-                float2 flat = float2(dot(s, right), dot(s, up));
-                float glow = pow(saturate(dot(normalize(q), s)), 3.0);  // snow dust scatters most of the light forward
-                o.sun = float4(dot(flat, along), dot(flat, float2(-along.y, along.x)), -dot(s, _SA_CamFwd.xyz), glow);
+                o.uv = float4(TileUv(r.seed, c), c);
+                o.kind = float3(kind, frac(r.seed * 91.0), u);
+                o.sun = SunInSprite(q, right, up, along);
 
                 // fade in fast, out late; a cloud thins as it opens; no blobs across the lens
                 float a = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(FadeFrom[kind], 1.0, u)) * Opacity[kind] * small;
-                a /= 1.0 + (kind == CLOUD ? 1.4 * u : 0.0) + 0.5 * reach / size;
+                a /= (kind == CLOUD ? pow(grown, 0.9) : 1.0) + 0.5 * reach / size;   // the same snow over more air
                 a *= smoothstep(0.5, kind == CHIP ? 1.2 : 3.2, d);
                 a *= min(Sight(_SA_Line.xyz, p, size), Sight(_SA_Rider.xyz, p, size));
+                if (a < 0.02) return o;
                 // the snow it left as a plane, near where it left it: past that the ground may bend away from the plane
                 float2 gone = ws.xz - r.p0.xz;
                 float height = ws.y - (r.p0.y - 0.05) - dot(r.snow.xy, gone);
                 float near = r.snow.z * (1.0 - smoothstep(1.5, 3.5, length(p.xz - r.p0.xz)));
                 float soft = kind == CLOUD ? 0.35 * size : 0.03;
-                o.look = float3(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near));
+                o.look = float4(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near),
+                    MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
+                o.sky = _SA_Sky.rgb * SHADE_TINT * lerp(SkyOver(p), 1.0, SKY_KEEP);
+                o.pos = mul(_SA_VP, float4(ws, 1.0));
                 return o;
-            }
-
-            float4 Frag(S2F i) : SV_Target
-            {
-                uint kind = (uint)i.kind.x;
-                float4 A = SAMPLE_TEXTURE2D(_SA_PuffsA, sampler_SA_PuffsA, i.uv.xy);
-                float4 B = SAMPLE_TEXTURE2D(_SA_PuffsB, sampler_SA_PuffsA, i.uv.xy);
-                float3 s = i.sun.xyz, w = s * s;
-                float glow = i.sun.w, a, lit, sky;
-                if (kind == CLOUD || kind == CLUMP)
-                {
-                    a = A.a;
-                    // six-way lighting: how much of the sun gets through from the sides it stands on
-                    lit = w.x * (s.x > 0.0 ? A.r : A.g) + w.y * (s.y > 0.0 ? A.b : B.r) + w.z * (s.z > 0.0 ? B.g : B.b);
-                    lit = (lit * (1.5 + 1.4 * glow) + 0.1) * i.look.z;   // over 1: the dust's own light, scattered on
-                    sky = 0.55 + 0.45 * A.b;
-                }
-                else if (kind == GRAINS)
-                {
-                    a = B.a;
-                    lit = 0.95 + 1.2 * glow;
-                    sky = 0.9;
-                }
-                else
-                {
-                    // a chip: a sliver with two faces, one of which catches the sun now and then as it tumbles
-                    float2 q = i.uv.zw * 2.0;
-                    a = saturate(min(1.0 - abs(q.x) - 0.5 * q.y, q.y + 0.5 + 0.7 * (i.kind.y - 0.5) * q.x) * 4.0);
-                    float turn = sin(_SA_CamPos.w * (9.0 + 14.0 * i.kind.y) + i.kind.y * 40.0);
-                    lit = (q.x + q.y * 0.5 > 0.2 * turn ? 0.7 : 0.15) + 6.0 * pow(saturate(turn), 24.0) + 1.5 * glow;
-                    sky = 0.6;     // ice is darker than the snow behind it, until it flashes
-                }
-                a *= i.look.x * smoothstep(0.0, 1.0, i.look.y);
-                clip(a - 0.004);
-                float3 c = _SA_Sun.rgb * lit + _SA_Sky.rgb * SHADE_TINT * sky * i.look.z;
-                return float4(Display(c), a);
             }
             ENDHLSL
         }
@@ -234,30 +187,56 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma fragment Frag
             #pragma target 4.5
             #define BOX 60.0
+            #define SHUTTER 0.02          // s of motion a flake smears over: a camera's 1/50
+            #define LONGEST 0.05          // the longest streak, a share of the picture's height: longer ones read as rain
             StructuredBuffer<float4> _SA_Flakes; // xyz start in the box (0..1), w the flake's variation
+            float4 _SA_Drift;                    // xy how far the wind has carried them (m)
 
-            V2F Vert(uint id : SV_VertexID)
+            struct F2F
             {
+                float4 pos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                nointerpolation float2 look : TEXCOORD1; // opacity, length in widths
+            };
+
+            F2F Vert(uint id : SV_VertexID)
+            {
+                F2F o;
                 float4 s = _SA_Flakes[id / 6];
-                float t = _SA_CamPos.w;
-                float fall = 1.1 + s.w * 0.9; // m/s
-                float3 p = s.xyz * BOX + float3(_SA_Wind.x, -fall, _SA_Wind.y) * t;
-                p.x += sin(t * (0.8 + s.w) + s.w * 40.0) * 0.6; // flutter
-                p.z += cos(t * (0.7 + s.w) + s.x * 30.0) * 0.6;
+                float t = _SA_CamPos.w, fall = 1.1 + s.w * 0.9; // m/s
+                float3 p = s.xyz * BOX + float3(_SA_Drift.x, -fall * t, _SA_Drift.y);
+                float2 rate = float2(0.8, 0.7) + s.w, turn = t * rate + float2(s.w * 40.0, s.x * 30.0);
+                p.xz += float2(sin(turn.x), cos(turn.y)) * 0.6; // flutter
+                float3 v = float3(_SA_Wind.x + cos(turn.x) * rate.x * 0.6, -fall, _SA_Wind.y - sin(turn.y) * rate.y * 0.6);
                 // wrap into the cube centred on the camera
                 float3 corner = _SA_CamPos.xyz - BOX * 0.5, q = p - corner;
                 p = corner + q - BOX * floor(q / BOX);
                 float d = dot(p - _SA_CamPos.xyz, _SA_CamFwd.xyz);
-                float scale = _SA_View.y * 0.5 * _SA_View.z;
-                V2F o = Quad(p, clamp((0.07 + s.w * 0.05) * scale / max(d, 0.1), 1.5, 16.0), id % 6);
-                // fade near the camera (no giant blobs) and at the box edge (no popping)
-                o.alpha = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(BOX * 0.35, BOX * 0.5, d));
+                if (d < 0.4) { o.pos = float4(2, 2, 2, 1); o.uv = o.look = 0; return o; }
+
+                float px = _SA_View.y * 0.5 * _SA_View.z / d;                          // pixels a metre
+                float size = clamp((0.035 + s.w * s.w * 0.07) * px, 1.5, 14.0) / px;   // mostly small, a few big ones
+                float3 up = _SA_CamUp.xyz, right = normalize(cross(up, _SA_CamFwd.xyz));
+                float2 along;
+                float reach = min(Smear(p - _SA_CamPos.xyz, v, right, up, along) * SHUTTER, LONGEST * _SA_View.y / px);
+                float thin = max(size / (1.0 + 0.25 * reach / size), 1.5 / px);        // a long streak is a fine line
+                float2 c = Corners[id % 6], span = c * float2(thin + reach, thin);
+                float2 at = along * span.x + float2(-along.y, along.x) * span.y;
+                o.pos = mul(_SA_VP, float4(p + right * at.x + up * at.y, 1.0));
+                o.uv = c;
+                // fade near the camera (no giant blobs) and at the box edge (no popping); a streak is the same snow spread thin
+                float a = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(BOX * 0.35, BOX * 0.5, d));
+                o.look = float2(a / (1.0 + 0.12 * reach / thin), 1.0 + reach / thin);
                 return o;
             }
 
-            float4 Frag(V2F i) : SV_Target
+            float4 Frag(F2F i) : SV_Target
             {
-                float a = smoothstep(0.5, 0.15, length(i.uv)) * i.alpha * 0.9;
+                // round at both ends however long it is, and fainter toward them
+                float2 q = abs(i.uv) * float2(i.look.y, 1.0);
+                float taper = 1.0 - 0.7 * smoothstep(1.0, 3.0, i.look.y) * smoothstep(0.1, 0.5, abs(i.uv.x));
+                q.x = max(q.x - 0.5 * (i.look.y - 1.0), 0.0);
+                float a = smoothstep(0.5, 0.05, length(q)) * taper * i.look.x;
                 clip(a - 0.01);
                 return float4(Display(_SA_Color.rgb), a);
             }
@@ -300,6 +279,64 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float a = (r < 0.5 ? lerp(1.0, 0.7, r * 2.0) : lerp(0.7, 0.0, saturate(r * 2.0 - 1.0))) * 0.9;
                 clip(a - 0.05);
                 return float4(Display(_SA_Color.rgb * i.color), a);
+            }
+            ENDHLSL
+        }
+
+        // snow blowing off the ridges (Ridges.cs): each crest runs RIDGE_PUFFS long puffs down the wind, one after another
+        Pass
+        {
+            Name "Ridges"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 4.5
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "SnowPuff.hlsl"
+
+            #define RIDGE_PUFFS 16
+            #define LIFE 4.5              // s in the air
+            #define WIDE 22.0             // how far along the ridge a crest's puffs start from it (m), either way
+            struct Crest { float3 at; float power; float across; float lee; float seed; };
+            StructuredBuffer<Crest> _SA_Crests;
+            float4 _SA_Ridge;             // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
+
+            S2F Vert(uint id : SV_VertexID)
+            {
+                S2F o = (S2F)0;
+                o.pos = float4(2, 2, 2, 1);
+                uint n = id / 6, k = n % RIDGE_PUFFS;
+                Crest r = _SA_Crests[n / RIDGE_PUFFS];
+                float turns = _SA_CamPos.w / LIFE + (k + r.seed) / RIDGE_PUFFS, u = frac(turns);
+                float seed = frac(sin(floor(turns) * 12.99 + k * 78.23 + r.seed * 311.7) * 43758.5);   // new for each puff it lets go
+                float speed = length(_SA_Ridge.xy), t = u * LIFE;
+                float2 way = _SA_Ridge.xy / max(speed, 1e-3), left = float2(-way.y, way.x);
+                float beside = (frac(seed * 17.0) * 2.0 - 1.0) * WIDE, gone = speed * t * (0.6 + 0.4 * seed);
+                float size = lerp(5.0, 20.0, sqrt(u)) * (0.7 + 0.6 * seed);
+                // it leaves the crest level and sinks into the lee behind it, slower than the ground falls away
+                float3 p = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
+                p.xz += left * beside + way * gone;
+                p.y += r.across * beside + 0.06 * size - min(r.lee, 0.6) * gone * 0.35 * u;
+
+                float3 q = p - _SA_CamPos.xyz;
+                float d = dot(q, _SA_CamFwd.xyz), dist = length(q);
+                float a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.1, 1.0, u)) * 0.42 * r.power * _SA_Ridge.z;
+                a *= smoothstep(12.0, 45.0, dist) * (1.0 - smoothstep(420.0, 600.0, dist)) * exp(-_SA_Ridge.w * dist);
+                if (d < 1.0 || a < 0.01) return o;
+
+                float3 up = _SA_CamUp.xyz, right = normalize(cross(up, _SA_CamFwd.xyz));
+                float2 along;
+                float reach = min(Smear(q, float3(_SA_Ridge.x, 0.0, _SA_Ridge.y) + _SA_Motion.xyz, right, up, along) * 0.8, 2.5 * size);
+                float2 c = Corners[id % 6], span = c * float2(size + reach, size);
+                float2 at = along * span.x + float2(-along.y, along.x) * span.y;
+                float3 ws = p + right * at.x + up * at.y;
+                o.pos = mul(_SA_VP, float4(ws, 1.0));
+                o.uv = float4(TileUv(seed, c), c);
+                o.kind = float3(CLOUD, 0.0, 0.5);          // haze from the start: no puff has an edge of its own
+                o.sun = SunInSprite(q, right, up, along);
+                o.look = float4(a, 1.0, 1.0, MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
+                o.sky = _SA_Sky.rgb * SHADE_TINT;
+                return o;
             }
             ENDHLSL
         }
