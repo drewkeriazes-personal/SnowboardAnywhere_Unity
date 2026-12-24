@@ -31,11 +31,34 @@ namespace SnowboardAnywhere.Sky.Tests
             return snow / sky;
         }
 
-        [TestCase(28), TestCase(35), TestCase(40)]
-        public void SunlitSnowIsThreeToFiveTimesItsSky(double el)
+        /// <summary>flat snow under a 28 deg sun has under three quarters of a 40 deg sun's light, so its bound is lower</summary>
+        [TestCase(28, 2.5), TestCase(35, 3), TestCase(40, 3)]
+        public void SunlitSnowIsThreeToFiveTimesItsSky(double el, double least)
         {
-            Assert.That(SnowOverSky(At(el), el), Is.InRange(3.0, 5.6));
+            Assert.That(SnowOverSky(At(el), el), Is.InRange(least, 5));
             Assert.That(SnowOverSky(At(el, midday: false), el), Is.LessThan(2.1), "TS's midday is what this moves");
+        }
+
+        /// <summary>the sky as displayed at a height across the sun: deep blue, not navy, and paler toward the horizon</summary>
+        [TestCase(28), TestCase(33), TestCase(38)]
+        public void TheSkyIsDeepBlueWithRedAndGreenInIt(double el)
+        {
+            var l = At(el);
+            double[] Shown(double up)
+            {
+                int row = (int)((0.5 + 0.5 * Math.Sqrt(up / 90)) * Scattering.SkyH);
+                int at = (row * Scattering.SkyW + Scattering.SkyW / 2) * 4;
+                var d = Scattering.ToDisplay(new double[] { l.SkyView[at], l.SkyView[at + 1], l.SkyView[at + 2] }, l.Exposure, new double[3]);
+                for (int i = 0; i < 3; i++) d[i] *= 255;
+                return d;
+            }
+            double[] high = Shown(50), mid = Shown(25), low = Shown(7.5);
+            Assert.That(high[0], Is.GreaterThan(6), "red overhead");
+            Assert.That(mid[0], Is.InRange(20, 60), "red, the photos' 42 to 53");
+            Assert.That(mid[1], Is.InRange(62, 100), "green, the photos' 75 to 89");
+            Assert.That(mid[2], Is.InRange(120, 180), "blue, the photos' 151 to 178");
+            Assert.That(low[0], Is.GreaterThan(2 * mid[0]), "paler toward the horizon");
+            Assert.That(low[2], Is.GreaterThan(low[0] * 1.6), "and still blue there");
         }
 
         [Test]

@@ -260,11 +260,11 @@ namespace SnowboardAnywhere.Game.Sky
             }
         }
 
-        /// <summary>the colour grade before tone mapping: a high sun (w 1 at 40 deg) gets more saturation and a slight
-        /// cobalt tint; scaled to renderer units and by the midday share (SkyLight.Midday.cs)</summary>
+        /// <summary>the colour grade before tone mapping: a high sun (w 1 at 40 deg) gets a slight cobalt tint
+        /// and, short of the midday look, more saturation; scaled to renderer units and by the midday share (SkyLight.Midday.cs)</summary>
         static void Grade(double[] L, double w, double midday)
         {
-            double sat = 1 + 0.9 * w, tr = 1 - 0.22 * w, tg = 1 - 0.08 * w, tb = 1 + 0.06 * w;
+            double sat = 1 + 0.9 * w * (1 - midday), tr = 1 - 0.22 * w, tg = 1 - 0.08 * w, tb = 1 + 0.06 * w;
             double l = Lum(L[0], L[1], L[2]);
             L[0] = Math.Max(0, l + (L[0] - l) * sat) * tr * SunE * Lerp(1, MiddaySky[0], midday);
             L[1] = Math.Max(0, l + (L[1] - l) * sat) * tg * SunE * Lerp(1, MiddaySky[1], midday);
