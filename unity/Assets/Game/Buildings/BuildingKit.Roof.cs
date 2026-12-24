@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 Float3 a0 = At(a[0], a[1], _height), c0 = At(c[0], c[1], _height);
                 Float3 a1 = At(ax, ay, _height - drop), c1 = At(cx, cy, _height - drop), along = (c0 - a0).Normalized;
                 if ((c0 - a0).Magnitude < 1e-3f) continue;
-                Float3 side = BuiltMesh.Cross(along, Up), up = (side * (float)SkirtPitch + Up).Normalized;
+                Float3 side = BuiltMesh.Cross(Up, along), up = (side * (float)SkirtPitch + Up).Normalized;
                 Float3 lip = Up * (float)-SkirtSnow, low = Up * (float)-(SkirtSnow + Board);
                 _m.Quad(a0, c0, c1, a1, up, along, Snow);
                 _m.Quad(a1, c1, c1 + lip, a1 + lip, side, along, Snow);
@@ -183,7 +183,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 double[] a = pts[i], c = pts[(i + 1) % pts.Count];
                 Float3 a1 = At(a[0], a[1], At0(a)), c1 = At(c[0], c[1], At0(c)), along = (c1 - a1).Normalized;
                 if ((c1 - a1).Magnitude < 1e-3f) continue;
-                Float3 lip = Up * (float)-SkirtSnow, low = Up * (float)-CanopyEdge, side = BuiltMesh.Cross(along, Up);
+                Float3 lip = Up * (float)-SkirtSnow, low = Up * (float)-CanopyEdge, side = BuiltMesh.Cross(Up, along);
                 if (_p.Flat) _m.Quad(a1, c1, c1 + lip, a1 + lip, side, along, Snow);
                 _m.Quad(a1 + (_p.Flat ? lip : default), c1 + (_p.Flat ? lip : default), c1 + low, a1 + low, side, along, _dress.Timber);
             }

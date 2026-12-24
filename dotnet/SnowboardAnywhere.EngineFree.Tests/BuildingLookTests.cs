@@ -9,6 +9,7 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using Buildings = SnowboardAnywhere.Sim.Buildings;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
@@ -65,6 +66,41 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 var near = Parts(p).near;
                 if (near.Tri.Count > 0) BuiltTests.Sound(near, Name(p) + "'s woodwork");
             }
+        }
+
+        [Test]
+        public void WallsFaceOutAndSnowFacesUp()
+        {
+            int upright = 0, inward = 0;
+            foreach (var p in _town.Plans)
+            {
+                var m = Parts(p).whole;
+                for (int i = 0; i < m.Pos.Count; i++)
+                    if (BuiltTests.Made(m, i) == Surface.Snow && m.Nrm[i].Y < -0.01f) Assert.Fail($"{Name(p)}: snow under its roof");
+                for (int i = 0; i + 3 < m.Walls.Count; i++)
+                {
+                    if (!(m.Walls[i].Bay > 0)) continue;
+                    var at = (m.Pos[i] + m.Pos[i + 2]) * 0.5f - m.Nrm[i] * 0.03f; // a hand's breadth into the house
+                    if (!p.Canopy && at.Y < p.Height && Buildings.polyDist(p.Points.ToArray(), at.X + p.Points[0][0],
+                        at.Z + p.Points[0][1]) > 1e-3) Assert.Fail($"{Name(p)}: a wall faces into the house");
+                    i += 3;
+                }
+                if (!p.Flat) continue;
+                // a level roof's edges are upright and go all the way round, so they look away from the footprint, but
+                // for the few in a notch, which look at its other side
+                for (int t = 0; t < m.Tri.Count; t += 3)
+                {
+                    var n = m.Nrm[m.Tri[t]];
+                    if (Math.Abs(n.Y) > 0.01f) continue;
+                    var at = (m.Pos[m.Tri[t]] + m.Pos[m.Tri[t + 1]] + m.Pos[m.Tri[t + 2]]) * (1 / 3f);
+                    double Away(float step) => Buildings.polyDist(p.Points.ToArray(), at.X + n.X * step + p.Points[0][0],
+                        at.Z + n.Z * step + p.Points[0][1]);
+                    upright++;
+                    if (Away(0.02f) < Away(-0.02f) - 1e-4) inward++;
+                }
+            }
+            TestContext.Out.WriteLine($"{inward} of {upright} upright faces on level roofs look at a wall");
+            Assert.That(inward, Is.LessThan(0.03 * upright), "level roofs' edges face into the house");
         }
 
         [Test]
@@ -243,6 +279,23 @@ namespace SnowboardAnywhere.EngineFree.Tests
             near.Clear();
             near.Follow(400, 20, build, drop);
             Assert.That(build.Count, Is.EqualTo(n), "asked for again after Low");
+        }
+
+        /// <summary>a resort nobody studied, and a building the map knows no height of</summary>
+        [TestCase(0)]
+        [TestCase(double.NaN)]
+        public void AnUnknownResortAndHeightStillBuild(double height)
+        {
+            var region = BuildingDress.RegionOf("a-new-resort");
+            Assert.That(region, Is.EqualTo(BuildingRegion.Mixed));
+            var b = new BuildingFeature
+            {
+                Kind = null, ZBase = 10, Height = height,
+                Points = new[] { new[] { 0.0, 0 }, new[] { 0.0, 10 }, new[] { 14.0, 10 }, new[] { 14.0, 0 }, new[] { 0.0, 0 } },
+            };
+            var town = new BuildingMesh(new[] { b }, new Dictionary<BuildingFeature, Shelter>(), Repo.Contract.BigLodge, region);
+            Assert.That(town.Plans.Single().Height, Is.EqualTo(5));
+            BuiltTests.Sound(town.Cells().Single().Mesh, "its cell");
         }
 
         [Test]

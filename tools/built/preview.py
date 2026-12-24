@@ -234,6 +234,12 @@ def surface(looks, index, swept, wall=False):
         n.link(lit.outputs[0], holed.inputs[1])
         n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], holed.inputs[2])
         out = holed.outputs[0]
+    if looks is not None:  # the game draws no back faces, so a piece turned inside out has to show here
+        cull = n.new("ShaderNodeMixShader")
+        n.link(geo.outputs["Backfacing"], cull.inputs[0])
+        n.link(out, cull.inputs[1])
+        n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], cull.inputs[2])
+        out = cull.outputs[0]
     n.link(out, n.new("ShaderNodeOutputMaterial").inputs[0])
     return mat
 
@@ -375,6 +381,7 @@ def main():
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.samples, s.cycles.use_denoising, s.cycles.diffuse_bounces, s.cycles.max_bounces = 32, True, 0, 2
+    s.cycles.transparent_max_bounces = 32
     prefs = bpy.context.preferences.addons["cycles"].preferences
     prefs.compute_device_type = "OPTIX"
     prefs.get_devices()

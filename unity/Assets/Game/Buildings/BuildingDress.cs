@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 Stucco("#dad5ca"), Stucco("#9c7767"), Stucco("#c8bca4") },
             VailHomes = { Stucco("#cfc4ae"), Boards("#7a5b42"), Stucco("#b7ab98"), Boards("#6a5443"), Boards("#8a6b4d"),
                 Stucco("#c4b190") },
-            BreckBoards = { Boards("#c9b78d"), Boards("#7e8d96"), Boards("#8d9880"), Boards("#d3cbb6"), Boards("#87503f"),
+            BreckBoards = { Boards("#c9b78d"), Boards("#7e8d96"), Boards("#8d9880"), Boards("#d3cbb6"), Boards("#8c685a"),
                 Boards("#9b9992"), Boards("#b59f78"), Boards("#6f7f78"), Boards("#a98f6d") },
             MixedWalls = { Boards("#8a765f"), Boards("#7a7f7c"), Boards("#9c8a70"), Stucco("#c2b6a0"), Boards("#6b5646"),
                 Stucco("#ada492"), Boards("#a39c8c") },

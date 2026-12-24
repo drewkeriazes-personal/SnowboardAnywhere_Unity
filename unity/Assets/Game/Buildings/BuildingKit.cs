@@ -141,7 +141,8 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             var grid = new Facade(FacadeKind.Railing, f.Long, high);
             Pane(f, 0, f.Long, 0, high, _dress.Railing, grid);
-            Pane(new Face(f.Foot, f.Right, -f.Out, f.Long), 0, f.Long, 0, high, _dress.Railing.Times(0.8), grid);
+            // its back, a board's thickness behind
+            Pane(new Face(f.Foot, f.Right, -f.Out, f.Long), 0, f.Long, 0, high, _dress.Railing.Times(0.8), grid, 0.02);
         }
 
         /// <summary>a board standing `proud` m off the wall: its face and its two long edges, no back and no ends</summary>
