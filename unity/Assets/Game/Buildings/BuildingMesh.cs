@@ -14,10 +14,12 @@ namespace SnowboardAnywhere.Game.Buildings
         public readonly BuiltMesh Mesh;
         /// <summary>the triangle indices before the chimneys, dormers and balconies, which Low leaves out</summary>
         public readonly int Plain;
+        /// <summary>the triangle indices before the balconies' railings, which come last: only they have gaps to see through</summary>
+        public readonly int Solid;
 
-        public BuildingCell((int, int) key, (double, double, double) origin, BuiltMesh mesh, int plain)
+        public BuildingCell((int, int) key, (double, double, double) origin, BuiltMesh mesh, int plain, int solid)
         {
-            Key = key; Origin = origin; Mesh = mesh; Plain = plain;
+            Key = key; Origin = origin; Mesh = mesh; Plain = plain; Solid = solid;
         }
     }
 
@@ -69,9 +71,25 @@ namespace SnowboardAnywhere.Game.Buildings
                 foreach (var p in plans) new BuildingKit(p, mesh, origin).Whole(shapes);
                 int plain = mesh.Tri.Count;
                 mesh.Append(shapes);
-                cells.Add(new BuildingCell(key, origin, mesh, plain));
+                cells.Add(new BuildingCell(key, origin, mesh, plain, RailingsLast(mesh)));
             }
             return cells;
+        }
+
+        /// <summary>moves the railings' triangles to the end; how many indices come before them</summary>
+        static int RailingsLast(BuiltMesh m)
+        {
+            var railings = new List<int>();
+            int kept = 0;
+            for (int t = 0; t < m.Tri.Count; t += 3)
+            {
+                int v = m.Tri[t];
+                bool railing = v < m.Walls.Count && m.Walls[v].Kind == FacadeKind.Railing;
+                for (int i = t; i < t + 3; i++)
+                    if (railing) railings.Add(m.Tri[i]); else m.Tri[kept++] = m.Tri[i];
+            }
+            for (int i = 0; i < railings.Count; i++) m.Tri[kept + i] = railings[i];
+            return kept;
         }
 
         /// <summary>the buildings by square of this size, in the order the squares are met</summary>

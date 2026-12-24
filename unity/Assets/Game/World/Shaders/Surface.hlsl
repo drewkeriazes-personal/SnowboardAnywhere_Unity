@@ -53,13 +53,17 @@ Built BuiltSurface(float4 tint, float2 uv, float3 position, float3 normal, float
         b.albedo = lerp(tone * 0.13, b.albedo, a.a);
         b.metallic = lerp(0.2, b.metallic, a.a);
         half near = (1 - smoothstep(SA_RELIEF_NEAR, SA_RELIEF_FAR, away)) * (1 - _SA_BuiltPlain);
-        half4 r = half4(0.5, 0.5, 0.6, 1);
-        if (near > 0) r = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SA_BuiltNormal, sampler_SA_BuiltAlbedo, st, k, sx, sy);
-        b.roughness = min(1, look.w * lerp(0.6, r.b, near));
-        half2 lean = (r.rg * 2 - 1) * look.z * near;
-        float side = sx.x * sy.y - sy.x * sx.y < 0 ? -1 : 1;
-        float3 across = SafeNormalize((px * sy.y - py * sx.y) * side), along = SafeNormalize((py * sx.x - px * sy.x) * side);
-        b.normal = normalize(normal * sqrt(saturate(1 - dot(lean, lean))) + across * lean.x + along * lean.y);
+        b.roughness = min(1, look.w * 0.6);
+        UNITY_BRANCH
+        if (near > 0)
+        {
+            half4 r = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SA_BuiltNormal, sampler_SA_BuiltAlbedo, st, k, sx, sy);
+            b.roughness = min(1, look.w * lerp(0.6, r.b, near));
+            half2 lean = (r.rg * 2 - 1) * look.z * near;
+            float side = sx.x * sy.y - sy.x * sx.y < 0 ? -1 : 1;
+            float3 across = SafeNormalize((px * sy.y - py * sx.y) * side), along = SafeNormalize((py * sx.x - px * sy.x) * side);
+            b.normal = normalize(normal * sqrt(saturate(1 - dot(lean, lean))) + across * lean.x + along * lean.y);
+        }
         // a dusting on what faces up, settling first in the hollows
         if ((code & 1) == 0)
         {
@@ -82,7 +86,9 @@ void BuiltWall(inout Built b, float4 tint, float4 grid, float2 uv, float2 pixel,
         ((int)round(tint.a * 255) >> 1) == SA_TIMBER ? 1 : 0, dot(view, right), view.y, dot(view, normal), dot(sun, right), sun.y,
         dot(sun, normal), dusk, 1 - _SA_BuiltPlain, _SA_FacadePaint[paint].rgb, _SA_FacadePaint[paint + 1].rgb,
         _SA_FacadePaint[paint + 2].rgb);
+#if !defined(_BUILT_WHOLE)
     clip(0.5 - f.hole);
+#endif
     b.albedo = f.albedo;
     b.roughness = f.roughness;
     b.metallic *= 1 - f.covered;

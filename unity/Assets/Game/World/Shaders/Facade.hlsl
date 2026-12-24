@@ -82,7 +82,6 @@ FacadeLook FacadeAt(float3 wall, float roughness, float u, float v, float pixelU
 
     float i = floor(u / bay), k = floor(v / high);
     float x = u - (i + 0.5) * bay, y = v - k * high;
-    float pick = FacadeRandom(i, k, seed), other = FacadeRandom(i + 17.0, k + 5.0, seed);
 
     // the opening's half width, its foot and head over the floor (Facade.Opening has the same), its frame, the post in its
     // middle, the panes in its height and the surround's width
@@ -104,6 +103,17 @@ FacadeLook FacadeAt(float3 wall, float roughness, float u, float v, float pixelU
 
     // where a pixel nears the size of a bay the wall is its own mean colour, by the parts' areas
     float mean = max(smoothstep(0.35, 0.9, fu / bay), smoothstep(0.35, 0.9, fv / high));
+
+    // most of a wall is the plain wall between windows, and nothing below reaches it
+    float beside = halfWide + (shutters > 0.5 ? 0.58 : around);
+    if (mean <= 0.0 && (abs(x) - 0.5 * fu >= beside || y + 0.5 * fv <= lo - 0.18 || y - 0.5 * fv >= hi + 0.2))
+    {
+        o.roughness = lerp(roughness, 0.75, o.covered);
+        o.bulge *= 1.0 - o.covered;
+        return o;
+    }
+
+    float pick = FacadeRandom(i, k, seed), other = FacadeRandom(i + 17.0, k + 5.0, seed);
     float shareOpen = 2.0 * halfWide * tall / (bay * high);
     float shareTrim = 2.0 * (halfWide + around) * (tall + 0.3) / (bay * high) - shareOpen;
     float3 dark = float3(0.012, 0.017, 0.022);
