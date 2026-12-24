@@ -1,19 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using UnityEngine;
 using UnityEngine.Rendering;
-using SnowboardAnywhere.Game.World;
+using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
     /// <summary>
-    /// Each lift's carriers drawn as one instanced mesh, as TS Lifts.ts draws its InstancedMesh: one draw per lift and pass
-    /// rather than a GameObject per chair, which at Vail was most of a view's draw calls. Drawn for each game and scene
-    /// camera as it starts (TreeRenderer's way), so a paused game and the edit-mode stills draw them too. A lift's carriers
-    /// draw only while its towers do, so they hide with a lift still waiting for its ground, an inactive root, or the perf
-    /// ablation's forceRenderingOff.
+    /// Every lift's towers, stations and carriers, instanced. Lifts share their pieces, so each camera gathers one list a
+    /// piece from all the lifts near its view and draws it once a level: a resort's lifts cost a few dozen draws however many
+    /// there are. Drawn for each game and scene camera as it starts (TreeRenderer's way), so a paused game and the edit-mode
+    /// stills draw them too. A lift's pieces draw only while its ropes do, so they hide with a lift still waiting for its
+    /// ground, an inactive root, or the perf ablation's forceRenderingOff.
     /// </summary>
     public sealed class LiftCarriers : IDisposable
     {
@@ -22,65 +23,48 @@ namespace SnowboardAnywhere.Game.Lifts
 
         sealed class Line
         {
-            public Mesh mesh, glass;
-            /// <summary>the carriers in real materials (null: the plain ones), and the towers with where each height's stand</summary>
-            public BuiltInstances chairs;
-            public IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts;
-            public Renderer towers;
+            /// <summary>the carrier, and the glass over it (null: none)</summary>
+            public BuiltInstances carrier, glass;
+            /// <summary>the towers and stations: a piece and where its copies stand (object to world)</summary>
+            public List<(BuiltInstances piece, List<Matrix4x4> stands)> standing = new List<(BuiltInstances, List<Matrix4x4>)>();
+            public Renderer ropes;
             public Bounds bounds;
-            public Matrix4x4[] poses;
+            public Matrix4x4[] poses = Array.Empty<Matrix4x4>();
             public int hidden = -1;
         }
 
         readonly GameObject root;
-        readonly Material material, glass;
         readonly List<Line> lines = new List<Line>();
-        readonly List<(int start, int count)> runs = new List<(int, int)>();
+        /// <summary>this camera's copies of each piece; the lists are kept, so a frame makes no garbage</summary>
+        readonly Dictionary<BuiltInstances, List<Matrix4x4>> gathered = new Dictionary<BuiltInstances, List<Matrix4x4>>();
+        readonly Plane[] planes = new Plane[6];
         bool subscribed;
 
         /// <param name="root">the lifts' root: its layer is the draws', and its destruction ends them</param>
-        /// <param name="material">the lifts' lit material, GPU instancing on (Resources/LiftLit.mat, so a player has its variants)</param>
-        /// <param name="glass">the cabins' see-through glass, GPU instancing on (Resources/CabinGlass.mat)</param>
-        public LiftCarriers(GameObject root, Material material, Material glass)
+        public LiftCarriers(GameObject root)
         {
             this.root = root;
-            this.material = material;
-            this.glass = glass;
-            material.enableInstancing = true;
-            glass.enableInstancing = true;
             RenderPipelineManager.beginCameraRendering += OnCamera;
             subscribed = true;
         }
 
         /// <summary>
-        /// Lift i draws <paramref name="count"/> carriers of <paramref name="mesh"/> while <paramref name="towers"/> is
-        /// drawn, inside <paramref name="bounds"/> (world); count 0: none (a carpet). <paramref name="glass"/>: a mesh drawn
-        /// see-through at each carrier too (a cabin's windows). The poses keep their values when the count is unchanged.
+        /// Lift i draws <paramref name="count"/> carriers and what stands along it while <paramref name="ropes"/> is drawn,
+        /// inside <paramref name="bounds"/> (world), in place of what it drew before. The poses keep their values when the
+        /// count is unchanged.
         /// </summary>
-        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null)
+        public void Set(int i, Renderer ropes, Bounds bounds, List<(BuiltInstances piece, List<Matrix4x4> stands)> standing,
+            BuiltInstances carrier, int count, BuiltInstances glass = null)
         {
             while (lines.Count <= i) lines.Add(new Line());
             var l = lines[i];
-            l.mesh = count > 0 ? mesh : null;
-            l.glass = glass;
-            (l.chairs, l.masts) = (null, null);
-            l.towers = towers;
-            l.bounds = bounds;
-            if (l.poses == null || l.poses.Length != count) l.poses = new Matrix4x4[count];
+            (l.ropes, l.bounds, l.standing, l.carrier, l.glass) = (ropes, bounds, standing, carrier, glass);
+            if (l.poses.Length != count) l.poses = new Matrix4x4[count];
             l.hidden = -1;
         }
 
-        /// <summary>
-        /// lift i's chairs and towers drawn in real materials from now until its next <see cref="Set"/>: `masts` is a tower
-        /// of each height and where they stand (object to world)
-        /// </summary>
-        public void Dress(int i, BuiltInstances chairs, IReadOnlyList<(BuiltInstances mast, List<Matrix4x4> stands)> masts)
-        {
-            (lines[i].chairs, lines[i].masts) = (chairs, masts);
-        }
-
-        /// <summary>lift i's towers drawn in real materials (0 for a plain lift)</summary>
-        public int Stands(int i) => i < lines.Count && lines[i].masts != null ? lines[i].masts.Sum(m => m.stands.Count) : 0;
+        /// <summary>how many towers and stations stand along lift i (0 for a carpet)</summary>
+        public int Stands(int i) => i < lines.Count ? lines[i].standing.Sum(m => m.stands.Count) : 0;
 
         /// <summary>lift i's carrier poses (object to world), in carrier order, to write; empty with no carriers</summary>
         public Matrix4x4[] Poses(int i) => i < lines.Count ? lines[i].poses : Array.Empty<Matrix4x4>();
@@ -92,35 +76,67 @@ namespace SnowboardAnywhere.Game.Lifts
 
         public Bounds BoundsOf(int i) => lines[i].bounds;
 
-        /// <summary>whether lift i's carriers draw now: it has some and its towers are drawn</summary>
-        public bool Drawn(int i) => i < lines.Count && Drawn(lines[i]);
+        /// <summary>whether lift i's carriers draw now: it has some and its ropes are drawn</summary>
+        public bool Drawn(int i) => i < lines.Count && lines[i].poses.Length > 0 && Drawn(lines[i]);
 
         static bool Drawn(Line l) =>
-            l.mesh != null && l.towers != null && l.towers.enabled && !l.towers.forceRenderingOff && l.towers.gameObject.activeInHierarchy;
+            l.ropes != null && l.ropes.enabled && !l.ropes.forceRenderingOff && l.ropes.gameObject.activeInHierarchy;
+
+        /// <summary>
+        /// Every copy of each piece this camera needs, and the box round their lifts: those in its view, and those within
+        /// `shadows` m of it, which can throw a shadow into it from outside. The lists are the next call's to reuse.
+        /// </summary>
+        public IReadOnlyDictionary<BuiltInstances, List<Matrix4x4>> Gather(Camera cam, float shadows, out Bounds box)
+        {
+            foreach (var g in gathered.Values) g.Clear();
+            GeometryUtility.CalculateFrustumPlanes(cam, planes);
+            var eye = cam.transform.position;
+            box = default;
+            bool any = false;
+            foreach (var l in lines)
+            {
+                if (!Drawn(l) || (l.bounds.SqrDistance(eye) > shadows * shadows && !GeometryUtility.TestPlanesAABB(planes, l.bounds)))
+                    continue;
+                if (any) box.Encapsulate(l.bounds); else box = l.bounds;
+                any = true;
+                foreach (var (piece, stands) in l.standing) Copies(piece).AddRange(stands);
+                if (l.carrier != null) Riding(Copies(l.carrier), l);
+                if (l.glass != null) Riding(Copies(l.glass), l);
+            }
+            return gathered;
+
+            List<Matrix4x4> Copies(BuiltInstances piece)
+            {
+                if (!gathered.TryGetValue(piece, out var list)) gathered[piece] = list = new List<Matrix4x4>();
+                return list;
+            }
+
+            static void Riding(List<Matrix4x4> into, Line l)
+            {
+                for (int k = 0; k < l.poses.Length; k++) if (k != l.hidden) into.Add(l.poses[k]);
+            }
+        }
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
             using var mark = FrameMarks.Of("lifts: draw");
             if (root == null) { Dispose(); return; } // destroyed without a Dispose (the stills never call one)
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
-            foreach (var l in lines)
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            float shadows = urp != null && urp.supportsMainLightShadows ? urp.shadowDistance : 0;
+            Gather(cam, shadows, out var box);
+            // a MeshRenderer's defaults: take shadows, ambient from the probes
+            var rp = new RenderParams(BuiltLook.Material)
             {
-                if (!Drawn(l)) continue;
-                // a MeshRenderer's defaults, as the carriers had: cast and take shadows, ambient and reflections from the probes
-                var rp = new RenderParams(material)
-                {
-                    camera = cam, layer = root.layer, worldBounds = l.bounds, shadowCastingMode = ShadowCastingMode.On,
-                    receiveShadows = true, lightProbeUsage = LightProbeUsage.BlendProbes,
-                    reflectionProbeUsage = ReflectionProbeUsage.BlendProbes,
-                };
-                if (l.masts != null) foreach (var (mast, stands) in l.masts) mast.Draw(rp, stands);
-                if (l.chairs != null) { l.chairs.Draw(rp, l.poses, l.hidden); continue; }
-                LiftNetwork.CarrierRuns(l.poses.Length, l.hidden, MaxPerDraw, runs);
-                foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.mesh, 0, l.poses, count, start);
-                if (l.glass == null) continue;
-                rp.material = glass;
-                rp.shadowCastingMode = ShadowCastingMode.Off;
-                foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.glass, 0, l.poses, count, start);
+                camera = cam, layer = root.layer, worldBounds = box, receiveShadows = true,
+                lightProbeUsage = LightProbeUsage.BlendProbes, reflectionProbeUsage = ReflectionProbeUsage.BlendProbes,
+            };
+            foreach (var pair in gathered)
+            {
+                if (pair.Value.Count == 0) continue;
+                pair.Key.ShadowReach = shadows;
+                rp.shadowCastingMode = pair.Key.Material == null ? ShadowCastingMode.On : ShadowCastingMode.Off; // glass throws none
+                pair.Key.Draw(rp, pair.Value);
             }
         }
 

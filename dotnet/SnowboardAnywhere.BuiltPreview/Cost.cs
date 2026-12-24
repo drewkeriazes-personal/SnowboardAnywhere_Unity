@@ -9,8 +9,7 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.BuiltPreview
 {
     /// <summary>
-    /// The triangles a view would draw with the look on a whole lift and on every building in the pack, by level at each
-    /// one's distance. All round the eye, so more than any one picture holds.
+    /// The triangles a view would draw with the look on every building and lift in the pack, by level at each one's distance
     /// </summary>
     static class Cost
     {
@@ -43,18 +42,72 @@ namespace SnowboardAnywhere.BuiltPreview
                 + $"{rings.Max(r => r.Sum(t => t.count)):N0} triangles, {rings.Max(r => r.Count)} tiles all round, {seen} draws in view");
         }
 
-        /// <summary>from the foot of the lift (`contract`: the folder of the shipped contract), its chairs along both
-        /// sides</summary>
-        public static void Lift(Features features, string contract, BuiltMesh[] tower, BuiltMesh[] chair)
+        /// <summary>
+        /// Every lift in the pack (`contract`: the folder of the shipped contract), as LiftCarriers gathers it: the worst view
+        /// from any lift's foot, middle or top, in eight directions, 16:9, main and shadow passes
+        /// </summary>
+        public static void Lifts(Features features, string contract)
         {
-            var lift = features.Lifts.First(l => l.Name == "Wildwood Express Lift");
-            double[] a = lift.Stations[0], b = lift.Stations[^1];
-            // no ground: the pack's own towers, and none added where the snow comes near the rope
-            var run = LiftRuntime.Build(lift, (x, y) => double.NaN, PackContract.Load(contract).LiftTowers);
-            Say($"the Wildwood's {run.towers.Count} towers", run.towers.Select(t => (tower, t[0], t[1])).ToList(), a[0], a[1]);
-            int n = run.nCarriers;
-            Say($"the Wildwood's {n} chairs", Enumerable.Range(0, n).Select(i => i / 2 / (n / 2.0))
-                .Select(k => (chair, a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1]))).ToList(), a[0], a[1]);
+            const double Shadows = 460, Wide = 46; // the PC's shadow distance (m), half the view across (degrees)
+            var made = new Dictionary<string, BuiltMesh[]>();
+            BuiltMesh[] Piece(string key, Func<double, BuiltMesh> make) =>
+                made.TryGetValue(key, out var p) ? p : made[key] = BuiltDetail.Make(make);
+            var rule = PackContract.Load(contract).LiftTowers;
+            var lifts = new List<(LiftRuntime run, List<(BuiltMesh[] piece, double x, double y)> at)>();
+            foreach (var f in features.Lifts.Where(f => f.Stations.Length > 1))
+            {
+                // no ground: the pack's own towers, and none added where the snow comes near the rope
+                var run = LiftRuntime.Build(f, (x, y) => double.NaN, rule);
+                if (run.nCarriers == 0) continue;
+                bool surface = run.Station == StationKind.Surface;
+                var at = run.towers.Select(t => (Piece($"{surface} {t[3]}", d => surface ? LiftKit.SurfaceTower(t[3], d)
+                    : LiftKit.Tower(t[3], d)), t[0], t[1])).ToList();
+                foreach (var s in new[] { f.Stations[0], f.Stations[^1] })
+                    at.Add((Piece($"{run.Station}", d => LiftKit.Station(run.Station, d)), s[0], s[1]));
+                bool cabin = run.Station == StationKind.Gondola;
+                var carrier = surface ? Piece("tow", d => LiftKit.Tow(false, d)) : cabin ? Piece("cabin", LiftKit.CabinShell)
+                    : Piece($"{run.seats} seats", d => LiftKit.Chair(run.seats, d));
+                var p = new double[3];
+                for (int k = 0; k < run.nCarriers; k++)
+                {
+                    run.CarrierAt(k, 0, p);
+                    at.Add((carrier, p[0], p[1]));
+                    // one level: a far copy is not drawn at all
+                    if (cabin) at.Add((Piece("glass", d => d > 0 ? new BuiltMesh() : LiftKit.CabinGlass()), p[0], p[1]));
+                }
+                lifts.Add((run, at));
+            }
+            (long triangles, int draws, string where) most = (0, 0, ""), busiest = (0, 0, "");
+            foreach (var (run, _) in lifts)
+                foreach (var eye in new[] { run.bottom, run.curve[run.curve.Length / 2], run.top })
+                    for (int turn = 0; turn < 360; turn += 45)
+                    {
+                        long triangles = 0;
+                        var draws = new HashSet<(BuiltMesh[], int, bool)>();
+                        double Away(double x, double y) => Math.Sqrt((x - eye[0]) * (x - eye[0]) + (y - eye[1]) * (y - eye[1]));
+                        bool Ahead(double x, double y) =>
+                            Math.Abs(Math.IEEERemainder(Math.Atan2(x - eye[0], y - eye[1]) * 180 / Math.PI - turn, 360)) < Wide;
+                        foreach (var (_, at) in lifts)
+                        {
+                            if (!at.Any(a => Ahead(a.x, a.y) || Away(a.x, a.y) < Shadows)) continue;
+                            foreach (var (piece, x, y) in at)
+                                for (int level = 0; level < piece.Length; level++)
+                                {
+                                    if (piece[level].Tri.Count == 0 || !BuiltDetail.Drawn(level, Away(x, y), TanHalf)) continue;
+                                    foreach (bool shadow in new[] { false, true })
+                                    {
+                                        if (shadow && (BuiltDetail.From(level, TanHalf) > Shadows || piece[1].Tri.Count == 0)) continue;
+                                        triangles += piece[level].Tri.Count / 3;
+                                        draws.Add((piece, level, shadow));
+                                    }
+                                }
+                        }
+                        var view = (triangles, draws.Count, $"{run.feature.Name}, {eye[0]:F0} {eye[1]:F0} toward {turn}");
+                        if (triangles > most.triangles) most = view;
+                        if (draws.Count > busiest.draws) busiest = view;
+                    }
+            Console.WriteLine($"{lifts.Count} lifts: most triangles {most.triangles:N0} in {most.draws} draws ({most.where}), "
+                + $"most draws {busiest.draws} for {busiest.triangles:N0} ({busiest.where})");
         }
 
         static void Say(string what, List<(BuiltMesh[] levels, double x, double y)> at, double x, double y)

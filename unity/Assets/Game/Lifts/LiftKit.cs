@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Lifts
     /// frame over it; grated catwalks; and a row of rubber-lined wheels the rope runs on. A chair is one bent silver tube
     /// round padded seats. The rope, the seat and the chair's width stay where <see cref="LiftRuntime"/> has them.
     /// </summary>
-    public static class LiftKit
+    public static partial class LiftKit
     {
         static readonly Coat Zinc = Coat.Of(Surface.Galvanized, "#a9afb3"), ZincDark = Coat.Of(Surface.Galvanized, "#7f868b"),
             Casting = Coat.Of(Surface.Enamel, "#4a4f55"), Tyre = Coat.Of(Surface.Rubber, "#26282a", true),
@@ -189,7 +189,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Grip(m);
             m.Keep = true; // the arm and the frame are what makes it a chair
             const double Yoke = -1.22, Back = 0.24;
-            m.Tube(BuiltMesh.Bent(new[] { V(-0.05, -0.16, 0), V(-0.3, -0.26, 0), V(-0.3, -0.8, 0.03), V(-0.02, Yoke + 0.1, Back), V(0,
+            m.Tube(BuiltMesh.Bent(new[] { V(-0.05, -0.08, 0), V(-0.3, -0.1, 0), V(-0.3, -0.8, 0.03), V(-0.02, Yoke + 0.1, Back), V(0,
                 Yoke, Back) }, 0.18), 0.036, 10, Frame);
             m.Box(V(0, Yoke + 0.02, Back), X * 0.34f, Y * 0.12f, Z * 0.1f, Casting, 0.02);
             // one bent tube makes both sides and the top: under the seat, up behind it, across

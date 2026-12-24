@@ -26,6 +26,9 @@
     <Compile Include="../../unity/Assets/Game/Buildings/RoofBox.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Cabin.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />

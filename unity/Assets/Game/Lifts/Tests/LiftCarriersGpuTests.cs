@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.World.Built;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Lifts.Tests
@@ -6,7 +8,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
     /// <summary>
     /// The instanced carriers draw as their MeshRenderers did: one gondola in the sun, rendered once as a MeshRenderer and
     /// once through <see cref="LiftCarriers"/>, the same pixels. The instanced draws have no per-renderer light data, so
-    /// without Forward+'s global main light and reflections in Lift.shader they drew unlit, then without reflections.
+    /// their shader has to take the main light from Forward+'s globals.
     /// Needs the GPU (batchmode with graphics).
     /// </summary>
     public sealed class LiftCarriersGpuTests
@@ -16,7 +18,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         [Test]
         public void TheInstancedCarrierLooksLikeItsMeshRenderer()
         {
-            var made = new System.Collections.Generic.List<Object>();
+            var made = new List<Object>();
             try
             {
                 var sun = new GameObject("sun").AddComponent<Light>();
@@ -30,28 +32,27 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 cam.targetTexture = rt;
                 made.AddRange(new Object[] { sun.gameObject, cam.gameObject, rt });
 
-                var mesh = LiftModels.Gondola();
-                var mat = new Material(Resources.Load<Material>("LiftLit"));
-                made.Add(mesh); made.Add(mat);
+                var mesh = BuiltLook.ToMesh(LiftKit.CabinShell(), "cabin");
+                made.Add(mesh);
                 var pose = Matrix4x4.TRS(new Vector3(0, 2, 0), Quaternion.Euler(0, 30, 0), Vector3.one);
 
                 var go = new GameObject("carrier", typeof(MeshFilter), typeof(MeshRenderer));
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                go.GetComponent<MeshRenderer>().sharedMaterial = BuiltLook.Material;
                 go.transform.SetPositionAndRotation(pose.GetPosition(), pose.rotation);
                 var renderer = Shot(cam, rt);
                 go.SetActive(false);
 
                 var root = new GameObject("lifts");
-                var towers = new GameObject("towers", typeof(MeshFilter), typeof(MeshRenderer));
-                towers.transform.SetParent(root.transform, false);
-                towers.transform.position = new Vector3(0, 0, -100); // behind the camera: drawn, never in the frame
+                var ropes = new GameObject("ropes", typeof(MeshFilter), typeof(MeshRenderer));
+                ropes.transform.SetParent(root.transform, false);
+                ropes.transform.position = new Vector3(0, 0, -100); // behind the camera: drawn, never in the frame
                 made.AddRange(new Object[] { go, root });
-                var glass = new Material(Resources.Load<Material>("CabinGlass"));
-                made.Add(glass);
-                using (var carriers = new LiftCarriers(root, mat, glass))
+                using (var piece = new BuiltInstances(BuiltDetail.Make(LiftKit.CabinShell), "cabin"))
+                using (var carriers = new LiftCarriers(root))
                 {
-                    carriers.Set(0, mesh, 1, towers.GetComponent<MeshRenderer>(), new Bounds(Vector3.zero, Vector3.one * 50));
+                    carriers.Set(0, ropes.GetComponent<MeshRenderer>(), new Bounds(Vector3.zero, Vector3.one * 50),
+                        new List<(BuiltInstances, List<Matrix4x4>)>(), piece, 1);
                     carriers.Poses(0)[0] = pose;
                     var instanced = Shot(cam, rt);
                     int lit = 0, off = 0;
