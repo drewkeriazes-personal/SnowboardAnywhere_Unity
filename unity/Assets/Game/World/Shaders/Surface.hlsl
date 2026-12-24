@@ -109,7 +109,10 @@ half3 Mirrored(float3 toward, half roughness)
     half3 sky = SAMPLE_TEXTURE2D_LOD(_SA_SkyView, sampler_LinearClamp, uv, 0).rgb;
     half3 snow = 0.85 * (SampleSH(float3(0, 1, 0)) + _MainLightColor.rgb * saturate(_MainLightPosition.y));
     half3 flatLight = SampleSH(toward);
-    half3 sharp = lerp(flatLight, lerp(snow, sky, smoothstep(-0.03, 0.02, toward.y)), _SA_MirrorSun.w);
-    return lerp(sharp, flatLight, roughness * roughness);
+    // a rough surface sees sky and snow at once near the horizon: with a crisp one, a lift tower turns from blue to grey at eye level
+    half blur = min(1, 2 * roughness * roughness);
+    half3 sharp = lerp(flatLight, lerp(snow, sky, smoothstep(-0.03 - blur, 0.02 + blur, toward.y)), _SA_MirrorSun.w);
+    // weathered zinc (about 0.45) mirrors a quarter of it, as URP's own probe blur would; glass (0.06) all of it
+    return lerp(sharp, flatLight, smoothstep(0, 0.7, roughness));
 }
 #endif
