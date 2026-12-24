@@ -3,26 +3,27 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// The modelled riders' FBX models, one per <see cref="RiderModel"/> round after Original, in
-    /// Resources/RiderModels.asset so the plain C# rig can load them in a player (the models stay in Model/, where the
-    /// Blender build writes them). Written by RiderModelImport.Write in the Editor from Model/Rider_v*.fbx.
+    /// The modelled rider's FBX, in Resources/RiderModels.asset so the plain C# rig can load it in a player (the model stays
+    /// in Model/, where the Blender build writes it). Written by RiderModelImport.Write in the Editor.
     /// </summary>
     public sealed class RiderModels : ScriptableObject
     {
         public const string Resource = "RiderModels";
 
-        /// <summary>the rounds in order: index 0 is <see cref="RiderModel.V1"/></summary>
-        [SerializeField] GameObject[] rounds = new GameObject[0];
+        [SerializeField] GameObject modelled;
 
         static RiderModels loaded;
 
-        public GameObject[] Rounds { get => rounds; set => rounds = value; }
-
-        /// <summary>the variant meshes a round may carry, worn in place of its helmet and gloves (RiderRigModel)</summary>
-        public const string Beanie = "Rider_Beanie", Mitts = "Rider_Mitts";
+        public GameObject Modelled { get => modelled; set => modelled = value; }
 
         /// <summary>
-        /// the settings list a round's head and hand variants from its own file: at a player's start, and in the Editor at
+        /// the variant meshes the model carries, worn in place of its helmet, its gloves and its face (RiderRigModel); the
+        /// rainbow is a balaclava with its colours in the texture
+        /// </summary>
+        public const string Beanie = "Rider_Beanie", Mitts = "Rider_Mitts", Balaclava = "Rider_Balaclava", Rainbow = "Rider_Rainbow";
+
+        /// <summary>
+        /// the settings list the model's head and hand variants from its own file: at a player's start, and in the Editor at
         /// each script load too, where edit mode (its tests, the settings tools) runs no RuntimeInitializeOnLoadMethod
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -31,7 +32,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 #endif
         static void OfferVariants() => RiderPieces.ModelVariants = Variants;
 
-        /// <summary>whether the round's file has its beanie and its mitts (none without a file)</summary>
+        /// <summary>whether the model's file has its beanie and its mitts (none without a file)</summary>
         public static (bool beanie, bool mitts) Variants(RiderModel model)
         {
             if (variants.TryGetValue(model, out var known)) return known;
@@ -41,17 +42,16 @@ namespace SnowboardAnywhere.Game.RiderBody
             return variants[model] = (Has(Beanie), Has(Mitts));
         }
 
-        /// <summary>read once per round: the settings ask on every redraw</summary>
+        /// <summary>read once: the settings ask on every redraw</summary>
         static readonly System.Collections.Generic.Dictionary<RiderModel, (bool, bool)> variants =
             new System.Collections.Generic.Dictionary<RiderModel, (bool, bool)>();
 
-        /// <summary>the model for a round, or null for Original and for a round this build has no file for</summary>
+        /// <summary>the model for a body, or null for Original (built in code) and in a build without the file</summary>
         public static GameObject Get(RiderModel model)
         {
             if (model == RiderModel.Original) return null;
             if (loaded == null) loaded = Resources.Load<RiderModels>(Resource);
-            int i = (int)model - 1;
-            return loaded != null && i < loaded.rounds.Length ? loaded.rounds[i] : null;
+            return loaded != null ? loaded.modelled : null;
         }
     }
 }

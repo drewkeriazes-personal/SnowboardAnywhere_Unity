@@ -60,6 +60,13 @@ namespace SnowboardAnywhere.Game.App
             screen.Go(GearStop.Outfit);
             yield return new WaitForSecondsRealtime(Settle);
             yield return Shot("outfit-head");
+            foreach (string face in new[] { "black", "rainbow", "custom", "bare" })
+            {
+                screen.nav.Focus(screen.el.Q("g-outfit.face"));
+                screen.Change("outfit.face", 1);
+                yield return new WaitForSecondsRealtime(Settle);
+                if (face != "bare") yield return Shot("balaclava-" + face);
+            }
             foreach (var (row, name) in new[] { ("outfit.jacket", "outfit-top"), ("outfit.pants", "outfit-legs") })
             {
                 screen.nav.Focus(screen.el.Q("g-" + row));
@@ -149,7 +156,7 @@ namespace SnowboardAnywhere.Game.App
             var cam = Camera.main.transform;
             var (at, turn) = (cam.position, cam.rotation);
             app.Pause.el.style.display = DisplayStyle.None;
-            foreach (string model in new[] { "original", "v3" })
+            foreach (string model in new[] { "original", "v4" })
                 foreach (string lens in new[] { "rose", "blue" })
                 {
                     app.Settings.obj("outfit")["model"] = model;

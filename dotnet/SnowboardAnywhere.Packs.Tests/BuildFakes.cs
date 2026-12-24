@@ -19,11 +19,13 @@ namespace SnowboardAnywhere.Packs.Tests
         public FakeAccount(Role? role) => State = Of(role);
         /// <summary>set: the token is held back until the test lets it go</summary>
         public TaskCompletionSource<bool> TokenGate;
+        /// <summary>signed in, but the token can't be refreshed</summary>
+        public bool NoToken;
 
         public async Task<string> IdToken()
         {
             if (TokenGate != null) await TokenGate.Task;
-            return State.Kind == AccountKind.SignedIn ? "tok" : null;
+            return State.Kind == AccountKind.SignedIn && !NoToken ? "tok" : null;
         }
 
         public void Set(Role? role)
@@ -46,6 +48,8 @@ namespace SnowboardAnywhere.Packs.Tests
         public FakeService Json(string json, int status = 200) => Then(() => Reply(status, json, "application/json"));
         public FakeService Text(string text, int status, string type) => Then(() => Reply(status, text, type));
         public FakeService Down() => Then(() => throw new HttpRequestException("connection refused"));
+        /// <summary>a failure the REST helper does not expect</summary>
+        public FakeService Throws() => Then(() => throw new ObjectDisposedException("HttpClient"));
         public FakeService Builds(params string[] builds) => Json("{\"builds\":[" + string.Join(",", builds) + "]}");
 
         FakeService Then(Func<HttpResponseMessage> answer)
@@ -78,6 +82,7 @@ namespace SnowboardAnywhere.Packs.Tests
         public readonly BuildWatch watch;
         public readonly List<(TimeSpan wait, Action run)> timers = new List<(TimeSpan, Action)>();
         public readonly List<string> changes = new List<string>();
+        public readonly List<Exception> logged = new List<Exception>();
         public DateTimeOffset now = DateTimeOffset.Parse("2026-11-13T07:20:00Z");
 
         public WatchRig(Role? role = Role.Maintainer)
@@ -89,7 +94,7 @@ namespace SnowboardAnywhere.Packs.Tests
                 var timer = (wait, run);
                 timers.Add(timer);
                 return () => timers.Remove(timer);
-            });
+            }, logged.Add);
             watch.Changed += (all, ch) => changes.Add(string.Join(",", ch.Select(Line)));
         }
 

@@ -231,9 +231,9 @@ namespace SnowboardAnywhere.Game.App
             if (_args.AnyStill || (TestProfile && TestAccount == null)) return null;
             IAccount account = TestProfile ? TestAccount : Accounts.Accounts.Service;
             var client = new BuildItClient(Http, Environment.GetEnvironmentVariable("SBA_BUILDIT_URL"));
-            var watch = new BuildWatch(account, client);
+            var watch = new BuildWatch(account, client, log: Debug.LogException);
             watch.Start();
-            return new ResortBuilds(account, client, watch);
+            return new ResortBuilds(account, client, watch, log: Debug.LogException);
         }
 
         /// <summary>what a failed start made: the screens and every other root object (the camera, the ride scene)</summary>

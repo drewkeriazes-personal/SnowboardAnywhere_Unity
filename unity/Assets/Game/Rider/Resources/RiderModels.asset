@@ -12,7 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 074aa1168777ccd45862f87a36451c5f, type: 3}
   m_Name: RiderModels
   m_EditorClassIdentifier: SnowboardAnywhere.Game.Rider::SnowboardAnywhere.Game.RiderBody.RiderModels
-  rounds:
-  - {fileID: 919132149155446097, guid: a8a03fbb4ec122149a771a484f3b6512, type: 3}
-  - {fileID: 919132149155446097, guid: 6040cf6b12851c644a951ce3c5105664, type: 3}
-  - {fileID: 919132149155446097, guid: d689fee3e9cbf6c4e9066afea2a49e4f, type: 3}
+  modelled: {fileID: 919132149155446097, guid: 60edc7e74e65b3ab2da9d25f50849c83, type: 3}
