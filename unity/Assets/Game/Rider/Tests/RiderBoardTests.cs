@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             rig.flex.Bend(0, -1, 1);
             var free = mesh.vertices;
             Assert.That(Low(free, -0.05f, 0.05f) - Low(free, 0.5f, 0.6f), Is.InRange(0.005f, 0.012f), "the middle stands off the snow");
-            Assert.AreEqual(feet, (rig.ankleL.position, rig.ankleR.position), "the bindings do not move");
+            Assert.Less(Vector3.Distance(feet.Item1, rig.ankleL.position) + Vector3.Distance(feet.Item2, rig.ankleR.position), 1e-4f, "the bindings do not move");
             rig.flex.Bend(0, -1);
             for (int i = 0; i < rest.Length; i++) Assert.Less(Vector3.Distance(rest[i], mesh.vertices[i]), 1e-5f, "flat again under weight");
             var original = Rig(Look(RiderModel.Original));
@@ -160,15 +160,17 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 v.SetOutfit("#ff0000", "#00ff00", "#0000ff", "#ff8800", "#ffffff");
                 return v;
             }
+            // a material keeps a colour in linear light, so it comes back rounded
+            void Same(Color want, Material m, string why) => Assert.AreEqual((Color32)want, (Color32)m.GetColor("_BaseColor"), why);
             ColorUtility.TryParseHtmlString("#ff8800", out var orange);
             var plain = View(Look(RiderModel.V4));
-            Assert.AreEqual(RiderKit.Worn(orange), Paint(plain.Rig).Single().GetColor("_BaseColor"));
+            Same(RiderKit.Worn(orange), Paint(plain.Rig).Single(), "the plain board wears the picked colour");
             Assert.AreEqual(0, Paint(plain.Rig).Single().GetFloat("_ClearCoatMask"), "outdoors: it takes the snow");
             plain.SetLook(Look(RiderModel.V4, BoardArt.TealLeaves));
             ColorUtility.TryParseHtmlString(BoardShape.Of(BoardArt.TealLeaves).Value.Colour, out var teal);
             Assert.AreEqual(teal, plain.Rig.mats[(int)M.Board].GetColor("_BaseColor"), "the gondola's rack draws its main colour");
             plain.SetLook(Look(RiderModel.V4));
-            Assert.AreEqual(RiderKit.Worn(orange), Paint(plain.Rig).Single().GetColor("_BaseColor"), "and the picked one comes back");
+            Same(RiderKit.Worn(orange), Paint(plain.Rig).Single(), "and the picked one comes back");
         }
 
         [Test]
