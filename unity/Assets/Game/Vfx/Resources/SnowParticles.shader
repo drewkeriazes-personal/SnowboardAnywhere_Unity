@@ -63,6 +63,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 4.5
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "../../Terrain/Shaders/TerrainNoise.hlsl"
             #include "../../Terrain/Shaders/TerrainSnow.hlsl"
@@ -71,10 +72,11 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             StructuredBuffer<Rec> _SA_Spray;
             TEXTURE2D(_SA_PuffsA); SAMPLER(sampler_SA_PuffsA);
             TEXTURE2D(_SA_PuffsB);
+            float4 _TerrainPackOrigin; // xy pack metres of Unity's x and z 0
             float4 _SA_CamUp;     // xyz the camera's up
-            float4 _SA_Sun;       // rgb the sun on snow square to it, in the spray's units
+            float4 _SA_Sun;       // rgb the sun's light, over pi as URP's main light is
             float4 _SA_SunDir;    // xyz toward the sun
-            float4 _SA_Sky;       // rgb the sky's light on it
+            float4 _SA_Sky;       // rgb the sky's light, over pi
             float4 _SA_Line;      // xyz a point on the line ahead of the rider, w how much to keep clear of it
             float4 _SA_Rider;     // xyz his chest, kept clear with it
             float4 _SA_Ring;      // x the ring's next slot, y its size, z 1: newest first (SprayEmitter.Slot)
@@ -87,9 +89,11 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             //                                clump, cloud, grains, chip
             static const float Drag[4]    = { 3.0,  1.8,  1.6,  0.7 };   // air drag (1/s)
             static const float Settle[4]  = { 3.5,  0.7,  3.2,  7.0 };   // settling speed (m/s): dust falls slowly
-            static const float Grow[4]    = { 1.2,  1.9,  1.6,  0.0 };   // sizes it gains over its life
-            static const float Opacity[4] = { 0.7,  0.62, 0.95, 1.0 };
+            static const float Grow[4]    = { 1.2,  1.55, 1.4,  0.0 };   // sizes it gains over its life
+            static const float Opacity[4] = { 0.7,  0.85, 0.95, 1.0 };
             static const float FadeFrom[4] = { 0.5, 0.25, 0.55, 0.7 };   // share of its life
+            #define SCATTERED 0.45        // sun that reaches a puff through the rest of the wall, a share of the sun
+            #define SKY_KEEP 0.55         // of the sky the snow under it misses, what the air just over it has back
             #define SHUTTER 0.012         // s of motion a grain smears over
             #define LINE_KEEP 0.03        // what is left of the spray right on those lines: many layers of it add up
 
@@ -98,8 +102,10 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float4 pos : SV_POSITION;
                 float4 uv : TEXCOORD0;                     // xy within its tile, zw the quad's own -0.5..0.5
                 nointerpolation float4 sun : TEXCOORD1;    // xyz toward the sun in the sprite's frame, w its glow
-                nointerpolation float2 kind : TEXCOORD2;   // kind, tile
-                float3 look : TEXCOORD3;                   // opacity, height over the snow (in soft edges), light left so far down the wall
+                nointerpolation float3 kind : TEXCOORD2;   // kind, tile, age as a share of its life
+                float4 look : TEXCOORD3;                   // opacity, height over the snow (in soft edges), light left so far
+                                                           // down the wall, the sun past what shades it
+                nointerpolation float3 sky : TEXCOORD4;
             };
 
             uint Slot(uint i)
@@ -117,6 +123,14 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float along = dot(q, dir), aside = length(q - dir * along), clearR = 0.25 + 0.07 * max(along, 0.0);
                 float on = (1.0 - smoothstep(clearR, clearR + size, aside)) * (1.0 - smoothstep(far - 0.8, far, along));
                 return 1.0 - (1.0 - LINE_KEEP) * on * _SA_Line.w;
+            }
+
+            // the open sky over p, as the snow under it has it (TerrainSnow.hlsl skyVisibility, near)
+            float SkyOver(float3 p)
+            {
+                float2 uv = (p.xz + _TerrainPackOrigin.xy - _TerrainAoRect.xy) / (_TerrainAoRect.zw - _TerrainAoRect.xy);
+                float ao = SAMPLE_TEXTURE2D_LOD(_TerrainAo, sampler_TerrainAo, uv, 0).r;
+                return all(uv == saturate(uv)) ? pow(max(ao, 1e-4), AO_POW) : 1.0;
             }
 
             S2F Vert(uint id : SV_VertexID)
@@ -138,7 +152,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float d = dot(q, _SA_CamFwd.xyz);
                 if (d < 0.1) return o;
                 // it opens fast off the edge, then slowly
-                float size = r.t.z * (1.0 + Grow[kind] * sqrt(u));
+                float grown = 1.0 + Grow[kind] * sqrt(u), size = r.t.z * grown;
                 float px = _SA_View.y * 0.5 * _SA_View.z / d;         // pixels a metre
                 float small = saturate(size * px / 1.5);              // under 1.5 pixels it dims instead of shrinking
                 size = max(size, 1.5 / px);
@@ -162,12 +176,11 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float2 c = Corners[id % 6], span = c * float2(size + reach, size);
                 float2 at = along * span.x + float2(-along.y, along.x) * span.y;
                 float3 ws = p + right * at.x + up * at.y;
-                o.pos = mul(_SA_VP, float4(ws, 1.0));
 
                 uint tile = (uint)(frac(r.seed * 37.0) * 16.0);
                 float2 cell = float2(tile % 4, tile / 4);
                 o.uv = float4((cell + float2(c.x + 0.5, 0.5 - c.y)) * 0.25, c);
-                o.kind = float2(kind, frac(r.seed * 91.0));
+                o.kind = float3(kind, frac(r.seed * 91.0), u);
 
                 float3 s = _SA_SunDir.xyz;
                 float2 flat = float2(dot(s, right), dot(s, up));
@@ -176,15 +189,19 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
 
                 // fade in fast, out late; a cloud thins as it opens; no blobs across the lens
                 float a = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(FadeFrom[kind], 1.0, u)) * Opacity[kind] * small;
-                a /= 1.0 + (kind == CLOUD ? 1.4 * u : 0.0) + 0.5 * reach / size;
+                a /= (kind == CLOUD ? pow(grown, 0.9) : 1.0) + 0.5 * reach / size;   // the same snow over more air
                 a *= smoothstep(0.5, kind == CHIP ? 1.2 : 3.2, d);
                 a *= min(Sight(_SA_Line.xyz, p, size), Sight(_SA_Rider.xyz, p, size));
+                if (a < 0.02) return o;
                 // the snow it left as a plane, near where it left it: past that the ground may bend away from the plane
                 float2 gone = ws.xz - r.p0.xz;
                 float height = ws.y - (r.p0.y - 0.05) - dot(r.snow.xy, gone);
                 float near = r.snow.z * (1.0 - smoothstep(1.5, 3.5, length(p.xz - r.p0.xz)));
                 float soft = kind == CLOUD ? 0.35 * size : 0.03;
-                o.look = float3(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near));
+                o.look = float4(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near),
+                    MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
+                o.sky = _SA_Sky.rgb * SHADE_TINT * lerp(SkyOver(p), 1.0, SKY_KEEP);
+                o.pos = mul(_SA_VP, float4(ws, 1.0));
                 return o;
             }
 
@@ -197,17 +214,20 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float glow = i.sun.w, a, lit, sky;
                 if (kind == CLOUD || kind == CLUMP)
                 {
-                    a = A.a;
+                    // an old puff is haze: no edge of its own
+                    float2 q = i.uv.zw * 2.0;
+                    a = lerp(A.a, saturate(1.0 - dot(q, q)) * (0.25 + 0.75 * A.a), saturate(i.kind.z * 2.0));
                     // six-way lighting: how much of the sun gets through from the sides it stands on
                     lit = w.x * (s.x > 0.0 ? A.r : A.g) + w.y * (s.y > 0.0 ? A.b : B.r) + w.z * (s.z > 0.0 ? B.g : B.b);
-                    lit = (lit * (1.5 + 1.4 * glow) + 0.1) * i.look.z;   // over 1: the dust's own light, scattered on
-                    sky = 0.55 + 0.45 * A.b;
+                    // thin snow lets a sun behind it through and glows; thick snow keeps it
+                    lit = lit * (1.1 + 2.2 * glow * (1.0 - 0.8 * A.a)) * i.look.z;
+                    sky = 0.95 + 0.4 * A.b;
                 }
                 else if (kind == GRAINS)
                 {
                     a = B.a;
-                    lit = 0.95 + 1.2 * glow;
-                    sky = 0.9;
+                    lit = 0.7 + 0.9 * glow;
+                    sky = 1.0;
                 }
                 else
                 {
@@ -220,7 +240,9 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 }
                 a *= i.look.x * smoothstep(0.0, 1.0, i.look.y);
                 clip(a - 0.004);
-                float3 c = _SA_Sun.rgb * lit + _SA_Sky.rgb * SHADE_TINT * sky * i.look.z;
+                // the terrain's snow in the terrain's light: its albedo, its blue where the sun has come through snow, its tint in shade
+                float3 sun = _SA_Sun.rgb * (lit + SCATTERED * i.look.z * SSS);
+                float3 c = SNOW * (sun * i.look.w + i.sky * sky * (0.5 + 0.5 * i.look.z));
                 return float4(Display(c), a);
             }
             ENDHLSL

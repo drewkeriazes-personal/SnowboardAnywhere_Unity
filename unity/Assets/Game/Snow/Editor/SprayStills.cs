@@ -24,9 +24,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
     /// the chase camera, against the sun, and across it. The ride and the cameras do not read the spray, so two checkouts
     /// shoot the same frames. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
     /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
-    /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 200]</c>.
+    /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 40]</c>.
     /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
-    /// carve and the snow in the air. -bench also times each view with the snow effects off and on. Exit 1 when the rider
+    /// carve and the snow in the air. -bench then rides each carve again and times its views with the snow effects off and on. Exit 1 when the rider
     /// fell or a carve threw no snow.
     /// </summary>
     public static class SprayStills
@@ -34,6 +34,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         const float Dt = 1 / 60f;
         /// <summary>the carve: tuck to this speed (m/s), a turn one way, then the hard one the still catches (frames)</summary>
         const double CarveFrom = 14;
+        /// <summary>renders a view, off and on each: Unity frees what a render took only when the editor's frame ends, and about
+        /// 1,900 in this one frame ran an 8 GB card out of memory</summary>
+        const int MostBench = 60;
+        const int Warm = 10;
         const int FirstTurn = 20, Carve = 31, Longest = 1500;
         const double DefaultHour = 14, ChaseFov = 68;
         const float SideDistance = 6.5f, EyeHeight = 1.3f, LookHeight = 0.8f, SideFov = 50;
@@ -88,18 +92,22 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; // each carve opens a new scene, which destroys what is not kept
             int shot = 0;
             bool ok = true;
-            foreach (var scene in Scenes)
-            {
-                if (only != null && only != scene.Name) continue;
-                ok &= Shoot(scene, dir, rt);
-                shot++;
-            }
+            int bench = Math.Min(MostBench, (int)Args.Number("-bench", 0));
+            // every still first: timing takes hundreds of renders, and a run that dies in them has its pictures
+            foreach (int frames in bench > 0 ? new[] { 0, bench } : new[] { 0 })
+                foreach (var scene in Scenes)
+                {
+                    if (only != null && only != scene.Name) continue;
+                    ok &= Shoot(scene, dir, rt, frames);
+                    shot++;
+                }
             Object.DestroyImmediate(rt);
             if (shot == 0) Debug.LogError($"SprayStills: no carve named {only}");
             return ok && shot > 0 ? 0 : 1;
         }
 
-        static bool Shoot(Scene s, string dir, RenderTexture rt)
+        /// <summary>the carve ridden, and its views shot, or timed over <paramref name="bench"/> renders each</summary>
+        static bool Shoot(Scene s, string dir, RenderTexture rt, int bench)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string pack = RunOptions.Current.PackOr("vail");
@@ -125,6 +133,11 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     pose(cam);
                     StillCapture.Settle(terrain, cam);
                     dress.Settle();
+                    if (bench > 0)
+                    {
+                        Bench($"{s.Name} {view}", cam, rt, Object.FindAnyObjectByType<SnowVfx>(), bench);
+                        continue;
+                    }
                     string png = Path.Combine(dir, $"spray-{s.Name}-{view}.png");
                     var still = StillCapture.Still(cam, rt);
                     File.WriteAllBytes(png, still.EncodeToPNG());
@@ -135,8 +148,6 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
                         "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, sun {7:F0} deg up, crashed {8}; wrote {9}",
                         s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png));
-                    int frames = (int)Args.Number("-bench", 0);
-                    if (frames > 0) Bench($"{s.Name} {view}", cam, rt, vfx, frames);
                 }
                 return ok;
             }
@@ -212,14 +223,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var ms = new[] { new List<double>(), new List<double>() };
             var request = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             var clock = new System.Diagnostics.Stopwatch();
-            for (int i = 0; i < 2 * frames; i++)
+            for (int i = 0; i < 2 * (Warm + frames); i++)
             {
                 int on = i % 2;
                 vfx.gameObject.SetActive(on == 1);
                 clock.Restart();
                 RenderPipeline.SubmitRenderRequest(cam, request);
                 AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1).WaitForCompletion();
-                if (i >= 20) ms[on].Add(clock.Elapsed.TotalMilliseconds);
+                if (i >= 2 * Warm) ms[on].Add(clock.Elapsed.TotalMilliseconds);
             }
             vfx.gameObject.SetActive(true);
             foreach (var list in ms) list.Sort();

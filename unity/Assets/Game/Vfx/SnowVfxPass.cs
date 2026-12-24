@@ -69,6 +69,7 @@ namespace SnowboardAnywhere.Game.Vfx
                 data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
+                if (res.mainShadowsTexture.IsValid()) b.UseTexture(res.mainShadowsTexture); // the spray stands in the sun's shadows
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
                     ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 0, MeshTopology.Triangles, d.sprayN * 6, 1, d.spray);
