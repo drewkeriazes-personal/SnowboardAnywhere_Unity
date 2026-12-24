@@ -159,18 +159,6 @@ namespace SnowboardAnywhere.Game.Props
             return this;
         }
 
-        /// <summary>three rotateZ (counter-clockwise looking down -z)</summary>
-        public Geo RotateZ(double a)
-        {
-            float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
-            for (int i = 0; i < pos.Count; i++)
-            {
-                var p = pos[i]; pos[i] = new Vector3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
-                var n = nrm[i]; nrm[i] = new Vector3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
-            }
-            return this;
-        }
-
         /// <summary>three computeVertexNormals on an indexed geometry: area-weighted face normals summed per vertex</summary>
         public Geo ComputeVertexNormals()
         {

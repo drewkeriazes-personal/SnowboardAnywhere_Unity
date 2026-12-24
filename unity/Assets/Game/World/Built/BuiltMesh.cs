@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.World.Built
         public bool Shows(double size) => Keep || size >= Finest;
 
         /// <summary>how many sides a circle needs to be off by no more than half the finest size</summary>
-        int Sides(double radius, int most)
+        public int Sides(double radius, int most)
         {
             if (Finest <= 0) return most;
             double lost = Finest / 2 / Math.Max(radius, 1e-6);

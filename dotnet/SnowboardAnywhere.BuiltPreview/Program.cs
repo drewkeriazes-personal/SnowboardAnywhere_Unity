@@ -37,14 +37,14 @@ namespace SnowboardAnywhere.BuiltPreview
             Write(args[1], "tbar", BuiltDetail.Make(f => LiftKit.Tow(true, f)));
             Write(args[1], "platter", BuiltDetail.Make(f => LiftKit.Tow(false, f)));
             Write(args[1], "carpet", LiftKit.Carpet(Enumerable.Range(0, 6).Select(i => new Float3(0, 0, 4 * i)).ToList()));
-            var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 11, 0, 0, 0, 14, 0, 0, RailTop.FlatBar);
-            Write(args[1], "rail", BuiltDetail.Make(f => RailKit.FlatBar(rail, (rail.X, rail.Y, rail.TopAt(0, out _)), f)));
+            foreach (var (name, levels) in Props.Pieces()) Write(args[1], name, levels);
             File.WriteAllText(Path.Combine(args[1], "levels.json"), "[" + string.Join(",", Enumerable.Range(0, BuiltDetail.Levels)
                 .Select(i => BuiltDetail.Finest(i).ToString(CultureInfo.InvariantCulture))) + "]");
             if (args.Contains("--cost"))
             {
                 foreach (string slug in new[] { "vail", "breckenridge" }) Cost.Village(slug, Pack(slug));
                 Cost.Lifts(features, "unity/Assets/StreamingAssets");
+                Props.Cost(features);
             }
             File.WriteAllText(Path.Combine(args[1], "paints.json"), Row(Facade.Paints.SelectMany(p => new[] { p.Trim, p.Sash, p.Leaf })
                 .SelectMany(c => new[] { c.R, c.G, c.B })));

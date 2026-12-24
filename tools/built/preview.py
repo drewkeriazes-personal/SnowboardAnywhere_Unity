@@ -75,6 +75,23 @@ SHOTS = {
 SWITCHES = {"tower": 0, "chair": 6, "rail": 4, "cabin": 7, "gondola_station": 0, "express_station": 0,
     "fixed_station": 0}
 
+# the park, on a 14 degree slope, and the bridges
+ON_A_SLOPE = ("rail", "round", "double", "tube", "box")
+SHOTS.update({
+    "round": ([("round", (0, 0.55, 0))], (-3.4, -0.55, 5.4), (0.0, -1.15, 6.6), 52, (300, 34)),
+    "round_near": ([("round", (0, 0.55, 0))], (-1.2, -0.8, 5.0), (0, -1.2, 6.2), 52, (300, 34)),
+    "double": ([("double", (0, 0.55, 0))], (-1.9, -0.6, 4.6), (0, -1.2, 6.2), 52, (300, 34)),
+    "tube": ([("tube", (0, 0.32, 0))], (-2.6, 0.2, 9.4), (0.0, -1.0, 5.2), 52, (300, 34)),
+    "box": ([("box", (0, 0.4, 0))], (-3.6, 0.6, 9.0), (0.0, -0.9, 4.4), 52, (300, 34)),
+    "box_near": ([("box", (0, 0.4, 0))], (-1.5, 0.35, 5.6), (0, -0.7, 4.0), 52, (300, 34)),
+    "park": ([("rail", (0, 0.55, 0)), ("box", (3, 0.4, 0)), ("round", (6, 0.55, 0)), ("tube", (9, 0.32, 0)),
+        ("double", (12, 0.55, 0))], (1.5, 3.9, -5), (6, -0.9, 7), 60, (300, 34)),
+    "bridge_run": ([("bridge_run", (0, 3, 0))], (-13, 1.7, -9), (0, 2.6, 1), 55, (300, 34)),
+    "bridge_run_on": ([("bridge_run", (0, 3, 0))], (0.5, 4.7, -13), (0, 3.4, 2), 60, (300, 34)),
+    "bridge_road": ([("bridge_road", (0, 3, 0))], (-11, 1.7, -9), (0, 2.6, 1), 55, (300, 34)),
+})
+SWITCHES.update({"round": 4, "tube": 3, "box": 4})
+
 
 class Nodes:
     """a small helper: arithmetic on shader sockets"""
@@ -340,7 +357,7 @@ def shoot(name, pieces, eye, at, fov, sun, looks, crop=0):
         o.location = pt(where)
         o.rotation_euler.z = math.radians(where[3]) if len(where) > 3 else 0
         scene.collection.objects.link(o)
-    slope = math.radians(14) if name.startswith("rail") else 0
+    slope = math.radians(14) if pieces[0][0].split("-")[0] in ON_A_SLOPE else 0
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=2, y_subdivisions=2, size=900, rotation=(-slope, 0, 0))
     ground = bpy.context.object
     paint = ground.data.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")

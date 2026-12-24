@@ -31,7 +31,12 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />

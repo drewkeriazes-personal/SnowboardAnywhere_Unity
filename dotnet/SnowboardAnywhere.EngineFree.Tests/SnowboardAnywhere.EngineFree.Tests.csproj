@@ -35,7 +35,10 @@
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkSignPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
@@ -58,6 +61,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/FootSteps.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/Gait.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainLift.cs" />

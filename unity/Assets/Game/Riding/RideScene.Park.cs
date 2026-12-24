@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             if (jibs.Count == 0) return;
             Session.Rider.Jibs = jibs;
-            new ParkJibs(jibs, _options.Heroes).root.transform.SetParent(transform, false);
+            new ParkJibs(jibs).root.transform.SetParent(transform, false);
         }
     }
 }
