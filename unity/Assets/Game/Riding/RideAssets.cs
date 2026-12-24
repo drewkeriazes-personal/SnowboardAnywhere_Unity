@@ -10,14 +10,13 @@ namespace SnowboardAnywhere.Game.Riding
     [Serializable]
     public sealed class RideAssets
     {
-        [SerializeField] Material _terrain, _buildings;
+        [SerializeField] Material _terrain;
         [SerializeField] ComputeShader _treeCull;
         [SerializeField] Shader _treeNear, _treeFar, _clumps, _clumpBake, _rocks;
         [SerializeField] Shader _roads, _runLines, _tracks, _trackStamp, _bootprints, _printStamp;
 
-        /// <summary>U-41's Game/Terrain/Terrain.mat and U-53's Game/Buildings/Buildings.mat</summary>
+        /// <summary>Game/Terrain/Terrain.mat</summary>
         public Material Terrain { get => _terrain; set => _terrain = value; }
-        public Material Buildings { get => _buildings; set => _buildings = value; }
         /// <summary>U-45 and U-46's forest: Game/Trees/Shaders/</summary>
         public ComputeShader TreeCull { get => _treeCull; set => _treeCull = value; }
         public Shader TreeNear { get => _treeNear; set => _treeNear = value; }

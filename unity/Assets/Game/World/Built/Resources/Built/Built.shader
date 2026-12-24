@@ -20,13 +20,15 @@ Shader "SnowboardAnywhere/Built"
         float4 _Band;
         CBUFFER_END
         struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color
-            : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            : COLOR; float4 grid : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
         // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
         struct Varyings
         {
             float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog
                 : TEXCOORD1;
             float2 uv : TEXCOORD2; nointerpolation float2 fade : TEXCOORD3;
+            // a wall's windows (Facade), all 0 on a mesh with no second uv
+            nointerpolation float4 grid : TEXCOORD4;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
@@ -49,6 +51,7 @@ Shader "SnowboardAnywhere/Built"
             o.color = v.color;
             o.uv = v.uv;
             o.fade = Shares();
+            o.grid = v.grid;
             o.fog = ComputeFogFactor(o.positionCS.z);
             return o;
         }
@@ -88,7 +91,13 @@ Shader "SnowboardAnywhere/Built"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 Fade(i);
-                Built b = BuiltSurface(i.color, i.uv, i.positionWS, normalize(i.normalWS), distance(i.positionWS, _WorldSpaceCameraPos));
+                // the photographed stones stand on end: a wall lays them down
+                float2 laid = i.grid.x > 0 && (int)round(i.color.a * 255) >> 1 == SA_STONE ? i.uv.yx : i.uv;
+                Built b = BuiltSurface(i.color, laid, i.positionWS, normalize(i.normalWS), distance(i.positionWS, _WorldSpaceCameraPos));
+                float2 pixel = fwidth(i.uv);
+                if (i.grid.x > 0)
+                    BuiltWall(b, i.color, i.grid, i.uv, pixel, normalize(i.normalWS), GetWorldSpaceNormalizeViewDir(i.positionWS),
+                        _MainLightPosition.xyz);
                 InputData d = (InputData)0;
                 d.positionWS = i.positionWS;
                 d.normalWS = b.normal;
@@ -110,6 +119,7 @@ Shader "SnowboardAnywhere/Built"
                 half rim = Pow4(1 - saturate(dot(d.normalWS, d.viewDirectionWS)));
                 half3 seen = Mirrored(reflect(-d.viewDirectionWS, d.normalWS), b.roughness);
                 c.rgb += EnvironmentBRDFSpecular(brdf, rim) * (seen - _GlossyEnvironmentColor.rgb);
+                c.rgb += b.glow;
                 return half4(MixFog(c.rgb, i.fog), 1);
             }
             ENDHLSL

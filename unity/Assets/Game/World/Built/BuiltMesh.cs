@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.World.Built
         public readonly List<(float r, float g, float b, float a)> Col = new List<(float, float, float, float)>();
         /// <summary>triangles, clockwise seen from their front (Unity's winding)</summary>
         public readonly List<int> Tri = new List<int>();
+        /// <summary>the windows of the walls that have them, by vertex; it stops at the last wall's (none: empty)</summary>
+        public readonly List<Facade> Walls = new List<Facade>();
         /// <summary>boards and stones start at different places in their texture, so two side by side do not match</summary>
         int _piece;
 
@@ -74,6 +76,26 @@ namespace SnowboardAnywhere.Game.World.Built
             var kept = new List<T>();
             for (int i = 0; i < line.Count; i++) if (keep[i]) kept.Add(line[i]);
             return kept;
+        }
+
+        /// <summary>every vertex made since `from` is of a wall with these windows</summary>
+        public void Windows(int from, Facade f)
+        {
+            while (Walls.Count < from) Walls.Add(default);
+            while (Walls.Count < Pos.Count) Walls.Add(f);
+        }
+
+        /// <summary>another mesh about the same origin added after this one's triangles</summary>
+        public void Append(BuiltMesh o)
+        {
+            int from = Pos.Count;
+            Pos.AddRange(o.Pos); Nrm.AddRange(o.Nrm); Uv.AddRange(o.Uv); Col.AddRange(o.Col);
+            if (o.Walls.Count > 0)
+            {
+                while (Walls.Count < from) Walls.Add(default);
+                Walls.AddRange(o.Walls);
+            }
+            foreach (int i in o.Tri) Tri.Add(from + i);
         }
 
         /// <summary>a triangle turned so its front is on the side its corners' normals point to; one with no area is left out</summary>

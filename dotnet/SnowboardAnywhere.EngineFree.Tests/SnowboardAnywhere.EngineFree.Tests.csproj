@@ -14,12 +14,16 @@
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/EyeShotFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingDress.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Near.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/NearTiles.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/RoofBox.cs" />
-    <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.cs" />
-    <Compile Include="../../unity/Assets/Game/Buildings/VillageKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
@@ -115,6 +119,7 @@
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/Facade.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />

@@ -16,6 +16,7 @@ using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -28,7 +29,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
+        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -134,6 +135,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 foreach (var step in steps) step.PlaceEye(scene, pose);
                 if (!Check(pose, cam, scene.Ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                Object.FindFirstObjectByType<Buildings.Buildings>()?.Settle(cam.transform.position);
                 foreach (var step in steps) step.Settle(scene, pose);
                 foreach (var step in steps) step.BeforeRender(scene, pose);
                 var tex = Still(cam, rt);
@@ -153,6 +155,8 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
             DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+            BuiltLook.Plain = !conditions.Look.BuiltDetail;
+            Object.FindFirstObjectByType<Buildings.Buildings>().Detailed = conditions.Look.BuiltDetail;
         }
 
         /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
@@ -276,10 +280,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
-            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
-            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
-            buildings.heroes = RunOptions.Current.Heroes;
-            buildings.Build(stream.Reader.Features);
+            new GameObject("Buildings").AddComponent<Buildings.Buildings>().Build(stream.Reader.Features, stream.Reader.Meta.Slug);
             return terrain;
         }
 

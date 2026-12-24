@@ -205,7 +205,7 @@ namespace SnowboardAnywhere.Game.Options
                 "in every -perf window, time each part of the main thread's frame and report what ran in the slow ones"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("heroes", OptionKind.Flag, false,
-                "draw one Vail building, one lift and one park rail in the shared real materials, to judge their look"),
+                "draw one Vail lift and one park rail in the shared real materials, to judge their look"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
             new OptionSpec("mute", OptionKind.Flag, true,
                 "no sound: the listener's volume 0 from boot, every sound and the music still running, so a measured run "

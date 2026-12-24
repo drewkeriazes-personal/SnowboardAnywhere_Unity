@@ -4,15 +4,17 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Buildings;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
-    /// U-53 numeric check: the buildings match TS world/Buildings.ts on real packs. fixtures/buildings/&lt;pack&gt;-ts.json
-    /// (tools/buildings_vectors.mjs) holds TS's shelters, its 1 km cells' vertex and triangle counts, its collider counts
-    /// and, for a few buildings (Eagle's Nest, a canopy, pavilions, a lean-to on bigsky, a hut, a house, a hotel, a gable,
-    /// a flat block, a shed), every vertex, normal, colour, triangle and collider call. Needs packs/vail and packs/bigsky.
+    /// the buildings match TS world/Buildings.ts on real packs. fixtures/buildings/&lt;pack&gt;-ts.json
+    /// (tools/buildings_vectors.mjs) holds TS's shelters, its 1 km cells, its collider counts and, for a few buildings
+    /// (Eagle's Nest, a canopy, pavilions, a lean-to on bigsky, a hut, a house, a hotel, a gable, a flat block, a shed), its
+    /// shape and every collider call. What is solid and how high each stands are TS's; the look is this game's own. Needs
+    /// packs/vail and packs/bigsky.
     /// </summary>
     public sealed class BuildingsParityTests
     {
@@ -62,32 +64,27 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var kv in shelters) got.Add($"{f.Buildings.IndexOf(kv.Key)}:{(kv.Value.LeanTo ? 1 : 0)}");
             CollectionAssert.AreEqual(want, got, "shelters (building index: 1 for a lean-to)");
 
+            var town = new BuildingMesh(f.Buildings, shelters, ShippedBigLodge, BuildingDress.RegionOf(pack));
+            Assert.AreEqual(f.Buildings.Count(b => b.Points.Length >= 3), town.Plans.Count, "a building was left out");
             var all = new Recorder();
-            var cells = BuildingMesh.Cells(f, shelters, all, ShippedBigLodge);
+            foreach (var plan in town.Plans) plan.Solid(all);
             Assert.AreEqual(D(ts["posts"]), all.posts.Count, "posts");
             Assert.AreEqual(D(ts["footprints"]), all.feet.Count, "footprints");
-            var tsCells = L(ts["cells"]);
-            Assert.AreEqual(tsCells.Count, cells.Count, "cells");
-            for (int i = 0; i < cells.Count; i++)
-            {
-                var c = (Dictionary<string, object>)tsCells[i];
-                var (k, m) = cells[i];
-                Assert.AreEqual(c["name"], $"buildings {k.x}_{k.y}");
-                Assert.AreEqual(D(c["verts"]), m.Count, $"{c["name"]} vertices");
-                Assert.AreEqual(D(c["tris"]), m.idx.Count / 3, $"{c["name"]} triangles");
-            }
+            CollectionAssert.AreEquivalent(L(ts["cells"]).ConvertAll(c => ((Dictionary<string, object>)c)["name"]),
+                town.Binned(BuildingMesh.CellSize).ConvertAll(c => $"buildings {c.key.x}_{c.key.y}"), "cells");
 
             foreach (Dictionary<string, object> s in L(ts["samples"]))
             {
                 int i = (int)D(s["index"]);
                 string what = $"{pack} building {i} {s["name"]}";
                 var rec = new Recorder();
-                var m = new MeshBuf();
-                new BuildingMesh(f.Buildings, shelters, rec, ShippedBigLodge).Extrude(f.Buildings[i], m);
-                Near(L(s["pos"]), m.pos, what + " position");
-                Near(L(s["nor"]), m.nor, what + " normal");
-                Near(L(s["col"]), m.col.ConvertAll(v => (double)v), what + " colour");
-                CollectionAssert.AreEqual(L(s["idx"]).ConvertAll(v => (int)D(v)), m.idx, what + " triangles");
+                var plan = town.Plans[i];
+                plan.Solid(rec);
+                var mesh = new BuiltMesh();
+                new BuildingKit(plan, mesh, (0, 0, 0)).Whole(new BuiltMesh());
+                double tsTop = L(s["pos"]).Where((v, k) => k % 3 == 2).Max(D), top = mesh.Pos.Max(p => p.Y);
+                // a gable's snow lies on the ridge TS drew; a flat roof's is the deck the rider stands on
+                Assert.That(top - tsTop, Is.InRange(-0.3, plan.Flat ? 0.01 : 0.5), $"{what}: its top is {top:F2}, TS's {tsTop:F2}");
                 var calls = L(s["colliders"]);
                 Assert.AreEqual(calls.Count, rec.posts.Count + rec.feet.Count, what + " collider calls");
                 int p = 0, q = 0;
@@ -102,7 +99,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     Near(tsFlat, flat, what + " footprint");
                     Near(new List<object> { c["b"], c["t"] }, new[] { b, t }, what + " footprint base and top");
                 }
-                TestContext.Out.WriteLine($"{what}: {m.Count} vertices, {m.idx.Count / 3} triangles, {rec.posts.Count} posts, {rec.feet.Count} footprints: same as TS");
+                TestContext.Out.WriteLine($"{what}: top {top - tsTop:F2} m over TS's, {rec.posts.Count} posts, {rec.feet.Count} footprints: same as TS");
             }
         }
 
@@ -117,9 +114,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             };
             double Top(BigLodgeRule rule)
             {
-                var m = new MeshBuf();
-                new BuildingMesh(new[] { lodge }, new Dictionary<BuildingFeature, Shelter>(), null, rule).Extrude(lodge, m);
-                return m.pos.Max();
+                return new BuildingMesh(new[] { lodge }, new Dictionary<BuildingFeature, Shelter>(), rule, BuildingRegion.Vail).Plans[0]
+                    .Top;
             }
             string copy = Path.Combine(Repo.StreamingAssets, PackContract.RelativePath);
             var o = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(copy));
