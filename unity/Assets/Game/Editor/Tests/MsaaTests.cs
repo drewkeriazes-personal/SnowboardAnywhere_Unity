@@ -85,13 +85,15 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var p4 = a.GetPixels32(); var p1 = b.GetPixels32();
                 // rows are bottom up: the top quarter is mostly sky, the bottom quarter the hazed slope and its trees
                 double skyDiff = MeanDiff(p4, p1, H * 3 / 4, H), groundDiff = MeanDiff(p4, p1, 0, H / 4);
-                int soft4 = SoftEdges(p4), soft1 = SoftEdges(p1);
-                TestContext.WriteLine($"mean difference sky {skyDiff:F2}, ground {groundDiff:F2}; soft edge pixels 4x {soft4}, 1x {soft1}");
+                double soft4 = SoftEdges(p4), soft1 = SoftEdges(p1);
+                TestContext.WriteLine($"mean difference sky {skyDiff:F2}, ground {groundDiff:F2}; "
+                    + $"blended share of the edges against the sky 4x {soft4:F3}, 1x {soft1:F3}");
                 Assert.That(skyDiff, Is.LessThan(2.0), "the sky at 4x is the 1x sky");
                 Assert.That(groundDiff, Is.LessThan(4.0), "the hazed ground at 4x is the 1x ground");
-                // 4x about 1,800, 1x about 900: the lit crowns' snow and relief leave some mid tones under the sky at 1x too.
-                // Taking any sky sample as a sky pixel (URP's farthest depth) drops 4x to about 1,340.
-                Assert.That(soft4, Is.GreaterThan(soft1 * 1.8), "edges against the sky are blended at 4x");
+                // 4x about 0.41, 1x about 0.03. Taking any sky sample as a sky pixel (URP's farthest depth) paints the blended
+                // pixels as sky: done to the 4x picture, that leaves 0.18 or less
+                Assert.That(soft4, Is.GreaterThan(0.3), "edges against the sky are blended at 4x");
+                Assert.That(soft1, Is.LessThan(0.1), "and hard at 1x, or this measures something else");
                 UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b);
             }
             finally
@@ -174,23 +176,27 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>
-        /// pixels between a sky pixel directly above and a dark surface pixel directly below whose brightness lies well
-        /// inside the step between them: the blended pixels of an edge against the sky
+        /// Of the pixels with blue sky directly above and a dark surface directly below, the share whose colour lies well
+        /// inside the step between them: the blended pixels of an edge against the sky. In blue, where trees stand out from
+        /// a deep sky as they do from a pale one; brightness has them nearly level, and counts trees against snow.
         /// </summary>
-        static int SoftEdges(Color32[] p)
+        static double SoftEdges(Color32[] p)
         {
-            int n = 0;
+            int soft = 0, edges = 0;
             for (int y = 1; y < H - 1; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    float up = Luma(p[(y + 1) * W + x]), here = Luma(p[y * W + x]), down = Luma(p[(y - 1) * W + x]);
-                    if (up - down < 60) continue;
-                    float t = (here - down) / (up - down);
-                    if (t > 0.2f && t < 0.8f) n++;
+                    Color32 up = p[(y + 1) * W + x], down = p[(y - 1) * W + x];
+                    if (!IsSky(up) || IsSky(down) || up.b - down.b < 60) continue;
+                    edges++;
+                    float t = (p[y * W + x].b - down.b) / (float)(up.b - down.b);
+                    if (t > 0.2f && t < 0.8f) soft++;
                 }
-            return n;
+            Assert.That(edges, Is.GreaterThan(300), "the view has trees against blue sky");
+            return soft / (double)edges;
         }
 
-        static float Luma(Color32 c) => 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
+        /// <summary>blue sky, not cloud or snow: shaded snow's blue is at most about 50 over its red</summary>
+        static bool IsSky(Color32 c) => c.b - c.r >= 80;
     }
 }
