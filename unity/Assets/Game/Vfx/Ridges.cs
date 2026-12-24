@@ -7,15 +7,16 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Vfx
 {
     /// <summary>
-    /// Snow blowing off the ridges when it is windy: <see cref="RidgeSnow"/>'s crests on the GPU, each a few long puffs that
-    /// SnowParticles.shader runs down the wind from the clock. On a calm day nothing is looked for and nothing is drawn.
+    /// Snow blowing off the ridges when it is windy: <see cref="RidgeSnow"/>'s crests on the GPU, each a fan of long
+    /// ribbons over its lee that SnowParticles.shader streams torn snow down from the clock. On a calm day nothing is
+    /// looked for and nothing is drawn.
     /// </summary>
     public sealed class Ridges : IDisposable
     {
-        /// <summary>puffs a crest has in the air (the shader's RIDGE_PUFFS)</summary>
-        public const int Puffs = 16;
-        /// <summary>cells looked at a frame: the whole grid in about four seconds; each reads the ground a dozen times</summary>
-        const int CellsAFrame = 4;
+        /// <summary>vertices a crest draws (the shader's RIBBONS of STEPS quads)</summary>
+        public const int Vertices = 8 * 8 * 6;
+        /// <summary>cells looked at a frame: the whole grid in about six seconds; each reads the ground a dozen times or more</summary>
+        const int CellsAFrame = 6;
 
         readonly RidgeSnow crests;
         readonly GraphicsBuffer buffer;

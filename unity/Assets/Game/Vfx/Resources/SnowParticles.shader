@@ -113,6 +113,19 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 return 1.0 - (1.0 - LINE_KEEP) * on * _SA_Line.w;
             }
 
+            // the sun on the snow seen behind a grain: sunlit snow lights the grains in front of it from all round, and one left in a
+            // tree's thin shadow reads as pepper there
+            float SunBehind(float3 p, Rec r)
+            {
+                float3 dir = normalize(p - _SA_CamPos.xyz);
+                float over = p.y - r.p0.y - dot(r.snow.xy, p.xz - r.p0.xz), falls = dot(r.snow.xy, dir.xz) - dir.y;
+                float far = clamp(over / max(falls, 1e-3), 0.0, 40.0), sun = 0.0;
+                // the ground bends away from the plane of the snow it left, so nearer and farther along the sight line too
+                for (float k = 0.4; k < 3.0; k *= 1.5)
+                    sun = max(sun, MainLightRealtimeShadow(TransformWorldToShadowCoord(p + dir * far * k)));
+                return r.snow.z * sun;
+            }
+
             S2F Vert(uint id : SV_VertexID)
             {
                 S2F o = (S2F)0;
@@ -170,8 +183,9 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float height = ws.y - (r.p0.y - 0.05) - dot(r.snow.xy, gone);
                 float near = r.snow.z * (1.0 - smoothstep(1.5, 3.5, length(p.xz - r.p0.xz)));
                 float soft = kind == CLOUD ? 0.35 * size : 0.03;
-                o.look = float4(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near),
-                    MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
+                float sun = MainLightRealtimeShadow(TransformWorldToShadowCoord(ws));
+                if (kind == GRAINS || kind == CHIP) sun = max(sun, SunBehind(p, r));
+                o.look = float4(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near), sun);
                 o.sky = _SA_Sky.rgb * SHADE_TINT * lerp(SkyOver(p), 1.0, SKY_KEEP);
                 o.pos = mul(_SA_VP, float4(ws, 1.0));
                 return o;
@@ -283,60 +297,84 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             ENDHLSL
         }
 
-        // snow blowing off the ridges (Ridges.cs): each crest runs RIDGE_PUFFS long puffs down the wind, one after another
+        // snow blowing off the ridges (Ridges.cs): a thin torn sheet that leaves the lip and hugs the lee. Each crest is RIBBONS
+        // ribbons down the wind, turned to the eye about it, that stay where they are while the streaks run down them
         Pass
         {
             Name "Ridges"
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment Frag
+            #pragma fragment Sheet
             #pragma target 4.5
             #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "SnowPuff.hlsl"
 
-            #define RIDGE_PUFFS 16
-            #define LIFE 4.5              // s in the air
-            #define WIDE 22.0             // how far along the ridge a crest's puffs start from it (m), either way
-            struct Crest { float3 at; float power; float across; float lee; float seed; };
+            #define RIBBONS 8
+            #define STEPS 8
+            #define HALF_CELL 10.0        // m of crest either way (RidgeSnow.Cell)
+            struct Crest { float3 at; float power; float2 toLeft; float2 toRight; float lee; float seed; };
             StructuredBuffer<Crest> _SA_Crests;
             float4 _SA_Ridge;             // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
 
-            S2F Vert(uint id : SV_VertexID)
+            struct R2F
             {
-                S2F o = (S2F)0;
+                float4 pos : SV_POSITION;
+                float4 flow : TEXCOORD0;                  // m down the ribbon, share of it, across it -1..1, its width (m)
+                float2 self : TEXCOORD1;                  // its seed, 1 seen side on to 0 end on
+                float3 look : TEXCOORD2;                  // opacity with its gust, the sun past what shades it, the glow with it behind
+            };
+
+            R2F Vert(uint id : SV_VertexID)
+            {
+                R2F o = (R2F)0;
                 o.pos = float4(2, 2, 2, 1);
-                uint n = id / 6, k = n % RIDGE_PUFFS;
-                Crest r = _SA_Crests[n / RIDGE_PUFFS];
-                float turns = _SA_CamPos.w / LIFE + (k + r.seed) / RIDGE_PUFFS, u = frac(turns);
-                float seed = frac(sin(floor(turns) * 12.99 + k * 78.23 + r.seed * 311.7) * 43758.5);   // new for each puff it lets go
-                float speed = length(_SA_Ridge.xy), t = u * LIFE;
-                float2 way = _SA_Ridge.xy / max(speed, 1e-3), left = float2(-way.y, way.x);
-                float beside = (frac(seed * 17.0) * 2.0 - 1.0) * WIDE, gone = speed * t * (0.6 + 0.4 * seed);
-                float size = lerp(5.0, 20.0, sqrt(u)) * (0.7 + 0.6 * seed);
-                // it leaves the crest level and sinks into the lee behind it, slower than the ground falls away
-                float3 p = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
-                p.xz += left * beside + way * gone;
-                p.y += r.across * beside + 0.06 * size - min(r.lee, 0.6) * gone * 0.35 * u;
+                uint vert = id % (STEPS * 6), n = id / (STEPS * 6), k = n % RIBBONS;
+                Crest r = _SA_Crests[n / RIBBONS];
+                float3 lip = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
+                float3 off = lip - _SA_CamPos.xyz;
+                if (length(off) > 520.0 || dot(off, _SA_CamFwd.xyz) < -70.0) return o;      // whole crests, never one corner
+                float seed = frac(sin(k * 78.23 + r.seed * 311.7) * 43758.5), other = frac(seed * 57.0);
+                float2 way = _SA_Ridge.xy / max(length(_SA_Ridge.xy), 1e-3), left = float2(-way.y, way.x), c = Corners[vert % 6];
+                float share = (vert / 6 + c.x + 0.5) / STEPS, reach = lerp(22.0, 55.0, seed), gone = reach * share;
+                float aside = ((k + other) / RIBBONS * 2.0 - 1.0) * 1.15;
+                float2 crest = (aside > 0.0 ? r.toLeft : r.toRight) * abs(aside);
+                float wide = lerp(1.8, 7.0, share) * (0.7 + 0.6 * other);
+                float3 p = lip;
+                p.xz += left * aside * HALF_CELL + way * (crest.x + gone);
+                // off the lip level, then down with the lee it hugs, not as steep
+                p.y += crest.y + 0.2 * wide - min(r.lee, 0.7) * gone * 0.6 * share * (2.0 - share);
 
-                float3 q = p - _SA_CamPos.xyz;
-                float d = dot(q, _SA_CamFwd.xyz), dist = length(q);
-                float a = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.1, 1.0, u)) * 0.42 * r.power * _SA_Ridge.z;
-                a *= smoothstep(12.0, 45.0, dist) * (1.0 - smoothstep(420.0, 600.0, dist)) * exp(-_SA_Ridge.w * dist);
-                if (d < 1.0 || a < 0.01) return o;
-
-                float3 up = _SA_CamUp.xyz, right = normalize(cross(up, _SA_CamFwd.xyz));
-                float2 along;
-                float reach = min(Smear(q, float3(_SA_Ridge.x, 0.0, _SA_Ridge.y) + _SA_Motion.xyz, right, up, along) * 0.8, 2.5 * size);
-                float2 c = Corners[id % 6], span = c * float2(size + reach, size);
-                float2 at = along * span.x + float2(-along.y, along.x) * span.y;
-                float3 ws = p + right * at.x + up * at.y;
-                o.pos = mul(_SA_VP, float4(ws, 1.0));
-                o.uv = float4(TileUv(seed, c), c);
-                o.kind = float3(CLOUD, 0.0, 0.5);          // haze from the start: no puff has an edge of its own
-                o.sun = SunInSprite(q, right, up, along);
-                o.look = float4(a, 1.0, 1.0, MainLightRealtimeShadow(TransformWorldToShadowCoord(ws)));
-                o.sky = _SA_Sky.rgb * SHADE_TINT;
+                float3 q = p - _SA_CamPos.xyz, blows = float3(way.x, 0.0, way.y), turned = cross(blows, normalize(q));
+                float dist = length(q), square = length(turned);    // 0 looking straight along it
+                float a = 0.8 * r.power * _SA_Ridge.z * smoothstep(0.1, 0.45, square);
+                a *= smoothstep(15.0, 45.0, dist) * (1.0 - smoothstep(330.0, 450.0, dist)) * exp(-_SA_Ridge.w * dist);
+                // it comes in gusts
+                float ridge = dot(r.at.xy, left) + aside * HALF_CELL, run = gone - length(_SA_Ridge.xy) * _SA_CamPos.w;
+                a *= 0.15 + 0.85 * smoothstep(0.25, 0.7, vnoise(float3(run / 28.0, ridge / 14.0, 0.5)));
+                float open = smoothstep(0.3, 0.9, square);
+                wide *= lerp(2.6, 1.0, open);                        // end on they overlap into one veil
+                p += turned / max(square, 1e-3) * c.y * wide;
+                o.pos = mul(_SA_VP, float4(p, 1.0));
+                o.flow = float4(gone, share, c.y * 2.0, wide);
+                o.self = float2(seed, open);
+                o.look = float3(a, MainLightRealtimeShadow(TransformWorldToShadowCoord(p)),
+                    pow(saturate(dot(normalize(q), _SA_SunDir.xyz)), 3.0));
                 return o;
+            }
+
+            float4 Sheet(R2F i) : SV_Target
+            {
+                float run = i.flow.x - length(_SA_Ridge.xy) * _SA_CamPos.w, across = i.flow.z * i.flow.w, share = i.flow.y;
+                float edge = 1.0 - i.flow.z * i.flow.z;             // no rim of its own: it goes out level
+                float a = i.look.x * edge * edge * smoothstep(0.0, 0.04, share) * exp(-2.4 * share) * (1.0 - share * share);
+                clip(a - 0.008);
+                float streak = 0.62 * vnoise(float3(run / 8.0, across / 0.9, i.self.x * 60.0))
+                    + 0.38 * vnoise(float3(run / 2.6, across / 0.35, i.self.x * 90.0));
+                // a veil at the lip, torn to streaks as it goes; end on the streaks lie behind one another and close up again
+                float torn = lerp(smoothstep(0.1, 0.8, streak), smoothstep(0.4, 0.85, streak), saturate(share * 2.0));
+                a *= lerp(0.3 + 0.2 * torn, torn, i.self.y);
+                float3 sun = _SA_Sun.rgb * i.look.y * (0.6 + 1.6 * i.look.z + SCATTERED * SSS);
+                return float4(Display(SNOW * (sun + _SA_Sky.rgb * SHADE_TINT)), a);
             }
             ENDHLSL
         }

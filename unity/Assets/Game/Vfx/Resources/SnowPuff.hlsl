@@ -77,8 +77,11 @@ float4 Frag(S2F i) : SV_Target
     else if (kind == GRAINS)
     {
         a = B.a;
-        lit = 0.7 + 0.9 * glow;
-        sky = 1.0;
+        // each grain is its own small crystal: now and then one flashes
+        float2 cell = floor(i.uv.zw * 7.0);
+        float turn = frac(sin(dot(cell, float2(12.99, 78.23)) + i.kind.y * 311.7) * 43758.5);
+        lit = 1.0 + 0.9 * glow + 5.0 * pow(saturate(sin(_SA_CamPos.w * (5.0 + 9.0 * turn) + turn * 60.0)), 40.0);
+        sky = 1.1;
     }
     else
     {
@@ -86,8 +89,8 @@ float4 Frag(S2F i) : SV_Target
         float2 q = i.uv.zw * 2.0;
         a = saturate(min(1.0 - abs(q.x) - 0.5 * q.y, q.y + 0.5 + 0.7 * (i.kind.y - 0.5) * q.x) * 4.0);
         float turn = sin(_SA_CamPos.w * (9.0 + 14.0 * i.kind.y) + i.kind.y * 40.0);
-        lit = (q.x + q.y * 0.5 > 0.2 * turn ? 0.7 : 0.15) + 6.0 * pow(saturate(turn), 24.0) + 1.5 * glow;
-        sky = 0.6;     // ice is darker than the snow behind it, until it flashes
+        lit = (q.x + q.y * 0.5 > 0.2 * turn ? 1.0 : 0.75) + 6.0 * pow(saturate(turn), 24.0) + 1.5 * glow;
+        sky = 1.0;     // as bright as the snow behind it, and brighter when it flashes
     }
     a *= i.look.x * smoothstep(0.0, 1.0, i.look.y);
     clip(a - 0.004);
