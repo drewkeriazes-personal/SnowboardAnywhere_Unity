@@ -23,14 +23,14 @@ namespace SnowboardAnywhere.Game.Snow
         static readonly Color PipeTone = new Color(0.9f, 0.94f, 0.98f, 0.7f);
 
         [StructLayout(LayoutKind.Sequential)]
-        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector2 stamp; public Vector4 cut, up; }
+        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector4 stamp; public Vector4 cut, up; }
         static readonly VertexAttributeDescriptor[] Layout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position),
             new VertexAttributeDescriptor(VertexAttribute.Normal),
             new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 4),
         };
@@ -182,7 +182,10 @@ namespace SnowboardAnywhere.Game.Snow
                 v.spread = new Vector4(ax * side, ay * side, az * side, Math.Abs(off));
                 // stamp: the floor packed (polished when scraped, less in soft snow), the wall top half, the lips loose
                 float packed = (pr.H < 0 ? 0.6f + 0.4f * polish : pr.H < 0.2f ? 0.3f : 0) * (1 - 0.5f * soft) * Math.Min(1, fill * 3);
-                v.stamp = pipe ? Vector2.zero : new Vector2(hs[k], packed); // the sag is a height map, which a wall is not
+                // and the snow it worked over, whose groomed lines are gone
+                float worked = pr.A > 0 ? Math.Min(1, fill * 3) : 0, reach = TrackProfile.WorkedReach(k, off);
+                v.stamp = pipe ? new Vector4(0, 0, worked, reach) // the sag is a height map, which a wall is not
+                    : new Vector4(hs[k], packed, worked, reach);
             }
             // normals from the profile slope across the track, tilted onto the slope (BUG-021); a carve's wall vertices take
             // the wall's own slope so a 1 cm wall still catches the light

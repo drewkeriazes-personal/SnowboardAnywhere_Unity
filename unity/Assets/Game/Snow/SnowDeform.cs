@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.Snow
     /// FEAT-438 (U-49): TS game/src/world/Deform.ts (FEAT-044). A square window of <see cref="size"/> metres that follows
     /// the rider, leading a little along the travel direction, is rendered straight down into a small render target: the
     /// track lanes (and later the boot prints, U-51) are drawn with a stamp shader that writes r = depression below the
-    /// snow, g = snow pushed up (both m / 0.5), b = how packed, Max blended. The texture holds no state: the lanes are the
+    /// snow, g = snow pushed up (both m / 0.5), b = how packed, a = how worked over, Max blended. The texture holds no state: the lanes are the
     /// persistence and the fill-in. Its mipmap at about 1 m a texel is the soft sag the terrain and the ribbon add at
     /// their vertices (SnowDeform.hlsl); the sharp trench is the ribbon itself. An unchanged window over unchanged stamps
     /// is not re-rendered.

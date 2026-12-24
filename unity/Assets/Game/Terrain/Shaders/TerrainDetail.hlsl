@@ -13,6 +13,8 @@ float2 _SnowIceDay; // x the day's warmth in the shade at the bottom, y how much
 #define DETAIL_GRAIN 0.0
 #define DETAIL_CLODS 1.0
 #define DETAIL_ICE 2.0
+// how much of the grain and the ribs a groomer shows: whole they read as sharp as gravel, none as a flat white sheet
+#define GROOMED_CLOSE 0.55
 #define CLOSE_FROM 22.0
 #define CLOSE_FAR 60.0
 #define ICE_ALBEDO float3(0.50, 0.67, 0.83)

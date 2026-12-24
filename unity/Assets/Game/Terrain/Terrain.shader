@@ -207,13 +207,17 @@ Shader "SnowboardAnywhere/Terrain"
                 // where riders all go one way the groomer went it too: the run's axis, not each bump's fall line
                 float2 runDir = float2(i.track.x, -i.track.y);
                 if (!inPark) cordDir = lerp(cordDir, dot(runDir, cordDir) < 0.0 ? -runDir : runDir, smoothstep(0.3, 0.6, length(runDir)));
+                float lines = 1.0; // the groomed lines left: a board or a boot that went over them wiped them out
                 [branch] if (wGroom > 0.001)
                 {
+                #if defined(_SNOW_DEFORM)
+                    lines -= SnowDeformWorked(i.ws);
+                #endif
                     float passTone = 0.5, seam = 0.0;
                     float cordF = inPark ? CORD_FREQ_PARK : CORD_FREQ;
                     TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, cordDir, cordF, inPark, passTone, seam);
                     else cd = float4(0.0, 0.0, 1.0, 0.0);
-                    float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
+                    float cordK = lines * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
                 }
                 // a tree line's trench: its walls are in their own shade, a cool darker tone (darkest mid-wall, a little on the
@@ -246,7 +250,7 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (closeK > 0.0)
                 {
                     float2 dX = dWpX.xz, dY = dWpY.xz;
-                    float closeT = 0.0, cut = skiedK * (1.0 - 0.5 * _TerrainSpring), lump = 0.0;
+                    float closeT = 0.0, soft = lerp(1.0, GROOMED_CLOSE, wGroom), cut = skiedK * (1.0 - 0.5 * _TerrainSpring), lump = 0.0;
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(wp.y, ngN, vForest, wGroom)) * closeK;
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
                     {
@@ -254,8 +258,8 @@ Shader "SnowboardAnywhere/Terrain"
                         float3 fine = SnowDetailTurned(wp.xz, dX, dY, 0.57, DETAIL_GRAIN);
                         lump = big.z;
                         cut = saturate(cut * (1.25 + 0.7 * lump));
-                        closeS = big.xy * (0.2 * (1.0 - 0.8 * wGroom)) + fine.xy * (0.2 - 0.06 * wGroom);
-                        closeT = (0.025 * big.z) * (1.0 - wGroom) + 0.03 * fine.z;
+                        closeS = big.xy * (0.2 * (1.0 - 0.8 * wGroom)) + fine.xy * ((0.2 - 0.06 * wGroom) * soft);
+                        closeT = (0.025 * big.z) * (1.0 - wGroom) + 0.03 * soft * fine.z;
                         float cutK = cut * (1.0 - 0.75 * wGroom);
                         [branch] if (cutK > 0.02)
                         {
@@ -275,7 +279,7 @@ Shader "SnowboardAnywhere/Terrain"
                     {
                         float2 across;
                         float3 rib = SnowRibs(wp.xz, dX, dY, cordDir, across);
-                        float ribK = rib.z * wGroom * (1.0 - 0.6 * iceK) * saturate(1.15 - 0.9 * _TerrainSkied + 0.7 * lump)
+                        float ribK = lines * soft * rib.z * wGroom * (1.0 - 0.6 * iceK) * saturate(1.15 - 0.9 * _TerrainSkied + 0.7 * lump)
                             * (1.0 - 0.5 * _TerrainSpring);
                         closeS += across * (rib.y * ribK);
                         closeT -= 0.16 * (rib.x - 0.3125) * ribK; // the grooves' own shade, about its mean
@@ -406,7 +410,7 @@ Shader "SnowboardAnywhere/Terrain"
                 {
                     float3 across = float3(cd.z, 0.0, cd.w);
                     across = normalize(across - ngW * dot(across, ngW));
-                    float cordN = (parkLane > 0.5 ? CORD_N_PARK : 0.15) * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied)
+                    float cordN = (parkLane > 0.5 ? CORD_N_PARK : 0.15) * lines * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied)
                         * (1.0 - 0.5 * _TerrainSpring);
                     nn = normalize(nn - across * cd.y * cordN);
                 }
