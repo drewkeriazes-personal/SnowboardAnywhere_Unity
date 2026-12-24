@@ -6,12 +6,12 @@ using SnowboardAnywhere.Game.Vfx;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary>where the wind lifts snow off a ridge that runs north at x = 100, for a wind toward the east</summary>
+    /// <summary>where the wind lifts snow off a ridge that runs north at x = 95, for a wind toward the east</summary>
     public sealed class RidgeSnowTests
     {
         const int All = RidgeSnow.Side * RidgeSnow.Side;
 
-        static double Ridge(double x, double y) => 500 - 0.5 * Math.Abs(x - 100);
+        static double Ridge(double x, double y) => 500 - 0.5 * Math.Abs(x - 95);
 
         static RidgeSnow Looked(Func<double, double, double> ground, Func<double, double, double> stand = null, double x = 0, double y = 0)
         {
@@ -27,10 +27,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.GreaterOrEqual(live.Count, RidgeSnow.Side, "every row of cells crosses the ridge");
             foreach (var c in live)
             {
-                Assert.AreEqual(100, c.X, 5);
+                Assert.AreEqual(95, c.X, 1);
                 Assert.AreEqual(Ridge(c.X, c.Y), c.Z, 1e-3);
                 Assert.Greater(c.Lee, 0.3f);
-                Assert.AreEqual(0, c.Across, 1e-6);
+                Assert.AreEqual(0, c.LeftUp, 1e-3);
+                Assert.AreEqual(0, c.RightAlong, 1e-3);
             }
         }
 
@@ -39,17 +40,24 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             Assert.IsEmpty(Looked((_, __) => 500).Live);
             Assert.IsEmpty(Looked((x, _) => 500 + 0.5 * x).Live);
-            Assert.IsEmpty(Looked((x, _) => 500 - 0.09 * Math.Abs(x - 100)).Live, "a gentle roll");
+            Assert.IsEmpty(Looked((x, _) => 500 - 0.09 * Math.Abs(x - 95)).Live, "a gentle roll");
             Assert.IsEmpty(Looked(Ridge, (_, __) => 0.8).Live);
             Assert.IsEmpty(Looked((_, __) => double.NaN).Live);
         }
 
         [Test]
-        public void ARidgeThatClimbsAcrossTheWindCarriesItsSlope()
+        public void ARidgeSlantedToTheWindSaysWhereItsCrestGoes()
         {
-            var live = Looked((x, y) => Ridge(x, y) + 0.2 * y).Live;
+            // north of here the crest is farther down an east wind, and higher
+            var live = Looked((x, y) => 500 - 0.5 * Math.Abs(x - 95 - 0.4 * y) + 0.2 * y).Live;
             Assert.IsNotEmpty(live);
-            Assert.IsTrue(live.All(c => Math.Abs(c.Across - 0.2) < 1e-4), "left of an east wind is north, where it climbs");
+            foreach (var c in live)
+            {
+                Assert.AreEqual(4, c.LeftAlong, 2.1);
+                Assert.AreEqual(-4, c.RightAlong, 2.1);
+                Assert.AreEqual(2, c.LeftUp, 1.1);
+                Assert.AreEqual(-2, c.RightUp, 1.1);
+            }
         }
 
         [Test]
