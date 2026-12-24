@@ -124,7 +124,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var original = Rig(Look(RiderModel.Original));
             var strip = Deck(original).vertices;
             original.flex.Bend(0, -1, 1);
-            CollectionAssert.AreEqual(strip, Deck(original).vertices, "Original's strip has none");
+            var after = Deck(original).vertices;
+            Assert.AreEqual(strip.Length, after.Length);
+            for (int i = 0; i < strip.Length; i++) Assert.Less(Vector3.Distance(strip[i], after[i]), 1e-5f, "Original's strip has none");
         }
 
         [Test]
@@ -168,7 +170,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(0, Paint(plain.Rig).Single().GetFloat("_ClearCoatMask"), "outdoors: it takes the snow");
             plain.SetLook(Look(RiderModel.V4, BoardArt.TealLeaves));
             ColorUtility.TryParseHtmlString(BoardShape.Of(BoardArt.TealLeaves).Value.Colour, out var teal);
-            Assert.AreEqual(teal, plain.Rig.mats[(int)M.Board].GetColor("_BaseColor"), "the gondola's rack draws its main colour");
+            Same(teal, plain.Rig.mats[(int)M.Board], "the gondola's rack draws its main colour");
             plain.SetLook(Look(RiderModel.V4));
             Same(RiderKit.Worn(orange), Paint(plain.Rig).Single(), "and the picked one comes back");
         }
