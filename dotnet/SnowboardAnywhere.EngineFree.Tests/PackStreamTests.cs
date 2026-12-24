@@ -26,9 +26,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             _pack = Repo.TempPack();
             var reader = PackReader.Load(_pack);
             var fine = reader.Fine;
-            string tile = fine.TilePath(0, 0);
-            Directory.CreateDirectory(Path.GetDirectoryName(tile));
-            File.WriteAllBytes(tile, new byte[] { 1, 2, 3, 4, 5 });
+            string tile = BreakTile(fine);
             var log = new List<string>();
             var stream = new PackStream(reader, m => { lock (log) log.Add(m); });
             double x = fine.Meta.MinX + 1, y = fine.Meta.MinY + 1;
@@ -41,6 +39,29 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
             Assert.False(stream.Request(fine, x, y, x + 1, y + 1), "still not in");
             Assert.AreEqual(0, stream.Pending, "not asked for again");
+        }
+
+        [Test]
+        public void ABrokenTileFailsWhenTheLogThrows()
+        {
+            _pack = Repo.TempPack();
+            var reader = PackReader.Load(_pack);
+            var fine = reader.Fine;
+            BreakTile(fine);
+            var stream = new PackStream(reader, _ => throw new InvalidOperationException("log"));
+            double x = fine.Meta.MinX + 1, y = fine.Meta.MinY + 1;
+
+            Assert.False(stream.Request(fine, x, y, x + 1, y + 1));
+            Repo.Until(() => stream.Pending == 0, () => stream.Apply(), "the broken tile");
+            Assert.AreEqual((1, 0), (stream.Failed, stream.Loaded), "failed, not in");
+        }
+
+        static string BreakTile(HeightSet set)
+        {
+            string tile = set.TilePath(0, 0);
+            Directory.CreateDirectory(Path.GetDirectoryName(tile));
+            File.WriteAllBytes(tile, new byte[] { 1, 2, 3, 4, 5 });
+            return tile;
         }
 
         [Test]

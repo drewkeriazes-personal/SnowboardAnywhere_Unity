@@ -122,21 +122,25 @@ namespace SnowboardAnywhere.Game.World
                             }
                         }
                         catch (Exception e) { threw = true; _logError($"tile {path}: {e.Message}"); }
-                        long done = Stopwatch.GetTimestamp();
-                        System.Threading.Interlocked.Add(ref decodeTicks, done - t0);
-                        landed.Enqueue(() =>
+                        finally // even when the log throws, or the tile would stay pending for ever
                         {
-                            pending.Remove(key);
-                            if (threw) { failed.Add(key); return; }
-                            if (data != null)
+                            long done = Stopwatch.GetTimestamp();
+                            System.Threading.Interlocked.Add(ref decodeTicks, done - t0);
+                            landed.Enqueue(() =>
                             {
-                                long at = Stopwatch.GetTimestamp();
-                                put(x, y, data);
-                                TileLoaded?.Invoke(set, x, y);
-                                tiles.Add(new TileCost(name, at, bytes, Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
-                            }
-                            ready.Add(key);
-                        });
+                                pending.Remove(key);
+                                if (threw) { failed.Add(key); return; }
+                                if (data != null)
+                                {
+                                    long at = Stopwatch.GetTimestamp();
+                                    put(x, y, data);
+                                    TileLoaded?.Invoke(set, x, y);
+                                    tiles.Add(new TileCost(name, at, bytes,
+                                        Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
+                                }
+                                ready.Add(key);
+                            });
+                        }
                     });
                 }
             return all;

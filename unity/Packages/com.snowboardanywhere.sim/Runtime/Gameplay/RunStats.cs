@@ -51,12 +51,15 @@ namespace SnowboardAnywhere.Sim
         Rider rider;
         readonly List<RunLine> runs = new List<RunLine>();
         readonly ISaveStore store;
+        readonly Func<DateTime> now;
         public DayTotals day;
         public Action<RunSummary> onRunEnd;
 
-        public RunStats(Features features, ISaveStore store)
+        /// <summary>`now`: the local time, whose date is the day the totals belong to (a test sets it)</summary>
+        public RunStats(Features features, ISaveStore store, Func<DateTime> now = null)
         {
             this.store = store;
+            this.now = now ?? (() => DateTime.Now);
             foreach (var r in features.Runs)
             {
                 if (string.IsNullOrEmpty(r.Name) || r.Points.Length < 2) continue;
@@ -100,7 +103,12 @@ namespace SnowboardAnywhere.Sim
         public void update(double dt, Rider r, bool onLift)
         {
             follow(r);
-            if (onLift && !wasLift) { day.lifts++; saveDay(day); if (active) end(); }
+            if (onLift && !wasLift)
+            {
+                if (day.date != today()) day = loadDay(); // past midnight the lift is the new day's
+                day.lifts++; saveDay(day);
+                if (active) end();
+            }
             wasLift = onLift;
             if (onLift || r.IsOnFoot) { lastZ = r.Z; wasGround = true; return; }
             double spd = Geom2D.Length(r.Vx, r.Vy);
@@ -197,13 +205,18 @@ namespace SnowboardAnywhere.Sim
             onRunEnd?.Invoke(s);
         }
 
-        static string today() { var d = DateTime.Now; return $"{d.Year}-{d.Month}-{d.Day}"; }
+        string today() { var d = now(); return $"{d.Year}-{d.Month}-{d.Day}"; }
 
         DayTotals loadDay()
         {
-            if (JsonOut.read(store, DAY_KEY) is Dictionary<string, object> o && o.TryGetValue("date", out var d) && d as string == today())
-                return new DayTotals { date = today(), vertical = JsonOut.numOr(o, "vertical", 0), runs = (int)JsonOut.numOr(o, "runs", 0), lifts = (int)JsonOut.numOr(o, "lifts", 0) };
-            return new DayTotals { date = today() };
+            string date = today(); // read once, so a midnight in here can't put the old totals under the new date
+            if (JsonOut.read(store, DAY_KEY) is Dictionary<string, object> o && o.TryGetValue("date", out var d) && d as string == date)
+                return new DayTotals
+                {
+                    date = date, vertical = JsonOut.numOr(o, "vertical", 0),
+                    runs = (int)JsonOut.numOr(o, "runs", 0), lifts = (int)JsonOut.numOr(o, "lifts", 0),
+                };
+            return new DayTotals { date = date };
         }
 
         void saveDay(DayTotals d) => store?.setItem(DAY_KEY, JsonOut.obj(("date", JsonOut.str(d.date)), ("vertical", JsonOut.num(d.vertical)), ("runs", JsonOut.num(d.runs)), ("lifts", JsonOut.num(d.lifts))));

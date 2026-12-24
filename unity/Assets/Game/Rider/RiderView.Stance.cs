@@ -84,12 +84,12 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// The hips placed and the boots pinned to the bindings, raised until the knees and the seat clear the snow and the legs
-        /// the deck. `sits`: over his boots (<see cref="SitOverBoots"/>); not, straight over his feet as the pose alone has him
+        /// the deck. `press`: a rail press may move them. `sits`: over his boots (<see cref="SitOverBoots"/>); not, straight over
+        /// his feet as the pose alone has him
         /// </summary>
         void PlaceLegs(SimRider r, Pose p, HipsAt at, Vector3 leftPole, Vector3 rightPole, bool nearSnow, bool deckCheck,
-            bool sits, float dt)
+            bool press, bool sits, float dt)
         {
-            bool press = sits || eyeHeld;
             float posed = p.hipsY, need = 0;
             void Place(float lift, bool first)
             {
@@ -196,7 +196,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             float to = Mathf.Asin(Mathf.Clamp((x + Mathf.Max(0, -back - off) / mass) / reach, -1, 1)) - Mathf.Atan2(x, y);
             var spine = Rig[B.Neck].position - hips.position;
             float leans = Mathf.Atan2(Vector3.Dot(spine, toe), Vector3.Dot(spine, up)) * Mathf.Rad2Deg;
-            float fold = Mathf.Clamp(to * Mathf.Rad2Deg, 0, Mathf.Max(0, BackMost - leans));
+            // laid over on his toes he drives the hips in and keeps the chest up; folded there, the pelvis lies along the turn's
+            // load and the jacket's hem hangs dead
+            float chestUp = Smooth(0, DEEP_FROM, LeanAngle);
+            float fold = Mathf.Clamp(to * Mathf.Rad2Deg, 0, Mathf.Max(0, BackMost - leans)) * (1 - chestUp);
             if (stanceFresh) foldF.Snap(fold); else foldF.To(fold, StanceLag, dt);
             stanceFresh = false;
             fold = foldF.x;
