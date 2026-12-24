@@ -254,7 +254,6 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
         {
-            eyeHeld = false;
             waist = Quaternion.identity;
             SetGear(r.Goofy, r.Discipline);
             LandingKick(r, !visLive);
@@ -575,14 +574,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             float toeIn = Board && LeanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, LeanAngle) : 0;
             Vector3 lp = fwd + nose * (toeIn - bow), rp = fwd + nose * (toeIn + bow);
             bool press = Board && free, deckCheck = Board && free && r.OnGround;
-            if (!press) ResetStance();
-            eyeHeld = press && firstPerson;
-            if (eyeHeld)
-            {
-                PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, false, dt);
-                headForEye = Rig[B.Head].position;
-            }
-            PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, press, dt);
+            // from his own eyes he is not sat back: the camera rides on the head, and the sleeves would come up to it
+            bool sits = press && !firstPerson;
+            if (!sits) ResetStance();
+            PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, press, sits, dt);
             if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
             BackHands();
             p.hipsY = hy; p.torso.x = tx;
