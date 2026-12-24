@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.Vfx
             PuffsId = Shader.PropertyToID("_SA_Puffs"), CamUpId = Shader.PropertyToID("_SA_CamUp"), SunId = Shader.PropertyToID("_SA_Sun"),
             SunDirId = Shader.PropertyToID("_SA_SunDir"), SkyId = Shader.PropertyToID("_SA_Sky"), LineId = Shader.PropertyToID("_SA_Line"),
             RiderId = Shader.PropertyToID("_SA_Rider"),
-            RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion");
+            RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion"),
+            DriftId = Shader.PropertyToID("_SA_Drift");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
@@ -56,9 +57,14 @@ namespace SnowboardAnywhere.Game.Vfx
             Vector4 fwd = cam.transform.forward;
             Set(sprayProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Spray.Time), fwd, view, vfx.SprayColor, vfx.Spray.Wind);
             sprayProps.SetBuffer(SprayId, vfx.Spray.Buffer);
-            SetSpray(cam, fwd);
+            SetSpray(fwd);
             Set(snowProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Snow.Time), fwd, view, vfx.SnowColor, vfx.Snow.Wind);
             snowProps.SetBuffer(FlakesId, vfx.Snow.Seeds);
+            snowProps.SetVector(DriftId, vfx.Snow.Drifted);
+            Vector4 motion = vfx.Motion.Of(cam);
+            motion.w = vfx.ReduceMotion ? 0 : 1;
+            SetMotion(sprayProps, cam, motion);
+            SetMotion(snowProps, cam, motion);
             Set(puffProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Puffs.Ring.Time), fwd, view, vfx.SprayColor, Vector2.zero);
             puffProps.SetBuffer(PuffsId, vfx.Puffs.Buffer);
 
@@ -79,13 +85,10 @@ namespace SnowboardAnywhere.Game.Vfx
             }
         }
 
-        /// <summary>what the spray alone reads: its light, the line it keeps clear, its draw order and the camera's motion</summary>
-        void SetSpray(Camera cam, Vector4 fwd)
+        /// <summary>what the spray alone reads: its light, the line it keeps clear and its draw order</summary>
+        void SetSpray(Vector4 fwd)
         {
-            sprayProps.SetVector(CamUpId, cam.transform.up);
-            sprayProps.SetVector(SunId, vfx.SpraySun);
-            sprayProps.SetVector(SunDirId, vfx.SunDir);
-            sprayProps.SetVector(SkyId, vfx.SpraySky);
+            SetLight(sprayProps, vfx.SpraySun);
             float along = Vector3.Dot(fwd, vfx.Travel);
             // only for a camera that looks the way he goes: from the side the spray is what there is to see
             var line = vfx.LineAhead;
@@ -95,9 +98,21 @@ namespace SnowboardAnywhere.Game.Vfx
             // the old spray trails the rider: a camera looking his way has it nearest, so it is drawn last
             bool newestFirst = along > 0;
             sprayProps.SetVector(RingId, new Vector4(vfx.Spray.Head, Spray.Max, newestFirst ? 1 : 0, 0));
-            Vector4 motion = vfx.Motion.Of(cam);
-            motion.w = vfx.ReduceMotion ? 0 : 1;
-            sprayProps.SetVector(MotionId, motion);
+        }
+
+        /// <summary>what the lit sprites are lit by</summary>
+        void SetLight(MaterialPropertyBlock p, Vector4 sun)
+        {
+            p.SetVector(SunId, sun);
+            p.SetVector(SunDirId, vfx.SunDir);
+            p.SetVector(SkyId, vfx.SpraySky);
+        }
+
+        /// <summary>what smears along its motion across the eye needs</summary>
+        static void SetMotion(MaterialPropertyBlock p, Camera cam, Vector4 motion)
+        {
+            p.SetVector(CamUpId, cam.transform.up);
+            p.SetVector(MotionId, motion);
         }
 
         static void Set(MaterialPropertyBlock p, Matrix4x4 vp, Vector4 camPos, Vector4 fwd, Vector4 view, Vector4 color, Vector2 wind)

@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.Vfx
         public float Time { get; private set; }
         /// <summary>the gusting wind the flakes drift on (Unity world x, z; m/s); the spray's clouds drift on 0.3 of it</summary>
         public Vector2 Wind { get; private set; } = CalmWind;
+        /// <summary>how far the wind has carried the flakes (Unity world x, z; m), within one <see cref="Box"/> since they wrap in it</summary>
+        public Vector2 Drifted { get; private set; }
         /// <summary>the wind before any flake has fallen: what the terrain's drifts lean on when it is not snowing</summary>
         public static readonly Vector2 CalmWind = new Vector2(2, -1);
 
@@ -54,6 +56,7 @@ namespace SnowboardAnywhere.Game.Vfx
             Time += dt;
             var (east, north) = WindClock.Drift(Clock?.Time ?? Time);
             Wind = new Vector2((float)east, (float)north);
+            Drifted = new Vector2(Mathf.Repeat(Drifted.x + Wind.x * dt, Box), Mathf.Repeat(Drifted.y + Wind.y * dt, Box));
         }
 
         public void Dispose() => Seeds.Release();
