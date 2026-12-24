@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Packs.Tests
         public void SetUp()
         {
             rig = new WatchRig();
-            builds = new ResortBuilds(rig.account, rig.client, rig.watch, () => rig.now);
+            builds = new ResortBuilds(rig.account, rig.client, rig.watch, () => rig.now, rig.logged.Add);
         }
 
         static IEnumerable<string> Listed() => Base.Select(r => r.slug);
@@ -204,6 +204,27 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(rig.service.asked.Count, Is.EqualTo(2));
             await builds.Build("nowhere");
             Assert.That(Show(""), Does.Not.Contain("nowhere"));
+        }
+
+        [Test]
+        public async Task AThrowFailsTheRowAndEndsTheSearchInsteadOfWaitingForGood()
+        {
+            rig.service.Json(Found(Match("brandywine", "Brandywine"))).Throws();
+            await builds.Search("brandy", Listed);
+            await builds.Build("brandywine");
+            Assert.That(Show(""), Does.EndWith("brandywine:build:Build failed"), "and can be tried again");
+            Assert.That(builds.WhyFailed("brandywine"), Does.Contain("HttpClient"));
+            await builds.Search("brandy", Listed);
+            Assert.That(builds.Note, Is.EqualTo(""), "not still Searching");
+            Assert.That(rig.logged.Count, Is.EqualTo(2));
+
+            rig.account.TokenGate = new TaskCompletionSource<bool>();
+            rig.account.TokenGate.SetException(new InvalidOperationException("no store"));
+            await builds.Build("brandywine");
+            Assert.That(Show(""), Does.EndWith("brandywine:build:Build failed"));
+            await builds.Search("brandy", Listed);
+            Assert.That(builds.Note, Is.EqualTo(""));
+            Assert.That(rig.logged.Count, Is.EqualTo(4));
         }
 
         [Test]
