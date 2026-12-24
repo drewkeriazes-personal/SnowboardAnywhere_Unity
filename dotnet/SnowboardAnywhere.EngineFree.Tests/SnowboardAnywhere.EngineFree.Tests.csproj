@@ -66,6 +66,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/PuffRing.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/RidgeSnow.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />
