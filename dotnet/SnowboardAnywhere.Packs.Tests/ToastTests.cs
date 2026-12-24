@@ -303,7 +303,7 @@ namespace SnowboardAnywhere.Packs.Tests
             var j = lib.Job("vail");
             t.Stop();
             lib.CancelAll();
-            await j.task;
+            await Until(() => j.task.IsCompleted);
             Assert.That((j.phase, Tile, rode.Count), Is.EqualTo(("cancelled", "v19", 0)));
             Assert.That(Directory.GetFileSystemEntries(lib.installDir).Select(Path.GetFileName), Is.EqualTo(new[] { "vail" }), "no leftovers");
         }
