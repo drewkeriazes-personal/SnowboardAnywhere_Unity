@@ -24,8 +24,8 @@ namespace SnowboardAnywhere.Lifts.Tests
     {
         /// <summary>the drawn terminals (world/LiftModels): length along the line and width across it, m</summary>
         const double ChairTerminalL = 14, ChairTerminalW = 7, GondolaTerminalL = 20, GondolaTerminalW = 9;
-        /// <summary>how far to the side of the cable the rider must be, m</summary>
-        const double CableClear = 3;
+        /// <summary>how far outside both ropes the rider must be, m</summary>
+        const double CableClear = 1.4;
         /// <summary>roofs this near the station node count, and the rider must be this far off each, m</summary>
         const double RoofNear = 60, RoofClear = 0.5;
 
@@ -77,8 +77,10 @@ namespace SnowboardAnywhere.Lifts.Tests
             double roof = roofs.Count > 0 ? roofs.Min(b => Buildings.polyDist(b.Points, r.X, r.Y)) : double.PositiveInfinity;
             Assert.That(roof, Is.GreaterThan(RoofClear), $"{name}: off every roof near the station ({roofs.Count} near), {at}");
             double tl = gondola ? GondolaTerminalL : ChairTerminalL, tw = gondola ? GondolaTerminalW : ChairTerminalW;
-            Assert.False(Math.Abs(a) < tl / 2 && c < tw / 2, $"{name}: outside the {tl} x {tw} m terminal, {at}");
-            Assert.False(a < 0 && a > -(d + 2 * LiftLine.LOAD_OFFSET) && c < CableClear, $"{name}: not under the cable, {at}");
+            // the terminal is about the middle of the two ropes
+            double off = (r.X - nx) * l.lateral[0] + (r.Y - ny) * l.lateral[1] - l.Middle;
+            Assert.False(Math.Abs(a) < tl / 2 && Math.Abs(off) < tw / 2, $"{name}: outside the {tl} x {tw} m terminal, {at}");
+            Assert.False(a < 0 && a > -(d + 2 * LiftLine.LOAD_OFFSET) && Math.Abs(off) < l.gauge / 2 + CableClear, $"{name}: not under the cable, {at}");
             double speed = Geom2D.Length(r.Vx, r.Vy);
             if (gondola)
             {

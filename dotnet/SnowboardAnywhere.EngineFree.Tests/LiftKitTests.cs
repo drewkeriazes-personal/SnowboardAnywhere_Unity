@@ -6,6 +6,7 @@ using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
@@ -16,14 +17,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
     public sealed class LiftKitTests
     {
         static readonly StationKind[] Kinds = (StationKind[])Enum.GetValues(typeof(StationKind));
-        /// <summary>half the gap between the ropes: of a chair or gondola, and of a surface lift (LiftRuntime.lateralOff)</summary>
-        const double Rope = 1.6, TowRope = 0.9;
+        /// <summary>half the gap between the ropes: of a chair, a gondola and a surface lift (LiftRuntime.gauge)</summary>
+        const double Rope = 1.6, CabinRope = LiftRuntime.GONDOLA_GAUGE / 2, TowRope = 0.9;
 
         static IEnumerable<TestCaseData> Pieces()
         {
             TestCaseData Case(string name, Func<double, BuiltMesh> make) => new TestCaseData(make).SetArgDisplayNames(name);
             yield return Case("cabin", LiftKit.CabinShell);
             foreach (var k in Kinds) yield return Case($"{k} station", f => LiftKit.Station(k, f));
+            yield return Case("gondola tower", f => LiftKit.Tower(14, f, CabinRope));
+            yield return Case("lowest sheltered station", f => LiftKit.Sheltered(1.5, 0, f));
+            yield return Case("sheltered station", f => LiftKit.Sheltered(3, -5.5, f));
             yield return Case("surface tower", f => LiftKit.SurfaceTower(4.5, f));
             yield return Case("platter", f => LiftKit.Tow(false, f));
             yield return Case("t-bar", f => LiftKit.Tow(true, f));
@@ -103,12 +107,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var c in chairs)
                 yield return Case($"{c.name}, express station", c.mesh, LiftKit.Station(StationKind.Express), Rope, LiftKit.StationRope, 9,
                     0.4);
-            yield return Case("cabin, gondola station", cabin, LiftKit.Station(StationKind.Gondola), Rope, LiftKit.StationRope, 9, 1.25);
+            yield return Case("cabin, gondola station", cabin, LiftKit.Station(StationKind.Gondola), CabinRope, LiftKit.StationRope, 9, 1.25);
             // under the wheels the rope runs on; a chair for six already brushes a tower's tube, as the ropes stand too close for it
             foreach (double h in new[] { 11.0, 14 })
             {
                 var tower = LiftKit.Tower(h);
-                yield return Case($"cabin, {h} m tower", cabin, tower, Rope, h, -0.2, 99);
+                yield return Case($"cabin, {h} m tower", cabin, LiftKit.Tower(h, 0, CabinRope), CabinRope, h, -0.2, 99);
                 foreach (var c in chairs.Where(c => c.seats < 6))
                     yield return Case($"{c.name}, {h} m tower", c.mesh, tower, Rope, h, -0.2, 99);
             }
@@ -137,6 +141,28 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         if (Overlap(a, b, Slack))
                             Assert.Fail($"rope {side}: at x {b.Average(p => p.x):F2}, {b.Average(p => p.y):F2} m up");
             }
+        }
+
+        /// <summary>two cabins pass with a clear metre between them, racks and all, and the rider's rope is where it was</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CabinsPassWellClearOfEachOther(bool upFromA)
+        {
+            var feature = new LiftFeature
+            {
+                Name = "a gondola", Type = "gondola", Towers = new double[0][],
+                Stations = new[] { new[] { 0.0, 0, upFromA ? 2500 : 2800 }, new[] { 0.0, 1000, upFromA ? 2800 : 2500 } },
+            };
+            var l = LiftRuntime.Build(feature, (x, y) => double.NaN, Repo.Contract.LiftTowers);
+            // the line runs north, so east is x and a rope's place; both cabins have the same side to the middle
+            double inner = LiftKit.CabinShell().Pos.Max(p => p.X);
+            double gap = Math.Abs(l.RopeAt(1) - l.RopeAt(-1)) - 2 * inner;
+            TestContext.WriteLine($"a cabin reaches {inner:F2} m in from its rope: {gap:F2} m clear");
+            Assert.That(gap, Is.GreaterThan(1));
+            Assert.That(l.SeatAt(100, new double[3])[0], Is.EqualTo(upFromA ? 1.6 : -1.6).Within(1e-9));
+            var at = new double[3];
+            var ropes = Enumerable.Range(0, l.nCarriers).Select(i => (side: l.CarrierAt(i, 0, at), x: at[0])).Distinct().ToList();
+            Assert.That(ropes, Is.EquivalentTo(new[] { (1, l.RopeAt(1)), (-1, l.RopeAt(-1)) }));
         }
 
         /// <summary>

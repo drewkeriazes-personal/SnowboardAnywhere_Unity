@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
@@ -27,7 +28,9 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var feed = Session.Colliders;
             double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
-            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady); // each shown once the ground under it is real
+            // each shown once the ground under it is real, its stations kept under the shelters the pack has over them
+            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady,
+                new StationRoofs(stream.Reader.Features, ShippedContract.Value.BigLodge).Over);
             var walls = new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked };
             _liftLines = new LiftLines(stream, _lifts.All, walls, transform);
             var buildings = stream.Reader.Features.Buildings;

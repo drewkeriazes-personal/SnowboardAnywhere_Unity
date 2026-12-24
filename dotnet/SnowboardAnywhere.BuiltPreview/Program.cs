@@ -33,7 +33,8 @@ namespace SnowboardAnywhere.BuiltPreview
             Write(args[1], "cabin_glass", LiftKit.CabinGlass());
             foreach (StationKind k in Enum.GetValues(typeof(StationKind)))
                 Write(args[1], $"{k}_station".ToLowerInvariant(), BuiltDetail.Make(f => LiftKit.Station(k, f)));
-            Write(args[1], "gondola_tower", BuiltDetail.Make(f => LiftKit.Tower(14, f)));
+            Write(args[1], "gondola_tower", BuiltDetail.Make(f => LiftKit.Tower(14, f, LiftRuntime.GONDOLA_GAUGE / 2)));
+            Write(args[1], "sheltered_station", BuiltDetail.Make(f => LiftKit.Sheltered(3.5, -5.5, f)));
             Write(args[1], "surface_tower", BuiltDetail.Make(f => LiftKit.SurfaceTower(4.5, f)));
             Write(args[1], "tbar", BuiltDetail.Make(f => LiftKit.Tow(true, f)));
             Write(args[1], "platter", BuiltDetail.Make(f => LiftKit.Tow(false, f)));

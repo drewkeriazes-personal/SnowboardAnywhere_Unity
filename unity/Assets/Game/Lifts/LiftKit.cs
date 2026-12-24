@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Footing = Coat.Of(Surface.Concrete, "#a7a49c"), Cushion = Coat.Of(Surface.Rubber, "#2b2e33", true),
             Frame = Coat.Of(Surface.Galvanized, "#b9bec1", true), Grate = ZincDark.Times(0.6);
 
-        /// <summary>how far each side of the tower the rope runs (m), as <see cref="LiftRuntime.lateralOff"/></summary>
+        /// <summary>how far each side of a chairlift's tower the rope runs (m), as <see cref="LiftRuntime.lateralOff"/></summary>
         const float Rope = 1.6f;
         const float WheelR = 0.2f, WheelEvery = 0.43f;
         const int Wheels = 8;
@@ -32,8 +32,8 @@ namespace SnowboardAnywhere.Game.Lifts
         static Float3 V(double x, double y, double z) => new Float3((float)x, (float)y, (float)z);
         static readonly Float3 X = new Float3(1, 0, 0), Y = new Float3(0, 1, 0), Z = new Float3(0, 0, 1);
 
-        /// <summary>a tower `height` m from its ground (the origin) to the rope</summary>
-        public static BuiltMesh Tower(double height, double finest = 0)
+        /// <summary>a tower `height` m from its ground (the origin) to its ropes, `rope` m each side of it</summary>
+        public static BuiltMesh Tower(double height, double finest = 0, double rope = Rope)
         {
             var m = new BuiltMesh(finest);
             double top = height + TubeTop, foot = 0.3;
@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.Lifts
             if (m.Shows(0.05)) foreach (double y in new[] { 0.7, 1.2, 1.7 })
                 m.Turned(V(0, y, 0), Y, new[] { (padR, 0.0), (padR + 0.02, 0.0), (padR + 0.02, 0.05), (padR, 0.05) }, 20, Strap);
             Ladder(m, 2.2, top - 0.2, Radius(0) + 0.2);
-            Head(m, height);
+            Head(m, height, rope - Rope);
             return m;
         }
 
@@ -91,27 +91,29 @@ namespace SnowboardAnywhere.Game.Lifts
                     ZincDark);
         }
 
-        static void Head(BuiltMesh m, double height)
+        /// <param name="wider">how much further out each rope runs than a chairlift's (m)</param>
+        static void Head(BuiltMesh m, double height, double wider)
         {
             Float3 At(double x, double y, double z) => V(x, height + y, z);
             // the arm and its frame stand against the sky, so they stay however far off
             m.Keep = true;
             // the crossarm, a welded box with a collar where it sits on the tube
-            m.Box(At(0, ArmY, 0), X * 2.7f, Y * 0.32f, Z * 0.3f, Zinc, 0.015);
+            m.Box(At(0, ArmY, 0), X * (float)(2.7 + 2 * wider), Y * 0.32f, Z * 0.3f, Zinc, 0.015);
             m.Box(At(0, ArmY, 0), X * 0.62f, Y * 0.4f, Z * 0.44f, Zinc, 0.02);
             // the lifting frame over it, where a crew hangs a hoist to lift the rope off
             const double Over = 0.95;
-            m.Box(At(0, Over + 0.06, 0), X * 3.9f, Y * 0.12f, Z * 0.1f, Zinc, 0.01);
+            m.Box(At(0, Over + 0.06, 0), X * (float)(3.9 + 2 * wider), Y * 0.12f, Z * 0.1f, Zinc, 0.01);
             m.Box(At(0, (Over + ArmY) / 2 + 0.08, 0), X * 0.14f, Y * (float)(Over - ArmY - 0.16), Z * 0.14f, Zinc, 0.01);
             foreach (int s in new[] { -1, 1 })
             {
-                m.Beam(At(s * 1.0, ArmY + 0.14, 0), At(s * 1.42, Over, 0), 0.12, 0.14, Z, Zinc, 0.01);
-                m.Beam(At(s * 0.08, ArmY + 0.2, 0), At(s * 1.22, Over - 0.04, 0), 0.07, 0.08, Z, Zinc);
+                Float3 Out(double x, double y, double z) => At(x + s * wider, y, z);
+                m.Beam(Out(s * 1.0, ArmY + 0.14, 0), Out(s * 1.42, Over, 0), 0.12, 0.14, Z, Zinc, 0.01);
+                m.Beam(At(s * 0.08, ArmY + 0.2, 0), Out(s * 1.22, Over - 0.04, 0), 0.07, 0.08, Z, Zinc);
                 m.Keep = false;
-                m.Box(At(s * 1.93, Over - 0.06, 0), X * 0.05f, Y * 0.2f, Z * 0.06f, ZincDark);
-                m.Beam(At(s * 0.06, 0.42, 0), At(s * 1.2, 0.42, 0), 0.04, 0.04, Y, ZincDark);
-                Sheaves(m, s, At);
-                Catwalk(m, s, At);
+                m.Box(Out(s * 1.93, Over - 0.06, 0), X * 0.05f, Y * 0.2f, Z * 0.06f, ZincDark);
+                m.Beam(At(s * 0.06, 0.42, 0), Out(s * 1.2, 0.42, 0), 0.04, 0.04, Y, ZincDark);
+                Sheaves(m, s, Out);
+                Catwalk(m, s, Out);
                 m.Keep = true;
             }
         }
