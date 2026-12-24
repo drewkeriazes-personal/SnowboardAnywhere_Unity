@@ -75,6 +75,8 @@ namespace SnowboardAnywhere.Game.App
         internal event Action MapPressed;
         /// <summary>C cycled the camera to this one: Settings > Default camera takes it, so the next ride starts there (TS RidingState)</summary>
         internal event Action<CameraMode> CameraCycled;
+        /// <summary>show this moment in the speed's gauge, not the rider's own</summary>
+        internal void PoseGauge(GaugePose pose) => _rideHud.Pose = pose;
         CameraRig _seenRig;
         CameraMode _seenHome;
         /// <summary>the pause menu's Quit</summary>
@@ -93,6 +95,7 @@ namespace SnowboardAnywhere.Game.App
         readonly GameConfig _config;
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
+        readonly PipeStills _pipeStills;
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
         readonly RideOverlays _overlays;
@@ -102,6 +105,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
         readonly InputActionAsset _actions;
         RideControls _controls;
+        InputLog _inputLog;
         /// <summary>the lens on the ride camera, whose worn lens the lightbar shows (null until first asked)</summary>
         GoggleLens _lens;
         readonly RideModes _modes;
@@ -127,6 +131,7 @@ namespace SnowboardAnywhere.Game.App
             _config = config;
             _hudStill = args.HudStill;
             _perf = args.Perf;
+            _pipeStills = args.PipeStills;
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);
@@ -142,12 +147,16 @@ namespace SnowboardAnywhere.Game.App
 
         bool Metric => _settings.metric;
 
-        /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
+        /// <summary>
+        /// the drop-in saved for this resort, if any, with -x -y -h over it; -parkTest's drop-in above its jumps over the saved
+        /// one while neither -x nor -y is given, since a tester who asks for the jumps wants to start at them
+        /// </summary>
         internal void LoadSpawn()
         {
             var o = RunOptions.Current;
             var s = _resort.Start;
-            SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
+            var park = o.X == null && o.Y == null ? _scene.ParkDropIn : null;
+            SetSpawn(Spawn.Over(park ?? Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
         }
 
         internal void ResetSpawn()
@@ -185,15 +194,28 @@ namespace SnowboardAnywhere.Game.App
             _crowdView.Model = RiderModelSetting;
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
+            _ = new FallLog(r, line => UnityEngine.Debug.Log(line));
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
+            r.GrindEnded += g => { if (g.Distance >= 1) _hud.Toast(Grind.Name(g) + " " + Units.Distance(g.Distance, Metric), HudText.TrickMs); };
+            Landing? slam = null;
+            r.Landed += l => slam = l.Quality == LandingQuality.Crash ? l : (Landing?)null; // its fall is the next news
+            r.Fell += why =>
+            {
+                if (HudText.Fall(r, why, slam) is string fall) _hud.Toast(fall, HudText.TrickMs);
+                slam = null;
+            };
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
-            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, RunOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves,
+            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, _resort.Slug, _saves,
                 _hud.Toast, _scene.Chase != null ? _scene.Chase.Audio : null, _scene.Puffs);
+            RideSettings.From(_settings).ApplyTo(_yeti.egg, RunOptions.Current);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            if (RunOptions.Current.InputLog is string folder)
+                _inputLog = InputLog.Open(r, () => _controls != null ? _controls.Now : default, folder, UnityEngine.Debug.LogWarning);
+            _scene.RecordingClock = () => _replays.Recording.t;
             return Session;
         }
 
@@ -260,17 +282,8 @@ namespace SnowboardAnywhere.Game.App
         public void ApplySettings(string what)
         {
             var ride = RideSettings.From(_settings);
-            var assist = LineAssistOption(ride.JumpMode);
-            if (Session != null)
-            {
-                var r = Session.Rider;
-                r.PressMode = ride.PressMode;
-                r.Goofy = ride.Goofy;
-                r.FallLine = ride.FallLine;
-                r.JumpMode = ride.JumpMode;
-                r.LineAssist = assist;
-                r.Discipline = ride.Discipline;
-            }
+            if (Session != null) ride.ApplyTo(Session.Rider, RunOptions.Current, Debug.LogWarning);
+            if (_yeti != null) ride.ApplyTo(_yeti.egg, RunOptions.Current);
             var pad = DualSenseService.Feedback;
             pad.strength = ride.RumbleStrength;
             pad.triggers = ride.PadTriggers;
@@ -278,7 +291,7 @@ namespace SnowboardAnywhere.Game.App
             _padExtras.Gyro = ride.Gyro;
             _padExtras.GyroSpeed = ride.GyroSpeed;
             _padExtras.InvertY = ride.InvertLookY;
-            _modes.Trial?.setMode(ride.JumpMode, assist.Label);
+            SetTrialMode(_modes.Trial, ride);
             if (People != null) People.Model = RiderModelSetting;
             if (Crowd != null)
             {
@@ -296,16 +309,9 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
-        /// <summary>-lineAssist over the jump mode's assist, or the mode's alone when it does not parse</summary>
-        static LineAssistTune LineAssistOption(JumpMode mode)
-        {
-            try { return LineAssistTune.Parse(RunOptions.Current.LineAssist, mode); }
-            catch (FormatException e)
-            {
-                Debug.LogWarning($"-lineAssist ignored: {e.Message}");
-                return LineAssistTune.For(mode);
-            }
-        }
+        /// <summary>the jump mode and line assist a trial's bests are kept under; the trial may not exist yet</summary>
+        static void SetTrialMode(TimeTrial trial, RideSettings ride) =>
+            trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label);
 
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         public void OpenPause()
@@ -322,11 +328,11 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            var jump = RideSettings.From(_settings).JumpMode;
-            trial.setMode(jump, LineAssistOption(jump).Label);
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
+            var clock = _scene.Sky.Clock;
+            _pause.dayHour = () => clock.OnPackSun ? (double?)null : clock.Hour(DateTime.UtcNow);
             _pause.Show(info);
         }
 
@@ -432,7 +438,8 @@ namespace SnowboardAnywhere.Game.App
             bool viewer = _replays.ViewerOpen;
             _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current,
                 _controls.Dead, _controls.TrigDead);
-            _rideHud.Frame(dt, OutrunRunning, _modes.Eating);
+            _hud.el.EnableInClassList("viewer", viewer);
+            _rideHud.Frame(dt, OutrunRunning, _modes.Eating, Replaying);
             _overlays.Frame(dt, _modes.Eating, Replaying);
         }
 
@@ -440,6 +447,7 @@ namespace SnowboardAnywhere.Game.App
         {
             DualSenseService.Feedback.Stop(); // TS Session dispose: motors and triggers off, the next session starts fresh
             _controls?.Dispose();
+            _inputLog?.Dispose();
             UnityEngine.Object.Destroy(_actions);
         }
     }

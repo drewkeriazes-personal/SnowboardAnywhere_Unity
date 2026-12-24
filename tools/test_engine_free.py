@@ -13,8 +13,10 @@ EXEMPT = {
     "unity/Assets/Game/App/OutOfBoundsYeti.cs": "uses Monster, which needs UnityEngine",
     "unity/Assets/Game/App/RideFlow.Replay.cs": "part of RideFlow, whose other parts use UnityEngine",
     "unity/Assets/Game/Rider/GhostPatch.cs": "uses GhostTrail and GhostAbility, declared beside UnityEngine code",
+    "unity/Assets/Game/Riding/RideScene.Forest.cs": "part of RideScene, whose other parts use UnityEngine",
     "unity/Assets/Game/Riding/RideScene.Streaming.cs": "part of RideScene, whose other parts use UnityEngine",
     "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",
+    "unity/Assets/Game/UI/Settings/SettingsScreen.Outfit.cs": "part of SettingsScreen, whose other parts use UnityEngine",
 }
 # Engine-free files that still hold a mutable static, each with the card that removes it.
 KNOWN_STATICS = {}

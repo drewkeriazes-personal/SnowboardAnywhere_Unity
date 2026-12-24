@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.World
     /// FEAT-429 (U-40): a pack and its tiles streaming in off the main thread; what terrain, trees and the rest subscribe to.
     /// Request asks for the tiles of a set under a rect; the PNG read and decode run on <see cref="Workers"/> (HeightSet.Decode
     /// and MaskSet.Decode are pure), and <see cref="Apply"/>, once a frame on the main thread, hands them to their sets
-    /// (SetTile is not thread-safe) and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
+    /// and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
     /// loader's "missing" does. Grown from the U-11 spike's TileStreamer.
     /// </summary>
     public sealed partial class PackStream
@@ -122,21 +122,25 @@ namespace SnowboardAnywhere.Game.World
                             }
                         }
                         catch (Exception e) { threw = true; _logError($"tile {path}: {e.Message}"); }
-                        long done = Stopwatch.GetTimestamp();
-                        System.Threading.Interlocked.Add(ref decodeTicks, done - t0);
-                        landed.Enqueue(() =>
+                        finally // even when the log throws, or the tile would stay pending for ever
                         {
-                            pending.Remove(key);
-                            if (threw) { failed.Add(key); return; }
-                            if (data != null)
+                            long done = Stopwatch.GetTimestamp();
+                            System.Threading.Interlocked.Add(ref decodeTicks, done - t0);
+                            landed.Enqueue(() =>
                             {
-                                long at = Stopwatch.GetTimestamp();
-                                put(x, y, data);
-                                TileLoaded?.Invoke(set, x, y);
-                                tiles.Add(new TileCost(name, at, bytes, Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
-                            }
-                            ready.Add(key);
-                        });
+                                pending.Remove(key);
+                                if (threw) { failed.Add(key); return; }
+                                if (data != null)
+                                {
+                                    long at = Stopwatch.GetTimestamp();
+                                    put(x, y, data);
+                                    TileLoaded?.Invoke(set, x, y);
+                                    tiles.Add(new TileCost(name, at, bytes,
+                                        Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
+                                }
+                                ready.Add(key);
+                            });
+                        }
                     });
                 }
             return all;

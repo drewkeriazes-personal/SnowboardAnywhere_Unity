@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Sim;
@@ -13,7 +14,7 @@ namespace SnowboardAnywhere.Audio.Tests
         static float[] Render(Synth synth, double secs)
         {
             var output = new float[(int)(secs * SR)];
-            synth.Render(output, 0, output.Length);
+            synth.Render(output, new float[output.Length], 0, output.Length);
             return output;
         }
 
@@ -134,6 +135,7 @@ namespace SnowboardAnywhere.Audio.Tests
             var r = new Riding { onGround = true, toeSign = 1 };
             const int FRAMES = 12 * 60;
             var output = new float[(int)(SR * FRAMES / 60)];
+            var right = new float[output.Length];
             int per = (int)(SR / 60);
             for (int f = 0; f < FRAMES; f++)
             {
@@ -143,7 +145,7 @@ namespace SnowboardAnywhere.Audio.Tests
                 r.skid = t > 5 && t < 7 ? 0.8 : 0.1;
                 r.surface.Rock = t < 8 ? 1 : 0.2; r.surface.Scree = t < 8 ? 0 : 0.8;
                 audio.Update(r, 1 / 60.0);
-                audio.synth.Render(output, f * per, per);
+                audio.synth.Render(output, right, f * per, per);
             }
             for (int i = 0; i < output.Length; i++) output[i] *= 0.8f;
             Assert.That(Rms(output, 0, output.Length), Is.GreaterThan(0.01));
@@ -154,8 +156,75 @@ namespace SnowboardAnywhere.Audio.Tests
             System.IO.File.WriteAllBytes(path, bytes);
         }
 
+        [Test]
+        public void ARailRingsMetalAndABoxHissesWhileTheSnowGoesQuiet()
+        {
+            float Gain(RideAudio a, int i) => a.synth.p[i];
+            var audio = new RideAudio(SR, new Rng(1).next);
+            var r = new Riding { speed = 8, onGround = true, toeSign = 1 };
+            r.surface.Groomed = 1; r.snow.groomed = 1;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            float snow = Gain(audio, Synth.GAIN + (int)Synth.L.flowGroom);
+            Assert.That(snow, Is.GreaterThan(0.05f), "riding groomed snow");
+            audio.log = new System.Collections.Generic.List<Voice>();
+            r.grind = JibType.Rail;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(audio.log.Count(v => v.frame == audio.frame - 29), Is.GreaterThanOrEqualTo(3), "the clank on the first frame");
+            float railMetal = Gain(audio, Synth.SGAIN + Synth.GRIND), railHiss = Gain(audio, Synth.SGAIN + Synth.SKID);
+            Assert.That(Gain(audio, Synth.GAIN + (int)Synth.L.flowGroom), Is.LessThan(snow / 4), "the snow goes quiet");
+            Assert.That(railMetal, Is.GreaterThan(0.2f), "the rail rings");
+            r.grind = JibType.Box;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.GreaterThan(railHiss + 0.1f), "the box hisses");
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.GRIND), Is.LessThan(railMetal / 3), "with little metal");
+            r.grind = null;
+            for (int f = 0; f < 60; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.LessThan(0.02f), "off the box, the hiss lets go");
+        }
+
+        /// <summary>the board creaks from the amber on, quicker the nearer he is to going, on a press and on a rail</summary>
+        [Test]
+        public void ItCreaksQuickerAsHisBalanceGoes([Values] bool rail)
+        {
+            int Voices(double balance, JumpMode mode = JumpMode.Real)
+            {
+                var r = new Rider(null, null) { JumpMode = mode, Speed = 8, OnGround = true };
+                if (rail) { r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0); r.Rail.Balance = balance; }
+                else { r.Pressing = true; r.PressDir = 1; r.PressBalance = balance; }
+                var audio = new RideAudio(SR, new Rng(1).next);
+                var heard = new RiderSounds(r);
+                for (int f = 0; f < 60; f++) audio.Update(heard, 1 / 60.0);
+                audio.log = new System.Collections.Generic.List<Voice>();
+                for (int f = 0; f < 180; f++) audio.Update(heard, 1 / 60.0);
+                return audio.log.Count;
+            }
+            int green = Voices(0.2), amber = Voices(0.45), red = Voices(0.9);
+            Assert.That(amber, Is.GreaterThan(green + 5));
+            Assert.That(red, Is.GreaterThan(1.3 * amber));
+            Assert.That(Voices(0.6, JumpMode.Arcade), Is.EqualTo(Voices(0, JumpMode.Arcade)), "Arcade: only a press, and later");
+            Assert.That(Voices(double.NaN), Is.EqualTo(green));
+        }
+
+        [TestCase(JumpMode.Real, true)]
+        [TestCase(JumpMode.Arcade, false)]
+        public void TheScrapeComesInAsTheBoardComesRound(JumpMode mode, bool scrapes)
+        {
+            var r = new Rider(null, null) { JumpMode = mode, Speed = 8, OnGround = true };
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
+            var audio = new RideAudio(SR, new Rng(1).next);
+            float Skid(double brake)
+            {
+                r.BrakeAmt = brake;
+                for (int f = 0; f < 30; f++) audio.Update(new RiderSounds(r), 1 / 60.0);
+                return audio.synth.p[Synth.SGAIN + Synth.SKID];
+            }
+            float along = Skid(0), half = Skid(0.5), square = Skid(1);
+            Assert.That(along, Is.LessThan(0.01f), "a 50-50 only rings");
+            Assert.That((half > 0.05f, square > half * 1.5f), Is.EqualTo((scrapes, scrapes)));
+        }
+
         /// <summary>a rider on the ground at speed; the test sets the surface</summary>
-        sealed class Riding : IRideSounds
+        internal sealed class Riding : IRideSounds
         {
             public double speed { get; set; }
             public bool onGround { get; set; }
@@ -163,16 +232,17 @@ namespace SnowboardAnywhere.Audio.Tests
             public bool chairPassed => false;
             public bool tuck => false;
             public double treeThump => 0;
+            public double listenerCanopy { get; set; }
             public double edgeAngle { get; set; }
             public double toeSign { get; set; }
             public double hardCarve => 0;
             public double lateralG => 0;
             public double skid { get; set; }
-            public double scrape => 0;
+            public double scrape { get; set; }
             public double landingShock => 0;
             public double slopeDeg => 20;
             public double airTime => 0;
-            public double vz => 0;
+            public double vz { get; set; }
             public double crashed => 0;
             public string lastHit => "";
             public SurfaceInfo surface { get; } = new SurfaceInfo();
@@ -185,6 +255,8 @@ namespace SnowboardAnywhere.Audio.Tests
             public Discipline discipline => Discipline.Board;
             public bool pressing => false;
             public double pressBalance => 0;
+            public double tipping { get; set; }
+            public JibType? grind { get; set; }
         }
     }
 }

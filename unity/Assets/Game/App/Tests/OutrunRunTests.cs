@@ -53,6 +53,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
             }
             app.Rides.OutrunSeed = (uint)D(want["seed"]);
+            // the TS rider rolls edge to edge at TS's rate, which only Classic keeps (the golden traces ride it too)
+            app.Settings["snowTriggers"] = "classic";
+            app.Rides.ApplySettings("snowTriggers");
             app.enabled = false; // the test runs the ride frames itself
             app.Menu.Pick(Mode.outrun);
             var ride = app.Menu.el.Q<Button>("ride");

@@ -8,8 +8,11 @@ namespace SnowboardAnywhere.Game.App
     /// The App's command line (a player or the Editor). `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the
     /// menu (or the first-run screen) has been up that long, then quits; `-menuPicker` opens Change resort once the menu is
     /// live; `-mapStill &lt;dir&gt;` saves the map and the mountain view; `-hudStill` and `-uiStill` are
-    /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
-    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>; `-loadFrames` is
+    /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-gearStill` is <see cref="GearStill"/>;
+    /// `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
+    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>;
+    /// `-pipeStills` is <see cref="PipeStills"/> and `-gaugeStills` <see cref="GaugeStills"/>;
+    /// `-yetiStills` is <see cref="YetiStills"/>; `-loadFrames` is
     /// <see cref="LoadFrames"/>.
     /// </summary>
     sealed class AppArgs
@@ -21,13 +24,19 @@ namespace SnowboardAnywhere.Game.App
         public string MapStillDir { get; }
         public HudStill HudStill { get; }
         public UiStill UiStill { get; }
+        public GearStill GearStill { get; }
         public PerfRun Perf { get; }
+        public PipeStills PipeStills { get; }
+        public GaugeStills GaugeStills { get; }
+        public YetiStills YetiStills { get; }
+        /// <summary>a scripted run on the default settings that saves nothing of the player's, as a test does</summary>
+        public bool Scripted => Perf != null || PipeStills != null || GaugeStills != null || GearStill != null || YetiStills != null;
         public LoadFrames LoadFrames { get; }
         public uint? OutrunSeed { get; }
         /// <summary>live: the dev console may turn it on or off mid-ride</summary>
         public bool InputView => _options.InputView;
         /// <summary>a still that compares against TS at a device pixel ratio of 1</summary>
-        public bool AnyStill => MenuStill != null || MapStillDir != null || HudStill != null || UiStill != null;
+        public bool AnyStill => MenuStill != null || MapStillDir != null || HudStill != null || UiStill != null || GearStill != null;
 
         public AppArgs(GameOptions options, float menuStillAt)
         {
@@ -38,7 +47,11 @@ namespace SnowboardAnywhere.Game.App
             OutrunSeed = options.OutrunSeed;
             HudStill = HudStill.FromOptions(options);
             UiStill = options.UiStill is string dir ? new UiStill(dir) : null;
+            GearStill = options.GearStill is string gear ? new GearStill(gear) : null;
             Perf = PerfRun.FromOptions(options);
+            PipeStills = PipeStills.FromOptions(options);
+            GaugeStills = GaugeStills.FromOptions(options);
+            YetiStills = YetiStills.FromOptions(options);
             LoadFrames = options.LoadFrames is string frames ? new LoadFrames(frames) : null;
         }
     }

@@ -14,8 +14,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
     /// <summary>
     /// FEAT-455 (U-72): a controller walks the settings screen and the pause menu (Input System test fixture, a virtual
     /// Gamepad, no pack and no keyboard). D-pad down steps through every row of a category, R1 goes to the next category,
-    /// and so on through all of them: every row the screen draws for the pad is reached, and never a keyboard key slot or
-    /// a colour row (TS PAD_SKIP). Right on a toggle and on a seg changes it, the change is saved under `settings` at once,
+    /// and so on through all of them: every row the screen draws for the pad is reached, and never a keyboard key slot
+    /// (TS PAD_SKIP). Right on a toggle and on a seg changes it, the change is saved under `settings` at once,
     /// and it loads back. In the pause menu, down reaches every item, right on Weather opens its group, and Circle / B
     /// resumes.
     /// </summary>
@@ -142,16 +142,12 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 yield return Tap(pad.rightShoulder);
             }
             Assert.AreEqual(cats[0].id, screen.category, "R1 comes round to the first category");
-            // every row but the colour rows, whose hex field needs a keyboard (TS PAD_SKIP); the outfit preset is the pad's way
-            var want = SettingsRows.All.Where(r => r.kind != RowKind.info && r.kind != RowKind.custom && r.kind != RowKind.color
+            var want = SettingsRows.All.Where(r => r.kind != RowKind.info && r.kind != RowKind.custom
                 && r.hidden?.Invoke() != true && !SettingsRows.CatHidden(SettingsRows.CatOf(r))).Select(r => r.id).ToList();
             TestContext.WriteLine($"reached {reached.Count}: {string.Join(", ", reached)}");
             Assert.IsEmpty(want.Where(id => !reached.Contains(id)).ToList(), "every row on the pad; missed");
-            Assert.Contains("outfit.preset", reached.ToList(), "the pad's way to the colours");
             Assert.Contains("slot", reached.ToList(), "the controller's button slots");
-            var colours = SettingsRows.All.Where(r => r.kind == RowKind.color).Select(r => r.id).ToList();
-            Assert.IsEmpty(reached.Where(id => id == "keyslot" || colours.Contains(id)).ToList(),
-                "not the keyboard key slots or the colour rows");
+            Assert.False(reached.Contains("keyslot"), "not the keyboard key slots");
 
             // right on a toggle and on a seg change them, saved at once
             Focus(screen, "invertSteer");
@@ -226,6 +222,72 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual("metric", s.str("units"), "the seg picks its own value, and the row does not step on past it");
             yield return Click(metric);
             Assert.AreEqual("metric", s.str("units"), "a second click on it keeps it");
+        }
+
+        static string Default(VisualElement row) => row.Q<Button>(className: "dflt").text;
+
+        /// <summary>a flag is one value on two pages: changed on Feature flags, its own category's row shows it, and back</summary>
+        [UnityTest]
+        public IEnumerator AFlagIsOneValueShownTwice()
+        {
+            var s = Settings.Defaults();
+            var screen = new SettingsScreen(s);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = SettingsRows.Flags });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            yield return null;
+            VisualElement flag = screen.el.Q("flag-speedFov"), home = screen.el.Q("row-speedFov");
+            Assert.AreEqual("Default: Off", Default(flag));
+            screen.screen.Focus(flag);
+            yield return Tap(pad.dpad.right);
+            Assert.True(s.on("speedFov"));
+            foreach (var e in new[] { flag, home })
+            {
+                Assert.AreEqual("On", e.Q<Label>(className: "tv").text, e.name);
+                Assert.AreEqual("Changed, put back to Off", Default(e), e.name);
+            }
+            yield return Tap(pad.rightStickButton);
+            Assert.False(s.on("speedFov"), "R3 puts the focused row back");
+            Assert.AreEqual("Default: Off", Default(home));
+            yield return Tap(pad.rightStickButton);
+            Assert.False(s.on("speedFov"), "nothing to put back");
+        }
+
+        /// <summary>Changed lists what differs, once each, keeps an edited row under the focus and drops one put back</summary>
+        [UnityTest]
+        public IEnumerator ChangedListsOnlyWhatDiffers()
+        {
+            var s = Settings.Defaults();
+            s["speedFov"] = true;
+            s["fov"] = 70.0;
+            s.obj("keys")["jump"] = new List<object> { "KeyJ" };
+            var screen = new SettingsScreen(s);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { } });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            var changed = screen.el.Q<Button>("changed");
+            NavScreen.Press(changed);
+            yield return null;
+            string[] Rows() => screen.el.Query(className: "srow").Where(NavScreen.Shown).ToList().Select(e => e.name).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "row-speedFov", "row-fov", "row-keys" }, Rows(), "each once, the flag in its own category");
+            Assert.AreEqual(1, screen.el.Query(className: "keyrow").Where(NavScreen.Shown).ToList().Count, "only the key that moved");
+
+            var fov = screen.el.Q("row-fov");
+            screen.screen.Focus(fov);
+            yield return Tap(pad.dpad.left);
+            yield return Tap(pad.dpad.left);
+            Assert.AreEqual(68.0, s.num("fov"));
+            Assert.AreSame(fov, screen.screen.focused, "stepped onto its default, it stays under the focus");
+            screen.screen.Focus(screen.el.Q("row-speedFov"));
+            yield return Tap(pad.rightStickButton);
+            CollectionAssert.AreEquivalent(new[] { "row-keys" }, Rows(), "a put back relists");
+            Assert.True(NavScreen.Shown(screen.screen.focused), "the focus moves to something shown");
+
+            yield return Tap(pad.buttonEast);
+            Assert.True(screen.isOpen, "Circle leaves the list first");
+            Assert.False(changed.ClassListContains("on"));
         }
 
         /// <summary>the pause menu's time trials: nearest start first, each saying how far away its start is</summary>

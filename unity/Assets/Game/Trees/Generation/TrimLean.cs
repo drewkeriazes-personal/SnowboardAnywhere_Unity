@@ -28,12 +28,16 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>how closed the stand is for a crown cover 0..1 (0 open, 1 closed)</summary>
         public static double StandGate(double cover) => Smooth(StandOpen, StandClosed, cover);
 
-        /// <summary>a tree's (t, bare, hs) from the glade level and the stand's closedness, into trim at o</summary>
-        public static void TreeTrim(double level, double gate, double x, double y, float[] trim, int o)
+        /// <summary>
+        /// a tree's (t, bare, hs) from the glade level and the stand's closedness, into trim at o. A tree sunk
+        /// <paramref name="sink"/> m into the snowpack keeps its trim line that far higher up the trunk, so it stays where it
+        /// is above the snow: the heights were read off winter glade clips, which show it from the snow.
+        /// </summary>
+        public static void TreeTrim(double level, double gate, double x, double y, float[] trim, int o, double sink = 0)
         {
             double t0 = level * gate * (0.75 + 0.25 * TreeSpecies.Hash01(x, y, 29));
             int bare = t0 > 0.05 && TreeSpecies.Hash01(x, y, 31) < BARE ? 1 : 0;
-            double hs = (HS_LO + (HS_HI - HS_LO) * TreeSpecies.Hash01(x, y, 37)) * (bare == 1 ? BARE_H : 1);
+            double hs = (HS_LO + (HS_HI - HS_LO) * TreeSpecies.Hash01(x, y, 37)) * (bare == 1 ? BARE_H : 1) + sink / H1;
             trim[o] = (float)(bare == 1 ? Math.Min(1, t0 * BARE_T) : t0); trim[o + 1] = bare; trim[o + 2] = (float)hs;
         }
 

@@ -22,6 +22,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// of brushing a snowy bough or slamming a trunk (U-47's TreeSnowShed / TreeBrush thump). A puff and a sifting hiss.
         /// </summary>
         double treeThump { get; }
+        /// <summary>
+        /// The 10 m canopy score where you hear from, 0..1 (TreeRenderer.Canopy, the camera's, eased as the
+        /// light reads it); with the rider's own canopy it sets how much forest the rider's sounds get (ForestMix.Stand)
+        /// </summary>
+        double listenerCanopy { get; }
         /// <summary>edge 0..1 signed, and the sign that makes it toe side (Rider.ToeSign)</summary>
         double edgeAngle { get; }
         double toeSign { get; }
@@ -45,10 +50,18 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         SkateState skate { get; }
         Discipline discipline { get; }
         bool pressing { get; }
+        /// <summary>Arcade's press alone, as TS sounds it; Realistic's balance is <see cref="tipping"/></summary>
         double pressBalance { get; }
+        /// <summary>how near he is to losing his balance, on a press or a rail (<see cref="Tipping.Alarm"/>, 0 to 1)</summary>
+        double tipping { get; }
+        /// <summary>the rail or box being ground, null off them (FEAT-555)</summary>
+        JibType? grind { get; }
     }
 
-    /// <summary>the sim's Rider as IRideSounds; the driver sets the frame flags (lift, chair, tuck, tree thump) before each RideAudio.Update</summary>
+    /// <summary>
+    /// the sim's Rider as IRideSounds; the driver sets the frame flags (lift, chair, tuck, tree thump, the canopy heard)
+    /// before each RideAudio.Update
+    /// </summary>
     public sealed class RiderSounds : IRideSounds
     {
         public readonly Rider r;
@@ -56,16 +69,19 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public bool chairPassed { get; set; }
         public bool tuck { get; set; }
         public double treeThump { get; set; }
+        public double listenerCanopy { get; set; }
         public RiderSounds(Rider r) { this.r = r; }
 
         public double speed => r.Speed;
-        public bool onGround => r.OnGround;
+        /// <summary>a late hop along a jib (GrindState.Lift) sounds like the air it looks like, and lands with the clank</summary>
+        bool Hopping => r.Grinding && r.Rail.Lifted;
+        public bool onGround => r.OnGround && !Hopping;
         public double edgeAngle => r.EdgeAngle;
         public double toeSign => r.ToeSign;
         public double hardCarve => r.HardCarve;
         public double lateralG => r.LateralG;
         public double skid => r.Skid;
-        public double scrape => r.Scrape;
+        public double scrape => r.Grinding ? Grind.Scrape(r) : r.Scrape;
         public double landingShock => r.LandingShock;
         public double slopeDeg => r.SlopeDeg;
         public double airTime => r.AirTime;
@@ -81,6 +97,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public SkateState skate => r.Skate;
         public Discipline discipline => r.Discipline;
         public bool pressing => r.Pressing;
-        public double pressBalance => r.PressBalance;
+        public double pressBalance => r.JumpMode == JumpMode.Real ? 0 : r.PressBalance;
+        public double tipping => Tipping.Held(r).Alarm;
+        public JibType? grind => r.Grinding && !Hopping ? r.Rail.Jib.Type : (JibType?)null;
     }
 }

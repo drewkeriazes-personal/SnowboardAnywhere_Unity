@@ -3,7 +3,7 @@ namespace SnowboardAnywhere.Game.World
     /// <summary>A tile that landed with data in a <see cref="PackStream"/>, and what it cost.</summary>
     public readonly struct TileCost
     {
-        /// <summary>the set's folder: fine, coarse, mid, far, mask, ao, dir, moguls, traffic</summary>
+        /// <summary>the set's folder: fine, coarse, mid, far, mask, ao, dir, moguls, traffic, afternoonBumps</summary>
         public readonly string Set;
         /// <summary>Stopwatch timestamp of its hand-over on the main thread</summary>
         public readonly long At;

@@ -2,33 +2,43 @@ using System;
 
 namespace SnowboardAnywhere.Game.Audio.Dsp
 {
-    public enum FilterType { lowpass, highpass, bandpass }
+    public enum FilterType { lowpass, highpass, bandpass, highshelf }
     public enum OscType { sine, triangle, sawtooth, square }
 
     /// <summary>
     /// A WebAudio BiquadFilterNode (the Audio EQ Cookbook as the WebAudio spec words it): for lowpass and highpass Q
-    /// is in dB (alpha = sin w0 / (2 * 10^(Q/20))), for bandpass it is the plain Q. Direct form I in double.
+    /// is in dB (alpha = sin w0 / (2 * 10^(Q/20))), for bandpass it is the plain Q; highshelf ignores Q (slope 1) and
+    /// takes a gain in dB. Direct form I in double.
     /// </summary>
     public sealed class Biquad
     {
         public FilterType type;
         double b0, b1, b2, a1, a2, x1, x2, y1, y2;
-        float lastF = -1, lastQ = -1;
+        float lastF = -1, lastQ = -1, lastDb = float.NaN;
 
         public Biquad(FilterType type) { this.type = type; }
 
-        /// <summary>recompute the coefficients when f or Q changed since the last call</summary>
-        public void Set(float f, float q, double sampleRate)
+        /// <summary>recompute the coefficients when f, Q or the shelf's gain (dB) changed since the last call</summary>
+        public void Set(float f, float q, double sampleRate, float gainDb = 0)
         {
-            if (f == lastF && q == lastQ) return;
-            lastF = f; lastQ = q;
-            Coefficients(type, f, q, sampleRate, out b0, out b1, out b2, out a1, out a2);
+            if (f == lastF && q == lastQ && gainDb == lastDb) return;
+            lastF = f; lastQ = q; lastDb = gainDb;
+            Coefficients(type, f, q, sampleRate, out b0, out b1, out b2, out a1, out a2, gainDb);
         }
 
+        /// <summary>back to silence, as a new node starts</summary>
+        public void Clear() => x1 = x2 = y1 = y2 = 0;
+
         /// <summary>normalized coefficients (a0 = 1), as the WebAudio spec computes them</summary>
-        public static void Coefficients(FilterType type, double f, double q, double sampleRate, out double b0, out double b1, out double b2, out double a1, out double a2)
+        public static void Coefficients(FilterType type, double f, double q, double sampleRate, out double b0, out double b1, out double b2,
+            out double a1, out double a2, double gainDb = 0)
         {
             double nyq = sampleRate / 2, w0 = 2 * Math.PI * Math.Max(0, Math.Min(nyq, f)) / sampleRate, cw = Math.Cos(w0), sw = Math.Sin(w0);
+            if (type == FilterType.highshelf)
+            {
+                Shelf(gainDb, cw, sw, out b0, out b1, out b2, out a1, out a2);
+                return;
+            }
             double alpha = type == FilterType.bandpass ? sw / (2 * q) : sw / (2 * Math.Pow(10, q / 20));
             double a0 = 1 + alpha;
             if (type == FilterType.lowpass) { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
@@ -37,10 +47,23 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             b0 /= a0; b1 /= a0; b2 /= a0; a1 = -2 * cw / a0; a2 = (1 - alpha) / a0;
         }
 
-        /// <summary>|H| and phase at `f` Hz, as BiquadFilterNode.getFrequencyResponse returns them</summary>
-        public static void Response(FilterType type, double f0, double q, double sampleRate, double f, out double mag, out double phase)
+        /// <summary>the spec's highshelf: A = 10^(dB/40), slope S = 1, so alpha = sin w0 / 2 * sqrt 2</summary>
+        static void Shelf(double gainDb, double cw, double sw, out double b0, out double b1, out double b2, out double a1, out double a2)
         {
-            Coefficients(type, f0, q, sampleRate, out var b0, out var b1, out var b2, out var a1, out var a2);
+            double A = Math.Pow(10, gainDb / 40), alpha = sw / 2 * Math.Sqrt(2), k = 2 * Math.Sqrt(A) * alpha;
+            double a0 = (A + 1) - (A - 1) * cw + k;
+            b0 = A * ((A + 1) + (A - 1) * cw + k) / a0;
+            b1 = -2 * A * ((A - 1) + (A + 1) * cw) / a0;
+            b2 = A * ((A + 1) + (A - 1) * cw - k) / a0;
+            a1 = 2 * ((A - 1) - (A + 1) * cw) / a0;
+            a2 = ((A + 1) - (A - 1) * cw - k) / a0;
+        }
+
+        /// <summary>|H| and phase at `f` Hz, as BiquadFilterNode.getFrequencyResponse returns them</summary>
+        public static void Response(FilterType type, double f0, double q, double sampleRate, double f, out double mag, out double phase,
+            double gainDb = 0)
+        {
+            Coefficients(type, f0, q, sampleRate, out var b0, out var b1, out var b2, out var a1, out var a2, gainDb);
             double w = 2 * Math.PI * f / sampleRate, c1 = Math.Cos(w), s1 = Math.Sin(w), c2 = Math.Cos(2 * w), s2 = Math.Sin(2 * w);
             double nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2), dr = 1 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
             double d = dr * dr + di * di;
@@ -58,6 +81,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
     public static class WebAudio
     {
+        /// <summary>
+        /// copy a param block for a render quantum; a value that is not finite is put back to the last good one in both,
+        /// since the next frame eases on from it. Returns how many were bad.
+        /// </summary>
+        public static int TakeParams(float[] from, float[] good)
+        {
+            int bad = 0;
+            for (int i = 0; i < good.Length; i++)
+            {
+                float x = from[i];
+                if (float.IsNaN(x) || float.IsInfinity(x)) { from[i] = good[i]; bad++; }
+                else good[i] = x;
+            }
+            return bad;
+        }
+
         /// <summary>WaveShaperNode with no oversampling: the curve read at (N - 1) / 2 * (x + 1), linear between points, held at the ends</summary>
         public static float Shape(float[] curve, float x)
         {
@@ -77,8 +116,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             return c;
         }
 
-        /// <summary>exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in</summary>
-        public static double ExpRamp(double v0, double v1, double t, double dur) => t >= dur ? v1 : v0 * Math.Pow(v1 / v0, t / dur);
+        /// <summary>
+        /// exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in. As the Web Audio spec has it,
+        /// ends of opposite sign or a start of 0 hold v0 until the end (the power would be NaN).
+        /// </summary>
+        public static double ExpRamp(double v0, double v1, double t, double dur) =>
+            t >= dur ? v1 : v0 * v1 > 0 ? v0 * Math.Pow(v1 / v0, t / dur) : v0;
 
         /// <summary>
         /// One oscillator sample at phase `ph` (cycles, 0..1) moving `dph` cycles a sample. Sine and triangle are exact;

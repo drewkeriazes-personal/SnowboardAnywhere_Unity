@@ -15,6 +15,7 @@
     <Compile Include="../../unity/Assets/Game/Trees/TreeDrawMap.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreePages.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeStream.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/TreeShadeLayers.cs" />
     <!-- the rocks' and shrubs' cores and the instance packing they and the trees share, with what they read -->
     <Compile Include="../../unity/Assets/Game/Trees/IInstanceSink.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/Rocks.cs" />

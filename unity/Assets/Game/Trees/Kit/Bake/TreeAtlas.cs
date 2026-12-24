@@ -321,47 +321,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             atlas.BarkMean = new double[8];
             for (int i = 0; i < 8; i++) atlas.BarkMean[i] = MeanOf(i * BARK_W, 3 * CELL_PX, BARK_W, BARK_H, false);
 
-            var target = regions.ConvertAll(q =>
-            {
-                int n = 0;
-                for (int yy = q.y; yy < q.y + q.h; yy++) { int row = (A - 1 - yy) * A; for (int xx = q.x; xx < q.x + q.w; xx++) if (bas[(row + xx) * 4 + 3] >= 128) n++; }
-                return (double)n / (q.w * q.h);
-            });
-            atlas.Mips.Add(bas);
-            byte[] prev = bas;
-            int size = A;
-            var hist = new uint[256];
-            while (size > 1)
-            {
-                int ns = size >> 1, rowS = size * 4;
-                var o = new byte[ns * ns * 4];
-                for (int y = 0; y < ns; y++)
-                {
-                    int i0 = y * 2 * rowS, q = y * ns * 4;
-                    for (int x = 0; x < ns; x++, i0 += 8, q += 4)
-                    {
-                        int i1 = i0 + rowS;
-                        for (int ch = 0; ch < 4; ch++) o[q + ch] = (byte)((prev[i0 + ch] + prev[i0 + 4 + ch] + prev[i1 + ch] + prev[i1 + 4 + ch] + 2) >> 2);
-                    }
-                }
-                int k = A / ns;
-                for (int ri = 0; ri < regions.Count; ri++)
-                {
-                    var (x, yTop, w, h) = regions[ri];
-                    int cw = w / k, chh = h / k;
-                    if (cw < 4) continue;
-                    int x0 = x / k, y0 = (A - yTop - h) / k;
-                    Array.Clear(hist, 0, 256);
-                    for (int yy = y0; yy < y0 + chh; yy++) for (int xx = x0; xx < x0 + cw; xx++) hist[o[(yy * ns + xx) * 4 + 3]]++;
-                    double want = target[ri] * cw * chh, acc = 0;
-                    int cut = 255;
-                    for (int v = 255; v > 0; v--) { acc += hist[v]; if (acc >= want) { cut = v; break; } }
-                    double scale = 128.0 / Math.Max(1, cut);
-                    for (int yy = y0; yy < y0 + chh; yy++) for (int xx = x0; xx < x0 + cw; xx++) { int p = (yy * ns + xx) * 4 + 3; o[p] = (byte)Math.Min(255, o[p] * scale); }
-                }
-                atlas.Mips.Add(o);
-                prev = o; size = ns;
-            }
+            // the cells as level-0 rects, row 0 at the bottom; the cards cut at 0.5, and a cell under 4 px keeps its box
+            var cells = regions.ConvertAll(q => new TexelRect(q.x, A - q.y - q.h, q.w, q.h));
+            atlas.Mips.AddRange(CoverageMips.Build(bas, A, A, cells, 128, 4));
             return atlas;
         }
     }

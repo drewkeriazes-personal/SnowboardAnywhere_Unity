@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Vfx
         /// </summary>
         public double[] Update(double dt, SkyLight L, Func<double, double, double> ground, double x, double y, double z)
         {
-            var d = L.SunDirPack;
+            var d = L.LightDirPack; // the sun, or the moon at night
             double target = InSun(d, ground, x, y, z) ? 1 : 0;
             sunlit = dt <= 0 ? target : sunlit + (target - sunlit) * Math.Min(1, dt / ShadeEase);
             double nDotL = Math.Max(0, d[2]); // flat snow, normal straight up

@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>null when the replay viewer can open, else why not</summary>
         public string replayBlocked;
         public List<PauseCourse> courses = new List<PauseCourse>();
+        /// <summary>the hour of the day at the resort (0..24), or null on the pack's own sun</summary>
+        public double? hour;
     }
 
     /// <summary>
@@ -41,11 +43,20 @@ namespace SnowboardAnywhere.Game.UI
     {
         public static readonly IReadOnlyDictionary<string, string> QuickLabel = new Dictionary<string, string>
         {
-            ["camera"] = "Camera", ["clouds"] = "Weather", ["timeOfDay"] = "Time of day", ["playlist"] = "Music",
+            ["camera"] = "Camera", ["clouds"] = "Weather", ["timeOfDay"] = "Time of day", ["dayClock"] = "Clock", ["playlist"] = "Music",
             ["snowDay"] = "Snow", ["newSnow"] = "New snow", ["valleyFog"] = "Valley fog",
         };
 
-        public static string Eyebrow(PauseInfo i) => $"PAUSED · {i.resort.ToUpperInvariant()}";
+        public static string Eyebrow(PauseInfo i) =>
+            $"PAUSED · {i.resort.ToUpperInvariant()}" + (i.hour is double h ? " · " + DayTime(h).ToUpperInvariant() : "");
+
+        /// <summary>an hour of the day 0..24 as "4:05 pm" (to the minute below; 0 and 24 are 12:00 am)</summary>
+        public static string DayTime(double hour)
+        {
+            int minutes = (int)Math.Floor((hour % 24 + 24) % 24 * 60 + 1e-6) % (24 * 60);
+            int h = minutes / 60, m = minutes % 60;
+            return $"{(h % 12 == 0 ? 12 : h % 12)}:{m:00} {(h < 12 ? "am" : "pm")}";
+        }
 
         /// <summary>the run you are on, else the resort</summary>
         public static string Place(PauseInfo i) => (string.IsNullOrEmpty(i.place) ? i.resort : i.place).ToUpperInvariant();

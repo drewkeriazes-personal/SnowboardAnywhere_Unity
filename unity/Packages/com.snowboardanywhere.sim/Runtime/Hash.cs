@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// FEAT-475: a stable 0..1 (2^-24 steps) of a pack position as stored (float32 x and y), for rock variants and
         /// each tree's snow load. TS used fract(sin(v) * 43758.5453), which differs between platforms' sin; this hashes
-        /// the float bits with integer ops only, so it is bit-identical everywhere and TreeKit.hlsl's TreeSnowHash01
+        /// the float bits with integer ops only, so it is bit-identical everywhere and TreeKit.hlsl's TreeSnowHashBits
         /// gives the same value on the GPU. It does not match TS's variants (port-decisions.md, #77).
         /// </summary>
         public static double position01(double x, double y)

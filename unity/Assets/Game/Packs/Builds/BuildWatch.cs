@@ -11,13 +11,13 @@ namespace SnowboardAnywhere.Game.Packs
     /// The resort builds a maintainer started and how each is going, from the Build it service's builds route.
     /// Port of game/src/ui/BuildWatch.ts. Builds keep going on GitHub when the game closes, so it asks when the account
     /// opens and then every 15 s while a build is open, with the resort picker open or not. It asks nothing for a guest
-    /// or a player. A service that is not running is asked again a minute later; an address that answers without the
-    /// route turns the watcher off. Run it from one thread, as the account.
+    /// or a player. A request that fails, whatever the reason, is asked again a minute later; only an address without the
+    /// route (404, 405) turns the watcher off. Run it from one thread, as the account.
     /// </summary>
     public sealed class BuildWatch
     {
         public static readonly TimeSpan Poll = TimeSpan.FromSeconds(15);
-        /// <summary>After a failed request (no service, gh down) it asks again this much later.</summary>
+        /// <summary>After a failed request (no service, gh down, no token, a throw) it asks again this much later.</summary>
         public static readonly TimeSpan Retry = TimeSpan.FromSeconds(60);
         /// <summary>A Build it just started keeps it asking this long for the run to show up.</summary>
         public static readonly TimeSpan ExpectFor = TimeSpan.FromMinutes(3);
@@ -28,6 +28,7 @@ namespace SnowboardAnywhere.Game.Packs
         readonly BuildItClient _client;
         readonly Func<DateTimeOffset> _now;
         readonly Func<TimeSpan, Action, Action> _after;
+        readonly Action<Exception> _log;
         readonly Dictionary<string, DateTimeOffset> _expected = new Dictionary<string, DateTimeOffset>();
         List<BuildInfo> _builds = new List<BuildInfo>();
         Dictionary<long, BuildInfo> _byRun = new Dictionary<long, BuildInfo>();
@@ -50,13 +51,15 @@ namespace SnowboardAnywhere.Game.Packs
         public event Action<IReadOnlyList<BuildInfo>, IReadOnlyList<BuildChange>> Changed;
 
         /// <param name="after">Runs the action once after the wait and returns its cancel (tests step it by hand).</param>
+        /// <param name="log">Told of every exception the watch caught: its own requests' and its listeners'.</param>
         public BuildWatch(IAccount account, BuildItClient client, Func<DateTimeOffset> now = null,
-            Func<TimeSpan, Action, Action> after = null)
+            Func<TimeSpan, Action, Action> after = null, Action<Exception> log = null)
         {
             _account = account;
             _client = client;
             _now = now ?? (() => DateTimeOffset.UtcNow);
             _after = after ?? After;
+            _log = log;
         }
 
         public void Start()
@@ -102,7 +105,14 @@ namespace SnowboardAnywhere.Game.Packs
 
             async Task Run()
             {
+                int epoch = _epoch;
                 try { await Ask(); }
+                catch (Exception e)
+                {
+                    _log?.Invoke(e);
+                    // a request for the old account must not replace the new one's timer
+                    if (epoch == _epoch) Failed(e.Message);
+                }
                 finally { if (_asks == ask) _inFlight = null; }
             }
         }
@@ -141,36 +151,50 @@ namespace SnowboardAnywhere.Game.Packs
             });
         }
 
+        void Failed(string error)
+        {
+            LastError = error;
+            Schedule(Retry);
+        }
+
         async Task Ask()
         {
             int epoch = _epoch;
-            string token;
-            try { token = await _account.IdToken(); }
-            catch (Exception) { token = null; }
-            if (epoch != _epoch || !Active || token == null) return;
+            string token = await _account.IdToken();
+            if (epoch != _epoch || !Active) return;
+            if (token == null)
+            {
+                // still signed in, so the token needed a refresh and there was no connection
+                Failed("no ID token");
+                return;
+            }
             var reply = await _client.Builds(token);
             if (epoch != _epoch) return;
             if (reply.Status == 0)
             {
-                LastError = reply.Error;
-                Schedule(Retry);
+                Failed(reply.Error);
                 return;
             }
             if (!Active) return;
-            if (reply.Body == null || reply.Status == 404 || reply.Status == 405)
+            if (reply.Status == 404 || reply.Status == 405)
             {
-                // no builds route at this address (not JSON, or not found): off for this run of the game, quietly
+                // no builds route at this address: off until the next scene load, quietly
                 _gone = true;
                 LastError = "";
                 return;
             }
-            var builds = reply.Body.Builds();
-            LastError = reply.Body.Error ?? $"HTTP {reply.Status}";
+            // no body: a page from something in between, such as a proxy's 502
+            string error = reply.Body?.Error ?? $"HTTP {reply.Status}";
             // 401 and 403: the service does not take this session as a maintainer's, so wait for the account to change
-            if (reply.Status == 401 || reply.Status == 403) return;
+            if (reply.Status == 401 || reply.Status == 403)
+            {
+                LastError = error;
+                return;
+            }
+            var builds = reply.Body?.Builds();
             if (reply.Status != 200 || builds == null)
             {
-                Schedule(Retry);
+                Failed(error);
                 return;
             }
             LastError = "";
@@ -197,7 +221,13 @@ namespace SnowboardAnywhere.Game.Packs
             bool dropped = _byRun.Keys.Any(id => !byRun.ContainsKey(id));
             _builds = next;
             _byRun = byRun;
-            if (changes.Count > 0 || dropped) Changed?.Invoke(_builds, changes);
+            if (Changed == null || (changes.Count == 0 && !dropped)) return;
+            // one by one: a listener that throws must not cost the others this change, which is not told again
+            foreach (Action<IReadOnlyList<BuildInfo>, IReadOnlyList<BuildChange>> listener in Changed.GetInvocationList())
+            {
+                try { listener(next, changes); }
+                catch (Exception e) { _log?.Invoke(e); }
+            }
         }
 
         /// <summary>The default timer: the action runs where the caller's awaits come back (Unity's main thread).</summary>

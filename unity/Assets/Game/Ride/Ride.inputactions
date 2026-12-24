@@ -88,6 +88,24 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "AcrossLeft",
+                    "type": "Button",
+                    "id": "05fcb7ac-20eb-43cc-b98a-8eb16a423f30",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "AcrossRight",
+                    "type": "Button",
+                    "id": "137cac35-6a22-4156-b7ea-c958ac3ebee5",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Restart",
                     "type": "Button",
                     "id": "c1684467-5ca7-4e26-8f5c-5390262133bc",
@@ -425,6 +443,50 @@
                     "processors": "",
                     "groups": "",
                     "action": "Skate",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0cd347aa-5be4-4a86-b2bd-945f0e8734fa",
+                    "path": "<Keyboard>/1",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AcrossLeft",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "833a8184-33be-4c29-afcf-f02fcbe2c36f",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AcrossLeft",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "f5f0cb86-4b2e-4e23-b2a1-165a843d1539",
+                    "path": "<Keyboard>/3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AcrossRight",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3e620a27-bd09-40b0-8c8f-edf45ed38e0c",
+                    "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "AcrossRight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

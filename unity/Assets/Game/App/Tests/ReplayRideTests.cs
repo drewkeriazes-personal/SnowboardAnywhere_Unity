@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.AreEqual(x, r.X, "the sim's rider back after the camera");
                 r.Pressing = false;
             }
-            Assert.False(_app.Hud.pressMeter.Visible, "no press meter in the viewer");
+            Assert.False(_app.Hud.balance.State.Visible, "no balance meter in the viewer");
             Assert.AreEqual(DisplayStyle.None, _app.Hud.input.el.style.display.value, "no input display in the viewer");
             Assert.True(_app.Hud.replayBar.Visible);
             StringAssert.Contains("REPLAY", _app.Hud.replayBar.HeadText);
@@ -164,8 +164,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             View(new ReplayKeys { NextCamera = true });
             Assert.AreEqual(CameraMode.free, rig.mode, "the viewer's free camera");
             View(new ReplayKeys { Later = true });
-            Assert.AreEqual(SnowboardAnywhere.Game.Sky.SkyClock.Mode.Hour, _app.Scene.Sky.Clock.Setting, "the viewer's hour on the sky");
-            Assert.AreEqual(12.5, _app.Scene.Sky.Clock.SettingHour);
+            var clock = _app.Scene.Sky.Clock;
+            Assert.AreEqual(12.5, clock.HeldHour, "the viewer's hour held over the day");
+            Assert.AreEqual(12.5, clock.Hour(System.DateTime.UtcNow), "the viewer's hour on the sky");
+            Assert.False(clock.OnPackSun, "the sun drawn from the viewer's hour, not the pack's");
+            Assert.AreEqual(SnowboardAnywhere.Game.Sky.SkyClock.Mode.Pack, clock.Setting, "the day's setting kept under the viewer");
             View(new ReplayKeys { ZoomIn = true });
             Assert.AreEqual(5, _app.Scene.PhotoFov);
 
@@ -182,7 +185,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             Rides.CloseReplay();
             Assert.AreEqual(rig.home, rig.mode, "the free camera ends with the viewer");
-            Assert.AreEqual(SnowboardAnywhere.Game.Sky.SkyClock.Mode.Pack, _app.Scene.Sky.Clock.Setting, "the setting's sun back");
+            Assert.Null(clock.HeldHour, "the viewer's hour let go");
+            Assert.True(clock.OnPackSun, "the setting's sun back");
             Assert.AreEqual(0, _app.Scene.PhotoFov);
             Assert.False(_app.Hud.el.ClassListContains("clean"));
         }

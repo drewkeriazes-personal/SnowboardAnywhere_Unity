@@ -40,9 +40,11 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
         public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>
-        public List<string> keys(string action) => (obj("keys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<string>().ToList() ?? new List<string>();
+        public List<string> keys(string action) => (obj("keys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<string>().ToList()
+            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.code).ToList();
         /// <summary>an action's controller buttons (standard-mapping indices)</summary>
-        public List<int> padKeys(string action) => (obj("padKeys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<double>().Select(d => (int)d).ToList() ?? new List<int>();
+        public List<int> padKeys(string action) => (obj("padKeys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<double>().Select(d => (int)d).ToList()
+            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.button).ToList();
 
         /// <summary>JSON.stringify(settings)</summary>
         public string json => JsonOut.value(v);
@@ -61,10 +63,21 @@ namespace SnowboardAnywhere.Game.UI
             ["All black"] = Outfit("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
             ["Neon 90s"] = Outfit("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
             ["Powder blue"] = Outfit("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
-            ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#d9b08c", "#8b5a2b", "#3b2f2f"),
+            ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#20382a", "#8b5a2b", "#3b2f2f"),
             ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
             ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
+        /// <summary>the helmet Forest came with before, a tan that read as a bare head</summary>
+        const string OldForestHelmet = "#d9b08c";
+
+        /// <summary>a saved Forest gets Forest's helmet; any other outfit in that tan keeps it, as the player's own pick</summary>
+        static void MigrateForest(Dictionary<string, object> outfit)
+        {
+            var forest = OUTFIT_PRESETS["Forest"];
+            if (forest.All(kv => outfit.TryGetValue(kv.Key, out var v)
+                && v as string == (kv.Key == "helmet" ? OldForestHelmet : kv.Value))) outfit["helmet"] = forest["helmet"];
+        }
+
         /// <summary>
         /// the preset <paramref name="outfit"/> is, matched on the preset's own colours (an outfit carries more, its model
         /// among them), else Classic red: the name a saved menu take wears (TS devSaves.saveTake)
@@ -82,6 +95,7 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
         {
             ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "original",
+            ["face"] = "bare", ["faceColor"] = "#ef4444",
         };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
@@ -131,6 +145,21 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-137: the actions a controller button can be bound to (KEY_GROUPS' actions in DEFAULT_PAD)</summary>
         public static readonly (string group, (string action, string label)[] list)[] PAD_GROUPS = KEY_GROUPS
             .Select(g => (g.group, g.list.Where(a => DEFAULT_PAD.Any(p => p.action == a.action)).ToArray())).Where(g => g.Item2.Length > 0).ToArray();
+
+        /// <summary>
+        /// the actions TS has none of, with the key and the button each has until it is rebound: they are saved only then, so the
+        /// defaults stay TS's. The buttons are the tuck's and the brake's, which a rail takes over.
+        /// </summary>
+        public static readonly (string action, string label, string code, int button)[] OWN_ACTIONS =
+        {
+            ("acrossLeft", "Board across to the left (hold; how deep is how far)", "Digit1", PAD.LT),
+            ("acrossRight", "Board across to the right (hold; how deep is how far)", "Digit3", PAD.RT),
+        };
+        /// <summary>their rows on the Controls page, after the TS groups</summary>
+        public static readonly (string group, (string action, string label)[] list)[] OWN_GROUPS =
+        {
+            ("Swing the board, spin in the air (Realistic)", OWN_ACTIONS.Select(a => (a.action, a.label)).ToArray()),
+        };
 
         // ---------------------------------------------------------------- defaults and loading
 
@@ -228,6 +257,7 @@ namespace SnowboardAnywhere.Game.UI
                 if (note != null) o["keysNote"] = note; else o.Remove("keysNote"); // undefined: JSON.stringify leaves it out
                 o["padKeys"] = padKeys;
                 o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
+                MigrateForest(s.obj("outfit"));
                 o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
                 return s;
             }

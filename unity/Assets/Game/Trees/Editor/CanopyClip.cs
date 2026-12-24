@@ -68,8 +68,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             StillCapture.ApplyConditions(sky, conditions);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             (trees.density, trees.forest, trees.castShadows) = (conditions.Trees, conditions.Forest, conditions.Shadows);
-            var (load, melt, ghost) = conditions.TreeSnow(sky);
-            (trees.snowLoad, trees.snowMelt, trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+            trees.SetSnow(conditions.TreeSnow(sky));
             Debug.Log($"CanopyClip: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, {conditions}, {weather}, "
                 + $"{speed} m/s for {seconds} s at {fps} fps over {path.Length:F0} m, {w}x{h}");
 

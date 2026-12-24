@@ -118,14 +118,14 @@ namespace SnowboardAnywhere.Game.UI
         public static string Raw(string s) => string.IsNullOrEmpty(s) ? "" : $"<noparse>{s}</noparse>";
 
         /// <summary>
-        /// TS hudLine: speed, height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run
-        /// so far, then the frame rate and position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
+        /// TS hudLine without its speed, which <see cref="SpeedReadout"/> shows: height, slope and the snow (the
+        /// conditions readout with its hold, `now` in seconds), the run so far, then the frame rate and
+        /// position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
         /// </summary>
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {
             var s = new System.Text.StringBuilder();
-            string speed = metric ? $"<b>{Units.F(r.Speed * 3.6, 0)}</b> km/h" : $"<b>{Units.F(r.Speed * 2.23694, 0)}</b> mph";
-            s.Append(speed).Append(Gap).Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
+            s.Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
             // FEAT-053: what the snow is here; on foot, how deep the boots sink in it. FEAT-221: on the board, what it is doing to you
             if (r.IsOnFoot)
                 s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.Snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')
@@ -214,6 +214,26 @@ namespace SnowboardAnywhere.Game.UI
         public const string Second = "Another one.";
 
         public static string Washout(double side) => side > 0 ? "Washed out onto the hip" : "Washed out onto the butt";
+
+        /// <summary>
+        /// the toast for a fall, as he goes down: why, as far as the sim knows. `slam`: the landing he fell in, if any. Null for a
+        /// wash-out and a lost press, which have their own, and for a fall with no known cause
+        /// </summary>
+        public static string Fall(Rider r, FallReason why, Landing? slam) => why switch
+        {
+            FallReason.Rail => "Hung up on the rail",
+            FallReason.TipOff => "Tipped off the rail",
+            FallReason.Catch when r.Discipline == Discipline.Ski => "Caught an edge",
+            FallReason.Catch => r.CatchSide * r.ToeSign > 0 ? "Caught your toe edge" : "Caught your heel edge",
+            FallReason.Crash when slam is Landing l => LandingAim.Slam(l) switch
+            {
+                SlamReason.Flip => "Flip not finished",
+                SlamReason.Sideways => "Landed sideways",
+                _ => "Landed too hard",
+            },
+            FallReason.Crash when r.LastHit == "wall" => "Hit something solid",
+            _ => null,
+        };
 
         static string PressHow(PressEnd how) => how == PressEnd.Flat ? " · dropped flat" : how == PressEnd.Slam ? " · slammed" : how == PressEnd.Stall ? " · stalled" : "";
 

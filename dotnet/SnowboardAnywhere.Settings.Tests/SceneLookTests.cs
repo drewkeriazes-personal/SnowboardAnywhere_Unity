@@ -59,10 +59,12 @@ namespace SnowboardAnywhere.Settings.Tests
             s["fpShake"] = 0.5;
             var l = SceneLook.Of(s, None, null);
             Assert.True(l.CamShake);
+            Assert.True(l.GrindCam, "on unless saved off");
             Assert.AreEqual(0.5f, l.FpShake);
             s["reduceMotion"] = true;
             l = SceneLook.Of(s, None, null);
             Assert.False(l.CamShake);
+            Assert.False(l.GrindCam);
             Assert.AreEqual(0f, l.FpShake);
         }
 
@@ -135,6 +137,24 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((SkyClock.Mode.Hour, (double?)9.5), (l.Clock, l.Hour), "the replay's hour over the setting");
             s["timeOfDay"] = "dusk";
             Assert.AreEqual(SkyClock.Mode.Pack, SceneLook.Of(s, None, null).Clock, "an unknown word: the pack's sun");
+        }
+
+        [Test]
+        public void PresetsAndTheClocksSpeed()
+        {
+            var s = S();
+            Assert.AreEqual((SkyClock.Preset.None, 0.0), (SceneLook.Of(s, None, null).Preset, SceneLook.Of(s, None, null).ClockSpeed), "a save without the clock: stopped");
+            s["timeOfDay"] = Game.UI.SettingsRows.GoldenHour;
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual((SkyClock.Mode.Hour, (double?)null, SkyClock.Preset.GoldenHour), (l.Clock, l.Hour, l.Preset));
+            s["timeOfDay"] = Game.UI.SettingsRows.Night;
+            Assert.AreEqual(SkyClock.Preset.Night, SceneLook.Of(s, None, null).Preset);
+            s["dayClock"] = 12.0;
+            Assert.AreEqual(12.0, SceneLook.Of(s, None, null).ClockSpeed);
+            s["dayClock"] = double.NaN;
+            Assert.AreEqual(0.0, SceneLook.Of(s, None, null).ClockSpeed, "NaN: stopped");
+            s["dayClock"] = -5.0;
+            Assert.AreEqual(0.0, SceneLook.Of(s, None, null).ClockSpeed, "below 0: stopped");
         }
 
         [Test]

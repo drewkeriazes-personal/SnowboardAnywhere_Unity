@@ -79,12 +79,28 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
+            new OptionSpec("parkTest", OptionKind.FlagOrText, false,
+                "lay a test line of park jumps (S, M, L) down the part of this run inside the pack's bounds, and start the ride "
+                + "above them; bare: the run with the most room"),
+            new OptionSpec("pipeTest", OptionKind.FlagOrText, false,
+                "build a test superpipe where a run is nearest a real one's pitch and start the ride above it; knobs change its size or "
+                + "feel, e.g. wall=5,width=18,drag=0.5 (any subset of wall, width, flat, lip, length, drag, follow, load, "
+                + "mu, pump, roll; Sim.PipeSpec)"),
+            new OptionSpec("pipeStills", OptionKind.Text, false,
+                "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
+                + "row per frame into this folder, and quit"),
+            new OptionSpec("gaugeStills", OptionKind.Text, false,
+                "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
+            new OptionSpec("yetiStills", OptionKind.Text, false,
+                "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("noforestsound", OptionKind.Flag, true,
+                "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
-            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
+            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),
@@ -92,15 +108,23 @@ namespace SnowboardAnywhere.Game.Options
                 "the clothes' flutter knobs over the defaults, e.g. amp=0.08,rate=0.4 (any subset of amp, rate, from, full, baggy, top; "
                 + "RiderBody.WindTune)"),
             new OptionSpec("closeCam", OptionKind.Text, true,
-                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
+                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,side=0,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
                 + "(any subset, metres; Cameras.Framing)"),
+            new OptionSpec("grindCam", OptionKind.Text, true,
+                "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
+                + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
-                "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
-                + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
+                "the body's lead and the board's lag over the defaults, seconds, and how much his balancing shows, e.g. "
+                + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
+            new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
+            new OptionSpec("windSpeed", OptionKind.Number, false,
+                "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
+            new OptionSpec("unload", OptionKind.Number, false,
+                "how often trees near the rider let go of their snow in a gust, times the default; 0 off, 10 to see it (FEAT-523)", min: 0),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
             new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
             new OptionSpec("lod0", OptionKind.Number, false, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
@@ -124,12 +148,30 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)",
                 new[] { "free", "trial", "outrun" }),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
+            new OptionSpec("inputLog", OptionKind.Text, false,
+                "log the sticks, triggers and buttons and what the board does, every sim step, to a file in this folder on this machine "
+                + "(up to 64 MB a run; tools/input_log.py reads it)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
                 + "pull, speed, rate, aim, cone, free, ahead, check, e.g. pull=0.5,speed=0.3 (Sim.LineAssistTune)"),
+            new OptionSpec("jumpHold", OptionKind.Text, true,
+                "what holding jump costs, over the jump mode's: knobs drift (a loaded ollie's drift, 1 a press's), centre (the "
+                + "balance kept for the full pop), hold (s a flat charge sits full), bleed (charge lost per s after), "
+                + "e.g. centre=0.4,hold=1.5 (Sim.JumpHoldTune)"),
+            new OptionSpec("airTrick", OptionKind.Text, true,
+                "tricks in the air and park ramps, over the jump mode's: knobs spin (the share of a full spin with no wind-up), flip (how "
+                + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
+                + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
+                + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+            new OptionSpec("grind", OptionKind.Text, true,
+                "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
+                + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch, end (what "
+                + "tipping off costs), slow (share of speed lost just after the lock), press (how much faster a "
+                + "press tips), e.g. offset=0.4,ease=0.5 (Sim.GrindTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -146,6 +188,9 @@ namespace SnowboardAnywhere.Game.Options
                 "at each -perf view, also time the frame with each term of the terrain shader off in turn"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
+            new OptionSpec("mute", OptionKind.Flag, true,
+                "no sound: the listener's volume 0 from boot, every sound and the music still running, so a measured run "
+                + "costs what a played one does (tools/perf_budgets.mjs)"),
         };
 
         /// <summary>
@@ -347,8 +392,16 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the cloud cover (TS parseWeather: clear is off), null for the setting</summary>
         public string Cover => Weather == "clear" ? "off" : Weather;
         public bool BridgeGuess => Has("bridgeguess");
+        /// <summary>the run the test jump line goes down: "" when bare (the longest run), null when absent</summary>
+        public string ParkTest => Text("parkTest");
+        /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
+        public string PipeTest => Text("pipeTest");
+        public string PipeStills => Text("pipeStills");
+        public string GaugeStills => Text("gaugeStills");
+        public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
+        public bool NoForestSound => Has("noforestsound");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
@@ -359,12 +412,19 @@ namespace SnowboardAnywhere.Game.Options
         public string Wind => Text("wind");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string CloseCam => Text("closeCam");
+        /// <summary>as given; Cameras.Framing.Parse reads it</summary>
+        public string GrindCam => Text("grindCam");
         /// <summary>as given; RiderBody.LeadTune.Parse reads it</summary>
         public string Lead => Text("lead");
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
+        public bool NoBurial => Has("noburial");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
+        /// <summary>m/s the wind over the trees is held at, null for the weather's</summary>
+        public double? WindSpeed => Num("windSpeed");
+        /// <summary>the tree unload rate multiplier, null for 1</summary>
+        public double? Unload => Num("unload");
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");
@@ -378,6 +438,12 @@ namespace SnowboardAnywhere.Game.Options
         public double? BoardRange => Num("boardRange");
         /// <summary>as given; Sim.LineAssistTune.Parse reads it</summary>
         public string LineAssist => Text("lineAssist");
+        /// <summary>as given; Sim.JumpHoldTune.Parse reads it</summary>
+        public string JumpHold => Text("jumpHold");
+        /// <summary>as given; Sim.AirTune.Parse reads it</summary>
+        public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.GrindTune.Parse reads it</summary>
+        public string Grind => Text("grind");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");
@@ -391,8 +457,10 @@ namespace SnowboardAnywhere.Game.Options
         public double? HudStillAt => Num("hudStillAt");
         public string HudStillMode => Text("hudStillMode");
         public bool InputView => Has("inputView");
+        public string InputLog => Text("inputLog");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
+        public string GearStill => Text("gearStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");
@@ -405,6 +473,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool PerfTerms => Has("perfTerms");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
+        public bool Mute => Has("mute");
 
         /// <summary>
         /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or

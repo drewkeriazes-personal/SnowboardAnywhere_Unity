@@ -34,6 +34,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float PRESS_RANGE = (float)Tuning.PressRange;
         /// <summary>FEAT-140: wobble added as the balance runs out, the extra pelvis roll (rad) and the hips' slide (m) per unit of balance</summary>
         const float FLAIL_BAL = 1.6f, BAL_ROLL = 0.4f * PRESS_RANGE, BAL_SHIFT = 0.14f * PRESS_RANGE;
+        /// <summary>how far the body leans over the side at full tip on a rail (rad)</summary>
+        const float RailLean = 22 * D2R;
+        /// <summary>
+        /// a nose or tail slide: how far out from the board's middle the rail sits, about under the loaded foot (m), and the
+        /// share of a press's tip the board keeps on a rail, held near level. A box is too wide to dip past: the loaded end
+        /// lies flat across it, and only the bend lifts the free end
+        /// </summary>
+        const float SlideOut = 0.4f, SlideTip = 0.35f;
         /// <summary>FEAT-125: the fore-aft swing as a share of the up-down wave, the elbow's bend (deg) per rad of wave, the pop's length (s) and lift (rad)</summary>
         const float FLAIL_SWING = 0.6f, FLAIL_ELBOW = 40, POP_T = 0.4f, POP_LIFT = 0.45f;
 
@@ -54,7 +62,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         int flexDir = -1;
         /// <summary>FEAT-140: the board's tip up on its loaded end (rad)</summary>
         public float tip => tipF.x;
-        readonly Follow tipF = new Follow(), hipZF = new Follow(), balF = new Follow();
+        readonly Follow tipF = new Follow(), hipZF = new Follow(), balF = new Follow(), slideF = new Follow();
         /// <summary>FEAT-125: the press's pelvis roll (smoothed), the hold time, the correction spring, the wobble, bumps, the pop</summary>
         float pressRoll, holdT, corr, corrV, flailAmp, bump, prevVz, prevLean, prevEdge, popT, load, clock;
         bool wasGround = true;
@@ -83,15 +91,30 @@ namespace SnowboardAnywhere.Game.RiderBody
             float tipTo = seated ? 0
                 : r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep
                 : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
-            tipF.To(tipTo, TIP_RESPONSE, dt);
+            float slide = Mathf.Abs(slideF.x) / SlideOut; // 0 .. 1 out along the board in a nose or tail slide
+            float slideTip = r.Rail.Jib?.Type == JibType.Box ? 0 : SlideTip;
+            tipF.To(tipTo * Mathf.Lerp(1, slideTip, slide), TIP_RESPONSE, dt);
             if (tipF.x > 1e-3f)
             {
                 float sz = flexDir < 0 ? 1 : -1;
-                var end = V(0, 0, sz * TIP_HALF); // the loaded end (three.js +z the tail)
+                // snow gives under the last of the tip; steel and plastic do not, so there he stands on the very end
+                float half = r.Grinding ? RiderRig.BOARD_HALF : TIP_HALF;
+                var end = V(0, 0, sz * Mathf.Lerp(half, SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
                 var q = Euler(sz * tipF.x, 0, -ex); // + about x lifts the nose
                 Rig.board.localRotation = q;
                 Rig.board.localPosition += end - q * end;
             }
+        }
+
+        /// <summary>
+        /// a nose or tail slide moves the rider along the board until the rail is under the loaded end (three.js z, m); 0 for
+        /// anything else. The hips lean back over that end, so his weight stays over the rail.
+        /// </summary>
+        float SlideAlong(SimRider r, float dt)
+        {
+            float to = !seated && Grind.LoadedSide(r) != 0 ? Facing * Mathf.Clamp((float)r.Lean, -1, 1) * SlideOut : 0;
+            slideF.To(to, BODY_RESPONSE, dt);
+            return slideF.x;
         }
 
         /// <summary>
@@ -164,7 +187,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             // leaning toward the loaded end (flexDir is -1 or 1; a NaN lean is not)
             float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
-            balF.To(free && r.Pressing ? Facing * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
+            Grind.Weight(r, out _, out double railAlong);
+            balF.To(free ? Facing * (float)((r.Pressing ? r.PressBalance : 0) + railAlong) : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP
                 - Facing * SKATE_HIP * Smooth(0.5f, 1, (float)r.SkateFoot); // BUG-054: skating, the weight over the front foot
         }
@@ -189,7 +213,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var a = Rig.body.InverseTransformPoint((tail ? Rig.ankleL : Rig.ankleR).position);
             float reach = Rig[B.LeftLeg].localPosition.magnitude + Rig[B.LeftFoot].localPosition.magnitude;
             float dx = a.x - s.x, dz = a.z - s.z, dy = s.y - a.y;
-            float c0 = Mathf.Sqrt(dx * dx + dy * dy + dz * dz), c = c0 + (PRESS_REACH * reach - c0) * w;
+            float c0 = Mathf.Sqrt(dx * dx + dy * dy + dz * dz), c = c0 + (PRESS_REACH * reach - balance.Now.Drop - c0) * w; // working for it, no leg is that straight
             float r2 = c * c - dx * dx - dz * dz;
             if (r2 <= 0) return;
             Rig[B.Hips].localPosition += new Vector3(0, Mathf.Sqrt(r2) - dy, 0);
@@ -208,7 +232,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         void ResetPress()
         {
             flex = flexV = 0; flexDir = -1;
-            tipF.Snap(0); hipZF.Snap(0); balF.Snap(0);
+            tipF.Snap(0); hipZF.Snap(0); balF.Snap(0); slideF.Snap(0);
+            balance.Reset();
         }
     }
 }

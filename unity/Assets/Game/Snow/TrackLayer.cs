@@ -8,8 +8,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// Where the tracks go and what shape, in pack metres: every 0.5 m on the snow a section across the travel, as wide
     /// as the board's footprint across it, deeper in soft snow and on edge, collapsing into a knife cut on a committed
     /// carve. Skis cut two lanes that merge into one band when they overlap; on foot and slipping each boot drags a
-    /// groove; no groove on rock the terrain shows. SnowTracks feeds it the render pose and hands the sections to the
-    /// lanes' meshes. Port of game/src/world/Tracks.ts. Design: docs/dev/snow.md.
+    /// groove; no groove on rock the terrain shows. In a halfpipe the same sections lie on its wall. SnowTracks
+    /// feeds it the render pose and hands the sections to the lanes' meshes. Port of game/src/world/Tracks.ts. Design: docs/dev/snow.md.
     /// </summary>
     public sealed class TrackLayer
     {
@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.Snow
         const double RockCut = 0.5, RockFade = 0.3;
         static readonly double DigEdge = 15 * Math.PI / 180, TrackEdgeFull = 55 * Math.PI / 180;
         const double SoftTilt = 0.3;
+        /// <summary>a pipe's snow is packed far harder than a groomer's: the share of a groove's depth it takes</summary>
+        const double PipePress = 0.5;
         /// <summary>m: a jump further than this (a teleport, a restart) starts a new track instead of a long straight groove</summary>
         const double Jump = 6;
 
@@ -26,7 +28,7 @@ namespace SnowboardAnywhere.Game.Snow
         double[] _offsets;
         Discipline _discipline = Discipline.Board;
         bool _merged, _dirFromHeading;
-        double _dirX = double.NaN, _dirY = double.NaN, _lastHalf = double.NaN, _lastX = double.NaN, _lastY = double.NaN;
+        double _dirX = double.NaN, _dirY = double.NaN, _dirZ, _lastHalf = double.NaN, _lastX = double.NaN, _lastY = double.NaN, _lastZ;
         double _tiltS, _bootX = double.NaN, _bootY = double.NaN;
         readonly double[] _laneHalf = { double.NaN, double.NaN };
         readonly double[] _normal = new double[3];
@@ -59,19 +61,23 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>lay the board or ski lanes (<see cref="LaneCount"/> of them); `riding` = on a chair or gondola</summary>
         public void Lay(Rider r, bool riding, IReadOnlyList<ITrackLane> lanes)
         {
-            if (!r.OnGround || riding || r.Crashed > 0 || r.Unstrapped) { Gap(lanes); _lastX = double.NaN; return; }
-            if (!double.IsNaN(_lastX) && Geom2D.Length(r.X - _lastX, r.Y - _lastY) < Step) return;
-            double moved = double.IsNaN(_lastX) ? double.PositiveInfinity : Geom2D.Length(r.X - _lastX, r.Y - _lastY);
+            if (!r.OnGround || r.Grinding || riding || r.Crashed > 0 || r.Unstrapped) { Gap(lanes); _lastX = double.NaN; return; }
+            // up a pipe's wall he hardly moves over the map: there the way he went counts with its climb
+            bool pipe = r.InPipe;
+            double moved = double.IsNaN(_lastX) ? double.PositiveInfinity : Length(r.X - _lastX, r.Y - _lastY, pipe ? r.Z - _lastZ : 0);
+            if (moved < Step) return;
             if (moved > Jump) Gap(lanes);
-            _lastX = r.X; _lastY = r.Y;
-            double sp = Geom2D.Length(r.Vx, r.Vy);
+            _lastX = r.X; _lastY = r.Y; _lastZ = r.Z;
+            double sp = Length(r.Vx, r.Vy, pipe ? r.Vz : 0);
             // below AcrossFreeze the velocity direction is noise: keep the last good one (a fresh stroke takes the heading)
             if (sp > AcrossFreeze || moved > Jump || double.IsNaN(_dirX) || (_dirFromHeading && sp > 0.3))
             {
                 _dirFromHeading = sp <= 0.3;
                 _dirX = sp > 0.3 ? r.Vx / sp : Math.Sin(r.Heading); _dirY = sp > 0.3 ? r.Vy / sp : Math.Cos(r.Heading);
+                _dirZ = pipe && sp > 0.3 ? r.Vz / sp : 0;
             }
-            double ax = _dirY, ay = -_dirX; // right-hand side, pack axes
+            double ax = _dirY, ay = -_dirX, az = 0; // right-hand side, pack axes
+            if (pipe) Aside(r.Normal, out ax, out ay, out az);
             double skid = Math.Min(1, r.Skid);
             var sn = r.Snow;
             double powder = Clamp01(sn.powder + 0.6 * sn.slush + 0.3 * sn.chop - 0.9 * sn.ice);
@@ -93,11 +99,11 @@ namespace SnowboardAnywhere.Game.Snow
             _lastHalf = half;
             double pressed = Math.Max(Depth * (1 + 0.3 * powder), 0.7 * sn.depth);
             double depth = Math.Min(MaxDepth, pressed * (1 + 0.3 * edge + 0.4 * r.HardCarve * edge))
-                * (1 - 0.6 * scrape) * (r.Surface.Rock + r.Surface.Scree > 0.5 ? 0.3 : 1);
+                * (1 - 0.6 * scrape) * (r.Surface.Rock + r.Surface.Scree > 0.5 ? 0.3 : 1) * (pipe ? PipePress : 1);
             double shift = 0.5 * W * gc * ec * Math.Sign(tilt); // the cut sits under the engaged edge
             double ridge = 0.07 * r.Scrape * (0.4 + 0.6 * Math.Max(0, 1 - sp / 12)) * (0.6 + 0.6 * powder);
             double dn = Geom2D.Length(r.Normal[0], r.Normal[1]);
-            double ridgeSide = dn > 0.02 ? (ax * r.Normal[0] + ay * r.Normal[1]) / dn : 0;
+            double ridgeSide = !(dn > 0.02) ? 0 : pipe ? -az / dn : (ax * r.Normal[0] + ay * r.Normal[1]) / dn;
             // overlapping ski bands become one band: merge at overlap, split at 80 %
             double spread = _offsets.Length > 1 ? Math.Abs(_offsets[1] - _offsets[0]) * 0.5 * gc : 0;
             bool was = _merged;
@@ -110,19 +116,30 @@ namespace SnowboardAnywhere.Game.Snow
                 double want = _merged ? half + spread : half, prev = _laneHalf[i];
                 double bandHalf = moved > Jump || double.IsNaN(prev) ? want : Math.Min(want, prev + HalfGrowPerM * moved);
                 _laneHalf[i] = bandHalf;
-                double cx = r.X + ax * o, cy = r.Y + ay * o, g = _ground.Height(cx, cy);
-                double rock = _ground.Rock(cx, cy, g);
+                double cx = r.X + ax * o, cy = r.Y + ay * o, g = pipe ? r.Z + az * o : _ground.Height(cx, cy);
+                double rock = pipe ? 0 : _ground.Rock(cx, cy, g); // a pipe is snow whatever the hill under it is
                 if (rock > RockCut) { lanes[i].Gap(); continue; }
                 double fill = rock > RockFade ? 1 - (rock - RockFade) / (RockCut - RockFade) : 1;
-                var n = _ground.Normal(cx, cy, _normal);
+                var n = pipe ? r.Normal : _ground.Normal(cx, cy, _normal);
                 lanes[i].Add(new TrackSection
                 {
-                    X = cx, Y = cy, Z = g, AcrossX = (float)ax, AcrossY = (float)ay, HalfWidth = (float)bandHalf, Depth = (float)depth,
+                    X = cx, Y = cy, Z = g, AcrossX = (float)ax, AcrossY = (float)ay, AcrossZ = (float)az, InPipe = pipe,
+                    HalfWidth = (float)bandHalf, Depth = (float)depth,
                     Tilt = (float)tilt, Ridge = (float)ridge, RidgeSide = (float)ridgeSide, Polish = (float)gs, Fill = (float)fill,
                     NormalX = n[0], NormalY = n[1], NormalZ = n[2], Soft = (float)soft, Berm = (float)(gs * dig),
                 });
             }
         }
+
+        /// <summary>the unit vector to the right of the travel along the snow of normal `n`</summary>
+        void Aside(double[] n, out double ax, out double ay, out double az)
+        {
+            ax = _dirY * n[2] - _dirZ * n[1]; ay = _dirZ * n[0] - _dirX * n[2]; az = _dirX * n[1] - _dirY * n[0];
+            double l = Length(ax, ay, az);
+            if (l > 0) { ax /= l; ay /= l; az /= l; }
+        }
+
+        static double Length(double x, double y, double z) => z == 0 ? Geom2D.Length(x, y) : Math.Sqrt(x * x + y * y + z * z);
 
         /// <summary>on foot and slipping, each boot (two lanes) drags a narrow, shallow, slightly polished groove</summary>
         public void BootSkid(Rider r, IReadOnlyList<ITrackLane> boots)

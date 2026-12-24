@@ -1,28 +1,43 @@
 # Rider model (Blender, headless)
 
-Builds the modelled rider and renders it for review. Every model version stays in the game as a setting, so each is
-its own file in `unity/Assets/Game/Rider/Model/` (with its `.blend` in `Source~/`, which Unity skips):
-
-| Version | Files | Rebuilt by |
-| --- | --- | --- |
-| v1 | `Rider_v1.fbx`, `Source~/Rider_v1.blend` | `tools/rider_model/` at commit 2e999fb9 (it writes `Rider.fbx`; rename it) |
-| v2 | `Rider_v2.fbx`, `Source~/Rider_v2.blend` | `tools/rider_model/` at commit 1bd3630b (it writes `Rider.fbx`; rename it) |
-| v3 | `Rider_v3.fbx`, `Source~/Rider_v3.blend` | this folder as it stands (`VERSION` in `build_rider.py`) |
+Builds the modelled rider (Settings > Rider model, Rider v4) and its texture set, and renders it for review. Everything is
+made here in code: no downloaded mesh, texture or photo. A later model replaces this one; the earlier rounds (v1 to v3)
+are in git up to commit e427ba9d.
 
 ```
-blender --background --factory-startup --python tools/rider_model/build_rider.py
-blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name]
+blender --background --factory-startup --python tools/rider_model/build_rider.py [-- --quick] [--drape cache.npz]
+blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name --tag r1- --size 640 --wear Rider_Balaclava --face #2080c0]
 ```
 
-`build_rider.py` says what the FBX carries per vertex; `correctives.py` how the shape keys are driven; `binding.py` the
-binding's frame. Renders, comparison sheets and the reference images stay local, out of git: `docs/compare/rider-model/` (gitignored) and Drew's copy at `C:\Users\Drew\Projects\SA_Unity\rider-model-renders\` (`reference/` holds the references).
+| Step | Where |
+| --- | --- |
+| The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose, so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |
+| The hard and padded pieces (helmet, goggles, gloves, boots, hood, face) as signed distance fields | `kit_shapes.py`, `binding.py`, `sdf.py` |
+| Each piece's paint and relief (seams, stitching, zips, ripstop, mesh), a function of the place on its pattern | `kit_paint.py` |
+| A fine mesh per piece, the light one the game draws, and LOD1's | `kit_pieces.py` |
+| The atlas: charts, packing, and the fine mesh and the paint baked onto the light one | `kit_atlas.py`, `kit_bake.py` |
+| The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `correctives.py` |
+
+It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`
+to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
+runs. After a build, put its `detail_tiles` in `Resources/RiderKit.mat` (the `_DetailAlbedoMap` tiling). What each map holds
+is in `docs/dev/rider.md` > The modelled rider. `render_rider.py --presets <Settings.cs>` renders every preset outfit; `--wear`
+puts variants on in every picture, `--face` tints the balaclava
+and `--lens` the goggles.
+
+Renders and references stay local, out of git: `docs/compare/rider-v4/` (gitignored) and Drew's copy at
+`C:\Users\Drew\Projects\SA_Unity\rider-model-renders\`.
+
+The goggles' proportions (`kit_shapes.GOG_EDGE`) are what six current models have in common, measured off their makers'
+product photos; no outline is a copy of one. The jacket is draped on a rider in a crouch with the arms out, so
+`cloth_cut.stood_up` rounds its shoulders and flattens its front for one who stands.
 
 References: Drew's photos and two turnaround videos of paid Sketchfab assets (look only, never copied, traced or
 imported), board and binding pictures (look only), and "Snowboarder Onirix" (https://skfb.ly/oYyrt) by onirix, licensed
 under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/), used for comparison renders only:
 none of its geometry is in this model.
 
-Corrective shape keys (v3; `correctives.py` has the full formulas, the Unity step drives them each frame):
+Corrective shape keys (`correctives.py` has the full formulas, the Unity step drives them each frame):
 
 | Key | On | Value |
 | --- | --- | --- |

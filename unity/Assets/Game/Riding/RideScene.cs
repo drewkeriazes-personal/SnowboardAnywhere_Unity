@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.Riding
         Paused,
         /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
         Replay,
+        /// <summary>the gear room: the mountain stands still behind it, drawn by nothing</summary>
+        Room,
     }
 
     /// <summary>
@@ -102,6 +104,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float FovBoost { get; set; }
         /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
         public float PhotoFov { get; set; }
+        /// <summary>the share of the picture's height the HUD's gauge wants under the rider's board, 0 for none</summary>
+        public float GaugeRoom { get; set; }
         /// <summary>
         /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
         /// first person and free fly win over it
@@ -151,7 +155,7 @@ namespace SnowboardAnywhere.Game.Riding
         ChaseSounds _chase;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
-        bool _seeThroughTrees = true, _speedFov, _camShake;
+        bool _seeThroughTrees = true, _speedFov, _camShake, _grindCam;
         float _fov = 68, _fpShake;
         double _elapsed;
         /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
@@ -181,6 +185,8 @@ namespace SnowboardAnywhere.Game.Riding
             Step("trees", () => BuildTrees(pack, assets));
             Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
             Step("rider session", () => BuildRide(stream));
+            Optional("parks", () => BuildParks(pack));
+            Optional("test pipe", () => BuildTestPipe(pack));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("piste lines", () => BuildRuns(assets.RunLines));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
@@ -261,9 +267,11 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.knobs = new ForestKnobs // TS World.ts and Game.ts: read once, when the world is built
             {
                 TreeLines = !_options.NoTreeLines, StemClumps = !_options.EvenStems, Trim = !_options.NoTrim,
+                SnowBurial = !_options.NoBurial,
                 Impostors = !_options.NoImpostors, Clumps = !_options.NoClumps, ClumpFar = _options.ClumpFar ?? Clumps.FarMin,
                 Lod0Reach = _options.Lod0,
             };
+            Trees.shadeSize = _options.LowGfx ? 1024 : 2048; // TS World.ts: the tree shade map's layers, px a side
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
         }
@@ -372,14 +380,17 @@ namespace SnowboardAnywhere.Game.Riding
             Trial.SetEnabled(false);
         }
 
-        /// <summary>-closeCam over the close camera's framing, or the framing alone when it is absent or does not parse</summary>
-        Framing CloseCamOption()
+        Framing CloseCamOption() => FramingOption("closeCam", _options.CloseCam, ChaseCamera.Close);
+        Framing GrindCamOption() => FramingOption("grindCam", _options.GrindCam, ChaseCamera.OnRail);
+
+        /// <summary>a framing option over its camera's framing, or the framing alone when it is absent or does not parse</summary>
+        static Framing FramingOption(string name, string text, Framing over)
         {
-            try { return Framing.Parse(_options.CloseCam, ChaseCamera.Close); }
+            try { return Framing.Parse(text, over); }
             catch (FormatException e)
             {
-                Debug.LogWarning($"-closeCam ignored: {e.Message}");
-                return ChaseCamera.Close;
+                Debug.LogWarning($"-{name} ignored: {e.Message}");
+                return over;
             }
         }
 
@@ -393,11 +404,12 @@ namespace SnowboardAnywhere.Game.Riding
             RideCamera.Target = Driver;
             RideCamera.HostDriven = true;
             RideCamera.CloseView = CloseCamOption();
+            RideCamera.GrindView = GrindCamOption();
             _lens = _cam.gameObject.AddComponent<GoggleLens>();
             _lens.ThroughGoggles = false;
         }
 
-        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it</summary>
+        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it; the forest's sounds</summary>
         void BuildSound()
         {
             _riderSounds = new RiderSounds(Session.Rider);
@@ -409,6 +421,7 @@ namespace SnowboardAnywhere.Game.Riding
             _music = music.AddComponent<MusicPlayer>();
             _chase = Child<ChaseSounds>("Chase sounds");
             _chase.Init(_music);
+            BuildForest();
         }
 
         T Child<T>(string name) where T : Component
@@ -440,6 +453,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, input.Tuck, input.Grab, seated);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, seated);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing);
+            UnloadFrame(Driver.Brush, RecordingClock?.Invoke() ?? double.NaN, live: true);
             SnowTrail.Frame(_tracks, _deform, r, (float)dt, _prints, seated);
             _riderSounds.tuck = input.Tuck;
             _riderSounds.treeThump = thump;
@@ -450,9 +464,10 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>
         /// A replay or rewind frame, the recording already on the rider (TS RideFrame's `recording` drive): no sim step,
         /// no lift, no tracks or prints; the body and the spray drawn there, the trees shaken without taking their snow,
-        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck.
+        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck, <paramref name="at"/>
+        /// the replay clock shown (NaN for none: no tree lets go by itself).
         /// </summary>
-        public void Replayed(double dt, bool tuck)
+        public void Replayed(double dt, bool tuck, double at = double.NaN)
         {
             var r = Session.Rider;
             bool detached = Detached;
@@ -464,6 +479,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, tuck, false, false);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
+            UnloadFrame(Driver.Brush, at, live: false);
             _riderSounds.tuck = tuck;
             _riderSounds.treeThump = thump;
             _riderSounds.onLift = false;
@@ -476,6 +492,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void EndFrame(double dt)
         {
+            _riderSounds.listenerCanopy = Trees.Canopy;
             _sounds.Step(dt);
             _soundsFrame = Time.frameCount;
             var r = Session.Rider;
@@ -497,6 +514,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void LateFrame(float dt, RideView view)
         {
+            if (view == RideView.Room) { RoomFrame(dt); return; }
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
@@ -510,6 +528,8 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
+                rig.grindCam = _grindCam;
+                rig.gaugeRoom = GaugeRoom;
             }
             bool modeCamera = false;
             if (view == RideView.Riding)
@@ -532,11 +552,14 @@ namespace SnowboardAnywhere.Game.Riding
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
+            DayFrame(view, dt);
+            _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
             if (view == RideView.Paused) return;
             _elapsed += dt;
+            ForestFrame(dt);
             bool detached = !onRider || rig.Detached;
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
@@ -585,11 +608,8 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the outfit's colours and pieces on the rider (TS Session's settings outfit, applied as the settings change)</summary>
         public void ApplyOutfit(Settings s)
         {
-            var o = s.obj("outfit");
-            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-            _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
-            var look = RiderLook.FromOutfit(o);
-            _view.SetLook(look);
+            Dress(_view, s);
+            var look = RiderLook.FromOutfit(s.obj("outfit"));
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

@@ -110,25 +110,63 @@ namespace SnowboardAnywhere.Sim
                 r.Vz = Math.Max(r.Vz, spdNow * launch * RockRampArcadeKick + RockRampArcadeBase);
                 r.Vx *= 1 - RockRampArcadeLoss * headOn; r.Vy *= 1 - RockRampArcadeLoss * headOn;
                 r.Z = Math.Max(r.Z, hit.top - 0.3);
-                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0;
+                double tuck = r.TuckDir; // a flip held into the rock carries on
+                r.LeaveSnow(LateOpen);
+                r.TuckDir = tuck;
                 r.LandingShock = 0.3;
             }
-            else if (headOn < 0.5)
+            else Strike(r, hit, vn, headOn);
+        }
+
+        /// <summary>
+        /// The ground a rider in the air comes down on this step, from `was` high: <see cref="GroundAt"/>, and on Realistic a roof
+        /// he fell past within the step, which would otherwise put him inside the building.
+        /// </summary>
+        public static double AirGround(Rider r, double was)
+        {
+            double g = GroundAt(r, r.X, r.Y, r.Z);
+            return r.Collider == null || r.JumpMode != JumpMode.Real ? g : Math.Max(g, r.Collider.floorAt(r.X, r.Y, was, 0.05));
+        }
+
+        /// <summary>
+        /// Flying into trees, walls and people, on Realistic: a hit as on the snow, his climb or drop kept. Arcade flies through.
+        /// </summary>
+        public static void AirCollide(Rider r)
+        {
+            if (r.Collider == null || r.JumpMode != JumpMode.Real) return;
+            var hit = r.Collider.resolve(r.X, r.Y, r.Z, BodyR, Aloft.Flying);
+            if (hit == null) return;
+            if (hit.inside) { r.X = hit.x; r.Y = hit.y; }
+            double vn = r.Vx * hit.nx + r.Vy * hit.ny;
+            if (!(vn < 0)) return;
+            double line = Math.Atan2(r.Vx, r.Vy);
+            if (!Strike(r, hit, vn, -vn / Geom2D.Length(r.Vx, r.Vy))) return;
+            // no edge to bring the board round to the new line up here, so the glance does: he lands as straight as he flew
+            double turn = RiderMath.Wrap(Math.Atan2(r.Vx, r.Vy) - line);
+            r.Heading += turn; r.BoardYaw += turn; r.TravelYaw += turn;
+        }
+
+        /// <summary>
+        /// Into something solid at `vn` (m/s, under 0) along its normal, `headOn` of the speed: slide along a glancing hit (true),
+        /// bounce off a square one, or crash on it when fast.
+        /// </summary>
+        static bool Strike(Rider r, Hit hit, double vn, double headOn)
+        {
+            if (headOn < 0.5)
             {
                 r.LastHit = "graze"; r.HitSpeed = -vn;
                 r.X = hit.x; r.Y = hit.y;
                 r.Vx -= vn * hit.nx; r.Vy -= vn * hit.ny;
                 r.Vx *= 0.85; r.Vy *= 0.85;
                 r.LandingShock = 0.25;
+                return true;
             }
-            else
-            {
-                r.LastHit = "wall"; r.HitSpeed = -vn;
-                r.X = hit.x; r.Y = hit.y;
-                if (-vn > 7) r.Crash(1.2, 0);
-                r.Vx -= 1.4 * vn * hit.nx; r.Vy -= 1.4 * vn * hit.ny;
-                r.Vx *= 0.6; r.Vy *= 0.6;
-            }
+            r.LastHit = "wall"; r.HitSpeed = -vn;
+            r.X = hit.x; r.Y = hit.y;
+            if (-vn > 7) r.Crash(1.2, 0);
+            r.Vx -= 1.4 * vn * hit.nx; r.Vy -= 1.4 * vn * hit.ny;
+            r.Vx *= 0.6; r.Vy *= 0.6;
+            return false;
         }
 
         static double Into(Hit hit, double vx, double vy) => Math.Min(0, vx * hit.nx + vy * hit.ny);

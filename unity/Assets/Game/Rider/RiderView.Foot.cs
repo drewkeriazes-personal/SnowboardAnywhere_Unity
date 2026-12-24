@@ -77,8 +77,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             Group.rotation = Quaternion.Slerp(Group.rotation, Quaternion.LookRotation(f, n), Ease(12, dt));
             baseQ = Group.rotation; // no swing when strapping back in
             // the riding follows snap when strapping back in
-            _ridingFollows ??= new[] { leanF, rollF, yawLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
+            _ridingFollows ??= new[] { leanF, rollF, yawLeadF, spinLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
             foreach (var fl in _ridingFollows) fl.Snap(0);
+            balance.Reset();
             twist = 0; visLive = false;
             Lean.localPosition = Vector3.zero; Lean.localRotation = Quaternion.identity;
 

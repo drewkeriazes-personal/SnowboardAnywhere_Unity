@@ -6,6 +6,8 @@
 #ifndef GAME_COVER_SHARE_INCLUDED
 #define GAME_COVER_SHARE_INCLUDED
 
+#include "ForestBare.hlsl"
+
 Texture2D _TreeCov0, _TreeCov1, _TreeCov2;
 SamplerState sampler_TreeCovLinearClamp;
 float4 _TreeCovRect[3];
@@ -41,7 +43,7 @@ float CoverShareAt(float2 p)
 
 // BUG-142 (TS materials.ts fatTree): far off an impostor widens up to 2.5 times by 2500 m, but where the least crown cover at
 // the tree and 15 m round it is open only to 1.75, so the trees along a run or a glade keep its cut line; no cover data is
-// not an opening
+// not an opening; a leafless crown is see-through, so it widens by its opacity's share of that
 float TreeFatAt(float3 o, float d)
 {
     float k = smoothstep(400.0, 2500.0, d);
@@ -51,7 +53,7 @@ float TreeFatAt(float3 o, float d)
         float c = min(CoverShareAt(p), min(min(CoverShareAt(p + e), CoverShareAt(p - e)), min(CoverShareAt(p + e.yx), CoverShareAt(p - e.yx))));
         k *= lerp(1.0, lerp(0.5, 1.0, smoothstep(0.02, 0.08, c)), CoverKnown(p));
     }
-    return 1.0 + 1.5 * k;
+    return 1.0 + 1.5 * k * lerp(1.0, BARE_OPACITY, _ForestBare);
 }
 
 #endif

@@ -6,15 +6,15 @@
 #              into a clean folder with no packs, it must download a resort and bring up the menu), and the two zips
 #              and SHA256SUMS.txt become the run's artifact. No bundleVersion bump on main first.
 #   check      Ubuntu: tools/release/check_zips.py on the artifact (names, sums, the Unity player of this version and
-#              commit, README.txt, THIRD-PARTY-NOTICES.txt).
-#   mac-check  macOS: unpacks the Mac zip as Finder does and verifies the app (arm64, exec bit, Unity's ad-hoc signature).
-#   publish    Ubuntu, only when both checks pass: the release <version> at the built commit, with the artifact's
+#              commit, README.txt, THIRD-PARTY-NOTICES.txt, and the Mac app's exec bit, arm64 and ad-hoc signature).
+#              No job needs a Mac: GitHub cancels a job that waits 15 minutes for one.
+#   publish    Ubuntu, only when the check passes: the release <version> at the built commit, with the artifact's
 #              files and notes from the PRs merged since the last release under Drew's own `notes`.
 #   mirror     Ubuntu: the same three files to drewkeriazes/releases as snowboardanywhere/unity/<version>, the public
 #              downloads repo, signed in as the releases App (RELEASES_APP_ID and RELEASES_APP_KEY in the main-only
 #              environment `releases`).
 # A failed check publishes nothing and leaves nothing behind: until publish, the zips exist only as the run's artifact.
-# `dry_run` stops after the checks. The file keeps the name release-build.yml because the runner's job-started hook
+# `dry_run` stops after the check. The file keeps the name release-build.yml because the runner's job-started hook
 # (tools/pc-runner/job_started.ps1, installed outside every checkout) lets only that name start a release on the PC.
 
 name: Release
@@ -143,29 +143,8 @@ jobs:
         if: inputs.dry_run
         run: echo "Dry run of $VER at ${GITHUB_SHA:0:7}; the zips are the run's artifact \`release\`. Nothing is published." >> "$GITHUB_STEP_SUMMARY"
 
-  # an arm64 binary runs only with a valid signature; Unity ad-hoc signs the app even when it builds on Windows, and
-  # this checks that signature (and the exec bits) survived package.mjs's zip, on a Mac with no Unity
-  mac-check:
-    needs: build
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: release
-      - name: Unpack as Finder does and verify the app
-        shell: bash
-        run: |
-          set -euo pipefail
-          ditto -x -k "$MAC_ZIP" .
-          app="${MAC_ZIP%.zip}/SnowboardAnywhere.app"
-          test -x "$app/Contents/MacOS/SnowboardAnywhere" || { echo "::error::The app's binary lost its exec bit."; exit 1; }
-          test "$(lipo -archs "$app/Contents/MacOS/SnowboardAnywhere")" = arm64 || { echo "::error::The app is not arm64 only."; exit 1; }
-          codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::The app's signature does not verify."; exit 1; }
-          codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier|flags'
-
   publish:
-    needs: [check, mac-check]
+    needs: check
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

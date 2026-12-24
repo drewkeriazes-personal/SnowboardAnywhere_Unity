@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Sim
             ("floating", r => r.Snow.powder > 0.5 && r.Speed >= Tuning.PlaneSpeed),
             ("edges skittering", r => r.Snow.grip < 0.75),
             // a bump field already reads "Moguls 4 ft" in front, so the bumps from moguls go without saying
-            ("bumpy", r => r.Snow.jolt > 0.3),
+            ("bumpy", r => r.Snow.jolt > 0.3 || r.Surface.Soft > 0.3),
             ("heavy and slow", r => r.Snow.slush > 0.5),
             ("catchy", r => r.CatchRisk > 0.5),
             ("brushing shrubs", r => r.Surface.Shrub > 0.2),

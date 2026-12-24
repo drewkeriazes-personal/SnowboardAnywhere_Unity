@@ -15,7 +15,8 @@
 // the card's PR as a draft (docs/BOARD.md rule 2), so the card shows In Progress while it is built; the builder writes
 // its body and marks it ready. Prints the claim as JSON. Exit 3: nothing free (in that epic, with --epic), or the WIP
 // limit of the team's cards in progress is hit. Exit 4: the main checkout can't take the named card (localState; `next`
-// skips such a card). Exit 1: a step after the push failed; the output lists the commands left.
+// skips such a card). Exit 1: a step after the push failed; the claim is undone, so the card is free again, and the output
+// names the step and any undo left to run by hand.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -27,17 +28,20 @@ import { parityRows } from './parity.mjs';
 const OWNER = 'drewkeriazes-personal';
 const NAME = 'SnowboardAnywhere_Unity';
 const REPO = `${OWNER}/${NAME}`;
-const SKIP = ['type: epic', 'status: in progress', 'human assistance requested'];
+const IN_PROGRESS = 'status: in progress';
+const SKIP = ['type: epic', IN_PROGRESS, 'human assistance requested'];
 const STATUS = ['status: ready', 'status: backlog'];
+const RM_WORKTREE = fileURLToPath(new URL('../rm_worktree.mjs', import.meta.url));
 const NO_EPIC = 'no epic';
 const QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
   issues(first:100,states:OPEN,after:$after){pageInfo{hasNextPage endCursor}
   nodes{number title labels(first:30){nodes{name}} parent{number title repository{name}}}}}}`;
 
 const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
+const why = (r) => (r.stderr ?? r.error.message).trim(); // stderr is null when the command could not start
 const out = (cmd, args) => {
   const r = run(cmd, args);
-  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr.trim()}`);
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${why(r)}`);
   return r.stdout.trim();
 };
 const gh = (...args) => out('gh', args);
@@ -47,12 +51,17 @@ const git = (...args) => out('git', args);
 const holderOf = (porcelain, branch) => porcelain.split(/\r?\n\r?\n/)
   .find((block) => block.split(/\r?\n/).includes(`branch refs/heads/${branch}`))?.match(/^worktree (.+)$/m)?.[1] ?? null;
 
+// Whether something is in the way of a new worktree at `p`: a file, or a folder that is not empty.
+const occupied = (p) => fs.existsSync(p) && (!fs.statSync(p).isDirectory() || fs.readdirSync(p).length > 0);
+
 // What the main checkout's own state does to claiming `branch` into `worktree`. Runs before the push, so a card this
 // checkout can't take stays free on origin. Every past claim leaves its local branch behind (rm_worktree.mjs removes
 // only the worktree), so a card claimed again meets one: merged into origin/main, `worktree add -B` moves it to the
-// claim and loses nothing ({ reset: true }). Anything else returns { stop } with why and what clears it.
+// claim and loses nothing ({ reset: true }). So does one whose tip is the head of a PR closed unmerged or squash-merged:
+// GitHub keeps refs/pull/<n>/head after the branch is deleted ({ reset: true, keptBy }). Anything else returns { stop }
+// with why and what clears it.
 export function localState(repo, branch, worktree) {
-  if (fs.existsSync(worktree) && fs.readdirSync(worktree).length > 0) {
+  if (occupied(worktree)) {
     return { stop: `${worktree} already exists and is not empty: remove or move it first` };
   }
   if (run('git', ['-C', repo, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`]).status !== 0) return { reset: false };
@@ -64,7 +73,11 @@ export function localState(repo, branch, worktree) {
   }
   const merged = run('git', ['-C', repo, 'merge-base', '--is-ancestor', branch, 'origin/main']);
   if (merged.status === 1) {
-    return { stop: `local branch ${branch} has commits that are not on origin/main (unmerged, or squash-merged): `
+    const tip = out('git', ['-C', repo, 'rev-parse', `refs/heads/${branch}`]);
+    const pr = out('git', ['-C', repo, 'ls-remote', 'origin', 'refs/pull/*/head']).split('\n')
+      .find((l) => l.startsWith(tip))?.match(/refs\/pull\/(\d+)\/head/)[1];
+    if (pr) return { reset: true, keptBy: `#${pr}` };
+    return { stop: `local branch ${branch} has commits that are not on origin/main and is not a PR's head: `
       + `check where they landed, then git branch -D ${branch}` };
   }
   if (merged.status !== 0) throw new Error(`git merge-base --is-ancestor ${branch} origin/main: ${merged.stderr.trim()}`);
@@ -78,20 +91,46 @@ export function addWorktree(repo, branch, worktree, reset) {
   out('git', ['-C', worktree, 'branch', '-q', '--set-upstream-to', `origin/${branch}`]);
 }
 
-// Runs the claim's steps after the push, in order. A step that throws stops the rest; the result names the steps
-// done, the error and each step left as its command, so the lead can finish the claim (the branch stays pushed, so
-// the card stays claimed).
+const realPath = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+
+// Undoes addWorktree, removing only what this claim made: the worktree on `branch` and the local branch, each still at
+// the claim's commit. Anything else at that path is someone's work, so it stays and the returned note says so.
+// rm_worktree.mjs runs without --force, so a worktree with changes is refused, not deleted.
+export function undoWorktree(repo, branch, worktree, commit) {
+  const holder = holderOf(out('git', ['-C', repo, 'worktree', 'list', '--porcelain']), branch);
+  const ours = holder && realPath(holder) === realPath(worktree) && out('git', ['-C', worktree, 'rev-parse', 'HEAD']) === commit;
+  if (ours) out(process.execPath, [RM_WORKTREE, worktree]);
+  const tip = run('git', ['-C', repo, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]).stdout.trim();
+  if (tip === commit && (ours || !holder)) out('git', ['-C', repo, 'branch', '-q', '-D', branch]);
+  return !ours && occupied(worktree) ? `${worktree} is not this claim's worktree: left alone` : null;
+}
+
+// Deletes the claim's pushed branch, only while it is still the claim's own commit (git refuses the delete otherwise).
+const unpushArgs = (branch, commit) => ['push', '-q', `--force-with-lease=refs/heads/${branch}:${commit}`, 'origin',
+  `:refs/heads/${branch}`];
+export const undoPush = (repo, branch, commit) => { out('git', ['-C', repo, ...unpushArgs(branch, commit)]); };
+
+// Runs the claim's steps in order. A step that throws stops the rest, and it and the steps before it are undone, last
+// first (the failed one too: it can fail half way). An undo that throws doesn't stop the others; `left` has its error and
+// the command that does it by hand. `notes` is what the undos left alone.
 export function runSteps(steps) {
-  const done = [];
   for (const [i, step] of steps.entries()) {
     try {
-      step.run();
+      step.run?.();
     } catch (e) {
-      return { done, error: e.message, left: steps.slice(i).map((s) => s.todo) };
+      const [left, notes] = [[], []];
+      for (const { undo } of steps.slice(0, i + 1).reverse()) {
+        try {
+          const note = undo?.run();
+          if (note) notes.push(note);
+        } catch (u) {
+          left.push(`${undo.todo}   (${u.message})`);
+        }
+      }
+      return { failed: step.name, error: e.message, left, notes };
     }
-    done.push(step.name);
   }
-  return { done, left: [] };
+  return { failed: null };
 }
 const epicRef = (p) => (p.repository.name === NAME ? `#${p.number}` : `${p.repository.name}#${p.number}`);
 
@@ -130,26 +169,36 @@ function pickEpic(free, wanted) {
   return order.length ? order[0][1].sort(byParityThenReadyThenAge) : [];
 }
 
-// The claim's steps after the push. Each `todo` is the command that does it by hand.
-function claimSteps(main, card, branch, worktree, reset) {
+// The claim's steps, from the push that already happened. The draft PR and the comment only warn when they fail: the
+// claim stands without them.
+function claimSteps(main, card, branch, worktree, reset, commit) {
   const n = String(card.number);
   const was = card.labels.filter((l) => STATUS.includes(l));
-  const label = ['issue', 'edit', n, '-R', REPO, '--add-label', 'status: in progress', ...was.flatMap((l) => ['--remove-label', l])];
+  const edit = (add, remove) => ['issue', 'edit', n, '-R', REPO, ...add.flatMap((l) => ['--add-label', l]),
+    ...remove.flatMap((l) => ['--remove-label', l])];
+  // a card claimed by number can be in progress already: then that label is not the claim's to remove
+  const added = card.labels.includes(IN_PROGRESS) ? [] : [IN_PROGRESS];
+  const unlabel = edit(was, added);
+  const byHand = (cmd, args) => [cmd, ...args].map((a) => (/[\s`']/.test(a) ? `'${a.replaceAll("'", "'\\''")}'` : a)).join(' ');
+  const orWarn = (what, args) => {
+    const r = run('gh', args);
+    if (r.status !== 0) console.error(`${what} failed, the claim stands: ${why(r)}\n  by hand: ${byHand('gh', args)}`);
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
   const claim = { pr: null };
   const steps = [
-    { name: `worktree ${worktree}`, run: () => addWorktree(main, branch, worktree, reset),
-      todo: `git worktree add ${reset ? '-B' : '-b'} ${branch} ${worktree} origin/${branch} && `
-        + `git -C ${worktree} branch --set-upstream-to origin/${branch}` },
-    { name: 'label', run: () => gh(...label), todo: `gh ${label.map((a) => (a.includes(' ') ? `"${a}"` : a)).join(' ')}` },
-    { name: 'draft PR', todo: `gh pr create -R ${REPO} --draft --base main --head ${branch} --title "${card.title}"`, run: () => {
-      const draft = run('gh', ['pr', 'create', '-R', REPO, '--draft', '--base', 'main', '--head', branch, '--title', card.title,
-        '--body', `Fixes #${card.number}\n\nDraft: the agent team is building this card; the plan is on the card.`]);
-      claim.pr = draft.status === 0 ? draft.stdout.trim() : null; // the claim stands without it; the builder opens one at Ship
-      if (!claim.pr) console.error(`draft PR not opened: ${draft.stderr.trim()}`);
+    { name: 'push', undo: { run: () => undoPush(main, branch, commit), todo: byHand('git', unpushArgs(branch, commit)) } },
+    { name: 'worktree', run: () => addWorktree(main, branch, worktree, reset),
+      undo: { run: () => undoWorktree(main, branch, worktree, commit),
+        todo: `node tools/rm_worktree.mjs ${worktree} && git branch -D ${branch}` } },
+    { name: 'label', run: () => gh(...edit([IN_PROGRESS], was)),
+      undo: was.length || added.length ? { run: () => { gh(...unlabel); }, todo: byHand('gh', unlabel) } : undefined },
+    { name: 'draft PR', run: () => {
+      claim.pr = orWarn('draft PR', ['pr', 'create', '-R', REPO, '--draft', '--base', 'main', '--head', branch, '--title', card.title,
+        '--body', `Fixes #${n}\n\nDraft: the agent team is building this card; the plan is on the card.`]);
     } },
-    { name: 'card comment', todo: `gh issue comment ${n} -R ${REPO} --body "Started by the agent team, branch \`${branch}\`."`,
-      run: () => gh('issue', 'comment', n, '-R', REPO, '--body',
-        `Started by the agent team, branch \`${branch}\`${claim.pr ? `, draft PR ${claim.pr}` : ''}.`) },
+    { name: 'card comment', run: () => orWarn('card comment', ['issue', 'comment', n, '-R', REPO, '--body',
+      `Started by the agent team, branch \`${branch}\`${claim.pr ? `, draft PR ${claim.pr}` : ''}.`]) },
   ];
   return { steps, claim, was: was[0] ?? 'none' };
 }
@@ -205,17 +254,18 @@ function cli(args) {
       if (target === 'next') continue; // one stale checkout must not stop the board
       process.exit(4);
     }
+    if (local.keptBy) console.error(`local branch ${branch} moves to the claim; ${local.keptBy} keeps its old commits`);
     const nonce = crypto.randomBytes(4).toString('hex');
     const tree = git('rev-parse', 'origin/main^{tree}');
     const commit = git('commit-tree', tree, '-p', 'origin/main', '-m', `${card.title.split(':')[0]}: claimed by the agent team (${nonce})`);
     if (run('git', ['push', '-q', 'origin', `${commit}:refs/heads/${branch}`]).status !== 0) continue; // another session won it
 
-    const { steps, claim, was } = claimSteps(main, card, branch, worktree, local.reset);
+    const { steps, claim, was } = claimSteps(main, card, branch, worktree, local.reset, commit);
     const result = runSteps(steps);
-    if (result.left.length) {
-      console.error([`#${card.number}: pushed ${branch}, so the card is claimed, but the claim stopped: ${result.error}`,
-        `done: pushed ${branch}${result.done.map((d) => `, ${d}`).join('')}`, 'left, by hand from the main checkout:',
-        ...result.left.map((t) => `  ${t}`)].join('\n'));
+    if (result.failed) {
+      console.error([`#${card.number} not claimed: step '${result.failed}' failed: ${result.error}`, ...result.notes,
+        ...(result.left.length ? ['not undone, by hand from the main checkout:', ...result.left.map((t) => `  ${t}`)]
+          : ['the claim is undone, so the card is free again'])].join('\n'));
       process.exit(1);
     }
     console.log(JSON.stringify({ issue: card.number, title: card.title, epic: card.epic, branch, worktree, pr: claim.pr, was }));

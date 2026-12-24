@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.UI
     {
         Up, Down, Left, Right, Shift, Tab, Enter, NumpadEnter, Space, Escape,
         Q, E, R, B, V, C, H, P, Minus, Equals, Comma, Period,
-        W, A, S, D, Home, Digit0, Numpad0, NumpadPlus, NumpadMinus, I, O, L,
+        W, A, S, D, Home, Digit0, Numpad0, NumpadPlus, NumpadMinus, I, O, L, Delete,
     }
 
     /// <summary>

@@ -6,12 +6,12 @@ Everything the game does, for players and for the agents and developers who chan
 
 Real mountains rebuilt at 1:1 from public data: lidar terrain, real trees, and the actual lifts, runs and buildings from OpenStreetMap. The published resorts are Vail, Breckenridge and Big Sky.
 
-RIDE plays in the full resort: the production terrain with its moguls and tree wells, the forest (snow shakes off the trees you brush), the sky and its weather, the lifts and their lift lines, the buildings, roads and bridges (you can ride the bridge decks), SLOW signs, landmarks and the boundary rope, the board's spray and tracks, the rider's body, the ride sounds and the music.
+RIDE plays in the full resort: the production terrain with its moguls and tree wells, the forest (snow shakes off the trees you brush, and after new snow the trees near you let go of theirs in a gust or the midday sun, now and then right on you), the sky and its weather, the lifts and their lift lines, the buildings, roads and bridges (you can ride the bridge decks), SLOW signs, landmarks and the boundary rope, the board's spray and tracks, the rider's body, the ride sounds (in the trees your own sounds get a short, dark echo off the trunks, hushed on powder and brighter on ice; the open stays dry) and the music.
 
 1. **People.** Skier pairs stand chatting on the runs (sometimes right in the middle) and snowboarders sit taking in the view, the same people in the same places as in the browser game. Ride into one and you crash, as into a tree.
 2. **Other riders.** With Settings > Map and world > Other riders on (off by default), skiers and snowboarders ride the runs around you, few on the blacks and crowds on the greens at the base. They turn and brake like real riders (no sharper than a 40 degree lean, at cruising speeds), leave ski lines or a board's trench near you, and ease aside to give way to you; touching one brushes you past without a crash. They ride the lifts too: a share of the chairs and gondola cabins going up carry riders, more on the lifts at the base, never on your own chair. Settings > Map and world > Rider density picks Few, Normal or Busy (twice Normal, up to 80 around you). With the crowd on, the HUD adds a row under the stats: `riders <live>/<target> drawn <n>`.
-3. **SLOW signs** stand at the side of green and blue runs where they merge into another run or come into the base area (never on blacks, never up high).
-4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you.
+3. **SLOW banners**, yellow mesh strung between poles in staggered rows, stand across green and blue runs where they merge into another run or come into the base area (never on blacks, never up high). Slow down and weave between them: the poles are solid, the mesh is not.
+4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you (Settings > Map and world > Yeti makes it more often).
 5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
 6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
 7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
@@ -61,10 +61,10 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 
 ### Jumps and tricks
 
-1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way; with no wind-up, steering spins nothing in the air).
-2. In the air, W / S flip front / back. You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
+1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
+2. In the air, W / S (or R1 / L1, Q / Z, with the triggers swinging) flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
 3. Shift grabs in the air.
-4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way.
+4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
 6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
 
@@ -79,14 +79,58 @@ Hold Shift while you steer. The rider drops low, drives the edge in to 80 degree
 
 ### Presses
 
-Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows above the rider (low in the middle of the view in first person) with a needle that drifts toward the nose or the tail, faster the longer you hold, the faster you go and the bumpier the snow.
+Holding Q / Z (a nose or tail press) is a balancing act. A small round level shows above the rider (low in the middle of the view in first person). Its dot is your weight, and it drifts toward the front of the board (up) or the back (down), faster the longer you hold, the faster you go and the bumpier the snow.
 
 1. Keep it in the green with W / S (or the left stick up / down, which is analog).
-2. Off the loaded end (the cross) the board catches and you fall over that end, or stall when slow. Off the other end (the bar) the board drops flat.
+2. Yellow is close to losing it. The red slice is the way you fall: over the loaded end the board catches. With the dot in it you have about a third of a second to push the stick the other way, while the pad pounds, your arms go round and your rider leans over that end. The other way has no red: the board only drops flat. Under 7 mph a catch only stops you, so there is no red at all.
 3. There is no time limit: a long press only needs quicker, finer corrections. Let go any time to end it cleanly.
 4. Hold the press key through a trick to land straight into the press ("Backside 360 to nose press").
 5. A toast gives the press time and distance, with your best for the resort.
 6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
+
+### Terrain parks
+
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, the gauge round your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+
+### The halfpipe
+
+A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
+
+### Swinging the board
+
+In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
+
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, and a light squeeze skims. You bring the board round at your own pace, a bit over a third of a second for all of it, however fast the finger is, and it is all the way across four fifths of the way down: a plain slide. From there to the end the board stays put and the pull is how hard the edge bites, so squeeze and ease between 80 and 100% to feather your speed; the end digs in and stops you shortest. On a DualSense the trigger stiffens where that starts. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+2. **Swing**: the same hands, with less at the end of the pull: it brakes as the old brake did and never digs in.
+3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
+
+In both swing options:
+
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
+- **Edge to edge:** the stick moves his weight and the board follows it through flat onto the new edge. Flick it for a quick change, ease it for a long flowing one. Small corrections stay quick.
+- **Check and stop:** a quick pull let go is a whole speed check: out, and back in line. Held, it is a stop.
+- **Stick and trigger together:** the stick is where you go, the trigger is how the board sits. The same way they slash a tighter turn; opposite ways you drift, the board across and your line still going the stick's way. A drift always scrubs off more speed than the carve.
+- **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
+- **Catching an edge:** only if you squat into a hard carve at speed and throw the board against that edge with the stick still held. Let the stick go first and it never catches.
+- **Press:** R1 for the nose, L1 for the tail; the stick balances it. Your weight goes on first, then the other end lifts; a tap stays small. In Realistic the stick moves your weight and your weight tips the board, and it gets harder with speed, bumps, powder, ice and how fast you turn it: slow on a groomer anyone can hold one, at 50 mph over bumps only for a moment.
+- **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
+- **In the air:** L2 turns the board left and R2 right, as on a rail: part way down it comes that far across and goes back in line when you let go. Held to the end it takes you round with it. Let go and you come out along your travel, so let go of a 180 past the half and of a 360 a little before it is round. For a fast spin hold jump, then squeeze: your shoulders wind up while the board keeps its line and speed, and the pop lets it go. Without that a 180 is there after the pop, but not a 360. Both at once: no spin. A trigger you were already checking your speed with does not turn you. A spin still held as you land waits for a new squeeze.
+- **Flips:** hold R1 (forward) or L1 (backward) with jump on the ramp, keep it held in the air, and let go as you see the snow come round to open up for the landing. Held too long you go over too far and fall. Add L2 or R2 for a cork. Pressed only after the pop it just tips you. The stick pushed up or down after you hold jump loads a flip too; held since the snow it is only the way you were going. A press you ride into the lip stays a press: let it up and press again to flip.
+- **Off a lip:** A swing held off a lip comes straight in the air, and eases back in as you land.
+- **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
+
+### Rails and boxes
+
+A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
+
+1. Line up straight and ride or hop onto one, and you lock on. That is a 50-50. In Realistic, let go of jump and squeeze L2 to bring the board across to the left or R2 to the right (1 / 3 on the keyboard) for a boardslide: in the hop, or once you are on. It comes round at the same pace as on snow, so squeeze early on a short one. How deep you squeeze is how far it turns, all the way at a bit past half; it stops there with a tick in the pad and stays put until you let up. Across, it scrapes and costs you a little speed. Let go and it comes back along the rail. Squeeze both and the later one wins. The left stick only holds your line and your balance: near a rail it winds up no spin. A trigger you were already tucking or braking with does nothing there until you let it up and squeeze again, and neither flips you. In Arcade a spin wound up before the hop turns the board across before you land. Come in 180 and you grind switch.
+2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. In Realistic how you land sets where you start: on the line and straight is centred, off to one side or drifting across is already tipping. The same level over your head shows it, its dot going left and right now, and so do your rider's lean and arms. A red slice means that side is a fall; with none, both sides only cost you the rail. A 50-50 lost off either side rides away; a slide lost over the back foot lands sketchy, and one ridden switch with the heel edge leading and lost that way is a fall ("Tipped off the rail"). Settings > Gameplay > Press balance sets how hard it is (Off never tips).
+3. Hold Q / Z on it, or through the landing, for a nose or tail press; in a slide it is a noseslide or tailslide. In Realistic it shares the rail's meter: A / D still balance it and W / S do nothing. It tips faster while you hold it, so the green narrows, and a slide tips toward the end you load. Let go to save it. A press lost in line rides away; a tailslide lost over the tail is usually a fall.
+4. Ride off the end, or pop off with Space (in Realistic a moment past the end still counts). A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
+5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
+6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees. Realistic also rides like someone who has done it before: a hop sets down on the first third of the rail, and a line up to 0.3 m past the snap is finished for you, once you charge the jump, but you land off the middle and start tipped. Wider than that you miss. Steering away turns the help down.
+7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
+8. In Realistic the chase cameras drop low behind you as you come onto one, and time eases to about 70% on the way in. A 50-50 is seen from straight behind, down the line; turn the board across and the camera eases to that side, left or right. It pulls back out before the end so you see the landing. Short rails get a smaller move. Settings > Camera > Grind camera turns it off, and so does Reduce motion.
 
 ### Skating
 
@@ -106,26 +150,30 @@ B on the menu, or the resort card, switches Snowboard / Skis (skis and poles on 
 
 ### Crashes
 
-Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
+Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. Thrown off a lip or a rail in the air, you fall from there and slide on from where you come down. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
 
 ## The snow
 
 The snow changes how the board rides.
 
-1. Groomers are fast and grippy.
-2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder: the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
+1. Groomers are fast and grippy. A busy one bumps up through the day: smooth corduroy at first chair, soft low mounds by the last one, groomed out again overnight. Hold Shift (soft knees) and you flow over them; ride fast on straight legs and they bounce you off the snow. Greens, cat tracks, lift queues and parks stay smooth, and Arcade jumps keep every groomer smooth. Only resort packs with the afternoon bumps layer have them.
+2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder (on a powder morning closed timber holds less of the new snow than the open bowls, since its crowns caught part of the storm, but it stays untracked all day): the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
 3. A tail press (Z) lifts the nose out and keeps your speed, and is easier to hold. A nose press (Q) buries the nose, slows you and pulls you over it.
 4. Open off-piste gets tracked out into chop as the day goes on and rattles the board.
 5. In the trees beside the black and gladed runs, riders have worn narrow lines like bobsled runs, with the scraped snow piled on the outside of the bends: side hits to bank into or pop off.
 6. High exposed ridges are wind-scoured ice, and spring mornings leave the groomers icy: the edge holds less and skids sooner.
 7. Low sunny faces turn to slush in the afternoon, heavy and slow.
-8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day) changes all of it.
+8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day; Clock) changes all of it.
+
+**Time of day and the clock.** Time of day puts the sun at an hour, or at a preset: First chair (8:30 am), Midday (12:30 pm), Golden hour (the evening sun 5 degrees up, from the resort's own sunset in the month) or Night (the sun 18 degrees down, full dark). Clock lets the day run while you ride: Stopped (the default), Real time, 1 hour per 5 minutes or 1 hour per minute. The sun, the shadows, the sky, the fog and the snow move with it (the groomers ski out, the trees shed their snow in the afternoon sun), and it stops while paused. Night is a full moon: the light turns cool and dim, the sky goes dark blue and the stars come out (not through overcast or a storm). Now (real time) always follows the real clock at the resort.
 
 The HUD says what the snow under you is and what it is doing, in plain words: `Powder 14 in · floating`, `Powder 16 in · bogging down, nose sinking`, `Moguls 4 ft · Ice · edges skittering`, `Chop · bumpy`, `Slush · heavy and slow`, `Groomed · in the trees`. Depth and mogul size are in inches and feet, or cm and metres with Settings > Map and world > Units on metric.
 
 **The snow moves.** Carving in powder cuts a deep, board-wide trench (a groomer keeps its shallow groove), the snow around your tracks and footprints sags, and a hockey stop piles a ridge of pushed snow. Hard turns throw spray: light wisps on a groomer, clouds that hang and drift in powder, a burst when you land. Settings > Graphics > Snow dents turns the sag off (so does the Low preset).
 
-**Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
+**Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. On Realistic a trunk stops you in the air too: meet it square and fast and you fall, clip its side and it turns you, brush the thin top and nothing happens. The same goes for walls and people. On Arcade you fly through. The trees shed a storm's snow through the day: from 7 am, or from when the snow stops while you ride (an hour's shedding every 5 minutes), faster in wind and much faster in warm sun, some trees going bare before others. A clear afternoon after a powder morning leaves them mostly green and a cold grey one about half loaded. The snow ghosts' rime stays. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off; a lone spruce in a glade has a deeper well than one in closed timber, where the snow is thinner all round. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
+
+**Trees in the snow.** The trees stand in the season's snowpack, about half a metre deep in November and a metre and a half by March (less under closed timber). As it deepens, a young fir's low skirt goes under the snow and the glades round it open up, while in tall timber the lowest branches hang closer over your head. A storm's new snow doesn't sink them further.
 
 ## Lifts
 
@@ -163,7 +211,17 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. The HUD shows speed, height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
+1. Your speed stands at the bottom middle, in mph or km/h (Settings > Units), with a thin arc over it and a small board seen from above. They are there the whole ride and the snow shows through. The arc fills to the side of the edge you are on by how much of its grip you use; flat on the snow it is empty. When something needs you it takes the arc over, with a word, one thing at a time. Settings > Map and world > Rider HUD: Full, Speed only or Off (the balance meter over your head shows with all three). On Full the chase cameras keep your board just above the arc.
+   - **Carving hard:** the edge gets its name, HEEL or TOE. Green is good, yellow is near the limit; LETTING GO means it is washing out. If it goes, that side is wide and red for a second.
+   - **HEEL EDGE! or TOE EDGE!** in wide yellow: that edge is about to catch.
+   - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.
+   - **Spinning or flipping:** land with the marker in the green. TURN MORE, TURN BACK, FINISH THE FLIP or LEVEL OUT come up near the snow.
+   - **NOSE SINKING:** you are under the speed that floats in this powder.
+   - **On a rail or in a press** it stays quiet: your balance is over your head. Everywhere green is ideal, yellow is close to failing and red has failed or is about to.
+
+   After a fall a line says why, when there is one reason.
+
+   The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
 2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
 3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
 4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.
@@ -189,30 +247,39 @@ Holding Backspace rewinds along the ride; let go and you carry on from the last 
 
 Menus work with the keyboard, a gamepad or the mouse: arrows or the D-pad move, Enter / Space or Cross / A select, Esc or Circle / B go back (and resume from pause). The hint bar at the bottom shows the keys or buttons for whichever you used last. The main menu's Controls button opens your current bindings.
 
-**Main menu.** It sits over the live resort (on Vail, the ridge behind the Legendary Back Bowls gateway, with the attract ghosts riding through in their takes' outfits, on boards or skis), with the title naming the place and the resort's numbers. RIDE (or Enter / Space) starts the mode picked on the cards along the bottom; "or drop in from the map" picks a spot first. The resort card switches Snowboard / Skis (B on the keyboard, Square / X on a pad); Change resort is the last card. Settings, Controls and Credits sit in the top corner. The menu shows at once over a still of the view while the resort loads behind it (a slim bar in the corner), then fades into the live view; RIDE pressed early waits for the load. The menu's view uses its own weather and time of day (on Vail, a bluebird February morning, like the photo the gateway was built from); yours apply when you ride, or straight away if you change one in the menu's Settings. Quit to main menu comes back here without reloading.
+**Main menu.** It sits over the live resort (on Vail, the ridge behind the Legendary Back Bowls gateway, with the attract ghosts riding through in their takes' outfits, on boards or skis), with the title naming the place and the resort's numbers. RIDE (or Enter / Space) starts the mode picked on the cards along the bottom; "or drop in from the map" picks a spot first. The resort card switches Snowboard / Skis (B on the keyboard, Square / X on a pad); Change resort is the last card. Gear, Settings, Controls and Credits sit in the top corner. The menu shows at once over a still of the view while the resort loads behind it (a slim bar in the corner), then fades into the live view; RIDE pressed early waits for the load. The menu's view uses its own weather and time of day (on Vail, a bluebird February morning, like the photo the gateway was built from); yours apply when you ride, or straight away if you change one in the menu's Settings. Quit to main menu comes back here without reloading.
 
-**Pause (Esc, Options / Start or PS).** The left column names where you are and shows this run's time, distance, vertical and top speed. Then Resume, Restart, Map, Mode, Replay and Settings, and quick toggles for the camera, weather, time of day and music (left / right change them at once). Weather opens (Enter, A, a click, or right past its last sky) to Snow, New snow and Valley fog, the same settings as Settings > Conditions; B / Esc closes the group. Mode picks Free ride, a time trial course (nearest start first, with how far away each is; the gates stay on for the session) or Outrun with its options. Quit to main menu sits in the hint bar and takes two presses.
+**Pause (Esc, Options / Start or PS).** The left column names where you are and shows this run's time, distance, vertical and top speed. Then Resume, Restart, Map, Mode, Replay, Gear and Settings, and quick toggles for the camera, weather, time of day, the clock and music (left / right change them at once; on Time of day that steps the hour, and a running day starts again from the pick). The head shows the time of day at the resort. Weather opens (Enter, A, a click, or right past its last sky) to Snow, New snow and Valley fog, the same settings as Settings > Conditions; B / Esc closes the group. Mode picks Free ride, a time trial course (nearest start first, with how far away each is; the gates stay on for the session) or Outrun with its options. Quit to main menu sits in the hint bar and takes two presses.
+
+**The gear room.** Gear on the main menu (once the resort has loaded) or the pause menu opens a warm cabin with the mountain outside its window and your rider standing by the stove. (The yeti is off duty in there too. He is fine. Leave him to his beer.) It has three stops, and the camera swings between them: Rider (the whole outfit, which rider, the board's colour), Outfit (each piece, with the camera moving in on it) and Goggles (you look out of the window through the lens). Up / down picks a row, left / right changes it, and you see it on him at once. Q and E or L1 and R1 change stop; the right stick or a mouse drag turns him. These are the same settings as Settings > Rider and Goggle lens, saved as you change them. On a colour, left / right steps through the presets' own, and Enter, Cross / A or a click opens the colour wheel. Esc, Circle / B or Done goes back to where you were: a paused ride is still paused on the same spot, in the new gear. The stove, the wind at the window and the room's small sounds follow Effects volume.
+
+**The colour wheel.** Any colour row, in the gear room or Settings > Rider, opens it: hue goes round the wheel, colour fades to white at its middle, and the bar under it is brightness. The rider wears the colour as you move. Drag with the mouse; on a pad the left stick moves the marker, L2 / R2 (LT / RT) darken and brighten and the D-pad steps the hue or walks to the rest; on a keyboard the arrows step it and Tab walks on. A hex box and your last eight colours sit beside it. Use (Enter, Cross / A) keeps the colour, Cancel (Esc, Circle / B) puts the old one back, and Default (Delete, R3) goes to the colour the game starts with. Over a paused ride, Settings steps aside so you see the rider; the whole outfit also shows as bands of colour under the wheel, for when he is far off or hidden.
+
+**My outfits,** under Preset in both places, keeps what you are wearing (colours, pieces and lens, not the rider model) as an outfit of your own, up to 12. It gets a name from its colours ("Teal and black"), which a keyboard can type over, and joins the presets in the Preset row. Pick one to wear it, change anything and Save changes, or Delete it with a second press; you keep wearing what you had on. Resetting the settings leaves your outfits alone.
 
 ## Settings
 
-Settings opens full screen: categories on the left (Gameplay, Controls, Camera, Graphics, Conditions, Map and world, Audio, Rider, Accessibility, Credits), the settings in the middle, and what the focused one does on the right. Every setting the browser game has is there and saved (in the save folder, under the same `settings` JSON). The ones whose part of the game is not ported yet are kept, and the detail panel says so.
+Settings opens full screen: categories on the left (Gameplay, Controls, Camera, Graphics, Conditions, Map and world, Audio, Rider, Accessibility, Feature flags, Credits), the settings in the middle, and what the focused one does on the right. Every setting the browser game has is there and saved (in the save folder, under the same `settings` JSON). The ones whose part of the game is not ported yet are kept, and the detail panel says so.
 
 | Settings key (pad) | Action |
 | --- | --- |
 | Q / E (L1 / R1) | previous / next category |
 | left / right | change the focused setting |
 | Enter / Space (Cross / A) | toggle it, or step to the next choice |
+| Delete (R3) | put the focused setting back to its default |
 | R (Square / X), twice | reset the category (Reset all is under the categories) |
 | V (Triangle / Y), hold | peek at the game (from the pause menu) |
-| Esc (Circle / B) | clear the search, then close (with graphics changes waiting, it asks Apply or Discard first) |
+| Esc (Circle / B) | clear the search or the Changed list, then close (with graphics changes waiting, it asks Apply or Discard first) |
 
 1. The search box finds a setting in any category.
-2. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
-3. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, Ride, invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
-4. **Rider:** the model (Original, the built-in rider and the default, with a v1 look tick that draws it as the first modelled snowboarder; or Model v3, the modelled snowboarder; they switch live, and the ghost and the people take it too), outfit colours, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (the modelled riders: a helmet, and a beanie and mitts on v3, in one fit).
-5. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
-6. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake and speed lines off together).
-7. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.
+2. **Feature flags** lists the features you can switch on and off in one place: L2 / R2 on snow, grind slow motion, line assist, the grind camera, time trials, the yeti, snow falling off trees, other riders and more. Each also stays in its own category; it is the same setting, so a change in one shows in both. **All to default** puts the whole page back.
+3. Every setting says its default under its name, and turns gold when you have changed it: click that line, or press Delete (R3), to put it back. **Changed**, beside the search, lists only what you have changed.
+4. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
+5. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, L2 / R2 on snow (Swing + dig, Swing or Classic, Realistic only), Ride, Grind slow motion (the first half second on a rail or box, Realistic only), Line assist (Arcade's pull along the glade lines, in Realistic), invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
+6. **Rider:** the model (Original, the built-in rider and the default; or Rider v4, the modelled snowboarder in real cloth, stitching and all, whose tabs and marks take the gloves' colour; they switch live, and the ghost and the people take it too), outfit colours (a colour wheel on each, below), My outfits, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts; Face: bare, or a black, rainbow or custom coloured balaclava, on Rider v4 only) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (Rider v4: a helmet or a beanie, gloves or mitts, in one fit).
+7. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
+8. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake, speed lines and the grind camera off together, and the rider's balancing half as big).
+9. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.
 
 ## Controllers
 
@@ -220,13 +287,13 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up / down tuck and brake, and balance a press |
-| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
-| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
+| left stick | steer; up: point downhill, down: sit back; balance a press; pushed after jump is held, flip (Classic and Arcade: tuck and brake) |
+| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
+| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
-| R1 / L1 (RB / LB) | nose / tail press |
+| R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |
 | right stick, R3 | look around, look behind |
 | L3 | strap in or out, anywhere; boost while Outrun runs |
 | D-pad up / left / down | camera / piste lines / next song |
@@ -238,9 +305,9 @@ In menus the D-pad or left stick moves, ✕ picks, ○ goes back (resumes from t
 
 **DualSense on Windows.** The game talks to a DualSense directly, over USB or Bluetooth: rumble on its own motors, the lightbar, the adaptive triggers, the gyro and the touchpad (Unity alone gives only rumble and the lightbar, and only over USB). Pair it in Windows Settings > Bluetooth or plug it in; the game finds it within a couple of seconds. Programs that also drive the controller (Steam Input, DSX, DS4Windows) can fight over the lightbar and rumble, so close them if it misbehaves. `SnowboardAnywhere.exe -dualsenseTest` opens a test panel: each motor, lightbar colours, each trigger effect, and a live gyro, accelerometer, touch and button readout. On macOS these extras are not built yet (FEAT-486). Code: [The ride > DualSense extras](dev/ride.md#dualsense-extras-feat-462-u-79).
 
-**Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums, then beats faster and harder as the needle nears either end: a heavy rumble when it is about to catch the loaded end (ease off), a light buzz when the board is about to drop flat (lean in more).
+**Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums while all is well. As your balance goes it beats: light and slow in the yellow, hard and fast in the red. Heavy means the loaded end is about to catch (ease off), light that the board is about to drop flat (lean in more). On a rail in Realistic it is in the hand on the side you are tipping to, and only half as strong where all you can lose is the trick. The board creaks with it.
 
-**Input display:** Settings > Controls > Input display (off by default) shows your input low in the middle of the view while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
+**Input display:** Settings > Controls > Input display (off by default) shows your input in the top left corner while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
 
 ## Music
 
@@ -249,7 +316,7 @@ The four stations' tracks (Ska-punk, Melodic house, Metal and Lofi hip-hop, abou
 1. The main menu offers it once (**Download music**); Settings > Audio > Music download does the same any time. Until then each station plays the built-in jukebox. Once installed the tracks are credited in Settings > Credits and in the download's `CREDITS.md`.
 2. To install a downloaded music zip instead, set `SBA_MUSIC_BUNDLE` to its path before starting the game, then press Download music.
 3. **Your own music:** put tracks in your music folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\music` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/music` on a Mac, or any folder named by `SBA_MUSIC`). When it has music it plays instead of the stations' download; empty or missing, the download plays (or the jukebox, before it is installed). Use a `playlist.json` in the shipped layout, or one subfolder per playlist (`ska`, `house`, `metal`, `hiphop` or a station's name fill that station; any other name is a playlist of its own). Formats: `.ogg`, `.wav`, `.mp3`, `.aif` / `.aiff`. A station with no files plays the jukebox.
-4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s.
+4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s, on a ride in the bottom left corner over your height.
 5. The playlist, Music source, Music volume, Mute and Effects volume come from Settings > Audio (Lofi hip-hop at half volume by default). Behind the pause menu the effects stop and the music plays quieter. No Spotify.
 
 ## Resorts

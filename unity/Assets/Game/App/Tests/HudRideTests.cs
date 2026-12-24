@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// The ride HUD's pieces that follow the rider (TS RideFrame): where the press meter sits (over the head; first person:
     /// low in the middle; free fly: none), and the peak and town names on the horizon with Settings > Peak names and the
     /// storm. Each frame is the shipped one: the ride frame, the camera, then the HUD frame. What the meter and the key
-    /// hints show is tested without Unity (Hud.Tests' PressMeterStateTests, RideHintsTests). Play mode, needs packs/vail.
+    /// hints show is tested without Unity (Hud.Tests' BalanceMeterTests, RideHintsTests). Play mode, needs packs/vail.
     /// </summary>
     public sealed class HudRideTests
     {
@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         RideSession Session => _app.Rides.Session;
-        PressMeter Meter => _app.Hud.pressMeter;
+        BalanceMeterState Meter => _app.Hud.balance.State;
 
         void Frame(float dt = Dt)
         {
@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         [UnityTest, Timeout(900000)]
-        public IEnumerator PressMeterOverTheHead()
+        public IEnumerator TheBalanceMeterIsOverTheHead()
         {
             yield return Boot();
             for (int i = 0; i < 5; i++) Frame();
@@ -76,18 +76,16 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(_app.Scene.Driver.Eye(out var eye));
             var v = Camera.main.WorldToViewportPoint(eye + Vector3.up * 0.4f);
             var size = _app.Hud.el.layout.size;
-            var bottom = Meter.Position + new Vector2((8 + 0.8f * 38) * 1.7f, 100 * 1.7f);
-            Assert.AreEqual(v.x * size.x, bottom.x, 1, "its bottom centre 0.4 m over the head");
-            Assert.AreEqual((1 - v.y) * size.y, bottom.y, 1);
+            Assert.AreEqual(v.x * size.x, Meter.X, 1, "its bottom centre 0.4 m over the head");
+            Assert.AreEqual((1 - v.y) * size.y, Meter.Y, 1);
 
             _app.Scene.Rig.mode = CameraMode.fp;
-            Press(-0.3, 1);
-            bottom = Meter.Position + new Vector2((8 + 0.8f * 38) * 1.7f, 100 * 1.7f);
-            Assert.AreEqual(size.x * 0.5f, bottom.x, 1, "first person: low in the middle");
-            Assert.AreEqual(size.y * 0.78f, bottom.y, 1);
+            for (int i = 0; i < 60; i++) Press(-0.3, 1); // it eases over
+            Assert.AreEqual(size.x * 0.5f, Meter.X, 1, "first person: low in the middle");
+            Assert.AreEqual(size.y * 0.78f, Meter.Y, 1);
 
             _app.Scene.Rig.mode = CameraMode.free;
-            Press(0.2, 1);
+            for (int i = 0; i < 20; i++) Press(0.2, 1);
             Assert.False(Meter.Visible, "not in free fly");
         }
 

@@ -11,6 +11,8 @@ namespace SnowboardAnywhere.Game.Trees
         public bool TreeLines = true;
         /// <summary>the generated stems in clumps (off: -evenstems, FEAT-337)</summary>
         public bool StemClumps = true;
+        /// <summary>every tree sunk by the settled snowpack at its base (off: -noburial, on the bare ground as TS)</summary>
+        public bool SnowBurial = true;
         /// <summary>the glade trees' low branches trimmed (off: -notrim, FEAT-303)</summary>
         public bool Trim = true;
         /// <summary>the impostors past LOD2 (off: -noimpostors, LOD2's crossed quads to the far edge)</summary>

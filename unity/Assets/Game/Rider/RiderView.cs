@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the lead / lag chain from the -lead knobs</summary>
         public void SetLead(LeadTune t)
         {
-            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag;
+            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag; balance.Share = t.Balance;
         }
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
         /// <summary>
@@ -68,10 +68,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// edge may cross first). The edge the pose is built for needs no cap: the pose blend smooths it. Taste values (Drew, Dec 15: "when you rock left right really fast, the rider almost teleports")
         /// </summary>
         const float LEAN_RATE = 8, BOARD_RATE = 5;
-        /// <summary>the shoulders' counter-turn (rad) at a full spin wind-up, coiled against the spin to come. Taste value</summary>
-        const float COIL_TWIST = 0.5f;
-        /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
-        const float SKI_HIP_TWIST = 0.35f;
+        /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
+        const float DECK_TURN = 5;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
@@ -85,6 +83,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the pose table of the gear drawn</summary>
         PoseTable P => discipline == Discipline.Ski ? Poses.Ski : Poses.Board;
         bool Board => discipline == Discipline.Board;
+        /// <summary>his triggers have the board, or a rail does: it is drawn where it is</summary>
+        static bool Held(SimRider r) => r.Grinding ? RailAim.Helps(r) : Swing.On(r) && (r.OnGround ? r.Triggers.Swung : r.Triggers.Spin != 0);
 
         /// <summary>FEAT-139: -1 while the board and body are drawn turned round (riding switch, or goofy, not both)</summary>
         public float Facing { get; private set; } = 1;
@@ -138,7 +138,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Lean = new GameObject("rider Lean").transform;
             Lean.SetParent(Group, false);
             mats = materials;
-            snowCovered = mats.Length > 0 && mats[0].shader.name == "SnowboardAnywhere/RiderSnow";
+            skin = mats[(int)RiderRig.M.Skin].GetColor("_BaseColor");
+            snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
             Rig = new RiderRig(Lean, mats, goofy, discipline);
         }
 
@@ -154,12 +155,27 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// FEAT-595: the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change
+        /// the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change, and a
+        /// balaclava's colour alone only paints it
         /// </summary>
         public void SetLook(RiderLook look)
         {
-            if (!Rig.Look.Equals(look ?? RiderLook.Default)) Rebuild(look);
+            look ??= RiderLook.Default;
+            bool tint = look.FaceTint != faceTint;
+            if (tint)
+            {
+                faceTint = look.FaceTint;
+                mats[(int)RiderRig.M.Skin].SetColor("_BaseColor", faceTint is int c ? Rgb(c) : skin);
+            }
+            if (!Rig.Look.Equals(look)) Rebuild(look);
+            else if (tint) RiderKit.Paint(mats, Rig.worn);
         }
+
+        /// <summary>the face's own colour, for when the balaclava comes off, and the tint it has on now</summary>
+        readonly Color skin;
+        int? faceTint;
+
+        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         /// <summary>
         /// a new rig for the gear and `look`, in the same materials, starting afresh (TS rebuild()): the pose from the
@@ -182,8 +198,30 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the outfit's colours on this rider (TS RiderView.setOutfit; RiderRig.SetOutfit)</summary>
-        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves) =>
+        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves)
+        {
             RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
+            RiderKit.Paint(mats, Rig.worn);
+        }
+
+        string lens;
+
+        /// <summary>
+        /// The goggles in the lens worn, its colour and its shine as they look from outside (a Lenses id, "auto" resolved; TS
+        /// RiderView.setLens). Cheap when it is worn already, so it can be set every frame; a new rig keeps it, since every
+        /// body draws its lens in the Goggles material.
+        /// </summary>
+        public void SetLens(string worn)
+        {
+            if (worn == lens) return;
+            lens = worn;
+            var (metallic, smoothness) = Lens.Lenses.Finish(worn);
+            var goggles = mats[(int)RiderRig.M.Goggles];
+            goggles.SetColor("_BaseColor", Rgb(Lens.Lenses.Swatch(worn)));
+            goggles.SetFloat("_Metallic", metallic);
+            goggles.SetFloat("_Smoothness", smoothness);
+            RiderKit.Paint(mats, Rig.worn);
+        }
 
         /// <summary>destroy the rider's objects, meshes and materials</summary>
         public void Destroy()
@@ -208,6 +246,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
         {
+            waist = Quaternion.identity;
             SetGear(r.Goofy, r.Discipline);
             LandingKick(r, !visLive);
             ShowBoard();
@@ -226,13 +265,20 @@ namespace SnowboardAnywhere.Game.RiderBody
             // Landings, crashes, the chair and a jump in state snap it.
             bool snap = !visLive || seated || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
-            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
+            bool held = Held(r);
+            float yawWas = yawF.x;
+            if (snap) yawF.Snap(yaw);
+            else yawF.To(yawF.x + Wrap(yaw - yawF.x), held ? Mathf.Min(BoardLag, LeadTune.RailLag) : BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
-            if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
+            // out of a pipe's wall he stays square to it, as he comes back to it; the sim gives its normal
+            if (!r.OnGround && r.Pipe.Air == null) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
+            // the ease below is for the normal: a board his triggers hold does not lag a second time in it
+            if (held && !snap) baseQ = Quaternion.AngleAxis((yawF.x - yawWas) * Mathf.Rad2Deg, Vector3.up) * baseQ;
             if (restarted) { baseQ = q; restarted = false; }
+            else if (r.Pipe.Air != null && (r.Pipe.Decked || r.Pipe.DroppedIn)) baseQ = Quaternion.Slerp(baseQ, q, Ease(DECK_TURN, dt));
             else baseQ = Quaternion.Slerp(baseQ, q, Ease(30, dt)); // only smooths the ground normal; the yaw lag is the follow above
             Group.rotation = baseQ;
             SetDown(r, dt, seated, n, f);
@@ -253,6 +299,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // the bones ease back from the ragdoll in Recover; the pose eases on from where it was before the crash
                 Tumble.Stop(Rig);
                 Blend.Clear();
+                balance.Reset();
                 ResetLanding();
                 CalmClothes();
             }
@@ -280,6 +327,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
+            // on a rail the weight shows over the side it is tipping to
+            Grind.Weight(r, out double railAcross, out _);
+            if (live) phi += Facing * (float)railAcross * RailLean + balance.Now.Lean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
             leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
             return live;
@@ -299,7 +349,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
             float ex = rollF.x - LeanAngle;
-            Lean.localPosition = V(pv, 0, 0);
+            Lean.localPosition = V(pv, 0, Board ? SlideAlong(r, dt) : 0);
             Lean.localRotation = Euler(0, 0, -LeanAngle);
             if (Board)
             {
@@ -336,6 +386,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 else t.torso.x += 0.3f * pressLean;
                 t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.Squat, (float)r.JumpCharge)));
             }
+            // a slide's board is across the rail, so tipping off it rolls the pelvis over an end, as a press's balance does
+            Grind.Weight(r, out _, out double railAlong);
+            float railRoll = Board ? BAL_ROLL * Facing * (float)railAlong : 0;
+            t.hipsRot.z += railRoll; roll += railRoll;
             SkatePose(t, r);
             if (r.LandingShock > 0)
             {
@@ -382,51 +436,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             return roll;
         }
 
-        /// <summary>The physical layer on top of the pose (turn load, balance arms, the slip twist, the shoulders' lead), eased into `pose`</summary>
-        void BodyLayer(SimRider r, float dt, bool free, float yaw, float roll, PoseBranch branch)
-        {
-            var t = target;
-            if (free)
-            {
-                float g = Mathf.Min(1, Mathf.Abs((float)r.LateralG));
-                if (r.OnGround) t.hipsY -= 0.07f * g; // turn load compresses the legs
-                // arms out for balance with the load and in the air, capped at 80 degrees
-                float bal = 0.2f * g + (r.OnGround ? 0 : 0.15f), cap = 80 * D2R;
-                t.lShoulder.z = Mathf.Max(Mathf.Min(t.lShoulder.z, -cap), t.lShoulder.z - bal);
-                t.rShoulder.z = Mathf.Min(Mathf.Max(t.rShoulder.z, cap), t.rShoulder.z + bal);
-                // the upper body keeps facing the travel when the board slips sideways (a skid, or a hockey stop where the board
-                // is across and the shoulders stay down the hill)
-                float slip = 0;
-                if (r.OnGround && r.Speed > 2)
-                {
-                    slip = Wrap(Mathf.Atan2((float)r.Vx, (float)r.Vy) - yaw);
-                    float a = Mathf.Abs(slip);
-                    // backwards: a snowboard takes no twist; skis hold the cap past 90 deg and fade to none by 135 deg
-                    // (really backwards), so an overshooting hockey stop does not pop the chest back
-                    if (a > Mathf.PI / 2)
-                        slip = Board ? 0 : Mathf.Sign(slip) * (Mathf.PI / 2) * Mathf.Max(0, 1 - (a - Mathf.PI / 2) / (Mathf.PI / 4));
-                }
-                // BUG-034: a skier's hockey stop keeps the chest square to the fall line with the skis 84 deg across, so skis take
-                // the full slip (to 90 deg); the snowboarder keeps 70 % up to 60 deg on top of the side-on stance
-                float k = Board ? 0.7f : 1, twistCap = Board ? 1.05f : Mathf.PI / 2;
-                twist += (Mathf.Clamp(-slip * k, -twistCap, twistCap) - twist) * Ease(6, dt);
-            }
-            else twist -= twist * Ease(6, dt);
-            // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)
-            float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * LeadUpper : 0;
-            yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
-            // the skier splits the twist and the lead between the pelvis and the chest (SKI_HIP_TWIST); the snowboarder's twist
-            // is all in the chest
-            float hipShare = Board ? 0 : SKI_HIP_TWIST, hipYaw = Board ? HIP_YAW_SHARE : SKI_HIP_TWIST;
-            t.hipsRot.y += twist * hipShare - yawLeadF.x * hipYaw;
-            t.torso.y += twist * (1 - hipShare) - yawLeadF.x * (1 - hipYaw);
-            // the spin's wind-up shows as the shoulders coiled the other way, as the charge's crouch shows the pop's
-            if (free && r.OnGround) t.torso.y += COIL_TWIST * (float)r.SpinCharge;
-            FirstPersonArms(t);
-            Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : 10, dt);
-            pressRoll += (roll - pressRoll) * Ease(10, dt);
-        }
-
         /// <summary>FK from the blended pose: pelvis, spine, head and arms. Leg angles only stand when seated.</summary>
         void ApplyFK(Pose p, float xOff, float zOff, float yOff = 0)
         {
@@ -434,7 +443,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // pitch: positive bends toward the face, and three.js +x tips +y toward the back, so pitches are negated. The
             // waist bend spreads over three spine bones.
             Rig[B.Hips].localRotation = Euler(-p.hipsRot.x, p.hipsRot.y, p.hipsRot.z, true);
-            Rig[B.Spine].localRotation = Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
+            Rig[B.Spine].localRotation = waist * Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
             Rig[B.Spine1].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             Rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             Rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, p.head.y * 0.4f, p.head.z * 0.4f);
@@ -526,13 +535,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             Vector3 ls = p.lShoulder, rs = p.rShoulder;
             float le = p.lElbow, re = p.rElbow;
             p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f + knee.Step(dt); p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
-            float hipZ = 0, knees = 0;
+            float hipX = -pv, hipZ = 0, knees = 0;
+            if (Board) BalanceShift(p, r, dt, free);
             RestArms(p, r, dt, free, tuck, grab);
-            if (Board) BalanceArms(r, dt, free);
+            if (Board) { BalanceArms(r, dt, free); BalanceReach(p); }
             if (Board && !seated)
             {
                 // BUG-047: the hips sit over the loaded end and never below the deck under them
-                hipZ = HipsAlong(r, dt, free);
+                hipX += balance.Now.Across;
+                hipZ = HipsAlong(r, dt, free) - balance.Now.Along;
                 float floor = HipFloor(hipZ);
                 p.hipsY = Mathf.Max(p.hipsY, floor);
                 // the knees soak up the mogul bumps, never through the deck (TS gives the skier's knees neither)
@@ -541,7 +552,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // a deep crouch is a squat: the hips sit back toward the heel edge as they drop
             float squat = Board && free ? Smooth(SQUAT_FROM, SQUAT_FULL, p.hipsY) : 0;
             var back = Rig[B.Hips].parent.InverseTransformDirection(Lean.rotation * Vector3.left) * (SQUAT_BACK * squat);
-            ApplyFK(p, -pv, hipZ, knees);
+            ApplyFK(p, hipX, hipZ, knees);
             Rig[B.Hips].localPosition += back;
             bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge, or a skier's tips), a snowboarder's bowed a little toward each
@@ -563,7 +574,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     float lift = Mathf.Max(snow, deckCheck ? DeckDeficit() : 0);
                     if (lift < 0.003f) break;
                     p.hipsY += lift;
-                    ApplyFK(p, -pv, hipZ);
+                    ApplyFK(p, hipX, hipZ);
                     Rig[B.Hips].localPosition += back;
                     if (press) PressLegs(r);
                     FootGap = RiderIK.PinFeet(Rig, lp, rp);

@@ -15,6 +15,11 @@ namespace SnowboardAnywhere.Sim
         public double Rock;
         public SnowState Snow = new SnowState();
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
+        /// <summary>
+        /// the weight on the board an edge can catch with, 0..1 of what it is on the snow: less up a pipe's wall (<see cref="PipeRide"/>),
+        /// none while a landing settles (<see cref="EdgeModel.Settling"/>)
+        /// </summary>
+        public double Weight = 1;
         /// <summary>the sideways grip let go this step</summary>
         public bool Skidding;
         /// <summary>The line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
@@ -38,18 +43,10 @@ namespace SnowboardAnywhere.Sim
             double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double lx = hy, ly = -hx; // right-hand lateral
             double spd = Geom2D.Length(r.Vx, r.Vy);
-            var F = FeelFor(r.Discipline);
-
-            double groomed = r.Surface.Groomed;
-            double rock = r.Surface.Rock;
-            var snow = r.Snow;
-            double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
-            double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
-            double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
-                * (r.Switch ? 1 - SwitchGrip : 1);
             var c = RS;
-            c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd; c.F = F;
-            c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+            c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd;
+            ReadSnow(r, c);
+            c.Weight = EdgeModel.Settling(r, c) && r.JumpMode == JumpMode.Real ? 0 : 1;
             LineAssist.Step(r, c, input);
             if (EdgeModel.Carve(r, c, dt, input)) return;
             Brake.BrakeStep(r, c, dt, input);
@@ -57,13 +54,29 @@ namespace SnowboardAnywhere.Sim
             if (r.Crashed <= 0) r.TrackTurn(dt, spd, c.Skidding);
             Drag(r, c, dt, input);
             Glide(r, c, dt, input);
+            RailAim.Step(r, dt, input);
             if (Jumps.Jump(r, dt, input, n, ground)) return;
-            Jumps.FollowGround(r, dt, spd, n);
+            double px = r.X - r.Vx * dt, py = r.Y - r.Vy * dt, pz = r.Z;
+            Jumps.FollowGround(r, dt, spd, n, input);
             Collision.RideCollide(r);
+            Grind.Catch(r, px, py, pz); // riding onto a jib's buried end, or into its side
+        }
+
+        /// <summary>the snow under the board and the grip it gives, for the step's phases</summary>
+        internal static void ReadSnow(Rider r, RideStep c)
+        {
+            double groomed = r.Surface.Groomed;
+            double rock = r.Surface.Rock;
+            var snow = r.Snow;
+            double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
+            double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
+            double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
+                * (r.Switch ? 1 - SwitchGrip : 1);
+            c.F = FeelFor(r.Discipline); c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
         }
 
         /// <summary>The drag, aerodynamic and snow (FEAT-053, FEAT-112, FEAT-148, FEAT-152), one on-snow step.</summary>
-        static void Drag(Rider r, RideStep c, double dt, Input input)
+        internal static void Drag(Rider r, RideStep c, double dt, Input input)
         {
             double spd = c.Spd, H = c.H, latAcc = c.LatAcc, plough = c.Plough;
             var F = c.F; var snow = c.Snow;
@@ -78,7 +91,7 @@ namespace SnowboardAnywhere.Sim
             double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
             double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);
             double aero = aeroK * spd * spd * (r.Boost ? 0.55 : 1) + pressDrag;
-            double sinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
+            double sinkSpeed = r.SinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
             double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
             r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
             double snowDrag = snow.drag0 + snow.drag1 * spd
@@ -96,7 +109,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>The tuck push and skating (FEAT-085), standing on the uphill edge, riding switch (FEAT-139), then the velocity and position.</summary>
-        static void Glide(Rider r, RideStep c, double dt, Input input)
+        internal static void Glide(Rider r, RideStep c, double dt, Input input)
         {
             var n = c.N; var F = c.F;
             double hx = c.Hx, hy = c.Hy, spd = c.Spd, fall = c.Fall, gLat = c.GLat, vAlong = c.VAlong;
@@ -105,6 +118,12 @@ namespace SnowboardAnywhere.Sim
             if (input.Tuck && spd < 3 && r.SlopeDeg < 8)
             {
                 ax += hx * 2.0; ay += hy * 2.0;
+            }
+            // and sent downhill he gets going from a stop, however flat it is
+            else if (r.Triggers.Going > 0 && spd < 3 && r.BrakeAmt == 0)
+            {
+                double push = 2 * r.Triggers.Going * (1 - Geom2D.SmoothStep(r.SlopeDeg, 6, 10));
+                ax += hx * push; ay += hy * push;
             }
             // FEAT-085 / BUG-054: skate with the back foot out, a stroke every SkatePeriod s
             if (r.Skate == SkateState.On)
@@ -125,7 +144,7 @@ namespace SnowboardAnywhere.Sim
                 if (across > 0.75 && held) { r.Vx = r.Vy = 0; ax = ay = 0; }
             }
             // FEAT-139: going backwards along the heading, the steering axis turns round to the direction of travel
-            if (F.Fakie && vAlong < -FakieSpeed && r.BrakeAmt == 0) r.TurnRound();
+            if (F.Fakie && vAlong < -FakieSpeed && Swing.Straight(r)) r.TurnRound();
             else if (!F.Fakie && vAlong < -1 && spd > 2) { r.Vx *= 0.97; r.Vy *= 0.97; } // skis sliding backwards scrub speed
 
             r.Vx += ax * dt; r.Vy += ay * dt;

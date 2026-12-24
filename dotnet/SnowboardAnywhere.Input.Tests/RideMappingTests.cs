@@ -69,7 +69,38 @@ namespace SnowboardAnywhere.InputTests
             var back = m.Map(new RideSnapshot { Jump = 1, StickY = -1 }, r);
             Assert.AreEqual(-1, back.Lean, "the stick's brake leans back too");
             Assert.IsFalse(back.Brake);
-            Assert.AreEqual(0, back.Balance, "no balance while the jump is held");
+            Assert.AreEqual(-1, back.Balance, "the stick's fore-aft balances a held jump's load");
+            Assert.AreEqual(0, back.PressButton, "W / S are no press button");
+        }
+
+        [Test]
+        public void TheTriggersAskTheBoardAcrossARailAsDeepAsTheyArePulled()
+        {
+            var m = new RideMapping();
+            var r = OnSnow();
+            var i = m.Map(new RideSnapshot { AcrossLeft = 0.65f, AcrossRight = 1 }, r);
+            Assert.AreEqual(0.5, i.AcrossLeft, 1e-6, "half way from the dead zone");
+            Assert.AreEqual(1, i.AcrossRight, "a key");
+            i = m.Map(new RideSnapshot { AcrossLeft = 0.3f, StickX = 1, StickY = -1 }, r);
+            Assert.AreEqual((0.0, 0.0), (i.AcrossLeft, i.AcrossRight), "at the dead zone; and never the stick");
+            i = m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, Jump = 1 }, r);
+            Assert.AreEqual((1.0, -1.0), (i.AcrossLeft, i.Lean), "on the snow L2 still loads an ollie");
+        }
+
+        [TestCase(JumpMode.Real, 0)]
+        [TestCase(JumpMode.Arcade, 1)]
+        public void OnARailATriggerWithTheJumpLoadsNoEnd(JumpMode mode, double lean)
+        {
+            var m = new RideMapping();
+            var r = OnSnow();
+            r.JumpMode = mode;
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 10, 0);
+            var i = m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, Jump = 1 }, r);
+            Assert.AreEqual((true, -lean, false), (i.JumpHeld, i.Lean, i.Brake));
+            i = m.Map(new RideSnapshot { Tuck = 1, AcrossRight = 1, Jump = 1 }, r);
+            Assert.AreEqual((lean, false), (i.Lean, i.Tuck));
+            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r).Lean, "a key that is only the brake still does");
+            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, StickY = -1, Jump = 1 }, r).Lean, "and so does the stick");
         }
 
         [Test]
@@ -118,6 +149,19 @@ namespace SnowboardAnywhere.InputTests
             Assert.IsFalse(keys.Tuck, "the key balances instead of tucking");
             var both = m.Map(new RideSnapshot { PressTail = 1, Brake = 1, StickY = -1 }, r);
             Assert.AreEqual(-1, both.Balance, "clamped to -1");
+        }
+
+        [Test]
+        public void TheJumpKeepsThePressButtonApartFromItsLean()
+        {
+            var m = new RideMapping();
+            var i = m.Map(new RideSnapshot { Jump = 1, Brake = 1, PressNose = 1 }, OnSnow());
+            Assert.AreEqual(-1, i.Lean, "S picks the ollie over the press button's lean");
+            Assert.AreEqual(1, i.PressButton, "the button the sim cancels the jump with");
+            Assert.AreEqual(-1, i.Balance, "S balances a held jump's load");
+            var off = m.Map(new RideSnapshot { Jump = 1, Brake = 1 }, new Rider(null, null) { PressMode = PressMode.Off });
+            Assert.AreEqual(0, off.Balance, "no balance with Press balance Off");
+            Assert.AreEqual(-1, off.Lean, "the ollie lean as before");
         }
 
         [Test]

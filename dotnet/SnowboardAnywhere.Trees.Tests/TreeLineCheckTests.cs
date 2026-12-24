@@ -232,8 +232,6 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
-        [Ignore("#212 (BUG-204): measured 28 degrees on 99 % of Vail's piles but 45 at most, where a pile meets another line's "
-            + "trench wall (the TS game fails it the same way); turn this on when #212 lands")]
         public void ThePilesEaseUpNeverAWall()
         {
             var h = SideHits(Load());

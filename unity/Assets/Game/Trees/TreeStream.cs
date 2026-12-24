@@ -9,8 +9,10 @@ namespace SnowboardAnywhere.Game.Trees
     /// U-44: the tree cells round the streaming focus and the look-ahead point, built off the main thread by
     /// <see cref="TreeGenerator"/> the way TS Vegetation streams them: every cell within <see cref="Reach"/> m with its
     /// detected crowns, and the stand's stems at <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept
-    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing). U-45 draws
-    /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>.
+    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing; the shaders hand every stem
+    /// over to the crowns by <see cref="StemReach"/>, so a stem past it never draws, TreeBands.StemFade). U-45 draws
+    /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>. A new
+    /// <see cref="TreeGenerator.Burial"/> builds every held cell again.
     /// </summary>
     public sealed partial class TreeStream
     {
@@ -34,8 +36,15 @@ namespace SnowboardAnywhere.Game.Trees
 
         readonly Dictionary<(int, int), TreeCell> cells = new Dictionary<(int, int), TreeCell>();
         readonly Dictionary<(int, int), (double density, Task<TreeCell> task)> building = new Dictionary<(int, int), (double, Task<TreeCell>)>();
-        /// <summary>the density a cell's build last failed at: not retried (a bad .bin or stand PNG would re-read and log every frame) until the wanted density changes</summary>
-        readonly Dictionary<(int, int), double> failed = new Dictionary<(int, int), double>();
+        /// <summary>a failed build is tried again this many updates later (the terrain's RetryFrames), MaxTries times in all</summary>
+        const int RetryUpdates = 120, MaxTries = 3;
+        /// <summary>
+        /// the density a cell's build last failed at, how often, and the update its next try waits for. After MaxTries it is
+        /// left until the wanted density changes: a bad .bin or stand PNG would be read again for ever
+        /// </summary>
+        readonly Dictionary<(int, int), (double density, int tries, long retryAt)> failed =
+            new Dictionary<(int, int), (double, int, long)>();
+        long updates;
         /// <summary>
         /// the density each held cell was asked for. A cell's own Density is 0 when its stand gave no stems (no stand image,
         /// or one with no forest), so comparing that with the wanted density rebuilt such a cell every frame (U-45, bigsky)
@@ -58,6 +67,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             var inst = Generator.Pack.Meta.Instances;
             if (inst == null) return; // a pack with no instances: no cells
+            updates++;
             double cs = inst.CellSize;
             double Near(double minX, double minY, double size) =>
                 Math.Min(RecordCells.SquareDistance(minX, minY, size, x, y), RecordCells.SquareDistance(minX, minY, size, aheadX, aheadY));
@@ -70,7 +80,9 @@ namespace SnowboardAnywhere.Game.Trees
                 if (d > Reach) continue;
                 double want = d < (have && held > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
-                else if (have && held == want || failed.TryGetValue(key, out var f) && f == want) continue;
+                // a held cell sunk into another snowpack builds again (one that finishes in the old one, on the next update)
+                else if (have && held == want && cells[key].Burial == Generator.Burial
+                    || failed.TryGetValue(key, out var f) && f.density == want && (f.tries >= MaxTries || updates < f.retryAt)) continue;
                 building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();
@@ -81,8 +93,9 @@ namespace SnowboardAnywhere.Game.Trees
                 building.Remove(key);
                 if (t.Status != TaskStatus.RanToCompletion)
                 {
-                    failed[key] = density;
-                    Report(t.Exception?.GetBaseException() ?? new TaskCanceledException(t));
+                    int tries = failed.TryGetValue(key, out var f) && f.density == density ? f.tries + 1 : 1;
+                    failed[key] = (density, tries, updates + RetryUpdates);
+                    if (tries == 1) Report(t.Exception?.GetBaseException() ?? new TaskCanceledException(t));
                     continue;
                 }
                 failed.Remove(key);
@@ -99,7 +112,7 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var key in scratch) { CellDropped?.Invoke(cells[key]); cells.Remove(key); asked.Remove(key); }
         }
 
-        /// <summary>a failed cell build, for the Unity log (TreeStream.Unity.cs)</summary>
+        /// <summary>a cell build's first failure, for the Unity log (TreeStream.Unity.cs)</summary>
         static partial void Report(Exception e);
     }
 }

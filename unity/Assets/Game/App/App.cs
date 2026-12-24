@@ -55,6 +55,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a setting changed outside the Settings screen (the play mode tests): saved and applied as the screen does</summary>
         public void SettingChanged(string what) => _settings?.Changed(what);
         internal MenuFlow MenuFlow => _menu;
+        internal GearRoom Gear => _gear;
         public MapScreen Map => _maps?.Screen;
         public MiniMap Minimap => _maps?.Mini;
         /// <summary>the minimap for this ride frame (Update, after the ride's frame)</summary>
@@ -74,6 +75,7 @@ namespace SnowboardAnywhere.Game.App
         MenuFlow _menu;
         MapFlow _maps;
         SettingsFlow _settings;
+        GearRoom _gear;
         FirstRunFlow _firstRun;
         ResortPicker _picker;
         ReleaseToasts _releases;
@@ -94,6 +96,7 @@ namespace SnowboardAnywhere.Game.App
             bool launch = NextPack == null;
             _load = new LoadLog(launch ? Time.realtimeSinceStartupAsDouble * 1000 : 0);
             if (launch) _load.Add("engine start", 0); // Unity's boot and splash, up to the first script
+            ApplyMute();
             if (RunOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
         }
 
@@ -121,7 +124,7 @@ namespace SnowboardAnywhere.Game.App
             _options = RunOptions.Current;
             _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
-            _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
+            _profile = new UserProfile(TestProfile || _args.Scripted, cfg.PacksDir, Http);
             string asked = RunOptions.Current.Pack; // "" when the command line names none
             string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, out _resort, out string error))
@@ -145,7 +148,7 @@ namespace SnowboardAnywhere.Game.App
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
                 // a test, a still or a perf run keeps no menu still, so what it shows never depends on an earlier run
-                string keepDir = TestProfile || _args.AnyStill || _args.Perf != null ? null : _profile.Dir;
+                string keepDir = TestProfile || _args.AnyStill || _args.Scripted ? null : _profile.Dir;
                 _menu = new MenuFlow(_resort, local.Count, status, Settings.metric, cam, Scene, _args.MenuStill, _load, keepDir,
                     () => Settings.str("quality"));
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
@@ -161,6 +164,7 @@ namespace SnowboardAnywhere.Game.App
                     System.IO.Path.Combine(_profile.Dir, "shots"));
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
+                _gear = new GearRoom(this, _panel, _screens, cam, _settings, () => Menu.Picture, _resort.Name);
                 Ghosts?.Dress(Settings);
                 Rides.Replays.TakeSaved += take => Ghosts?.Add(take); // -debug's L: the new take rides behind the menu at once
                 _menu.Menu.el.Add(_picker.el);
@@ -227,9 +231,9 @@ namespace SnowboardAnywhere.Game.App
             if (_args.AnyStill || (TestProfile && TestAccount == null)) return null;
             IAccount account = TestProfile ? TestAccount : Accounts.Accounts.Service;
             var client = new BuildItClient(Http, Environment.GetEnvironmentVariable("SBA_BUILDIT_URL"));
-            var watch = new BuildWatch(account, client);
+            var watch = new BuildWatch(account, client, log: Debug.LogException);
             watch.Start();
-            return new ResortBuilds(account, client, watch);
+            return new ResortBuilds(account, client, watch, log: Debug.LogException);
         }
 
         /// <summary>what a failed start made: the screens and every other root object (the camera, the ride scene)</summary>
@@ -254,6 +258,8 @@ namespace SnowboardAnywhere.Game.App
             m.Ride += OnRide;
             m.Map += RideFromMap;
             m.ResetStart += Rides.ResetSpawn;
+            m.OpenGear += OpenGear;
+            Pause.openGear = OpenGear;
             m.ChangeResort += () => { _account.Close(); _picker.Toggle(); };
             Rides.SpawnChanged += s => m.SetStart(MenuInfo.StartLine(_resort.Pack.Meta), s != null);
             Rides.LoadSpawn();
@@ -269,8 +275,26 @@ namespace SnowboardAnywhere.Game.App
                 if (_options.Accounts) OpenAccount();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
+                if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
+                if (_args.GaugeStills is { } gauge) StartCoroutine(gauge.Run(this));
+                if (_args.GearStill is { } gear) StartCoroutine(gear.Run(this));
+                if (_args.YetiStills is { } yeti) StartCoroutine(yeti.Run(this));
                 HoldEyeOption();
             };
+        }
+
+        /// <summary>the gear room, over the live menu or a paused ride; Done comes back to the same place</summary>
+        public void OpenGear()
+        {
+            if (State == AppState.Menu && !Menu.ready)
+            {
+                Menu.Note("The gear room opens once the resort has loaded.");
+                return;
+            }
+            if (State != AppState.Menu && !Rides.Paused) return;
+            _picker.Close();
+            _account.Close();
+            _gear.Enter();
         }
 
         /// <summary>ride another resort: the scene reloads into it</summary>
@@ -361,10 +385,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the dev console set -cam or the eye pose: on the live menu, hold the eye there or give the menu back</summary>
         void OnOption(string name)
         {
+            if (name == "mute") ApplyMute();
             if (name == "shadowtype" || name == "shadowsize") _settings?.ApplyGraphics();
             if (name == "x" || name == "y" || name == "h") Rides?.LoadSpawn(); // the next ride's start
-            if (name == "lineAssist") Rides?.ApplySettings(name); // the rider and the trial take the new assist
-            if (State != AppState.Menu || !Menu.ready) return;
+            if (RideSettings.Reads(name)) Rides?.ApplySettings(name); // the rider, the trial and the yeti take it now
+            if (State != AppState.Menu || !Menu.ready || _gear.Open) return; // the room holds the menu as it is
             switch (name)
             {
                 case "cam": case "x": case "y": case "h": case "pitch": case "fov": case "eye":
@@ -373,6 +398,12 @@ namespace SnowboardAnywhere.Game.App
                     break;
             }
         }
+
+        /// <summary>
+        /// -mute silences the listener only, so every source, filter and the music keep running as in a played run. Unmuted
+        /// sets 1 rather than leaving the volume alone, so an Editor Play session never inherits a muted listener.
+        /// </summary>
+        static void ApplyMute() => AudioListener.volume = RunOptions.Current.Mute ? 0 : 1;
 
         void Update()
         {
@@ -383,6 +414,13 @@ namespace SnowboardAnywhere.Game.App
             SettingsScreen.Tick(Time.unscaledDeltaTime);
             _music?.Frame(Time.unscaledDeltaTime);
             if (_args.UiStill != null && Menu.ready) _args.UiStill.Frame(this, Time.unscaledDeltaTime);
+            if (_gear.Open)
+            {
+                // the menu or the paused ride waits as it stood; the pause's own keys are the room's until it shuts
+                _gear.Frame(Time.unscaledDeltaTime);
+                Rides.FeedPad(dt, false);
+                return;
+            }
             if (State == AppState.Ride)
             {
                 Rides.Frame(dt);
@@ -407,16 +445,23 @@ namespace SnowboardAnywhere.Game.App
         void LateUpdate()
         {
             if (Scene == null) return; // the first-run screen
-            var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
+            var view = _gear.Shown ? RideView.Room : State == AppState.Menu ? RideView.Menu
+                : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
                 : Rides.Replaying ? RideView.Replay : RideView.Riding;
             Scene.LateFrame(Time.deltaTime, view);
+            _gear.LateFrame();
             // TS reads the track key in RidingState, MapState and ReplayState only (RewindState reads only the rewind key);
             // it takes effect from the next frame's Update
             Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
                 || view == RideView.Replay && !Rides.Replays.Rewinding;
+            _screens.Song.Update(Scene.Music.Showing, view == RideView.Riding || view == RideView.Replay, Rides.Replays.ViewerOpen,
+                Hud.Lines, _panel.Root.layout.width);
             Rides.AfterCamera();
             Scene.ListenFromCamera();
         }
+
+        /// <summary>the UI at another scale than the settings', for the stills</summary>
+        internal void PoseUiScale(float scale) => _panel.SetUiScale(scale);
 
         void OnDestroy()
         {
@@ -429,6 +474,8 @@ namespace SnowboardAnywhere.Game.App
 
         void DisposeSystems()
         {
+            _gear?.Dispose();
+            _gear = null;
             Rides?.Dispose();
             _eye?.Dispose();
             Menu?.Dispose();
