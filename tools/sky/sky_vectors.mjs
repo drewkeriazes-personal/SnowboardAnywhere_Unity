@@ -24,9 +24,10 @@ const edits = {
       'this.sun.intensity = (1.4 + 2.3 * warm) * up * (this.storm || this.overcast ? 1 : 1 + 0.55 * midday(elevationDeg));'],
     ['const exposure = 0.75 * (0.55 + 0.45 * up);',
       'const exposure = 0.75 * (0.55 + 0.45 * up) * (this.storm || this.overcast ? 1 : 1 + (0.62 / 0.75 - 1) * ramp(elevationDeg, 14, 6));']],
-  'Atmosphere.ts': [['* tr * SUN_E', '* tr * SUN_E * (1 - 0.5 * midday(st.sunElevationDeg))'],
-    ['* tg * SUN_E', '* tg * SUN_E * (1 - 0.5 * midday(st.sunElevationDeg))'],
-    ['* tb * SUN_E', '* tb * SUN_E * (1 - 0.32 * midday(st.sunElevationDeg))']],
+  'Atmosphere.ts': [['const sat = 1 + 0.9 * w,', 'const sat = 1 + 0.9 * w * (1 - midday(st.sunElevationDeg)),'],
+    ['* tr * SUN_E', '* tr * SUN_E * (1 - 0.35 * midday(st.sunElevationDeg))'],
+    ['* tg * SUN_E', '* tg * SUN_E * (1 - 0.34 * midday(st.sunElevationDeg))'],
+    ['* tb * SUN_E', '* tb * SUN_E * (1 - 0.2 * midday(st.sunElevationDeg))']],
 };
 const middayPlugin = {
   name: 'midday',

@@ -13,9 +13,11 @@ namespace SnowboardAnywhere.Game.Sky
     {
         /// <summary>
         /// the sky's radiance (red, green, blue) and the sun's light at a full midday, as shares of TS's. Blue keeps more:
-        /// dimmed evenly, TS's pale horizon turns a murky green
+        /// dimmed evenly, TS's pale horizon turns a murky green. TS's extra saturation under a high sun goes with it (Grade):
+        /// on a darker sky it took the red to 0. Photos from 2,300 to 3,200 m in February near noon (Val Thorens, Wikimedia
+        /// Commons) have the sky 25 deg up at about sRGB (42, 82, 178) to (53, 89, 161), and snow 8 to 10 times as bright
         /// </summary>
-        static readonly double[] MiddaySky = { 0.5, 0.5, 0.68 };
+        static readonly double[] MiddaySky = { 0.65, 0.66, 0.8 };
         public const double MiddaySun = 1.55;
         /// <summary>
         /// the exposure under a high sun, a share of the low sun's: the tone curve flattens toward white, and sunlit snow
