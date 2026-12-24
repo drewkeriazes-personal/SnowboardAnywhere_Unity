@@ -54,6 +54,11 @@ namespace SnowboardAnywhere.Game.Terrain
     {
         public const int MaxLevel = 14, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
+        /// <summary>
+        /// the finest spacing under a park jump (m): 1 m cells leave teeth where its sides meet the hill, and 25 cm ones cost the
+        /// GPU twice as much again for little to see in the stills
+        /// </summary>
+        const double JumpRes = 0.5;
         const int EvictFrames = 600;
         const int RetryFrames = 120;
         const int N = ChunkMesh.N, Ring = ChunkMesh.Ring;
@@ -83,6 +88,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public TerrainExposure Exposure { get; }
         /// <summary>the tree wells once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
         public TerrainWells Wells { get; private set; }
+        /// <summary>the park's built shapes in the snow as drawn (<see cref="SetEdits"/>), else null</summary>
+        public TerrainEdits Edits { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
         public IReadOnlyList<TerrainChunk> Shown => _shown;
 
@@ -242,6 +249,10 @@ namespace SnowboardAnywhere.Game.Terrain
             return (Pack.Far?.Meta.Res ?? 128) / 2;
         }
 
+        /// <summary>a node still coarser than <see cref="JumpRes"/> over a jump</summary>
+        bool UnderJump(double size, double minX, double minY) =>
+            Edits != null && size / N > JumpRes && Edits.Shaded(minX, minY, minX + size, minY + size);
+
         /// <summary>
         /// Choose chunks under one node (TS Terrain.update) and add what to draw to <see cref="Shown"/>; true when the
         /// node's square is covered. A wanted chunk that is not built yet draws its built children, else its parent draws
@@ -255,7 +266,8 @@ namespace SnowboardAnywhere.Game.Terrain
             double zmid = (Pack.Meta.ZMin + Pack.Meta.ZMax) / 2;
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (size / N > MinRes(minX + size / 2, minY + size / 2) && level < MaxLevel && dist < size * SplitK)
+            bool fine = size / N <= MinRes(minX + size / 2, minY + size / 2);
+            if (level < MaxLevel && dist < size * SplitK && (!fine || UnderJump(size, minX, minY)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;
@@ -341,6 +353,11 @@ namespace SnowboardAnywhere.Game.Terrain
                 double b = Math.Max(c.Res, Pack.Moguls.Meta.Res) * 2 + fall;
                 all &= Tiles.Request(Pack.Moguls, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b, Pack.Moguls.Dir);
             }
+            if (c.Res <= DemGround.MOGUL_MAX_RES && Pack.AfternoonBumps is MaskSet soft)
+            {
+                double b = soft.Meta.Res * 2;
+                all &= Tiles.Request(soft, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b, soft.Dir);
+            }
             if (c.Res <= TerrainTracks.MaxRes) all &= Tracks.TilesIn(Tiles, c.MinX, c.MinY, c.Size);
             // a mogul chunk without the mask takes the forest gating its rock from the cover levels: wait for them
             if (!UsesMask(c) && c.Res <= TerrainMoguls.ShadeMaxRes && Moguls.Any) all &= _host.CoverReady;
@@ -375,7 +392,7 @@ namespace SnowboardAnywhere.Game.Terrain
             try
             {
                 ChunkMesh.Build(c.built, _setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level,
-                    Moguls, Wells?.Drawn, Tracks, Exposure, Pack.Cover);
+                    Moguls, Wells?.Drawn, Tracks, Exposure, Pack.Cover, Edits);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; _host.BuildFailed(e); }
@@ -429,6 +446,17 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
+        /// How far the busy groomers' bumps have grown today, 0..1 (<see cref="TerrainMoguls.SetAfternoon"/>): cheap to call every
+        /// frame. The chunks that show them are rebuilt, still drawn meanwhile, when it moves a step.
+        /// </summary>
+        public void SetAfternoon(double grown)
+        {
+            if (!Moguls.SetAfternoon(grown)) return;
+            foreach (var c in _chunks.Values)
+                if (c.state == TerrainChunk.State.Built && Moguls.Grows(c.MinX, c.MinY, c.Size, c.Res)) c.stale = true;
+        }
+
+        /// <summary>
         /// Give the wells their trees: from now on <see cref="Moguls"/>.Ground sinks into them and the chunks over them
         /// draw them. The season is TreeWells' own default (TS's February) until Wells.Sim.setSnow.
         /// </summary>
@@ -439,14 +467,41 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
+        /// Build <paramref name="edits"/> into the snow (null: none): <see cref="Moguls"/>.Ground rides them from now on, and the
+        /// built chunks under them are rebuilt, still drawn meanwhile, as the wells' are. Only between batches with every chunk
+        /// uploaded: a chunk built across the change could hold either set and never be marked. <paramref name="drawn"/>: what the
+        /// chunks draw instead, for a shape with a mesh of its own over them (a pipe).
+        /// </summary>
+        public void SetEdits(TerrainEdits edits, TerrainEdits drawn = null)
+        {
+            if (Busy || _ready.Count > 0) throw new InvalidOperationException("SetEdits while chunks are building or waiting to upload");
+            var old = Edits;
+            Edits = drawn ?? edits;
+            Moguls.Ground.edits = edits;
+            foreach (var e in new[] { old, Edits })
+            {
+                if (e == null) continue;
+                if (e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
+                if (e.Lanes is LaneSnow l) MarkStale(l.MinX, l.MinY, l.MaxX, l.MaxY); // they reach past the shapes
+            }
+        }
+
+        /// <summary>
         /// between batches, with every built chunk uploaded (an upload clears stale): draw the wells' latest stamp,
         /// rebuilding the built chunks under the old and new windows
         /// </summary>
         void TakeWells()
         {
             if (Wells == null || _ready.Count > 0 || !Wells.Take(out double x0, out double y0, out double x1, out double y1)) return;
+            MarkStale(x0, y0, x1, y1);
+        }
+
+        /// <summary>every built chunk over the box rebuilds, drawn as it was until then</summary>
+        void MarkStale(double x0, double y0, double x1, double y1)
+        {
             foreach (var c in _chunks.Values)
-                if (c.state == TerrainChunk.State.Built && c.MinX < x1 && c.MinX + c.Size > x0 && c.MinY < y1 && c.MinY + c.Size > y0) c.stale = true;
+                if (c.state == TerrainChunk.State.Built && c.MinX < x1 && c.MinX + c.Size > x0 && c.MinY < y1 && c.MinY + c.Size > y0)
+                    c.stale = true;
         }
 
         /// <summary>
@@ -457,11 +512,13 @@ namespace SnowboardAnywhere.Game.Terrain
         public double GroundNow(double x, double y)
         {
             double g = Tiles.GroundNow(x, y) + (Wells != null ? Wells.Sim.at(x, y) : 0);
+            if (Edits != null) g += Edits.At(x, y) + Edits.Lift(x, y);
             if (!Moguls.Any) return g;
             double d = Sim.Moguls.MOGUL_FALL_D; // the fall line's samples
             Tiles.GroundNow(x + d, y); Tiles.GroundNow(x - d, y); Tiles.GroundNow(x, y + d); Tiles.GroundNow(x, y - d);
-            var m = Pack.Moguls;
-            if (m != null && m.Contains(x, y) && !m.Has(x, y)) m.LoadTile((int)Math.Floor((x - m.Meta.MinX) / m.Size), (int)Math.Floor((y - m.Meta.MinY) / m.Size));
+            foreach (var m in new[] { Pack.Moguls, Pack.AfternoonBumps })
+                if (m != null && m.Contains(x, y) && !m.Has(x, y))
+                    m.LoadTile((int)Math.Floor((x - m.Meta.MinX) / m.Size), (int)Math.Floor((y - m.Meta.MinY) / m.Size));
             return g + Moguls.Delta(x, y, DemGround.MOGUL_MAX_RES);
         }
 

@@ -25,6 +25,34 @@ namespace SnowboardAnywhere.Sim
         bool physicsSampling { get; set; }
     }
 
+    /// <summary>
+    /// A ground with shapes built into its snow (a park's jumps and pads). Its own interface, as <see cref="IStandGround"/>
+    /// is, so a ground without any needs nothing.
+    /// </summary>
+    public interface IBuiltGround
+    {
+        /// <summary>the shapes built into the snow, or null for none</summary>
+        TerrainEdits Built { get; }
+    }
+
+    /// <summary>A groomed run whose snow bumps up through the day (<see cref="AfternoonBumps"/>); other grounds need nothing.</summary>
+    public interface ISoftBumpGround
+    {
+        /// <summary>how bumped up the run is here now, 0..1</summary>
+        double SoftBumps(double x, double y);
+    }
+
+    /// <summary>
+    /// A ground that knows the stand overhead: the pack's 10 m canopy grid (TS Pack.canopyAt), which the snowpack and the
+    /// powder depth read for canopy interception. Its own interface, not an IGround member, so the test planes and other
+    /// grounds need nothing and read as open ground.
+    /// </summary>
+    public interface IStandGround
+    {
+        /// <summary>how closed and tall the canopy is over (x, y), 0..1; 0 without a grid, outside it or before it loads</summary>
+        double StandAt(double x, double y);
+    }
+
     /// <summary>An exact plane falling toward +y (north) at `deg` degrees: the TS checks' `plane(deg)`.</summary>
     public sealed class PlaneGround : IGround
     {
@@ -60,7 +88,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>0 = hard wall (tree trunk, tall boulder), 1 = rampable rock</summary>
         public int kind;
         public double top, radius;
-        /// <summary>BUG-141: a rideable rock's snow height at its centre (NaN for everything else)</summary>
+        /// <summary>BUG-141: a rock's snow height at its centre (NaN for everything else)</summary>
         public double ground;
         public bool inside, ledge;
     }
@@ -72,12 +100,15 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>What the rider asks of TS Collider (trees, rocks, walls, decks, brush); `Collider` (U-23) is the spatial hash.</summary>
+    /// <summary>how a rider asking what he hits is off the snow: not at all, flying, or a crashed body falling</summary>
+    public enum Aloft { No, Flying, Falling }
+
     public interface ICollider
     {
         RockDome rockDome(double x, double y, double span, RockDome @out);
         double floorAt(double x, double y, double z, double reach);
-        /// <summary>null when nothing is hit</summary>
-        Hit resolve(double x, double y, double z, double r);
+        /// <summary>null when nothing is hit; off the snow a trunk tapers, and a flying rider has no rock in his way</summary>
+        Hit resolve(double x, double y, double z, double r, Aloft aloft = Aloft.No);
         double brushAt(double x, double y, double z, double r);
         /// <summary>the first trunk, rock or wall on a -> b padded by `pad`, as a share 0..1 of the way; 1 when clear</summary>
         double segmentHit(double ax, double ay, double az, double bx, double by, double bz, double pad = 0.4);

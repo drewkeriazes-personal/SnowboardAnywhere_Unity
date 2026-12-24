@@ -11,6 +11,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -68,13 +68,40 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void ReadsTheModel()
         {
-            Assert.AreEqual(RiderModel.Original, RiderLook.Default.Model, "the code-built rider until Drew picks a round");
-            Assert.AreEqual(RiderModel.V3, Of(("model", "v3")).Model);
+            Assert.AreEqual(RiderModel.Original, RiderLook.Default.Model, "the code-built rider");
+            Assert.AreEqual(RiderModel.V4, Of(("model", "v4")).Model);
             Assert.AreEqual(RiderModel.Original, Of(("model", "v9")).Model, "a round this build does not have is the default");
             Assert.AreEqual(RiderModel.Original, Of(("model", "2")).Model, "never by number");
-            Assert.AreEqual("v2", RiderLook.Key(RiderModel.V2));
-            Assert.AreEqual(RiderModel.V3, Of(("model", "v2")).Model, "v2 is no longer offered: a saved v2 rides as v3");
-            Assert.AreEqual(RiderLook.Default.WithModel(RiderModel.V1), Of(("model", "v1")));
+            Assert.AreEqual("v4", RiderLook.Key(RiderModel.V4));
+            foreach (string retired in new[] { "v1", "v2", "v3" })
+                Assert.AreEqual(RiderLook.Default.WithModel(RiderModel.V4), Of(("model", retired)), $"a saved {retired} rides as the model there is");
+        }
+
+        [Test]
+        public void ReadsTheBalaclava()
+        {
+            RiderLook V4(params (string k, object v)[] kv) => Of(kv).WithModel(RiderModel.V4);
+            Assert.AreEqual((FacePiece.Bare, (int?)null), (V4().Face, V4().FaceTint), "none until the player picks one: his own skin");
+            Assert.AreEqual(FacePiece.Bare, V4(("face", "scarf")).Face, "unknown is bare");
+            Assert.AreEqual(FacePiece.Black, V4(("face", "black"), ("faceColor", "#00ff00")).Face);
+            Assert.AreNotEqual(0x00ff00, V4(("face", "black"), ("faceColor", "#00ff00")).FaceTint, "only custom takes the picked colour");
+            Assert.AreEqual(FacePiece.Rainbow, V4(("face", "rainbow")).Face);
+            Assert.AreEqual(0x12abef, V4(("face", "custom"), ("faceColor", "#12ABef")).FaceTint);
+            foreach (object bad in new object[] { null, "", "red", "#12abe", "#12abeg", "#+2abef", 5.0 })
+                Assert.AreEqual(0xef4444, V4(("face", "custom"), ("faceColor", bad)).FaceTint, $"{bad ?? "null"}: the default colour");
+            Assert.AreEqual(0xef4444, V4(("face", "custom")).FaceTint, "custom with no colour picked yet");
+        }
+
+        [Test]
+        public void BalaclavaIsTheModelsAndItsColourNeverRebuildsTheRig()
+        {
+            var original = Of(("face", "custom"), ("faceColor", "#123456"));
+            Assert.AreEqual((FacePiece.Bare, (int?)null), (original.Face, original.FaceTint), "Original has none");
+            Assert.AreEqual(0x123456, original.WithModel(RiderModel.V4).FaceTint, "the pick is kept for the model that has it");
+            RiderLook Custom(string hex) => Of(("model", "v4"), ("face", "custom"), ("faceColor", hex));
+            Assert.AreEqual(Custom("#123456"), Custom("#654321"), "a turn of the wheel paints, it does not rebuild");
+            Assert.AreNotEqual(Custom("#123456"), Of(("model", "v4")), "putting it on does");
+            Assert.AreNotEqual(Custom("#123456"), Of(("model", "v4"), ("face", "rainbow")));
         }
 
         [Test]
@@ -82,7 +109,7 @@ namespace SnowboardAnywhere.Rider.Tests
         {
             var slim = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Puffy, BottomFit.Slim);
             Assert.Less(slim.Fit.Shin, 1);
-            Assert.AreEqual(FitShape.Of(TopFit.Shell, BottomFit.Baggy).Shin, slim.WithModel(RiderModel.V3).Fit.Shin,
+            Assert.AreEqual(FitShape.Of(TopFit.Shell, BottomFit.Baggy).Shin, slim.WithModel(RiderModel.V4).Fit.Shin,
                 "a model's wide pants keep the baggy deck clearance whatever the Bottom pick");
         }
 
@@ -91,8 +118,8 @@ namespace SnowboardAnywhere.Rider.Tests
         {
             Assert.IsTrue(new RiderLook(HeadPiece.Hood, HandPiece.Gloves).Equals(new RiderLook(HeadPiece.Hood, HandPiece.Gloves)));
             Assert.IsFalse(RiderLook.Default.Equals(new RiderLook(HeadPiece.Hood, HandPiece.Gloves)));
-            Assert.IsFalse(RiderLook.Default.Equals(RiderLook.Default.WithModel(RiderModel.V2)), "a model switch rebuilds the rig");
-            Assert.AreNotEqual(RiderLook.Default.GetHashCode(), RiderLook.Default.WithModel(RiderModel.V2).GetHashCode());
+            Assert.IsFalse(RiderLook.Default.Equals(RiderLook.Default.WithModel(RiderModel.V4)), "a model switch rebuilds the rig");
+            Assert.AreNotEqual(RiderLook.Default.GetHashCode(), RiderLook.Default.WithModel(RiderModel.V4).GetHashCode());
         }
     }
 }

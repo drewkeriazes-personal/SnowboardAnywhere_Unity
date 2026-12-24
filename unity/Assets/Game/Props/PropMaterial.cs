@@ -4,13 +4,13 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// three's MeshStandardMaterial as URP Lit, cloned from Resources/PropLit.mat or PropLitEmission.mat. Those assets put
-    /// URP Lit and its emission variant in a player build: the pipeline's default material is Editor only, and a player
+    /// three's MeshStandardMaterial as URP Lit, cloned from Resources/PropLit.mat, PropLitEmission.mat or PropLitClip.mat. Those assets
+    /// put URP Lit and its emission and cut-out variants in a player build: the pipeline's default material is Editor only, and a player
     /// strips the variants no built material uses. Colours are sRGB hex as in TS; roughness becomes smoothness 1 - r.
     /// </summary>
     static class PropMaterial
     {
-        static Material _plain, _emission;
+        static Material _plain, _emission, _clip;
 
         public static Material Lit(string name, string color, float roughness, float metalness = 0, Texture map = null, string emissive = null, Texture emissiveMap = null, float emissiveIntensity = 1)
         {
@@ -25,6 +25,19 @@ namespace SnowboardAnywhere.Game.Props
                 m.SetColor("_EmissionColor", (Color)Canvas2D.Hex(emissive) * emissiveIntensity);
                 if (emissiveMap != null) m.SetTexture("_EmissionMap", emissiveMap);
             }
+            return m;
+        }
+
+        /// <summary>
+        /// printed fabric cut out where its picture is clear, with a little of its own light so it reads in the shade and against
+        /// the sun
+        /// </summary>
+        public static Material Banner(string name, Texture map)
+        {
+            var m = new Material(Base(ref _clip, "PropLitClip")) { name = name };
+            m.SetTexture("_BaseMap", map);
+            m.SetTexture("_EmissionMap", map);
+            m.SetColor("_EmissionColor", Canvas2D.Hex("#6a6a6a"));
             return m;
         }
 

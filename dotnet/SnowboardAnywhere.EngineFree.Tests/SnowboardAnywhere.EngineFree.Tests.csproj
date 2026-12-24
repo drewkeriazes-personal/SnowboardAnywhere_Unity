@@ -23,6 +23,9 @@
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/ParkSignPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
@@ -34,6 +37,11 @@
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/ShotView.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostStartLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PackParks.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PackParks.Pipes.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ParkProblem.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ParkTestLine.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PipeTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
@@ -55,6 +63,7 @@
     <Compile Include="../../unity/Assets/Game/Vfx/PuffRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
+    <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/CrowdTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/RiderReadout.cs" />
@@ -71,6 +80,10 @@
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the park check, and the ride over a jump it shares with ParkSignSpeedTests -->
+    <Compile Include="../SnowboardAnywhere.ParkCheck/*.cs" Exclude="../SnowboardAnywhere.ParkCheck/Program.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- the camera and spray cores, and the scripted rides their golden tests replay -->
     <Compile Include="../../unity/Assets/Game/App/TracksideCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/CameraMapping.cs" />
@@ -78,6 +91,10 @@
     <Compile Include="../../unity/Assets/Game/Camera/CameraPose.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Grind.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Room.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseStill.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />

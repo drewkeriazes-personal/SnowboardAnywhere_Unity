@@ -22,11 +22,13 @@
 #settings-screen .title { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xxl); letter-spacing: 1.4px; margin-right: var(--sp-4); }
 #settings-screen .cathint { flex-direction: row; }
 #settings-screen .search { margin: 0 0 0 auto; width: 260px; min-height: 36px; }
-#settings-screen .search > .unity-text-field__input, #settings-screen .path > .unity-text-field__input, #settings-screen .hex > .unity-text-field__input {
+#settings-screen .search > .unity-text-field__input, #settings-screen .path > .unity-text-field__input {
     padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: var(--fill); color: var(--text); font-size: var(--fs-md); -unity-font-definition: url("../../../Fonts/barlow-500.ttf");
 }
 #settings-screen .search.nav-focus > .unity-text-field__input { border-color: var(--accent); border-width: 2px; }
-#settings-screen .peek, #settings-screen .close { min-height: 36px; margin-left: var(--sp-4); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; }
+#settings-screen .peek, #settings-screen .filter, #settings-screen .close { min-height: 36px; margin-left: var(--sp-4); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; }
+#settings-screen .filter.on { color: var(--accent-ink); background-color: var(--accent); border-color: var(--accent); }
+#settings-screen .filter.nav-focus { border-width: 2px; border-color: var(--accent); }
 #settings-screen .close { width: 36px; padding: 0; font-size: var(--fs-xl); }
 #settings-screen .fps { min-width: 56px; margin-left: var(--sp-4); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-right; }
 
@@ -57,6 +59,12 @@
 #settings-screen .srow { flex-direction: row; align-items: center; min-height: var(--row-h); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
 #settings-screen .srow.nav:hover { background-color: var(--fill); }
 #settings-screen .srow .lbl { flex-grow: 1; flex-shrink: 1; font-size: var(--fs-md); }
+/* the name over its default; the default is a button only while the row is changed */
+#settings-screen .names { flex-grow: 1; flex-shrink: 1; padding: 2px var(--sp-2) 2px 0; }
+#settings-screen .dflt { align-self: flex-start; font-size: var(--fs-xs); color: var(--dim); }
+#settings-screen .changed .dflt { color: var(--accent); }
+#settings-screen .changed .dflt:hover { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); }
+#settings-screen.changed-only .sub { display: none; }
 #settings-screen .srow .pend { display: none; margin: 0 var(--sp-2); padding: 1px var(--sp-2); border-radius: var(--r-sm); background-color: var(--accent-wash); color: var(--accent); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 0.9px; }
 #settings-screen .srow.pending .pend { display: flex; }
 #settings-screen .srow .ctl { width: 280px; max-width: 55%; flex-shrink: 0; flex-direction: row; align-items: center; justify-content: flex-end; }
@@ -93,7 +101,7 @@
 #settings-screen .val { min-width: 48px; -unity-text-align: middle-right; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); }
 /* colour */
 #settings-screen .swatch { width: 28px; height: 28px; margin-right: var(--sp-2); border-radius: var(--r-sm); border-width: 1px; border-color: var(--line-strong); }
-#settings-screen .hex { width: 110px; margin: 0; }
+#settings-screen .hex { width: 84px; font-size: var(--fs-md); }
 /* action */
 #settings-screen .act { min-height: 34px; padding: 0 var(--sp-4); border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; white-space: nowrap; }
 #settings-screen .act.primary { background-color: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

@@ -1,0 +1,19 @@
+// Runs TreeKit.hlsl's stem handover on the GPU for TreeStemFadeTests: per (tree, distance) the tree as UnpackTree reads it,
+// its handover visibility and its crown growth at that horizontal distance
+#pragma kernel Probe
+
+#include "../Shaders/TreeKit.hlsl"
+
+StructuredBuffer<TreeGpu> Trees;
+StructuredBuffer<float> Dist;
+RWStructuredBuffer<float4> Out; // stem draw (-1 on a crown), visibility, growth, 0
+uint Count, Dists;
+
+[numthreads(64, 1, 1)]
+void Probe(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= Count * Dists) return;
+    Tree t = UnpackTree(Trees[id.x / Dists]);
+    float d = Dist[id.x % Dists];
+    Out[id.x] = float4(t.stem, TreeStemVis(d, t.stem), TreeStemGrowth(d, t.grow), 0);
+}

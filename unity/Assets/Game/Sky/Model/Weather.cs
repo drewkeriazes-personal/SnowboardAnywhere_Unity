@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             double s = Math.Max(0.04, l.BaseSun);
             var sun = new double[3]; var sky = new double[3]; var ground = new double[3];
-            double snow = 0.8 * (Math.Max(0, l.SunDirThree[1]) * s + l.BaseHemi) / Math.PI;
+            double snow = 0.8 * (Math.Max(0, l.LightDirThree[1]) * s + l.BaseHemi) / Math.PI; // the moon lights them at night
             for (int i = 0; i < 3; i++)
             {
                 sun[i] = l.SunColor[i] * s;

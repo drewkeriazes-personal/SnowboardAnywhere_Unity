@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Sim
 {
-    /// <summary>What TreeWells reads of the pack: the fall line (Pack.fallAt) and the mask's groomed share.</summary>
-    public interface IWellGround
+    /// <summary>What TreeWells reads of the pack: the fall line (Pack.fallAt), the mask's groomed share and the stand.</summary>
+    public interface IWellGround : IStandGround
     {
         /// <summary>the downhill gradient (dz/dx, dz/dy negated) into `o`</summary>
         double[] fallAt(double x, double y, double[] o);
@@ -74,14 +74,18 @@ namespace SnowboardAnywhere.Sim
             return -(a + (b - a) * ty) / 255 * WELL_MAX;
         }
 
-        /// <summary>a conifer's well depth at its trunk (m): the snowpack's share, none on a groomer, less in spring</summary>
+        /// <summary>
+        /// a conifer's well depth at its trunk (m): the snowpack's share, none on a groomer, less in spring, and shallower
+        /// in closed timber than round a lone glade tree, as the snowpack under the stand is
+        /// </summary>
         double depthAt(double x, double y, double z)
         {
             var f = pack.fallAt(x, y, tmp);
             double l = Geom2D.Length(f[0], f[1], 1);
             var a = Snowpack.aspectOf(f[0] / l, f[1] / l, asp); // the normal leans downhill
             double groomed = pack.groomedAt(x, y);
-            return Math.Min(WELL_MAX, WELL_K * Snowpack.snowpackDepth(snow, z, a[0], a[1])) * (1 - groomed) * (spring ? SPRING_K : 1);
+            double depth = Snowpack.snowpackDepth(snow, z, a[0], a[1], pack.StandAt(x, y));
+            return Math.Min(WELL_MAX, WELL_K * depth) * (1 - groomed) * (spring ? SPRING_K : 1);
         }
 
         /// <summary>follow the rider (pack x, y): restamp when the window moves, or when the trees or the snow in it changed; true when it restamped</summary>

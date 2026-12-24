@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
     /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 202.
     /// </summary>
-    public sealed class TreeRenderer : MonoBehaviour, ITreeInstanceBuffer<TreeGpu>, IInstanceSink
+    public sealed partial class TreeRenderer : MonoBehaviour, ITreeInstanceBuffer<TreeGpu>, IInstanceSink
     {
         public ComputeShader cull;
         public Shader nearShader, farShader, clumpShader, clumpBakeShader;
@@ -45,6 +45,8 @@ namespace SnowboardAnywhere.Game.Trees
         public bool lod0 = true;
         /// <summary>the command line's forest switches; set before Init</summary>
         public ForestKnobs knobs = new ForestKnobs();
+        /// <summary>the snowpack the trees sink into (<see cref="TreeGenerator.Burial"/>; null: on the bare ground)</summary>
+        public Sim.TreeBurial burial;
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 300;
@@ -62,12 +64,16 @@ namespace SnowboardAnywhere.Game.Trees
         [Header("FEAT-157 snow on the trees (TS treeSnowState)")]
         [Range(0, 1)] public float snowLoad = 0.35f;
         [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
+        [Tooltip("the storm's part of snowLoad, and the share of it still on the trees (TreeSnowDay.Storm, Keep)")]
+        [Range(0, 1)] public float snowStorm = 0, snowKeep = 1;
         [Tooltip("LOD0 sway (0 off); the stills keep it still")]
         public float wind = 1;
         [Tooltip("off: queue no draws (a measure's trees-off pass)")]
         public bool drawTrees = true;
         [Tooltip("skip the trees the camera's last frame drew something in front of (a ridge, nearer trees)")]
         public bool occlusion = true;
+        [Tooltip("cast only where the shadow can reach the view (off: every LOD0 and LOD1 tree in the shadow distance casts)")]
+        public bool shadowReach = true;
         [Tooltip("levels finer of the occlusion pyramid a tree in LOD0's band is tested at (0: the level every other tree gets)")]
         [Range(0, 3)] public int occlusionDetail = 2;
         [Tooltip("draw the near cards, the one-quad cards, LOD1, LOD2 and the impostors in that order (off: the shader's queue)")]
@@ -117,13 +123,17 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>the ride's streaming focus and look-ahead point (pack m); NaN streams round the camera alone</summary>
         double streamX = double.NaN, streamY, aheadX, aheadY;
 
-        /// <summary>a tree cell staged on the pool, and the pack rect whose ground it waits for</summary>
+        /// <summary>a tree cell staged on the pool, the pack rect whose ground it waits for, and its shade map trees (or null)</summary>
         readonly struct Staged
         {
             public readonly TreeGpu[] Data;
             public readonly Bounds Bounds;
             public readonly double[] Ground;
-            public Staged(TreeGpu[] data, Bounds bounds, double[] ground) { Data = data; Bounds = bounds; Ground = ground; }
+            public readonly float[] Shade;
+            public Staged(TreeGpu[] data, Bounds bounds, double[] ground, float[] shade)
+            {
+                Data = data; Bounds = bounds; Ground = ground; Shade = shade;
+            }
         }
 
         static int Id(string n) => Shader.PropertyToID(n);
@@ -143,6 +153,7 @@ namespace SnowboardAnywhere.Game.Trees
                 Debug.LogError("[trees] the baked tree kit was built for other species crown ratios than the pack contract's: "
                     + "bake it again (Game > Trees > Bake tree kit)");
             Cover = TreeCover.Begin(pack);
+            InitShade();
             var t0 = DateTime.UtcNow;
             genTask = Task.Run(() =>
             {
@@ -151,14 +162,20 @@ namespace SnowboardAnywhere.Game.Trees
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
 
+        /// <summary>the day's snow on the boughs (<see cref="TreeSnowDay.OfDay"/>), drawn from the next frame</summary>
+        public void SetSnow(in TreeSnowState s) =>
+            (snowLoad, snowStorm, snowKeep, snowMelt, snowGhost) =
+                ((float)s.Load, (float)s.Storm, (float)s.Keep, (float)s.Melt, (float)s.Ghost);
+
         /// <summary>where the cells stream round from the next tick: the ride's focus and its look-ahead point (pack m)</summary>
         public void SetStreamPoints(double x, double y, double aheadX, double aheadY) =>
             (streamX, streamY, this.aheadX, this.aheadY) = (x, y, aheadX, aheadY);
 
-        /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
+        /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded, and the shade map drawn round the
+        /// camera (it redraws one layer a tick, so a still taken before then shows it half drawn)</summary>
         public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && Slots.Queued == 0
             && Slots.Held == 0
-            && Cover.Ready && (!clumpsOn || Clumps.Busy == 0);
+            && Cover.Ready && (!clumpsOn || Clumps.Busy == 0) && ShadeSettled;
 
         void Update()
         {
@@ -182,8 +199,9 @@ namespace SnowboardAnywhere.Game.Trees
             }
             if (Stream == null || Kit == null) return;
             SetBands();
+            Stream.Generator.Burial = burial;
             Stream.Forest = forest;
-            Stream.StemReach = nearRadius + 1000;
+            Stream.StemReach = TreeBands.StemReach(nearRadius);
             Stream.Reach = handover.StreamReach;
             if (double.IsNaN(streamX)) Stream.Update(px, py, px, py);
             else Stream.Update(streamX, streamY, aheadX, aheadY);
@@ -201,22 +219,28 @@ namespace SnowboardAnywhere.Game.Trees
                 var t = staging[key];
                 staging.Remove(key);
                 if (t.Status != TaskStatus.RanToCompletion) { Debug.LogException(t.Exception); continue; }
-                Slots.Enqueue(key, t.Result.Data, t.Result.Bounds, t.Result.Ground);
+                var r = t.Result;
+                Slots.Enqueue(key, r.Data, r.Bounds, r.Ground);
+                // the shade map takes a cell when it is staged, not when its ground is in: TS adds it as the cell loads
+                if (r.Shade != null)
+                    Shade?.Add((key.Item2, key.Item3), r.Ground[0], r.Ground[1], r.Ground[2] - r.Ground[0], r.Shade);
             }
             Slots.RetryHeld(); // held again if its ground is still not ready
             Slots.Upload(uploadBudget);
+            TickShade(px, py);
         }
 
         void OnReady(TreeCell c)
         {
             var key = (InstanceLayer.Tree, c.Cx, c.Cy);
+            Func<double, double, double> height = Shade != null ? Pack.DemHeight : null;
             staging[key] = Task.Run(() =>
             {
                 var a = WorldFrame.ToUnity(c.MinX, c.MinY, c.ZMin - 1);
                 var b = WorldFrame.ToUnity(c.MinX + c.Size, c.MinY + c.Size, c.ZMax);
                 var bounds = new Bounds((a + b) / 2, b - a);
                 var ground = new[] { c.MinX, c.MinY, c.MinX + c.Size, c.MinY + c.Size };
-                return new Staged(TreeGpu.Stage(c), bounds, ground);
+                return new Staged(TreeGpu.Stage(c), bounds, ground, height != null ? TreeShadeLayers.Instances(c, height) : null);
             });
             Slots.Unqueue(key);
         }
@@ -236,6 +260,7 @@ namespace SnowboardAnywhere.Game.Trees
             var key = (InstanceLayer.Tree, c.Cx, c.Cy);
             staging.Remove(key);
             Remove(key);
+            Shade?.Remove((c.Cx, c.Cy));
         }
 
         /// <summary>the GPU side is up: <see cref="Put"/> can take instances</summary>
@@ -391,8 +416,9 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);
             Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));
             Shader.SetGlobalVector(Id("_TreeLeanFar"), new Vector2(0.6f * (b1 - f1), b1 - f1));
-            float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
-            Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
+            float stemReach = Pack.Meta.Stands != null && forest > 0 ? TreeBands.StemReach(near) : 1e8f;
+            var (stemFrom, stemTo) = TreeBands.StemFade(stemReach);
+            Shader.SetGlobalVector(Id("_TreeStemFade"), new Vector3(stemFrom, stemTo, forest));
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
             handover = TreeBands.Handover(e, density, knobs.Clumps, knobs.ClumpFar, Pack.Cover != null);
             clumpsOn = handover.Clumps;
@@ -400,6 +426,7 @@ namespace SnowboardAnywhere.Game.Trees
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
             Shader.SetGlobalFloat(Id("_TerrainTreeReach"), handover.TerrainTreeReach);
             Shader.SetGlobalFloat(Id("_TerrainStemReach"), stemReach);
+            Shader.SetGlobalFloat(Id("_TerrainStemFrom"), stemFrom);
             Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
             Shader.SetGlobalVector(Id("_TerrainTreeEnd"), new Vector2(handover.TerrainTreeEndFrom, handover.TerrainTreeEndTo));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
@@ -407,6 +434,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             foreach (int l in Lod0Mats) mats[l].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
+            Shader.SetGlobalVector(Id("_TreeStorm"), new Vector2(snowStorm, snowKeep));
             var (lo, hi) = GhostBand;
             float oz = (float)WorldFrame.Origin.z;
             Shader.SetGlobalVector(Id("_TreeGhostZ"), new Vector2((float)(lo - oz), (float)(hi - oz)));
@@ -424,6 +452,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
+            // destroyed in edit mode (a closed scene, a test's NewScene), where OnDestroy does not run on a component without
+            // ExecuteAlways: let go here, or the dead forest goes on drawing into every later camera
+            if (this == null) { Release(); return; }
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
             if (targetCamera != null && cam != targetCamera && cam.cameraType == CameraType.Game) return;
             Draw(cam);
@@ -458,8 +489,10 @@ namespace SnowboardAnywhere.Game.Trees
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();
             float far = edges[3];
-            // the near trees cast within the main light's shadow distance (and a crown's reach past it), in view or not
-            float shadowDist = castShadows && urp != null && urp.supportsMainLightShadows ? urp.shadowDistance + 20 : -1;
+            // the near trees cast within the main light's shadow distance (and a crown's reach past it) where their shadow can
+            // reach the view, in view or not
+            float shadowDist = CasterReach(urp);
+            var reach = shadowReach ? ShadowReach.Of(RenderSettings.sun, cam, urp) : ShadowReach.KeepAll;
             foreach (var s in Slots.Live)
             {
                 var b = s.Bounds;
@@ -469,7 +502,7 @@ namespace SnowboardAnywhere.Game.Trees
                 // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
                 float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
                 b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
-                if (d > shadowDist && !GeometryUtility.TestPlanesAABB(planes, b)) continue;
+                if (!GeometryUtility.TestPlanesAABB(planes, b) && (d > shadowDist || !ShadowReach.Reaches(planes, b, reach))) continue;
                 for (int i = 0; i < s.Pages.Length; i++)
                 {
                     var (start, count) = s.Span(i);
@@ -486,6 +519,7 @@ namespace SnowboardAnywhere.Game.Trees
             cull.SetVectorArray(Id("_Planes"), planeVecs);
             cull.SetFloat(Id("_HalfWMax"), Kit.HalfWMax);
             cull.SetFloat(Id("_TreeShadowDist"), shadowDist);
+            cull.SetVector(Id("_ShadowReach"), reach);
             cull.SetInt(Id("_HizFineLod0"), occlusionDetail);
             occluder ??= new TreeOcclusion(cull);
             occluder.Begin(cam, k, occlusion);
@@ -516,6 +550,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>LOD0 trees drawn as one-quad cards past the mid edge after the last Draw (a GPU readback; stats only)</summary>
         public long DrawnMid() => TreeDrawMap.DrawnMid(ReadArgs());
+
+        /// <summary>LOD0 and LOD1 trees queued as shadow casters after the last Draw (a GPU readback; stats only)</summary>
+        public long DrawnCasters() => TreeDrawMap.DrawnCasters(ReadArgs());
 
         /// <summary>rocks and shrubs drawn after the last Draw, main and shadow caster draws (a GPU readback; stats only)</summary>
         public (long main, long shadow) DrawnExtras() => TreeDrawMap.DrawnExtras(ReadArgs());
@@ -551,6 +588,7 @@ namespace SnowboardAnywhere.Game.Trees
             Kit?.Dispose(); Kit = null;
             occluder?.Dispose(); occluder = null;
             Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; genTask = null;
+            ReleaseShade();
         }
     }
 }

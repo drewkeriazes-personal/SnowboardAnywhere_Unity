@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.DualSense
     /// landingShock), a buzz on a crash, a texture on rock or scree, bumps at speed (the board's vertical jolt), a press
     /// being balanced (a hum that beats faster and harder toward either end), a tick at each time-trial checkpoint, the
     /// Outrun monster's footfalls. Lightbar: the goggle lens colour, pulsing red as the monster closes, flashing green on a
-    /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top.
+    /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top;
+    /// where they swing the board, both stiffen where the dig starts.
     /// The ride feeds it Update each frame (Idle in menus, Stop at the end); rumble goes to the DualSense when it is live,
     /// else to `fallbackRumble` (the Input System's motors for any other pad).
     /// </summary>
@@ -35,8 +36,19 @@ namespace SnowboardAnywhere.Game.DualSense
         public const double RIDE_RUMBLE = 0.35;
         /// <summary>press: the share of the balance range where the warning starts</summary>
         const double PRESS_WARN = 0.35;
+        /// <summary>
+        /// Realistic's balance: the beat from just out of the green to going over (1/s); how strong it is there, as the red nears and
+        /// starts, and at the end; and what of it lasts between beats
+        /// </summary>
+        const double BeatSlow = 2.5, BeatFast = 11, Faint = 0.12, Warned = 0.35, Alarmed = 0.65, Rest = 0.2, RestRed = 0.6;
+        /// <summary>the light motor's share on the heavy one, which is felt more, and what the hand away from the fall gets of it</summary>
+        const double HeavyShare = 0.8, FarHand = 0.3;
+        /// <summary>a press held, all well</summary>
+        const double Hum = 0.07;
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static readonly byte[] RIGHT_CLICK = DualSenseReports.TriggerWeapon(2, 4, 3), OFF = DualSenseReports.TriggerOff();
+        /// <summary>the triggers swing the board: free to where it is across, four fifths of the pull, then stiffer as the edge bites</summary>
+        static readonly byte[] BiteFrom = DualSenseReports.TriggerFeedback(8, 4, 7);
         static readonly byte[][] LEFT_FX = BuildLeft();
         static byte[][] BuildLeft() { var a = new byte[8][]; for (int i = 0; i < 8; i++) a[i] = DualSenseReports.TriggerFeedback(1, 1 + i); return a; }
 
@@ -52,7 +64,7 @@ namespace SnowboardAnywhere.Game.DualSense
 
         readonly List<Effect> pulses = new List<Effect>();
         double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
-        bool prevPressing;
+        bool prevPressing, prevSquared;
         double lastStrong = -1, lastWeak = -1;
         readonly byte[] rgb = new byte[3];
 
@@ -106,7 +118,7 @@ namespace SnowboardAnywhere.Game.DualSense
             prevCrash = r.Crashed;
             // textures: rock and scree under the board (a gritty high buzz)
             double ts = 0, tw = 0;
-            bool onSnow = f.riding && r.OnGround && !r.IsOnFoot;
+            bool onSnow = f.riding && r.OnGround && !r.IsOnFoot && !r.Grinding;
             if (onSnow && r.Speed > 1)
             {
                 double v = Math.Min(1, r.Speed / 18), rock = Math.Min(1, r.Surface.Rock + 0.6 * r.Surface.Scree);
@@ -130,17 +142,23 @@ namespace SnowboardAnywhere.Game.DualSense
             prevChop = r.Chop;
             // a press being balanced: a hum, then a beat that quickens and hardens toward either end; the heavy motor toward
             // the loaded end catching (a slam), the light one toward the board dropping flat
-            if (onSnow && r.Pressing)
+            bool real = r.JumpMode == JumpMode.Real;
+            if (onSnow && r.Pressing && !prevPressing) Pulse(0.06, 0.15, 0.3);
+            if (real) Balance(dt, f.riding ? Tipping.Held(r) : default, ref ts, ref tw);
+            else if (onSnow && r.Pressing)
             {
-                if (!prevPressing) Pulse(0.06, 0.15, 0.3);
                 double over = r.PressBalance * r.PressDir, warn = Smooth(PRESS_WARN, 1, Math.Abs(over));
                 pressPhase += dt * (1.5 + 8.5 * warn);
                 double beat = Math.Pow(0.5 + 0.5 * Math.Sin(pressPhase * Math.PI * 2), 2);
                 tw += 0.07;
                 if (over > 0) ts += warn * (0.25 + 0.6 * beat); else tw += warn * (0.25 + 0.6 * beat);
             }
-            else if (prevPressing && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
+            if (prevPressing && !(onSnow && r.Pressing) && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
             prevPressing = onSnow && r.Pressing;
+            // the board stopping square across a rail: one tick
+            bool squared = f.riding && Grind.Squared(r);
+            if (squared && !prevSquared) Pulse(0.05, 0.35, 0.6);
+            prevSquared = squared;
             // combine
             double sm = ts, wm = tw;
             for (int i = pulses.Count - 1; i >= 0; i--)
@@ -154,6 +172,27 @@ namespace SnowboardAnywhere.Game.DualSense
             Extras(dt, f);
         }
 
+        /// <summary>
+        /// Realistic's press or rail: nothing in the green, a light slow beat in the amber, a hard fast one in the red. On a rail it is in
+        /// the hand he falls toward, the other only following; in a press the heavy motor is the end that catches, the light one the drop
+        /// </summary>
+        void Balance(double dt, in Tipping tip, ref double strong, ref double weak)
+        {
+            if (!tip.On) { pressPhase = 0; return; }
+            if (!tip.Across) weak += Hum;
+            double near = tip.Near;
+            if (!(near > 0)) { pressPhase = 0; return; }
+            pressPhase += dt * (BeatSlow + (BeatFast - BeatSlow) * near);
+            // from its top, so the first one is felt at once
+            double beat = Math.Pow(0.5 + 0.5 * Math.Cos(pressPhase * Math.PI * 2), 2), red = Smooth(0.44, 0.54, near);
+            double much = Faint + (Warned - Faint) * Math.Min(1, 2 * near)
+                + red * (Alarmed - Warned + (1 - Alarmed) * Math.Max(0, 2 * near - 1)), rest = Rest + (RestRed - Rest) * red;
+            double k = much * (rest + (1 - rest) * beat) * tip.Alarm / near;
+            bool heavy = tip.Across ? tip.At < 0 : tip.End != TipEnd.Off;
+            strong += HeavyShare * k * (heavy ? 1 : FarHand);
+            weak += k * (heavy ? FarHand : 1);
+        }
+
         /// <summary>Paused or in a menu: no rumble, triggers off.</summary>
         public void Idle()
         {
@@ -163,7 +202,8 @@ namespace SnowboardAnywhere.Game.DualSense
         }
 
         /// <summary>Session over.</summary>
-        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = false; prevChop = 0; }
+        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0;
+            prevPressing = prevSquared = false; prevChop = pressPhase = 0; }
 
         /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
         public double StrongNow { get; private set; }
@@ -208,6 +248,7 @@ namespace SnowboardAnywhere.Game.DualSense
             }
             // adaptive triggers: quantised so a report goes out only when the feel changes
             if (!triggers || !f.riding || r.IsOnFoot) pad.SetTriggers(OFF, OFF);
+            else if (Swing.On(r)) { var fx = r.Grinding ? OFF : BiteFrom; pad.SetTriggers(fx, fx); }
             else
             {
                 double dig = r.OnGround ? Math.Min(1, Math.Max(r.Scrape * 1.4, r.BrakeAmt * 0.35)) : 0;

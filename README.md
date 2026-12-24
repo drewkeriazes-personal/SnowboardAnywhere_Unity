@@ -16,11 +16,12 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 
 | Keyboard | Controller (DualSense / Xbox) | Action |
 | --- | --- | --- |
-| A / D | left stick | steer; spin in the air |
-| W / S | R2 / L2 (RT / LT) | tuck / brake; flip in the air; walk on foot |
-| Space (hold, release) | ✕ (A) | jump |
+| A / D | left stick | steer; spin in the air (held while jump charges it winds up the full spin) |
+| W / S | R2 + L2 (RT + LT) tuck; left stick up points downhill | tuck / brake; flip in the air, off a nollie / ollie; walk on foot (Classic and Arcade: R2 tuck, L2 brake) |
+| 1 / 3 (hold) | L2 / R2 (LT / RT) | Realistic: swing the board left / right, on snow and on rails; deeper = further across, and the last fifth of the pull is how hard you brake. Check, stop, slide; in the air, spin left / right (Settings > Feature flags > L2 / R2 on snow: Swing + dig, Swing or Classic) |
+| Space (hold, release) | ✕ (A) | jump; with W / S held an ollie / nollie, loaded on the press balance (let go of W / S, then W / S balance it; release near the centre for the full pop). A flat charge held past full fades away |
 | Shift | □ (X) | squat, hard carve with steer, grab in the air, sprint on foot |
-| Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S balance it) |
+| Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S or the stick balance it); add L2 / R2 for a butter. In Realistic they flip: with jump held they load a front / back flip, held in the air it goes round (Classic and Arcade: pressed while jump is held, it cancels the jump into that press) |
 | X (hold) | ○ (B) | skate on the flat |
 | E | △ (Y) | ride a lift, skip to the top; strap in or out away from lifts |
 | B | L3 | strap in or out, anywhere |
@@ -28,7 +29,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | G (hold) | R3 | look behind |
 | Alt or right mouse button | right stick | look around |
 | ` | | free fly camera |
-| M | D-pad right | map; drop in anywhere (V: 3D mountain view) |
+| M | D-pad right | map; drop in anywhere (V: 3D mountain view; P or R1 / L1: go to a terrain park) |
 | P | D-pad left | piste lines |
 | N | D-pad down | next song |
 | T | | nearest time trial (when on in Settings) |
@@ -37,7 +38,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | R (hold) | | restart |
 | Esc | Options (Start) | pause and settings |
 
-Every action can be rebound in Settings > Controls. Menus take the arrows or the D-pad, Enter or ✕ to pick and Esc or ○ to go back.
+Every action can be rebound in Settings > Controls. Menus take the arrows or the D-pad, Enter or ✕ to pick and Esc or ○ to go back. Gear, on the main and pause menus, opens the gear room: change your outfit, board and goggles on your rider, pick any colour on a wheel and keep outfits of your own.
 
 ## Resorts and music
 

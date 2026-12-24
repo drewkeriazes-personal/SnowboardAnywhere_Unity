@@ -24,6 +24,13 @@ namespace SnowboardAnywhere.Game.Terrain
         public const double WornMaxRes = 8;
         /// <summary>TS Terrain.setMoguls: a change smaller than this leaves the bump chunks as built</summary>
         const double RebuildScale = 0.05, RebuildCreep = 0.3;
+        /// <summary>
+        /// the afternoon bumps grow in this many steps a day, ridden and drawn on the same one: a step lifts the snow by
+        /// 2 cm at most
+        /// </summary>
+        const int GrowSteps = 20;
+        /// <summary>the steepest slope of an afternoon bump the shader's bytes hold; the bumps' own stay under it</summary>
+        const double SlopeMost = 0.5;
 
         readonly PackReader pack;
         readonly bool treeLines;
@@ -31,14 +38,16 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>whose ground <see cref="local"/> is: a thread keeps the last terrain it built for until it builds for
         /// another (it held that terrain's pack before), so a new terrain never gets an old one's lines or shape</summary>
         [ThreadStatic] static TerrainMoguls localOwner;
-        [ThreadStatic] static double[] lineTmp, fallTmp;
+        [ThreadStatic] static double[] lineTmp, fallTmp, gradTmp, cellTmp;
 
         /// <summary>the amplitude multiplier (0: TS `?nomoguls`) and uphill creep (m) the bump chunks are built with</summary>
         public double Scale { get; private set; } = 1;
         public double Creep { get; private set; }
+        /// <summary>how far the busy groomers' bumps have grown (0..1), ridden and drawn</summary>
+        public double Afternoon { get; private set; }
         /// <summary>counts the changes that rebuild the bump chunks, so a chunk built across one is built again</summary>
         public int Season { get; private set; }
-        /// <summary>the pack has a moguls set or worn tree lines (TS Pack.hasMoguls)</summary>
+        /// <summary>the pack has a moguls set, an afternoon bumps set or worn tree lines (TS Pack.hasMoguls)</summary>
         public readonly bool Any;
         /// <summary>the main thread's ground: what a sim riding this terrain should read (same lines, shape, scale and creep)</summary>
         public readonly DemGround Ground;
@@ -52,7 +61,7 @@ namespace SnowboardAnywhere.Game.Terrain
             this.treeLines = treeLines;
             Shape = mogulShape ?? MogulShape.Default;
             Ground = Local; // the first one loads the cover levels the lines are gated by, before any worker asks
-            Any = pack.Moguls != null || Ground.treeLines != null;
+            Any = pack.Moguls != null || pack.AfternoonBumps != null || Ground.treeLines != null;
         }
 
         /// <summary>this thread's ground, with the shape and the current scale and creep</summary>
@@ -61,7 +70,10 @@ namespace SnowboardAnywhere.Game.Terrain
             get
             {
                 if (localOwner != this) { local = new DemGround(pack, treeLines, Shape); localOwner = this; }
-                if (local != Ground) local.setMoguls(Scale, Creep); // the main thread's is the sim's, set live by Set
+                if (local == Ground) return local; // the main thread's is the sim's, set live by Set
+                local.setMoguls(Scale, Creep);
+                local.SetAfternoon(Afternoon);
+                local.edits = Ground?.edits; // the first one becomes Ground; no moguls in a park's lanes
                 return local;
             }
         }
@@ -91,6 +103,46 @@ namespace SnowboardAnywhere.Game.Terrain
             Scale = scale; Creep = creepM; Season++;
             return true;
         }
+
+        /// <summary>
+        /// Grow the busy groomers' bumps to `grown` (0..1), to the nearest step, for the ride and the chunks alike; true when the
+        /// chunks that show them (<see cref="Grows"/>) must be rebuilt.
+        /// </summary>
+        public bool SetAfternoon(double grown)
+        {
+            if (pack.AfternoonBumps == null) return false;
+            double step = grown > 0 ? Math.Round(Math.Min(1, grown) * GrowSteps) / GrowSteps : 0;
+            if (step == Afternoon) return false;
+            Afternoon = step; Season++;
+            Ground.SetAfternoon(step);
+            return true;
+        }
+
+        /// <summary>a chunk of spacing `res` over this square shows afternoon bumps once they have grown</summary>
+        public bool Grows(double minX, double minY, double size, double res)
+        {
+            var set = pack.AfternoonBumps;
+            if (set == null || res > DemGround.MOGUL_MAX_RES) return false;
+            var cell = cellTmp ??= new double[4];
+            double step = set.Meta.Res;
+            for (double y = minY - step; y <= minY + size + step; y += step)
+                for (double x = minX - step; x <= minX + size + step; x += step)
+                    if (set.Sample(x, y, cell)[0] > 0) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The slope of the afternoon bumps at a vertex, pack east and north, as the two bytes the shader reads
+        /// (Moguls.hlsl SoftBumpShade): 128 is level, and 0 a chunk without any. Any thread.
+        /// </summary>
+        public (byte east, byte north) SoftSlope(double x, double y, double res)
+        {
+            if (Afternoon <= 0 || res > DemGround.MOGUL_MAX_RES) return (0, 0);
+            var o = gradTmp ??= new double[3];
+            return Local.SoftBumpGrad(x, y, o) ? (SlopeByte(o[1]), SlopeByte(o[2])) : ((byte)128, (byte)128);
+        }
+
+        static byte SlopeByte(double slope) => (byte)(128 + Math.Round(Math.Max(-1, Math.Min(1, slope / SlopeMost)) * 127));
 
         /// <summary>the trench and bumps a chunk of spacing `res` adds to the DEM here (0 on coarser chunks), any thread</summary>
         public double Delta(double x, double y, double res)

@@ -12,18 +12,22 @@ namespace SnowboardAnywhere.Sim
         {
             var n = c.N; var F = c.F;
             double spd = c.Spd, rock = c.Rock, dHeading = c.DHeading;
+            if (Butter.Step(r, c, dt, input)) return;
             double ax = c.Ax, ay = c.Ay;
+            var snow = r.Triggers;
             if (spd > 0.5) r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
             else r.TravelYaw += dHeading; // stopped: steering turns the board where it stands
             // a part-pressed brake swings the board part way: the swing eases to the depth, and back down to it at the
             // release rate when the trigger is let part way off
             double depth = input.Brake ? Math.Clamp(input.BrakeDepth, 0, 1) : 0;
             bool held = depth > 0;
-            if (held)
+            if (snow.Side != 0) Swing.Turn(r, dt);
+            else if (held)
             {
+                snow.Swung = false;
                 if (r.BrakeSide == 0)
                 {
-                    r.BrakeSide = input.Steer > 0.1 ? 1 : input.Steer < -0.1 ? -1 : r.EdgeAngle * r.ToeSign > 0.3 ? r.ToeSign : -r.ToeSign;
+                    r.BrakeSide = PickSide(r, input);
                     r.BrakeGamma = r.Discipline == Discipline.Ski && spd < PloughSpeed ? 0 : StopGamma;
                     r.BrakeMod = 0;
                 }
@@ -37,6 +41,7 @@ namespace SnowboardAnywhere.Sim
                     r.Heading = r.BoardYaw;
                     r.SquareBoard();
                 }
+                else if (snow.Swung) Swing.Back(r, dt);
                 else
                 {
                     r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / SwingOut);
@@ -44,8 +49,10 @@ namespace SnowboardAnywhere.Sim
                 }
             }
             // FEAT-133: steer works the brake while it is held: into the edge digs in, away lets it off
+            double bite = 1;
             double modWant = held && r.BrakeSide != 0 && r.BrakeGamma > 0 ? Math.Max(-1, Math.Min(1, input.Steer * r.BrakeSide)) : 0;
-            r.BrakeMod += (modWant - r.BrakeMod) * Math.Min(1, dt / BrakeModIn);
+            if (snow.Swung) bite = Swing.PressEdge(r, dt);
+            else r.BrakeMod += (modWant - r.BrakeMod) * Math.Min(1, dt / BrakeModIn);
             double swing = PoseBoard(r);
             r.Slip = spd > 0.5 ? RiderMath.Wrap(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)) : 0;
             // while the board is swung the steering axis follows the direction of travel
@@ -63,11 +70,19 @@ namespace SnowboardAnywhere.Sim
                     double bx = Math.Cos(r.BoardYaw), by = -Math.Sin(r.BoardYaw); // the board's right-hand side
                     double fx = Math.Sin(r.BoardYaw), fy = Math.Cos(r.BoardYaw); // along the board
                     double nvx = r.Vx + ax * dt, nvy = r.Vy + ay * dt; // after this step's gravity
-                    double aMax = Math.Min(BrakeMax, G * n[2] * Math.Tan(cut)) * (1 - 0.4 * rock);
+                    double aMax = Math.Min(BrakeMax, G * n[2] * Math.Tan(cut)) * (1 - 0.4 * rock) * bite;
                     double aB = -Math.Max(-aMax, Math.Min(aMax, (nvx * bx + nvy * by) / dt));
                     double aF = -Math.Max(-aMax * BrakeTrench, Math.Min(aMax * BrakeTrench, (nvx * fx + nvy * fy) / BrakeTrenchT)) * swing;
-                    ax += aB * bx + aF * fx; ay += aB * by + aF * fy;
+                    double sx = aB * bx + aF * fx, sy = aB * by + aF * fy;
                     brakeAcc = spd > 0.5 ? -(aB * (bx * r.Vx + by * r.Vy) + aF * (fx * r.Vx + fy * r.Vy)) / spd : aMax * Math.Sin(r.BrakeGamma) * swing;
+                    if (snow.Swung && spd > 0.5)
+                    {
+                        double tx = r.Vx / spd, ty = r.Vy / spd, along = sx * tx + sy * ty, side = sx * ty - sy * tx;
+                        Swing.Line(r, c, dt, swing, input, ref along, ref side);
+                        sx = along * tx + side * ty; sy = along * ty - side * tx;
+                        brakeAcc = -along;
+                    }
+                    ax += sx; ay += sy;
                     r.BrakePsi = cut;
                 }
                 else plough = F.Brake * G * swing;
@@ -76,6 +91,10 @@ namespace SnowboardAnywhere.Sim
             r.Scrape += (Math.Min(1, (brakeAcc * spd) / 50) - r.Scrape) * Math.Min(1, dt * 10);
             c.Ax = ax; c.Ay = ay; c.Swing = swing; c.Plough = plough;
         }
+
+        /// <summary>the side of the travel the nose swings to: the steer's, else the toe side on a toe edge and the heel side</summary>
+        internal static double PickSide(Rider r, Input input) =>
+            input.Steer > 0.1 ? 1 : input.Steer < -0.1 ? -1 : r.EdgeAngle * r.ToeSign > 0.3 ? r.ToeSign : -r.ToeSign;
 
         /// <summary>Set BoardYaw from the heading and the brake swing; returns the eased swing (0..1).</summary>
         public static double PoseBoard(Rider r)
@@ -92,7 +111,7 @@ namespace SnowboardAnywhere.Sim
         static double StopAngle(Rider r)
         {
             if (r.BrakeGamma <= 0) return 0;
-            double m = r.BrakeMod;
+            double m = r.Triggers.Swung ? 0 : r.BrakeMod; // dug in from a trigger the edge bites and the board stays where it is
             return m >= 0 ? StopGamma + (GammaHard - StopGamma) * m : StopGamma + (StopGamma - GammaSoft) * m;
         }
     }

@@ -40,6 +40,9 @@ namespace SnowboardAnywhere.Hud.Tests
         /// <summary>rich text as the text a player reads, normalised as the generator's `text` does</summary>
         static string Plain(string rich) => Regex.Replace(Regex.Replace(rich, "<[^>]*>", "").Replace(' ', ' '), @"[ \t]*\n\s*", "\n").Trim();
 
+        /// <summary>TS's line without the speed it starts with: the speed readout shows that here</summary>
+        static string AfterSpeed(string ts) => Regex.Replace(ts, @"^\d+ (mph|km/h)\s+", "");
+
         // ---------------------------------------------------------------- the scripted run (gen.mjs `ride`)
 
         sealed class BandGround : IGround
@@ -109,7 +112,7 @@ namespace SnowboardAnywhere.Hud.Tests
             var seen = new SortedSet<string>(StringComparer.Ordinal);
             for (int k = 0; k < got.Count; k++)
             {
-                string w = want[k].GetProperty("line").GetString();
+                string w = AfterSpeed(want[k].GetProperty("line").GetString());
                 Assert.That(got[k].i, Is.EqualTo(want[k].GetProperty("i").GetInt32()));
                 if (got[k].line != w && bad++ < 5) TestContext.WriteLine($"frame {got[k].i}:\n  TS   {w}\n  Unity {got[k].line}");
                 seen.Add(Regex.Replace(got[k].line.Split('\n')[0], @"^.*slope \d+°\s*", ""));
@@ -136,7 +139,7 @@ namespace SnowboardAnywhere.Hud.Tests
             bool brake = false, straight = false;
             for (int k = 0; k < got.Count; k++)
             {
-                string w = want[k].GetProperty("line").GetString();
+                string w = AfterSpeed(want[k].GetProperty("line").GetString());
                 if (got[k].line != w && bad++ < 5) TestContext.WriteLine($"frame {got[k].i}:\n  TS   {w}\n  Unity {got[k].line}");
                 brake |= w.Contains(" brake Ψ"); straight |= w.Contains(" R ∞ ");
             }

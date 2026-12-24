@@ -40,7 +40,8 @@ Shader "Game/Trees/Near"
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
         TEXTURE2D(_TreeDetail);
         // FEAT-217 (TreeSnowShed): the shaken trees nearest the rider, two a tree: (base x, z (Unity), the share of the near
-        // side's snow gone, the contact height over the drawn base) and (the near side's direction x, z, the share all round)
+        // side's snow gone, the contact height over the drawn base) and (the near side's direction x, z, the share all round,
+        // the share bare all round above the contact height: a tree that let go of its upper crown by itself)
         float4 _TreeShed[16];
         float _TreeShedN;
         #define SHRUB_DRIFT_MAX 0.255
@@ -58,11 +59,11 @@ Shader "Game/Trees/Near"
             float4 snow : TEXCOORD5; // hold, height in the tree, load, ghost
             float2 trim : TEXCOORD6; // low, bare
             float4 shed : TEXCOORD7; // FEAT-217: near side xz, share gone, contact height; a shrub: snow line, mound, drift m, height m
-            float shedAll : TEXCOORD8; // and how much of it is all round the tree
+            float2 shedAll : TEXCOORD8; // and how much of it is all round the tree, and bare above the contact height
         };
 
         // FEAT-217 TS treeSnowShed: the shaken tree based at o, if any
-        void TreeShedOf(float3 o, out float4 shed, out float all)
+        void TreeShedOf(float3 o, out float4 shed, out float2 all)
         {
             shed = 0; all = 0;
             for (int k = 0; k < 8; k++)
@@ -70,21 +71,23 @@ Shader "Game/Trees/Near"
                 if (k >= (int)_TreeShedN) break;
                 float4 a = _TreeShed[2 * k];
                 float2 d = o.xz - a.xy;
-                if (dot(d, d) < 0.04) { float4 b = _TreeShed[2 * k + 1]; shed = float4(b.xy, a.zw); all = b.z; break; }
+                if (dot(d, d) < 0.04) { float4 b = _TreeShed[2 * k + 1]; shed = float4(b.xy, a.zw); all = b.zw; break; }
             }
         }
 
         // FEAT-217: a shaken tree is bare where its snow fell: the near side, from a little under the contact height to about
         // 2.5 m over it (the shaken boughs above let go too), soft at the edges and broken up by the noise; after a slam into
-        // the trunk, every side top to bottom. 0..1, the share of the fragment's snow gone
-        float TreeShedK(float4 shed, float all, float3 rel, float sn)
+        // the trunk, every side top to bottom; a tree that let go by itself, all round from the contact height up. 0..1, the
+        // share of the fragment's snow gone
+        float TreeShedK(float4 shed, float2 all, float3 rel, float sn)
         {
             if (shed.z <= 0.0) return 0.0;
             float rl = length(rel.xz);
             float side = rl > 0.05 ? smoothstep(-0.25, 0.45, dot(rel.xz / rl, shed.xy)) : 0.6;
             float dy = rel.y - shed.w;
             float band = smoothstep(-1.4, -0.4, dy) * (1.0 - smoothstep(1.6, 3.0, dy + 0.6 * sn));
-            return saturate(shed.z * 1.6) * lerp(side * band, 1.0, all);
+            float top = smoothstep(-0.6, 0.4, dy + 0.4 * sn);
+            return saturate(shed.z * 1.6) * lerp(lerp(side * band, 1.0, all.x), top, all.y);
         }
 
         // FEAT-303 TS TRIM_GLSL: (low, up) at kY m above the base of a kH m tree with trim (t, bare, hs)
@@ -171,7 +174,7 @@ Shader "Game/Trees/Near"
             float3 shrub = float3(t.trimBits & 255u, (t.trimBits >> 8) & 255u, (t.trimBits >> 16) & 255u) / 255.0;
             shrub.z *= SHRUB_DRIFT_MAX;
             o.shed = float4(shrub, t.h);
-            o.shedAll = 0;
+            o.shedAll = 0.0;
             // no snow ghosts in the shrub layer; a half-buried mat or sapling holds the mound's snow
             o.snow.z = max(o.snow.z, shrub.y);
             o.snow.w = 0;

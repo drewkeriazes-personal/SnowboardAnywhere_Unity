@@ -22,6 +22,23 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void TheGroomersBumpUpThroughTheDay()
+        {
+            foreach (double h in new[] { 0, 6, 8.5, 24, double.NaN }) Assert.That(DaySnow.Bumps(h, 0, JumpMode.Real) > 0, Is.False, $"smooth at {h}");
+            double last = 0;
+            for (double h = 8.75; h <= 16; h += 0.25)
+            {
+                Assert.Greater(DaySnow.Bumps(h, 0, JumpMode.Real), last, $"growing at {h}");
+                last = DaySnow.Bumps(h, 0, JumpMode.Real);
+            }
+            Assert.AreEqual(1, last, 1e-12, "full size at last chair");
+            Assert.AreEqual(0.65, DaySnow.Bumps(13, 0, JumpMode.Real), 0.05, "two thirds at the default clock, one in the afternoon");
+            Assert.AreEqual(1, DaySnow.Bumps(22, 0, JumpMode.Real), 1e-12, "left as they are for the evening");
+            Assert.AreEqual(0, DaySnow.Bumps(16, 0, JumpMode.Arcade), "Arcade stays smooth");
+            Assert.AreEqual(0.4, DaySnow.Bumps(16, 1, JumpMode.Real), 1e-12, "a powder day fills them in");
+        }
+
+        [Test]
         public void AStormPilesUpNewSnow()
         {
             Assert.AreEqual(0.1 + 60.0 / 600, DaySnow.Grow(0.1, Cover.Storm, 60), 1e-12, "a storm: 1 per 10 minutes");

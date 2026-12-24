@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using static SnowboardAnywhere.Sim.Tuning;
 
@@ -23,6 +24,8 @@ namespace SnowboardAnywhere.Sim
         public double AirTime, JumpCharge;
         /// <summary>0..1 how far into the deep squat (FEAT-111)</summary>
         public double Squat;
+        /// <summary>how fast he is going down into the squat this step (1/s), negative standing up</summary>
+        public double SquatRate;
         public double Speed;
         /// <summary>FEAT-127: the board's edge angle to the snow (rad), + = the heading's right-hand edge</summary>
         public double Edge;
@@ -40,11 +43,31 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-133: eased steer while braking, and the brake's snow-cut edge angle</summary>
         public double BrakeMod, BrakePsi;
         public double Spin;
+        /// <summary>how fast he spins in the air (rad/s), as of the last step; and how his body goes ahead of the board</summary>
+        public double SpinRate;
+        public BodyLead BodyLead;
+        /// <summary>where his balance and the stick take his weight, for the drawn body</summary>
+        public BodyWeight BodyWeight;
+        /// <summary>how fast his weight moves in a press or a grind (its own range, 1/s), see <see cref="BalanceWeight"/></summary>
+        public double LeanRate;
+        /// <summary>his weight across the board on an edge, which rolls it (<see cref="EdgeShift"/>)</summary>
+        public WeightAcross WeightAcross;
+        /// <summary>what makes his balance hard, and how hard it is now: 1 easy, to <see cref="BalanceTask.Most"/>, for the body and the meter</summary>
+        public readonly BalanceTask Task = new BalanceTask();
+        public double Difficulty => Task.Difficulty;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
         /// </summary>
         public double SpinCharge;
+        /// <summary>the air time (s) from which a spin or flip with no set-up answers in this air, chosen at the takeoff</summary>
+        public double LateFrom = LateOpen;
+        /// <summary>the takeoff was off a loaded nose or tail (a nollie or ollie), so W / S flip all the way round</summary>
+        public bool FlipLoaded;
+        /// <summary>a pop that still counts just after the takeoff</summary>
+        public readonly LatePop LatePop = new LatePop();
+        /// <summary>in the air off a park kicker's lip, where <see cref="Sim.AirTune.Drop"/> judges the landing</summary>
+        public bool OffKicker;
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
         public double Flip, FlipRate, TuckDir, TuckT, TuckRate;
         /// <summary>FEAT-112: the board's lean, eased: -1 nose up .. +1 tail up</summary>
@@ -57,6 +80,31 @@ namespace SnowboardAnywhere.Sim
         public event Action<PressEnded> PressEnded;
         /// <summary>the trick the press started from; a string because trick names are built from spin and flip counts, an open set</summary>
         public string PressFrom = "";
+        /// <summary>
+        /// the held press is an ollie or nollie loaded on a held jump (<see cref="JumpHold"/>): its lean holds while jump
+        /// is held, its balance at the release scales the pop, and its end is never reported as a press
+        /// </summary>
+        public bool Loading;
+        /// <summary>the key that picked a load's end has been let go, so W / S (the stick's fore-aft) now balance it</summary>
+        public bool LoadArmed;
+        /// <summary>
+        /// the held jump will not pop: a press button cancelled it into a press, or its load caught; cleared when jump
+        /// is let go
+        /// </summary>
+        public bool JumpCancelled;
+        /// <summary>how long a flat jump charge has sat full while held (s): past the tune's Hold it bleeds</summary>
+        public double JumpFullT;
+        /// <summary>the press button's sign on the last step, to see one pressed</summary>
+        public int PressButtonWas;
+        /// <summary>the `-jumpHold` knobs; null rides the jump mode's</summary>
+        public JumpHoldTune HoldKnobs;
+        public JumpHoldTune HoldTune => HoldKnobs ?? JumpHoldTune.For(JumpMode);
+        /// <summary>the `-airTrick` knobs; null rides the jump mode's</summary>
+        public AirTune AirKnobs;
+        public AirTune AirTune => AirKnobs ?? AirTune.For(JumpMode);
+        /// <summary>the `-grind` knobs; null rides the jump mode's, and Press balance Off always the plain grind</summary>
+        public GrindTune GrindKnobs;
+        public GrindTune GrindTune => PressMode == PressMode.Off ? GrindTune.Off(JumpMode) : GrindKnobs ?? GrindTune.For(JumpMode);
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
@@ -68,6 +116,8 @@ namespace SnowboardAnywhere.Sim
         public event Action<TurnEnded> TurnEnded;
         /// <summary>raised on every touchdown from the air, a slam included (before its Fell)</summary>
         public event Action<Landing> Landed;
+        /// <summary>raised as a grind on a park rail or box ends</summary>
+        public event Action<GrindEnded> GrindEnded;
         /// <summary>raised as a crash starts</summary>
         public event Action<FallReason> Fell;
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
@@ -88,6 +138,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>brake stance: -1 heelside, +1 toeside, 0 not braking</summary>
         public double BrakeSide;
         public double BrakeAcc, Scrape, Slip;
+        /// <summary>what L2 and R2 do on the snow in Realistic (<see cref="Swing"/>); it may change mid-ride</summary>
+        public SnowTriggers SnowTriggers;
+        public readonly SwingState Triggers = new SwingState();
         // ---- on foot (FEAT-067)
         public bool IsOnFoot;
         public StrapState StrapState = StrapState.None;
@@ -110,7 +163,26 @@ namespace SnowboardAnywhere.Sim
         public TreeLines Lines;
         /// <summary>The line assist's knobs; Off by default, so a rider nobody sets rides unassisted</summary>
         public LineAssistTune LineAssist = LineAssistTune.Off;
+        /// <summary>the park's rails and boxes the board can grind (set by the ride); null: none, and the grind never runs</summary>
+        public IReadOnlyList<JibShape> Jibs;
+        /// <summary>the grind in progress, if any (<see cref="Grind"/>)</summary>
+        public readonly GrindState Rail = new GrindState();
+        public bool Grinding => Rail.Jib != null;
+        /// <summary>the halfpipes the ride has (set by the ride); null: none, and <see cref="PipeRide"/> never runs</summary>
+        public IReadOnlyList<PipeShape> Pipes;
+        /// <summary>the pipe being ridden, if any</summary>
+        public readonly PipeState Pipe = new PipeState();
+        public bool InPipe => Pipe.Shape != null;
         public double CatchRisk;
+        /// <summary>the edge that would catch, or did: the one that leads as he slides (+1 the board's right, -1 its left)</summary>
+        public double CatchSide;
+        /// <summary>
+        /// the share of the edge's hold in use, signed as <see cref="Edge"/>: the force it gives now over the most this snow gives
+        /// a fully set edge, and swung across, over the hardest brake. Written on the snow only, for the HUD
+        /// </summary>
+        public double GripUsed;
+        /// <summary>the speed (m/s) under which deep snow takes the nose down (<see cref="NoseSink"/>)</summary>
+        public double SinkSpeed = Tuning.SinkSpeed;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
         /// time trial's ghost, Outrun's crumbs and a replay recorder each add and remove their own handler.
@@ -126,6 +198,25 @@ namespace SnowboardAnywhere.Sim
         public double SquatUp = 9, HardDrive, ChopT, TravelYaw, BrakeGamma = StopGamma;
         public string LandTrick = "";
         public double LandStep = -1e9, PressLock;
+        /// <summary>
+        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), what
+        /// it cost, and
+        /// whether it was a rail's. For what is shown; nothing in the sim reads it
+        /// </summary>
+        double _lostStep = -1e9;
+        public double LostEnd { get; private set; }
+        public TipEnd LostTo { get; private set; }
+        public bool LostOnRail { get; private set; }
+        /// <summary>how long ago that was (s)</summary>
+        public double LostAgo => (Steps - _lostStep) * Tuning.Step;
+        internal void LoseBalance(bool rail, double end, TipEnd to)
+        {
+            _lostStep = Steps; LostOnRail = rail; LostEnd = Math.Sign(end); LostTo = to;
+        }
+        /// <summary>none lost (a reset, a rewind)</summary>
+        public void ForgetLost() => _lostStep = -1e9;
+        /// <summary>the step a landing's settle ends at (<see cref="EdgeModel.Settling"/>)</summary>
+        internal double SettleTo;
         public double PbDrift = 1, PbPushT, PbPushLeft, PbPushV, PbNoise, PbNoiseTo, PbNoiseT, PbBump, PbVz, PbCorr;
         public double WalkVx, WalkVy;
         public bool HopHeld;
@@ -136,6 +227,9 @@ namespace SnowboardAnywhere.Sim
         bool _crashing;
         readonly double[] _lineTmp = new double[1];
         readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
+        readonly IStandGround _stand;
+        readonly IBuiltGround _built;
+        readonly ISoftBumpGround _soft;
         readonly double[] _prev = new double[5];
         readonly double[] _end = { double.NaN, double.NaN, double.NaN, double.NaN };
         readonly double[] _stash = new double[5];
@@ -149,7 +243,13 @@ namespace SnowboardAnywhere.Sim
         {
             Pack = pack;
             Collider = collider;
+            _stand = pack as IStandGround;
+            _built = pack as IBuiltGround;
+            _soft = pack as ISoftBumpGround;
         }
+
+        /// <summary>the shapes built into the snow under the ride (a park's), or null</summary>
+        public TerrainEdits Built => _built?.Built;
 
         // the rider modules raise the events through these: only the declaring class can invoke an event
         internal void RaiseWashedOut(double side) => WashedOut?.Invoke(side);
@@ -159,6 +259,10 @@ namespace SnowboardAnywhere.Sim
         internal void RaiseTurnEnded(TurnEnded turn) => TurnEnded?.Invoke(turn);
         internal void RaiseLanded(Landing landing) => Landed?.Invoke(landing);
         internal void RaiseFell(FallReason why) => Fell?.Invoke(why);
+        internal void RaiseGrindEnded(GrindEnded grind) => GrindEnded?.Invoke(grind);
+
+        /// <summary>off any jib and out of any pipe at once, unreported (a reset, a teleport, a rewind, a crash)</summary>
+        public void DropGrind() { Rail.Clear(); Pipe.Clear(); }
         internal void TrackTurn(double dt, double speed, bool skidding) => _turn.Step(this, dt, speed, skidding);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
@@ -173,25 +277,55 @@ namespace SnowboardAnywhere.Sim
         {
             Heading += Math.PI; BoardYaw += Math.PI;
             Edge = -Edge; EdgeTarget = -EdgeTarget;
+            WeightAcross.At = -WeightAcross.At; WeightAcross.Rate = -WeightAcross.Rate; WeightAcross.Ask = -WeightAcross.Ask;
             LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
+            // his weight stays over the end it was over, now the other one
+            if (JumpMode == JumpMode.Real) { PbCorr = -PbCorr; LeanRate = -LeanRate; }
             if (Discipline == Discipline.Board) Switch = !Switch;
+        }
+
+        /// <summary>The jump charge is gone (popped, spent, off the board, rewound), its full-hold clock and any late pop with it.</summary>
+        public void SpendJump() { JumpCharge = 0; JumpFullT = 0; LatePop.Left = 0; }
+
+        /// <summary>
+        /// Into the air: its clock and turns start over, `lateFrom` and `loaded` say what a trick with no set-up is worth in it
+        /// (<see cref="LateFrom"/>, <see cref="FlipLoaded"/>).
+        /// </summary>
+        public void LeaveSnow(double lateFrom, bool loaded = false)
+        {
+            OnGround = false; AirTime = 0; Spin = 0; SpinRate = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
+            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false;
+        }
+
+        /// <summary>No late pop any more: the held jump goes if the lip had spent it.</summary>
+        public void EndLatePop()
+        {
+            if (LatePop.Left > 0 && LatePop.Spent) SpendJump();
+            LatePop.Left = 0;
         }
 
         public void Reset(double x, double y, double heading, double seed = 1)
         {
             X = x; Y = y; Z = Pack.groundHeight(x, y) + 0.5;
             Vx = Vy = Vz = 0;
-            Heading = heading; Switch = false; OnGround = true; AirTime = 0; JumpCharge = 0;
+            Heading = heading; Switch = false; OnGround = true; AirTime = 0; SpendJump();
+            Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
+            LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
-            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
-            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
+            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
+            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; ForgetLost();
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
+            DropGrind();
+            BodyWeight = default;
+            LeanRate = 0;
+            Task.Clear();
+            Triggers.Clear();
             EndSkate();
             Rng.seed(seed);
             SquareBoard();
@@ -216,7 +350,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>The board key: unstrap or strap in. Returns "" when it started, else why not ("fast", "moving", "air", "busy").</summary>
         public string ToggleBoard()
         {
-            if (StrapState != StrapState.None) return "busy";
+            if (StrapState != StrapState.None || Grinding) return "busy";
             if (!OnGround) return "air";
             if (!IsOnFoot)
             {
@@ -262,6 +396,8 @@ namespace SnowboardAnywhere.Sim
         public void SquareBoard()
         {
             BoardYaw = TravelYaw = Heading;
+            WeightAcross = default;
+            Triggers.Square();
             BrakeAmt = 0; BrakeSide = 0; BrakeAcc = 0; BrakePsi = 0; BrakeMod = 0; Scrape = 0; Slip = 0; RockOn = false;
         }
 
@@ -272,7 +408,7 @@ namespace SnowboardAnywhere.Sim
         public void Update(double dt, Input input)
         {
             // moved from outside since the last step (lift, reset, teleport): nothing to interpolate from
-            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); }
+            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); DropGrind(); }
             _accum += Math.Min(dt, 0.1);
             Pack.physicsSampling = true;
             try { RunSteps(input); } finally { Pack.physicsSampling = false; }
@@ -285,17 +421,23 @@ namespace SnowboardAnywhere.Sim
             while (_accum >= Step)
             {
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                var input = OneFooted ? SkateInput(raw) : raw;
+                var input = Swing.Read(this, raw, _riding, Step);
+                if (OneFooted) input = SkateInput(raw);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
+                JumpHold.Step(this, input);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
-                double want = input.Lean;
+                double want = JumpHold.LeanWanted(this, input);
                 if (PressLock != 0 && Geom2D.Sign(want) != PressLock) PressLock = 0;
-                LeanTarget = (OnGround || !input.JumpHeld) && PressLock == 0 ? want : 0;
-                Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
+                // jump held in the air leaves W / S to the flips, but a load rides its lean through a short hop
+                LeanTarget = (OnGround || !input.JumpHeld || Loading) && PressLock == 0 ? want : 0;
+                Lean = Butter.Weigh(this, Step);
+                Task.Step(this, Step, input);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
+                BodyWeight = BodyWeight.Of(this);
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;
@@ -304,7 +446,7 @@ namespace SnowboardAnywhere.Sim
             }
         }
 
-        readonly Input _skateIn = new Input();
+        readonly Input _skateIn = new Input(), _riding = new Input();
         Input SkateInput(Input raw)
         {
             var s = _skateIn;
@@ -345,6 +487,7 @@ namespace SnowboardAnywhere.Sim
         {
             double was = Squat;
             Squat = held ? Math.Min(1, was + dt / SquatIn) : Math.Max(0, was - dt / SquatIn);
+            SquatRate = (Squat - was) / dt;
             if (!held && was >= 0.6 && SquatUp > 1) SquatUp = 0;
             else SquatUp += dt;
         }
@@ -405,30 +548,40 @@ namespace SnowboardAnywhere.Sim
                 var cov = RockCover.rockCover(ex[0], ex[1], X, Z, -Y, n[2], _coverTmp);
                 Surface.Rock = cov[0]; Surface.Scree = cov[1]; Surface.Groomed = m[2] * (1 - ex[0]); Surface.Canopy = m[3];
             }
+            Surface.Stand = _stand != null ? _stand.StandAt(X, Y) : 0;
             var rb = OnGround ? Collision.RockBumpAt(this, X, Y) : null;
             if (rb != null && rb.B > Tuning.RockOn) Surface.Rock = 1;
             var lt = _lineTmp; lt[0] = 0;
             double mogA = Pack.mogulAmp(X, Y, false, lt);
             Surface.Moguls = mogA * Moguls.lineEase(Math.Tan(SlopeDeg / 57.2958), lt[0]);
+            Surface.Soft = _soft != null ? _soft.SoftBumps(X, Y) : 0;
             Surface.Shrub = Collider != null ? Collider.brushAt(X, Y, Z, 0.35) : 0; // FEAT-159
             Surface.Worn = Pack.wornAt(X, Y); // FEAT-333
             SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053
             SnowPatch?.Apply(X, Y, Snow, Surface);
             Chop *= Math.Exp(-dt * 6);
-            if (Crashed > 0 || Unstrapped) _turn.Drop();
+            if (Crashed > 0 || Unstrapped) { _turn.Drop(); PipeRide.Leave(this); }
             if (StrapState != StrapState.None) { OnFoot.StrapStep(this, dt, ground); return; }
             if (IsOnFoot) { OnFoot.WalkStep(this, dt, input, n, ground); return; }
             if (Crashed > 0)
             {
                 EndSkate();
+                DropGrind();
                 // FEAT-288: slide and tumble down the hill; a crash set straight on `crashed` starts its clock here
                 if (!_crashing) { CrashT = 0; CrashAir = false; _crashing = true; }
                 Sim.Crash.CrashStep(this, dt, n);
                 return;
             }
             _crashing = false;
+            if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
-            if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
+            PipeDrop.Step(this, dt, input);
+            if (!OnGround)
+            {
+                if (Pipe.Air != null) PipeAir.Step(this, dt, input); else Jumps.AirStep(this, dt, input);
+                return;
+            }
+            if (InPipe || PipeRide.Catch(this)) { PipeRide.Step(this, dt, input); return; }
             Ride.RideStep(this, dt, input, n, ground);
         }
 

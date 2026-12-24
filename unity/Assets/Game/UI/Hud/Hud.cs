@@ -20,8 +20,10 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the first person goggles and the speed lines, under the HUD's text (TS #lens, #goggles, .speed-lines)</summary>
         public readonly GoggleOverlay goggles = new GoggleOverlay();
         public readonly SpeedLinesView speedLines = new SpeedLinesView();
-        /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
-        public readonly PressMeter pressMeter = new PressMeter();
+        /// <summary>the balance meter over the rider's head, for a press and a rail (TS .press-meter)</summary>
+        public readonly BalanceMeter balance = new BalanceMeter();
+        /// <summary>the rider's speed, big, and how it sits against a park jump ahead</summary>
+        public readonly SpeedReadout speed = new SpeedReadout();
         /// <summary>the replay viewer's bar (TS #replay)</summary>
         public readonly ReplayBar replayBar = new ReplayBar();
         /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
@@ -62,7 +64,8 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(vignette);
             el.Add(line);
             el.Add(help);
-            el.Add(pressMeter.el);
+            el.Add(speed.el);
+            el.Add(balance.el);
             el.Add(toast);
             el.Add(prompt);
             el.Add(trialFlash.el);
@@ -84,6 +87,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(restartRing.el);
             el.Add(liftPicker.Root);
             el.Add(replayBar.el);
+            el.RegisterCallback<GeometryChangedEvent>(e => toast.style.maxWidth = HudSpots.MessageWide(e.newRect.width));
             Hide();
         }
 
@@ -104,7 +108,8 @@ namespace SnowboardAnywhere.Game.UI
             SetLine("");
             Prompt("");
             Hints("");
-            pressMeter.Hide();
+            speed.Hide();
+            balance.Hide();
             trialFlash.Hide();
             replayBar.Hide();
             restartRing.Update(null);
@@ -203,7 +208,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>
-        /// the bottom-left line at 10 Hz (its fps, position and speed change every frame, and each new text re-lays the
+        /// the bottom-left line at 10 Hz (its fps and position change every frame, and each new text re-lays the
         /// labels out); `now` the clock (s) the conditions hold runs on
         /// </summary>
         public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st)
@@ -218,6 +223,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             lineText = text;
             var lines = text.Length == 0 ? new string[0] : text.Split('\n');
+            Lines = lines.Length;
             while (line.childCount < lines.Length) line.Add(Text());
             for (int i = 0; i < line.childCount; i++)
             {
@@ -288,7 +294,7 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- toasts and cards
 
-        /// <summary>the short message at the bottom (now playing, tricks, presses), `ms` long</summary>
+        /// <summary>the short message at the bottom (tricks, presses, falls), over the speed's dial, `ms` long</summary>
         public void Toast(string text, int ms = HudText.ToastMs)
         {
             toast.text = $"<noparse>{text}</noparse>";
@@ -297,6 +303,8 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string lineText { get; private set; } = "";
+        /// <summary>how many lines the bottom-left text has now</summary>
+        public int Lines { get; private set; }
 
         /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>
         public void ShowRunCard(RunSummary s, bool metric)

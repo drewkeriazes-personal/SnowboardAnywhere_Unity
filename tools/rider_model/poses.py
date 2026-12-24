@@ -127,9 +127,15 @@ ARM_CHECKS = {
     "armsCross": (_Rz(-35) @ _Rx(-80), _Rz(35) @ _Rx(-80), _Rx(-35)),  # reaching forward across the chest
 }
 
+HEAD_CHECKS = {"headTurned": (_Rz(20), _Rz(45)), "headUp": (_Rx(-12), _Rx(-18)), "headTucked": (_Rx(12), _Rx(14))}  # (neck, head)
+
 
 def solve(name, lean_deg=0.0):
     """{bone: local rotation (3x3, rest = identity)} and the hips' height for a named pose at a lean (degrees, + toeside)"""
+    if name in HEAD_CHECKS:
+        hipsY, L, _ = solve("relaxed")
+        L["Neck"], L["Head"] = HEAD_CHECKS[name]
+        return hipsY, L, False
     if name in ARM_CHECKS:
         hipsY, L, _ = solve("relaxed")
         L["LeftArm"], L["RightArm"], elbow = ARM_CHECKS[name]

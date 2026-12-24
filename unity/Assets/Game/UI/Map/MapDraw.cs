@@ -109,10 +109,11 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>
         /// TS ResortMap.drawLabels: lift names, and with <paramref name="runs"/> run names, placed so none overlap, each trying
         /// right, left, above and below its point. Long lifts go first, or with <paramref name="near"/> (the minimap) the
-        /// nearest; at most <paramref name="max"/>, each point and box <paramref name="inside"/> the view.
+        /// nearest; at most <paramref name="max"/>, each point and box <paramref name="inside"/> the view; a run named in
+        /// <paramref name="taken"/> is already named on the map.
         /// </summary>
         public void PlaceNames(Features f, Func<double, double, Vector2> toScreen, int max, float size, bool runs,
-            Func<float, float, bool> inside, double[] near = null)
+            Func<float, float, bool> inside, double[] near = null, ICollection<string> taken = null)
         {
             var cands = new List<(string name, double x, double y, double prio, bool lift)>();
             foreach (var l in f.Lifts)
@@ -126,7 +127,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             }
             if (runs)
             {
-                var seen = new HashSet<string>();
+                var seen = taken == null ? new HashSet<string>() : new HashSet<string>(taken);
                 foreach (var r in f.Runs)
                 {
                     if (string.IsNullOrEmpty(r.Name) || r.Points == null || r.Points.Length < 2 || !seen.Add(r.Name)) continue;

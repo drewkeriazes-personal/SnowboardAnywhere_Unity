@@ -33,11 +33,14 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _grit = grit;
         }
 
-        /// <summary>at a render quantum's start: take the params, drift the bands, voiced for the rock it is on</summary>
-        public void Quantum(RockCharacter rock)
+        /// <summary>
+        /// at a render quantum's start: take the params, drift the bands, voiced for the rock it is on; returns how many
+        /// params were not finite
+        /// </summary>
+        public int Quantum(RockCharacter rock)
         {
-            Array.Copy(Params, _q, Count);
-            if (_q[Gain] <= 0) return;
+            int bad = WebAudio.TakeParams(Params, _q);
+            if (_q[Gain] <= 0) return bad;
             // the band centre wanders as the board crosses grains of different size: a new target now and then, glided to
             if (_grit.next() < 0.02) _wanderTarget = 0.85 + 0.3 * _grit.next();
             _wander += (_wanderTarget - _wander) * 0.02;
@@ -46,6 +49,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _upper.Set((float)(tone * rock.UpperRatio), 1.4f, _sampleRate); // wide: a narrower band whistles
             _dull.Set((float)(DullHz * rock.Tone), 0, _sampleRate);
             _rate = rock.Rate; _floor = rock.Floor;
+            return bad;
         }
 
         /// <summary>one sample</summary>

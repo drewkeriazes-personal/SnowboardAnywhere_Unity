@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.Sky
     /// map, PC_RPAsset), the ambient probe (TS's hemisphere fill), and <see cref="AtmospherePass"/>, the full-screen pass
     /// that draws the scattering sky, the aerial perspective and TS's tone mapping. Three.js light units are pi times URP's
     /// (three's Lambert divides by pi), so intensities are divided by pi here.
+    /// The sun follows the clock every frame it has moved (<see cref="Follow"/>): the light at once, the sky-view table
+    /// from a worker. Below -6 deg of sun the main light is the moon (SkyLight.Night.cs) and the sky gets its stars.
     /// U-57: <see cref="SetWeather"/> picks a preset (TS Session applySettings): the light's weather flags, the sky's deck,
     /// cirrus or storm grey, the cumulus march (<see cref="CloudTime"/> moves it with the wind) and the storm's far plane.
     /// </summary>
@@ -46,8 +48,15 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>whether the atmosphere pass read every depth sample on its last frame (see AtmospherePass)</summary>
         public bool ReadsDepthSamples => pass.ReadsDepthSamples;
 
+        /// <summary>the sun's true elevation (deg), below TS's -5 floor at night: the goggles' Auto lens reads it</summary>
+        public double TrueSunElevation { get; private set; }
+
+        /// <summary>the sun is re-set when it has moved this far (deg): well under a shadow-map texel for a long shadow</summary>
+        public const double FollowStep = 0.005;
+
         bool overview;
-        float clockTimer;
+        /// <summary>the worker fault last logged, so each light's first failed build is logged once</summary>
+        Exception loggedFault;
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
@@ -59,7 +68,9 @@ namespace SnowboardAnywhere.Game.Sky
             CloudSunId = Shader.PropertyToID("_SA_CloudSun"), CloudSkyId = Shader.PropertyToID("_SA_CloudSky"),
             CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
-            SunDiscId = Shader.PropertyToID("_SA_SunDisc");
+            SunDiscId = Shader.PropertyToID("_SA_SunDisc"), NightId = Shader.PropertyToID("_SA_Night"),
+            NightZenithId = Shader.PropertyToID("_SA_NightZenith"), NightHorizonId = Shader.PropertyToID("_SA_NightHorizon"),
+            MoonId = Shader.PropertyToID("_SA_Moon");
         readonly Vector4[] atmo = new Vector4[10];
 
         /// <summary>
@@ -86,11 +97,35 @@ namespace SnowboardAnywhere.Game.Sky
             return rig;
         }
 
-        /// <summary>put the sun where the clock says now (TS SunClock.apply)</summary>
-        public void ApplyClock()
+        /// <summary>put the sun where the clock says now (TS SunClock.apply), the sky-view table built at once</summary>
+        public void ApplyClock() => SetSun(Clock.TrueSunAt(DateTime.UtcNow), false);
+
+        /// <summary>
+        /// Once a frame: the sun put where the clock says when it has moved <see cref="FollowStep"/> (a running day, the
+        /// live clock), with the sky-view table from the worker; a finished table is taken either way. The one writer of
+        /// the sun while the game runs.
+        /// </summary>
+        public void Follow()
         {
-            var s = Clock.SunAt(DateTime.UtcNow);
-            Light.Set(s.azimuth, s.elevation);
+            if (Clock == null || Light == null) return;
+            var (az, el) = Clock.TrueSunAt(DateTime.UtcNow);
+            bool moved = Math.Abs(Math.IEEERemainder(az - Light.Azimuth, 360)) >= FollowStep
+                || Math.Abs(el - TrueSunElevation) >= FollowStep;
+            if (moved) SetSun((az, el), true);
+            else if (Light.PumpSkyView()) Apply();
+            if (Light.SkyViewFault != null && Light.SkyViewFault != loggedFault)
+            {
+                loggedFault = Light.SkyViewFault;
+                Debug.LogException(loggedFault);
+            }
+        }
+
+        void SetSun((double azimuth, double elevation) sun, bool defer)
+        {
+            var (az, el) = sun;
+            TrueSunElevation = el;
+            Light.DeferSkyView = defer;
+            Light.Set(az, Clock.OnPackSun ? el : Math.Max(SkyClock.SunFloor, el), el);
             Apply();
         }
 
@@ -109,7 +144,7 @@ namespace SnowboardAnywhere.Game.Sky
         public void Apply()
         {
             var L = Light;
-            Sun.transform.rotation = Quaternion.LookRotation(-SunDir);
+            Sun.transform.rotation = Quaternion.LookRotation(-WorldFrame.Dir(L.LightDirPack)); // the moon at night
             Sun.color = Lin(L.SunColor).gamma;
             Sun.intensity = (float)(L.SunIntensity / Math.PI);
             Sun.shadowStrength = (float)L.Shadow;
@@ -142,9 +177,14 @@ namespace SnowboardAnywhere.Game.Sky
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
             pass.Clouds = Weather.Coverage(Drawn) > 0 ? CloudMaterial() : null;
             m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, pass.Clouds != null ? 1 : 0, 0));
+            m.SetVector(NightId, new Vector4((float)L.Night, (float)L.Stars, 0, 0));
+            m.SetVector(NightZenithId, V(SkyLight.NightZenith));
+            m.SetVector(NightHorizonId, V(SkyLight.NightHorizon));
+            Vector3 moon = WorldFrame.Dir(new[] { L.MoonDirThree[0], -L.MoonDirThree[2], L.MoonDirThree[1] });
+            m.SetVector(MoonId, new Vector4(moon.x, moon.y, moon.z, (float)L.Night));
             if (pass.Clouds == null) return;
             var (sun, skyCol, groundCol) = Weather.CloudLight(L);
-            clouds.SetVector(CloudSunDirId, new Vector4((float)L.SunDirThree[0], (float)L.SunDirThree[1], (float)L.SunDirThree[2], 0));
+            clouds.SetVector(CloudSunDirId, new Vector4((float)L.LightDirThree[0], (float)L.LightDirThree[1], (float)L.LightDirThree[2], 0));
             clouds.SetVector(CloudSunId, V(sun));
             clouds.SetVector(CloudSkyId, V(skyCol));
             clouds.SetVector(CloudGroundId, V(groundCol));
@@ -218,6 +258,7 @@ namespace SnowboardAnywhere.Game.Sky
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
             {
                 float far = Drawn == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
@@ -228,13 +269,12 @@ namespace SnowboardAnywhere.Game.Sky
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
-        /// <summary>in play mode the wind moves the cumulus; on the live clock the sun moves once a minute (TS SunClock.update)</summary>
+        /// <summary>in play mode the wind moves the cumulus; the sun follows the clock (TS SunClock.update moved it once a
+        /// minute because its sky table was built on the frame; here a worker builds it)</summary>
         void Update()
         {
             if (Application.isPlaying) CloudTime += Time.deltaTime;
-            if (Clock == null || !Clock.Live) return;
-            clockTimer += Time.deltaTime;
-            if (clockTimer > 60) { clockTimer = 0; ApplyClock(); }
+            Follow();
         }
 
         void OnDestroy()

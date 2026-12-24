@@ -15,21 +15,56 @@ namespace SnowboardAnywhere.Sim
         /// the two inputs do is all or nothing.
         /// </summary>
         public double TuckDepth = 1, BrakeDepth = 1;
+        /// <summary>
+        /// how far the board is asked across a rail or box, its nose to the left or the right of his travel, 0..1
+        /// (<see cref="RailAim"/>): L2 and R2, which tuck and brake everywhere else
+        /// </summary>
+        public double AcrossLeft, AcrossRight;
+        /// <summary>the same two from the first touch, 0..1: what the board does on the snow (<see cref="Swing"/>)</summary>
+        public double SwingLeft, SwingRight;
+        /// <summary>a key asks for it, so it has no depth: how long it is held stands in on the snow (<see cref="Swing"/>)</summary>
+        public bool AcrossKey;
+        /// <summary>
+        /// the stick's fore-aft, -1 back .. +1 forward, read with <see cref="Rider.SnowTriggers"/> on, where forward is
+        /// the way down the hill (<see cref="Downhill"/>) and not a tuck
+        /// </summary>
+        public double Fore;
+        /// <summary>the tuck's own button held whatever it does on the snow, for a lift's fast-forward</summary>
+        public bool TuckButton;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
         public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
         public bool Skate;
         /// <summary>FEAT-112: -1 lean back (nose up, ollie) .. +1 lean forward (tail up, nollie)</summary>
         public double Lean;
-        /// <summary>FEAT-140: weight forward (+1) or back (-1) to balance a press</summary>
+        /// <summary>FEAT-140: weight forward (+1) or back (-1) to balance a press or a loaded ollie</summary>
         public double Balance;
+        /// <summary>
+        /// the press buttons alone (Q / R1 nose +1, Z / L1 tail -1, 0 neither or both): <see cref="Lean"/> without the
+        /// jump's W / S, so one pressed while jump is held cancels the jump into a press (<see cref="JumpHold"/>)
+        /// </summary>
+        public double PressButton;
+
+        /// <summary>a copy of all of `from`, for a step that rides with some of it changed</summary>
+        internal void Set(Input from)
+        {
+            Steer = from.Steer; Tuck = from.Tuck; Brake = from.Brake; JumpHeld = from.JumpHeld; JumpReleased = from.JumpReleased;
+            Grab = from.Grab; TuckDepth = from.TuckDepth; BrakeDepth = from.BrakeDepth; Squat = from.Squat; Skate = from.Skate;
+            AcrossLeft = from.AcrossLeft; AcrossRight = from.AcrossRight; SwingLeft = from.SwingLeft; SwingRight = from.SwingRight;
+            AcrossKey = from.AcrossKey; Fore = from.Fore;
+            TuckButton = from.TuckButton; Lean = from.Lean; Balance = from.Balance; PressButton = from.PressButton;
+        }
     }
 
     public sealed class SurfaceInfo
     {
         public double Rock, Scree, Groomed, Canopy;
+        /// <summary>how closed and tall the canopy is overhead, 0..1 (the pack's 10 m canopy grid; 0 without one)</summary>
+        public double Stand;
         /// <summary>FEAT-059: mogul amplitude under the rider, metres (0 off the bump fields)</summary>
         public double Moguls;
+        /// <summary>0..1 how bumped up a groomed run is under the rider by this hour (<see cref="AfternoonBumps"/>)</summary>
+        public double Soft;
         /// <summary>FEAT-159: 0..1 brush the board is riding through</summary>
         public double Shrub;
         /// <summary>FEAT-333: 0..1 how worn the snow is by a tree line (packed, tracked)</summary>
@@ -83,17 +118,46 @@ namespace SnowboardAnywhere.Sim
     public readonly struct Landing
     {
         public readonly double Air, Spin, Flip;
+        /// <summary>the speed into the snow as it was judged (m/s), and the board off its travel, 0 to 90 (degrees)</summary>
+        public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
         }
     }
 
-    /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
-    public enum FallReason { Crash, Washout, Catch }
+    /// <summary>Why the rider went down: a slam or hit, a carve washing out, an edge catch, a rail hit square, or a fall off one</summary>
+    public enum FallReason { Crash, Washout, Catch, Rail, TipOff }
+
+    /// <summary>
+    /// FEAT-555: a grind along the line (50-50) or with the board across it (boardslide), and the same two with the weight
+    /// held on one end
+    /// </summary>
+    public enum GrindStyle { FiftyFifty, Boardslide, NosePress, TailPress, Noseslide, Tailslide }
+    /// <summary>how a grind ended: off the end, tipped off a side (or stalled), or popped</summary>
+    public enum GrindExit { End, Side, Pop }
+
+    /// <summary>
+    /// A grind that ended: its style, how it ended, whether it was ridden switch, the metres and seconds on the jib, the
+    /// spin it was entered with ("" for none) and whether it was a rail or a box
+    /// </summary>
+    public readonly struct GrindEnded
+    {
+        public readonly GrindStyle Style;
+        public readonly GrindExit How;
+        public readonly bool Switch;
+        public readonly double Distance, Time;
+        public readonly string From;
+        public readonly JibType Jib;
+
+        public GrindEnded(GrindStyle style, GrindExit how, bool @switch, double distance, double time, string from, JibType jib)
+        {
+            Style = style; How = how; Switch = @switch; Distance = distance; Time = time; From = from; Jib = jib;
+        }
+    }
 
     /// <summary>FEAT-140: Settings > Game > Press balance</summary>
     public enum PressMode { On, Easy, Hard, Off }

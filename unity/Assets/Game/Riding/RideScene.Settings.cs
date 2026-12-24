@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             bool all = what == "init" || what == "reset";
             _settings = s;
+            if (_furniture != null) _furniture.Metric = s.metric;
             if (_shotHold.Picked(what) is double before) _snowCover = before; // the player's conditions from here
             // picking the setting ends the option laid over it (TS Session.ts clears ?weather on a Weather pick; ?lens is
             // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
@@ -45,6 +46,8 @@ namespace SnowboardAnywhere.Game.Riding
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
             _fpShake = look.FpShake;
+            _grindCam = look.GrindCam;
+            _view.CalmBalance = look.CalmRider;
             (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
@@ -67,6 +70,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = look.NewSnow;
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
+            ApplyForestSound();
             _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
@@ -116,9 +120,11 @@ namespace SnowboardAnywhere.Game.Riding
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
+                case "noforestsound": ApplyForestSound(); break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
+                case "grindCam": RideCamera.GrindView = GrindCamOption(); break;
                 case "lead": ApplyLead(); break;
             }
         }
@@ -134,6 +140,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the new snow, 0..1: the New snow setting, grown by a storm or flurries as you ride (never melting)</summary>
         double _snowCover;
+        /// <summary>the hours the trees have shed since it last snowed in this session (none until it snows)</summary>
+        readonly StormClock _sinceSnow = new StormClock();
         /// <summary>the cover the moguls, wells and snowpack were last set for</summary>
         double _snowpackCover = double.NaN;
         /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
@@ -152,9 +160,16 @@ namespace SnowboardAnywhere.Game.Riding
         void ApplyConditions(SceneLook look)
         {
             var clock = Sky.Clock;
-            clock.Setting = look.Clock;
-            if (look.Hour is double h) clock.SettingHour = h;
-            clock.Month = look.Month;
+            clock.Month = look.Month; // first: a preset's hour is solved in it
+            clock.Speed = look.ClockSpeed;
+            // the replay viewer's hour is held over the day, so closing it gives the running day back where it was
+            clock.HeldHour = _replayHour;
+            if (_replayHour == null)
+            {
+                clock.Setting = look.Clock;
+                if (look.Hour is double h) clock.SettingHour = h;
+                else if (look.Preset != SkyClock.Preset.None) clock.SettingHour = clock.PresetHour(look.Preset, DateTime.UtcNow.Year);
+            }
             _cover = look.Cover;
             Sky.SetWeather(_cover, look.ValleyFog); // applies the clock too
             _lens.Weather = Weather.Names[(int)_cover];
@@ -162,6 +177,21 @@ namespace SnowboardAnywhere.Game.Riding
             _day = look.Day;
             ApplySnowpack(); // every input of it may have changed
             ApplyDaySnow(); // the first frame has it too
+        }
+
+        /// <summary>the day hours the clock moved on the last frame (0 off the ride, or with the clock stopped)</summary>
+        public double DayHoursThisFrame { get; private set; }
+
+        /// <summary>
+        /// A frame of the day, before the light is pushed: the clock runs while riding only (not paused, not under the
+        /// menu's shot, not in the replay viewer, which holds its own hour), the sun follows it, and the goggles' Auto
+        /// lens reads the true sun (the main light is the moon at night)
+        /// </summary>
+        void DayFrame(RideView view, float dt)
+        {
+            DayHoursThisFrame = view == RideView.Riding ? Sky.Clock.Advance(dt) : 0;
+            Sky.Follow();
+            _lens.SunHeight = (float)Math.Sin(Sky.TrueSunElevation * Math.PI / 180);
         }
 
         /// <summary>the month the season is in: the live clock's, else Settings > Month (TS snowDay's `d`)</summary>
@@ -175,13 +205,16 @@ namespace SnowboardAnywhere.Game.Riding
         {
             _snowpackCover = _snowCover;
             int seasonMonth = SeasonMonth;
-            Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
+            Terrain.SetMoguls(_options.NoMoguls ? 0 : DaySnow.BumpsLeft(_snowCover), TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
             // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
             // through where it is thin
             var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
             Shrubs.SetSnowpack(snowpack);
             TerrainLook.SetSnowpack(snowpack);
+            // the trees and their trunks sink into its settled part (a storm's new snow leaves them as they are)
+            Trees.burial = Trees.knobs.SnowBurial ? TreeBurial.For(Session.Pack, Trees.burial, snowpack) : null;
+            Session.Trees.Burial = Trees.burial;
         }
 
         /// <summary>
@@ -191,6 +224,7 @@ namespace SnowboardAnywhere.Game.Riding
         void GrowSnow(double dt)
         {
             _snowCover = DaySnow.Grow(_snowCover, _cover, dt);
+            _sinceSnow.Step(DaySnow.Storm(_cover) > 0, dt * StormClock.StandInHoursPerSecond);
             if (_snowCover != _snowpackCover) ApplySnowpack();
         }
 
@@ -206,8 +240,14 @@ namespace SnowboardAnywhere.Game.Riding
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
-            var (load, melt, ghost) = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover));
-            (Trees.snowLoad, Trees.snowMelt, Trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+            // the menu's recorded riders rode smooth groomers
+            bool smooth = _options.NoMoguls || HeldConditions != null;
+            Terrain.SetAfternoon(smooth ? 0 : DaySnow.Bumps(hour, _snowCover, Session.Rider.JumpMode));
+            var snow = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover),
+                _sinceSnow.Hours);
+            Trees.SetSnow(snow);
+            _treeStorm = snow.Storm * snow.Keep; // the storm's snow still on the stand: the unloads tail off as the trees shed
+            _treeWarmth = TreeSnowDay.UnloadWarmth(_day, hour, DaySnow.Clear(_cover));
         }
     }
 }

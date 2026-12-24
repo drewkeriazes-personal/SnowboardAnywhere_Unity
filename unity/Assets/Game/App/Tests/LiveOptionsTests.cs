@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
@@ -20,7 +21,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// FEAT-488: the options the dev console changes mid-game (GameOptions.Apply and Reset, as OptionConsole runs them)
-    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, -cam fp
+    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, the feature flags with -grind and -lineAssist over them, -cam fp
     /// on the ride camera and -cam eye on the menu; boot options are drawn from the first frame, an unrelated setting
     /// leaves them set, and picking the setting under -weather or -lens ends it. Each check adds to one list, so a run
     /// shows every case that failed. Play mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
@@ -100,6 +101,35 @@ namespace SnowboardAnywhere.Game.App.Tests
             scene.ApplySettings(s, "goggleLens");
             Check(o.Lens == null && lens.Setting == "green", $"a Goggle lens pick ends -lens (option {o.Lens}, worn {lens.Setting})");
 
+            // the rider's goggles wear it, and Auto follows the weather and the hour with no setting touched
+            Material Goggles() => scene.PlayerView.Group.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                .First(m => m.name == "goggles");
+            void Wears(string worn, string when)
+            {
+                int rgb = Lenses.Swatch(worn);
+                var want = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                Check(Goggles().GetColor("_BaseColor") == want, $"{when}: goggles in {worn} {want} (got {Goggles().GetColor("_BaseColor")})");
+            }
+            yield return null;
+            yield return null;
+            Wears("green", "a Goggle lens pick");
+            Set(o, "-lens", "blue");
+            yield return null;
+            yield return null;
+            Wears("blue", "-lens from the console");
+            o.Reset("lens");
+            s["goggleLens"] = "auto";
+            scene.ApplySettings(s, "goggleLens");
+            foreach (var (weather, hour, worn) in new[] { ("storm", "12", "yellow"), ("overcast", "12", "rose"), ("overcast", "0", "clear") })
+            {
+                Set(o, "-weather", weather, "-time", hour);
+                yield return null;
+                yield return null;
+                Wears(worn, $"Auto in {weather} at {hour}:00");
+            }
+            o.Reset("weather");
+            o.Reset("time");
+
             // the mogul tint
             Set(o, "-debug", "moguls");
             Check(Shader.GetGlobalFloat(DebugMogulsId) == 1, "-debug moguls tints the terrain");
@@ -126,6 +156,20 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(view.LeadUpper == LeadTune.Default.Upper && view.BoardLag == LeadTune.Default.Lag, "reset lead: the defaults");
             var r = scene.Session.Rider;
             double x = r.X, y = r.Y;
+
+            // the feature flags, picked mid-ride, and the command line over the knobs it gives
+            (s["grindSlow"], s["lineAssist"], s["treeSnow"]) = ("light", true, "often");
+            app.SettingChanged("grindSlow");
+            Check(r.GrindTune.Slow == 0.2 && r.LineAssist.Label == "on" && scene.TreeSnowRate == 3,
+                $"the flags reach the ride (slow {r.GrindTune.Slow}, assist {r.LineAssist.Label}, tree snow {scene.TreeSnowRate})");
+            Set(o, "-grind", "cue=0", "-lineAssist", "off");
+            Check(r.GrindTune.Slow == 0.2 && r.GrindTune.Cue == 0 && r.LineAssist.IsOff,
+                $"-grind cue=0 keeps the flag's slow, -lineAssist off wins (slow {r.GrindTune.Slow}, assist {r.LineAssist.Label})");
+            o.Reset("grind");
+            o.Reset("lineAssist");
+            foreach (var id in new[] { "grindSlow", "lineAssist", "treeSnow" }) s.v.Remove(id);
+            app.SettingChanged("grindSlow");
+            Check(r.GrindTune.Slow == 0 && r.LineAssist.IsOff && scene.TreeSnowRate == 1, "back at the defaults");
 
             // -cam eye: the menu's eye camera held at the pose, moved when the pose changes, the menu back on reset
             app.BackToMenu();

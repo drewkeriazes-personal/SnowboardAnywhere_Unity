@@ -125,6 +125,24 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(_feed.Collider.cylinderCount, Is.GreaterThanOrEqualTo(trunks));
         }
 
+        /// <summary>half buried, its trunk is as wide at the snow to a rider in the air as to one on it, and thins out from there</summary>
+        [Test]
+        public void AHalfBuriedYoungConiferIsAsWideAtTheSnowInTheAir()
+        {
+            LoadGround();
+            double above = Shrubs.TrunkHeight + 0.1;
+            _shrubs.SetSnowpack(Depth(_h - above));
+            Settle(_x, _y);
+            var trunk = Trunk();
+            Assert.That(trunk, Is.Not.Null);
+            double gz = _ground.terrainHeight(_x, _y), edge = _x + trunk[2] + 0.3 - 0.005;
+            Assert.That(trunk[4], Is.EqualTo(gz + above).Within(1e-3));
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.02, 0.3), Is.Not.Null, "on the snow");
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.02, 0.3, Aloft.Flying), Is.Not.Null, "in the air");
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.8, 0.3, Aloft.Flying), Is.Null, "thinner higher up");
+            Assert.That(_feed.Collider.resolve(_x + 0.1, _y, gz + above - 0.1, 0.3, Aloft.Flying), Is.Null, "nothing at its top");
+        }
+
         [Test]
         public void TheOtherKindsAreBrushNeverTrunks()
         {
@@ -176,6 +194,48 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(trunk[4], Is.EqualTo(gz + _h).Within(1e-3), "the same entry, on again");
             Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(made), "made once");
             Assert.That(_shrubs.Drawn, Is.EqualTo(drawn));
+        }
+
+        /// <summary>
+        /// Canopy interception: on a powder day the snowpack under synth's closed canopy is thinner, so the shrubs there
+        /// (saplings and brush) stand further out of it than the same snowpack leaves them on open ground (a grid not
+        /// loaded reads 0 everywhere). Synth's low snowpack buries none outright; the burial itself is ShrubKit.Bury's.
+        /// </summary>
+        [Test]
+        public void ShrubsUnderAClosedCanopyStandFurtherOutOfTheSnow()
+        {
+            LoadGround();
+            var grid = PackReader.Load(_pack.Dir).Canopy; // a second reader: this one's grid stays unloaded for the open gather
+            grid.Load();
+            double cx = 0, cy = 0, best = -1;
+            for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
+            {
+                double c = grid.Sample(_records[o], _records[o + 1]);
+                if (c > best) { best = c; cx = _records[o]; cy = _records[o + 1]; }
+            }
+            int closed = 0;
+            for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
+            {
+                double x = _records[o], y = _records[o + 1];
+                if (Geom2D.Length(x - cx, y - cy) < Gathered && grid.Sample(x, y) > 0.5) closed++;
+            }
+            Assert.That(closed, Is.GreaterThan(10), "shrubs under a closed canopy in reach");
+
+            double Feet()
+            {
+                var sink = new FakeSink();
+                _shrubs = Make(sink, new ColliderFeed());
+                _shrubs.SetSnowpack(Snowpack.snowpackState(2, SnowDay.fresh, 1));
+                Settle(cx, cy);
+                double sum = 0;
+                foreach (var t in sink.Instances) sum += t.Pos.Y;
+                return sum;
+            }
+            double open = Feet();
+            _pack.Canopy.Load();
+            double under = Feet();
+            TestContext.WriteLine($"{closed} shrubs under canopy over 0.5; their feet rose {under - open:F1} m in all");
+            Assert.That(under - open, Is.GreaterThan(0.05 * closed), "the shrubs' feet sit higher: less snow buries them");
         }
 
         [Test]

@@ -19,8 +19,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
     /// bakes now (its GPU-rendered impostors to a tolerance), it imports as BC7 that reads back close to the file, the game
     /// loads it with no CPU copy and no generator in the player's assemblies, and TreeRenderer has it on the GPU at Init,
-    /// keeps it across a re-Init, refuses a missing one and says when the contract moved on. The bake runs on the GPU; the
-    /// renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// keeps it across a re-Init, refuses a missing one, says when the contract moved on and lets go of it once destroyed.
+    /// The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -87,12 +87,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         static KitFile Committed() =>
             KitFile.Read(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
 
-        /// <summary>each kit texture as imported, its file image, and the alpha cut its shaders test (none: -1)</summary>
-        static (string name, Texture2D tex, KitFile.Image file, double cut)[] Textures(TreeKitAssets kit, KitFile f) => new[]
+        /// <summary>each kit texture as imported, its file image, and the alpha byte its shaders cut at (0: none)</summary>
+        static (string name, Texture2D tex, KitFile.Image file, int cut)[] Textures(TreeKitAssets kit, KitFile f) => new[]
         {
-            ("card atlas", kit.Atlas, f.Atlas, 0.5), ("card detail", kit.Detail, f.Detail, -1.0),
-            ("impostor albedo", kit.ImpAlbedo, f.ImpAlbedo, 0.4), ("impostor normal", kit.ImpNormal, f.ImpNormal, -1.0),
-            ("impostor snow", kit.ImpSnow, f.ImpSnow, 0.4),
+            ("card atlas", kit.Atlas, f.Atlas, 128), ("card detail", kit.Detail, f.Detail, 0),
+            ("impostor albedo", kit.ImpAlbedo, f.ImpAlbedo, TreeKitBake.FarCut), ("impostor normal", kit.ImpNormal, f.ImpNormal, 0),
+            ("impostor snow", kit.ImpSnow, f.ImpSnow, TreeKitBake.FarCut),
         };
 
         [Test]
@@ -102,7 +102,6 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             foreach (var (name, tex, file, _) in Textures(TreeKitAssets.Load(), Committed()))
             {
                 Assert.AreEqual(file.Srgb ? GraphicsFormat.RGBA_BC7_SRGB : GraphicsFormat.RGBA_BC7_UNorm, tex.graphicsFormat, name);
-                Assert.AreEqual(file.Srgb, tex.isDataSRGB, $"{name} colour space");
                 Assert.AreEqual(file.Mips.Count, tex.mipmapCount, $"{name} keeps its mips");
                 gpu += (long)GraphicsFormatUtility.ComputeMipChainSize(tex.width, tex.height, tex.graphicsFormat, tex.mipmapCount);
                 raw += file.Mips.Sum(m => (long)m.Length);
@@ -134,15 +133,15 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                         Debug.Log($"[trees] {name} mip {m} {"rgba"[c]} mean error {mean:F2}");
                         Assert.LessOrEqual(mean, ChannelMeanTolerance, $"{name} mip {m} channel {"rgba"[c]}");
                     }
-                    if (cut >= 0)
+                    if (cut > 0)
                         Assert.AreEqual(CutShare(want, cut), CutShare(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
                 }
         }
 
-        static double CutShare(byte[] rgba, double cut)
+        static double CutShare(byte[] rgba, int cut)
         {
             int over = 0;
-            for (int i = 3; i < rgba.Length; i += 4) if (rgba[i] >= cut * 255) over++;
+            for (int i = 3; i < rgba.Length; i += 4) if (rgba[i] >= cut) over++;
             return over / (rgba.Length / 4.0);
         }
 
@@ -263,6 +262,32 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             finally { Application.logMessageReceived -= Log; }
             Assert.IsFalse(lines.Any(l => l.StartsWith("[trees] kit")), "the kit is not built at load");
             Assert.IsTrue(lines.Any(l => l.StartsWith("[trees] generator")), "the generator's time is still logged");
+        }
+
+        /// <summary>
+        /// destroyed in edit mode, where OnDestroy does not run, the renderer lets go of the GPU at the next camera; it went on
+        /// drawing its forest into each later test's camera
+        /// </summary>
+        [Test]
+        public void ADestroyedRendererLetsGoAtTheNextCamera()
+        {
+            var dead = Renderer();
+            Object.DestroyImmediate(dead.gameObject);
+            trees = null;
+            var cam = new GameObject("camera").AddComponent<Camera>();
+            var rt = new RenderTexture(16, 16, 24);
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                Object.DestroyImmediate(cam.gameObject);
+                Object.DestroyImmediate(rt);
+            }
+            Assert.IsFalse(dead.Ready, "the destroyed renderer still holds its kit on the GPU");
         }
 
         [Test]

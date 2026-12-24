@@ -9,12 +9,21 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// params. Runs on the main thread once a frame. Every random draw happens in TS's order from one `random` source,
     /// so a seeded run draws what TS draws; TS's setTimeout one-shots wait in a queue that Update runs before the frame,
     /// as the browser fires timers between frames. Music (the jukebox and playlists, U-77) and the Outrun chase sounds
-    /// are not here.
+    /// are not here. Beyond TS: the forest's shelf and tail on the rider's own sounds (`Forest`, ForestMix);
+    /// the chimes, the ghost-pass whoosh and the tree puff go out past that bus.
     /// </summary>
     public sealed class RideAudio
     {
         /// <summary>FEAT-103: reference rider weight (kg) for the rock scrape level</summary>
         const double RIDER_KG = 82;
+        /// <summary>where a one-shot goes: the self bus, or past it with a pan and a send to the forest tail</summary>
+        readonly struct Route
+        {
+            public readonly bool self;
+            public readonly double send, pan;
+            public Route(bool self, double send, double pan) { this.self = self; this.send = send; this.pan = pan; }
+        }
+        static readonly Route Self = new Route(true, 0, 0), Past = new Route(false, 0, 0);
 
         public readonly Synth synth;
         readonly float[] p;
@@ -29,7 +38,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         double breathT, crackleT, skipT, skipV = 1, tickT, brushT, wasShrub, creakT;
         StrapState wasStrap = StrapState.None;
         SkateState wasSkate = SkateState.None;
-        bool wasOnGround = true, wasRiding;
+        bool wasOnGround = true, wasRiding, wasGrind;
+        Route route = Self;
+        /// <summary>the rider's 1 m canopy, eased, and the snow's soft and hard shares, eased (the forest's inputs)</summary>
+        double riderCanopy, soft, hard;
 
         public RideAudio(double sampleRate, Func<double> random)
         {
@@ -41,7 +53,27 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         // ---------------------------------------------------------------- one-shots
         double Jitter() => 0.92 + random() * 0.16;
         int Pick(int n) => (int)Math.Floor(random() * n);
-        void Later(double secs, Action fn) => timers.Add((now + secs, fn));
+        /// <summary>a timed one-shot keeps the route it was queued on</summary>
+        void Later(double secs, Action fn)
+        {
+            var to = route;
+            timers.Add((now + secs, () => Routed(to, fn)));
+        }
+
+        void Routed(Route to, Action play)
+        {
+            var was = route;
+            route = to;
+            try { play(); }
+            finally { route = was; }
+        }
+
+        /// <summary>The forest's shelf and tail on the rider's own sounds; off, left and right are TS's mono mix</summary>
+        public bool Forest
+        {
+            get => synth.forest.Params[ForestBus.On] > 0.5f;
+            set => synth.forest.Params[ForestBus.On] = value ? 1 : 0;
+        }
 
         /// <summary>filtered noise burst; `sweep` glides the filter from freq to sweep over the burst</summary>
         void Burst(FilterType type, double freq, double dur, double gain, double q = 0.7, double sweep = 0)
@@ -54,15 +86,20 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         void Tone(double freq, double dur, double gain, OscType type = OscType.sine, double glide = 0) =>
             Emit(new Voice { tone = true, osc = type, arg = freq, freq = freq * Jitter(), dur = dur, gain = gain, sweep = glide, frame = frame });
 
-        void Emit(Voice v) { log?.Add(v); synth.Play(v); }
+        void Emit(Voice v)
+        {
+            v.self = route.self; v.send = route.send; v.pan = route.pan;
+            log?.Add(v);
+            synth.Play(v);
+        }
 
-        public void Chime() { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); }
+        public void Chime() => Routed(Past, () => { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); });
         /// <summary>
         /// The time trial ghost passing or being passed: TS's Outrun boost whoosh voice (audio/ChaseAudio.ts boostWhoosh),
         /// a placeholder until a sample replaces it (docs/port-decisions.md register)
         /// </summary>
-        public void GhostPass() => Burst(FilterType.bandpass, 500, 0.6, 0.6, 0.8, 3000);
-        public void UnloadChime() { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); }
+        public void GhostPass() => Routed(Past, () => Burst(FilterType.bandpass, 500, 0.6, 0.6, 0.8, 3000));
+        public void UnloadChime() => Routed(Past, () => { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); });
 
         void Jump(double charge)
         {
@@ -118,12 +155,36 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Burst(FilterType.bandpass, 700 + random() * 500, 0.16, 0.12 * g, 0.7, 2400);
         }
 
-        /// <summary>FEAT-217: snow off a bough onto the rider: a soft low thump and the hiss of it sifting down (k 0..1)</summary>
-        public void TreePuff(double k)
+        /// <summary>
+        /// FEAT-217: snow off a bough onto the rider: a soft low thump and the hiss of it sifting down (k 0..1). The tree's
+        /// sound, not the rider's: past the self bus at `pan` (the tree's bearing), sending 0.2 + 0.02 per metre of
+        /// `distance` to the forest tail, so a far one is mostly tail. Onto the rider both are 0.
+        /// </summary>
+        public void TreePuff(double k, double distance = 0, double pan = 0)
         {
-            double g = 0.3 + 0.7 * Math.Min(1, k);
-            Thump(PuffThump, g);
-            Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            var tree = new Route(false, 0.2 + 0.02 * Math.Max(0, distance), pan);
+            Routed(tree, () =>
+            {
+                double g = 0.3 + 0.7 * Math.Min(1, k);
+                Thump(PuffThump, g);
+                Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            });
+        }
+
+        /// <summary>
+        /// A tree letting go of its snow by itself, d m from the listener: the puff's thump and sift (k 0..1) at 1 / (1 + d / 8),
+        /// arriving d / 340 s late, the sift darker with distance (its centre at most 2500 - 40 d Hz). A snow bomb on the
+        /// rider is the puff at full gain.
+        /// </summary>
+        public void TreeUnload(double d, double k, bool bomb)
+        {
+            if (bomb) { TreePuff(1); return; }
+            double g = (0.3 + 0.7 * Math.Min(1, k)) / (1 + d / 8), sift = Math.Max(300, 2500 - 40 * d);
+            Later(d / 340, () =>
+            {
+                Thump(PuffThump, g);
+                Burst(FilterType.bandpass, Math.Min(1600 + random() * 900, sift), 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            });
         }
 
         void TowerClunk()
@@ -217,6 +278,44 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         }
 
         /// <summary>
+        /// A board sliding a park jib (FEAT-555, not in TS), on the rock scrape's voices: a rail rings in the fine metallic
+        /// band with the low body as the tube's hum; a box hisses in the coarse drag and the skid with only a trace of metal
+        /// (the coping). Louder and brighter with speed, stuttering a little as the base skips. A board `across` it (0..1)
+        /// scrapes: the skid comes in over a louder, lower ring. About to `tip` off (0..1) it chatters.
+        /// </summary>
+        void Grind(JibType jib, double spd, double across, double tip, double dt)
+        {
+            double v = Math.Min(1, spd / 10), lift = 0.4 + 0.6 * v;
+            bool rail = jib == JibType.Rail;
+            skipT -= dt;
+            if (skipT <= 0) { skipT = 1 / (10 + 20 * v) * (0.6 + 0.8 * random()); skipV = 0.7 - 0.5 * tip + (0.3 + 0.5 * tip) * random(); }
+            Ease(Synth.SGAIN + Synth.GRIND, (rail ? 0.55 : 0.08) * (1 + 0.3 * across) * lift * skipV, dt);
+            p[Synth.SRATE + Synth.GRIND] = (float)((0.8 + 0.6 * v) * (1 - 0.2 * across));
+            Ease(Synth.SGAIN + Synth.DRAG, (rail ? 0.08 : 0.35) * lift * skipV, dt);
+            p[Synth.SRATE + Synth.DRAG] = (float)(0.6 + 0.9 * v);
+            Ease(G(Synth.L.rockBody), rail ? 0.12 * lift : 0.04 * lift, dt);
+            Freq(Synth.L.rockBody, rail ? 240 + 90 * v : 130 + 40 * v);
+            Ease(Synth.SGAIN + Synth.SKID, ((rail ? 0 : 0.28) + 0.25 * across) * lift, dt);
+            p[Synth.SRATE + Synth.SKID] = (float)(0.8 + 0.5 * v);
+            var st = synth.stone.Params;
+            st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], 0, dt);
+        }
+
+        /// <summary>the board landing on a jib: a ringing clank on a rail, a dull plastic knock on a box</summary>
+        void Clank(JibType jib, double shock)
+        {
+            double g = 0.6 + 0.4 * Math.Min(1, shock * 3);
+            if (jib == JibType.Rail)
+            {
+                Tone(1250, 0.35, 0.12 * g, OscType.triangle);
+                Tone(2630, 0.22, 0.05 * g, OscType.sine);
+                Burst(FilterType.bandpass, 3200, 0.05, 0.2 * g, 2);
+            }
+            else Burst(FilterType.bandpass, 1800, 0.06, 0.14 * g, 1.2);
+            Burst(FilterType.lowpass, 260, 0.12, 0.35 * g);
+        }
+
+        /// <summary>
         /// The stone scrape (not in TS): the base rasps on any rock it slides over, more when it skids or edges; loose scree
         /// rasps less and lower. A hard edge on bare rock bites (a harsher upper band); scree never does.
         /// </summary>
@@ -240,7 +339,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 else i++;
             bool riding = r.onLift;
             double k = Math.Min(1, dt * 12), spd = r.speed;
-            bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped;
+            bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped && r.grind == null;
             var s = r.surface; var sn = r.snow;
             double hard = Math.Min(1, s.Rock + s.Scree + 0.8 * sn.ice);
             double snowLeft = 1 - Math.Min(1, s.Rock + 0.6 * s.Scree);
@@ -272,7 +371,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double scrub = Math.Max(r.skid, r.scrape);
             Lerp(G(Synth.L.skidL), onSnow ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
-            RockScrape(r, onSnow, dt);
+            if (r.grind is JibType jib) Grind(jib, spd, r.scrape, r.tipping, dt); else RockScrape(r, onSnow, dt);
             // wind
             double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
@@ -295,7 +394,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             {
                 if (r.onFoot) Burst(FilterType.lowpass, 600, 0.1, 0.15); else Jump(Math.Min(1, r.vz / 7));
             }
-            if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            if (r.grind is JibType onto && !wasGrind) Clank(onto, r.landingShock);
+            else if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            wasGrind = r.grind != null;
             if (r.crashed > 1.15) Crash();
             if (r.lastHit == "ramp") Ramp();
             else if (r.lastHit == "graze") Thump(GrazeThump);
@@ -303,6 +404,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             creakT -= dt;
             double pb = r.pressing && onSnow ? Math.Abs(r.pressBalance) : 0;
             if (pb > 0.65 && creakT <= 0) { double ck = Math.Min(1, (pb - 0.65) / 0.35); creakT = 0.45 - 0.25 * ck + random() * 0.12; Creak(ck); }
+            double tip = r.tipping;
+            // the board gives under him from the amber on, quicker and harder as he goes
+            if (tip > 0 && creakT <= 0) { creakT = 0.5 - 0.38 * tip + random() * 0.08; Creak(1.5 * tip); }
             double shrub = onSnow && spd > 1.5 ? s.Shrub : 0;
             if (shrub > 0.05 && (brushT <= 0 || wasShrub <= 0.05)) { brushT = 0.1 + random() * 0.15; ShrubBrush(shrub, Math.Min(1, spd / 15)); }
             wasShrub = shrub;
@@ -312,6 +416,27 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             wasOnGround = r.onGround;
             wasRiding = riding;
             if (r.treeThump > 0) TreePuff(r.treeThump); // TS RideFrame calls treePuff after audio.update
+            ForestParams(r, dt, k);
+        }
+
+        /// <summary>
+        /// the forest's shelf and tail from where you hear (ForestMix): the rider's canopy eased as the light's is
+        /// (about 2 s), the snow's shares with the layers' ease so a patch of ice doesn't step the filters
+        /// </summary>
+        void ForestParams(IRideSounds r, double dt, double k)
+        {
+            if (dt > 0) // a NaN or negative frame leaves the eased inputs where they were
+            {
+                double c = r.surface.Canopy;
+                riderCanopy += ((c > 0 ? Math.Min(1, c) : 0) - riderCanopy) * Math.Min(1, dt * ForestMix.CanopyRate);
+                soft += (ForestMix.Soft(r.snow) - soft) * k;
+                hard += (ForestMix.Hard(r.snow) - hard) * k;
+            }
+            double stand = ForestMix.Stand(r.listenerCanopy, riderCanopy);
+            var fp = synth.forest.Params;
+            fp[ForestBus.ShelfDb] = (float)ForestMix.ShelfDb(stand, soft, hard);
+            fp[ForestBus.WetHz] = (float)ForestMix.WetHz(soft, hard);
+            fp[ForestBus.WetGain] = (float)ForestMix.WetGain(stand, soft, hard);
         }
     }
 }

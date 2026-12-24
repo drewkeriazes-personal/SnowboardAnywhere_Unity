@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void OpenViewer()
         {
-            Viewer.Open(Recording, _settings["timeOfDay"] is double h ? h : (double?)null);
+            Viewer.Open(Recording, _scene.Sky.Clock.FixedHour(DateTime.UtcNow)); // the day as it stands, the running clock included
             ViewerOpen = true;
             _trackside.Reset();
             _scene.CameraOverride = Trackside;
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.App
         void Show(ReplaySample s, double dt)
         {
             if (s != null) Recording.overlay(Rider, s, _scene.Session.RiderGround);
-            _scene.Replayed(dt, s != null && (s.f & 2) != 0);
+            _scene.Replayed(dt, s != null && (s.f & 2) != 0, s?.t ?? double.NaN);
         }
 
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>

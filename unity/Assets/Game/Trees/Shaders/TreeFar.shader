@@ -54,6 +54,7 @@ Shader "Game/Trees/Far"
                 float dxz = distance(t.pos.xz, _TreeLodCam.xz), keep = TreeKeep(dxz);
                 // BUG-081: a tree whose share runs out fades out, and a thinned one grows to keep the canopy
                 if (keep < 1.0) o.lod.x *= saturate((keep - t.thin) * 12.0 / max(keep, 1e-4));
+                o.lod.x *= TreeStemVis(dxz, t.stem); // the stems hand over to the grown crowns
                 float grow = TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz);
                 hw *= grow * TreeFatAt(t.pos, dxz);
                 float2 toCam = _WorldSpaceCameraPos.xz - t.pos.xz;
@@ -119,6 +120,7 @@ Shader "Game/Trees/Far"
                 float load = i.snow.x * (1.0 - _TreeSnow.y * saturate(dot(n.xz, sun.direction.xz) * 1.5) * (1.0 - i.snow.y));
                 float cov = load < 0.5 ? m.r * load * 2.0 : lerp(m.r, m.g, load * 2.0 - 1.0);
                 cov = a.a > 0.5 ? lerp(cov, m.b, i.snow.y) : 1.0;
+                cov = lerp(cov, 1.0, BareSeeThrough(i.positionWS - _WorldSpaceCameraPos));
                 float3 needle = a.rgb * i.tint * FAR_GAIN;
                 float3 alb = lerp(needle, TREE_SNOW_ALB, cov);
                 float3 ns = normalize(lerp(n, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * i.snow.y)));

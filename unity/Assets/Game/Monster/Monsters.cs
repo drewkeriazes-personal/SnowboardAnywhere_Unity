@@ -8,20 +8,22 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Monster
 {
     /// <summary>
-    /// U-63: all the Outrun monsters in the scene (TS world/Monster.ts Monsters): one view per sim monster, made on its
-    /// first frame and kept hidden for the next run, posed from the sim each frame, and a big footprint per footfall
-    /// (TS's second Bootprints at 3.2 times a boot, here flat dents in a ring buffer, no fill-in or overlap press) with a
-    /// spray of snow off the planted foot. The trunks they snap are found by Sim's TreeCracks; <see cref="PuffTrees"/>
-    /// puffs snow off them.
+    /// All the Outrun monsters in the scene (TS world/Monster.ts Monsters): one view per sim monster, kept hidden for the
+    /// next run, posed from the sim each frame. The first is made with this and drawn once unseen, so nothing is loaded as he
+    /// appears. A big footprint per footfall (TS's second Bootprints at 3.2 times a boot, here flat dents in a ring buffer,
+    /// no fill-in or overlap press) with a spray of snow off the planted foot. The trunks they snap are found by Sim's
+    /// TreeCracks; <see cref="PuffTrees"/> puffs snow off them.
     /// </summary>
     public sealed class Monsters
     {
         public readonly Transform group;
-        readonly Material[] mats;
+        readonly Dictionary<string, Material> mats;
         readonly Dictionary<int, MonsterView> views = new Dictionary<int, MonsterView>();
         readonly List<int> gone = new List<int>();
         readonly Footprints prints;
         readonly PuffRing puffs;
+        /// <summary>the first view, until a monster takes it</summary>
+        MonsterView spare;
 
         /// <param name="puffs">the bursts the snow goes into (null: none, TS `puffs?.`)</param>
         public Monsters(PuffRing puffs = null, Transform parent = null)
@@ -31,6 +33,8 @@ namespace SnowboardAnywhere.Game.Monster
             group.SetParent(parent, false);
             mats = MonsterView.Materials();
             prints = new Footprints(group);
+            spare = new MonsterView(group, mats, 1);
+            YetiWarmUp.Draw(spare);
         }
 
         public MonsterView View(int id) => views.TryGetValue(id, out var v) && v.visible ? v : null;
@@ -43,7 +47,7 @@ namespace SnowboardAnywhere.Game.Monster
             foreach (var v in views.Values) v.visible = false;
             foreach (var m in monsters)
             {
-                if (!views.TryGetValue(m.id, out var v)) views[m.id] = v = new MonsterView(group, mats, m.id + 1);
+                if (!views.TryGetValue(m.id, out var v)) views[m.id] = v = Take(m.id + 1);
                 v.visible = true;
                 if (m.id == posing) continue;
                 v.Chase(m, ground, dt);
@@ -53,6 +57,15 @@ namespace SnowboardAnywhere.Game.Monster
                 puffs?.Emit(new Vector3(foot.x, foot.y + 0.1f, foot.z).ToFloat3(), PuffBurst.Gallop, spray);
                 prints.Add(foot, (float)m.heading, ground);
             }
+            foreach (var v in views.Values) if (!v.visible) v.Unseen();
+        }
+
+        MonsterView Take(int seed)
+        {
+            var v = spare ?? new MonsterView(group, mats, seed);
+            spare = null;
+            YetiWarmUp.End(v);
+            return v;
         }
 
         /// <summary>snow off each trunk snapped this frame (TreeCracks.Snapped), 2 to 5 m up it (TS Monsters.update)</summary>
@@ -72,7 +85,11 @@ namespace SnowboardAnywhere.Game.Monster
         /// <summary>the run is over: the monsters and their prints go</summary>
         public void Clear()
         {
-            foreach (var v in views.Values) v.visible = false;
+            foreach (var v in views.Values)
+            {
+                v.visible = false;
+                v.Unseen();
+            }
             prints.Clear();
         }
 
@@ -80,8 +97,10 @@ namespace SnowboardAnywhere.Game.Monster
         {
             foreach (var v in views.Values) v.Destroy();
             views.Clear();
+            spare?.Destroy();
+            spare = null;
             prints.Destroy();
-            foreach (var m in mats) RiderRig.Gone(m);
+            foreach (var m in mats.Values) RiderRig.Gone(m);
             RiderRig.Gone(group.gameObject);
         }
     }

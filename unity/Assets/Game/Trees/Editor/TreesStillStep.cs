@@ -17,6 +17,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// crown cover drawn round its spot (CrownCover). The rocks and the shrubs
     /// ride the forest's renderer (so -notrees leaves them out too): every rock cell in range and the shrubs in reach of
     /// the eye, under the month's snowpack (-snowdepth sets one depth everywhere); -norocks and -noshrubs leave them out.
+    /// The trees sink into the same snowpack's settled part (TreeBurial); -noburial stands them on the bare ground.
     /// </summary>
     sealed class TreesStillStep : StillStep
     {
@@ -36,17 +37,19 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 // the game's Trees, Forest, Shadows and the snow on the boughs at this Detail and New snow (RideScene.Settings)
                 (_trees.density, _trees.forest, _trees.castShadows) = (c.Trees, c.Forest, c.Shadows);
-                var (load, melt, ghost) = c.TreeSnow(scene.Sky);
-                (_trees.snowLoad, _trees.snowMelt, _trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+                _trees.SetSnow(c.TreeSnow(scene.Sky));
             }
+            // the trees sink into the month's settled snowpack, as in the ride (-snowdepth one depth, -noburial none)
+            var snowpack = Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, scene.Conditions?.SnowCover ?? 0,
+                scene.Options.SnowDepth);
+            if (!scene.Options.NoBurial) _trees.burial = new TreeBurial(scene.Stream.Reader, snowpack);
             if (!scene.Args.Has("-nowells")) scene.Terrain.SetTrees(new TreeCellSource(scene.Stream.Reader, () => _trees.Stream?.Cells));
             _trees.drawTrees = !scene.Args.Has("-hidetrees");
             var ground = scene.Terrain.Moguls.Ground;
             if (!scene.Args.Has("-norocks")) _rocks = new Rocks(scene.Stream, ground, _trees, null);
             if (scene.Args.Has("-noshrubs")) return;
             _shrubs = new Shrubs(scene.Stream.Reader, ground, _trees, null);
-            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, scene.Conditions?.SnowCover ?? 0,
-                scene.Options.SnowDepth));
+            _shrubs.SetSnowpack(snowpack);
         }
 
         /// <summary>every rock cell in range placed and the shrubs round the eye gathered on their ground, then uploaded</summary>

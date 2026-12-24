@@ -32,8 +32,12 @@ namespace SnowboardAnywhere.Game.Riding
         public bool SpeedFov { get; private set; }
         /// <summary>Reduce motion turns the camera shake off</summary>
         public bool CamShake { get; private set; }
+        /// <summary>the grind camera and its slowing, off under Reduce motion</summary>
+        public bool GrindCam { get; private set; }
         /// <summary>first person shake 0..1, 0 under Reduce motion</summary>
         public float FpShake { get; private set; }
+        /// <summary>Reduce motion: the rider's balancing is half as big, and still when he is centred</summary>
+        public bool CalmRider { get; private set; }
         public float LookSpeed { get; private set; }
         public bool InvertLookY { get; private set; }
         public bool SeeThroughTrees { get; private set; }
@@ -58,14 +62,22 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the sky clock's mode: the replay's hour or the Time of day setting</summary>
         public SkyClock.Mode Clock { get; private set; }
-        /// <summary>the hour, under <see cref="SkyClock.Mode.Hour"/> only</summary>
+        /// <summary>the hour, under <see cref="SkyClock.Mode.Hour"/> only, and null for a preset</summary>
         public double? Hour { get; private set; }
+        /// <summary>Golden hour or Night: an hour the sky clock solves from the resort's sun</summary>
+        public SkyClock.Preset Preset { get; private set; }
+        /// <summary>Settings > Clock: game hours a real hour (0 stopped)</summary>
+        public double ClockSpeed { get; private set; }
         /// <summary>1..12; a saved month outside that is February</summary>
         public int Month { get; private set; }
         /// <summary>-weather over Settings > Weather, scattered for a name it does not know</summary>
         public Cover Cover { get; private set; }
         public bool ValleyFog { get; private set; }
         public SnowDay Day { get; private set; }
+
+        static SkyClock.Preset PresetOf(object tod) =>
+            tod as string == SettingsRows.GoldenHour ? SkyClock.Preset.GoldenHour
+            : tod as string == SettingsRows.Night ? SkyClock.Preset.Night : SkyClock.Preset.None;
 
         /// <summary>the New snow setting's value as a cover 0..1 (none for a value this build does not know)</summary>
         public static double NewSnowCover(string newSnow) => NewSnowCovers.TryGetValue(newSnow ?? "none", out var c) ? c : 0;
@@ -87,7 +99,9 @@ namespace SnowboardAnywhere.Game.Riding
                 Fov = (float)s.num("fov"),
                 SpeedFov = s.on("speedFov"),
                 CamShake = s.on("camShake") && !reduceMotion,
+                GrindCam = SettingsRows.GrindCam(s) && !reduceMotion,
                 FpShake = reduceMotion ? 0 : (float)s.num("fpShake"),
+                CalmRider = reduceMotion,
                 LookSpeed = (float)s.num("lookSens"),
                 InvertLookY = s.on("invertLookY"),
                 SeeThroughTrees = s.on("seeThroughTrees"),
@@ -103,8 +117,11 @@ namespace SnowboardAnywhere.Game.Riding
                 LiftLines = s.on("liftLines"),
                 ShowMarkers = s.on("showMarkers"),
                 NewSnow = NewSnowCover(held?.NewSnow ?? s.str("newSnow")),
-                Clock = tod is double ? SkyClock.Mode.Hour : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack,
+                Clock = tod is double || PresetOf(tod) != SkyClock.Preset.None ? SkyClock.Mode.Hour
+                    : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack,
                 Hour = tod as double?,
+                Preset = PresetOf(tod),
+                ClockSpeed = s.num("dayClock") > 0 ? s.num("dayClock") : 0, // NaN or below 0: stopped
                 Month = month >= 1 && month <= 12 ? month : 2,
                 Cover = held?.Clouds ?? Weather.Parse(o.Cover ?? s.str("clouds") ?? "scattered") ?? Cover.Scattered,
                 ValleyFog = (held?.ValleyFog ?? s.on("valleyFog")) || o.ValleyFog,

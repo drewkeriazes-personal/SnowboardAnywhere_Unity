@@ -1,0 +1,7 @@
+[
+  { "label": "air-n", "x": 1024, "y": 232, "above": 350, "yaw": 0, "pitch": -22 },
+  { "label": "air-w", "x": 1024, "y": 232, "above": 350, "yaw": 270, "pitch": -22 },
+  { "label": "high-n", "x": 1024, "y": 232, "above": 1200, "yaw": 0, "pitch": -25 },
+  { "label": "lift-w", "x": 1024, "y": 232, "above": 40, "yaw": 270, "pitch": -5 },
+  { "label": "summit-wide-n", "x": 1024, "y": 232, "above": 3, "yaw": 0, "pitch": -4 }
+]

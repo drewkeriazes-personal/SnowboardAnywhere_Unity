@@ -70,6 +70,23 @@ namespace SnowboardAnywhere.Game.Trees
 
         public static int Count => All.Length;
 
+        /// <summary>
+        /// How much of the sun a crown of this form takes (TS world/TreeShade.ts DARK): leafless aspen, bare hardwood and
+        /// snags let most of it through, lodgepole and limber pine's open crowns some
+        /// </summary>
+        public static double CrownOpacity(TreeForm form) => form switch
+        {
+            TreeForm.Aspen => 0.35,
+            TreeForm.Hardwood => 0.4,
+            TreeForm.Snag => 0.3,
+            TreeForm.Lodgepole => 0.85,
+            TreeForm.Limber => 0.8,
+            _ => 1,
+        };
+
+        /// <summary>whether a form stands leafless in winter: its crown lets most of the light through</summary>
+        public static bool LeafOff(TreeForm form) => CrownOpacity(form) < 0.5;
+
         /// <summary>krummholz flags stream downwind: the prevailing westerlies blow toward +x (TS Vegetation FLAG_YAW)</summary>
         public const double FlagYaw = 0;
 

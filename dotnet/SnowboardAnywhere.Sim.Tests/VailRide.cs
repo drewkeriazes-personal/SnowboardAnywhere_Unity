@@ -37,6 +37,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Pack = PackReader.Load(dir);
             foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
+            Pack.Canopy?.Load(); // as RideSession: the snow under the trees reads the canopy grid
             double top = double.NegativeInfinity;
             foreach (var l in Pack.Features.Lifts)
             {
@@ -86,7 +87,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 // Traces.cs's trunk, as TS Vegetation feeds the collider: radius max(0.15, 0.02 h) from z - 1 to z + h
                 var d = Pack.ReadRecords("trees", cell);
                 for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
-                    Collider.add(d[i], d[i + 1], Math.Max(0.15, d[i + 3] * 0.02), d[i + 2] - 1.0, d[i + 2] + (double)d[i + 3]);
+                    Collider.add(d[i], d[i + 1], Math.Max(0.15, d[i + 3] * 0.02), d[i + 2] - 1.0, d[i + 2] + (double)d[i + 3],
+                            tapers: true);
             }
         }
 

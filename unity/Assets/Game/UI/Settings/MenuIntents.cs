@@ -5,7 +5,7 @@ using PAD = SnowboardAnywhere.Game.UI.Settings.PAD;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>TS MenuKeys NavIntent</summary>
-    public enum Intent { up, down, left, right, select, back, next, prev, prevCat, nextCat, peek, reset, discipline }
+    public enum Intent { up, down, left, right, select, back, next, prev, prevCat, nextCat, peek, reset, discipline, putBack }
 
     /// <summary>
     /// The menus' input rules over a <see cref="DeviceSnapshot"/> (TS ui/MenuNav.ts, ui/PadNav.ts, MenuKeys): the fixed
@@ -66,6 +66,7 @@ namespace SnowboardAnywhere.Game.UI
                     if (d.KeyPressed(DeviceKey.E)) intents.Add((Intent.nextCat, true));
                     if (d.KeyPressed(DeviceKey.R)) intents.Add((Intent.reset, true));
                     if (d.KeyPressed(DeviceKey.B)) intents.Add((Intent.discipline, true));
+                    if (d.KeyPressed(DeviceKey.Delete)) intents.Add((Intent.putBack, true));
                 }
             }
             if (d.HasPad)
@@ -79,6 +80,7 @@ namespace SnowboardAnywhere.Game.UI
                     intents.Add((Intent.reset, true));
                     intents.Add((Intent.discipline, true));
                 }
+                if (d.PadPressed(PAD.R3)) intents.Add((Intent.putBack, true));
             }
             // Peek is held: V or Triangle / Y
             bool peek = d.HasKeyboard && !typing && d.KeyHeld(DeviceKey.V) || d.HasPad && d.PadHeld(PAD.Y);
