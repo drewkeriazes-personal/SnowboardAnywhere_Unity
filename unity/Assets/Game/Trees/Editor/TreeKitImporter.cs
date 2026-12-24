@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             ctx.SetMainObject(kit);
             Texture2D Add(Texture2D t)
             {
-                Compress(ctx, t);
+                t = Compress(ctx, t);
                 Unreadable(t);
                 ctx.AddObjectToAsset(t.name, t);
                 return t;
@@ -76,13 +76,44 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         }
 
         /// <summary>
-        /// BC7 over the texture's own mips, keeping its colour space. A texture the compressor leaves as it was is an
-        /// import error, and the kit still draws from the uncompressed one.
+        /// The texture in BC7 over its own mips, keeping its colour space. Each mip is compressed by itself:
+        /// <c>CompressTexture</c> leaves a texture with mips alone unless its sides are powers of two, and the impostors are
+        /// 1024 x 1280. One the compressor leaves as it was is an import error, and the kit still draws from the
+        /// uncompressed one.
         /// </summary>
-        static void Compress(AssetImportContext ctx, Texture2D t)
+        static Texture2D Compress(AssetImportContext ctx, Texture2D t)
         {
-            EditorUtility.CompressTexture(t, TextureFormat.BC7, TextureCompressionQuality.Normal);
-            if (t.format != TextureFormat.BC7) ctx.LogImportError($"{ctx.assetPath}: {t.name} stayed {t.format}, not BC7");
+            var o = new Texture2D(t.width, t.height, TextureFormat.BC7, t.mipmapCount, !t.isDataSRGB)
+            { name = t.name, filterMode = t.filterMode, anisoLevel = t.anisoLevel, wrapMode = t.wrapMode };
+            for (int m = 0; m < t.mipmapCount; m++)
+            {
+                var mip = WholeBlocks(t, m);
+                EditorUtility.CompressTexture(mip, TextureFormat.BC7, TextureCompressionQuality.Normal);
+                bool done = mip.format == TextureFormat.BC7;
+                if (done) o.SetPixelData(mip.GetPixelData<byte>(0), m);
+                else ctx.LogImportError($"{ctx.assetPath}: {t.name} mip {m} stayed {mip.format}, not BC7");
+                Object.DestroyImmediate(mip);
+                if (done) continue;
+                Object.DestroyImmediate(o);
+                return t;
+            }
+            o.Apply(false, false);
+            Object.DestroyImmediate(t);
+            return o;
+        }
+
+        /// <summary>one mip as a texture of its own, its last row and column repeated out to a whole 4 x 4 block</summary>
+        static Texture2D WholeBlocks(Texture2D t, int m)
+        {
+            int w = Mathf.Max(1, t.width >> m), h = Mathf.Max(1, t.height >> m), wide = (w + 3) & ~3, high = (h + 3) & ~3;
+            var from = t.GetPixelData<Color32>(m);
+            var to = new Color32[wide * high];
+            for (int y = 0; y < high; y++)
+                for (int x = 0; x < wide; x++) to[y * wide + x] = from[Mathf.Min(y, h - 1) * w + Mathf.Min(x, w - 1)];
+            var o = new Texture2D(wide, high, TextureFormat.RGBA32, false, !t.isDataSRGB);
+            o.SetPixelData(to, 0);
+            o.Apply(false, false);
+            return o;
         }
 
         /// <summary>a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed</summary>

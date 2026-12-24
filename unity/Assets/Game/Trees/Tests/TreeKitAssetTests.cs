@@ -112,10 +112,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         /// <summary>
-        /// BC7's mean error per channel, of 255, that a still does not show, and the shift in the share of texels over a
-        /// shader's alpha cut (the crowns' cover, and the clump canopy baked from the card atlas at its 0.5 cut)
+        /// Of 255 per channel: BC7's mean error, which the impostors' noisy snow masks come nearest to, and the shift of the
+        /// channel's average, which is what far trees show (more or less snow, a lighter crown). Then the shift in the share
+        /// of texels over a shader's alpha cut (the crowns' cover, and the clump canopy baked from the card atlas at 0.5)
         /// </summary>
-        const double ChannelMeanTolerance = 3, CutShareTolerance = 0.01;
+        const double ChannelMeanTolerance = 4, ChannelShiftTolerance = 0.5, CutShareTolerance = 0.01;
 
         [Test]
         public void TheCompressedKitLooksLikeItsFile()
@@ -127,11 +128,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                     Assert.AreEqual(want.Length, got.Length, $"{name} mip {m} size");
                     for (int c = 0; c < 4; c++)
                     {
-                        double sum = 0;
-                        for (int i = c; i < want.Length; i += 4) sum += Math.Abs(want[i] - got[i]);
-                        double mean = sum / (want.Length / 4);
-                        Debug.Log($"[trees] {name} mip {m} {"rgba"[c]} mean error {mean:F2}");
+                        double sum = 0, moved = 0;
+                        for (int i = c; i < want.Length; i += 4) { sum += Math.Abs(want[i] - got[i]); moved += got[i] - want[i]; }
+                        double mean = sum / (want.Length / 4), shift = moved / (want.Length / 4);
+                        Debug.Log($"[trees] {name} mip {m} {"rgba"[c]} mean error {mean:F2}, average moved {shift:F2}");
                         Assert.LessOrEqual(mean, ChannelMeanTolerance, $"{name} mip {m} channel {"rgba"[c]}");
+                        Assert.AreEqual(0, shift, ChannelShiftTolerance, $"{name} mip {m} channel {"rgba"[c]} average");
                     }
                     if (cut > 0)
                         Assert.AreEqual(CutShare(want, cut), CutShare(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
