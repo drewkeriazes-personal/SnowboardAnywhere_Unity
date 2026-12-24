@@ -1,5 +1,6 @@
-// The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts) and the Outrun puffs
-// (pass 2, TS world/Puffs.ts) and the ridges' blown snow (pass 3), drawn by SnowVfxPass as camera-facing quads the size of TS's points (gl_PointSize, with its pixel clamps), after the atmosphere pass. Every
+// The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts), the Outrun puffs (pass 2, TS world/Puffs.ts) and the
+// ridges' blown snow (pass 3), drawn by SnowVfxPass as camera-facing quads after the atmosphere pass. The Outrun puffs are
+// the size of TS's points (gl_PointSize, with its pixel clamps). Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // The spray is lit: its puffs carry the light they let through from six sides (tools/vfx/snow_puffs.py), so a flat sprite
 // shades as a lump for any sun, and glows when the sun is behind it. The flakes and the bursts are flat, as TS's are.
@@ -191,7 +192,12 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             StructuredBuffer<float4> _SA_Flakes; // xyz start in the box (0..1), w the flake's variation
             float4 _SA_Drift;                    // xy how far the wind has carried them (m)
 
-            struct F2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; nointerpolation float2 look : TEXCOORD1; }; // opacity, length in widths
+            struct F2F
+            {
+                float4 pos : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                nointerpolation float2 look : TEXCOORD1; // opacity, length in widths
+            };
 
             F2F Vert(uint id : SV_VertexID)
             {

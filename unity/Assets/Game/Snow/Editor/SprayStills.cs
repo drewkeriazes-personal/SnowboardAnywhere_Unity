@@ -27,8 +27,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
     /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
     /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 40]</c>.
     /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
-    /// carve and the snow in the air. -bench then rides each carve again and times its views with the snow effects off and on. Exit 1 when the rider
-    /// fell or a carve threw no snow.
+    /// carve and the snow in the air. -bench then rides each carve again and times its views
+    /// with the snow effects off and on. Exit 1 when the rider fell, a carve threw no snow or the ridge gave none.
     /// </summary>
     public static class SprayStills
     {
