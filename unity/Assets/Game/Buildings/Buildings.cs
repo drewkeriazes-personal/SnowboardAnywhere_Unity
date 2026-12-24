@@ -77,6 +77,8 @@ namespace SnowboardAnywhere.Game.Buildings
             _material = new Material(BuiltLook.Whole) { name = "Buildings" };
             _gaps = new Material(BuiltLook.Material) { name = "Railings" };
             foreach (var m in new[] { _material, _gaps }) m.SetShaderPassEnabled("DepthNormals", false);
+            // before the ground, or the snow behind a wall is shaded and then covered
+            _material.renderQueue = (int)RenderQueue.Geometry - 10;
             foreach (var cell in _town.Cells())
             {
                 var mesh = BuiltCompact.ToMesh(cell.Mesh, $"buildings {cell.Key.x}_{cell.Key.y}");
