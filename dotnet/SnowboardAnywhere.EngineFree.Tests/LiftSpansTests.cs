@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static List<LiftRuntime> Lifts(double[] shifts = null)
         {
-            var lifts = BuiltTests.Vail().Lifts.Where(f => f.Stations?.Length > 1)
+            var lifts = BuiltTests.Pack("vail").Lifts.Where(f => f.Stations?.Length > 1)
                 .Select(f => LiftRuntime.Build(f, (x, y) => double.NaN, Repo.Contract.LiftTowers)).Where(l => l.nCarriers > 0).ToList();
             for (int i = 0; i < lifts.Count; i++) lifts[i].shift = shifts?[i % shifts.Length] ?? 0;
             return lifts;
