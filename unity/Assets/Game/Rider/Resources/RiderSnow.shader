@@ -4,6 +4,7 @@
 // buffer is kept as it is (the cover and the wind are global), so the SRP Batcher still batches it. Every pass moves the
 // clothes in the wind first (RiderWind.hlsl); the shadow, depth and depth-normals passes are Lit's own, redeclared only
 // to put that in front of their vertex functions. The lit pass adds the rider's style round the PBR (RiderStyle.hlsl).
+// _RIDER_KIT (RiderKit.mat) dresses the modelled rider in its texture set (RiderKit.hlsl).
 Shader "SnowboardAnywhere/RiderSnow"
 {
     Properties
@@ -13,6 +14,13 @@ Shader "SnowboardAnywhere/RiderSnow"
         _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.5
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
         _OcclusionStrength("Occlusion", Range(0.0, 1.0)) = 1.0
+        [Toggle(_RIDER_KIT)] _RiderKit("Textured kit", Float) = 0.0
+        [Normal] _BumpMap("Kit normal", 2D) = "bump" {}
+        _MetallicGlossMap("Kit mask (r AO, g smooth, b cloth, a accent)", 2D) = "white" {}
+        _DetailNormalMap("Kit tiled weave (rg) and grain (ba)", 2D) = "grey" {}
+        _DetailAlbedoMap("Kit weave repeats (tiling x)", 2D) = "grey" {}
+        _SpecColor("Kit accent", Color) = (0.2,0.2,0.2,1)
+        _ClearCoatMask("Indoors", Range(0.0, 1.0)) = 0.0
         [HideInInspector] _Surface("__surface", Float) = 0.0
         [HideInInspector] _Cutoff("__cutoff", Float) = 0.5
         [HideInInspector] _Cull("__cull", Float) = 2.0
@@ -35,6 +43,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #pragma target 2.0
             #pragma vertex RiderLitVertex
             #pragma fragment RiderLitFragment
+            #pragma shader_feature_local _RIDER_KIT
 
             // URP Lit's pipeline and Unity keywords (Lit.shader's ForwardLit), so the rider is lit as before
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -71,11 +80,15 @@ Shader "SnowboardAnywhere/RiderSnow"
 
             // the cover needs the fragment's world position in every variant
             #define REQUIRES_WORLD_SPACE_POS_INTERPOLATOR
+            #ifdef _RIDER_KIT
+                #define _NORMALMAP 1
+            #endif
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "RiderSnowCover.hlsl"
             #include "RiderWind.hlsl"
             #include "RiderStyle.hlsl"
+            #include "RiderKit.hlsl"
 
             struct RiderAttributes
             {
@@ -89,18 +102,22 @@ Shader "SnowboardAnywhere/RiderSnow"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            // Lit's LitPassVertex on the vertex moved by the wind. The rider's meshes have no UVs and its _BaseMap is white
-            // at scale 1, offset 0 (RiderSnow.mat), so the UV carries the colour stream to the fragment (y: 1 - the baked
-            // occlusion) without a Varyings of our own; a textured rider would need an interpolator for it instead.
+            // Lit's LitPassVertex on the vertex moved by the wind. The code-built rider's meshes have no UVs and its _BaseMap
+            // is white at scale 1, offset 0 (RiderSnow.mat), so the UV carries the colour stream to the fragment (y: 1 - the
+            // baked occlusion) without a Varyings of our own; the textured rider's occlusion is in its mask instead.
             Varyings RiderLitVertex(RiderAttributes v)
             {
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r * RIDER_OUTDOORS, v.color.a), 1);
                 a.normalOS = v.normalOS;
                 a.tangentOS = v.tangentOS;
+            #ifdef _RIDER_KIT
+                a.texcoord = v.texcoord;
+            #else
                 a.texcoord = v.color.rg;
+            #endif
                 a.staticLightmapUV = v.staticLightmapUV;
                 a.dynamicLightmapUV = v.dynamicLightmapUV;
                 return LitPassVertex(a);
@@ -118,6 +135,10 @@ Shader "SnowboardAnywhere/RiderSnow"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
+                half baked = input.uv.y;
+            #ifdef _RIDER_KIT
+                baked = RiderKitSurface(input.uv, surfaceData);
+            #endif
             #ifdef LOD_FADE_CROSSFADE
                 LODFadeCrossFade(input.positionCS);
             #endif
@@ -127,9 +148,9 @@ Shader "SnowboardAnywhere/RiderSnow"
             #if defined(_DBUFFER)
                 ApplyDecalToSurfaceData(input.positionCS, surfaceData, inputData);
             #endif
-                float cover = SnowCoverAt(input.positionWS);
+                float cover = SnowCoverAt(input.positionWS) * RIDER_OUTDOORS;
                 // snow over the gear is not shaded by the folds under it
-                half ao = lerp(input.uv.y, 1, cover);
+                half ao = lerp(baked, 1, cover);
                 if (cover > 0)
                 {
                     surfaceData.albedo = lerp(surfaceData.albedo, SNOW_COVER_ALBEDO, cover);
@@ -174,6 +195,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
             #include "RiderWind.hlsl"
+            #include "RiderKit.hlsl"
 
             struct RiderAttributes
             {
@@ -189,7 +211,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r * RIDER_OUTDOORS, v.color.a), 1);
                 a.normalOS = v.normalOS;
                 a.texcoord = v.texcoord;
                 return ShadowPassVertex(a);
@@ -218,6 +240,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #include "RiderWind.hlsl"
+            #include "RiderKit.hlsl"
 
             struct RiderAttributes
             {
@@ -233,7 +256,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.position = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
+                a.position = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r * RIDER_OUTDOORS, v.color.a), 1);
                 a.texcoord = v.texcoord;
                 return DepthOnlyVertex(a);
             }
@@ -264,6 +287,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
             #include "RiderWind.hlsl"
+            #include "RiderKit.hlsl"
 
             struct RiderAttributes
             {
@@ -280,7 +304,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normal, v.color.r, v.color.a), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normal, v.color.r * RIDER_OUTDOORS, v.color.a), 1);
                 a.tangentOS = v.tangentOS;
                 a.texcoord = v.texcoord;
                 a.normal = v.normal;

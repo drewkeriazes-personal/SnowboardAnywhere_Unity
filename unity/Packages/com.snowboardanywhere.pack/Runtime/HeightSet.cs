@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 
 namespace SnowboardAnywhere.Pack
@@ -8,7 +7,7 @@ namespace SnowboardAnywhere.Pack
     /// One tiled height set (fine, coarse, mid, far): Terrarium PNG tiles decoded to float grids (row 0 = north). Bilinear
     /// sampling crosses tile edges; a missing or unloaded tile reads NaN so the pack falls back to a coarser set. A port of
     /// the TS game/src/pack/HeightSet.ts, operation for operation, so the doubles come out the same.
-    /// Decode (<see cref="Decode"/>) is pure and runs on any thread; <see cref="SetTile"/> and the reads are not thread-safe.
+    /// Decode (<see cref="Decode"/>) is pure and runs on any thread, and any thread may read while tiles come and go.
     /// </summary>
     public sealed class HeightSet
     {
@@ -16,20 +15,19 @@ namespace SnowboardAnywhere.Pack
         /// <summary>tile size in metres</summary>
         public readonly double Size;
         readonly string dir;
-        readonly Dictionary<int, float[]> tiles = new Dictionary<int, float[]>();
+        readonly TileGrid<float[]> tiles;
 
         public HeightSet(string dir, GridMeta meta)
         {
             this.dir = dir;
             Meta = meta;
+            tiles = new TileGrid<float[]>(meta);
             Size = meta.Res * meta.TileSize;
         }
 
-        static int Key(int tx, int ty) => ty * 4096 + tx;
-
         public bool Contains(double x, double y) => x >= Meta.MinX && x < Meta.MaxX && y >= Meta.MinY && y < Meta.MaxY;
 
-        public bool IsLoaded(int tx, int ty) => tiles.ContainsKey(Key(tx, ty));
+        public bool IsLoaded(int tx, int ty) => tiles.Get(tx, ty) != null;
         public int LoadedCount => tiles.Count;
 
         /// <summary>Terrarium RGB to metres (r * 256 + g + b / 256 - 32768), NaN for the no-data floor; as float, like the TS Float32Array.</summary>
@@ -47,10 +45,7 @@ namespace SnowboardAnywhere.Pack
         }
 
         /// <summary>a decoded tile in, or null to drop it (as the TS eviction does)</summary>
-        public void SetTile(int tx, int ty, float[] data)
-        {
-            if (data == null) tiles.Remove(Key(tx, ty)); else tiles[Key(tx, ty)] = data;
-        }
+        public void SetTile(int tx, int ty, float[] data) => tiles.Set(tx, ty, data);
 
         public string TilePath(int tx, int ty) => Path.Combine(dir, $"{tx}_{ty}.png");
 
@@ -77,7 +72,8 @@ namespace SnowboardAnywhere.Pack
             double fx = (x - Meta.MinX) / Meta.Res, fy = (y - Meta.MinY) / Meta.Res;
             int n = Meta.TileSize;
             int tx = (int)Math.Floor(fx / n), ty = (int)Math.Floor(fy / n);
-            if (!tiles.TryGetValue(Key(tx, ty), out var t)) return double.NaN;
+            var t = tiles.Get(tx, ty);
+            if (t == null) return double.NaN;
             int col = Math.Min(n - 1, Math.Max(0, (int)Math.Floor(fx - tx * n)));
             int rowFromSouth = Math.Min(n - 1, Math.Max(0, (int)Math.Floor(fy - ty * n)));
             return t[(n - 1 - rowFromSouth) * n + col];
@@ -88,8 +84,8 @@ namespace SnowboardAnywhere.Pack
         {
             int n = Meta.TileSize;
             int tx = FloorDiv(gx, n), ty = FloorDiv(gy, n);
-            if (tx < 0 || ty < 0 || tx >= Meta.TilesX || ty >= Meta.TilesY) return double.NaN;
-            if (!tiles.TryGetValue(Key(tx, ty), out var t)) return double.NaN;
+            var t = tiles.Get(tx, ty);
+            if (t == null) return double.NaN;
             int col = gx - tx * n, rowFromSouth = gy - ty * n;
             return t[(n - 1 - rowFromSouth) * n + col];
         }

@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the reach cut to the room in the bind pose, where the arms hang at the sides and the legs stand together, and in the
         /// pose drawn now, where bent knees press the calves to the highbacks and the hands come to the hips. RiderView calls
         /// it once, at the end of a new rig's first riding frame (after the corrective shape keys), for a view the wind moves
-        /// (about 0.15 s on V3 in the Editor, so never per frame)
+        /// (about 0.15 s on the model in the Editor, so never per frame)
         /// </summary>
         public void FitBillow()
         {
@@ -57,11 +57,44 @@ namespace SnowboardAnywhere.Game.RiderBody
                     r.BakeMesh(baked);
                     at = (r.sharedMesh, baked.vertices, baked.normals);
                     Gone(baked);
+                    HoldSlides(r, at.Item2, at.Item3);
                 }
                 if (r.name == "body far") Room(new List<(Mesh, Vector3[], Vector3[])> { at }, null);
                 else near.Add(at);
             }
             Room(near, board);
+        }
+
+        /// <summary>how far toward the limb (of its whole move) a vertex may slide before it is held still</summary>
+        const float SlideIn = 0.3f;
+
+        /// <summary>
+        /// the reach of cloth that would close on its limb, in the pose drawn now: a crease can turn toward the arm as the arm
+        /// comes up, and the shader never moves cloth down, so one under the arm slides out level. The more a vertex's way out
+        /// is toward the limb, the less it moves
+        /// </summary>
+        void HoldSlides(SkinnedMeshRenderer r, Vector3[] pos, Vector3[] nrm)
+        {
+            var m = r.sharedMesh;
+            var col = m.colors;
+            var w = m.boneWeights;
+            if (col.Length != w.Length) return;
+            var joint = Array.ConvertAll(bones, b => body.InverseTransformPoint(b.position));
+            var mainOf = Array.ConvertAll(r.bones, b =>
+            {
+                int main;
+                while ((main = Array.IndexOf(bones, b)) < 0) b = b.parent;
+                return main;
+            });
+            for (int i = 0; i < col.Length; i++)
+            {
+                var d = col[i].a < 0 ? -nrm[i] : nrm[i];
+                if (col[i].r <= 0) continue;
+                d.y = Mathf.Max(d.y, 0);
+                float toward = -Vector3.Dot(d, (pos[i] - OnBones(pos[i], joint, mainOf[Heaviest(w[i])])).normalized);
+                if (toward > 0) col[i].a *= Mathf.Clamp01(1 - toward / SlideIn);
+            }
+            m.colors = col;
         }
 
         /// <summary>
@@ -122,6 +155,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     float reach = Mathf.Abs(col[i].a);
                     if (col[i].r <= 0 || reach <= 0) continue;
                     var d = col[i].a < 0 ? -nrm[i] : nrm[i];
+                    d.y = Mathf.Max(d.y, 0); // as the shader moves it: a face turned down slides out level, into a boot's strap
                     float room = 2 * reach;
                     Vector3 from = pos[i], to = pos[i] + room * d;
                     var lo = Vector3Int.FloorToInt(Vector3.Min(from, to) / RoomCell);
@@ -148,7 +182,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// A on one mesh: <see cref="WindTune.Sleeve"/>, <see cref="WindTune.Legs"/> or <see cref="WindTune.Torso"/> by the
         /// share of the vertex's weight on the arms, the legs or the trunk (a cloth bone counts as the bone it hangs from),
-        /// so the reach changes as smoothly as the skinning where a sleeve meets the shoulder or the hem the thighs. Negative
+        /// so the reach changes as smoothly as the skinning where a sleeve meets the shoulder or the hem the thighs. The armpit's
+        /// and the shoulder's cloth, held by an arm and the trunk at once, stays put, all of it where each has half: out from
+        /// the chest is into the arm once the arm comes forward. Negative
         /// on a face turned toward the bones (the inside of a modelled garment's shell), which the shader moves against its
         /// normal: out with the face over it, never into the body
         /// </summary>
@@ -157,6 +193,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var t = RiderView.Flutter;
             var reach = new float[skin.Length];
             var mainOf = new int[skin.Length];
+            var arm = new float[skin.Length];
             for (int i = 0; i < skin.Length; i++)
             {
                 var b = skin[i];
@@ -169,6 +206,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     B.LeftUpLeg or B.LeftLeg or B.LeftFoot or B.RightUpLeg or B.RightLeg or B.RightFoot => t.Legs,
                     _ => t.Torso,
                 });
+                arm[i] = (B)main >= B.LeftArm && (B)main <= B.RightHand ? 1 : 0;
             }
             var col = mesh.colors;
             var w = mesh.boneWeights;
@@ -179,6 +217,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 float r = w[i].weight0 * reach[w[i].boneIndex0] + w[i].weight1 * reach[w[i].boneIndex1]
                     + w[i].weight2 * reach[w[i].boneIndex2] + w[i].weight3 * reach[w[i].boneIndex3];
+                float held = w[i].weight0 * arm[w[i].boneIndex0] + w[i].weight1 * arm[w[i].boneIndex1]
+                    + w[i].weight2 * arm[w[i].boneIndex2] + w[i].weight3 * arm[w[i].boneIndex3];
+                r *= (2 * held - 1) * (2 * held - 1);
                 col[i].a = Vector3.Dot(nrm[i], pos[i] - OnBones(pos[i], joint, mainOf[Heaviest(w[i])])) < 0 ? -r : r;
             }
             mesh.colors = col;

@@ -35,6 +35,13 @@ namespace SnowboardAnywhere.Sim
         TerrainEdits Built { get; }
     }
 
+    /// <summary>A groomed run whose snow bumps up through the day (<see cref="AfternoonBumps"/>); other grounds need nothing.</summary>
+    public interface ISoftBumpGround
+    {
+        /// <summary>how bumped up the run is here now, 0..1</summary>
+        double SoftBumps(double x, double y);
+    }
+
     /// <summary>
     /// A ground that knows the stand overhead: the pack's 10 m canopy grid (TS Pack.canopyAt), which the snowpack and the
     /// powder depth read for canopy interception. Its own interface, not an IGround member, so the test planes and other

@@ -172,6 +172,7 @@ namespace SnowboardAnywhere.Game.Vfx
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             LookAtRidges(cam);
             Puffs.Upload(); // the bursts emitted anywhere this frame draw this frame
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);

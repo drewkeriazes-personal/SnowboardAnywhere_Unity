@@ -87,6 +87,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(restartRing.el);
             el.Add(liftPicker.Root);
             el.Add(replayBar.el);
+            el.RegisterCallback<GeometryChangedEvent>(e => toast.style.maxWidth = HudSpots.MessageWide(e.newRect.width));
             Hide();
         }
 
@@ -222,6 +223,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             lineText = text;
             var lines = text.Length == 0 ? new string[0] : text.Split('\n');
+            Lines = lines.Length;
             while (line.childCount < lines.Length) line.Add(Text());
             for (int i = 0; i < line.childCount; i++)
             {
@@ -292,7 +294,7 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- toasts and cards
 
-        /// <summary>the short message at the bottom (now playing, tricks, presses), `ms` long</summary>
+        /// <summary>the short message at the bottom (tricks, presses, falls), over the speed's dial, `ms` long</summary>
         public void Toast(string text, int ms = HudText.ToastMs)
         {
             toast.text = $"<noparse>{text}</noparse>";
@@ -301,6 +303,8 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string lineText { get; private set; } = "";
+        /// <summary>how many lines the bottom-left text has now</summary>
+        public int Lines { get; private set; }
 
         /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>
         public void ShowRunCard(RunSummary s, bool metric)

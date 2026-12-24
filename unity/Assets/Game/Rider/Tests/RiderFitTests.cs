@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void PieceWithoutColoursBuilds()
         {
             var m = new RigMesh();
-            m.Add(0, RigMesh.Box(1, 1, 1)); // no colours, as MonsterView's hand-made pieces
+            m.Add(0, RigMesh.Box(1, 1, 1)); // no colours, as a hand-made piece
             m.Add(1, RigMesh.Tube(new[] { new RigMesh.Ring { y = 1, rx = 0.1f, rz = 0.1f, w = new[] { (0, 1f) }, sway = 1 },
                 new RigMesh.Ring { y = 0, rx = 0.1f, rz = 0.1f, w = new[] { (0, 1f) } } }));
             var mesh = m.Build("plain");

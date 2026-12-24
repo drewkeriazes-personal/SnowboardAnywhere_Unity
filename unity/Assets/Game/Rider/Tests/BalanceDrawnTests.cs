@@ -57,6 +57,15 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
+        public void AboutToFallHisChestIsOverThatSide([Values(0, 90, -90)] int turn, [Values] bool goofy, [Values] bool sw)
+        {
+            var left = On(-0.95, turn, goofy, sw);
+            var right = On(0.95, turn, goofy, sw);
+            Assert.That(right.Chest.x - right.Hips.x - (left.Chest.x - left.Hips.x), Is.GreaterThan(0.15f), "past his hips");
+            Assert.That(Mathf.Max(left.Gap, right.Gap), Is.LessThan(0.02f), "the boots on the bindings");
+        }
+
+        [Test]
         public void InASlideTheFarArmIsUp([Values(90, -90)] int turn, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int side)
         {
             var d = On(0.85 * side, turn, goofy, sw);

@@ -71,16 +71,19 @@ namespace SnowboardAnywhere.Sim
             r.PressBalance = BalanceTask.On(r) && !r.Loading ? r.Task.Press(r, dt, hold, runaway, pull)
                 : b + (drift + runaway + jitter + push + corr) / PressRange * dt;
             double over = r.PressBalance * r.PressDir;
-            if (Math.Abs(over) >= 1) r.LoseBalance(false, r.PressBalance);
+            if (Math.Abs(over) >= 1) r.LoseBalance(false, r.PressBalance, over > 0 ? Catches(r) : TipEnd.Off);
             if (over >= 1)
             {
                 // over-pressed: the loaded end catches; slow, the board just stops; a load's jump is spent with it
                 if (r.Loading) JumpHold.Caught(r);
-                if (spd < PbStall) { r.Vx *= 0.2; r.Vy *= 0.2; r.Speed *= 0.2; EndPress(r, PressEnd.Stall); }
+                if (Catches(r) != TipEnd.Fall) { r.Vx *= 0.2; r.Vy *= 0.2; r.Speed *= 0.2; EndPress(r, PressEnd.Stall); }
                 else { r.Crash(1.3); r.CrashFall = r.PressDir; EndPress(r, PressEnd.Slam); }
             }
             else if (over <= -1) EndPress(r, PressEnd.Flat); // under-pressed: the board drops flat
         }
+
+        /// <summary>what the loaded end costs as it catches: a fall, or slow, only the end of his run</summary>
+        internal static TipEnd Catches(Rider r) => r.Speed < PbStall ? TipEnd.Sketchy : TipEnd.Fall;
 
         static double PbGap(Rider r) => PbGapMin + r.Rng.next() * (PbGapMax - PbGapMin);
 

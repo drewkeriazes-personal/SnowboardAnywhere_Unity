@@ -43,6 +43,20 @@ namespace SnowboardAnywhere.Game.Riding
             return SkiedBase(day) * (0.15 + 0.85 * t * t * (3 - 2 * t)) * (1 - snowCover);
         }
 
+        /// <summary>first chair, the last chair, and when the cats have the runs smooth again (local hours)</summary>
+        const double FirstChair = 8.5, LastChair = 16, Groomed = 24;
+
+        /// <summary>
+        /// How far the busy groomers have bumped up, 0..1: smooth at first chair, full by the last one, and groomed out in the
+        /// last hour of the day, so a running clock never drops the snow from under a rider. New snow fills the troughs, as
+        /// in the mogul fields. Arcade keeps its groomers smooth.
+        /// </summary>
+        public static double Bumps(double hour, double snowCover, JumpMode mode) =>
+            mode == JumpMode.Arcade ? 0 : Geom2D.SmoothStep(hour, FirstChair, LastChair) * (1 - Geom2D.SmoothStep(hour, Groomed - 1, Groomed)) * BumpsLeft(snowCover);
+
+        /// <summary>how much of a bump's height new snow leaves: it fills the troughs</summary>
+        public static double BumpsLeft(double snowCover) => 1 - 0.6 * snowCover;
+
         /// <summary>how much spring snow the terrain draws: all of it on a spring day, else none</summary>
         public static double Spring(SnowDay day) => day == SnowDay.spring ? 1 : 0;
 

@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Settings.Tests
             {
                 Game.RiderBody.RiderPieces.ModelVariants = _ => (false, false);
                 var e = Editor();
-                e.Change(R("outfit.model"), "v3");
+                e.Change(R("outfit.model"), "v4");
                 foreach (var r in new[] { "head", "hands", "top", "bottom" }.Select(k => R("outfit." + k)))
                 {
                     Assert.False(e.IsChanged(r), $"{r.id}: only the body was picked");

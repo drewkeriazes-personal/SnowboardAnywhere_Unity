@@ -91,6 +91,8 @@ namespace SnowboardAnywhere.Game.Options
                 + "row per frame into this folder, and quit"),
             new OptionSpec("gaugeStills", OptionKind.Text, false,
                 "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
+            new OptionSpec("yetiStills", OptionKind.Text, false,
+                "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
@@ -98,7 +100,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
-            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
+            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),
@@ -151,6 +153,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "(up to 64 MB a run; tools/input_log.py reads it)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
@@ -395,6 +398,7 @@ namespace SnowboardAnywhere.Game.Options
         public string PipeTest => Text("pipeTest");
         public string PipeStills => Text("pipeStills");
         public string GaugeStills => Text("gaugeStills");
+        public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool NoForestSound => Has("noforestsound");
@@ -456,6 +460,7 @@ namespace SnowboardAnywhere.Game.Options
         public string InputLog => Text("inputLog");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
+        public string GearStill => Text("gearStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");

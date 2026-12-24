@@ -28,13 +28,13 @@ namespace SnowboardAnywhere.Game.UI
     {
         /// <summary>
         /// The row's value in <paramref name="src"/> moved <paramref name="d"/> (-1 or 1) by <paramref name="rule"/>;
-        /// false when the press changes nothing (an end, a row without a value or options, a slider already there). A
+        /// false when the press changes nothing (an end, a row that is off or has no value or options, a slider already there). A
         /// toggle under <see cref="StepRule.Adjust"/> always gives a value, as TS sets it even when it is already so.
         /// </summary>
         public static bool TryStep(Row r, Settings src, int d, StepRule rule, out object next)
         {
             next = null;
-            if (!r.valued) return false;
+            if (!r.valued || r.off?.Invoke(src) != null) return false;
             object v = r.get(src);
             if (r.kind == RowKind.toggle)
             {

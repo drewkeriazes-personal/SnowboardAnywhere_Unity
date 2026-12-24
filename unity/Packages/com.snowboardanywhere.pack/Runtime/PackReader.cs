@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Pack
         public readonly HeightSet Fine, Coarse, Mid, Far;
         /// <summary>the height sets present, finest first: every height read walks it</summary>
         public readonly HeightSet[] Sets;
-        public readonly MaskSet Mask, Ao, DirSet, Moguls, Traffic;
+        public readonly MaskSet Mask, Ao, DirSet, Moguls, Traffic, AfternoonBumps;
         /// <summary>FEAT-153 forest cover levels and the FEAT-330 canopy score; null when the pack has none</summary>
         public readonly CoverSet Cover;
         public readonly CanopyGrid Canopy;
@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Pack
             Sets = sets.ToArray();
             Mask = M(meta.Mask, "mask", false); Ao = M(meta.Ao, "ao", true); DirSet = M(meta.Dir, "dir", true);
             Moguls = M(meta.Moguls, "moguls", true); Traffic = M(meta.Traffic, "traffic", false);
+            AfternoonBumps = M(meta.AfternoonBumps, "afternoonBumps", true);
             Cover = meta.Cover != null && meta.Cover.Levels.Length > 0 ? new CoverSet(dir, meta.Cover) : null;
             Canopy = meta.Canopy != null ? new CanopyGrid(dir, meta.Canopy) : null;
         }
@@ -58,7 +59,7 @@ namespace SnowboardAnywhere.Pack
 
         public IEnumerable<MaskSet> MaskSets()
         {
-            foreach (var m in new[] { Mask, Ao, DirSet, Moguls, Traffic }) if (m != null) yield return m;
+            foreach (var m in new[] { Mask, Ao, DirSet, Moguls, Traffic, AfternoonBumps }) if (m != null) yield return m;
         }
 
         /// <summary>every tile of every height and mask set, the cover levels and the canopy grid (tests, the spike)</summary>

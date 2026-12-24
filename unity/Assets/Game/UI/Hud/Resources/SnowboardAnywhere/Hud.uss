@@ -10,31 +10,52 @@
 #hud { position: absolute; left: 16px; bottom: 16px; }
 #hud Label { height: 30px; font-size: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); -unity-text-align: middle-left; white-space: nowrap; }
 
-/* the speed at the bottom middle: boxes of one width, so no digit moves when another changes; the gauge fades in round it, its dark fan in the dial's place */
-#speed { position: absolute; left: 50%; bottom: 14px; width: 320px; margin-left: -160px; align-items: center; }
-#speed #dial {
-    flex-direction: row; justify-content: center; width: 156px; height: 70px;
-    background-color: rgba(20, 24, 34, 0.62); border-radius: 14px; transition-property: background-color; transition-duration: 0.2s;
+/*
+ * the speed at the bottom middle: boxes of one width, so no digit moves when another changes. No plate behind it: a dark edge and
+ * a soft shadow read on snow. The lettering of all of it, trail map style, is this rule's font and nothing else
+ */
+#speed {
+    position: absolute; left: 50%; bottom: 14px; width: 240px; margin-left: -120px; align-items: center;
+    -unity-font-definition: url("../../../Fonts/cabin-700.ttf"); -unity-font-style: normal;
 }
-#speed.gauge #dial { background-color: rgba(20, 24, 34, 0); }
-#speed #digit { width: 40px; height: 70px; font-size: 64px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; }
-#speed #unit { position: absolute; left: 164px; bottom: 6px; font-size: 18px; -unity-font-style: bold; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
-/* the size is RideGauge's W and H */
-#speed #gauge { position: absolute; left: 0; bottom: 0; width: 320px; height: 164px; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
-#speed.gauge #gauge { opacity: 1; }
-#speed #gauge Label { position: absolute; bottom: 86px; height: 24px; font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; }
-#speed #word { left: 60px; right: 60px; }
-#speed #from { left: 82px; width: 52px; }
-#speed #to { right: 82px; width: 52px; }
+#speed Label {
+    -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(20, 24, 34, 0.92); text-shadow: 0 1px 3px rgba(20, 24, 34, 0.7);
+    -unity-text-align: middle-center; white-space: nowrap;
+}
+/* an outline grows inward and fills letters this small: a tight shadow is their edge */
+#speed #unit, #speed #gauge Label { -unity-text-outline-width: 0; text-shadow: 0 0 4px rgb(20, 24, 34); }
+#speed #dial { flex-direction: row; justify-content: center; width: 110px; height: 48px; }
+#speed #digit { width: 28px; height: 48px; font-size: 46px; }
+#speed #unit { position: absolute; left: 89px; bottom: 5px; font-size: 14px; }
+/* the size is RideGauge's W and H; quieter at rest, up for a moment */
+#speed #gauge { position: absolute; left: 0; bottom: 0; width: 240px; height: 104px; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#speed.gauge #gauge { opacity: 0.75; }
+#speed.gauge.moment #gauge { opacity: 1; }
+#speed #gauge Label { opacity: 0; transition-property: opacity; transition-duration: 0.15s; position: absolute; bottom: 48px; height: 20px; font-size: 14px; }
+#speed #gauge Label.said { opacity: 1; }
+#speed #word { left: 40px; right: 40px; }
+#speed #from { left: 62px; width: 34px; }
+#speed #to { right: 62px; width: 34px; }
 #speed #word.good { color: #4ade80; }
 #speed #word.caution { color: #fbbf24; }
+#speed #word.failed { color: #ff7878; }
+#speed #gauge #live { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
 #toast {
-    position: absolute; left: 50%; bottom: 184px; translate: -50% 10px; opacity: 0;
+    position: absolute; left: 50%; bottom: 126px; translate: -50% 10px; opacity: 0;
     transition-property: opacity, translate; transition-duration: 0.3s, 0.3s;
     font-size: 14px; background-color: rgba(20, 24, 34, 0.8); border-radius: 10px; padding: 8px 14px;
 }
 #toast.show { opacity: 1; translate: -50% 0; }
+
+/* the song's name, its bottom and most width from HudSpots; the panel's root holds it, over the menus too */
+#song {
+    position: absolute; left: 50%; bottom: 48px; translate: -50% 0; margin: 0; padding: 0; opacity: 0;
+    transition-property: opacity; transition-duration: 0.4s; font-size: 14px; color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#song.riding { left: 16px; translate: 0 0; }
+#song.show { opacity: 0.85; }
 
 #prompt {
     position: absolute; left: 50%; top: 18%; translate: -50% -8px; opacity: 0; min-width: 220px;
@@ -165,7 +186,7 @@
 #replay .track { height: 6px; background-color: rgba(255, 255, 255, 0.2); border-radius: 3px; margin: 6px 0; }
 #replay .track > VisualElement { height: 6px; background-color: #facc15; border-radius: 3px; }
 #replay .keys { opacity: 0.75; }
-/* the speed and the messages stand over the bar */
+/* the speed and the messages stand over the bar, as does the song's name (HudSpots.OverBar) */
 #hud-root.viewer #speed { bottom: 110px; }
 #hud-root.viewer #toast { bottom: 190px; }
 
