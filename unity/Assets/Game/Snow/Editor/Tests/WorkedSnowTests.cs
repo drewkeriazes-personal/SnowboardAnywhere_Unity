@@ -39,8 +39,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 read = Read(deform.Texture);
                 for (double along = -3; along <= 3; along += 0.07)
                 {
-                    double Worked(double off) => read.GetPixelBilinear(
-                        (float)(0.5 + (fx * along + fy * off) / size), (float)(0.5 + (fy * along - fx * off) / size)).a;
+                    double Worked(double off) =>
+                        Sample(read, 0.5 + (fx * along + fy * off) / size, 0.5 + (fy * along - fx * off) / size);
                     foreach (double off in new[] { -0.05, 0, 0.05 })
                         Assert.That(Worked(off), Is.GreaterThan(0.85), $"{off} m off the cut, {along:F2} m along");
                     foreach (double off in new[] { -0.6, 0.6 })
@@ -54,6 +54,18 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 Object.DestroyImmediate(stamp);
                 if (read != null) Object.DestroyImmediate(read);
             }
+        }
+
+        /// <summary>
+        /// alpha between texel centres, as the GPU's bilinear sampler takes it (Texture2D.GetPixelBilinear counts from the
+        /// texels' corners, half a texel off)
+        /// </summary>
+        static double Sample(Texture2D t, double u, double v)
+        {
+            double x = u * t.width - 0.5, y = v * t.height - 0.5;
+            int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+            double Row(int j) => t.GetPixel(x0, j).a * (x0 + 1 - x) + t.GetPixel(x0 + 1, j).a * (x - x0);
+            return Row(y0) * (y0 + 1 - y) + Row(y0 + 1) * (y - y0);
         }
 
         static Texture2D Read(RenderTexture rt)
