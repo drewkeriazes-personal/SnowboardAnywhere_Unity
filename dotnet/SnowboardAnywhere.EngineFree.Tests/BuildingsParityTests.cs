@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var plan in town.Plans) plan.Solid(all);
             Assert.AreEqual(D(ts["posts"]), all.posts.Count, "posts");
             Assert.AreEqual(D(ts["footprints"]), all.feet.Count, "footprints");
-            CollectionAssert.AreEquivalent(L(ts["cells"]).ConvertAll(c => ((Dictionary<string, object>)c)["name"]),
+            CollectionAssert.AreEqual(L(ts["cells"]).ConvertAll(c => ((Dictionary<string, object>)c)["name"]),
                 town.Binned(BuildingMesh.CellSize).ConvertAll(c => $"buildings {c.key.x}_{c.key.y}"), "cells");
 
             foreach (Dictionary<string, object> s in L(ts["samples"]))

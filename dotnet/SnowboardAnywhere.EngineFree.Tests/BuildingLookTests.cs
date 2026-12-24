@@ -19,10 +19,13 @@ namespace SnowboardAnywhere.EngineFree.Tests
     [TestFixture("bigsky")]
     public sealed class BuildingLookTests
     {
-        /// <summary>what these buildings cost before they were dressed (triangles in their cells)</summary>
-        static readonly Dictionary<string, int> Before = new Dictionary<string, int>
+        /// <summary>
+        /// what a building cost on average before they were dressed, triangles in its cell. A building, not the pack: builds of one
+        /// pack hold different numbers of buildings (Big Sky's 1,190 to 1,367), but this stays within 1.2% between them
+        /// </summary>
+        static readonly Dictionary<string, double> Before = new Dictionary<string, double>
         {
-            ["vail"] = 293453, ["breckenridge"] = 613432, ["bigsky"] = 154514,
+            ["vail"] = 146.7, ["breckenridge"] = 112.4, ["bigsky"] = 128.7,
         };
 
         readonly string _slug;
@@ -203,7 +206,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void TheCellsAndTheWoodworkCostWhatThePlanAllows()
         {
-            Assert.That(_cells.Sum(c => c.Mesh.Tri.Count / 3), Is.LessThan(1.6 * Before[_slug]), "cells");
+            double each = _cells.Sum(c => c.Mesh.Tri.Count / 3) / (double)_town.Plans.Count;
+            Assert.That(each, Is.LessThan(1.6 * Before[_slug]), "triangles a building in the cells");
             var tiles = _town.Binned(BuildingMesh.TileSize).Select(b => (at: _town.Middle(b.key, BuildingMesh.TileSize),
                 n: BuildingMesh.Near(b.plans, _town.Middle(b.key, BuildingMesh.TileSize)).Tri.Count / 3)).ToList();
             foreach (var (at, _) in tiles)
