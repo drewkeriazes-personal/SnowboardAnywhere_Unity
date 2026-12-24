@@ -26,6 +26,7 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Cabin.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Sheltered.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftSpans.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
@@ -119,6 +120,7 @@
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltView.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
   </ItemGroup>
   <ItemGroup>

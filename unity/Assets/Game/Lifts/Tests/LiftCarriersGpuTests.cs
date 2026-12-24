@@ -51,9 +51,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 using (var piece = new BuiltInstances(BuiltDetail.Make(LiftKit.CabinShell), "cabin"))
                 using (var carriers = new LiftCarriers(root))
                 {
-                    carriers.Set(0, ropes.GetComponent<MeshRenderer>(), new Bounds(Vector3.zero, Vector3.one * 50),
-                        new List<(BuiltInstances, List<Matrix4x4>)>(), piece, 1);
-                    carriers.Poses(0)[0] = pose;
+                    carriers.Set(0, null, ropes.GetComponent<MeshRenderer>(), new Bounds(Vector3.zero, Vector3.one * 50),
+                        new List<(BuiltInstances, List<Matrix4x4>)> { (piece, new List<Matrix4x4> { pose }) }, null);
                     var instanced = Shot(cam, rt);
                     int lit = 0, off = 0;
                     for (int k = 0; k < renderer.Length; k++)
