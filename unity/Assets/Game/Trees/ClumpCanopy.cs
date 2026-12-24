@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// Trees settings that end the trees short of 9 km (Medium and below: <see cref="Clumps.Band"/>). The bake (once, on
     /// the main thread, a few hundred draws): the 8 stand patches from <see cref="Clumps.Patch"/> drawn from the kit's LOD0 at
     /// 5 elevations into albedo, normal + depth and snow atlases (960 x 1536, 192 px tiles); the albedo and snow mips are
-    /// built on the pool from a read-back (<see cref="Clumps.Mips"/>), the normal's on the GPU. Placement runs on one pool
+    /// built on the pool from an async read-back (<see cref="Clumps.Mips"/>), the normal's on the GPU. Placement runs on one pool
     /// worker per 1 km block (<see cref="Clumps.PlaceBlock"/>) over the crown cover and its own copies of the mid and far
     /// height sets; the blocks the band reaches are packed nearest first into one buffer and drawn as procedural cards.
     /// </summary>
@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.Trees
         Task worker = Task.CompletedTask;
         Texture2D albedo, snow;
         RenderTexture normal;
+        AtlasReadback albedoRead, snowRead;
         Task<List<byte[]>[]> mips;
         GraphicsBuffer buffer;
         int count, version, packedVersion = -1;
@@ -134,25 +135,28 @@ namespace SnowboardAnywhere.Game.Trees
             cmd.GenerateMips(atlases[1]);
             Graphics.ExecuteCommandBuffer(cmd);
             normal = atlases[1];
-            byte[] a = Read(atlases[0], true), s = Read(atlases[2], false);
-            foreach (var rt in new[] { atlases[0], atlases[2], tiles[0], tiles[1] }) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+            albedoRead = new AtlasReadback(atlases[0]);
+            snowRead = new AtlasReadback(atlases[2]);
+            foreach (var rt in tiles) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
             UnityEngine.Object.DestroyImmediate(bm);
-            mips = Task.Run(() => new[] { Clumps.Mips(a, W, H, true), Clumps.Mips(s, W, H, false) });
         }
+
+        /// <summary>polls the read-backs, starts the mip chains on the pool once both are in, and says when those are done</summary>
+        bool MipsReady()
+        {
+            if (mips != null) return mips.IsCompleted;
+            albedoRead.Poll();
+            snowRead.Poll();
+            if (albedoRead.Done && snowRead.Done)
+                mips = Task.Run(() => new[] { MipsOf(albedoRead, true), MipsOf(snowRead, false) });
+            return false;
+        }
+
+        static List<byte[]> MipsOf(AtlasReadback read, bool albedo) =>
+            Clumps.Mips(read.Bytes ?? throw new InvalidOperationException("[trees] reading a clump atlas back failed: no clumps"),
+                Clumps.Cols * Clumps.Tile, Clumps.Rows * Clumps.Tile, albedo);
 
         static Color32 ColorOf(uint hex) => new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, 255);
-
-        static byte[] Read(RenderTexture rt, bool srgb)
-        {
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false, !srgb);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false);
-            RenderTexture.active = prev;
-            var b = t.GetPixelData<byte>(0).ToArray();
-            UnityEngine.Object.DestroyImmediate(t);
-            return b;
-        }
 
         Texture2D Upload(List<byte[]> levels, bool srgb, string name)
         {
@@ -202,7 +206,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             if (failed) return;
             off = false;
-            if (albedo == null && mips.IsCompleted)
+            if (albedo == null && MipsReady())
             {
                 if (mips.IsFaulted) { Debug.LogException(mips.Exception); failed = true; off = true; return; }
                 albedo = Upload(mips.Result[0], true, "clump albedo"); snow = Upload(mips.Result[1], false, "clump snow");
@@ -298,6 +302,8 @@ namespace SnowboardAnywhere.Game.Trees
             // the worker reads the pack's cover and the height sets: let it finish the block it is on
             disposed = true;
             try { worker.Wait(); } catch (AggregateException e) { Debug.LogException(e); }
+            albedoRead.Dispose();
+            snowRead.Dispose();
             buffer?.Release(); buffer = null;
             if (normal != null) { normal.Release(); UnityEngine.Object.DestroyImmediate(normal); }
             if (albedo != null) UnityEngine.Object.DestroyImmediate(albedo);
