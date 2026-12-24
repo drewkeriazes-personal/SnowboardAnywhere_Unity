@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -218,8 +219,8 @@ namespace SnowboardAnywhere.Game.People
                     camera = cam, shadowCastingMode = shadows, receiveShadows = true, layer = gameObject.layer,
                 };
                 // the lifts can seat more than one draw holds
-                for (int start = 0; start < frames.Count; start += LiftCarriers.MaxPerDraw)
-                    Graphics.RenderMeshInstanced(rp, b.Mesh, sub, frames, Mathf.Min(LiftCarriers.MaxPerDraw, frames.Count - start), start);
+                for (int start = 0; start < frames.Count; start += BuiltInstances.MaxPerDraw)
+                    Graphics.RenderMeshInstanced(rp, b.Mesh, sub, frames, Mathf.Min(BuiltInstances.MaxPerDraw, frames.Count - start), start);
             }
         }
 

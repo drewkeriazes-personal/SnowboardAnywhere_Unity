@@ -30,6 +30,9 @@ namespace SnowboardAnywhere.Game.Lifts
         public int Standing(LiftRuntime l) => carriers.Stands(lifts.IndexOf(l));
         readonly Mesh ringMesh;
         readonly RoofOver roof;
+        /// <summary>the carrier poses last asked for, and whose they are (-1: none's, or of another time)</summary>
+        readonly List<Matrix4x4> poses = new List<Matrix4x4>();
+        int placed = -1;
 
         /// <param name="ringRadius">the boarding zone's radius, which the ring draws (m)</param>
         /// <param name="groundReady">
@@ -62,57 +65,74 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>
-        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then every carrier to the time. `hide`: the
-        /// rider's seat, whose nearest carrier is not drawn.
+        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then the draw and <see cref="CarrierPoses"/> put each
+        /// where the clock has it, when asked. `hide`: the rider's seat, whose nearest carrier is not drawn.
         /// </summary>
         public void Update(double simTime, Vector3? hide = null, LiftRuntime carried = null, double up = 0)
         {
             Advance(simTime, carried, up);
-            PlaceAll(hide);
+            Clocked();
+            for (int i = 0; i < lifts.Count; i++) carriers.Hide(i, hide.HasValue ? NearestCarrier(i, hide.Value) : -1);
         }
 
-        void PlaceAll(Vector3? hide)
+        /// <summary>the poses last worked out are of an earlier time</summary>
+        void Clocked()
         {
-            for (int i = 0; i < lifts.Count; i++) PlaceCarriers(i, time, hide);
+            carriers.Time = time;
+            placed = -1;
         }
 
-        partial void PlaceAllCarriers() => PlaceAll(null);
+        partial void PlaceAllCarriers()
+        {
+            Clocked();
+            for (int i = 0; i < lifts.Count; i++) carriers.Hide(i, -1);
+        }
 
         partial void Revealed(int i) => objects[i].SetActive(true);
 
         partial void Redraw(int i)
         {
             Draw(i);
-            PlaceCarriers(i, time, null);
+            placed = -1;
         }
 
-        void PlaceCarriers(int i, double t, Vector3? hide)
+        /// <summary>lift i's carrier nearest `at` across the ground, within 6 m, or -1</summary>
+        int NearestCarrier(int i, Vector3 at)
         {
-            var l = lifts[i];
-            var poses = carriers.Poses(i);
-            if (poses.Length == 0) return;
-            // each carrier faces its rope's travel, as a detachable chair turns round the bull wheel: the models' front is
-            // three.js +z (Unity -z), so the rope from station a to b turns them by the line's yaw plus a half turn
-            var toA = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
-            var toB = toA * Quaternion.Euler(0, 180, 0);
-            int hideI = -1;
-            float hideD = 6;
-            for (int k = 0; k < poses.Length; k++)
+            const float Within = 6;
+            var box = carriers.BoundsOf(i);
+            if (lifts[i].nCarriers == 0 || Math.Abs(at.x - box.center.x) > box.extents.x + Within
+                || Math.Abs(at.z - box.center.z) > box.extents.z + Within) return -1;
+            int nearest = -1;
+            float away = Within;
+            for (int k = 0; k < lifts[i].nCarriers; k++)
             {
-                int side = l.CarrierAt(k, t, tmp);
+                lifts[i].CarrierAt(k, time, tmp);
                 var p = WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]);
-                poses[k] = Matrix4x4.TRS(p, side > 0 ? toB : toA, Vector3.one);
-                if (hide.HasValue)
-                {
-                    float d = new Vector2(p.x - hide.Value.x, p.z - hide.Value.z).magnitude;
-                    if (d < hideD) { hideD = d; hideI = k; }
-                }
+                float d = new Vector2(p.x - at.x, p.z - at.z).magnitude;
+                if (d < away) { away = d; nearest = k; }
             }
-            carriers.Hide(i, hideI);
+            return nearest;
         }
 
-        /// <summary>lift l's carrier poses as drawn (object to world), in carrier order; empty for a carpet</summary>
-        public IReadOnlyList<Matrix4x4> CarrierPoses(LiftRuntime l) => carriers.Poses(lifts.IndexOf(l));
+        /// <summary>
+        /// lift l's carrier poses as drawn (object to world), in carrier order; empty for a carpet. Good until the next call or
+        /// <see cref="Update"/>
+        /// </summary>
+        public IReadOnlyList<Matrix4x4> CarrierPoses(LiftRuntime l)
+        {
+            int i = lifts.IndexOf(l);
+            if (placed == i) return poses;
+            placed = i;
+            poses.Clear();
+            Quaternion toB = LiftCarriers.Facing(l, 1), toA = LiftCarriers.Facing(l, -1);
+            for (int k = 0; k < l.nCarriers; k++)
+            {
+                int side = l.CarrierAt(k, time, tmp);
+                poses.Add(Matrix4x4.TRS(WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]), side > 0 ? toB : toA, Vector3.one));
+            }
+            return poses;
+        }
 
         /// <summary>lift l's carrier left undrawn because the rider's own chair is drawn in its place, else -1</summary>
         public int HiddenCarrier(LiftRuntime l) => carriers.Hidden(lifts.IndexOf(l));
@@ -170,7 +190,7 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 var path = Array.ConvertAll(l.curve, p => WorldFrame.Point(p[0], p[1], p[2]) - new Float3(o.x, o.y, o.z));
                 var belt = Child(go, "carpet", BuiltLook.ToMesh(LiftKit.Carpet(path), "carpet"), BuiltLook.Material);
-                carriers.Set(i, belt, belt.bounds, new List<(BuiltInstances, List<Matrix4x4>)>(), null, 0);
+                carriers.Set(i, l, belt, belt.bounds, new List<(BuiltInstances, List<Matrix4x4>)>(), null);
                 PlaceRing(i);
                 return;
             }
@@ -198,15 +218,12 @@ namespace SnowboardAnywhere.Game.Lifts
             // the carriers ride the ropes: bound them by the ropes and a carrier's reach (TS BUG-075), never by where they are now
             var box = new Bounds(verts[0] + o, Vector3.zero);
             foreach (var v in verts) box.Encapsulate(v + o);
-            box.Expand(2 * Reach(carrier));
+            box.Expand(2 * carrier.Reach);
             foreach (var (piece, stands) in standing)
-                foreach (var at in stands) box.Encapsulate(new Bounds(at.GetPosition(), Vector3.one * (2 * Reach(piece))));
-            carriers.Set(i, ropes, box, standing, carrier, l.nCarriers, l.kind == LiftKind.gondola ? Glass() : null);
+                foreach (var at in stands) box.Encapsulate(new Bounds(at.GetPosition(), Vector3.one * (2 * piece.Reach)));
+            carriers.Set(i, l, ropes, box, standing, carrier, l.kind == LiftKind.gondola ? Glass() : null);
             PlaceRing(i);
         }
-
-        /// <summary>how far a piece reaches from its origin, whichever way it is turned (m)</summary>
-        static float Reach(BuiltInstances piece) => piece.Bounds.extents.magnitude + piece.Bounds.center.magnitude;
 
         /// <summary>lift l's towers, a piece for each height and gauge, and its two stations, the line leaving along their -z</summary>
         List<(BuiltInstances piece, List<Matrix4x4> stands)> Stood(LiftRuntime l)

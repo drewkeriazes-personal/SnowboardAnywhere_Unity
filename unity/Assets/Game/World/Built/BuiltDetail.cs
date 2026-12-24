@@ -36,12 +36,19 @@ namespace SnowboardAnywhere.Game.World.Built
             return ((float)a, (float)(a * Fade), (float)b, (float)(b * Fade));
         }
 
-        /// <summary>is `level` drawn at `distance`, fully or in a fade? A little generous, for the shader's own rounding</summary>
+        /// <summary>is `level` drawn at `distance`, fully or in a fade?</summary>
         public static bool Drawn(int level, double distance, double tanHalf)
+        {
+            var (from, to) = Reach(level, tanHalf);
+            return distance > from && distance < to;
+        }
+
+        /// <summary>the distances `level` is drawn between, its fades too (m). A little generous, for the shader's own rounding</summary>
+        public static (double from, double to) Reach(int level, double tanHalf)
         {
             const double Slack = 0.5;
             var (x, _, _, w) = Band(level, tanHalf);
-            return distance > x - Slack && (w <= 0 || distance < w + Slack);
+            return (x - Slack, w <= 0 ? double.PositiveInfinity : w + Slack);
         }
 
         /// <summary>the one level for `distance`, with no fade</summary>

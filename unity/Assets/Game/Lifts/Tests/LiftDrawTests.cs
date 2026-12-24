@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 var cam = New("cam").AddComponent<Camera>();
                 cam.farClipPlane = 5000;
                 var root = New("lifts");
-                using var piece = new BuiltInstances(new[] { LiftKit.Hanger() }, "piece");
+                using var piece = new BuiltInstances(BuiltDetail.Make(_ => LiftKit.Hanger()), "piece");
                 using var carriers = new LiftCarriers(root);
                 int Drawn(float z, bool hidden = false)
                 {
@@ -50,13 +50,12 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                     ropes.enabled = !hidden;
                     var at = new Vector3(0, 0, z);
                     var stands = new List<Matrix4x4> { Matrix4x4.Translate(at) };
-                    carriers.Set(0, ropes, new Bounds(at, Vector3.one * 20),
-                        new List<(BuiltInstances, List<Matrix4x4>)> { (piece, stands) }, piece, 3);
-                    carriers.Hide(0, 1);
-                    return carriers.Gather(cam, 460, out _).Sum(p => p.Value.Count);
+                    carriers.Set(0, null, ropes, new Bounds(at, Vector3.one * 20),
+                        new List<(BuiltInstances, List<Matrix4x4>)> { (piece, stands) }, null);
+                    return carriers.Gather(cam, 460, out _);
                 }
-                Assert.AreEqual(3, Drawn(2000), "in view: its stand, and its carriers but the rider's own");
-                Assert.AreEqual(3, Drawn(-300), "behind, within the shadows");
+                Assert.AreEqual(1, Drawn(2000), "in view");
+                Assert.AreEqual(1, Drawn(-300), "behind, within the shadows");
                 Assert.AreEqual(0, Drawn(-2000), "behind, past them");
                 Assert.AreEqual(0, Drawn(2000, true), "its ropes are off");
             }
