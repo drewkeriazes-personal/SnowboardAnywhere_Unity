@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.World.Built
             LookId = Shader.PropertyToID("_SA_BuiltLook"), PaintId = Shader.PropertyToID("_SA_FacadePaint"),
             PlainId = Shader.PropertyToID("_SA_BuiltPlain");
 
-        static Material _material;
+        static Material _material, _whole;
         static Texture2DArray _albedo, _normal;
 
         /// <summary>GPU instancing on (Resources/Built/BuiltLit.mat, so a player keeps the instanced variants)</summary>
@@ -27,6 +27,18 @@ namespace SnowboardAnywhere.Game.World.Built
                 if (_material == null) _material = Resources.Load<Material>(Folder + "BuiltLit");
                 if (_albedo == null || _normal == null) Load();
                 return _material;
+            }
+        }
+
+        /// <summary>the same with no distance band and no gaps between boards, for what fills the picture: with no discard in
+        /// it the depth test comes before the shading (Resources/Built/BuiltWhole.mat, so a player keeps the variant)</summary>
+        public static Material Whole
+        {
+            get
+            {
+                _ = Material; // the textures
+                if (_whole == null) _whole = Resources.Load<Material>(Folder + "BuiltWhole");
+                return _whole;
             }
         }
 

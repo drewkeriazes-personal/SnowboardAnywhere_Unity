@@ -56,12 +56,15 @@ Shader "SnowboardAnywhere/Built"
             return o;
         }
 
-        // the dither between two levels: an instanced piece's by its own distance, an object's by its LODGroup
+        // the dither between two levels: an instanced piece's by its own distance, an object's by its LODGroup.
+        // _BUILT_WHOLE has no band and no gaps to see through, as a discard anywhere turns off early depth for every pixel
         void Fade(Varyings i)
         {
+        #if !defined(_BUILT_WHOLE)
             float d = InterleavedGradientNoise(i.positionCS.xy, 0);
             // exact opposites, so between them two levels draw every pixel once
             if (i.fade.x <= d || i.fade.y > d) discard;
+        #endif
         #if defined(LOD_FADE_CROSSFADE)
             LODFadeCrossFade(i.positionCS);
         #endif
@@ -77,6 +80,7 @@ Shader "SnowboardAnywhere/Built"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _BUILT_WHOLE
             #pragma multi_compile_fog
             // the main light from globals, not per-renderer data, which the carriers' instanced draws (LiftCarriers) do not have
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
@@ -93,34 +97,32 @@ Shader "SnowboardAnywhere/Built"
                 Fade(i);
                 // the photographed stones stand on end: a wall lays them down
                 float2 laid = i.grid.x > 0 && (int)round(i.color.a * 255) >> 1 == SA_STONE ? i.uv.yx : i.uv;
-                Built b = BuiltSurface(i.color, laid, i.positionWS, normalize(i.normalWS), distance(i.positionWS, _WorldSpaceCameraPos));
+                float3 normal = normalize(i.normalWS), view = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                Built b = BuiltSurface(i.color, laid, i.positionWS, normal, distance(i.positionWS, _WorldSpaceCameraPos));
                 float2 pixel = fwidth(i.uv);
                 if (i.grid.x > 0)
-                    BuiltWall(b, i.color, i.grid, i.uv, pixel, normalize(i.normalWS), GetWorldSpaceNormalizeViewDir(i.positionWS),
-                        _MainLightPosition.xyz);
-                InputData d = (InputData)0;
-                d.positionWS = i.positionWS;
-                d.normalWS = b.normal;
-                d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                d.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
-                d.fogCoord = i.fog;
-                d.bakedGI = SampleSH(d.normalWS);
-                d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
-                d.shadowMask = half4(1, 1, 1, 1);
+                    BuiltWall(b, i.color, i.grid, i.uv, pixel, normal, view, _MainLightPosition.xyz);
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = b.albedo;
                 s.metallic = b.metallic;
                 s.smoothness = 1 - b.roughness;
                 s.occlusion = 1;
                 s.alpha = 1;
-                half4 c = UniversalFragmentPBR(d, s);
                 BRDFData brdf;
                 InitializeBRDFData(s, brdf);
-                half rim = Pow4(1 - saturate(dot(d.normalWS, d.viewDirectionWS)));
-                half3 seen = Mirrored(reflect(-d.viewDirectionWS, d.normalWS), b.roughness);
-                c.rgb += EnvironmentBRDFSpecular(brdf, rim) * (seen - _GlossyEnvironmentColor.rgb);
-                c.rgb += b.glow;
-                return half4(MixFog(c.rgb, i.fog), 1);
+                half rim = Pow4(1 - saturate(dot(b.normal, view)));
+                half3 c = EnvironmentBRDF(brdf, SampleSH(b.normal), Mirrored(reflect(-view, b.normal), b.roughness), rim) + b.glow;
+                // UniversalFragmentPBR's sum, but the shadow map's soft filter only runs where the sun can reach
+                Light sun = GetMainLight();
+                UNITY_BRANCH
+                if (dot(b.normal, sun.direction) > 0)
+                {
+                    UNITY_BRANCH
+                    if (GetMainLightShadowFade(i.positionWS) < 1)
+                        sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, half4(1, 1, 1, 1));
+                    c += LightingPhysicallyBased(brdf, sun, b.normal, view);
+                }
+                return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL
         }
@@ -135,6 +137,7 @@ Shader "SnowboardAnywhere/Built"
             #pragma fragment ShadowFrag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _BUILT_WHOLE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             Varyings ShadowVert(Attributes v)
@@ -163,6 +166,7 @@ Shader "SnowboardAnywhere/Built"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _BUILT_WHOLE
             half Frag(Varyings i) : SV_Target { Fade(i); return i.positionCS.z; }
             ENDHLSL
         }
@@ -176,6 +180,7 @@ Shader "SnowboardAnywhere/Built"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _BUILT_WHOLE
             half4 Frag(Varyings i) : SV_Target { Fade(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }

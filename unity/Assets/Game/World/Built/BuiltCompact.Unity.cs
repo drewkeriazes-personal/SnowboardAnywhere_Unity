@@ -65,6 +65,15 @@ namespace SnowboardAnywhere.Game.World.Built
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, indices) { bounds = mesh.bounds, vertexCount = mesh.vertexCount }, AsGiven);
         }
 
+        /// <summary>the same, from `split` on as a second part with a material of its own</summary>
+        public static void Draw(Mesh mesh, int split, int indices)
+        {
+            Draw(mesh, split);
+            mesh.subMeshCount = 2;
+            var rest = new SubMeshDescriptor(split, indices - split) { bounds = mesh.bounds, vertexCount = mesh.vertexCount };
+            mesh.SetSubMesh(1, rest, AsGiven);
+        }
+
         static sbyte Signed(float x) => (sbyte)Mathf.RoundToInt(Mathf.Clamp(x, -1, 1) * 127);
     }
 }

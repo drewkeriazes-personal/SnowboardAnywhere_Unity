@@ -20,6 +20,18 @@ namespace SnowboardAnywhere.Game.Buildings
     {
         /// <summary>the camera moved this far (m) in one frame: a spawn or a cut, so the woodwork is built at once</summary>
         const double Jump = 100;
+        /// <summary>a cell this near (m) draws its railings apart, with the gaps between their boards. The shader closes a gap
+        /// where a pixel is 5 cm, which is 85 m off at 2160p</summary>
+        const float SeeThrough = 100;
+
+        sealed class Cell
+        {
+            public Mesh Mesh;
+            public MeshRenderer Drawn;
+            /// <summary>its indices before the pieces Low leaves out, and before the railings</summary>
+            public int Plain, Solid, All;
+            public bool Open;
+        }
 
         /// <summary>is the ground real over (minX, minY, maxX, maxY) pack metres? null shows every cell at once</summary>
         public Func<double, double, double, double, bool> GroundReady;
@@ -27,14 +39,14 @@ namespace SnowboardAnywhere.Game.Buildings
         ColliderFeed _feed;
         BuildingMesh _town;
         NearTiles _near;
-        /// <summary>the shared surfaces without their depth-and-normals pass, so ambient occlusion costs no draw per cell</summary>
-        Material _material;
+        /// <summary>the shared surfaces without their depth-and-normals pass, so ambient occlusion costs no draw per cell; and
+        /// the ones with gaps, for the railings close by</summary>
+        Material _material, _gaps;
         bool _detailed = true;
         (double x, double y) _eye = (double.NaN, double.NaN);
 
         readonly List<(MeshRenderer r, double minX, double minY)> _waiting = new List<(MeshRenderer, double, double)>();
-        /// <summary>each cell's mesh and its indices before the pieces Low leaves out</summary>
-        readonly List<(Mesh mesh, int plain, int all)> _cells = new List<(Mesh, int, int)>();
+        readonly List<Cell> _cells = new List<Cell>();
         readonly Dictionary<(int x, int y), MeshRenderer> _tiles = new Dictionary<(int, int), MeshRenderer>();
         readonly ConcurrentQueue<((int x, int y) key, BuiltMesh mesh)> _built = new ConcurrentQueue<((int, int), BuiltMesh)>();
         readonly List<(int x, int y)> _build = new List<(int, int)>(), _drop = new List<(int, int)>();
@@ -47,7 +59,7 @@ namespace SnowboardAnywhere.Game.Buildings
             {
                 if (_detailed == value) return;
                 _detailed = value;
-                foreach (var (mesh, plain, all) in _cells) BuiltCompact.Draw(mesh, value ? all : plain);
+                foreach (var c in _cells) Draw(c, false);
                 if (value) return;
                 foreach (var k in new List<(int, int)>(_tiles.Keys)) Remove(k);
                 _near?.Clear();
@@ -62,14 +74,35 @@ namespace SnowboardAnywhere.Game.Buildings
             _town = new BuildingMesh(features.Buildings, shelters, ShippedContract.Value.BigLodge, BuildingDress.RegionOf(slug));
             if (_feed != null) foreach (var p in _town.Plans) p.Solid(this);
             _near = new NearTiles(_town);
-            _material = new Material(BuiltLook.Material) { name = "Buildings" };
-            _material.SetShaderPassEnabled("DepthNormals", false);
+            _material = new Material(BuiltLook.Whole) { name = "Buildings" };
+            _gaps = new Material(BuiltLook.Material) { name = "Railings" };
+            foreach (var m in new[] { _material, _gaps }) m.SetShaderPassEnabled("DepthNormals", false);
             foreach (var cell in _town.Cells())
             {
                 var mesh = BuiltCompact.ToMesh(cell.Mesh, $"buildings {cell.Key.x}_{cell.Key.y}");
-                _cells.Add((mesh, cell.Plain, cell.Mesh.Tri.Count));
-                if (!_detailed) BuiltCompact.Draw(mesh, cell.Plain);
-                Show(mesh, cell.Origin, cell.Key, ShadowCastingMode.On);
+                var c = new Cell
+                {
+                    Mesh = mesh, Drawn = Show(mesh, cell.Origin, cell.Key, ShadowCastingMode.On), Plain = cell.Plain, Solid = cell.Solid,
+                    All = cell.Mesh.Tri.Count,
+                };
+                _cells.Add(c);
+                Draw(c, false);
+            }
+        }
+
+        void Draw(Cell c, bool open)
+        {
+            c.Open = open;
+            if (open) BuiltCompact.Draw(c.Mesh, c.Solid, c.All); else BuiltCompact.Draw(c.Mesh, _detailed ? c.All : c.Plain);
+            c.Drawn.sharedMaterials = open ? new[] { _material, _gaps } : new[] { _material };
+        }
+
+        void OpenRailings(Vector3 eye)
+        {
+            foreach (var c in _cells)
+            {
+                bool open = c.Solid < c.All && c.Drawn.bounds.SqrDistance(eye) < SeeThrough * SeeThrough;
+                if (open != c.Open) Draw(c, open);
             }
         }
 
@@ -81,6 +114,7 @@ namespace SnowboardAnywhere.Game.Buildings
             // a first frame's NaN is a jump too
             if (!(Math.Abs(x - _eye.x) + Math.Abs(y - _eye.y) < Jump)) { Settle(eye); return; }
             _eye = (x, y);
+            OpenRailings(eye);
             Ask(x, y);
             foreach (var k in _build)
             {
@@ -96,6 +130,7 @@ namespace SnowboardAnywhere.Game.Buildings
             if (!_detailed || _near == null) return;
             var (x, y, _) = WorldFrame.ToPack(eye);
             _eye = (x, y);
+            OpenRailings(eye);
             Ask(x, y);
             foreach (var k in _build) Add(k, BuildingMesh.Near(_near.Plans(k), _town.Middle(k, BuildingMesh.TileSize)));
         }
@@ -175,8 +210,9 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             _feed?.Drop(this);
             foreach (var r in _tiles.Values) if (r != null) Free(r.GetComponent<MeshFilter>().sharedMesh);
-            foreach (var (mesh, _, _) in _cells) Free(mesh);
+            foreach (var c in _cells) Free(c.Mesh);
             Free(_material);
+            Free(_gaps);
         }
 
         /// <summary>DestroyImmediate outside play mode (StillCapture, tests)</summary>

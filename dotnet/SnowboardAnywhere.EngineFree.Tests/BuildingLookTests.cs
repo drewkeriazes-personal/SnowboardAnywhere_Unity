@@ -185,6 +185,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void ACellsRailingsComeLast()
+        {
+            foreach (var c in _cells)
+            {
+                Assert.That(c.Solid, Is.InRange(c.Plain, c.Mesh.Tri.Count));
+                for (int t = 0; t < c.Mesh.Tri.Count; t++)
+                {
+                    int v = c.Mesh.Tri[t];
+                    bool railing = v < c.Mesh.Walls.Count && c.Mesh.Walls[v].Kind == FacadeKind.Railing;
+                    if (railing != t >= c.Solid) Assert.Fail($"{c.Key}: index {t} of {c.Solid}");
+                }
+            }
+            Assert.That(_cells.Any(c => c.Solid < c.Mesh.Tri.Count), "a balcony somewhere");
+        }
+
+        [Test]
         public void ABuildingLooksTheSameWhateverOrderThePackListsItIn()
         {
             var first = _town.Plans.ToDictionary(p => (p.Points[0][0], p.Points[0][1], p.Points[1][0]), p => p.Dress);

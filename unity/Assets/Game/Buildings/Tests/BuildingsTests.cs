@@ -113,6 +113,39 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             finally { End(b); }
         }
 
+        /// <summary>the gaps between a railing's boards need a discard, so only railings close by have it</summary>
+        [Test]
+        public void OnlyRailingsCloseByDrawWithGaps()
+        {
+            var b = Make();
+            try
+            {
+                var r = Drawn(b, "buildings")[0];
+                var mesh = MeshOf(r);
+                long all = mesh.GetIndexCount(0);
+                void Closed(string when)
+                {
+                    Assert.AreEqual(1, mesh.subMeshCount, when);
+                    Assert.AreEqual(all, mesh.GetIndexCount(0), when);
+                    Assert.IsTrue(r.sharedMaterials.Single().IsKeywordEnabled("_BUILT_WHOLE"), when);
+                }
+                Closed("before any camera");
+                b.Follow(Beside);
+                Assert.AreEqual(2, mesh.subMeshCount);
+                Assert.AreEqual(all, mesh.GetIndexCount(0) + mesh.GetIndexCount(1), "every triangle once");
+                var boards = mesh.GetIndices(1);
+                Assert.IsNotEmpty(boards);
+                var walls = new System.Collections.Generic.List<Vector4>();
+                mesh.GetUVs(1, walls);
+                Assert.IsTrue(boards.All(i => (int)walls[i].z % 16 == (int)FacadeKind.Railing), "only railings");
+                Assert.IsFalse(r.sharedMaterials[1].IsKeywordEnabled("_BUILT_WHOLE"));
+                Assert.IsFalse(r.sharedMaterials[1].GetShaderPassEnabled("DepthNormals"));
+                b.Follow(Beside + new Vector3(2000, 0, 0));
+                Closed("far off");
+            }
+            finally { End(b); }
+        }
+
         [Test]
         public void LowDrawsNeitherWoodworkNorBalconies()
         {
