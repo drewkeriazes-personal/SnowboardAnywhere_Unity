@@ -51,6 +51,8 @@ From Lift Blog's pages on Gondola One, the Eagle Bahn, the Mountain Top and Born
 
 Lengths, widths and heights are the plain stations' own, not measured ones (that is #223).
 
+- **Gondola track:** 6.4 m between the ropes, that of the ten-seat [Giggijochbahn](https://www.lift-world.info/en/lifts/18185/datas.htm) in Sölden (Doppelmayr). Gondola One's own was not found. Our cabins reach 1.27 m in from the rope, racks and all, so they pass 3.86 m apart; at TS's 3.2 m it was 0.66 m.
+
 ## Park rail: a flat bar
 
 Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:RITFreezeFest2019RailJamYellowRail.jpg) (Wikimedia Commons).

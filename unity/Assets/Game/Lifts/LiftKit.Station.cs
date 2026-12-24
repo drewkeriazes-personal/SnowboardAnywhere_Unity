@@ -35,8 +35,10 @@ namespace SnowboardAnywhere.Game.Lifts
 
         /// <summary>the rope's height at a station (m, LiftRuntime.Build), and the height kept clear under one</summary>
         public const double StationRope = 7.5, StationClear = 6.4;
-        /// <summary>the slot the arms run in, either side of the middle, and how far past the rope's end it goes (m)</summary>
-        const double SlotIn = 1.12, SlotOut = 2.12, SlotEnd = 1.3;
+        /// <summary>the slot the arms run in, inside and outside of the rope, and how far past the rope's end it goes (m)</summary>
+        const double SlotIn = 0.48, SlotOut = 0.52, SlotEnd = 1.3;
+        /// <summary>how far each side of a station the rope runs (m), as <see cref="LiftRuntime.gauge"/></summary>
+        static double RopeOf(StationKind k) => k == StationKind.Gondola ? LiftRuntime.GONDOLA_GAUGE / 2 : Rope;
 
         /// <summary>a station's length along the line and width across it (m)</summary>
         public static (double length, double width) StationSize(StationKind k) => k == StationKind.Gondola ? (20, 9) : (14, 7);
@@ -46,7 +48,7 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             if (k == StationKind.Fixed) return Round(1.45, 8.35, 1.75, 5.25, 0.6, 2.6);
             // the end the line leaves by is open, so its band is a panel between the two ropes
-            return k == StationKind.Gondola ? Round(4.5, 7.45, -9.8, 10, 1.15, 2.1) : Round(3.54, 7.4, -6.8, 7.04, 0.8, 2.1);
+            return k == StationKind.Gondola ? Round(4.5, 7.45, -9.8, 10, 1.15, 4.2) : Round(3.54, 7.4, -6.8, 7.04, 0.8, 2.1);
 
             static NameBand[] Round(double x, double y, double z0, double z1, double high, double lineWide)
             {
@@ -82,7 +84,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>the gondola's pod: a chin and a blue band under a ribbed arch, a glazed end, a timber soffit, on columns</summary>
         static void Pod(BuiltMesh m, double l, double w)
         {
-            const double Wall = 8.05, Rise = 1.6, Chin = 6.85, Foot = 3.7, Sill = 8.2;
+            const double Wall = 8.05, Rise = 1.6, Chin = 6.85, Foot = 3.95, Sill = 8.2;
             const int Steps = 16;
             double half = w / 2 - 0.04, z0 = 0.2 - l / 2, z1 = l / 2 - 0.05;
             (double x, double y) Arch(double turn, double inset) =>
@@ -110,7 +112,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 for (int i = 1; i <= 8; i++) if (Arch(to * i / 8, Inset) is var p && p.y > Sill + 0.03) pane.Add((s * p.x, p.y));
                 m.Extrude(V(0, 0, z1), Z * 0.025f, X, Y, pane, DarkGlass);
             }
-            Under(m, z0, z1, Foot, Soffit);
+            Under(m, z0, z1, Foot, Soffit, RopeOf(StationKind.Gondola));
             // a row of columns down the middle, between the up line and the down line
             foreach (double z in new[] { -0.33 * l, 0.06 * l, 0.36 * l })
             {
@@ -162,7 +164,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Sheet(m, V(-half, Chin, z1), V(half, Chin, z1), V(half, Eave, z1), V(-half, Eave, z1), Z, X, BlueRib);
             Sheet(m, V(-foot, Low, z1 - 0.45), V(foot, Low, z1 - 0.45), V(half, Chin, z1), V(-half, Chin, z1), Z - Y, X, BlueRib);
             Sheet(m, V(-over, Eave - 0.05, z1 + 0.12), V(over, Eave - 0.05, z1 + 0.12), top1, top1, Z + Y * 2, X, BlueRib);
-            Under(m, z0, z1 - 0.5, foot, Dim);
+            Under(m, z0, z1 - 0.5, foot, Dim, RopeOf(StationKind.Express));
             // one stout column past the turn, and a slim pair at the edges, outside the widest chair
             m.Box(V(0, 2.75, 2.6), X * 0.75f, Y * 7.5f, Z * 1.1f, Column, 0.06);
             foreach (int s in new[] { -1, 1 })
@@ -170,21 +172,22 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>the underside with its two slots, closed past the turn, and the machinery between the ropes</summary>
-        static void Under(BuiltMesh m, double z0, double z1, double edge, Coat middle)
+        static void Under(BuiltMesh m, double z0, double z1, double edge, Coat middle, double rope)
         {
             const double At = StationClear + 0.06;
+            double slotIn = rope - SlotIn, slotOut = rope + SlotOut;
             double mid = (z0 + z1) / 2;
             float whole = (float)(z1 - z0);
-            m.Box(V(0, At, mid), X * (float)(2 * SlotIn), Y * 0.1f, Z * whole, middle);
+            m.Box(V(0, At, mid), X * (float)(2 * slotIn), Y * 0.1f, Z * whole, middle);
             foreach (int s in new[] { -1, 1 })
             {
-                m.Box(V(s * (SlotOut + edge) / 2, At, mid), X * (float)(edge - SlotOut), Y * 0.1f, Z * whole, Shell);
-                m.Box(V(s * (SlotIn + SlotOut) / 2, At, (SlotEnd + z1) / 2), X * (float)(SlotOut - SlotIn), Y * 0.1f, Z * (float)(z1
+                m.Box(V(s * (slotOut + edge) / 2, At, mid), X * (float)(edge - slotOut), Y * 0.1f, Z * whole, Shell);
+                m.Box(V(s * rope, At, (SlotEnd + z1) / 2), X * (float)(slotOut - slotIn), Y * 0.1f, Z * (float)(z1
                     - SlotEnd), middle);
                 // the rails a carrier's grip runs on, seen in the open end
-                m.Box(V(s * (SlotIn - 0.06), 7.2, mid), X * 0.08f, Y * 0.18f, Z * whole, ZincDark);
+                m.Box(V(s * (slotIn - 0.06), 7.2, mid), X * 0.08f, Y * 0.18f, Z * whole, ZincDark);
             }
-            m.Box(V(0, 7.25, mid + 0.1), X * 1.9f, Y * 1.3f, Z * (whole - 0.3f), Dim);
+            m.Box(V(0, 7.25, mid + 0.1), X * (float)(2 * rope - 1.3), Y * 1.3f, Z * (whole - 0.3f), Dim);
         }
 
         /// <summary>a fixed chair's station: a bull wheel on a steel beam, a post at the turn, a frame over the line and a cab</summary>

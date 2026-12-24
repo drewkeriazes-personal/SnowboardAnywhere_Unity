@@ -38,8 +38,24 @@ namespace SnowboardAnywhere.Game.Lifts
         public LiftFeature feature;
         /// <summary>heading of the line from station a to b, radians clockwise from north</summary>
         public double yaw;
-        /// <summary>how far each side of the centre line the two ropes run (m)</summary>
+        /// <summary>how far from the centre line the rope the rider goes up on runs (m)</summary>
         public double lateralOff;
+        /// <summary>
+        /// between a gondola's two ropes (m): the 6.4 m track of a real ten-seat one (docs/research/real-structures.md), so
+        /// cabins pass well clear of each other
+        /// </summary>
+        public const double GONDOLA_GAUGE = 6.4;
+        /// <summary>between the two ropes (m)</summary>
+        public double gauge;
+        /// <summary>which rope goes up: +1 the one from station a to b, -1 the one back</summary>
+        int UpSide => upFromA ? 1 : -1;
+        /// <summary>
+        /// how far along <see cref="LiftLine.lateral"/> a rope runs (m). The up rope never moves, as boarding and the rider's
+        /// seat are on it: a wider gauge moves the other one out
+        /// </summary>
+        public double RopeAt(int side) => side * (side == UpSide ? lateralOff : gauge - lateralOff);
+        /// <summary>how far along <see cref="LiftLine.lateral"/> the middle of the two ropes is, where towers stand (m)</summary>
+        public double Middle => (RopeAt(1) + RopeAt(-1)) / 2;
         /// <summary>the cable centre line (pack x, y, z), station a to station b, and the cumulative length along it</summary>
         public double[][] curve;
         public double[] cum;
@@ -204,6 +220,7 @@ namespace SnowboardAnywhere.Game.Lifts
             rt.curve = pts.ToArray();
             rt.Measure();
             rt.lateralOff = kind == LiftKind.surface ? 0.9 : 1.6;
+            rt.gauge = kind == LiftKind.gondola ? GONDOLA_GAUGE : 2 * rt.lateralOff;
             rt.spacing = Spacing(kind);
             rt.nCarriers = Math.Max(2, (int)Math.Floor(2 * rt.length / rt.spacing));
             double cap = lift.Capacity ?? 2400;
@@ -261,9 +278,9 @@ namespace SnowboardAnywhere.Game.Lifts
             double dd = up + LOAD_OFFSET, d = upFromA ? dd : length - dd;
             PointAt(Math.Max(0, Math.Min(length, d)), o);
             if (kind == LiftKind.carpet) return o;
-            double side = upFromA ? 1 : -1;
-            o[0] += lateral[0] * lateralOff * side;
-            o[1] += lateral[1] * lateralOff * side;
+            double off = RopeAt(UpSide);
+            o[0] += lateral[0] * off;
+            o[1] += lateral[1] * off;
             o[2] -= riderDrop;
             return o;
         }
@@ -279,8 +296,8 @@ namespace SnowboardAnywhere.Game.Lifts
             int side = 1;
             if (d > length) { d = loop - d; side = -1; }
             PointAt(d, o);
-            o[0] += lateral[0] * lateralOff * side;
-            o[1] += lateral[1] * lateralOff * side;
+            o[0] += lateral[0] * RopeAt(side);
+            o[1] += lateral[1] * RopeAt(side);
             return side;
         }
 

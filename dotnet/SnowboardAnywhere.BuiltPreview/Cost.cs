@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.BuiltPreview
                 if (run.nCarriers == 0) continue;
                 bool surface = run.Station == StationKind.Surface;
                 var at = run.towers.Select(t => (Piece($"{surface} {t[3]}", d => surface ? LiftKit.SurfaceTower(t[3], d)
-                    : LiftKit.Tower(t[3], d)), t[0], t[1])).ToList();
+                    : LiftKit.Tower(t[3], d, run.gauge / 2)), t[0], t[1])).ToList();
                 foreach (var s in new[] { f.Stations[0], f.Stations[^1] })
                     at.Add((Piece($"{run.Station}", d => LiftKit.Station(run.Station, d)), s[0], s[1]));
                 bool cabin = run.Station == StationKind.Gondola;

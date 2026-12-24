@@ -29,16 +29,19 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>how many towers and stations are drawn along lift l</summary>
         public int Standing(LiftRuntime l) => carriers.Stands(lifts.IndexOf(l));
         readonly Mesh ringMesh;
+        readonly RoofOver roof;
 
         /// <param name="ringRadius">the boarding zone's radius, which the ring draws (m)</param>
         /// <param name="groundReady">
         /// is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
         /// is hidden until it is under its whole cable; null shows them at once
         /// </param>
+        /// <param name="roof">the pack's shelters, which a station under one keeps low for; null: none</param>
         public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE,
-            Func<double, double, double, double, bool> groundReady = null)
+            Func<double, double, double, double, bool> groundReady = null, RoofOver roof = null)
             : this(stream, ShippedContract.Value.LiftTowers, ringRadius, groundReady)
         {
+            this.roof = roof;
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
             cable = new Material(Resources.Load<Shader>("LiftUnlit"));
@@ -157,7 +160,6 @@ namespace SnowboardAnywhere.Game.Lifts
             var l = lifts[i];
             Drop(objects[i]);
             var a = l.feature.Stations[0];
-            var b = l.feature.Stations[l.feature.Stations.Length - 1];
             var go = new GameObject($"lift {l.feature.Name ?? "(unnamed)"}");
             go.transform.SetParent(Root.transform, false);
             go.transform.position = U(a[0], a[1], a[2]);
@@ -173,14 +175,14 @@ namespace SnowboardAnywhere.Game.Lifts
                 return;
             }
 
-            // the two ropes, lateralOff each side of the centre line
+            // the two ropes
             var verts = new List<Vector3>();
             var idx = new List<int>();
             foreach (int side in new[] { -1, 1 })
             {
                 int start = verts.Count;
                 foreach (var p in l.curve)
-                    verts.Add(U(p[0] + l.lateral[0] * l.lateralOff * side, p[1] + l.lateral[1] * l.lateralOff * side, p[2]) - o);
+                    verts.Add(U(p[0] + l.lateral[0] * l.RopeAt(side), p[1] + l.lateral[1] * l.RopeAt(side), p[2]) - o);
                 for (int k = start; k + 1 < verts.Count; k++) { idx.Add(k); idx.Add(k + 1); }
             }
             var lines = new Mesh { name = "cables", indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -189,7 +191,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var ropes = Child(go, "cables", lines, cable);
             ropes.shadowCastingMode = ShadowCastingMode.Off;
 
-            var standing = Stood(l, a, b);
+            var standing = Stood(l);
             var carrier = l.kind == LiftKind.gondola ? Piece("cabin", LiftKit.CabinShell)
                 : l.kind == LiftKind.chair ? Piece($"chair {l.seats}", f => LiftKit.Chair(l.seats, f))
                 : l.feature.Type == "t-bar" ? Piece("t-bar", f => LiftKit.Tow(true, f)) : Piece("platter", f => LiftKit.Tow(false, f));
@@ -206,21 +208,25 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>how far a piece reaches from its origin, whichever way it is turned (m)</summary>
         static float Reach(BuiltInstances piece) => piece.Bounds.extents.magnitude + piece.Bounds.center.magnitude;
 
-        /// <summary>lift l's towers, a piece for each height, and its two stations, each with the line leaving along its -z</summary>
-        List<(BuiltInstances piece, List<Matrix4x4> stands)> Stood(LiftRuntime l, double[] a, double[] b)
+        /// <summary>lift l's towers, a piece for each height and gauge, and its two stations, the line leaving along their -z</summary>
+        List<(BuiltInstances piece, List<Matrix4x4> stands)> Stood(LiftRuntime l)
         {
             var yaw = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
             bool surface = l.kind == LiftKind.surface;
             var standing = l.towers.GroupBy(t => Math.Round(t[3], 2)).Select(g => (
                 surface ? Piece($"surface tower {g.Key}", f => LiftKit.SurfaceTower(g.Key, f))
-                    : Piece($"tower {g.Key}", f => LiftKit.Tower(g.Key, f)),
-                g.Select(t => Matrix4x4.TRS(U(t[0], t[1], t[2]), yaw, Vector3.one)).ToList())).ToList();
+                    : Piece($"tower {g.Key} {l.gauge}", f => LiftKit.Tower(g.Key, f, l.gauge / 2)),
+                g.Select(t => Matrix4x4.TRS(U(t[0] + l.lateral[0] * l.Middle, t[1] + l.lateral[1] * l.Middle, t[2]), yaw, Vector3.one))
+                    .ToList())).ToList();
             var kind = l.Station;
-            standing.Add((Piece($"{kind} station", f => LiftKit.Station(kind, f)), new List<Matrix4x4>
+            foreach (bool atB in new[] { false, true })
             {
-                Matrix4x4.TRS(U(a[0], a[1], a[2]), yaw * Quaternion.Euler(0, 180, 0), Vector3.one),
-                Matrix4x4.TRS(U(b[0], b[1], b[2]), yaw, Vector3.one),
-            }));
+                var s = LiftKit.Stand(l, atB, roof);
+                var piece = s.Sheltered ? Piece($"low station {s.High} {s.HutZ}", f => LiftKit.Sheltered(s.High, s.HutZ, f))
+                    : Piece($"{kind} station", f => LiftKit.Station(kind, f));
+                var turn = atB ? yaw : yaw * Quaternion.Euler(0, 180, 0);
+                standing.Add((piece, new List<Matrix4x4> { Matrix4x4.TRS(U(s.X, s.Y, s.Z), turn, Vector3.one) }));
+            }
             return standing;
         }
 
