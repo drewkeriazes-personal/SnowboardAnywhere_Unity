@@ -2,7 +2,8 @@
 // URP's Core.hlsl. SnowDeform.cs renders the stamps of the tracks (and later the boot prints, U-51) top-down into a
 // square window round the rider and sets these globals every frame:
 //   _SnowDeform          RGBA8 with mips: r depression below the snow (m / SNOW_DEFORM_HEIGHT), g snow pushed up (same
-//                        units), b how packed (0 fresh, 1 polished), a unused. Max blended, so the deepest cut wins.
+//                        units), b how packed (0 fresh, 1 polished), a how much a board or a boot worked the snow over (1: no groomed
+//                        lines left). Max blended, so the deepest cut wins.
 //   _SnowDeformWin       the window in pack metres: south-west corner x (east), y (north), 1 / size, strength (0 = off)
 //   _SnowDeformWorldWin  the same window in Unity world metres: corner x, z, 1 / size, strength
 //   _SnowDeformPx        1 / resolution, texel size (m), the mip level whose texel is about SAG_TEXEL (1 m), 0
@@ -87,6 +88,15 @@ float3 SnowDeformTilt(float3 ws, float3 n, float snowW)
     return normalize(float3(n.x - s.x, n.y, n.z - s.y));
 }
 
+/// 0..1: how much a board or a boot has worked the snow over here, which wipes the groomer's lines out
+float SnowDeformWorked(float3 ws)
+{
+    if (_SnowDeformWin.w <= 0) return 0;
+    float2 uv = SnowDeformUV(ws);
+    if (any(uv != saturate(uv))) return 0;
+    return SAMPLE_TEXTURE2D_LOD(_SnowDeform, sampler_SnowDeform, uv, 0).a * SnowDeformFade(uv);
+}
+
 // ---- for stamp shaders (Stamp.shader; U-51's boot prints): drawn into the window by SnowDeform with BlendOp Max
 float4 _SnowStampWin; // world x, z of the window's south-west corner, 1 / size
 
@@ -101,10 +111,10 @@ float4 SnowStampClip(float3 ws)
     return cs;
 }
 
-/// a stamp texel: `offset` the height off the snow (m, - below, + pushed up), `packed` 0..1
-half4 SnowStampColor(float offset, float packed)
+/// a stamp texel: `offset` the height off the snow (m, - below, + pushed up), `packed` and `worked` 0..1
+half4 SnowStampColor(float offset, float packed, float worked)
 {
-    return half4(saturate(-offset / SNOW_DEFORM_HEIGHT), saturate(offset / SNOW_DEFORM_HEIGHT), saturate(packed), 1);
+    return half4(saturate(-offset / SNOW_DEFORM_HEIGHT), saturate(offset / SNOW_DEFORM_HEIGHT), saturate(packed), saturate(worked));
 }
 
 #endif

@@ -38,6 +38,7 @@ Shader "SnowboardAnywhere/ParkPipe"
             static const float3 _RockTint = 0.0, _ScreeTint = 0.0; // TerrainRock's rock is not drawn here, only its GGX
             float4 _TerrainPackOrigin;
             float _TerrainSkied, _TerrainSpring;
+            #include "Assets/Game/Snow/SnowDeform.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainNoise.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainRock.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl"
@@ -124,7 +125,7 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float3 down = normalize(float3(_Down.x, _Down.y, -_Down.z));
                 float passTone, seam;
                 float4 cd = corduroy(wp, dX, dY, down.xz, under > 0.0 ? CORD_FREQ_FLAT : CORD_FREQ_PARK, true, passTone, seam);
-                float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
+                float cordK = (1.0 - SnowDeformWorked(i.ws)) * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                 float3 snow = GROOMED * (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
 
                 PipeSnowLook cutter = (PipeSnowLook)0;

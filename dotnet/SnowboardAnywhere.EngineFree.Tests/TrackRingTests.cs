@@ -127,5 +127,21 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(TrackProfile.Offset(3, 0.13f, 1, 0), Is.EqualTo(-(0.13f - 0.025f)).Within(1e-6));
             Assert.That(TrackProfile.Offset(4, TrackProfile.MinHalf, 1, 0), Is.EqualTo(0.55f * TrackProfile.MinHalf).Within(1e-7));
         }
+
+        [TestCase(TrackProfile.MinHalf, 1f, TestName = "AKnifeCutWorksABoardsWidthOfSnow")]
+        [TestCase(0.13f, 0f, TestName = "AFlatBoardWorksItsOwnWidthOfSnow")]
+        [TestCase(0.8f, 0f, TestName = "ASkidWorksAsWideAsItIs")]
+        public void ATrackWorksTheSnowOutToItsReach(float half, float tilt)
+        {
+            for (int k = 0; k < TrackProfile.P; k++)
+            {
+                var v = TrackProfile.Vertices[k];
+                float off = TrackProfile.Offset(k, half, 1, tilt), reach = TrackProfile.WorkedReach(k, off);
+                Assert.That(reach, Is.GreaterThanOrEqualTo(0));
+                if (v.A == 1) Assert.That(reach, Is.Zero, "the cut itself keeps its width");
+                else if (v.A > 0) Assert.That(System.Math.Abs(off) + reach, Is.GreaterThanOrEqualTo(TrackProfile.WorkedFull - 1e-6));
+                else Assert.That(System.Math.Abs(off) + reach, Is.GreaterThanOrEqualTo(TrackProfile.WorkedNone - 1e-6));
+            }
+        }
     }
 }

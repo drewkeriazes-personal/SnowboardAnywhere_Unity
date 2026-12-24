@@ -27,6 +27,23 @@ namespace SnowboardAnywhere.Game.Snow
         };
         public static readonly int P = Vertices.Length;
 
+        /// <summary>
+        /// m off the centre line: the snow a track works over, however thin its cut, in full out to the first and none by
+        /// the second. About a board's width, and wide enough for the deformation target's 12 to 19 cm texels to hold
+        /// </summary>
+        public const float WorkedFull = 0.15f, WorkedNone = 0.3f;
+
+        /// <summary>
+        /// how far out (m) vertex k is pushed in the deformation target so it covers the snow the track worked. Only the
+        /// lips and the outer edge move: they stand at or over the snow, so the depression keeps its width
+        /// </summary>
+        public static float WorkedReach(int k, float offset)
+        {
+            var v = Vertices[k];
+            float reach = v.A == 0 ? WorkedNone : v.A < 1 ? WorkedFull : 0;
+            return Math.Max(0, reach - Math.Abs(offset));
+        }
+
         /// <summary>how far the lips spread for a berm of 0..1</summary>
         public static float Lip(float berm) => 1 + 2.5f * berm;
 
