@@ -109,6 +109,7 @@ Used on the rock scrape (#505, PR #509: the one sound Drew asked to change, then
 | Dec 21 | "music and sound sometimes cuts out when i hit moguls ... i had to restart the game to get music back on" | One bad number must never silence the rest. Test sounds at extreme speeds | #786 |
 | Dec 21 | "do those have to run where the music and all that's turning on and taking up my window?" | Agent runs pass `-mute` | #730, PR #759 |
 | Dec 23 | "add some sounds. base it on a homage to 1080 in style but its our game still" | Nod to a classic, make our own | PR #844 |
+| Dec 24 | "you do the same action, you hear the same sound. It feels very recycled." | The same action must not always make the same sound: several takes, never the same one twice running, small changes in pitch and level. Goes for the rider's voice too | #907 |
 
 Written in someone else's words, so the sense is his but not the wording:
 
