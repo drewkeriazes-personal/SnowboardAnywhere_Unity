@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Game.App
                 Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, RunOptions.Current, _load);
                 double menu = _load.NowMs;
                 building = "menu";
-                Settings = _profile.LoadSettings(RunOptions.Current);
+                Settings = _profile.LoadSettings(RunOptions.Current, _args.AnyStill);
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;

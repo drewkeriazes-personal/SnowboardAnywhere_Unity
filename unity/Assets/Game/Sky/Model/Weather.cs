@@ -2,8 +2,11 @@ using System;
 
 namespace SnowboardAnywhere.Game.Sky
 {
-    /// <summary>TS world/Clouds.ts CloudCover: the Weather setting, ?weather= and a spot.json's weather</summary>
-    public enum Cover { Off, Cirrus, Few, Scattered, Broken, Overcast, Flurries, Storm }
+    /// <summary>
+    /// TS world/Clouds.ts CloudCover: the Weather setting, ?weather= and a spot.json's weather. SunnySnow is Unity's own: light
+    /// flakes out of a blue sky, the sun and its shadows as on a day of few clouds
+    /// </summary>
+    public enum Cover { Off, Cirrus, Few, Scattered, Broken, Overcast, Flurries, Storm, SunnySnow }
 
     /// <summary>
     /// The weather presets (TS Clouds.ts COVER, parseWeather and isOvercast, and what Session.ts applySettings sets per
@@ -12,7 +15,8 @@ namespace SnowboardAnywhere.Game.Sky
     public static class Weather
     {
         /// <summary>TS COVER: the ray-marched cumulus coverage (0: none; cirrus and overcast are drawn by the sky)</summary>
-        public static double Coverage(Cover c) => c == Cover.Few ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
+        public static double Coverage(Cover c) =>
+            c == Cover.Few || c == Cover.SunnySnow ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
 
         /// <summary>full overcast: the deck is drawn by the sky, not ray marched</summary>
         public static bool IsOvercast(Cover c) => c == Cover.Overcast || c == Cover.Flurries;
@@ -24,8 +28,9 @@ namespace SnowboardAnywhere.Game.Sky
             return i < 0 ? (Cover?)null : (Cover)i;
         }
 
-        /// <summary>the TS names, in <see cref="Cover"/> order</summary>
-        public static readonly string[] Names = { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" };
+        /// <summary>the TS names and Unity's own, in <see cref="Cover"/> order</summary>
+        public static readonly string[] Names =
+            { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm", "sunnysnow" };
 
         /// <summary>TS Session applySettings: set the light's weather flags (call SkyRig.Apply after)</summary>
         public static void Set(SkyLight light, Cover c, bool valleyFog)
@@ -44,15 +49,20 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>
         /// The cover drawn for the setting <paramref name="c"/>. From the map's mountain view (<paramref name="overview"/>) a
         /// storm or flurries reads as overcast: the storm's 400 m whiteout and 1200 m far plane hide the resort from km out,
-        /// and the falling flakes ride round the camera, so from up high they only veil the view.
+        /// and the falling flakes ride round the camera, so from up high they only veil the view. Sunny snow keeps its sky.
         /// </summary>
-        public static Cover Drawn(Cover c, bool overview) => overview && (c == Cover.Storm || c == Cover.Flurries) ? Cover.Overcast : c;
+        public static Cover Drawn(Cover c, bool overview) => !overview ? c
+            : c == Cover.Storm || c == Cover.Flurries ? Cover.Overcast : c == Cover.SunnySnow ? Cover.Few : c;
 
         /// <summary>U-42 hook (TS terrain.setFlatLight): how flat the snow surface reads</summary>
         public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
 
-        /// <summary>U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them</summary>
-        public static double FallingSnow(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 1 / 6.0 : 0;
+        /// <summary>
+        /// U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them. Sunny snow has
+        /// more than flurries, as each of its flakes is much smaller.
+        /// </summary>
+        public static double FallingSnow(Cover c) =>
+            c == Cover.Storm ? 1 : c == Cover.SunnySnow ? 0.5 : c == Cover.Flurries ? 1 / 6.0 : 0;
 
         /// <summary>
         /// TS Clouds.render: the march's light (linear, three.js units) from the sky: sun, sky ambient on the tops, and the

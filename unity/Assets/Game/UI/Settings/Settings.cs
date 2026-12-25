@@ -167,8 +167,22 @@ namespace SnowboardAnywhere.Game.UI
         static List<object> L(IEnumerable<int> a) => a.Select(b => (object)(double)b).ToList();
         static Dictionary<string, object> Obj(params (string k, object v)[] f) => f.ToDictionary(x => x.k, x => x.v);
 
-        /// <summary>a fresh copy of the defaults (TS defaultSettings), in TS DEFAULTS' field order</summary>
-        public static Settings Defaults() => new Settings(Obj(
+        /// <summary>
+        /// a fresh copy of what a new player starts on: TS's defaults with a bluebird winter day in place of its plain one, light
+        /// snow falling in the sun on 6 in of new snow and fresh corduroy
+        /// </summary>
+        public static Settings Defaults()
+        {
+            var s = TsDefaults();
+            s["month"] = 2.0; s["clouds"] = "sunnysnow"; s["newSnow"] = "6in"; s["snowDay"] = "fresh";
+            return s;
+        }
+
+        /// <summary>
+        /// TS defaultSettings, in its DEFAULTS' field order: what an old save's missing fields meant, and the day that tests,
+        /// stills and measured runs hold still
+        /// </summary>
+        public static Settings TsDefaults() => new Settings(Obj(
             ("v", 1.0), ("strapKeyDefault", 2.0), ("sfx", 0.8), ("music", 0.5), ("mute", false), ("musicSource", "files"), ("playlist", "Lofi hip-hop"), ("playlistDefault", 2.0),
             ("quality", "medium"), ("shadows", true), ("csmExperimental", false), ("clouds", "scattered"), ("valleyFog", false), ("newSnow", "none"), ("snowDay", "mid"), ("snowDeform", true),
             ("treeDensity", 0.6), ("forestDensity", 0.6), ("pixelRatio", 1.0),
@@ -249,7 +263,7 @@ namespace SnowboardAnywhere.Game.UI
                 // FEAT-323: the strap key had no default before (E did both); give a saved map B and L3 once, where they are free
                 if (!(raw.TryGetValue("strapKeyDefault", out var sk) && sk is double skv && skv == 2)) { AddStrapDefaults(mk.keys, padKeys); raw["strapKeyDefault"] = 2.0; }
                 // { ...DEFAULTS, ...raw, keys, keysNote, padKeys, outfit, outrun } (FEAT-284: autoQuality is dropped)
-                var s = Defaults();
+                var s = TsDefaults();
                 var o = s.v;
                 foreach (var kv in raw) if (kv.Key != "autoQuality") o[kv.Key] = kv.Value;
                 o["keys"] = mk.keys;
@@ -262,8 +276,8 @@ namespace SnowboardAnywhere.Game.UI
                 return s;
             }
             // migrate the older separate keys
-            var d = Defaults();
-            string audioText = store?.getItem("audio");
+            string audioText = store?.getItem("audio"), gfx = store?.getItem("gfx");
+            var d = text == null && audioText == null && gfx == null ? Defaults() : TsDefaults();
             var a = JsonOut.parse(audioText ?? "{}");
             if (audioText != null && a == null) return Defaults();
             if (a is Dictionary<string, object> ad)
@@ -271,7 +285,7 @@ namespace SnowboardAnywhere.Game.UI
                 if (ad.TryGetValue("sfx", out var sfx) && sfx is double) d["sfx"] = sfx;
                 if (ad.TryGetValue("music", out var mu) && mu is double) d["music"] = mu;
             }
-            if (store?.getItem("gfx") == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
+            if (gfx == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
             return d;
         }
 

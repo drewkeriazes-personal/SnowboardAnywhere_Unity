@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             {
                 var clock = new WindClock();
                 snow.Clock = clock;
-                snow.Set(1);
+                snow.Set(Cover.Storm);
                 for (int frame = 0; frame < 600; frame++)
                 {
                     clock.Advance(1 / 60.0);
@@ -39,6 +39,22 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         [Test]
+        public void SunnySnowDriftsTheSameWaySlower()
+        {
+            var snow = new FallingSnow(1);
+            try
+            {
+                snow.Set(Cover.SunnySnow);
+                Assert.That(snow.Count, Is.EqualTo(FallingSnow.High / 2));
+                for (int frame = 0; frame < 600; frame++) snow.Update(1 / 60f);
+                var full = OldDrift(snow.Time);
+                Assert.That(Vector2.Angle(snow.Wind, full), Is.LessThan(0.1f), "the lee of the rocks and trees does not move");
+                Assert.That(snow.Wind.magnitude / full.magnitude, Is.EqualTo((float)Flakes.Of(Cover.SunnySnow).Drift).Within(1e-4f));
+            }
+            finally { snow.Dispose(); }
+        }
+
+        [Test]
         public void AClearDayHoldsTheCalmWind()
         {
             var snow = new FallingSnow(1);
@@ -46,7 +62,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             {
                 var clock = new WindClock();
                 snow.Clock = clock;
-                snow.Set(0);
+                snow.Set(Cover.Off);
                 for (int frame = 0; frame < 600; frame++)
                 {
                     clock.Advance(1 / 60.0);
@@ -64,7 +80,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var snow = new FallingSnow(1);
             try
             {
-                snow.Set(1);
+                snow.Set(Cover.Storm);
                 for (int frame = 0; frame < 300; frame++) snow.Update(1 / 60f);
                 Assert.That(Vector2.Distance(snow.Wind, OldDrift(snow.Time)), Is.LessThan(1e-5f));
             }
@@ -77,7 +93,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var snow = new FallingSnow(1);
             try
             {
-                snow.Set(1);
+                snow.Set(Cover.Storm);
                 for (int frame = 0; frame < 36000; frame++) snow.Update(1 / 60f);
                 var before = snow.Drifted;
                 snow.Update(1 / 60f);

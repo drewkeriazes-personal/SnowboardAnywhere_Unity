@@ -10,7 +10,7 @@
 TEXTURE2D(_SA_PuffsA); SAMPLER(sampler_SA_PuffsA);
 TEXTURE2D(_SA_PuffsB);
 float4 _TerrainPackOrigin; // xy pack metres of Unity's x and z 0
-float4 _SA_Sun;       // rgb the sun's light, over pi as URP's main light is
+float4 _SA_Sun;       // rgb the sun's light, over pi as URP's main light is; w 1 when it lights the falling flakes
 float4 _SA_SunDir;    // xyz toward the sun
 float4 _SA_Sky;       // rgb the sky's light, over pi
 

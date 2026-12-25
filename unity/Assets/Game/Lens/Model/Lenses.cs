@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Game.Lens
             if (weather == "overcast" || weather == "broken") return "rose";
             if (sunY < 0.2) return "orange";
             if (weather == "off") return "blue";
-            if (weather == "cirrus" || weather == "few") return "purple";
+            if (weather == "cirrus" || weather == "few" || weather == "sunnysnow") return "purple";
             return "green";
         }
 

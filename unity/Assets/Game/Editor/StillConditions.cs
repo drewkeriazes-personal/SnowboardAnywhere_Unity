@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             Quality = quality;
             NewSnow = newSnow;
-            var s = Settings.Defaults();
+            var s = Settings.TsDefaults();
             Settings.ApplyQuality(s, quality);
             s["newSnow"] = newSnow;
             Look = SceneLook.Of(s, options, null);
@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         public static List<StillConditions> Parse(string quality, string newSnow, GameOptions options)
         {
             if (quality == null && newSnow == null) return new List<StillConditions> { null };
-            var d = Settings.Defaults();
+            var d = Settings.TsDefaults();
             var qs = List(quality ?? d.str("quality"), Qualities, "-quality");
             var ns = List(newSnow ?? d.str("newSnow"), NewSnows, "-newsnow");
             return qs.SelectMany(q => ns.Select(n => new StillConditions(q, n, options))).ToList();

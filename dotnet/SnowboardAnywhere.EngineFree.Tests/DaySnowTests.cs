@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             Assert.AreEqual((1.0, 5f), (DaySnow.Storm(Cover.Storm), DaySnow.TrackFillRate(Cover.Storm)));
             Assert.AreEqual((0.3, 2f), (DaySnow.Storm(Cover.Flurries), DaySnow.TrackFillRate(Cover.Flurries)));
+            Assert.AreEqual((0.0, 2f), (DaySnow.Storm(Cover.SunnySnow), DaySnow.TrackFillRate(Cover.SunnySnow)),
+                "sunny snow fills tracks as flurries do and hides none of the sun from the snow");
             foreach (var c in new[] { Cover.Off, Cover.Cirrus, Cover.Few, Cover.Scattered, Cover.Broken, Cover.Overcast })
                 Assert.AreEqual((0.0, 1f), (DaySnow.Storm(c), DaySnow.TrackFillRate(c)), c.ToString());
         }
@@ -49,10 +51,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void SunnySnowStopsBeforeItFillsTheMoguls()
+        {
+            Assert.AreEqual(0.1 + 60.0 / 3000, DaySnow.Grow(0.1, Cover.SunnySnow, 60), 1e-12, "as flurries");
+            Assert.AreEqual(0.6, DaySnow.Grow(0.59, Cover.SunnySnow, 3600), "up to 6 in");
+            Assert.AreEqual(0.6, DaySnow.Grow(0.6, Cover.SunnySnow, 3600), "and no more");
+            Assert.AreEqual(1, DaySnow.Grow(1, Cover.SunnySnow, 3600), "a powder day keeps its snow");
+        }
+
+        [Test]
         public void TheSunThroughTheWeather()
         {
             var want = new[] { (Cover.Off, 1.0), (Cover.Cirrus, 1), (Cover.Few, 0.9), (Cover.Scattered, 0.7), (Cover.Broken, 0.4),
-                (Cover.Overcast, 0.1), (Cover.Flurries, 0.05), (Cover.Storm, 0) }; // TS RideFrame CLEAR
+                (Cover.Overcast, 0.1), (Cover.Flurries, 0.05), (Cover.Storm, 0), // TS RideFrame CLEAR
+                (Cover.SunnySnow, 0.9) };
             foreach (var (c, clear) in want) Assert.AreEqual(clear, DaySnow.Clear(c), c.ToString());
         }
 

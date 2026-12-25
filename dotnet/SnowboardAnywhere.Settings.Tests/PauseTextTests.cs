@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void ShownValueOfAQuickRow()
         {
-            var s = Game.UI.Settings.Defaults();
+            var s = Game.UI.Settings.TsDefaults();
             Assert.AreEqual("Off", PauseText.Shown(s, "valleyFog"));
             Assert.AreEqual("Scattered clouds", PauseText.Shown(s, "clouds"));
             s["timeOfDay"] = 12.0;
@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void WeatherSummaryNamesTheSnowUnderIt()
         {
-            var s = Game.UI.Settings.Defaults();
+            var s = Game.UI.Settings.TsDefaults();
             Assert.AreEqual("Mid-season", PauseText.WeatherSummary(s), "no new snow and no fog say nothing");
             s["newSnow"] = "6in";
             s["valleyFog"] = true;

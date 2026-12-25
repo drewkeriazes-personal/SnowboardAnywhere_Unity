@@ -65,8 +65,9 @@ namespace SnowboardAnywhere.Game.Options
     public sealed class GameOptions
     {
         static readonly string[] Lenses = { "auto", "rose", "orange", "yellow", "green", "blue", "purple", "clear", "off" };
-        /// <summary>TS Clouds CLOUD_COVERS, plus `clear` (TS parseWeather's alias for `off`)</summary>
-        static readonly string[] Covers = { "clear", "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" };
+        /// <summary>TS Clouds CLOUD_COVERS, plus `clear` (TS parseWeather's alias for `off`) and Unity's own sunnysnow</summary>
+        static readonly string[] Covers =
+            { "clear", "off", "cirrus", "few", "scattered", "broken", "overcast", "sunnysnow", "flurries", "storm" };
 
         /// <summary>in TS params.ts order; spawn x, y, h (TS spawn.ts) and the Unity-only ones after</summary>
         public static readonly OptionSpec[] Specs =

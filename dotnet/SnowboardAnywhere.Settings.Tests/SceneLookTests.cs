@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Settings.Tests
     /// <summary>What the settings and the command line make of the ride scene (SceneLook, TS Session applySettings and applySun).</summary>
     public class SceneLookTests
     {
-        static Game.UI.Settings S() => Game.UI.Settings.Defaults();
+        static Game.UI.Settings S() => Game.UI.Settings.TsDefaults();
         static GameOptions None => new GameOptions();
         static GameOptions Args(params string[] a) => GameOptions.Parse(a);
 

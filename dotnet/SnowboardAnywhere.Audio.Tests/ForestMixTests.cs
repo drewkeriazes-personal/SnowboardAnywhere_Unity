@@ -1,6 +1,8 @@
 using System;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Dsp;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Audio.Tests
 {
@@ -70,6 +72,33 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(ForestMix.Of(0, 4, 0).Squall, Is.EqualTo(0));
             Assert.That(ForestMix.Of(0, 6.5, 0).Squall, Is.InRange(0.01, 0.99));
             Assert.That(ForestMix.Of(0, 8, 0).Squall, Is.EqualTo(1));
+        }
+
+        /// <summary>light snow falling in calm sun is hushed: at the peak of its gusts the wind is a breath, and it never squalls</summary>
+        [Test]
+        public void SunnySnowIsHushed()
+        {
+            double sunny = WindClock.BaseSpeed(Cover.SunnySnow), light = WindClock.BaseSpeed(Cover.Flurries);
+            foreach (double stand in new[] { 0, 0.5, 1 })
+            {
+                ForestLevels s = ForestMix.Of(stand, sunny, 0.6), l = ForestMix.Of(stand, light, 0.6);
+                TestContext.WriteLine($"stand {stand}: ear wind {s.EarGain:F4} (light snow {l.EarGain:F4}), "
+                    + $"sough {s.SoughGain:F4} ({l.SoughGain:F4})");
+                Assert.That(s.EarGain, Is.LessThanOrEqualTo(0.02));
+                Assert.That(s.SoughGain, Is.LessThanOrEqualTo(0.02));
+                Assert.That(s.EarGain + s.SoughGain, Is.LessThan(0.5 * (l.EarGain + l.SoughGain)), "under half of light snow's");
+                Assert.That(s.Squall, Is.EqualTo(0));
+            }
+        }
+
+        /// <summary>6 in of new snow under the board in the trees takes the top off the ride, as the powder in it grows</summary>
+        [Test]
+        public void TheNewSnowSoftensTheRideInTheTrees()
+        {
+            SnowState Lying(double newSnow, SnowDay day) => SnowConditions.snowAt(new SurfaceInfo { Canopy = 0.5 },
+                new[] { 0.3, 0, 0.95 }, 2900, new SnowWorld { newSnow = newSnow, day = day }, new SnowState());
+            double Shelf(SnowState s) => ForestMix.ShelfDb(1, ForestMix.Soft(s), ForestMix.Hard(s));
+            Assert.That(Shelf(Lying(0.6, SnowDay.fresh)), Is.LessThan(Shelf(Lying(0, SnowDay.mid))));
         }
 
         [TestCase(double.NaN, 8, 0)] [TestCase(1, double.NaN, 0)] [TestCase(1, 8, double.NaN)]

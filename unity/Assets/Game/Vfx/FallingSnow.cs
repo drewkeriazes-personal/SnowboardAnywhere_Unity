@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.Vfx
     /// U-50: falling snow, ported from TS world/Snow.ts. A fixed set of flakes lives in a <see cref="Box"/>-metre cube that
     /// wraps around the camera; the fall, the wind and the flutter all happen in SnowParticles.shader from <see cref="Time"/>,
     /// so a frame only sets a few constants. Flakes are world space, so riding fast streams them past the camera.
-    /// How many fall comes from the weather (U-57 <c>Weather.FallingSnow</c>: every flake in a storm, a sixth in flurries).
+    /// How many fall and how they look come from the weather (<see cref="Weather.FallingSnow"/>, <see cref="Flakes"/>).
     /// </summary>
     public sealed class FallingSnow : IDisposable
     {
@@ -37,8 +37,15 @@ namespace SnowboardAnywhere.Game.Vfx
             Seeds.SetData(s);
         }
 
-        /// <summary>TS applySettings: <paramref name="share"/> of the quality's <paramref name="flakes"/> (Weather.FallingSnow)</summary>
-        public void Set(double share, int flakes = High) => Count = Math.Min(High, (int)Math.Round(flakes * share));
+        /// <summary>how the flakes falling now look and move</summary>
+        public Flakes Look { get; private set; } = Flakes.Of(Cover.Storm);
+
+        /// <summary>TS applySettings: this weather's share of the quality's <paramref name="flakes"/>, and their look</summary>
+        public void Set(Cover weather, int flakes = High)
+        {
+            Count = Math.Min(High, (int)Math.Round(flakes * Weather.FallingSnow(weather)));
+            Look = Flakes.Of(weather);
+        }
 
         /// <summary>
         /// the ride's wind clock: while flakes fall they drift on its gust, so they swirl as the trees sound; null (a replay
@@ -55,7 +62,7 @@ namespace SnowboardAnywhere.Game.Vfx
             if (Count == 0) return;
             Time += dt;
             var (east, north) = WindClock.Drift(Clock?.Time ?? Time);
-            Wind = new Vector2((float)east, (float)north);
+            Wind = new Vector2((float)east, (float)north) * (float)Look.Drift;
             Drifted = new Vector2(Mathf.Repeat(Drifted.x + Wind.x * dt, Box), Mathf.Repeat(Drifted.y + Wind.y * dt, Box));
         }
 
