@@ -195,7 +195,7 @@ namespace SnowboardAnywhere.Game.Riding
         void DayFrame(RideView view, float dt)
         {
             DayHoursThisFrame = view == RideView.Riding ? Sky.Clock.Advance(dt) : 0;
-            Sky.Follow();
+            Sky.Follow(_cam.transform.position);
             _lens.SunHeight = (float)Math.Sin(Sky.TrueSunElevation * Math.PI / 180);
         }
 
