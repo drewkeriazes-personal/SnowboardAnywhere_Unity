@@ -169,7 +169,7 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
-        public void ThroughPushesAndGlidesTheBootNeverJumps([Values(30.0, 60, 144)] double fps, [Values(-3.0, 0, 0.3)] double deg)
+        public void ThroughPushesAndGlidesTheBootNeverJumps([Values(30.0, 60, 144)] double fps, [Values(-3.0, -1, 0)] double deg)
         {
             var r = new Run(1, fps, deg).Ahead();
             NeverJumps(r, 15, "skating on his own");

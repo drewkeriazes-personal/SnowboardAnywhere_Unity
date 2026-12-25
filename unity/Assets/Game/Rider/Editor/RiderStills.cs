@@ -6,8 +6,8 @@
 // -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states.
 // Writes unity-<state>-<toe|heel|back>.png and .jpg (back: from behind and above, the shoulders as the chase camera
 // sees them), and logs each state's worst boot-to-binding gap. No pack: the rider
-// stands on a flat plane at the origin, and only the rider is drawn (the crash states step the sim on a plane and draw
-// the slope, FEAT-451).
+// stands on a flat plane at the origin, and only the rider is drawn (the crash and skating states step the sim on a plane
+// and draw its snow).
 using System;
 using System.Globalization;
 using System.IO;
@@ -43,6 +43,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             public int frames;
             /// <summary>where on the hill (m east) a held state stands, which seeds the arms' draws (ArmCarriage)</summary>
             public float x;
+            /// <summary>
+            /// Unclip, On or Clip: he skates on the flat, by the button or, `glide`, by himself, and is shot in that state once
+            /// `share` of it has run (of the foot's way out or in, or of the stroke), on his third stroke or later
+            /// </summary>
+            public string skate;
+            public float share;
+            public bool glide;
         }
         [Serializable] class States { public State[] states; }
 
@@ -99,6 +106,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     lookY = 0.5f;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} sim at y {1:F2} m, speed {2:F2} m/s, crashed {3}, ragdoll {4}, recover {5:F2} s",
                         s.name, cr.Y, cr.Speed, cr.Crashed > 0, view.Tumble.active, view.Tumble.recoverT));
+                }
+                else if (!string.IsNullOrEmpty(s.skate))
+                {
+                    var sr = Skating(s, view, out slope);
+                    at = WorldFrame.ToUnity(sr.X, sr.Y, sr.Z);
+                    Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} {1}, foot {2:F2}, phase {3:F2}, speed {4:F2} m/s, foot gap {5:F4} m",
+                        s.name, sr.Skate, sr.SkateFoot, sr.SkatePhase, sr.Speed, view.FootGap));
                 }
                 else
                 {
@@ -159,13 +173,51 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             view.Tumble.random = () => s.tumble;
             r.Crash(1.3);
             for (int i = 0; i < s.frames; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
-            // the snow: 40 m across, 160 m down the fall line, centred 60 m north of the start
-            slope = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            slope.transform.SetPositionAndRotation(WorldFrame.ToUnity(0, 60, -tn * 60), Quaternion.Euler(s.deg, 0, 0));
+            slope = Snow(s.deg);
+            return r;
+        }
+
+        /// <summary>he skates on the flat from `speed` until the state's moment, by the player's input alone</summary>
+        static Rider Skating(State s, RiderView view, out GameObject slope)
+        {
+            var g = new PlaneGround(0);
+            var r = new Rider(g, null) { SkateTune = SkateTune.Real, JumpMode = JumpMode.Real, Goofy = s.goofy };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, 0);
+            r.Switch = s.@switch;
+            r.Vy = r.Speed = s.speed;
+            view.Ground = g;
+            var want = (SkateState)Enum.Parse(typeof(SkateState), s.skate);
+            var input = new SnowboardAnywhere.Sim.Input();
+            int strokes = 0;
+            r.SkateStroked += () => strokes++;
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                bool lets = want == SkateState.Clip && strokes >= 3 && r.SkatePhase >= 0.6;
+                bool pushes = i >= 30 && !lets && r.Skate != SkateState.Clip;
+                input.Skate = pushes && !s.glide;
+                input.Ahead = pushes && s.glide ? 1 : 0;
+                r.Update(1 / 60.0, input);
+                view.Update(r, 1 / 60f, false, false);
+                if (r.Skate != want) continue;
+                double ran = want == SkateState.On ? r.SkatePhase : want == SkateState.Clip ? 1 - r.SkateFoot : r.SkateFoot;
+                if (want == SkateState.On && (strokes < 3 || s.glide && !r.SkateGliding || ran > s.share + 0.1)) continue;
+                if (ran >= s.share - 1e-6) break;
+            }
+            for (int i = 0; s.glide && i < 20; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
+            slope = Snow(0);
+            return r;
+        }
+
+        /// <summary>the snow: 40 m across, 160 m down the fall line, centred 60 m north of the start</summary>
+        static GameObject Snow(float deg)
+        {
+            var slope = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            slope.transform.SetPositionAndRotation(WorldFrame.ToUnity(0, 60, -Math.Tan(deg * Math.PI / 180) * 60), Quaternion.Euler(deg, 0, 0));
             slope.transform.localScale = new Vector3(4, 1, 16);
             var m = new Material(Resources.Load<Material>("RiderLit")) { color = Color.white };
             slope.GetComponent<Renderer>().sharedMaterial = m;
-            return r;
+            return slope;
         }
     }
 }
