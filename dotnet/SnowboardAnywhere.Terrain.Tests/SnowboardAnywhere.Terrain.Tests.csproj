@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The terrain's engine-free core (unity/Assets/Game/Terrain: chunk choice, stitching, height queries, the chunk
-       builds) with the tile stream it reads, so GitHub CI compiles and tests it without Unity. TerrainLod and the
-       *.Unity.cs partials stay in Unity. -->
+       builds, the mountains' horizon map) with the tile stream it reads, so GitHub CI compiles and tests it without
+       Unity. TerrainLod and the *.Unity.cs partials stay in Unity. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -23,6 +23,9 @@
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainVertex.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainWells.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/HorizonGrid.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/HorizonMap.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/HorizonSweep.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
