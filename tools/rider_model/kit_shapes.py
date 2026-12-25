@@ -512,6 +512,17 @@ def tongue_area(p):
     return np.maximum(_instep(p) - wide, np.where(p[:, 2] > 0.12, p[:, 1] + 0.02, np.maximum(-0.128 - p[:, 1], p[:, 1] + 0.02)))
 
 
+def pull_loop(p):
+    """the webbing loop at the back of the shaft's top, that the boot is pulled on by"""
+    ring = np.abs(np.hypot((p[:, 1] - 0.074) / 0.8, (p[:, 2] - 0.258) / 1.4) - 0.0125) - 0.0018
+    return smax(ring, np.abs(p[:, 0] - BOOT_X) - 0.008, 0.001)
+
+
+def boot_worn(p):
+    """the left boot as the pants hang over it: its shaft with the padded top, and room for the loop at the back"""
+    return np.minimum(_upper(p) - 0.004, capsule(p, (BOOT_X, 0.066, 0.25), (BOOT_X, 0.076, 0.262), 0.014))
+
+
 def boot_left():
     def one(p):
         u = _upper(p)
@@ -527,8 +538,7 @@ def boot_left():
         rand = smax(np.abs(u - 0.0012) - 0.0022, np.abs(z - 0.0040 - 0.25 * np.maximum(-0.170 - y, 0)) - 0.0110, 0.0015)
         sole = _sole(p)
         d = np.minimum(np.minimum(smin(d, sole, 0.002), rand), self_laces(p))
-        loop = smax(np.abs(np.hypot((y - 0.074) / 0.8, (z - 0.258) / 1.4) - 0.0125) - 0.0018, np.abs(p[:, 0] - BOOT_X) - 0.008, 0.001)
-        return np.minimum(d, loop)
+        return np.minimum(d, pull_loop(p))
     return one
 
 

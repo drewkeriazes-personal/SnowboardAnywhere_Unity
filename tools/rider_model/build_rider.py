@@ -48,6 +48,7 @@ import kit_pieces as P  # noqa: E402
 import kit_shapes as K  # noqa: E402
 import rider_parts as R  # noqa: E402
 import sdf  # noqa: E402
+import spread  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 MODEL_DIR = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model")
@@ -70,12 +71,13 @@ def drapes(cache):
         d = np.load(cache)
         return {k: tuple(d[k + i] for i in "pqr") for k in ("pants", "jacket")}
     body = C.manikin_mesh()
-    v, q = sdf.surface_nets(sdf.both_sides(K._upper), (-0.18, -0.24, -0.04), (0.18, 0.12, 0.3), 0.01)
+    v, q = sdf.surface_nets(sdf.both_sides(K.boot_worn), (-0.18, -0.24, -0.04), (0.18, 0.12, 0.31), 0.008)
     boots = (v, q, R.limit(R.w_boots(v)))
     pv, pq = C.pants_sheet()
-    pw = R.limit(R.w_pants(pv))
-    pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.85 * (pv[:, 2] < C.LEG_HEM + 0.012))
-    pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots])
+    pw = spread.weights(R.limit(R.w_pants(pv)))
+    pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.85 * (pv[:, 2] < C.leg_hem(pv) + 0.012))
+    pants, _ = D.drape("pants", pv, pq, pw, pin, [body, boots], grow=0.02, sewn=D.sewn_pose(), into=D.sitting_pose())
+    pr = D.moved(pants, pw, D.skins(D.riding_pose()))
     jv, jq = C.jacket_sheet()
     pin = np.maximum(R.smoothstep(-0.022, -0.006, C.neck_cut(jv)), 0.85 * (C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.012))
     flap = R.smoothstep(0.045, 0.030, np.abs(jv[:, 0] - 0.01)) * (jv[:, 1] < -0.03)
@@ -219,8 +221,8 @@ def _group(ob, name, values):
 def shown(inner, outer, k, turns):
     """how many of the points `k` of a layer have none of the layer over it in front of them, in a pose of `turns`"""
     m = D.skins(turns)
-    tree = T.tree(D.moved(outer.bind, outer.w, m), outer.lf)
-    v = D.moved(inner.bind, inner.w, m)
+    tree = T.tree(D.moved(outer.bind, spread.weights(outer.w), m), outer.lf)
+    v = D.moved(inner.bind, spread.weights(inner.w), m)
     n = T.vertex_normals(v, inner.lf)
     return sum(tree.ray_cast(Vector(v[i]), Vector(n[i]), .12)[0] is None for i in np.nonzero(k)[0])
 

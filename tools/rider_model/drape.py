@@ -1,8 +1,8 @@
 """
 Real folds for the rider's clothes: a garment cut as a single sheet (cloth_cut.py), draped by Blender's cloth solver on
 the reference body while the body moves from the pattern pose (arms out) into a soft riding pose, then taken back into the
-bind pose through its own skin weights. Linear skinning puts it back exactly as it hung in the riding pose, which is the
-pose the game shows most.
+bind pose through its own skin weights. The game's skinning puts it back exactly as it hung in that pose, the one the game
+shows most; the pants hang in a deeper one (sitting_pose).
 """
 import math
 import time
@@ -12,6 +12,7 @@ import numpy as np
 from mathutils import Matrix
 
 import rider_parts as R
+import spread
 
 ARMS_OUT = 50.0  # degrees: the pattern pose's arms, clear of the body
 MOVE, SETTLE = 34, 46  # frames: into the riding pose, then hanging there
@@ -24,6 +25,30 @@ def _rot(axis, deg):
 def pattern_pose():
     """{bone: turn in the bind frame} of the pose the clothes are cut in"""
     return {"LeftArm": _rot("Y", -ARMS_OUT), "RightArm": _rot("Y", ARMS_OUT)}
+
+
+def sewn_pose():
+    """
+    the shape the pants are sewn in, as snow pants are: the knees and the hips a little bent and the legs apart, so the front of
+    the knee, the seat and the crotch have the cloth a bend takes up and the back of the knee has less to bag
+    """
+    out = {}
+    for side, s in (("Left", 1), ("Right", -1)):
+        out[side + "UpLeg"], out[side + "Leg"] = _rot("Y", -6 * s) @ _rot("X", -25), _rot("X", 35)
+    return out
+
+
+def sitting_pose():
+    """
+    the pants' own drape pose, between a stand and a squat: cloth hung this deep still covers the seat and the knees in a squat,
+    and its slack hangs in long folds down the leg in a stand
+    """
+    out = riding_pose()
+    for side, s in (("Left", 1), ("Right", -1)):
+        out[side + "UpLeg"] = _rot("Y", -17 * s) @ _rot("X", -66)
+        out[side + "Leg"] = _rot("X", 80)
+        out[side + "Foot"] = _rot("X", -26) @ _rot("Y", 17 * s)
+    return out
 
 
 def riding_pose():
@@ -39,7 +64,7 @@ def riding_pose():
 
 
 def skins(turns):
-    """(18, 4, 4): each bone's way from the bind pose into a pose of local turns (rest frames are identity)"""
+    """(48, 4, 4): the way of each of the 18 bones, then of the joints' spread ones, from the bind pose into a pose of local turns"""
     world, at, out = {}, {}, np.zeros((len(R.BONES), 4, 4))
     for i, b in enumerate(R.BONES):
         t = turns.get(b, np.eye(3))
@@ -47,17 +72,19 @@ def skins(turns):
         world[i] = t if p is None else world[p] @ t
         at[i] = R.J[i] if p is None else at[p] + world[p] @ (R.J[i] - R.J[p])
         out[i, :3, :3], out[i, :3, 3], out[i, 3, 3] = world[i], at[i] - world[i] @ R.J[i], 1
-    return out
+    between = spread.matrices({b: Matrix(world[i].tolist()) for i, b in enumerate(R.BONES)}, {b: at[i] for i, b in enumerate(R.BONES)})
+    return np.concatenate([out, between])
 
 
 def moved(v, w, m):
-    mm = np.einsum("vb,bij->vij", w, m)
+    """points in the pose `m`: on the 18 bones, or with spread.weights as the game skins them, the joints spread"""
+    mm = np.einsum("vb,bij->vij", w, m[:w.shape[1]])
     return np.einsum("vij,vj->vi", mm[:, :3, :3], v) + mm[:, :3, 3]
 
 
 def unmoved(v, w, m):
     """the bind place of points that stand at `v` in the pose `m`"""
-    mm = np.einsum("vb,bij->vij", w, m)
+    mm = np.einsum("vb,bij->vij", w, m[:w.shape[1]])
     return np.linalg.solve(mm[:, :3, :3], (v - mm[:, :3, 3])[:, :, None])[:, :, 0]
 
 
@@ -99,14 +126,14 @@ def _between(a, b, t):
 
 
 def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mass=0.25, self_gap=0.004,
-          frames=(MOVE, SETTLE), air=1.0, stiff=None):
+          frames=(MOVE, SETTLE), air=1.0, stiff=None, sewn=None, into=None):
     """
     the sheet (v in the pattern pose, quads f, weights w, pin 0..1) draped; returns its vertices in the bind pose and in
-    the riding pose. `colliders`: [(bind vertices, faces, weights)]. `grow`: the cloth's extra length, which is what folds; `stiff`:
-    0..1 where doubled cloth (a zip's flap, a hem) bends less
-    """
+    the pose it hung in (`into`, the riding pose by default). `colliders`: [(bind vertices, faces, weights)]. `grow`: the
+    cloth's extra length, which is what folds; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`: the turns of the pose its panels are cut
+    for """
     t0 = time.time()
-    P, D = pattern_pose(), riding_pose()
+    P, D = pattern_pose(), into or riding_pose()
     steps = 7
     poses = [(1 + round(frames[0] * i / (steps - 1)),
               skins(_between(P, D, float(R.smoothstep(0, 1, i / (steps - 1)))))) for i in range(steps)]
@@ -115,6 +142,10 @@ def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mas
     bind = unmoved(v, w, poses[0][1])
     ob = mesh_object(name, v, f)
     _animate(ob, bind, w, poses)
+    if sewn:
+        shape = ob.shape_key_add(name="sewn", from_mix=False)
+        shape.data.foreach_set("co", moved(bind, w, skins(sewn)).ravel())
+        shape.value = 0
     cols = []
     for cv, cf, cw in colliders:
         c = mesh_object("collider", cv, cf)
@@ -141,6 +172,8 @@ def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mas
     s.bending_damping = 1.0
     s.vertex_group_mass, s.pin_stiffness = "pin", 1.0
     s.shrink_min = s.shrink_max = -grow
+    if sewn:
+        s.rest_shape_key = shape
     c.collision_quality, c.distance_min = 3, 0.003
     c.use_self_collision, c.self_distance_min, c.self_friction = True, self_gap, 3
     mod.point_cache.frame_start, mod.point_cache.frame_end = 1, sum(frames)

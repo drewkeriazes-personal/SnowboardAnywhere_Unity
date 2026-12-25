@@ -106,17 +106,37 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the strapless boots' bindings, one mesh for both feet, or null with the outfit's own boots</summary>
         (Mesh mesh, Material[] mats)? StepIn() => ownBoots ? (GearMesh("StepIn"), new[] { GearMat }) : ((Mesh, Material[])?)null;
 
-        /// <summary>the strapless boots, each hung on its foot as the file has them (its origin the foot bone's); none with the outfit's own</summary>
+        /// <summary>
+        /// where a boot gives way from the shin to the foot, the height of its middle and how far it takes (m over the soles' origin):
+        /// the modelled rider's own boots and his pants bend there too (rider_parts.py ANKLE_FROM, ANKLE_OVER), so none of them
+        /// comes through another when the shin leans
+        /// </summary>
+        const float AnkleFrom = 0.15f, AnkleOver = 0.12f;
+
+        /// <summary>
+        /// the strapless boots, the sole on the foot and the shaft on the shin (each mesh's origin is its foot bone's); none with
+        /// the outfit's own
+        /// </summary>
         Renderer[] HangBoots()
         {
             if (!ownBoots) return new Renderer[0];
-            Renderer One(B foot, string mesh)
+            Renderer One(B shin, B foot, string name)
             {
-                var t = New(mesh, this[foot]);
-                Rigid(mesh, t, GearMesh(mesh), GearMat);
-                return t.GetComponent<Renderer>();
+                var mesh = GearMesh(name);
+                var at = body.InverseTransformPoint(this[foot].position); // every bone is unrotated in the bind pose
+                var pos = Array.ConvertAll(mesh.vertices, v => v + at);
+                mesh.vertices = pos;
+                mesh.boneWeights = Array.ConvertAll(pos, p =>
+                {
+                    float up = RigMath.Smooth(AnkleFrom - AnkleOver / 2, AnkleFrom + AnkleOver / 2, p.y);
+                    return RigMesh.Weights(new[] { ((int)foot, 1 - up), ((int)shin, up) });
+                });
+                mesh.RecalculateBounds();
+                var r = Skin(name, mesh);
+                r.sharedMaterials = new[] { GearMat };
+                return r;
             }
-            return new[] { One(B.LeftFoot, "Boot_L"), One(B.RightFoot, "Boot_R") };
+            return new[] { One(B.LeftLeg, B.LeftFoot, "Boot_L"), One(B.RightLeg, B.RightFoot, "Boot_R") };
         }
     }
 }
