@@ -49,24 +49,40 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static double Heading(double[] way) => Math.Atan2(way[0], way[1]);
 
-        [TestCase("vail")]
+        /// <summary>the lifts with a real turn on the way, and no other; every other lift has one direction</summary>
         [TestCase("bigsky")]
-        public void NoLiftHereBends(string pack)
+        [TestCase("vail", "Riva Bahn Express Lift")] // an angle station on Golden Peak
+        [TestCase("breckenridge", "BreckConnect Gondola", "Snowflake", "Horseshoe Bowl T-Bar")]
+        public void OnlyTheLiftsWithATurnBend(string pack, params string[] turning)
         {
+            var bent = new List<string>();
             foreach (var f in BuiltTests.Pack(pack).Lifts.Where(f => f.Stations?.Length > 1))
             {
-                Assert.That(LiftBends.Corners(f), Is.EqualTo(new[] { f.Stations[0], f.Stations[f.Stations.Length - 1] }), f.Name);
+                if (LiftBends.Corners(f).Length > 2) { bent.Add(f.Name); continue; }
                 var l = Built(f);
                 Assert.That(l.along.All(w => w[0] == l.along[0][0] && w[1] == l.along[0][1]), $"{f.Name}: one direction");
             }
+            Assert.That(bent, Is.EquivalentTo(turning));
         }
 
+        /// <summary>its one turn, of about 7 degrees, wherever the pack has its top station to a few metres</summary>
         [Test]
-        public void OnlyTheBentLiftsOfBreckenridgeBend()
+        public void RivaBahnTurnsOnceOnGoldenPeak()
         {
-            var bent = BuiltTests.Pack("breckenridge").Lifts.Where(f => f.Stations?.Length > 1 && LiftBends.Corners(f).Length > 2);
-            // Imperial SuperChair is 5.8 degrees off over 7 m, by a tower mapped 0.7 m to one side
-            Assert.That(bent.Select(f => f.Name), Is.EquivalentTo(new[] { "BreckConnect Gondola", "Snowflake", "Horseshoe Bowl T-Bar" }));
+            var c = LiftBends.Corners(BuiltTests.Pack("vail").Lifts.First(l => l.Name == "Riva Bahn Express Lift"));
+            Assert.That(c.Length, Is.EqualTo(3));
+            double turn = Turn(Heading(LiftBends.Direction(c[0], c[1])), Heading(LiftBends.Direction(c[1], c[2])));
+            Assert.That(turn, Is.EqualTo(-7).Within(1));
+        }
+
+        /// <summary>a short last leg to a station mapped a few metres off, 8 degrees round, makes no bend by itself</summary>
+        [Test]
+        public void AStationMappedAFewMetresOffIsNoBend()
+        {
+            Assert.That(LiftBends.Corners(Gondola(new[] { (1200.0, 0.0), (48.0, 8.0) })).Length, Is.EqualTo(2), "a straight lift");
+            var turning = LiftBends.Corners(Gondola(new[] { (1467.0, 144.0), (1197.0, 137.0), (48.0, 132.5) }));
+            Assert.That(turning.Length, Is.EqualTo(3), "a lift with one turn");
+            Assert.That(Geom2D.Length(turning[1][0], turning[1][1]), Is.EqualTo(1467).Within(1e-6), "at its angle station");
         }
 
         [TestCase(true)]
