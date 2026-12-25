@@ -24,9 +24,11 @@
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainVertex.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainWells.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/WinterRockMap.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
+    <Compile Include="../SnowboardAnywhere.Pack.Tests/TestPng.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
