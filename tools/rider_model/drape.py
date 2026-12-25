@@ -2,7 +2,7 @@
 Real folds for the rider's clothes: a garment cut as a single sheet (cloth_cut.py), draped by Blender's cloth solver on
 the reference body while the body moves from the pattern pose (arms out) into a soft riding pose, then taken back into the
 bind pose through its own skin weights. The game's skinning puts it back exactly as it hung in that pose, the one the game
-shows most; the pants hang in a deeper one (sitting_pose).
+shows most.
 """
 import math
 import time
@@ -34,20 +34,7 @@ def sewn_pose():
     """
     out = {}
     for side, s in (("Left", 1), ("Right", -1)):
-        out[side + "UpLeg"], out[side + "Leg"] = _rot("Y", -6 * s) @ _rot("X", -25), _rot("X", 35)
-    return out
-
-
-def sitting_pose():
-    """
-    the pants' own drape pose, between a stand and a squat: cloth hung this deep still covers the seat and the knees in a squat,
-    and its slack hangs in long folds down the leg in a stand
-    """
-    out = riding_pose()
-    for side, s in (("Left", 1), ("Right", -1)):
-        out[side + "UpLeg"] = _rot("Y", -17 * s) @ _rot("X", -66)
-        out[side + "Leg"] = _rot("X", 80)
-        out[side + "Foot"] = _rot("X", -26) @ _rot("Y", 17 * s)
+        out[side + "UpLeg"], out[side + "Leg"] = _rot("Y", -6 * s) @ _rot("X", -28), _rot("X", 35)
     return out
 
 
@@ -126,15 +113,16 @@ def _between(a, b, t):
 
 
 def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mass=0.25, self_gap=0.004,
-          frames=(MOVE, SETTLE), air=1.0, stiff=None, sewn=None, into=None):
+          frames=(MOVE, SETTLE), air=1.0, stiff=None, sewn=None, weight=1.0):
     """
     the sheet (v in the pattern pose, quads f, weights w, pin 0..1) draped; returns its vertices in the bind pose and in
-    the pose it hung in (`into`, the riding pose by default). `colliders`: [(bind vertices, faces, weights)]. `grow`: the
-    cloth's extra length, which is what folds; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`:
-    the turns of the pose its panels are cut for
+    the riding pose. `colliders`: [(bind vertices, faces, weights)]. `grow`: the cloth's extra length, which is what folds, one
+    number or one a point; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`:
+    the turns of the pose its panels are cut for; `weight`: the share of gravity it hangs under, less for cloth that is also seen
+    in poses the fall of it would be wrong for
     """
     t0 = time.time()
-    P, D = pattern_pose(), into or riding_pose()
+    P, D = pattern_pose(), riding_pose()
     steps = 7
     poses = [(1 + round(frames[0] * i / (steps - 1)),
               skins(_between(P, D, float(R.smoothstep(0, 1, i / (steps - 1)))))) for i in range(steps)]
@@ -171,8 +159,15 @@ def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mas
     s.shear_stiffness, s.bending_stiffness = tension * 0.4, bend
     s.tension_damping = s.compression_damping = s.shear_damping = 12
     s.bending_damping = 1.0
+    s.effector_weights.gravity = weight
     s.vertex_group_mass, s.pin_stiffness = "pin", 1.0
-    s.shrink_min = s.shrink_max = -grow
+    least, most = float(np.min(grow)), float(np.max(grow))
+    s.shrink_min, s.shrink_max = -most, -least
+    if most > least:  # Blender holds shrink_max over shrink_min: the group is how little a point grows
+        g = ob.vertex_groups.new(name="held")
+        for i, x in enumerate(grow):
+            g.add([i], (most - float(x)) / (most - least), "REPLACE")
+        s.vertex_group_shrink = "held"
     if sewn:
         s.rest_shape_key = shape
     c.collision_quality, c.distance_min = 3, 0.003

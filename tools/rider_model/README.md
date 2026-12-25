@@ -15,7 +15,7 @@ After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_g
 
 | Step | Where |
 | --- | --- |
-| The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose (the pants into a deeper one, between a stand and a squat), so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |
+| The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose, so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |
 | The hard and padded pieces (helmet, goggles, gloves, boots, hood, face) as signed distance fields | `kit_shapes.py`, `binding.py`, `sdf.py` |
 | Each piece's paint and relief (seams, stitching, zips, ripstop, mesh), a function of the place on its pattern | `kit_paint.py` |
 | A fine mesh per piece, the light one the game draws, and LOD1's | `kit_pieces.py` |

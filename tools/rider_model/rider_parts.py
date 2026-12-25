@@ -142,9 +142,9 @@ def sway_pants(p):
 CLOTH_GROUPS = ["HemFront", "HemBack", "HemLeft", "HemRight", "CuffLeft", "CuffRight", "Hood"]
 HEM_PIVOT_Z = J[0][2] + 0.04
 CUFF_PIVOT_Z = J[B["LeftLeg"]][2] - 0.09
-CUFF_FREE_Z = 0.17  # the cuff swings most over the highback and least at the hem, close inside the binding
+CUFF_FREE_Z = 0.17  # the cuff swings most over the boot's top and least at the hem, close inside the binding
 HOOD_PIVOT_Z, HOOD_FREE_Z = 1.60, 1.38
-HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.55, 0.15, 0.6
+HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.62, 0.22, 0.6
 
 
 def no_cloth(p):
@@ -154,7 +154,7 @@ def no_cloth(p):
 def cloth_pants(p):
     x, z = p[:, 0], p[:, 2]
     along = np.clip((CUFF_PIVOT_Z - z) / (CUFF_PIVOT_Z - CUFF_FREE_Z), 0, 1)
-    share = HEM_OF_CUFF_SHARE * along + (CUFF_SHARE - HEM_OF_CUFF_SHARE) * smoothstep(0, 0.45, along) * smoothstep(0.19, 0.29, z)
+    share = HEM_OF_CUFF_SHARE * along + (CUFF_SHARE - HEM_OF_CUFF_SHARE) * smoothstep(0, 0.40, along) * smoothstep(0.25, 0.31, z)
     return {"CuffLeft": share * (x > 0), "CuffRight": share * (x <= 0)}, along
 
 
