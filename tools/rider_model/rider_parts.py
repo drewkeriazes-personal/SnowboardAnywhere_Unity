@@ -144,7 +144,7 @@ HEM_PIVOT_Z = J[0][2] + 0.04
 CUFF_PIVOT_Z = J[B["LeftLeg"]][2] - 0.09
 CUFF_FREE_Z = 0.17  # the cuff swings most over the boot's top and least at the hem, close inside the binding
 HOOD_PIVOT_Z, HOOD_FREE_Z = 1.60, 1.38
-HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.62, 0.22, 0.6
+HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.62, 0.18, 0.6
 
 
 def no_cloth(p):

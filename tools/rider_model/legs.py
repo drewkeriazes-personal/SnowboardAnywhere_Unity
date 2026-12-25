@@ -133,6 +133,15 @@ def in_binding(p):
     return np.stack([-q[:, 1], q[:, 2], q[:, 0]], axis=1) + binding.ANKLE
 
 
+SPOTS = np.array([(a, b, 4 - a - b) for a in range(5) for b in range(5 - a)]) / 4  # over a triangle
+
+
+def surface(p, tris):
+    """points over a surface, some 5 mm apart on the light mesh's 2 cm faces: its corners alone would leave gaps between them"""
+    q = p[tris]
+    return np.concatenate([np.einsum("k,nkj->nj", w, q) for w in SPOTS])
+
+
 def pokes(boot, pants):
     """how far the boot's points stand out of the pants round them (m): past the outermost cloth on their own side of the leg"""
     out = 0
@@ -163,11 +172,12 @@ def fit(pants, boot, regions, drawn, loads):
     the worst of (boot out of the pants, pants through the highback, pants in the straps), m and the lean it is at. `drawn(cloth, W,
     P, load, wind)` is volume.py's
     """
-    worst = {}
+    worst, near = {}, (pants.co[:, 0] > 0) & (pants.co[:, 2] < .42)
+    faces = pants.tris[near[pants.tris].all(1)]
     for lean in LEANS:
         W, P = standing(*lean)
         for load, wind in loads:
-            leg = drawn(pants, W, P, load, wind)[(pants.co[:, 0] > 0) & (pants.co[:, 2] < .42)]
+            leg = surface(drawn(pants, W, P, load, wind), faces)
             shoe = drawn(boot, W, P, None, None)[boot.co[:, 0] > 0]
             q = in_binding(leg)
             low = q[q[:, 1] < .30]  # as high as a highback reaches
@@ -183,7 +193,7 @@ def fit(pants, boot, regions, drawn, loads):
 
 KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still narrows to its knee
 CAP, DENT, CORNER = -.02, .08, 62  # m, m, degrees: a knee this far inside the leg's own reach has caved in
-STRETCH = {"knee": 2.0, "seat": 4.3}
+STRETCH = {"knee": 2.15, "seat": 4.4}
 GEAR = {"boot": .012, "highback": .008, "straps": .003}  # m: the cloth's own thickness, and the reach's coarse angles on a boot
 
 

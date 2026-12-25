@@ -237,7 +237,7 @@ def lay_over(made, inner, top, gap=.007):
     e = np.concatenate([made.lf[:, [0, 1]], made.lf[:, [1, 2]], made.lf[:, [2, 0]]])
     e = np.concatenate([e, e[:, ::-1]])
     count = np.maximum(np.bincount(e[:, 0], minlength=len(push)), 1)[:, None]
-    for _ in range(3):  # spread, so one pushed vertex does not stand out as a spike
+    for _ in range(8):  # spread, so one pushed vertex does not stand out as a spike
         around = np.zeros_like(push)
         np.add.at(around, e[:, 0], push[e[:, 1]])
         around /= count
