@@ -64,13 +64,15 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>the stand at the listener (ForestMix.Stand), from the 10 m canopy the light is at and the eased 1 m canopy</summary>
-        void ForestFrame(double dt)
+        void ForestFrame(RideView view, double dt)
         {
             _wind.Advance(dt);
             var r = Session.Rider;
             double near = _riderCanopy.Update(r.Surface.Canopy, dt, r.X, r.Y);
             _stand = ForestMix.Stand(Trees.Canopy, near); // the tree unloads read it, with or without the forest sounds
-            _forest?.Step(dt, _stand, _wind.Speed(_cover), _wind.Gust, Trees.snowLoad);
+            // still air on the menu and the map: their camera is not in these trees
+            double wind = view == RideView.Menu || view == RideView.Held ? 0 : _wind.Speed(_cover);
+            _forest?.Step(dt, _stand, wind, _wind.Gust, Trees.snowLoad);
         }
 
         /// <summary>how often a loaded tree lets go, times the default: Settings > Snow falling off trees, -unload over it</summary>

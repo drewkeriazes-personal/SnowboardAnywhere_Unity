@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>frames updated so far; a voice records it</summary>
         public int frame = -1;
 
+        /// <summary>how fast the layers ease to their levels (per s)</summary>
+        const double LAYER_RATE = 12;
         readonly List<(double at, Action fn)> timers = new List<(double, Action)>();
         double now = double.NaN;
         double breathT, crackleT, skipT, skipV = 1, tickT, brushT, wasShrub, creakT;
@@ -329,16 +331,48 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             st[StoneScrape.Bite] = (float)(rock * Math.Max(0, edge - 0.4) / 0.6);
         }
 
-        /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>
-        public void Update(IRideSounds r, double dt)
+        /// <summary>the next frame's time, with the one-shots due by then played</summary>
+        void Advance(double dt)
         {
             frame++;
             now = double.IsNaN(now) ? 0 : now + dt;
             for (int i = 0; i < timers.Count;)
                 if (timers[i].at <= now + 1e-9) { var fn = timers[i].fn; timers.RemoveAt(i); fn(); }
                 else i++;
+        }
+
+        /// <summary>
+        /// One frame with the rider held still (a menu, the map, a paused replay): every continuous layer eases to silence and
+        /// nothing new sounds. What was already on its way still plays, so it is not left for the next ride.
+        /// </summary>
+        public void Rest(double dt)
+        {
+            Advance(dt);
+            double k = Math.Min(1, dt * LAYER_RATE);
+            for (int i = 0; i < Synth.LAYERS; i++) Lerp(Synth.GAIN + i, 0, k);
+            for (int i = 0; i < Synth.SCRAPES; i++) Lerp(Synth.SGAIN + i, 0, k);
+            Lerp(Synth.RUMBLE, 0, k);
+            Lerp(Synth.LIFT, 0, k);
+            var st = synth.stone.Params;
+            st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], 0, dt);
+        }
+
+        /// <summary>the rider was put somewhere else: a move is not a landing, a step off a lift or a binding closing</summary>
+        public void Placed(IRideSounds r)
+        {
+            wasOnGround = r.onGround;
+            wasRiding = r.onLift;
+            wasGrind = r.grind != null;
+            wasStrap = r.strapState;
+            wasSkate = r.skate;
+        }
+
+        /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>
+        public void Update(IRideSounds r, double dt)
+        {
+            Advance(dt);
             bool riding = r.onLift;
-            double k = Math.Min(1, dt * 12), spd = r.speed;
+            double k = Math.Min(1, dt * LAYER_RATE), spd = r.speed;
             bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped && r.grind == null;
             var s = r.surface; var sn = r.snow;
             double hard = Math.Min(1, s.Rock + s.Scree + 0.8 * sn.ice);
