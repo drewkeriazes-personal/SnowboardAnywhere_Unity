@@ -228,7 +228,7 @@ namespace SnowboardAnywhere.Audio.Tests
         {
             public double speed { get; set; }
             public bool onGround { get; set; }
-            public bool onLift => false;
+            public bool onLift { get; set; }
             public bool chairPassed => false;
             public bool tuck => false;
             public double treeThump => 0;

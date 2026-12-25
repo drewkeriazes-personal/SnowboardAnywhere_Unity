@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Game.Audio
             ApplyLevel();
         }
 
-        /// <summary>behind the pause menu the effects go silent (TS GameAudio.setDuck below 1)</summary>
+        /// <summary>behind the pause menu and on the main menu the effects go silent (TS GameAudio.setDuck below 1, pause only)</summary>
         public bool Paused
         {
             get => _paused;
@@ -114,6 +114,9 @@ namespace SnowboardAnywhere.Game.Audio
             }
             audio.Update(sounds ?? fromDriver, dt);
         }
+
+        /// <summary>one frame with the rider held still: the ride eases to silence (RideAudio.Rest)</summary>
+        public void Rest(double dt) => audio.Rest(dt);
 
         /// <summary>the time trial ghost and the rider passed each other</summary>
         public void GhostPass() { if (audio == null) Init(); audio.GhostPass(); }

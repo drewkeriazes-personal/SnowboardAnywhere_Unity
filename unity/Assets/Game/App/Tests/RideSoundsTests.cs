@@ -1,8 +1,13 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -49,9 +54,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             app.enabled = false; // the frames below are the script's, not the devices'
             app.Menu.Pick(Mode.free);
-            var ride = app.Menu.el.Q<Button>("ride");
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
-            Assert.AreEqual(AppState.Ride, app.State);
+            PressRide();
 
             _sounds = Object.FindAnyObjectByType<RideSounds>();
             Assert.NotNull(_sounds, "the ride scene makes the ride sounds");
@@ -60,6 +63,147 @@ namespace SnowboardAnywhere.Game.App.Tests
                 app.Rides.Step(Time.deltaTime, new Sim.Input { Tuck = true });
                 yield return null;
             }
+        }
+
+        void PressRide()
+        {
+            var ride = _app.Menu.el.Q<Button>("ride");
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(AppState.Ride, _app.State);
+        }
+
+        const float Dt = 1f / 60;
+
+        /// <summary>the loudest continuous layer of the ride</summary>
+        float Loudest()
+        {
+            var p = _sounds.Audio.synth.p;
+            return p.Take(Synth.LAYERS).Concat(p.Skip(Synth.SGAIN).Take(Synth.SCRAPES)).Append(p[Synth.RUMBLE]).Append(p[Synth.LIFT])
+                .Append(_sounds.Audio.synth.stone.Params[StoneScrape.Gain]).Max();
+        }
+
+        void AssertHeard(string when) => Assert.That(Loudest(), Is.GreaterThan(0.02f), $"{when}: the ride is heard");
+        void AssertQuiet(string when) => Assert.That(Loudest(), Is.LessThan(1e-3f), $"{when}: the ride is silent");
+
+        static float ForestWind()
+        {
+            var now = Object.FindAnyObjectByType<ForestSounds>().Wind.Now;
+            return (float)(now.EarGain + now.SoughGain);
+        }
+
+        /// <summary>the app's own frames for this long, and enough of them for the layers to ease</summary>
+        static IEnumerator Run(float seconds)
+        {
+            float t0 = Time.realtimeSinceStartup;
+            for (int i = 0; i < 60 || Time.realtimeSinceStartup - t0 < seconds; i++) yield return null;
+        }
+
+        /// <summary>
+        /// The map and the main menu silence the ride and the forest round it, and riding brings them back; a tree's thump
+        /// from the last ridden frame does not repeat behind the map, and a ride quit on a lift does not end in the next one.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheMapAndTheMenuSilenceTheRide()
+        {
+            RunOptions.Current = GameOptions.Parse(new[] { "-windSpeed", "8" });
+            yield return RideThreeSeconds();
+            var rider = (RiderSounds)_sounds.sounds;
+            _app.enabled = true;
+            yield return Run(1);
+            AssertHeard("riding");
+            Assert.That(ForestWind(), Is.GreaterThan(0.01f), "riding: the wind is heard");
+
+            rider.treeThump = 1;
+            _app.OpenMap();
+            yield return Run(3);
+            Assert.AreEqual(AppState.Map, _app.State);
+            AssertQuiet("the map");
+            Assert.That(ForestWind(), Is.LessThan(1e-3f), "the map: no wind");
+            Assert.True(GameMixer.Mixer.GetFloat("SfxVolume", out float mapDb));
+            Assert.Greater(mapDb, -40, "the map: the effects bus stays up for a lift and a chase");
+            var played = _sounds.Audio.log = new List<Voice>();
+            yield return Run(1);
+            Assert.IsEmpty(played, "the map: nothing new sounds");
+            _sounds.Audio.log = null;
+
+            _app.Map.Close();
+            yield return Run(1);
+            AssertHeard("the map closed");
+
+            _app.BackToMenu();
+            yield return Run(3);
+            AssertQuiet("the main menu");
+            Assert.That(ForestWind(), Is.LessThan(1e-3f), "the main menu: no wind");
+            Assert.True(GameMixer.Mixer.GetFloat("SfxVolume", out float menuDb));
+            Assert.AreEqual(GameMixer.Db(0), menuDb, 0.01, "the main menu: the effects bus is off");
+
+            rider.onLift = true; // as a ride quit on a chair leaves it
+            _sounds.Step(Dt);
+            yield return Run(1);
+            _sounds.Audio.log = played;
+            PressRide();
+            yield return Run(1);
+            _sounds.Audio.log = null;
+            Assert.False(played.Any(v => v.tone && v.arg == 1320), "no unload chime at the start of the next ride");
+            Assert.True(GameMixer.Mixer.GetFloat("SfxVolume", out float rideDb));
+            Assert.Greater(rideDb, -40, "riding again: the effects bus is back");
+            _app.BackToMenu();
+        }
+
+        /// <summary>
+        /// A frame that does not move the rider is silent whatever the screen: one with no ride step (the lift picker's), a
+        /// paused replay, the free camera off the rider.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator AHeldRiderIsSilent()
+        {
+            yield return RideThreeSeconds();
+            var scene = _app.Scene;
+            var rides = _app.Rides;
+            IEnumerator Frames(int n, System.Action frame)
+            {
+                for (int i = 0; i < n; i++) { yield return null; frame(); }
+            }
+            void Ride()
+            {
+                rides.Step(Dt, new Sim.Input { Tuck = true });
+                scene.LateFrame(Dt, RideView.Riding);
+            }
+            void Replay(ReplayKeys keys)
+            {
+                rides.ReplayFrame(Dt, keys);
+                scene.LateFrame(Dt, RideView.Replay);
+                rides.AfterCamera();
+            }
+
+            yield return Frames(20, Ride);
+            AssertHeard("riding");
+            yield return Frames(60, () => scene.LateFrame(Dt, RideView.Riding));
+            AssertQuiet("no ride step, as under the lift picker");
+            yield return Frames(20, Ride);
+            AssertHeard("riding on");
+
+            rides.OpenReplay();
+            var viewer = rides.Replays.Viewer;
+            yield return Frames(20, () => Replay(new ReplayKeys { Scrub = 1 })); // off the start, where the rider stands
+            yield return Frames(30, () => Replay(default));
+            Assert.True(viewer.Playing, "the replay plays");
+            AssertHeard("a replay");
+            yield return Frames(1, () => Replay(new ReplayKeys { PlayPause = true }));
+            Assert.False(viewer.Playing, "the replay is paused");
+            yield return Frames(60, () => Replay(default));
+            AssertQuiet("a paused replay");
+            yield return Frames(1, () => Replay(new ReplayKeys { PlayPause = true }));
+            yield return Frames(20, () => Replay(default));
+            AssertHeard("the replay plays on");
+            rides.CloseReplay();
+
+            yield return Frames(20, Ride);
+            AssertHeard("riding after the replay");
+            scene.Rig.EnterFree();
+            yield return Frames(60, Ride);
+            AssertQuiet("the free camera");
+            _app.BackToMenu();
         }
 
         [UnityTest, Timeout(600000)]
@@ -105,7 +249,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// <summary>
         /// Settings > Audio drives the mixer (TS Session applySettings, GameAudio setVolumes and setDuck): the volumes from
         /// the menu's settings, Mute silences both buses, and behind the pause menu the effects go silent and the music
-        /// drops to 0.3 of its volume, a volume changed there included, until the ride resumes.
+        /// drops to 0.3 of its volume, a volume changed there included, until the ride resumes. The main menu has no effects.
         /// </summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator VolumesMuteAndPauseDriveTheMixer()
@@ -120,13 +264,13 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
             }
             var s = app.Settings;
-            Levels(s.SfxVolume, s.MusicVolume, "the saved volumes on start");
+            Levels(0, s.MusicVolume, "the menu on start: the saved music, no effects");
 
             s.SfxVolume = 0.4;
             app.SettingChanged("sfx");
             s.MusicVolume = 0.25;
             app.SettingChanged("music");
-            Levels(0.4, 0.25, "set on the menu");
+            Levels(0, 0.25, "set on the menu");
 
             app.Menu.Pick(Mode.free);
             var ride = app.Menu.el.Q<Button>("ride");

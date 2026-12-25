@@ -160,8 +160,6 @@ namespace SnowboardAnywhere.Game.Riding
         bool _seeThroughTrees = true, _speedFov, _camShake, _grindCam;
         float _fov = 68, _fpShake;
         double _elapsed;
-        /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
-        int _soundsFrame = -1;
 
         /// <summary>
         /// The scene for this pack round <paramref name="cam"/> (the main camera, which the menu's eye camera also moves),
@@ -410,21 +408,6 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.ThroughGoggles = false;
         }
 
-        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it; the forest's sounds</summary>
-        void BuildSound()
-        {
-            _riderSounds = new RiderSounds(Session.Rider);
-            _sounds = Child<RideSounds>("Ride sounds");
-            _sounds.sounds = _riderSounds;
-            _sounds.HostDriven = true; // stepped by EndFrame or LateFrame, so they hear a hit before it is cleared
-            var music = new GameObject("Music", typeof(AudioSource));
-            music.transform.SetParent(transform, false);
-            _music = music.AddComponent<MusicPlayer>();
-            _chase = Child<ChaseSounds>("Chase sounds");
-            _chase.Init(_music);
-            BuildForest();
-        }
-
         T Child<T>(string name) where T : Component
         {
             var go = new GameObject(name);
@@ -447,7 +430,11 @@ namespace SnowboardAnywhere.Game.Riding
             var (fx, fy) = Focus(detached);
             Terrain.Wells.Follow(fx, fy);
             _stems.Update(r.X, r.Y); // before the step: a restart's stems are solid on its first step
-            if (!detached) Driver.Tick(dt, input, interact);
+            if (!detached)
+            {
+                Driver.Tick(dt, input, interact);
+                HearRider();
+            }
             else Session.Hold();
             bool seated = Driver.LiftAirborne; // TS onLift && liftRide.airborneRide: on a chair or in a gondola
             ShowRider(true);
@@ -481,23 +468,11 @@ namespace SnowboardAnywhere.Game.Riding
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
             UnloadFrame(Driver.Brush, at, live: false);
+            HearReplay(at);
             _riderSounds.tuck = tuck;
             _riderSounds.treeThump = thump;
             _riderSounds.onLift = false;
             _riderSounds.chairPassed = false;
-        }
-
-        /// <summary>
-        /// The end of a ride frame, after the mode's (TS RideFrame.update): the ride sounds hear this frame's hits, then the
-        /// hits are cleared, so a frame without a step (paused, the map, held) hears none.
-        /// </summary>
-        public void EndFrame(double dt)
-        {
-            _riderSounds.listenerCanopy = Trees.Canopy;
-            _sounds.Step(dt);
-            _soundsFrame = Time.frameCount;
-            var r = Session.Rider;
-            r.LastHit = ""; r.HitSpeed = 0;
         }
 
         /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray and puffs gone (TS BUG-147; TS makes new puffs per world)</summary>
@@ -507,6 +482,8 @@ namespace SnowboardAnywhere.Game.Riding
             _vfx.Spray.Clear();
             _vfx.Puffs.Ring.Clear();
             Rig?.Snap();
+            _riderSounds.onLift = false; // a placement leaves the lift (RideSession.Place)
+            _sounds.Audio.Placed(_riderSounds);
         }
 
         /// <summary>
@@ -518,9 +495,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (view == RideView.Room) { RoomFrame(dt); return; }
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
-            using (FrameMarks.Of("ride sounds"))
-                if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
-            _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
+            SoundFrame(view, dt);
             _vfx.PuffsHeld = view == RideView.Paused;
             var rig = Rig;
             if (rig != null)
@@ -562,7 +537,7 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.Apply();
             if (view == RideView.Paused) return;
             _elapsed += dt;
-            ForestFrame(dt);
+            ForestFrame(view, dt);
             bool detached = !onRider || rig.Detached;
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
@@ -576,14 +551,6 @@ namespace SnowboardAnywhere.Game.Riding
             ApplyDaySnow();
             // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
-        }
-
-        /// <summary>the chase sounds' listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
-        public void ListenFromCamera()
-        {
-            if (_chase == null) return; // before the sounds are built
-            var cam = _cam.transform;
-            _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
         }
 
         /// <summary>TS RiderView.update on the render pose, drawn for first person in the first person and helmet cams (U-60)</summary>
