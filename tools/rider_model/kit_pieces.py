@@ -13,6 +13,7 @@ import kit_paint as P
 import kit_shapes as K
 import rider_parts as R
 import sdf
+import spread
 from sdf import smoothstep
 
 QUICK = False
@@ -21,11 +22,12 @@ QUICK = False
 class Piece:
     """
     ob: the mesh it goes in; slot: the outfit colour it takes; shape or sheet; box lo, hi and cell of the fine mesh; tris
-    of the light one; density: its texels against the clothes'; mirror: the left one is made and copied over
+    of the light one; density: its texels against the clothes'; mirror: the left one is made and copied over; spread: draped on
+    the game's spread joints
     """
 
     def __init__(self, name, ob, slot, paint, tris, weights, shape=None, lo=None, hi=None, cell=.0015,
-                 density=1.0, mirror=False, sway=R.sway_none, cloth=R.no_cloth, static=False, hidden=None):
+                 density=1.0, mirror=False, sway=R.sway_none, cloth=R.no_cloth, static=False, hidden=None, spread=False):
         self.__dict__.update({k: v for k, v in locals().items() if k != "self"})
 
 
@@ -117,7 +119,7 @@ class Made:
         self.groups = groups
         self.share = sum(groups.values()) if groups else np.zeros(len(lp))
         self.w = R.limit(piece.weights(lp), np.where(self.share > 0, 2, 4)) if piece.weights else None
-        self.bind = D.unmoved(lv, self.w, m) if self.w is not None else lv.copy()
+        self.bind = D.unmoved(lv, self.hung(), m) if self.w is not None else lv.copy()
         self.drop = hem_drop(lp, self.bind) if piece.name == "jacket" else None
         self.eased, self.stood = np.zeros(len(lp)), np.zeros_like(lv)
         if self.drop:
@@ -128,12 +130,17 @@ class Made:
         self.pn = T.vertex_normals(lp, lf)  # which way the pattern looks, for front from back
         self.lining = np.zeros(len(lf), bool)
 
+    def hung(self):
+        """the weights it was draped with"""
+        return spread.weights(self.w) if self.piece.spread else self.w
+
     def rest_normals(self, m):
         """the normals as they must be at rest for the skin to bring them to the riding pose's"""
         if self.w is None:
             self.bn = self.ln
             return
-        turn = np.einsum("vb,bij->vij", self.w, m)[:, :3, :3]
+        w = self.hung()
+        turn = np.einsum("vb,bij->vij", w, m[:w.shape[1]])[:, :3, :3]
         self.bn = T.unit(np.linalg.solve(turn, self.ln[:, :, None])[:, :, 0])
         if self.eased.any():  # the shoulders have a shape of their own at rest: its normals
             e = self.eased[:, None]
@@ -230,7 +237,7 @@ def lay_over(made, inner, top, gap=.007):
     e = np.concatenate([made.lf[:, [0, 1]], made.lf[:, [1, 2]], made.lf[:, [2, 0]]])
     e = np.concatenate([e, e[:, ::-1]])
     count = np.maximum(np.bincount(e[:, 0], minlength=len(push)), 1)[:, None]
-    for _ in range(3):  # spread, so one pushed vertex does not stand out as a spike
+    for _ in range(8):  # spread, so one pushed vertex does not stand out as a spike
         around = np.zeros_like(push)
         np.add.at(around, e[:, 0], push[e[:, 1]])
         around /= count
@@ -261,7 +268,7 @@ def turn_in(made, near_edge, m, depth=.0045):
     made.ln = np.concatenate([made.ln, -made.ln[used]])
     made.lp, made.pn, made.w, made.share, made.along = (take(a) for a in (made.lp, made.pn, made.w, made.share, made.along))
     made.groups = {k: take(a) for k, a in made.groups.items()}
-    under = D.unmoved(inner, made.w[len(lp):], m)
+    under = D.unmoved(inner, made.hung()[len(lp):], m)
     if made.drop:
         under[:, 2] -= made.drop(lp[used])
         ease = made.eased[used][:, None]  # where the cloth outside was moved to stand, the inside follows its new face
@@ -320,7 +327,7 @@ def pieces():
     head = R.rigid("Head")
     return [
         Piece("jacket", "Rider_Jacket", "Jacket", P.jacket, 6500, C.w_jacket, sway=sway_jacket, cloth=cloth_jacket),
-        Piece("pants", "Rider_Pants", "Pants", P.pants, 6500, R.w_pants, sway=R.sway_pants, cloth=R.cloth_pants),
+        Piece("pants", "Rider_Pants", "Pants", P.pants, 6500, R.w_pants, sway=R.sway_pants, cloth=R.cloth_pants, spread=True),
         Piece("collar", "Rider_Jacket", "Jacket", P.collar, 700, w_collar, K.collar, (-.13, -.14, 1.44), (.13, .14, 1.65), .0020),
         Piece("hood", "Rider_Jacket", "Jacket", P.hood, 1800, w_hood, K.hood, (-.20, -.12, 1.30), (.20, .26, 1.64), .0024, 1.0,
               sway=sway_hood, cloth=cloth_hood),

@@ -343,8 +343,8 @@ def pants(p, n):
     label = box(s - .058, d + .060, .013, .0085, .001)
     k = c.patch(label, .8 * MM, outer)
     c.fill(k, None, None, .4, .4, accent=1)
-    c.seam(z - (C.LEG_HEM + .026), x + y, stitch=2)
-    c.stitches(z - (C.LEG_HEM + .004), x + y)
+    c.seam(z - (C.leg_hem(p) + .026), x + y, stitch=2)
+    c.stitches(z - (C.leg_hem(p) + .004), x + y)
     return c
 
 

@@ -36,6 +36,7 @@ BOARD = {
     "tuck": (0.68, (12, -90, 0), (45, 40, 0), (-35, 45, 0), (60, 0, -20), (60, 0, 20), 90, 90),
     "carveToeDeep": (0.56, (10, -90, 0), (-24, 50, 0), (-22, 50, 0), (50, 0, -30), (35, 0, 30), 15, 40),
     "carveHeelDeep": (0.54, (0, -90, 0), (26, 35, 0), (14, 35, 0), (50, 0, -25), (35, 0, 20), 25, 35),
+    "crouch": (0.55, (8, -90, 0), (30, 45, 0), (-25, 45, 0), (-30, 0, -60), (-30, 0, 60), 40, 40),
     "squat": (0.3, (22, -90, 0), (18, 45, 0), (-30, 45, 0), (70, 0, -25), (70, 0, 25), 20, 20),
     "air": (0.78, (0, -90, 0), (10, 40, 0), (-15, 40, 0), (-40, 0, -110), (-40, 0, 110), 20, 20),
     "grab": (0.60, (10, -90, 0), (40, 40, 10), (-30, 40, 0), (30, 0, -40), (80, 0, 30), 30, 10),
@@ -60,8 +61,16 @@ STANDING = {
     "carryCrawl": (0.68, (30, 0, 0), (40, 0, 0), (-45, 0, 0), (60, 0, -10), (30, 0, 10), 30, 30),
     "carrySkis": (0.97, (3, 0, 0), (4, 0, 0), (-4, 0, 0), (0, 0, -6), (0, 0, 6), 15, 15),
     "skiTuck": (0.66, (15, 0, 0), (60, 0, 0), (-50, 0, 0), (75, 0, -10), (75, 0, 10), 110, 110),
+    # the ski table's other bends of the legs, and seated on a chair
+    "skiNeutral": (0.94, (4, 0, 0), (12, 0, 0), (-8, 0, 0), (35, 0, -15), (35, 0, 15), 50, 50),
+    "skiCrouch": (0.55, (8, 0, 0), (35, 0, 0), (-25, 0, 0), (-10, 0, -20), (-10, 0, 20), 40, 40),
+    "skiSquat": (0.32, (22, 0, 0), (18, 0, 0), (-30, 0, 0), (70, 0, -15), (70, 0, 15), 20, 20),
+    "boardSeated": (0.42, (0, 0, 0), (5, 20, 0), (0, 0, 0), (-20, 0, -15), (-20, 0, 15), 70, 70),
+    "skiSeated": (0.42, (0, 0, 0), (5, 0, 0), (0, 0, 0), (-20, 0, -15), (-20, 0, 15), 70, 70),
 }
-STANDING_LEGS = {"skiTuck": (70, 100), "carryCrawl": (35, 95)}  # the thigh forward and the knee's bend, by FK
+STANDING_LEGS = {  # by FK: the thigh forward and out, and the knee's bend
+    "skiTuck": (70, 1.2, 100), "carryCrawl": (35, 0, 95), "skiNeutral": (22, 1.8, 35), "skiCrouch": (80, 1.8, 115),
+    "skiSquat": (115, 1.8, 140), "boardSeated": (85, 11, 60), "skiSeated": (85, 3, 60)}
 RELAXED = dict(lShoulder=(0, 0, -10), rShoulder=(0, 0, 10), elbow=12, knee=8)  # a relaxed stand, knees soft
 
 # Bindings (RiderRig.Snowboard, regular stance): (z along the board, yaw) in three.js; the ankle anchor 4 cm toward
@@ -285,12 +294,12 @@ def solve(name, lean_deg=0.0):
     hips, L = _fk_locals((STANDING if standing else BOARD)[name])
     if standing:
         _, relaxed, _ = solve("relaxed")
-        thigh, knee = STANDING_LEGS.get(name, (None, None))
+        thigh, out, knee = STANDING_LEGS.get(name, (0, 0, 0))
         for s in ("Left", "Right"):
             for b in ("UpLeg", "Leg", "Foot"):
                 L[s + b] = relaxed[s + b]
             if knee:
-                L[s + "UpLeg"], L[s + "Leg"] = three_euler(thigh, 0, 0), three_euler(-knee, 0, 0)
+                L[s + "UpLeg"], L[s + "Leg"] = three_euler(thigh, 0, -out if s == "Left" else out), three_euler(-knee, 0, 0)
                 L[s + "Foot"] = three_euler(knee - thigh + 15, 0, 0)
     W, P = _world(hips, L)
     if standing:

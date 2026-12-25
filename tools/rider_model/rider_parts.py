@@ -85,22 +85,30 @@ def w_gloves(p):
     return side_chain(p, ["LeftForeArm", "LeftHand"], ["RightForeArm", "RightHand"], [0.97], [0.05])
 
 
+def groin(p):
+    """the height of the fold between the trunk and a thigh, through the hip joint: high in front, low behind under the seat"""
+    return 0.865 - 0.42 * np.clip(p[:, 1], -0.11, 0.14)
+
+
+ANKLE_FROM, ANKLE_OVER = 0.15, 0.12  # where a shin gives way to its foot, for a boot and the pants over it alike
+
+
 def w_pants(p):
     """
-    the volume on the thigh and shin with a wide, soft falloff over the hip and the knee, the stacked hem on the foot,
-    the crotch on the hips. Below the crotch each leg is its own side: a blend across x = 0 there would hang the inside
-    of one leg on the other.
+    the volume on the thigh and shin with a wide, soft falloff over the hip and the knee, the hem on the foot, the crotch on the
+    hips. Below the crotch each leg is its own side: a blend across x = 0 there would hang the inside of one leg on the other.
     """
     z = p[:, 2]
     w = side_chain(p, ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot"], ["Hips", "RightUpLeg", "RightLeg", "RightFoot"],
-                   [0.81, 0.49, 0.11], [0.22, 0.22, 0.10], blend=0.03 * smoothstep(0.70, 0.80, z))
-    c = 0.5 * (1 - smoothstep(0.0, 0.07, np.abs(p[:, 0]))) * smoothstep(0.72, 0.82, z)
+                   [groin(p), 0.49, ANKLE_FROM], [0.20 + 0.10 * smoothstep(0, 0.10, p[:, 1]), 0.20, ANKLE_OVER],
+                   blend=0.03 * smoothstep(0.74, 0.82, z))
+    c = 0.55 * (1 - smoothstep(0.0, 0.11, np.abs(p[:, 0]))) * smoothstep(0.71, 0.84, z)
     hips = to_matrix(len(p), (1.0, {"Hips": np.ones(len(p))}))
     return (1 - c)[:, None] * w + c[:, None] * hips
 
 
 def w_boots(p):
-    return side_chain(p, ["LeftLeg", "LeftFoot"], ["RightLeg", "RightFoot"], [0.16], [0.10])
+    return side_chain(p, ["LeftLeg", "LeftFoot"], ["RightLeg", "RightFoot"], [ANKLE_FROM], [ANKLE_OVER])
 
 
 def limit(w, k=4, floor=0.01):
@@ -134,9 +142,9 @@ def sway_pants(p):
 CLOTH_GROUPS = ["HemFront", "HemBack", "HemLeft", "HemRight", "CuffLeft", "CuffRight", "Hood"]
 HEM_PIVOT_Z = J[0][2] + 0.04
 CUFF_PIVOT_Z = J[B["LeftLeg"]][2] - 0.09
-CUFF_FREE_Z = 0.17
+CUFF_FREE_Z = 0.17  # the cuff swings most over the boot's top and least at the hem, close inside the binding
 HOOD_PIVOT_Z, HOOD_FREE_Z = 1.60, 1.38
-HEM_SHARE, CUFF_SHARE, HOOD_SHARE = 0.6, 0.5, 0.6
+HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.62, 0.18, 0.6
 
 
 def no_cloth(p):
@@ -146,7 +154,7 @@ def no_cloth(p):
 def cloth_pants(p):
     x, z = p[:, 0], p[:, 2]
     along = np.clip((CUFF_PIVOT_Z - z) / (CUFF_PIVOT_Z - CUFF_FREE_Z), 0, 1)
-    share = CUFF_SHARE * along
+    share = HEM_OF_CUFF_SHARE * along + (CUFF_SHARE - HEM_OF_CUFF_SHARE) * smoothstep(0, 0.40, along) * smoothstep(0.25, 0.31, z)
     return {"CuffLeft": share * (x > 0), "CuffRight": share * (x <= 0)}, along
 
 

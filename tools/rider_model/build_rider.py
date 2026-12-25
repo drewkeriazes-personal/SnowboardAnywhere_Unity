@@ -48,6 +48,7 @@ import kit_pieces as P  # noqa: E402
 import kit_shapes as K  # noqa: E402
 import rider_parts as R  # noqa: E402
 import sdf  # noqa: E402
+import spread  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 MODEL_DIR = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model")
@@ -55,6 +56,8 @@ VERSION = "v4"
 BLEND = os.path.join(MODEL_DIR, "Source~", f"Rider_{VERSION}.blend")
 FBX = os.path.join(MODEL_DIR, f"Rider_{VERSION}.fbx")
 SIZE = 2048
+# the jacket as it hangs, kept so a change to the pants or the body does not lay all its folds anew: delete it to drape it again
+JACKET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jacket_drape.npz")
 
 
 def clear_scene():
@@ -70,17 +73,23 @@ def drapes(cache):
         d = np.load(cache)
         return {k: tuple(d[k + i] for i in "pqr") for k in ("pants", "jacket")}
     body = C.manikin_mesh()
-    v, q = sdf.surface_nets(sdf.both_sides(K._upper), (-0.18, -0.24, -0.04), (0.18, 0.12, 0.3), 0.01)
+    v, q = sdf.surface_nets(sdf.both_sides(K.boot_worn), (-0.18, -0.24, -0.04), (0.18, 0.12, 0.31), 0.008)
     boots = (v, q, R.limit(R.w_boots(v)))
     pv, pq = C.pants_sheet()
-    pw = R.limit(R.w_pants(pv))
-    pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.85 * (pv[:, 2] < C.LEG_HEM + 0.012))
-    pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots])
+    pw = spread.weights(R.limit(R.w_pants(pv)))
+    pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.5 * (pv[:, 2] < C.leg_hem(pv) + 0.012))
+    pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots], grow=C.pants_ease(pv), sewn=D.sewn_pose(), weight=0.3)
+    through = C.inside(pr, D.skins(D.riding_pose()))
+    assert through < .01, f"the body stands {through * 100:.0f} cm through the pants: they need more ease there"
     jv, jq = C.jacket_sheet()
-    pin = np.maximum(R.smoothstep(-0.022, -0.006, C.neck_cut(jv)), 0.85 * (C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.012))
-    flap = R.smoothstep(0.045, 0.030, np.abs(jv[:, 0] - 0.01)) * (jv[:, 1] < -0.03)
-    hems = np.maximum(jv[:, 2] < C.HEM + 0.028, C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.03)
-    _, jr = D.drape("jacket", jv, jq, C.w_jacket(jv), pin, [body, (pants, pq, pw)], grow=0.024, stiff=np.maximum(flap, 0.9 * hems))
+    if not os.path.exists(JACKET):
+        pin = np.maximum(R.smoothstep(-0.022, -0.006, C.neck_cut(jv)), 0.85 * (C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.012))
+        flap = R.smoothstep(0.045, 0.030, np.abs(jv[:, 0] - 0.01)) * (jv[:, 1] < -0.03)
+        hems = np.maximum(jv[:, 2] < C.HEM + 0.028, C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.03)
+        _, jr = D.drape("jacket", jv, jq, C.w_jacket(jv), pin, [body, (pants, pq, pw)], grow=0.024, stiff=np.maximum(flap, 0.9 * hems))
+        np.savez_compressed(JACKET, riding=jr.astype(np.float32))
+    jr = np.load(JACKET)["riding"].astype(float)
+    assert len(jr) == len(jv), f"{JACKET} is of another cut: delete it"
     out = {"pants": (pv, pq, pr), "jacket": (jv, jq, jr)}
     if cache:
         np.savez(cache, **{k + i: a for k, t in out.items() for i, a in zip("pqr", t)})
@@ -219,8 +228,8 @@ def _group(ob, name, values):
 def shown(inner, outer, k, turns):
     """how many of the points `k` of a layer have none of the layer over it in front of them, in a pose of `turns`"""
     m = D.skins(turns)
-    tree = T.tree(D.moved(outer.bind, outer.w, m), outer.lf)
-    v = D.moved(inner.bind, inner.w, m)
+    tree = T.tree(D.moved(outer.bind, spread.weights(outer.w), m), outer.lf)
+    v = D.moved(inner.bind, spread.weights(inner.w), m)
     n = T.vertex_normals(v, inner.lf)
     return sum(tree.ray_cast(Vector(v[i]), Vector(n[i]), .12)[0] is None for i in np.nonzero(k)[0])
 

@@ -1,7 +1,8 @@
 """
 Does the rider keep a person's volume under the clothes? Rings of cloth round the chest, waist, hips, shoulders, arms and
 legs, followed from the bind pose through the game's poses and every cloth input at its limits; a ring that keeps less than
-its limit of its area or of its thinnest width (RIDING, CRASH) is a flattened body, and fails.
+its limit of its area or of its thinnest width (RIDING, CRASH) is a flattened body, and fails. The legs' shape and their
+room in the boots and the bindings follow (legs.py).
 
     blender --background <Rider_v4.blend> --python tools/rider_model/volume.py -- [--no-spread] [--all]
 
@@ -20,6 +21,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import legs  # noqa: E402
 import poses  # noqa: E402
 import rider_parts as R  # noqa: E402
 import spread  # noqa: E402
@@ -284,6 +286,11 @@ def check(spreading, show_all=False):
         for (ob, ring), (area, width, what) in sorted(rings.items(), key=lambda e: e[1][0])[:16]:
             print(f"  {ob[6:]:7s} {ring:14s} {area:.2f} {width:.2f}  {what}")
     print(f"VOLUME {'FAILED in ' + str(failed) + ' cases' if failed else 'kept'}")
+    swung = [np.array([math.cos(a), math.sin(a), 0]) * math.hypot(TURN_LOAD, DRAG_LOAD) for a in np.arange(8) * math.pi / 4]
+    riding = [(what, W, P) for what, W, P, load, wind in cases() if load is None and wind is None and not what.startswith("crash")]
+    failed += legs.check(cloths + [Cloth(bpy.data.objects["Rider_Boots"], [])], riding,
+                         lambda c, W, P, load, wind: drawn(c, W, P, spreading, load, wind),
+                         [(None, None), *((d, None) for d in swung)])
     return failed
 
 

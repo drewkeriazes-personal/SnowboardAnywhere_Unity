@@ -22,11 +22,12 @@ After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_g
 | The atlas: charts, packing, and the fine mesh and the paint baked onto the light one | `kit_atlas.py`, `kit_bake.py` |
 | The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `grip.py` |
 | The joints spread over a few bones, as the game builds them (previews and the check only) | `spread.py`, `tumble.py` (the ragdoll's falls) |
-| The check that he keeps his volume in every pose: `blender --background <Rider_v4.blend> --python volume.py`, exit 1 when a ring of cloth flattens; `--no-spread` shows what it catches | `volume.py` |
+| The check that he keeps his volume in every pose: `blender --background <Rider_v4.blend> --python volume.py`, exit 1 when a ring of cloth flattens; `--no-spread` shows what it catches. It also holds the legs: the thigh over the knee, no cap on a bent knee, no corner at the hips, slack at the knee and seat, and the boot, pant leg and binding clear of each other at every lean a boot allows | `volume.py`, `legs.py` |
 
 It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`
 to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
-runs. After a build, put its `detail_tiles` in `Resources/RiderKit.mat` (the `_DetailAlbedoMap` tiling). What each map holds
+runs. The jacket's cloth is kept in `jacket_drape.npz`, so a change to the pants does not lay all its folds anew: delete the
+file to drape the jacket again. After a build, put its `detail_tiles` in `Resources/RiderKit.mat` (the `_DetailAlbedoMap` tiling). What each map holds
 is in `docs/dev/rider.md` > The modelled rider. `render_rider.py --presets <Settings.cs>` renders every preset outfit; `--wear`
 puts variants on in every picture, `--face` tints the balaclava
 and `--lens` the goggles.
