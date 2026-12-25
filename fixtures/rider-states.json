@@ -1,5 +1,5 @@
 {
-  "about": "FEAT-450 (U-61): fixed sim states for the rider stills. Both engines reset the rider at heading 0 (north), x m east of the origin (0 when left out; it seeds the Unity arms' draws), set these fields (vy = speed, edgeTarget = edge so the steer holds, leanTarget = lean, pressDir = the sign of lean while pressing; squat = the squat input; the rest as named, 0 or false when left out), run the rider view `frames` frames of 1/60 s (60 when left out) without stepping the sim, then shoot it from the toe side and the heel side (TS tools/rider.mjs's camera: 3.2 m out, 0.8 m ahead, 1.2 m up, looking at 0.9 m, vertical FOV 70, 960x720). flipAt: at that frame `switch` turns over, so the still is that many frames short of 60 into the ease after a 180. popAt: from that frame the rider is off the snow (the pop). The toe side and heel side are the rig's own, so riding switch or goofy the camera stays on the same side of the body. crash (FEAT-451, U-62): these step the sim instead, a fresh rider on an exact plane of `deg` degrees falling north (no collider, groomed, fall line 1) with a white slope drawn under it: 30 frames riding straight down at `speed` (vy = speed, on the surface), then Rider.crash(1.3) and `frames` frames of sim and view, with Math.random pinned to `tumble` from the crash on. The camera is placed and aimed as above from the sim position, aimed 0.5 m up instead of 0.9.",
+  "about": "FEAT-450 (U-61): fixed sim states for the rider stills. Both engines reset the rider at heading 0 (north), x m east of the origin (0 when left out; it seeds the Unity arms' draws), set these fields (vy = speed, edgeTarget = edge so the steer holds, leanTarget = lean, pressDir = the sign of lean while pressing; squat = the squat input; the rest as named, 0 or false when left out), run the rider view `frames` frames of 1/60 s (60 when left out) without stepping the sim, then shoot it from the toe side and the heel side (TS tools/rider.mjs's camera: 3.2 m out, 0.8 m ahead, 1.2 m up, looking at 0.9 m, vertical FOV 70, 960x720). flipAt: at that frame `switch` turns over, so the still is that many frames short of 60 into the ease after a 180. popAt: from that frame the rider is off the snow (the pop). The toe side and heel side are the rig's own, so riding switch or goofy the camera stays on the same side of the body. crash (FEAT-451, U-62): these step the sim instead, a fresh rider on an exact plane of `deg` degrees falling north (no collider, groomed, fall line 1) with a white slope drawn under it: 30 frames riding straight down at `speed` (vy = speed, on the surface), then Rider.crash(1.3) and `frames` frames of sim and view, with Math.random pinned to `tumble` from the crash on. The camera is placed and aimed as above from the sim position, aimed 0.5 m up instead of 0.9. skate (FEAT-866), Unity only: these step the sim too, on flat groomed snow from `speed`, half a second standing and then the skate button (glide: pushing forward, so he skates on his own), and are shot in that state (Unclip, On, Clip) once `share` of it has run: of the foot's way out or in, or of the 0.6 s stroke, its third or later. By input and share only, so an older build shoots the same moments.",
   "states": [
     { "name": "stand", "speed": 0, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": false },
     { "name": "tuck", "speed": 15, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": true },
@@ -30,6 +30,20 @@
     { "name": "crash-steep-4s", "crash": true, "deg": 30, "speed": 20, "tumble": 0.3, "frames": 240 },
     { "name": "crash-flat-0.5s", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 30 },
     { "name": "crash-flat-1.5s", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 90 },
-    { "name": "crash-flat-up", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 170 }
+    { "name": "crash-flat-up", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 170 },
+    { "name": "skate-unclip", "speed": 0, "skate": "Unclip", "share": 0.15 },
+    { "name": "skate-hand", "speed": 0, "skate": "Unclip", "share": 0.42 },
+    { "name": "skate-out", "speed": 0, "skate": "Unclip", "share": 0.8 },
+    { "name": "skate-plant", "speed": 1.5, "skate": "On", "share": 0.04 },
+    { "name": "skate-push", "speed": 1.5, "skate": "On", "share": 0.2 },
+    { "name": "skate-swing", "speed": 1.5, "skate": "On", "share": 0.8 },
+    { "name": "skate-glide", "speed": 1.5, "skate": "On", "share": 0.72, "glide": true },
+    { "name": "skate-clip", "speed": 1.5, "skate": "Clip", "share": 0.69 },
+    { "name": "skate-hand-goofy", "speed": 0, "skate": "Unclip", "share": 0.42, "goofy": true },
+    { "name": "skate-push-goofy", "speed": 1.5, "skate": "On", "share": 0.2, "goofy": true },
+    { "name": "skate-glide-goofy", "speed": 1.5, "skate": "On", "share": 0.72, "glide": true, "goofy": true },
+    { "name": "skate-hand-switch", "speed": 0, "skate": "Unclip", "share": 0.42, "switch": true },
+    { "name": "skate-push-switch", "speed": 1.5, "skate": "On", "share": 0.2, "switch": true },
+    { "name": "skate-glide-switch", "speed": 1.5, "skate": "On", "share": 0.72, "glide": true, "switch": true }
   ]
 }

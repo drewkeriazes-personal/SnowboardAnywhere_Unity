@@ -195,7 +195,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Absorb.Reset();
             ResetArms();
             ResetLanding();
-            skatePh = -1;
+            ResetSkate();
             visLive = false;
             clothFresh = true;
         }
@@ -311,6 +311,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 ResetLanding();
                 CalmClothes();
             }
+            StepSkate(r, dt);
             float roll = BlendPose(r, dt, tuck, grab);
             bool free = !seated && r.Crashed <= 0;
             var branch = r.Crashed > 0 ? PoseBranch.Crash : !r.OnGround ? PoseBranch.Air : PoseBranch.Snow;
@@ -548,7 +549,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float hipX = -pv, hipZ = 0, knees = 0;
             if (Board) BalanceShift(p, r, dt, free);
             RestArms(p, r, dt, free, tuck, grab);
-            if (Board) { BalanceArms(r, dt, free); BalanceReach(p); }
+            if (Board) { BalanceArms(r, dt, free); BalanceReach(p); SkateArms(p); }
             if (Board && !seated)
             {
                 // BUG-047: the hips sit over the loaded end and never below the deck under them
@@ -562,7 +563,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // a deep crouch is a squat: the hips sit back toward the heel edge as they drop
             float squat = Board && free ? Smooth(SQUAT_FROM, SQUAT_FULL, p.hipsY) : 0;
             var back = Rig[B.Hips].parent.InverseTransformDirection(Lean.rotation * Vector3.left) * (SQUAT_BACK * squat);
-            var at = new HipsAt { x = hipX, z = hipZ, knees = knees, back = back };
+            var at = new HipsAt { x = hipX - SkateBack(r), z = hipZ, knees = knees, back = back };
             ApplyFK(p, hipX, hipZ, knees);
             bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge, or a skier's tips), a snowboarder's bowed a little toward each
@@ -578,8 +579,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool sits = press && !firstPerson;
             if (!sits) ResetStance();
             PlaceLegs(r, p, at, lp, rp, nearSnow, deckCheck, press, sits, dt);
-            if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
             BackHands();
+            if (press) ReachStrap(r);
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             SwingClothes(r, dt, deckCheck);

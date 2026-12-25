@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the snow under him is read this far round him (m): on a cat track the track, not the hillside it is cut in</summary>
         const double Under = 3;
         /// <summary>the stroke waits here between pushes, the boot off the snow half way through its swing</summary>
-        const double Waits = 0.72;
+        public const double Waits = 0.72;
 
         /// <summary>
         /// Before each step, from the raw input (the one-footed one hides what he is asked): is he sent ahead, and does he need

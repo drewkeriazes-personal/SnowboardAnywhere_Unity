@@ -20,6 +20,7 @@
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" Link="LeadTune.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Follow.cs" Link="Follow.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BalanceBody.cs" Link="BalanceBody.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/SkateStride.cs" Link="SkateStride.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

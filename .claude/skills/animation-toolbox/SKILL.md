@@ -61,7 +61,7 @@ Paths: `G/` is `unity/Assets/Game/`, `R/` is `G/Rider/`, `S/` is `unity/Packages
 | 9 | Shoot stills at fixed moments, old beside new | `R/Editor/RiderStills.cs` with `fixtures/rider-states.json` (crash states too); rails in `G/App/Editor/RailStills.cs` | Same state, same camera |
 | 10 | Drew rides it. A still cannot show timing | every round above | His words go on the card, dated |
 
-There are no fixed states for skating, grabs, landings or spins yet. Add them first when you build one of those.
+Skating has fixed states (`skate-*`). There are none for grabs, landings or spins yet. Add them first when you build one of those.
 
 ## 3. The terms
 
@@ -86,8 +86,8 @@ There are no fixed states for skating, grabs, landings or spins yet. Add them fi
 | Term | What | Ours today | Fit | Cost | Source |
 | --- | --- | --- | --- | --- | --- |
 | Two-bone IK | Given where the hand or foot goes, work out the knee or elbow | `R/RiderIK.cs:21` for legs, `:29` for arms, both boots pinned to the board (`:62`) | **Use** the right one. `HandTo` (`R/RiderView.Foot.cs:266`) and ski arms (`R/RiderSki.cs:59`) use the leg one on `main` (#635); (876) switches both | Tiny | [Unity Two Bone IK](https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.2/manual/constraints/TwoBoneIKConstraint.html) (summary only) |
-| Foot locking | A planted foot stays at one spot on the snow until it lifts | Walking plants feet (`R/RiderView.Foot.cs:175`). Skating does not: the boot spot is in the board's frame (`R/RiderSkate.cs:101`). At 4 m/s the board goes about 1.1 m in a push and the boot about 0.55 m back, so it should slide about half a metre (arithmetic, not measured) | **Use, the first fix for skating.** Plant in world space, let go when the leg is nearly straight, then blend out. Take the push length from speed so it fits the leg | Tiny; one ground lookup | [Foot IK sample](https://guillaumeblanc.github.io/ozz-animation/samples/foot_ik), [Locomotion System](https://runevision.com/tech/locomotion/) (summary only) |
-| Contact choreography | Give each touch a clear order: look, reach, hold, act, let go | Hand and foot share one curve (`R/RiderSkate.cs:29`, `:57`); the hand goes to the ratchet (`:135`). Unclip 0.3 s, clip 0.4 s (`S/Rider/Tuning.cs:110`). In a glide the foot waits in the air, mid-swing (886: `S/Rider/Skater.cs:202`) | **Use.** Slow, bend, hand on the buckle, foot free, push, foot rests on the board against the back binding, clip in. If 0.3 s is too short to read, ask Drew before making it longer: that is feel | None new | [Learn to snowboard](https://www.burton.com/en-us/blogs/the-burton-blog/learn-to-snowboard) (summary only) |
+| Foot locking | A planted foot stays at one spot on the snow until it lifts | Walking plants feet (`R/RiderView.Foot.cs:175`). Skating does too (`R/SkateStride.cs`): planted in world space, let go after 0.5 m of stroke, blended out; the ankle moves about 1 cm in a push | **Use** for any foot or hand that holds still on the snow. Take the contact time from speed so it fits the leg | Tiny; one ground lookup | [Foot IK sample](https://guillaumeblanc.github.io/ozz-animation/samples/foot_ik), [Locomotion System](https://runevision.com/tech/locomotion/) (summary only) |
+| Contact choreography | Give each touch a clear order: look, reach, hold, act, let go | Skating: bend, hand on the strap, hips over, foot free, push, rest on the board, clip in, each a share of the sim's `SkateFoot` (`R/RiderSkate.cs`). Unclip 0.5 s, clip 0.4 s (`S/Rider/SkateTune.cs`) | **Use.** Give each touch its own share of the time, and let a cancel run it backward from where it is | None new | [Learn to snowboard](https://www.burton.com/en-us/blogs/the-burton-blog/learn-to-snowboard) (summary only) |
 | Grab IK | The board comes up, then the hand takes a real spot on its edge | One tucked shape for every grab (`R/Poses.cs:86`), mixed at `R/RiderView.cs:416`; the hand is not sent to the board | **Use** (#234, open: Indy, Mute, Melon, Method, Nose, Tail). Knees up first, hand second. (876) adds a proper hold on the board edge: reuse it | Tiny | [Basic grabs](https://snowboardaddiction.com/blogs/training-education/basic-grabs-on-a-snowboard) (summary only) |
 
 ### Air and snow
@@ -167,7 +167,7 @@ Rule: input acts at once. Put extra animation after the action, where the player
 
 ## Biggest gaps (ranked)
 
-1. **Skating** (#886): the pushing boot isn't locked to the snow, the unclip has no clear beats, and the foot hangs in the air between pushes. #889 brings the behaviour; the animation is the next PR.
+1. **Skating** (#886): built, stills and a ride by Drew still to come.
 2. **Legs that see what's coming** (#232): no reach before a landing and no look ahead at bumps. Bumps need a card of their own.
 3. **Grabs** (#234): one shape for all, and no hand on the board. After #876, #880 and #636.
 4. **Spins** (#233): a small wind-up, and being compact does nothing to a flat spin.
@@ -175,7 +175,7 @@ Rule: input acts at once. Put extra animation after the action, where the player
 
 ## Questions for Drew
 
-1. **Skating push side:** answered, heel side (Drew, Dec 24). Drew doesn't stretch across the board: weight back a little, heel dug in, the back foot pushes and the strapped front foot drives the board forward. Personal preference, so it is the default look, not a rule about how people skate. Ours pushes on the toe side today, so this changes.
+1. **Skating push side:** answered, heel side (Drew, Dec 24). Drew doesn't stretch across the board: weight back a little, heel dug in, the back foot pushes and the strapped front foot drives the board forward. Personal preference, so it is the default look, not a rule about how people skate. Built that way (`R/SkateStride.cs`).
 2. **Landings:** answered, quiet knees (Drew, Dec 24). The bend follows the size of the jump, the air and other factors, so a deep soak only shows on a big hit. Which other factors is still open; our guess is how flat the landing is and how clean it is.
 3. **Crashes:** answered, low priority (Drew, Dec 24). Today he ragdolls, then teleports back up as soon as the crash ends. The crash doesn't look super realistic or great, and that is not so important in a video game. It could be a little better, and getting back up is worth something small. Not a huge, heavy card.
 
@@ -185,4 +185,4 @@ Rule: input acts at once. Put extra animation after the action, where the player
 - No web page was opened. Sources are search summaries; FABRIK and Clavet were not looked up again.
 - The skating code was read at 4177246f; #889 has since moved to 6c798b08, which merges `main` in. That merge was not re-read line by line.
 - Lines marked (876) and (880) were read as patches and will move when they merge.
-- Whether 0.3 s is long enough to read as an unclip, and what one live rider costs.
+- Whether 0.5 s reads as an unclip and still feels quick on a ride, and what one live rider costs.
