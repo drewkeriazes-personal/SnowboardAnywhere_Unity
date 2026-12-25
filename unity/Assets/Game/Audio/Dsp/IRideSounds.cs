@@ -48,6 +48,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         double exertion { get; }
         StrapState strapState { get; }
         SkateState skate { get; }
+        /// <summary>how long the back foot takes out of its binding (s)</summary>
+        double skateUnclip { get; }
         Discipline discipline { get; }
         bool pressing { get; }
         /// <summary>Arcade's press alone, as TS sounds it; Realistic's balance is <see cref="tipping"/></summary>
@@ -95,6 +97,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double exertion => r.Exertion;
         public StrapState strapState => r.StrapState;
         public SkateState skate => r.Skate;
+        public double skateUnclip => r.SkateTune.Unclip;
         public Discipline discipline => r.Discipline;
         public bool pressing => r.Pressing;
         public double pressBalance => r.JumpMode == JumpMode.Real ? 0 : r.PressBalance;
