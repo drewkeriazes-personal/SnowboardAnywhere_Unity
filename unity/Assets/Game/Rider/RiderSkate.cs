@@ -40,6 +40,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>a drop beside the board the leg does not reach down: the boot stays this near the deck's height (m)</summary>
         const float LEG_DOWN = 0.3f;
 
+        /// <summary>the ankle strap's buckle from the ankle bone, out along the board toward its near end (m)</summary>
+        const float BUCKLE_OUT = 0.15f;
+
         /// <summary>the snow the skating boot stands on (TS pack); with none the boot stays in its binding, as TS</summary>
         public IGround Ground { get; set; }
         /// <summary>each plant of the skating boot on the snow (TS onPlant): the session presses a bootprint there</summary>
@@ -143,9 +146,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (_freeFoot < 0) return;
             float u = (float)r.SkateFoot, reach = Smooth(HAND_FROM, HAND_ON, u) * (1 - Smooth(HAND_OFF, HAND_AWAY, u));
             if (reach <= 0.01f) return;
-            // on the toe side of the binding, a hand's width up, the fist a little short of it
-            var back = Rig.board.InverseTransformPoint((_freeFoot == 0 ? Rig.ankleL : Rig.ankleR).position);
-            var at = Rig.board.TransformPoint(back + new Vector3(0.06f, 0.12f, 0));
+            // the ankle strap's buckle, on the outside of the boot and clear of the trouser leg, the fist a little short of it
+            var bound = _freeFoot == 0 ? Rig.ankleL : Rig.ankleR;
+            var back = Rig.board.InverseTransformPoint(bound.position);
+            var at = Rig.board.TransformPoint(back + new Vector3(0.03f, 0.05f, BUCKLE_OUT * Mathf.Sign(back.z)));
             Reach(_freeFoot, at + (Rig[ARM[_freeFoot]].position - at).normalized * 0.07f, null, reach);
         }
     }

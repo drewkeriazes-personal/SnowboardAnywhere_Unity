@@ -105,19 +105,25 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var q = Go(goofy, ridesSwitch);
             q.In.Skate = true;
-            float hips = float.NaN, hand = 9;
+            float hips = float.NaN, hand = 9, shin = 0;
             q.Ride(0.7, () =>
             {
                 var strap = q.Binding(q.Back);
-                if (q.R.Skate == SkateState.Unclip && q.Off(q.Back) < 0.02f)
-                    hand = Mathf.Min(hand, Vector3.Distance(q.View.Rig[q.Back == 0 ? B.LeftHand : B.RightHand].position, strap));
+                var fist = q.View.Rig[q.Back == 0 ? B.LeftHand : B.RightHand].position;
+                if (q.R.Skate == SkateState.Unclip && q.Off(q.Back) < 0.02f && Vector3.Distance(fist, strap) < hand)
+                {
+                    hand = Vector3.Distance(fist, strap);
+                    Vector3 knee = q.View.Rig[RiderIK.Leg[q.Back]].position, leg = strap - knee;
+                    shin = Vector3.Distance(fist, knee + leg * Mathf.Clamp01(Vector3.Dot(fist - knee, leg) / leg.sqrMagnitude));
+                }
                 if (float.IsNaN(hips) && q.Off(q.Back) > 0.02f)
                     hips = Mathf.Abs(q.OnBoard(q.View.Rig[B.Hips].position).z - q.OnBoard(q.Binding(1 - q.Back)).z);
             });
             TestContext.WriteLine($"hips {hips:F2} m from over the front foot as the back one leaves, "
-                + $"hand {hand:F2} m from its ankle at the closest");
+                + $"hand {hand:F2} m from its ankle at the closest, {shin:F2} m from the middle of the shin");
             Assert.That(hips, Is.LessThan(0.13f), "his weight is over");
             Assert.That(hand, Is.LessThan(0.25f), "his hand opened the strap first, a hand's length off the ankle bone");
+            Assert.That(shin, Is.GreaterThan(0.11f), "beside the leg, not inside the trousers");
         }
 
         [Test]
