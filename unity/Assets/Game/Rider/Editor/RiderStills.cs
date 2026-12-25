@@ -111,7 +111,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 {
                     var sr = Skating(s, view, out slope);
                     at = WorldFrame.ToUnity(sr.X, sr.Y, sr.Z);
-                    Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} {1}, foot {2:F2}, phase {3:F2}, speed {4:F2} m/s, foot gap {5:F4} m",
+                    Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                        "RiderStills: {0} {1}, foot {2:F2}, phase {3:F2}, speed {4:F2} m/s, foot gap {5:F4} m",
                         s.name, sr.Skate, sr.SkateFoot, sr.SkatePhase, sr.Speed, view.FootGap));
                 }
                 else
@@ -213,7 +214,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         static GameObject Snow(float deg)
         {
             var slope = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            slope.transform.SetPositionAndRotation(WorldFrame.ToUnity(0, 60, -Math.Tan(deg * Math.PI / 180) * 60), Quaternion.Euler(deg, 0, 0));
+            var at = WorldFrame.ToUnity(0, 60, -Math.Tan(deg * Math.PI / 180) * 60);
+            slope.transform.SetPositionAndRotation(at, Quaternion.Euler(deg, 0, 0));
             slope.transform.localScale = new Vector3(4, 1, 16);
             var m = new Material(Resources.Load<Material>("RiderLit")) { color = Color.white };
             slope.GetComponent<Renderer>().sharedMaterial = m;

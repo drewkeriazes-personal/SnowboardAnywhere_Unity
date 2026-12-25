@@ -222,7 +222,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             foreach (var t in clicks) Later(t, () => { Burst(FilterType.highpass, on ? 4200 : 3000, 0.025, 0.25, 1.5); Tone(2400, 0.02, 0.04, OscType.square); });
         }
 
-        /// <summary>BUG-054: the back binding opening to skate (a release click) or ratcheting shut, `unclip` the time the foot takes out</summary>
+        /// <summary>the back binding opening to skate (a release click) or ratcheting shut, the foot out in `unclip` s</summary>
         void SkateClip(bool on, double unclip)
         {
             var clicks = on ? new[] { 0.22, 0.27, 0.32, 0.37 } : new[] { 0.1 * unclip / Tuning.SkateUnclip };
@@ -387,7 +387,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Freq(Synth.L.breath, 650 + 350 * env);
             if (r.strapState != wasStrap && r.strapState != StrapState.None) Bindings(r.strapState == StrapState.On);
             wasStrap = r.strapState;
-            if (r.discipline == Discipline.Board && r.skate != wasSkate && (r.skate == SkateState.Unclip || r.skate == SkateState.Clip)) SkateClip(r.skate == SkateState.Clip, r.skateUnclip);
+            if (r.discipline == Discipline.Board && r.skate != wasSkate && (r.skate == SkateState.Unclip || r.skate == SkateState.Clip))
+                SkateClip(r.skate == SkateState.Clip, r.skateUnclip);
             wasSkate = r.skate;
             // one-shots
             if (wasOnGround && !r.onGround && r.airTime < 0.05 && r.lastHit != "ramp")

@@ -94,7 +94,8 @@ namespace SnowboardAnywhere.Rider.Tests
             var pushes = Pushes(r, 6, steer);
             if (steer > 0) Assert.That(r.Turned, Is.GreaterThan(0.5), "he turns as he pushes");
             Assert.That(pushes.Count, Is.GreaterThan(4));
-            foreach (var (_, ran) in pushes) Assert.That(ran, Is.LessThan(SkateStride.StrokeBack - SkateStride.PlantBack + 0.05), "within the leg's reach");
+            foreach (var (_, ran) in pushes)
+                Assert.That(ran, Is.LessThan(SkateStride.StrokeBack - SkateStride.PlantBack + 0.05), "within the leg's reach");
         }
 
         /// <summary>slow, the push is long; fast, a quick dab, as the leg is no longer</summary>

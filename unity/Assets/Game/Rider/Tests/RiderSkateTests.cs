@@ -72,7 +72,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
-        public void ThePlantedBootStaysPutWhileTheBoardRunsPast([Values] bool goofy, [Values] bool ridesSwitch, [Values(1.5, 4.5)] double speed)
+        public void ThePlantedBootStaysPutWhileTheBoardRunsPast([Values] bool goofy, [Values] bool ridesSwitch,
+            [Values(1.5, 4.5)] double speed)
         {
             var q = Go(goofy, ridesSwitch, speed);
             q.In.Skate = true;
@@ -113,7 +114,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 if (float.IsNaN(hips) && q.Off(q.Back) > 0.02f)
                     hips = Mathf.Abs(q.OnBoard(q.View.Rig[B.Hips].position).z - q.OnBoard(q.Binding(1 - q.Back)).z);
             });
-            TestContext.WriteLine($"hips {hips:F2} m from over the front foot as the back one leaves, hand {hand:F2} m from its ankle at the closest");
+            TestContext.WriteLine($"hips {hips:F2} m from over the front foot as the back one leaves, "
+                + $"hand {hand:F2} m from its ankle at the closest");
             Assert.That(hips, Is.LessThan(0.13f), "his weight is over");
             Assert.That(hand, Is.LessThan(0.25f), "his hand opened the strap first, a hand's length off the ankle bone");
         }
@@ -139,7 +141,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
-        public void LettingGoHeClipsInAndRidesWithBothFeetIn([Values] bool goofy, [Values] bool ridesSwitch, [Values(1.0, 1.3, 2.2)] double after)
+        public void LettingGoHeClipsInAndRidesWithBothFeetIn([Values] bool goofy, [Values] bool ridesSwitch,
+            [Values(1.0, 1.3, 2.2)] double after)
         {
             var q = Go(goofy, ridesSwitch, 2);
             q.In.Skate = true;

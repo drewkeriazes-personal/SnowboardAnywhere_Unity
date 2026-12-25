@@ -84,7 +84,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const double FreeFrom = 0.5, FreeTo = 0.8, DownFrom = 0.68;
         /// <summary>the heel dug in as it lands (rad)</summary>
         const double DugIn = 12 * Tuning.D2R;
-        /// <summary>the hand-over's half gone (s), and the lags (s) of the step onto the board, the toes, the arms' swing and what is under him</summary>
+        /// <summary>the hand-over's half gone, and the lags of the step onto the board, the toes, the arms' swing and what is
+        /// under the boot (s)</summary>
         const double Halflife = 0.07;
         const float RestLag = 0.12f, ToeLag = 0.06f, SwingLag = 0.12f, DeckLag = 0.03f;
         const double MostSpeed = 6;

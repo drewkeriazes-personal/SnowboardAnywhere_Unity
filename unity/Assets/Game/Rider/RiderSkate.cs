@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SKATE_BACK = 0.04f;
         /// <summary>on one foot he stands this much lower than riding, and lower still as the pushing leg runs out behind him (m)</summary>
         const float SKATE_LOW = 0.07f, PUSH_DROP = 0.08f;
-        /// <summary>how quickly he gets down to the strap and up from it (1/s): the pose's own ease is as long as the whole clip-in</summary>
+        /// <summary>how quickly he gets to the strap and up (1/s): the pose's own ease is as long as the whole clip-in</summary>
         const float StrapEase = 20;
         /// <summary>the share of the bend kept in first person: the eye is on the head</summary>
         const float FP_BEND = 0.35f;
@@ -51,7 +51,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>that foot's ankle and boot this frame</summary>
         Vector3 _freeAnkle;
         Quaternion _freeBoot;
-        readonly double[] skateN = new double[3];
 
         void ResetSkate()
         {

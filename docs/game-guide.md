@@ -137,6 +137,7 @@ A park's rails and boxes stand on snow built round them: a ramp up to the uphill
 In Realistic he does it himself: push forward (W, the stick up, or both triggers) and where he would run out of speed he takes the back foot out, skates, and clips back in.
 
 - **When:** he looks about 60 m ahead. If the hill or his speed carries him, both feet stay in. If not, he lets the board run down to about 9 km/h, then pushes up to about 15 and glides with the foot out until he needs the next push. He clips in once he has the speed for what is ahead.
+- **How he does it:** he bends down and opens the back binding, steps out behind the heel edge and pushes with that foot, his weight on the front one. Gliding, the foot rests on the board against the binding.
 - **Uphill:** he skates up as much as 9 degrees, slower the steeper it is, from a stand too: face up it and push forward. Facing up anything steeper, or standing across a hill, forward takes him down it.
 - **Stopping:** let go and he clips in. On a gentle climb he glides to a stop and stays; from about 5 degrees he slides back down. To stay put or walk, strap out with B (L3 on a pad).
 - Brake, jump, squat, a press or one trigger alone clips him in too, and never makes him skate. On skis he pushes the same way, with nothing to unclip.
