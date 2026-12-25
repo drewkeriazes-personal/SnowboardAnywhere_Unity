@@ -91,11 +91,11 @@ namespace SnowboardAnywhere.Audio.Tests
             }
         }
 
-        /// <summary>6 in of new snow under the board in the trees takes the top off the ride, as the powder in it grows</summary>
+        /// <summary>6 in of new snow at the edge of the trees (deep in them it lies soft already) takes the top off the ride, as the powder in it grows</summary>
         [Test]
         public void TheNewSnowSoftensTheRideInTheTrees()
         {
-            SnowState Lying(double newSnow, SnowDay day) => SnowConditions.snowAt(new SurfaceInfo { Canopy = 0.5 },
+            SnowState Lying(double newSnow, SnowDay day) => SnowConditions.snowAt(new SurfaceInfo { Canopy = 0.2 },
                 new[] { 0.3, 0, 0.95 }, 2900, new SnowWorld { newSnow = newSnow, day = day }, new SnowState());
             double Shelf(SnowState s) => ForestMix.ShelfDb(1, ForestMix.Soft(s), ForestMix.Hard(s));
             Assert.That(Shelf(Lying(0.6, SnowDay.fresh)), Is.LessThan(Shelf(Lying(0, SnowDay.mid))));

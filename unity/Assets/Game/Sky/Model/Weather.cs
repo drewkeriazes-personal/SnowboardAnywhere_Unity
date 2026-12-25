@@ -59,10 +59,10 @@ namespace SnowboardAnywhere.Game.Sky
 
         /// <summary>
         /// U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them. Sunny snow has
-        /// more than flurries, as each of its flakes is much smaller.
+        /// them all, as each of its flakes is much smaller.
         /// </summary>
         public static double FallingSnow(Cover c) =>
-            c == Cover.Storm ? 1 : c == Cover.SunnySnow ? 0.5 : c == Cover.Flurries ? 1 / 6.0 : 0;
+            c == Cover.Storm || c == Cover.SunnySnow ? 1 : c == Cover.Flurries ? 1 / 6.0 : 0;
 
         /// <summary>
         /// TS Clouds.render: the march's light (linear, three.js units) from the sky: sun, sky ambient on the tops, and the

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Vfx
 {
     /// <summary>
-    /// U-50: falling snow, ported from TS world/Snow.ts. A fixed set of flakes lives in a <see cref="Box"/>-metre cube that
+    /// U-50: falling snow, ported from TS world/Snow.ts. A fixed set of flakes lives in a cube of at most <see cref="Box"/> metres that
     /// wraps around the camera; the fall, the wind and the flutter all happen in SnowParticles.shader from <see cref="Time"/>,
     /// so a frame only sets a few constants. Flakes are world space, so riding fast streams them past the camera.
     /// How many fall and how they look come from the weather (<see cref="Weather.FallingSnow"/>, <see cref="Flakes"/>).

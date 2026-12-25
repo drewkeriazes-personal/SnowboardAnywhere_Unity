@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         public void AGreySkyKeepsTsFlakes(Cover c, double share)
         {
             var f = Flakes.Of(c);
-            Assert.That((f.Least, f.Spread, f.Fall, f.FallSpread, f.Drift, f.Sunlit), Is.EqualTo((0.035, 0.07, 1.1, 0.9, 1.0, false)));
+            Assert.That((f.Least, f.Spread, f.Fall, f.FallSpread, f.Drift, f.Box, f.Sunlit), Is.EqualTo((0.035, 0.07, 1.1, 0.9, 1.0, 60.0, false)));
             Assert.That(Weather.FallingSnow(c), Is.EqualTo(share));
         }
 
@@ -24,7 +24,15 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             // snowflakes 2 and 10 mm across fall at 0.8 D^0.16 (Locatelli and Hobbs 1974)
             Assert.That(sunny.Fall, Is.EqualTo(0.8 * Math.Pow(2, 0.16)).Within(0.1));
             Assert.That(sunny.Fall + sunny.FallSpread, Is.EqualTo(0.8 * Math.Pow(10, 0.16)).Within(0.1));
-            Assert.That(Weather.FallingSnow(Cover.SunnySnow), Is.InRange(2 * Weather.FallingSnow(Cover.Flurries), 0.5), "more of them, half a storm's at most");
+        }
+
+        /// <summary>small flakes only read as snowfall when there are many near: at least 0.25 a cubic metre on Medium's 9000</summary>
+        [Test]
+        public void SunnySnowIsThickEnoughToSee()
+        {
+            double box = Flakes.Of(Cover.SunnySnow).Box;
+            Assert.That(9000 * Weather.FallingSnow(Cover.SunnySnow) / (box * box * box), Is.GreaterThan(0.25));
+            Assert.That(Flakes.Of(Cover.Storm).Box % box, Is.EqualTo(0), "the drift wraps in the storm's box, so theirs must divide it");
         }
 
         /// <summary>the flakes never outrun the wind he hears</summary>

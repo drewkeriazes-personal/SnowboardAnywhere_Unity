@@ -61,8 +61,8 @@ namespace SnowboardAnywhere.Game.Vfx
             SetSpray(fwd);
             Set(snowProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Snow.Time), fwd, view, vfx.SnowColor, vfx.Snow.Wind);
             snowProps.SetBuffer(FlakesId, vfx.Snow.Seeds);
-            snowProps.SetVector(DriftId, vfx.Snow.Drifted);
             var flake = vfx.Snow.Look;
+            snowProps.SetVector(DriftId, new Vector4(vfx.Snow.Drifted.x, vfx.Snow.Drifted.y, (float)flake.Box, 0));
             snowProps.SetVector(FlakeId, new Vector4((float)flake.Least, (float)flake.Spread, (float)flake.Fall, (float)flake.FallSpread));
             SetLight(snowProps, vfx.FlakeSun);
             Vector4 motion = vfx.Motion.Of(cam);

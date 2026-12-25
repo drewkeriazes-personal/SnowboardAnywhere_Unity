@@ -203,11 +203,10 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma target 4.5
             #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "SnowPuff.hlsl"
-            #define BOX 60.0
             #define SHUTTER 0.02          // s of motion a flake smears over: a camera's 1/50
             #define LONGEST 0.05          // the longest streak, a share of the picture's height: longer ones read as rain
             StructuredBuffer<float4> _SA_Flakes; // xyz start in the box (0..1), w the flake's variation
-            float4 _SA_Drift;                    // xy how far the wind has carried them (m)
+            float4 _SA_Drift;                    // xy how far the wind has carried them (m), z the side of their box (m)
             float4 _SA_Flake;                    // x the smallest (m), y the biggest over it, z the slowest fall (m/s), w the fastest over
 
             struct F2F
@@ -226,8 +225,9 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float glow = pow(saturate(dot(normalize(p - _SA_CamPos.xyz), _SA_SunDir.xyz)), 3.0);
                 float flash = pow(saturate(sin(t * (2.0 + 3.0 * s.w) + s.y * 60.0)), 40.0) * _SA_Motion.w;
                 float lit = 1.0 + 0.9 * glow + (1.0 + 2.0 * glow) * flash;
+                // in a tree's shadow it still takes what the sunlit snow all round throws back, or it reads as pepper
                 float sun = MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
-                return SNOW * (_SA_Sun.rgb * lit * sun + _SA_Sky.rgb * SHADE_TINT * 1.1);
+                return SNOW * (_SA_Sun.rgb * lerp(0.5, lit, sun) + _SA_Sky.rgb * SHADE_TINT * 1.1);
             }
 
             F2F Vert(uint id : SV_VertexID)
@@ -235,13 +235,14 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 F2F o;
                 float4 s = _SA_Flakes[id / 6];
                 float t = _SA_CamPos.w, fall = _SA_Flake.z + s.w * _SA_Flake.w;
-                float3 p = s.xyz * BOX + float3(_SA_Drift.x, -fall * t, _SA_Drift.y);
+                float box = _SA_Drift.z;
+                float3 p = s.xyz * box + float3(_SA_Drift.x, -fall * t, _SA_Drift.y);
                 float2 rate = float2(0.8, 0.7) + s.w, turn = t * rate + float2(s.w * 40.0, s.x * 30.0);
                 p.xz += float2(sin(turn.x), cos(turn.y)) * 0.6; // flutter
                 float3 v = float3(_SA_Wind.x + cos(turn.x) * rate.x * 0.6, -fall, _SA_Wind.y - sin(turn.y) * rate.y * 0.6);
                 // wrap into the cube centred on the camera
-                float3 corner = _SA_CamPos.xyz - BOX * 0.5, q = p - corner;
-                p = corner + q - BOX * floor(q / BOX);
+                float3 corner = _SA_CamPos.xyz - box * 0.5, q = p - corner;
+                p = corner + q - box * floor(q / box);
                 float d = dot(p - _SA_CamPos.xyz, _SA_CamFwd.xyz);
                 if (d < 0.4) { o.pos = float4(2, 2, 2, 1); o.uv = o.look = 0; o.light = 0; return o; }
 
@@ -257,7 +258,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 o.pos = mul(_SA_VP, float4(p + right * at.x + up * at.y, 1.0));
                 o.uv = c;
                 // fade near the camera (no giant blobs) and at the box edge (no popping); a streak is the same snow spread thin
-                float a = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(BOX * 0.35, BOX * 0.5, d));
+                float a = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(box * 0.35, box * 0.5, d));
                 if (_SA_Sun.w > 0.5) a *= saturate(width / 1.5);                       // fine ones dim past a pixel, or they shimmer
                 o.look = float2(a / (1.0 + 0.12 * reach / thin), 1.0 + reach / thin);
                 o.light = FlakeLight(p, s, t);

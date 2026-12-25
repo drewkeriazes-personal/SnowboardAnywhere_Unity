@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             try
             {
                 snow.Set(Cover.SunnySnow);
-                Assert.That(snow.Count, Is.EqualTo(FallingSnow.High / 2));
+                Assert.That(snow.Count, Is.EqualTo(FallingSnow.High));
                 for (int frame = 0; frame < 600; frame++) snow.Update(1 / 60f);
                 var full = OldDrift(snow.Time);
                 Assert.That(Vector2.Angle(snow.Wind, full), Is.LessThan(0.1f), "the lee of the rocks and trees does not move");
