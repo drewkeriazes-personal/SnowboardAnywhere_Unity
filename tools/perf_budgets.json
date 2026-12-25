@@ -2,7 +2,7 @@
   "desktop": {
     "note": "1080p on a discrete or recent integrated GPU, the TS perf-check budgets but triangles",
     "why": {
-      "triangles": "2.5 M, not TS's 2 M: the worst of ten Vail views draws 2.09 M since #441 took out the prepass that drew the terrain twice (docs/research/perf-log.md). GPU and frame time hold what a player feels; this catches a geometry blowup"
+      "triangles": "2.5 M, not TS's 2 M: the worst of 13 Vail views draws 2.09 M since #441 took out the prepass that drew the terrain twice (docs/research/perf-log.md). GPU and frame time hold what a player feels; this catches a geometry blowup"
     },
     "size": "1920x1080",
     "views": {

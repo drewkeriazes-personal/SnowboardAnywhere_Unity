@@ -209,7 +209,7 @@ class ToolTests(unittest.TestCase):
     def test_check_exits_1_and_names_the_break(self):
         got = self.run_check(report(ride=[row("ride", "tuck", triangles=4500000)]))
         self.assertEqual(got.returncode, 1, got.stdout + got.stderr)
-        self.assertIn("BREAK ride/tuck: triangles 4500000 is over 4000000", got.stdout)
+        self.assertIn("BREAK ride/tuck: triangles 4500000 is over 2500000", got.stdout)
 
     def test_an_unknown_budget_is_a_usage_error(self):
         self.assertEqual(self.run_check(report(), "--budget", "nope").returncode, 2)
