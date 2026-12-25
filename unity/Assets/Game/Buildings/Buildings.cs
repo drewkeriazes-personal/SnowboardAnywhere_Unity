@@ -39,8 +39,7 @@ namespace SnowboardAnywhere.Game.Buildings
         ColliderFeed _feed;
         BuildingMesh _town;
         NearTiles _near;
-        /// <summary>the shared surfaces without their depth-and-normals pass, so ambient occlusion costs no draw per cell; and
-        /// the ones with gaps, for the railings close by</summary>
+        /// <summary>the shared surfaces, and the ones with gaps, for the railings close by</summary>
         Material _material, _gaps;
         bool _detailed = true;
         (double x, double y) _eye = (double.NaN, double.NaN);
@@ -76,7 +75,6 @@ namespace SnowboardAnywhere.Game.Buildings
             _near = new NearTiles(_town);
             _material = new Material(BuiltLook.Whole) { name = "Buildings" };
             _gaps = new Material(BuiltLook.Material) { name = "Railings" };
-            foreach (var m in new[] { _material, _gaps }) m.SetShaderPassEnabled("DepthNormals", false);
             // before the ground, or the snow behind a wall is shaded and then covered
             _material.renderQueue = (int)RenderQueue.Geometry - 10;
             foreach (var cell in _town.Cells())

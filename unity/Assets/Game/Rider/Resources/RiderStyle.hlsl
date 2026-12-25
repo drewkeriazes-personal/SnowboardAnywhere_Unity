@@ -8,7 +8,7 @@
 static const half3 RIDER_SHADOW_TINT = half3(0.9, 0.94, 1.06);
 static const half RIDER_BAND = 0.08, RIDER_RIM = 0.25, RIDER_RIM_POWER = 2.5, RIDER_AO_DIRECT = 0.5;
 
-// before the lighting: the baked occlusion on the indirect light (URP takes the darker of it and SSAO) and the tint
+// before the lighting: the baked occlusion on the indirect light and the tint
 void RiderStyleBefore(inout InputData d, inout SurfaceData s, half ao)
 {
     s.occlusion *= ao;

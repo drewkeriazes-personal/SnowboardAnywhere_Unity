@@ -508,7 +508,7 @@ Shader "SnowboardAnywhere/Terrain"
             ENDHLSL
         }
 
-        // the depth prepass URP runs when a feature needs normals (the PC renderer's SSAO): without this pass the terrain
+        // the depth prepass URP runs when a feature needs normals (none does today): without this pass the terrain
         // was missing from _CameraDepthTexture (U-56's report; a Lit cube showed, the terrain read the far plane)
         Pass
         {
