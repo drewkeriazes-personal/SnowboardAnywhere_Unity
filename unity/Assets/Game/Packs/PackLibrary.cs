@@ -32,10 +32,11 @@ namespace SnowboardAnywhere.Game.Packs
             Interlocked.Exchange(ref this.total, total);
             phase = p.ToString();
         }
-        public bool running => phase == "download" || phase == "unzip";
+        public bool running => phase == "download" || phase == "unzip" || phase == "wait";
 
         /// <summary>the row's or toast's line while it runs, as TS: Downloading 42%, Unpacking...</summary>
-        public string Line() => phase == "unzip" ? "Unpacking..." : Interlocked.Read(ref total) > 0
+        public string Line() => phase == "wait" ? "Ready. It loads when you are back on the menu."
+            : phase == "unzip" ? "Unpacking..." : Interlocked.Read(ref total) > 0
             ? $"Downloading {Math.Floor(Interlocked.Read(ref received) * 100.0 / Interlocked.Read(ref total))}%" : "Downloading...";
     }
 
@@ -56,6 +57,9 @@ namespace SnowboardAnywhere.Game.Packs
         readonly ConcurrentDictionary<string, PackJob> jobs = new ConcurrentDictionary<string, PackJob>();
         /// <summary>cancelled installs by pack folder, still running until their next check; across libraries, since a scene reload makes a new one</summary>
         static readonly ConcurrentDictionary<string, Task> stopping = new ConcurrentDictionary<string, Task>();
+
+        /// <summary>the resort being ridden, null on the menu: an update of it waits to go in until the ride is over</summary>
+        public volatile string riding;
 
         /// <summary>the last catalog read (null before one, or when every read failed)</summary>
         public Catalog catalog { get; private set; }
@@ -124,7 +128,8 @@ namespace SnowboardAnywhere.Game.Packs
                 CatalogEntry entry;
                 try { entry = cat.Find(j.slug, formats); }
                 catch (KeyNotFoundException) { j.waitCatalog = true; throw; }
-                await PackInstall.Install(entry, installDir, http, formats, replace, j.Report, j.cancel.Token).ConfigureAwait(false);
+                await PackInstall.Install(entry, installDir, http, formats, replace, j.Report, j.cancel.Token,
+                    () => riding == j.slug).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (j.cancel.IsCancellationRequested) { j.phase = "cancelled"; }
             catch (Exception e)

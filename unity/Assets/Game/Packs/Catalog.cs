@@ -73,13 +73,16 @@ namespace SnowboardAnywhere.Game.Packs
             }
         }
 
+        /// <summary>the published packs of `slug`: a resort's, then a test pack's</summary>
+        public List<CatalogEntry> Of(string slug) => resorts.Concat(test).Where(e => e.slug == slug && e.pack != null).ToList();
+
         /// <summary>
         /// The entry for `slug`: a resort, else a test pack. Of several, the newest format this game reads, else the first
         /// (which <see cref="FormatProblem"/> then explains). Throws when the catalog has none.
         /// </summary>
         public CatalogEntry Find(string slug, PackFormats formats)
         {
-            var all = resorts.Concat(test).Where(e => e.slug == slug && e.pack != null).ToList();
+            var all = Of(slug);
             string published = string.Join(", ", resorts.ConvertAll(r => r.slug));
             return Newest(all, formats) ?? all.FirstOrDefault()
                 ?? throw new KeyNotFoundException($"{slug} is not in the catalog (published: {published})");

@@ -31,8 +31,10 @@ namespace SnowboardAnywhere.Game.Packs
     /// and ride. A pack in another format says needs rebuild or a newer game, with no Ride. A No change or Failed build gets
     /// a toast too. BUG-140: a pack this game did not install is never replaced on its own: Replace or Keep mine. BUG-175
     /// (<see cref="CheckStale"/>): once at start, a pack built or copied in here that is older than the published one gets
-    /// the same choice, once per published build. Announced ids are kept in the save store (`releaseToasts`), so a
-    /// restart does not say a story again. The builds come from <see cref="BuildWatch"/> (<see cref="Changed"/>).
+    /// the same choice, once per published build. A newer release of the resort being ridden (<see cref="Offer"/>): Download
+    /// and ride, or Later, once per version and only on the menu; Change resort keeps offering it (<see cref="Update"/>).
+    /// Announced ids are kept in the save store (`releaseToasts`), so a restart does not say a story again. The builds come
+    /// from <see cref="BuildWatch"/> (<see cref="Changed"/>).
     /// </summary>
     public sealed class ReleaseToasts
     {
@@ -49,6 +51,8 @@ namespace SnowboardAnywhere.Game.Packs
         readonly Func<int, Task> sleep;
         readonly HashSet<long> handled = new HashSet<long>();
         volatile bool stopped;
+        /// <summary>the update asked about and not answered yet: down during a ride, back with the menu</summary>
+        ToastModel offered;
 
         /// <summary>`ride(slug)`: go to that resort (App reloads into it); `sleep` and `now` are for tests</summary>
         public ReleaseToasts(PackLibrary lib, IToastView view, ISaveStore store, Func<string> current, Action<string> ride, Func<DateTime> now = null, Func<int, Task> sleep = null)
@@ -99,17 +103,64 @@ namespace SnowboardAnywhere.Game.Packs
                 var m = new ToastModel { id = id, linkHref = b.LinkHref, linkText = b.LinkText };
                 if (b.State == BuildState.Failed) { m.kind = ToastKind.failed; m.title = $"{name}: the build failed"; m.detail = b.Label; Say(id, m); }
                 else if (b.State == BuildState.NoChange) { m.kind = ToastKind.noChange; m.title = $"{name}: no change"; m.detail = "The build finished with nothing new to publish."; Say(id, m); }
-                else if (b.Slug == current())
-                {
-                    m.kind = ToastKind.update; m.title = $"A new {name} is published"; m.detail = "Download it, then ride it (the resort reloads).";
-                    m.actionLabel = "Download and ride"; m.action = () => _ = Download(id, b.Slug, b.LinkHref, b.LinkText, true, false);
-                    Say(id, m);
-                }
+                else if (b.Slug == current()) _ = Published(b, m, name);
                 else _ = Download(id, b.Slug, b.LinkHref, b.LinkText, false, false);
             }
         }
 
-        /// <summary>BUG-175: each pack built or copied in here that is older than the published one: Replace or Keep mine</summary>
+        /// <summary>a build of the resort being ridden: <see cref="Offer"/>, or its own ask while the catalog does not list it yet</summary>
+        async Task Published(BuildInfo b, ToastModel m, string name)
+        {
+            await lib.ReadCatalog();
+            if (stopped) return;
+            if (Newer() != null) { Remember(m.id); Offer(); return; }
+            m.kind = ToastKind.update; m.title = $"A new {name} is published"; m.detail = "Download it, then ride it (the resort reloads).";
+            m.actionLabel = "Download and ride"; m.action = () => _ = Download(m.id, b.Slug, b.LinkHref, b.LinkText, true, false);
+            Say(m.id, m);
+        }
+
+        /// <summary>a ride starts or the menu is back: an update of the resort waits for the menu, and so does the ask</summary>
+        public void Riding(bool on)
+        {
+            lib.riding = on ? current() : null;
+            if (offered == null) { Offer(); return; }
+            if (on) view.Drop(offered.id);
+            else view.Put(offered);
+        }
+
+        /// <summary>the newer release of the resort being ridden, in the last catalog read, or null</summary>
+        CatalogEntry Newer() => lib.catalog != null && lib.Local().TryGetValue(current() ?? "", out var l)
+            ? ResortRows.UpdateFor(l, lib.catalog, lib.formats) : null;
+
+        static string VersionKey(CatalogEntry e) => $"{e.slug}@v{e.pack.version}";
+
+        /// <summary>on the menu, ask once per version about a newer release of the resort being ridden</summary>
+        void Offer()
+        {
+            if (stopped || lib.riding != null || !(Newer() is { } e) || Announced().Contains(VersionKey(e))) return;
+            if (offered != null) view.Drop(offered.id);
+            offered = new ToastModel
+            {
+                id = VersionKey(e), kind = ToastKind.update, title = $"{e.name} v{e.pack.version} is out",
+                detail = $"You are on v{lib.Local()[e.slug].version}. "
+                    + $"Get the new one ({ResortRows.Mb(e.pack.bytes)}) and the resort reloads.",
+                actionLabel = "Download and ride", action = Update, altLabel = "Later", alt = () => offered = null,
+            };
+            Say(offered.id, offered);
+        }
+
+        /// <summary>download the newer release of the resort being ridden, then reload into it (the toast, or Change resort)</summary>
+        public void Update()
+        {
+            if (!(Newer() is { } e)) return;
+            offered = null;
+            _ = Download(VersionKey(e), e.slug, null, null, true, false);
+        }
+
+        /// <summary>
+        /// at start: Replace or Keep mine for each pack built or copied in here that is older than the published one
+        /// (BUG-175), then <see cref="Offer"/>
+        /// </summary>
         public async Task CheckStale()
         {
             var cat = await lib.ReadCatalog();
@@ -128,6 +179,7 @@ namespace SnowboardAnywhere.Game.Packs
                     altLabel = "Keep mine", alt = () => { },
                 });
             }
+            Offer();
         }
 
         /// <summary>download and follow it, asking the catalog again while it does not list the release yet</summary>
@@ -156,7 +208,7 @@ namespace SnowboardAnywhere.Game.Packs
             busy("Downloading...");
             var j = await Fetch(slug, replace, busy);
             var cat = lib.catalog;
-            var entries = cat == null ? new List<CatalogEntry>() : cat.resorts.Concat(cat.test).Where(e => e.slug == slug && e.pack != null).ToList();
+            var entries = cat?.Of(slug) ?? new List<CatalogEntry>();
             lib.Local().TryGetValue(slug, out var local);
             name = local?.name ?? entries.FirstOrDefault()?.name ?? name;
             var formats = lib.formats;
