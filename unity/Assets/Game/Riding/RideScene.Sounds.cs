@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>this frame moved the rider: the sounds follow it</summary>
         void HearRider() => _movedFrame = Time.frameCount;
 
-        /// <summary>a recorded moment is on the rider: heard while the replay clock <paramref name="at"/> runs, not held on one moment</summary>
+        /// <summary>a recorded moment is on the rider: heard only while the replay clock <paramref name="at"/> runs</summary>
         void HearReplay(double at)
         {
             if (!double.IsNaN(at) && at != _heardAt) HearRider();
