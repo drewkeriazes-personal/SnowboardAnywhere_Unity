@@ -3,7 +3,7 @@
 //   node tools/perf_budgets.mjs <pack> [spot ...] [--budget desktop] [--preset low|medium|high] [--size 1920x1080]
 //        [--hold 10] [--ride 10] [--vsync] [--compare <dir>] [--packs <dir>] [--exe <player>] [--out <json>]
 //        [--against <old perf.json>] [--ablate] [--terms] [--marks] [--no-pc-load]
-//        [--ao normals|off|depth] [--timeout 60]
+//        [--timeout 60]
 //   node tools/perf_budgets.mjs <pack> --load [--warm 2] [--ride 10] [--size ...] [--packs <dir>] [--exe <player>]
 //   node tools/perf_budgets.mjs --check <perf.json> [--budget desktop] [--against <old perf.json>]
 // Runs the player with -perf (unity/Assets/Game/App/Perf/PerfRun.cs) over the resort's compare spots, found as
@@ -232,13 +232,12 @@ export function markLines(row) {
 }
 
 /** The player's command line for a run. */
-export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, terms, marks, ao, log }) {
+export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, terms, marks, log }) {
   const [w, h] = size.split('x');
   return ['-pack', pack, '-packs', packs, '-perf', out, ...(spotFiles.length ? ['-perfSpots', spotFiles.join(';')] : []),
     '-perfHold', String(hold), '-perfRide', String(ride),
     ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
     ...(terms ? ['-perfTerms'] : []), ...(marks ? ['-perfMarks'] : []),
-    ...(ao ? ['-ao', ao] : []),
     '-weather', 'clear', '-time', '12',
     // no sound, the audio still running, so the run neither plays over the desk nor costs less than a played one
     '-mute',
@@ -282,8 +281,7 @@ async function run(o) {
 }
 
 async function main(argv) {
-  const valued = ['--budget', '--preset', '--size', '--hold', '--ride', '--compare', '--packs', '--exe', '--out',
-    '--against', '--timeout', '--check', '--warm', '--ao'];
+  const valued = ['--budget', '--preset', '--size', '--hold', '--ride', '--compare', '--packs', '--exe', '--out', '--against', '--timeout', '--check', '--warm'];
   const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const positional = argv.filter((a, i) => !a.startsWith('--') && !valued.includes(argv[i - 1]));
   const budgets = JSON.parse(fs.readFileSync(path.join(REPO, 'tools', 'perf_budgets.json'), 'utf8'));
@@ -297,8 +295,7 @@ async function main(argv) {
   const size = opt('--size') ?? profile.size ?? '1920x1080';
   const o = {
     pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
-    ablate: argv.includes('--ablate'), terms: argv.includes('--terms'), marks: argv.includes('--marks'),
-    ao: opt('--ao'), pcLoad: !argv.includes('--no-pc-load'),
+    ablate: argv.includes('--ablate'), terms: argv.includes('--terms'), marks: argv.includes('--marks'), pcLoad: !argv.includes('--no-pc-load'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
     out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0] ?? '', 'perf.json')),

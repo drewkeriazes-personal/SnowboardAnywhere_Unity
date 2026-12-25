@@ -25,13 +25,6 @@ namespace SnowboardAnywhere.Game.Options
     /// <summary>-shadowtype: the sun shadow filter (TS three.js BasicShadowMap, PCFShadowMap, PCFSoftShadowMap), or none</summary>
     public enum ShadowFilter { Basic, Pcf, Soft, Off }
 
-    /// <summary>
-    /// -ao: the screen-space ambient occlusion, in the order of PC_RPAsset's renderers. Normals: from the depth and normals
-    /// prepass, on what URP Lit draws. Off: none, and no prepass. Depth: from the frame's own depth with no prepass, blended
-    /// over the whole picture after the opaques.
-    /// </summary>
-    public enum AmbientOcclusion { Normals, Off, Depth }
-
     /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
     public sealed class OptionSpec
     {
@@ -107,9 +100,6 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
-            new OptionSpec("ao", OptionKind.Text, false,
-                "screen-space ambient occlusion: normals (the default: its prepass draws the near trees twice), off, or depth (no "
-                + "prepass, over the whole picture)", new[] { "normals", "off", "depth" }),
             new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
@@ -212,8 +202,8 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards, -ssaoreach,
-        /// -ssaodepth, -quality, -newsnow; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards,
+        /// -quality, -newsnow; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
         /// -spots, -before; the Editor
         /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over
         /// without a warning, with the word after them when it is not an option.
@@ -226,7 +216,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
-            "noocclusion", "midcards", "ssaoreach", "ssaodepth", "before", "quality", "newsnow",
+            "noocclusion", "midcards", "before", "quality", "newsnow",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -422,14 +412,6 @@ namespace SnowboardAnywhere.Game.Options
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
-        /// <summary>null: not asked for, the pipeline's default</summary>
-        public AmbientOcclusion? Ao => Text("ao") switch
-        {
-            "normals" => AmbientOcclusion.Normals,
-            "off" => AmbientOcclusion.Off,
-            "depth" => AmbientOcclusion.Depth,
-            _ => (AmbientOcclusion?)null,
-        };
         public bool NoMoguls => Has("nomoguls");
         /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
         public string MogulShape => Text("mogulShape");

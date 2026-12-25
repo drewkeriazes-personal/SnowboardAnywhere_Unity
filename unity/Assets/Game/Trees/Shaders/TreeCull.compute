@@ -177,7 +177,7 @@ void Copy(uint3 id : SV_DispatchThreadID)
 // the occlusion pyramid's level 0 from the camera's depth buffer: per texel the farthest eye depth of the depth pixels it
 // covers, rounded out. _HizFrom: near and far (swapped where the depth buffer is not reversed), then the depth's size.
 // HizReduceMS reads a multisampled depth buffer's every sample, so the pyramid holds what the frame itself drew and not
-// URP's resolved copy, which is the SSAO prepass's depth and leaves out the trees TreeRenderer keeps out of that prepass
+// URP's resolved copy, one sample a pixel
 Texture2D<float> _HizDepth;
 Texture2DMS<float> _HizDepthMS;
 RWTexture2D<float> _HizSrc, _HizDst;
