@@ -2,13 +2,13 @@
   "desktop": {
     "note": "1080p on a discrete or recent integrated GPU, the TS perf-check budgets but triangles",
     "why": {
-      "triangles": "4 M, not TS's 2 M: TS drew 3.5 to 5.6 M at these Vail views on the same GPU (docs/research/perf-log.md, Nov 10), and Unity counts the terrain twice, in the forward pass and the SSAO DepthNormals prepass. GPU and frame time hold what a player feels; this catches a geometry blowup. Lower it when FEAT-784 (#700) takes the far terrain out of the prepass (docs/port-decisions.md)"
+      "triangles": "2.5 M, not TS's 2 M: the worst of ten Vail views draws 2.09 M since #441 took out the prepass that drew the terrain twice (docs/research/perf-log.md). GPU and frame time hold what a player feels; this catches a geometry blowup"
     },
     "size": "1920x1080",
     "views": {
       "frameMs.median": 16,
       "drawCalls": 1500,
-      "triangles": 4000000,
+      "triangles": 2500000,
       "treesLive": 1500000,
       "gcUsedMB": 600,
       "gfxUsedMB": 300
@@ -17,7 +17,7 @@
       "frameMs.median": 16,
       "cpuMainMs.max": 50,
       "drawCalls": 1500,
-      "triangles": 4000000,
+      "triangles": 2500000,
       "treesLive": 1500000,
       "gcUsedMB": 600,
       "gfxUsedMB": 300
