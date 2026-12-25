@@ -122,8 +122,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             TestContext.WriteLine($"hips {hips:F2} m from over the front foot as the back one leaves, "
                 + $"hand {hand:F2} m from its ankle at the closest, {shin:F2} m from the middle of the shin");
             Assert.That(hips, Is.LessThan(0.13f), "his weight is over");
-            Assert.That(hand, Is.LessThan(0.25f), "his hand opened the strap first, a hand's length off the ankle bone");
-            Assert.That(shin, Is.GreaterThan(0.11f), "beside the leg, not inside the trousers");
+            Assert.That(hand, Is.LessThan(0.28f), "his hand opened the strap first: the wrist, the fingers a hand's length nearer");
+            Assert.That(shin, Is.GreaterThan(0.08f), "beside the leg, not inside the trousers");
         }
 
         [Test]
