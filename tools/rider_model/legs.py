@@ -193,7 +193,7 @@ def fit(pants, boot, regions, drawn, loads):
 
 KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still narrows to its knee
 CAP, DENT, CORNER = -.02, .08, 62  # m, m, degrees: a knee this far inside the leg's own reach has caved in
-STRETCH = {"knee": 2.15, "seat": 4.4}
+STRETCH = {"knee": 2.0, "seat": 4.3}
 GEAR = {"boot": .012, "highback": .008, "straps": .003}  # m: the cloth's own thickness, and the reach's coarse angles on a boot
 
 
