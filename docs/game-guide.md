@@ -170,7 +170,7 @@ The snow changes how the board rides.
 5. In the trees beside the black and gladed runs, riders have worn narrow lines like bobsled runs, with the scraped snow piled on the outside of the bends: side hits to bank into or pop off.
 6. High exposed ridges are wind-scoured ice, and spring mornings leave the groomers icy: the edge holds less and skids sooner.
 7. Low sunny faces turn to slush in the afternoon, heavy and slow.
-8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day; Clock) changes all of it.
+8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day; Clock) changes all of it. You start on a premium February day: Fresh corduroy, 6 in of new snow, and **Sunny snow**, light flakes falling out of a blue sky. Sunny snow never gets deeper than 6 in, so the moguls stay big on a long ride; Light snow and Snowstorm keep piling it up.
 
 **Time of day and the clock.** Time of day puts the sun at an hour, or at a preset: First chair (8:30 am), Midday (12:30 pm), Golden hour (the evening sun 5 degrees up, from the resort's own sunset in the month) or Night (the sun 18 degrees down, full dark). Clock lets the day run while you ride: Stopped (the default), Real time, 1 hour per 5 minutes or 1 hour per minute. The sun, the shadows, the sky, the fog and the snow move with it (the groomers ski out, the trees shed their snow in the afternoon sun), and it stops while paused. Night is a full moon: the light turns cool and dim, the sky goes dark blue and the stars come out (not through overcast or a storm). Now (real time) always follows the real clock at the resort.
 

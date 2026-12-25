@@ -46,10 +46,14 @@ namespace SnowboardAnywhere.Game.App
 
         public void Ridden(string slug) => Saves.setItem(LastPack, slug);
 
-        /// <summary>the saved settings (the TS defaults in a test profile) with the command line over them, as TS Game.ts</summary>
-        public Settings LoadSettings(GameOptions opt)
+        /// <summary>
+        /// the saved settings with the command line over them, as TS Game.ts. The TS defaults in a test profile, and for a
+        /// <paramref name="still"/> of a player who has saved none, so their pictures hold one day
+        /// </summary>
+        public Settings LoadSettings(GameOptions opt, bool still)
         {
-            return ResortChoice.WithCommandLine(IsTest ? Settings.Defaults() : Settings.Load(Saves), opt);
+            bool fixedDay = IsTest || (still && Saves.getItem(Settings.KEY) == null);
+            return ResortChoice.WithCommandLine(fixedDay ? Settings.TsDefaults() : Settings.Load(Saves), opt);
         }
 
         public void SaveSettings(Settings s)

@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Audio.Tests
         /// <summary>which weather creaks with no forced speed: flurries and storm; broken and overcast only at the peak of a gust</summary>
         [TestCase(Cover.Off, false)] [TestCase(Cover.Cirrus, false)] [TestCase(Cover.Few, false)] [TestCase(Cover.Scattered, false)]
         [TestCase(Cover.Broken, true)] [TestCase(Cover.Overcast, true)] [TestCase(Cover.Flurries, true)] [TestCase(Cover.Storm, true)]
+        [TestCase(Cover.SunnySnow, false)]
         public void OnlyAWindyCoverCreaks(Cover cover, bool any)
         {
             double peak = BoughCreaks.Rate(1, WindClock.BaseSpeed(cover));

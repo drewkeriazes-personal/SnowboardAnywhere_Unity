@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Ride.Tests
         [SetUp]
         public void SetUp()
         {
-            _settings = Settings.Defaults();
+            _settings = Settings.TsDefaults();
             _options = Parsed();
             _warned = new List<string>();
         }

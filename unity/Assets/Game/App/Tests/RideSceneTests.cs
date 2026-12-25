@@ -6,6 +6,7 @@ using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -130,6 +131,26 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(scene.Trees.snowLoad, 0.35f, "and the trees load up");
             set["clouds"] = "scattered";
             scene.ApplySettings(set, "newSnow");
+
+            // the day a new player gets: flakes lit by the sun, and the moguls hold their size as it snows
+            foreach (var k in new[] { "clouds", "newSnow", "snowDay" }) set[k] = SnowboardAnywhere.Game.UI.Settings.Defaults()[k];
+            scene.ApplySettings(set, "newSnow");
+            for (int i = 0; i < 30; i++) yield return null;
+            var vfx = Object.FindAnyObjectByType<SnowVfx>();
+            Assert.AreEqual((0.6, 0.0, 0.6, Sim.SnowDay.fresh), (scene.SnowCover, sw.storm, sw.newSnow, sw.day), "sunny snow on 6 in, no deeper");
+            Assert.AreEqual(1 - 0.6 * 0.6, scene.Terrain.Moguls.Ground.mogulScale, 1e-9, "the bumps keep 64% of their height");
+            Assert.True(scene.Sky.Light.Bluebird, "a blue sky");
+            Assert.Greater(vfx.Snow.Count, 0, "flakes falling out of it");
+            vfx.LightFlakes(cam.transform.position);
+            Assert.AreEqual(1f, vfx.FlakeSun.w, "lit by the sun");
+            set["clouds"] = "flurries";
+            scene.ApplySettings(set, "clouds");
+            yield return null;
+            vfx.LightFlakes(cam.transform.position);
+            Assert.AreEqual(Vector4.zero, vfx.FlakeSun, "light snow's flakes keep their grey");
+            set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid";
+            scene.ApplySettings(set, "newSnow");
+            yield return null;
 
             // FEAT-535: the day runs while riding, and the sun, the light and the day's snow follow the clock
             var clock = scene.Sky.Clock;

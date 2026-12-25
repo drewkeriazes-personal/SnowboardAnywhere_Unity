@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -380,8 +381,9 @@ namespace SnowboardAnywhere.Game.UI
             } },
 
             new Section { cat = "conditions", title = "Weather", rows = new[] {
-                Pick("clouds", "Weather", O(("off", "Bluebird"), ("cirrus", "Thin high cloud"), ("few", "Few clouds"), ("scattered", "Scattered clouds"), ("broken", "Broken clouds"), ("overcast", "Overcast"), ("flurries", "Light snow"), ("storm", "Snowstorm")),
-                    "The sky. Overcast flattens the light on the snow; a snowstorm cuts the view and fills old tracks."),
+                Pick("clouds", "Weather", O(("off", "Bluebird"), ("cirrus", "Thin high cloud"), ("few", "Few clouds"), ("scattered", "Scattered clouds"), ("broken", "Broken clouds"), ("overcast", "Overcast"),
+                        ("sunnysnow", "Sunny snow"), ("flurries", "Light snow"), ("storm", "Snowstorm")),
+                    "The sky. Sunny snow is light flakes out of a blue sky. Overcast flattens the light on the snow; a snowstorm cuts the view and fills old tracks."),
                 Toggle("valleyFog", "Valley fog", "Low morning fog in the valleys that burns off as the sun climbs.").Flag().Over(o => o.ValleyFog ? "valleyfog" : null),
             } },
             new Section { cat = "conditions", title = "Snow", rows = new[] {
@@ -389,7 +391,7 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("newSnow", "New snow", O(("none", "None"), ("dusting", "Dusting"), ("6in", "6 in"), ("powder", "Powder day")), "How much new snow covers the rock at the start. A storm adds more as it falls."),
                 Choice("treeSnow", "Snow falling off trees", FlagOptions.TreeSnow, "How often a loaded tree near you lets go of its snow. It happens in the trees, on a gust or in the midday sun, while they hold new snow. Often is 3 times as much, Very often 10 times.")
                     .Flag().Over(o => o.Unload != null ? "unload" : null).With(r => r.note = s =>
-                        s.str("newSnow") == "none" && s.str("clouds") != "storm" && s.str("clouds") != "flurries" ? "Needs new snow on the trees: pick New snow, or a Weather that snows." : null),
+                        s.str("newSnow") == "none" && Weather.FallingSnow(Weather.Parse(s.str("clouds")) ?? Cover.Scattered) == 0 ? "Needs new snow on the trees: pick New snow, or a Weather that snows." : null),
             } },
             new Section { cat = "conditions", title = "Time", rows = new[] {
                 Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (8.5, "First chair, 8:30 am"), (9.0, "9 am"),

@@ -223,13 +223,13 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>
-        /// A frame of the weather (not while paused, as TS's pause runs no frame): a storm or flurries add new snow, and
+        /// A frame of the weather (not while paused, as TS's pause runs no frame): falling snow adds new snow, and
         /// what reads it follows
         /// </summary>
         void GrowSnow(double dt)
         {
             _snowCover = DaySnow.Grow(_snowCover, _cover, dt);
-            _sinceSnow.Step(DaySnow.Storm(_cover) > 0, dt * StormClock.StandInHoursPerSecond);
+            _sinceSnow.Step(Weather.FallingSnow(_cover) > 0, dt * StormClock.StandInHoursPerSecond);
             if (_snowCover != _snowpackCover) ApplySnowpack();
         }
 

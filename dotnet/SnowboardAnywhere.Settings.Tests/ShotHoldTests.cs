@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Settings.Tests
 
         static Game.UI.Settings Saved()
         {
-            var s = Game.UI.Settings.Defaults();
+            var s = Game.UI.Settings.TsDefaults();
             s["clouds"] = "storm"; s["timeOfDay"] = 16.0; s["month"] = 12.0; s["newSnow"] = "dusting"; s["snowDay"] = "spring";
             s["valleyFog"] = false;
             return s;

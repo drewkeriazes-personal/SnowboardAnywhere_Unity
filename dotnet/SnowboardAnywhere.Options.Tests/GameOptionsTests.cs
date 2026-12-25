@@ -181,7 +181,8 @@ namespace SnowboardAnywhere.Options.Tests
             var none = Args("-ao", "none");
             Assert.That((none.Ao, none.Warnings.Count), Is.EqualTo(((AmbientOcclusion?)null, 1)),
                 "an unknown one warns and changes nothing");
-            foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
+            foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm", "sunnysnow" })
+                Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
         }
 
         [Test]

@@ -104,7 +104,7 @@ The forest check above judges the forest where Drew rides. These look at the kit
 One command measures the built player's frame cost at a resort's compare spots and on a ride, and checks it against budgets. It needs the GPU, a built player (`Build.Windows`) and the packs:
 
 ```
-node tools/perf_budgets.mjs vail [spot ...] [--budget desktop] [--preset low|medium|high] [--against <old perf.json>] [--ablate] [--terms] [--marks] [--ao normals|off|depth] [--no-pc-load]
+node tools/perf_budgets.mjs vail [spot ...] [--budget desktop] [--preset low|medium|high] [--against <old perf.json>] [--ablate] [--terms] [--marks] [--ao normals|off|depth] [--weather <cover>] [--no-pc-load]
 ```
 
 - It runs the production player (`Main.unity`), not a bench scene, with `-perf <out.json>` (`unity/Assets/Game/App/Perf/PerfRun.cs`), in a borderless window of `--size` (default the budget's, 1920x1080) at noon under a clear sky, as the TS `gpu_ab.mjs` shoots, and muted (`-mute`: the listener silent, the audio still running, so the run costs what a played one does). The window takes the keyboard focus while it runs: a no-activate launch (`SW_SHOWNOACTIVATE`) still ends up in the foreground when started from the terminal's process tree, and an unfocused, hidden window could time differently, so step away from the keyboard for the run. The run rides the default settings (Medium) or `--preset`, with render scale 1 and the frame cap and vsync off (`--vsync` turns vsync on, for judging stutter), in a fresh profile: the player's own settings and saves are neither read nor written.

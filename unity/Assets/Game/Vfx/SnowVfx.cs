@@ -56,7 +56,9 @@ namespace SnowboardAnywhere.Game.Vfx
         public Func<double, double, double> Stand;
         /// <summary>seconds, for what runs whether or not he rides or snow falls</summary>
         public float Clock { get; private set; }
-        readonly ParticleLight light = new ParticleLight();
+        readonly ParticleLight light = new ParticleLight(), flakeLight = new ParticleLight();
+        /// <summary>the sun on the falling flakes round the camera (rgb), and 1 in w while the weather lights them</summary>
+        public Vector4 FlakeSun { get; private set; }
 
         SnowVfxPass pass;
         RideDriver followed;
@@ -137,7 +139,7 @@ namespace SnowboardAnywhere.Game.Vfx
         public void Advance(float dt)
         {
             if (Sky == null) return;
-            Snow.Set(Weather.FallingSnow(Sky.Drawn), Flakes);
+            Snow.Set(Sky.Drawn, Flakes);
             Snow.Update(dt);
             Clock = Mathf.Repeat(Clock + dt, 3600); // a float's step stays under a millisecond
             var L = Sky.Light;
@@ -176,8 +178,19 @@ namespace SnowboardAnywhere.Game.Vfx
             if (cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             LookAtRidges(cam);
+            LightFlakes(cam.transform.position);
             Puffs.Upload(); // the bursts emitted anywhere this frame draw this frame
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+        }
+
+        /// <summary>the flakes fall in a ridge's shade with the camera; w 0 leaves them their one grey</summary>
+        public void LightFlakes(Vector3 eye)
+        {
+            FlakeSun = Vector4.zero;
+            if (Sky == null || Snow.Count == 0 || !Snow.Look.Sunlit) return;
+            var (x, y, z) = WorldFrame.ToPack(eye);
+            flakeLight.Update(Application.isPlaying ? Time.deltaTime : 0, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
+            FlakeSun = Rgb(Sky.Light.SunColor, Sky.Light.SunIntensity * flakeLight.Sunlit) + new Vector4(0, 0, 0, 1);
         }
 
         /// <summary>the ridges' snow for this camera; <paramref name="all"/>: every crest in reach now, for a still</summary>
