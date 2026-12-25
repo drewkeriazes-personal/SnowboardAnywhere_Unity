@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Lifts
             public List<double[][]> fences = new List<double[][]>();
         }
 
-        /// <summary>a lift line's corridor: bottom (loading point), unit up the line, rideable length</summary>
+        /// <summary>a straight part of a lift line: its lower end, unit up the line, its length</summary>
         struct Corridor { public double bx, by, ux, uy, len; }
 
         /// <summary>one rope of a maze, post to post (pack x, y): the orange outer webbing, or a thinner blue lane rope</summary>
@@ -87,11 +87,26 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 double bx = l.bottom[0], by = l.bottom[1], tx = l.top[0], ty = l.top[1];
                 double d = Geom2D.Length(tx - bx, ty - by);
-                if (d > 1) lines.Add(new Corridor { bx = bx, by = by, ux = (tx - bx) / d, uy = (ty - by) / d, len = d });
+                AddCorridors(l);
                 if (l.kind != LiftKind.chair || d < 50) continue; // gondolas load inside their station; surface lifts and carpets have no maze
                 double cap = l.feature.Capacity ?? 2000;
                 int lanes = cap > 2800 ? 4 : cap > 1800 ? 3 : 2;
-                mazes.Add(new Maze { lift = l, ux = (tx - bx) / d, uy = (ty - by) / d, halfW = lanes * LANE_W / 2, len = 14 + lanes * 4, bx = bx, by = by });
+                var (ux, uy) = l.UpAtBottom;
+                mazes.Add(new Maze { lift = l, ux = ux, uy = uy, halfW = lanes * LANE_W / 2, len = 14 + lanes * 4, bx = bx, by = by });
+            }
+        }
+
+        /// <summary>a corridor under each straight part of lift l, from its loading point to its unloading point</summary>
+        void AddCorridors(LiftRuntime l)
+        {
+            var c = LiftBends.Corners(l.feature);
+            if (!l.upFromA) Array.Reverse(c);
+            (c[0], c[c.Length - 1]) = (l.bottom, l.top);
+            for (int i = 1; i < c.Length; i++)
+            {
+                double[] p = c[i - 1], u = LiftBends.Direction(p, c[i]);
+                double len = Geom2D.Length(c[i][0] - p[0], c[i][1] - p[1]);
+                if (len > 1) lines.Add(new Corridor { bx = p[0], by = p[1], ux = u[0], uy = u[1], len = len });
             }
         }
 

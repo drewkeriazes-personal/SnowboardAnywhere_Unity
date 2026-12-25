@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
         public double riderDrop;
         /// <summary>cable length from station a to station b</summary>
         public double length;
-        /// <summary>across the line, unit (pack x, y)</summary>
+        /// <summary>across the line where it unloads, to the right of the way from station a to b, unit (pack x, y)</summary>
         public double[] lateral = new double[2];
         /// <summary>true when station a (curve start) is the lower terminal, so riding up means d: 0 -> length</summary>
         public bool upFromA;
@@ -32,6 +32,9 @@ namespace SnowboardAnywhere.Sim
         public double[] bottom = new double[3], top = new double[3];
         /// <summary>distance from the bottom station node of each tower along the line (sorted ascending)</summary>
         public double[] towerUp = new double[0];
+
+        /// <summary>the way the line goes up where it unloads, unit (pack x, y)</summary>
+        public (double x, double y) UpAtTop => upFromA ? (-lateral[1], lateral[0]) : (lateral[1], -lateral[0]);
 
         /// <summary>Rideable length between the loading and unloading points.</summary>
         public static double rideLength(LiftLine l) => Math.Max(1, l.length - 2 * LOAD_OFFSET);
