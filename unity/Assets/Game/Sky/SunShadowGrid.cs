@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Game.Sky
                 // a turn about the light's own way moves no shadow: as much of it as leaves the least tilt
                 double roll = (y * r - x * u) / across, tiltX = (x + roll * u) / f, tiltY = (y - roll * r) / f;
                 if (!(tiltX * tiltX + tiltY * tiltY < MaxTilt * MaxTilt)) continue;
-                return Quaternion.LookRotation(ahead + (float)tiltX * right + (float)tiltY * up, up - (float)roll * right - (float)tiltY * ahead);
+                return Quaternion.LookRotation(ahead + (float)tiltX * right + (float)tiltY * up,
+                    up - (float)roll * right - (float)tiltY * ahead);
             }
             return to;
         }
@@ -48,7 +49,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>m, the widest texel of the shadow map last drawn (0: none was), and how many halvings of it are in use</summary>
         static (double texel, int cascades) Widest()
         {
-            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) || !urp.supportsMainLightShadows) return (0, 0);
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                || !urp.supportsMainLightShadows) return (0, 0);
             maps.Clear();
             Shader.GetGlobalMatrixArray(WorldToShadowId, maps);
             int n = urp.shadowCascadeCount;

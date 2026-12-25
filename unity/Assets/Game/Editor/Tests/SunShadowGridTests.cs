@@ -68,7 +68,8 @@ namespace SnowboardAnywhere.Game.EditorTests
                         last[k] = texels[k];
                     }
                 }
-                TestContext.WriteLine($"texels slid a frame at most, by cascade: {string.Join(" ", worst)}; the light {off} degrees off the sun");
+                TestContext.WriteLine(
+                    $"texels slid a frame at most, by cascade: {string.Join(" ", worst)}; the light {off} degrees off the sun");
                 Assert.That(Vector3.Angle(from, sky.SunDir), Is.GreaterThan(0.3f), "the sun moves");
                 Assert.That(off, Is.LessThan(0.05f), "the light follows it");
                 foreach (float w in worst) Assert.That(w, Is.LessThan(0.1f), "the texels jump under the shadows");
@@ -99,7 +100,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             Assert.That(culled.visibleLights.Length, Is.EqualTo(1), "the sun is seen");
             for (int k = 0; k < n; k++)
             {
-                Assert.That(culled.ComputeDirectionalShadowMatricesAndCullingPrimitives(0, k, n, n > 1 ? urp.cascade4Split : new Vector3(1, 0, 0),
+                Assert.That(culled.ComputeDirectionalShadowMatricesAndCullingPrimitives(0, k, n,
+                    n > 1 ? urp.cascade4Split : new Vector3(1, 0, 0),
                     side, 0.2f, out var view, out var proj, out _), Is.True);
                 // doubles: at 4 km a float's own rounding is a good part of a hundredth of a texel
                 double x = (double)view.m00 * point.x + (double)view.m01 * point.y + (double)view.m02 * point.z + view.m03;
