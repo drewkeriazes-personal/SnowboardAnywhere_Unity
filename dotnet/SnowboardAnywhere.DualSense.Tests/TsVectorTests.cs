@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             int k = 0;
             var rec = new Recorder();
             var fb = new PadFeedback { pad = rec, triggers = true, strength = D(pf["strength"]), random = () => (k++ * 7919 % 1000) / 1000.0 };
-            var r = new Rider(null, null);
+            var r = new Rider(null, null) { JumpMode = JumpMode.Arcade }; // Realistic's balance has its own beat
             int n = 0;
             foreach (var f in L(pf["frames"]).Select(M))
             {

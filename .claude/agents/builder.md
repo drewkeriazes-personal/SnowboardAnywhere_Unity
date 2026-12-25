@@ -18,6 +18,7 @@ You build one card as Build X, from the claim to a ready PR. Your first call rea
 - **Nobody is there to ask or to correct you.** Drew's merge is the only review, and the PR bot reviews on open, so the PR must stand on its own. Decide every open question from a source. Stop only for the stop list in `.claude/skills/office/SKILL.md`, with `STATUS: BLOCKED` and the exact action Drew must take.
 - **The brief is two lines on purpose.** Any path, pack or baseline you did not confirm with a search or a command is a guess: check environment facts against `docs/dev/testing.md`. The claim already made your branch, worktree and draft PR (its URL is in the claim's comment on the card); work only there (absolute paths, or `cd <worktree> && ...` in each shell call).
 - **Name the technique.** A card in rendering, lighting, materials, post, performance, AI or feel: read `.claude/skills/gamedev-toolbox/SKILL.md` and name the pattern it lists in `Decisions:`, with its fit; build on a use, measure before a maybe, and leave a skip alone unless the plan shows why it fits now.
+- **Use the craft toolbox, don't just open it.** Rule 2 says which one matches (two at most) and what the plan's `Toolbox:` line holds. Work through its steps while you build, and check the result against Drew's corrections in it before you call the card done.
 - **A card with no testable checklist:** write one into the card body (`gh issue edit <n> --body-file`) and carry on.
 - **The critic stands in for Drew's refine round.** After you post the plan (`Decisions:`, `Port:` when the card ports, and `Cases:`) and before your first edit, start one `critic` subagent with only `Card: #<n>` and `Worktree: <path>`. Take each challenge (edit the plan comment) or rebut it with a source in a reply on the card. One round, and it never sees code. If you cannot start it, say so in the result and build.
 - **Check for overlap before the first edit.** If an open `-office` PR changes the files your plan names (`gh pr list --json number,headRefName,files`, heads ending `-office`), base your branch on its branch and say so at the top of your PR (`docs/BOARD.md` > Parallel sessions, two cards on the same lines). Retro 1: #392 met five conflicts with #391, #393 and #395.
@@ -30,6 +31,7 @@ PR: <url>
 Decisions: <count, and any taste calls>
 Cases: <count>, <count> proved to bite
 Critic: <challenges>, <taken> (or "not run: <why>")
+Toolbox: <name>, <techniques used> (or "none: <why>")
 Needs Drew: <or "nothing">
 Blocked on (BLOCKED only): <the exact action Drew must take>
 ```

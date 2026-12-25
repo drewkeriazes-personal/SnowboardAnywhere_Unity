@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: SnowboardAnywhere.Game.App::SnowboardAnywhere.Game.App.GameAssets
   _ride:
     _terrain: {fileID: 2100000, guid: 01d729844c7d4d91b7cdbe987d32b109, type: 2}
-    _buildings: {fileID: 2100000, guid: 65ad9acd6eed49a4809f189e8c82715d, type: 2}
     _treeCull: {fileID: 7200000, guid: fbd4be228da60dd4691e777eb23c364a, type: 3}
     _treeNear: {fileID: 4800000, guid: c85b2df1f6746dd4b8a802ec2da96e24, type: 3}
     _treeFar: {fileID: 4800000, guid: 699720420b265694c98ed16064db2967, type: 3}

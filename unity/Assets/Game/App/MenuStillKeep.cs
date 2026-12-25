@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -67,11 +67,8 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public void Save(Camera cam, string quality)
         {
-            int w = Math.Max(1, Screen.width), h = Math.Max(1, Screen.height);
-            var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { sRGB = true });
-            var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            var rt = Shoot(cam);
+            int w = rt.width, h = rt.height;
             var format = rt.graphicsFormat;
             string key = Key(quality);
             AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, r =>
@@ -87,6 +84,15 @@ namespace SnowboardAnywhere.Game.App
                     t => Debug.LogWarning($"Menu still: not kept ({t.Exception?.GetBaseException().Message})"),
                     TaskContinuationOptions.OnlyOnFaulted);
             });
+        }
+
+        /// <summary>one render of `cam` into a temporary sRGB target the window's size, which the caller releases</summary>
+        public static RenderTexture Shoot(Camera cam)
+        {
+            int w = Math.Max(1, Screen.width), h = Math.Max(1, Screen.height);
+            var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { sRGB = true });
+            CameraPicture.Render(cam, rt);
+            return rt;
         }
 
         /// <summary>the pixels as the kept JPEG and its key, each through a temp file so a crash never leaves half of one</summary>

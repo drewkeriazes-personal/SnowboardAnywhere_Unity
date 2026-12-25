@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.Riding
         Paused,
         /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
         Replay,
+        /// <summary>the gear room: the mountain stands still behind it, drawn by nothing</summary>
+        Room,
     }
 
     /// <summary>
@@ -127,7 +129,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
-            AtmospherePass.Markers.Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
+            AtmospherePass.Markers.Append(SnowGlarePass.Marker).Concat(LensPass.Samplers.Select(s => s.name))
+                .Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
         LoadLog _load;
@@ -141,6 +144,7 @@ namespace SnowboardAnywhere.Game.Riding
         LiftNetwork _lifts;
         LiftLines _liftLines;
         WorldProps _props;
+        Buildings.Buildings _buildings;
         SnowVfx _vfx;
         TreeSnowShed _shed;
         StemColliders _stems;
@@ -187,7 +191,7 @@ namespace SnowboardAnywhere.Game.Riding
             Optional("test pipe", () => BuildTestPipe(pack));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("piste lines", () => BuildRuns(assets.RunLines));
-            Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
+            Optional("buildings", () => BuildBuildings(pack));
             Optional("lifts", () => BuildLifts(stream));
             _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
             Optional("props", () => BuildProps(pack));
@@ -225,6 +229,7 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.transform.SetParent(transform, false);
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+            GraphicsApply.SetAo(_cam, _options.Ao);
         }
 
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>
@@ -287,7 +292,6 @@ namespace SnowboardAnywhere.Game.Riding
         void BuildBridgesAndRoads(SnowboardAnywhere.Pack.PackReader pack, Shader shader)
         {
             _bridges = Child<Bridges>("Bridges");
-            _bridges.shader = shader;
             _bridges.focus = _cam.transform;
             _bridges.Init(pack, _options.BridgeGuess);
             _roads = Child<Roads.Roads>("Roads");
@@ -319,12 +323,11 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>U-53: the buildings, solid; each cell shown once the terrain under it is real</summary>
-        void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack, Material material)
+        void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack)
         {
-            var buildings = Child<Buildings.Buildings>("Buildings");
-            buildings.material = material;
-            buildings.GroundReady = Terrain.GroundReady;
-            buildings.Build(pack.Features, Session.Colliders);
+            _buildings = Child<Buildings.Buildings>("Buildings");
+            _buildings.GroundReady = Terrain.GroundReady;
+            _buildings.Build(pack.Features, pack.Meta.Slug, Session.Colliders);
         }
 
         /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
@@ -512,9 +515,11 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void LateFrame(float dt, RideView view)
         {
+            if (view == RideView.Room) { RoomFrame(dt); return; }
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
-            if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
+            using (FrameMarks.Of("ride sounds"))
+                if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
             _vfx.PuffsHeld = view == RideView.Paused;
             var rig = Rig;
@@ -549,7 +554,9 @@ namespace SnowboardAnywhere.Game.Riding
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
+            _buildings?.Follow(_cam.transform.position);
             DayFrame(view, dt);
+            _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
@@ -561,7 +568,8 @@ namespace SnowboardAnywhere.Game.Riding
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
             LiftFrame(view, dt, fx, fy);
-            var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
+            Landmark passed;
+            using (FrameMarks.Of("props")) passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
             StreamAhead(dt, fx, fy);
             GrowSnow(dt);
@@ -604,11 +612,8 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the outfit's colours and pieces on the rider (TS Session's settings outfit, applied as the settings change)</summary>
         public void ApplyOutfit(Settings s)
         {
-            var o = s.obj("outfit");
-            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-            _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
-            var look = RiderLook.FromOutfit(o);
-            _view.SetLook(look);
+            Dress(_view, s);
+            var look = RiderLook.FromOutfit(s.obj("outfit"));
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Game.People
         public const double Quiet = 0.1, Full = 0.75, BusyE = 8;
         /// <summary>riders are drawn on carriers this near the focus (m): a 1 m figure is about 3 px there at 1080p</summary>
         public const double DrawR = 350;
+        /// <summary>riders in a cabin, which show only through its near version's glass: solid from here on (m, BuiltDetail)</summary>
+        public const double CabinDrawR = 100;
         /// <summary>about a third of riders on a board, as the crowd (<see cref="Crowd"/>'s Make)</summary>
         public const double SkiShare = 0.7;
         /// <summary>a cabin's seats: four a bench, two benches facing each other</summary>
@@ -76,7 +78,7 @@ namespace SnowboardAnywhere.Game.People
         /// Lift i's seated riders at <paramref name="time"/> (the carriers' clock) into <paramref name="into"/> (cleared
         /// first), at <paramref name="crowd"/>'s Rider density: none while the crowd is off (Settings > Other riders, or
         /// `-people off`), on a surface lift or carpet, on the way down, outside the load points, on carrier
-        /// <paramref name="hidden"/> (the player's own, -1 none) or past DrawR from the focus (fx, fy).
+        /// <paramref name="hidden"/> (the player's own, -1 none) or past DrawR (a cabin: CabinDrawR) from the focus (fx, fy).
         /// </summary>
         public void Fill(int i, double time, int hidden, double fx, double fy, Crowd crowd, int outfits, List<LiftSeat> into)
         {
@@ -95,7 +97,7 @@ namespace SnowboardAnywhere.Game.People
                 if (q < LiftLine.LOAD_OFFSET || q > l.length - LiftLine.LOAD_OFFSET) continue;
                 l.CarrierAt(k, time, _at);
                 double d = Geom2D.Length(_at[0] - fx, _at[1] - fy);
-                if (d > DrawR) continue;
+                if (d > (cabin ? CabinDrawR : DrawR)) continue;
                 for (int s = 0; s < seats; s++)
                 {
                     double trip = lap * 16 + s;
@@ -121,7 +123,7 @@ namespace SnowboardAnywhere.Game.People
                     (float)(LiftRuntime.CHAIR_SEAT_TOP - LiftRuntime.SEAT_TOP), 0, false, false, skis, outfit, distance);
             }
             const int perBench = CabinSeats / 2;
-            double bench = LiftRuntime.CABIN_W - 0.2; // the bench's length across the cabin (LiftModels.CabinShell)
+            double bench = LiftRuntime.CABIN_W - 0.2; // the bench's length across the cabin (LiftKit.CabinShell)
             bool front = s >= perBench;
             double x = -bench / 2 + bench / perBench * (s % perBench + 0.5);
             double y = LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H - LiftRuntime.SEAT_TOP;

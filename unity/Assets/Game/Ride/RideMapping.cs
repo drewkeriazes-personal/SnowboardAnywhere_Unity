@@ -90,6 +90,7 @@ namespace SnowboardAnywhere.Game.Ride
                 tk &= i.AcrossRight == 0;
                 br &= i.AcrossLeft == 0;
             }
+            i.Ahead = br || jp ? 0 : tk || i.AcrossLeft > 0 && i.AcrossRight > 0 ? 1 : Math.Max(0, padY);
             tk |= stickTuck;
             br |= stickBrake;
             if (!jp && _jumpPrev) i.JumpReleased = true;
@@ -122,6 +123,8 @@ namespace SnowboardAnywhere.Game.Ride
             }
             // the body, the camera and the sound read the tuck here; the sim makes it of the two triggers itself
             i.Tuck |= swings && r.OnGround && r.Triggers.Tucked;
+            // skating on his own he stands up to push
+            if (r.SkateTune.On && r.OneFooted) i.Tuck = false;
             return i;
         }
     }

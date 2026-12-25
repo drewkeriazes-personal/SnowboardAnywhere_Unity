@@ -49,8 +49,7 @@ namespace SnowboardAnywhere.Rider.Tests
         {
             var slim = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim);
             Assert.IsFalse(WindTune.Loose(slim.Fit), "the original body takes the pieces' fit");
-            foreach (var model in new[] { RiderModel.V1, RiderModel.V2, RiderModel.V3 })
-                Assert.IsTrue(WindTune.Loose(slim.WithModel(model).Fit), $"{model} reads as shell over baggy");
+            Assert.IsTrue(WindTune.Loose(slim.WithModel(RiderModel.V4).Fit), "the model reads as shell over baggy");
             Assert.IsTrue(WindTune.Loose(RiderLook.Default.Fit), "the default rider is baggy");
         }
 
@@ -77,7 +76,7 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void EveryPartBillowsLessThanASleeveIsWide()
         {
-            // the reach is how far cloth stands off what it covers: a few cm, under a sleeve's 7 cm radius on V3
+            // the reach is how far cloth stands off what it covers: a few cm, under a sleeve's 6 cm radius on V4
             foreach (double r in new[] { D.Sleeve, D.Torso, D.Legs })
                 Assert.That(r, Is.GreaterThan(0).And.LessThanOrEqualTo(0.05), "a reach between none and 5 cm");
             Assert.LessOrEqual(D.Sleeve, D.Torso, "a sleeve has less room than the jacket's body");

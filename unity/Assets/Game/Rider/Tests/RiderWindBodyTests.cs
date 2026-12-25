@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
-    /// The wind on the drawn rider, at the knobs Drew rode V3 at (amp 0.08, baggy 2.5: 20 cm of flap), where the sleeves
+    /// The wind on the drawn rider, at the knobs Drew rode the model at (amp 0.08, baggy 2.5: 20 cm of flap), where the sleeves
     /// flared into bell bottoms and the cloth passed through the arms: RiderWindOffset (on the GPU, RiderWindCheck.compute)
     /// moves every vertex of the skinned meshes as the draw does, posed by RiderView riding at 12 m/s, for 8 winds round the
     /// rider at 4 phases of the wave each. A sleeve fattens by at most its reach anywhere along the arm (the cuff no more
@@ -73,8 +73,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int i = 0; i < 10; i++) view.Update(r, 1 / 60f, false, false);
             if (tuck) for (int i = 0; i < 40; i++) view.Update(r, 1 / 60f, true, false);
             rig = view.Rig;
-            var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand }
-                .Select(a => view.Rig[a]).ToList();
+            var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand };
             var body = new Body();
             foreach (var sr in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -93,7 +92,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     foreach (int i in sr.sharedMesh.GetTriangles(s)) slot[i] = s;
                 for (int i = 0; i < v.Length; i++)
                     body.Add(to.MultiplyPoint3x4(v[i]), to.MultiplyVector(n[i]).normalized, c[i].r, c[i].a, slot[i],
-                        arms.Contains(MainBone(rig, sr.bones[Heaviest(w[i])])));
+                        arms.Contains(rig.MainBone(sr.bones[Heaviest(w[i])])));
                 body.tris.AddRange(sr.sharedMesh.triangles.Select(i => at + i));
             }
             // the board and its bindings, still
@@ -117,13 +116,6 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             if (w.weight1 > most) (bone, most) = (w.boneIndex1, w.weight1);
             if (w.weight2 > most) (bone, most) = (w.boneIndex2, w.weight2);
             return w.weight3 > most ? w.boneIndex3 : bone;
-        }
-
-        /// <summary>one of the rig's 18 bones: `t`, or the one a cloth bone hangs from</summary>
-        static Transform MainBone(RiderRig rig, Transform t)
-        {
-            while (System.Array.IndexOf(rig.bones, t) < 0) t = t.parent;
-            return t;
         }
 
         /// <summary>the winds the measurement blows: 8 directions round the rider, level, each at 4 phases of the wave</summary>
@@ -279,7 +271,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return m;
         }
 
-        [TestCase(RiderModel.V3)]
+        [TestCase(RiderModel.V4)]
         [TestCase(RiderModel.Original)]
         public void ASleeveRipplesAlongTheArm(RiderModel model)
         {
@@ -296,11 +288,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.GreaterOrEqual(m.grow.Min(), 0.5f * reach, $"and every band billows. {m.log}");
         }
 
-        [TestCase(RiderModel.V3, false, 0.01f, TestName = "V3 riding stays within 1 cm of the still parts")]
+        [TestCase(RiderModel.V4, false, 0.01f, TestName = "V4 riding stays within 1 cm of the still parts")]
         [TestCase(RiderModel.Original, false, 0.003f, TestName = "Original riding stays out of the still parts")]
         // the tuck bends the knees past the riding pose the room was fitted in, so the calves billow up to 3 cm into the
         // highbacks at a few vertices: the known residual, locked here
-        [TestCase(RiderModel.V3, true, 0.03f, TestName = "V3 tucked stays within 3 cm of the still parts")]
+        [TestCase(RiderModel.V4, true, 0.03f, TestName = "V4 tucked stays within 3 cm of the still parts")]
         public void TheClothStaysOutOfTheStillParts(RiderModel model, bool tuck, float most)
         {
             var m = Measure(model, tuck);

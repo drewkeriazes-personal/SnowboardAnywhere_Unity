@@ -28,9 +28,7 @@ namespace SnowboardAnywhere.Sim
         public const double UnstrapTime = 0.8, StrapTime = 1.0;
         public const double UnstrapSpeed = 1.5, StrapSpeed = 0.3;
         public const double StepUp = 0.45, StepTime = 0.25, ClimbUp = 1.4, MantleTime = 0.9, MantleProbe = 0.7;
-        public const double Walk = 1.4, Sprint = 3.8, Jog = 2.4, Back = 0.6;
-        public const double Stamina = 4;
-        public const double StaminaResume = 1.5;
+        public const double Walk = 1.4, Sprint = 3.8, Back = 0.6;
         public const double ClimbMax = 35, CrawlMax = 45, Crawl = 0.6, BodyL = 2.5;
         public const double CrawlFloor = 0.6, CrawlSprint = 1.5, SinkSlow = 2.2, SinkFloor = 0.4, CrawlSink = 0.5, ClimbMinPace = 0.4;
 
@@ -118,6 +116,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the slowest a rider leaves the snow over a rollover, and over a built kicker's lip (m/s)</summary>
         public const double TakeoffSpeed = 6, KickerSpeed = 2;
         public const double LipRise = 0.1;
+        /// <summary>
+        /// <see cref="TakeoffLift"/> on a fully bumped up groomer: standing on stiff legs the board leaves where the snow falls
+        /// away at about 1.5 g, on soft knees (a full squat) at about 3.5 g, as the moguls' legs hold it
+        /// </summary>
+        public const double SoftLiftStiff = 0.04, SoftLiftKnees = 0.2;
         public const double LipPreload = 0.8, LipFlex = 0.6;
 
         // ---- press balance (FEAT-140, FEAT-152)

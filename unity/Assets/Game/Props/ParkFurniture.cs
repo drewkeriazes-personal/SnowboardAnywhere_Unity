@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -15,7 +16,8 @@ namespace SnowboardAnywhere.Game.Props
     /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, the net along a pipe's decks, and its entrance.
     /// Looks from photos: the red poles, tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
     /// (Commons: Wintersports terrain park P1391), the red net at Terry Peak. Built once, still, and not solid. Each park is
-    /// two meshes (what casts a shadow, and the rope) in one material, and one see-through net.
+    /// two meshes (what casts a shadow, and the rope) in one material, and one see-through net; all their timber is one mesh in the built
+    /// surfaces' material.
     /// </summary>
     public sealed class ParkFurniture
     {
@@ -37,6 +39,9 @@ namespace SnowboardAnywhere.Game.Props
         readonly Func<double, double, double> _height;
         readonly ParkPaintwork _paint;
         readonly Material _net;
+        static readonly Coat Timber = Coat.Of(Surface.Timber, "#8a6a48");
+        /// <summary>every sign's legs and gate's posts: one mesh, one draw</summary>
+        readonly BuiltMesh _timber;
         readonly List<ParkSign> _signs;
         readonly List<ParkEdge> _edges;
         bool _metric;
@@ -58,12 +63,15 @@ namespace SnowboardAnywhere.Game.Props
             var shader = Resources.Load<Shader>("ParkNet") ?? throw new MissingReferenceException("Resources/ParkNet.shader is missing");
             _net = new Material(shader) { name = "park net" };
             var signs = new SolidMesh();
+            _timber = new BuiltMesh();
             foreach (var j in jumps) Flags(signs, j);
             foreach (var s in _signs) Sign(signs, s);
             foreach (var j in jibs) Jib(signs, j);
             if (jumps.Count + jibs.Count > 0) Part("park signs", signs, true);
             foreach (var e in edges) Fence(e.Name, e.Spans, e);
             foreach (var p in pipes) Fence("halfpipe", ParkEdge.AlongPipe(p));
+            if (_timber.Tri.Count > 0)
+                PropMaterial.Part(Root.transform, "park timber", BuiltLook.ToMesh(_timber, "park timber"), true, BuiltLook.Material);
         }
 
         /// <summary>the signs' speeds in km/h, or mph (Settings > Units)</summary>
@@ -123,9 +131,17 @@ namespace SnowboardAnywhere.Game.Props
             {
                 var at = foot + ahead * 0.06f + right * ((i - 0.5f) * (w - 0.2f));
                 float high = lift + h * 0.9f + Sink;
-                m.Box(at + Vector3.up * (high / 2 - Sink), right * 0.09f, Vector3.up * high, ahead * 0.09f, _paint.Timber, _paint.Timber);
+                Post(at, right, ahead, 0.09f, high);
             }
             m.Box(foot + Vector3.up * (lift + h / 2), right * w, Vector3.up * h, ahead * 0.03f, face, _paint.Grey);
+        }
+
+        /// <summary>a square timber post `high` m long, sunk into the snow at `foot`, its corners eased</summary>
+        void Post(Vector3 foot, Vector3 right, Vector3 ahead, float wide, float high)
+        {
+            Float3 F(Vector3 v) => new Float3(v.x, v.y, v.z);
+            _timber.Box(F(foot + Vector3.up * (high / 2 - Sink)), F(right * wide), new Float3(0, high, 0), F(ahead * wide), Timber,
+                0.08 * wide);
         }
 
         void Jib(SolidMesh m, JibShape j)
@@ -203,8 +219,7 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var foot in new[] { left, far })
             {
                 float high = head + HeadH + 0.15f - foot.y + Sink;
-                m.Box(foot + Vector3.up * (high / 2 - Sink), right * GatePost, Vector3.up * high, ahead * GatePost,
-                    _paint.Timber, _paint.Timber);
+                Post(foot, right, ahead, GatePost, high);
             }
             var middle = new Vector3((left.x + far.x) / 2, head + HeadH / 2, (left.z + far.z) / 2);
             m.Box(middle, right * (wide - GatePost), Vector3.up * HeadH, ahead * 0.08f, _paint.Name(e), _paint.Timber);

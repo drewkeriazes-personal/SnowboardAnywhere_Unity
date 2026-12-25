@@ -9,9 +9,9 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Lifts
 {
     /// <summary>
-    /// FEAT-441 (U-52): the TS world/Lifts.ts scene side (TS class Lifts, which answers the sims' LiftNetwork). One GameObject per lift under <see cref="Root"/>: its towers,
-    /// tower heads, footings and terminals in one static mesh, the two ropes as lines, and its carriers, moved by
-    /// <see cref="Update"/> and drawn as one instanced mesh (LiftCarriers).
+    /// FEAT-441 (U-52): the TS world/Lifts.ts scene side (TS class Lifts, which answers the sims' LiftNetwork). One GameObject per lift under <see cref="Root"/>, its two
+    /// ropes as lines; its towers, stations and carriers (moved by <see cref="Update"/>) are drawn with every other lift's
+    /// (LiftCarriers).
     /// Lifts are built at once on whatever ground is loaded, then rebuilt as better ground arrives
     /// (<see cref="Maintain"/>): level 1 once the coarse, mid and far tiles under the line are in, level 2 once the fine
     /// ones are, for lifts whose bottom is within 400 m of the rider. The gold boarding ring under <see cref="Markers"/>.
@@ -153,24 +153,6 @@ namespace SnowboardAnywhere.Game.Lifts
             time = CarrierTime ?? simTime;
             Reveal();
             carried?.KeepStep(time, up);
-        }
-
-        /// <summary>
-        /// The runs (start, count) that draw <paramref name="count"/> carriers in draws of at most <paramref name="max"/>,
-        /// leaving out <paramref name="hidden"/> (-1: none), into <paramref name="runs"/>, which is cleared first: no
-        /// garbage, since it runs per lift and camera every frame.
-        /// </summary>
-        public static void CarrierRuns(int count, int hidden, int max, List<(int start, int count)> runs)
-        {
-            runs.Clear();
-            bool hides = hidden >= 0 && hidden < count;
-            Split(0, hides ? hidden : count);
-            if (hides) Split(hidden + 1, count);
-
-            void Split(int from, int to)
-            {
-                for (int s = from; s < to; s += max) runs.Add((s, Math.Min(max, to - s)));
-            }
         }
 
         /// <summary>lift i was rebuilt: draw it again and put its carriers at the current time (Unity side)</summary>

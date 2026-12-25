@@ -29,6 +29,11 @@ namespace SnowboardAnywhere.Sim
         /// the way down the hill (<see cref="Downhill"/>) and not a tuck
         /// </summary>
         public double Fore;
+        /// <summary>
+        /// how far the player pushes forward, 0..1, however his controls say it: the stick, the tuck's button or both triggers;
+        /// 0 with the brake or the jump (<see cref="Skater"/>)
+        /// </summary>
+        public double Ahead;
         /// <summary>the tuck's own button held whatever it does on the snow, for a lift's fast-forward</summary>
         public bool TuckButton;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
@@ -51,7 +56,7 @@ namespace SnowboardAnywhere.Sim
             Steer = from.Steer; Tuck = from.Tuck; Brake = from.Brake; JumpHeld = from.JumpHeld; JumpReleased = from.JumpReleased;
             Grab = from.Grab; TuckDepth = from.TuckDepth; BrakeDepth = from.BrakeDepth; Squat = from.Squat; Skate = from.Skate;
             AcrossLeft = from.AcrossLeft; AcrossRight = from.AcrossRight; SwingLeft = from.SwingLeft; SwingRight = from.SwingRight;
-            AcrossKey = from.AcrossKey; Fore = from.Fore;
+            AcrossKey = from.AcrossKey; Fore = from.Fore; Ahead = from.Ahead;
             TuckButton = from.TuckButton; Lean = from.Lean; Balance = from.Balance; PressButton = from.PressButton;
         }
     }
@@ -63,6 +68,8 @@ namespace SnowboardAnywhere.Sim
         public double Stand;
         /// <summary>FEAT-059: mogul amplitude under the rider, metres (0 off the bump fields)</summary>
         public double Moguls;
+        /// <summary>0..1 how bumped up a groomed run is under the rider by this hour (<see cref="AfternoonBumps"/>)</summary>
+        public double Soft;
         /// <summary>FEAT-159: 0..1 brush the board is riding through</summary>
         public double Shrub;
         /// <summary>FEAT-333: 0..1 how worn the snow is by a tree line (packed, tracked)</summary>

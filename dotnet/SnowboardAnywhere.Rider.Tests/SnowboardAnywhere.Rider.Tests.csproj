@@ -11,6 +11,7 @@
     <Compile Include="../../unity/Assets/Game/Rider/ArmCarriage.cs" Link="ArmCarriage.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RagdollBody.cs" Link="RagdollBody.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BoardShape.cs" Link="BoardShape.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/ClothChain.cs" Link="ClothChain.cs" />
     <Compile Include="../SnowboardAnywhere.Sim.Tests/PipeRun.cs" Link="PipeRun.cs" />
     <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" Link="ParkPlane.cs" />

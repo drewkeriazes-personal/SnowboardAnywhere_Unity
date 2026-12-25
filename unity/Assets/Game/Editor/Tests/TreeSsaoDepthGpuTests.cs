@@ -11,11 +11,12 @@ namespace SnowboardAnywhere.Game.EditorTests
     /// <summary>
     /// The trees wholly deeper than SSAO reads kept out of its prepass (TreeRenderer.ssaoDepth): at Mid-Vail Wildwood looking
     /// east, on a 4x MSAA target, with two URP Lit walls across the stand for SSAO to show on (the trees take none), one at
-    /// 70 m eye depth on the left half and one at 75 m on the right. The picture is the same to the pixel with every tree in
-    /// the prepass; trimming at 50 m and at 65 m moves pixels on the left and the right wall, so the walls see the trees round
-    /// them. 75 m is about as deep as SSAO shows at all: its obscurance subtracts kBeta 0.004 times the depth (0.3 m, the
-    /// Radius, at 75 m) and its result fades by (1 - depth / Falloff) squared (SSAO.hlsl), so walls at 80 to 99.5 m moved no
-    /// pixel even with the trees 10 m in front of them trimmed. On the GPU, needs packs/vail.
+    /// 70 m eye depth on the left half and one at 72 m on the right. The picture is the same to the pixel with every tree in
+    /// the prepass; trimming at 50 m and at 60 m moves pixels on the left and the right wall, so the walls see the trees round
+    /// them. 75 m is about as deep as SSAO shows at all, less than one step of 8 bits under the midday exposure: its
+    /// obscurance subtracts kBeta 0.004 times the depth (0.3 m, the Radius, at 75 m) and its result fades by (1 - depth /
+    /// Falloff) squared (SSAO.hlsl), so walls at 80 to 99.5 m moved no pixel even with the trees 10 m in front of them
+    /// trimmed. On the GPU, needs packs/vail.
     /// </summary>
     public sealed class TreeSsaoDepthGpuTests
     {
@@ -40,7 +41,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                 StillCapture.Settle(terrain, cam);
                 EyeCamera.Place(cam, pose, terrain.GroundNow);
                 Wall(cam, lit, 70, -1);
-                Wall(cam, lit, 75, 1);
+                Wall(cam, lit, 72, 1);
                 StillCapture.SettleTrees(trees, cam);
 
                 trees.ssaoDepth = 1e8f;
@@ -49,18 +50,18 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var trimmed = TreeSsaoPrepassGpuTests.Shoot(cam, rt, trees, out _);
                 trees.ssaoDepth = 50;
                 var at50 = TreeSsaoPrepassGpuTests.Shoot(cam, rt, trees, out _);
-                trees.ssaoDepth = 65;
-                var at65 = TreeSsaoPrepassGpuTests.Shoot(cam, rt, trees, out _);
+                trees.ssaoDepth = 60;
+                var at60 = TreeSsaoPrepassGpuTests.Shoot(cam, rt, trees, out _);
 
                 var (left, right) = Differ(all, trimmed);
                 var (left50, _) = Differ(all, at50);
-                var (_, right65) = Differ(all, at65);
+                var (_, right60) = Differ(all, at60);
                 TestContext.WriteLine($"pixels that differ from every tree in the prepass (left, right): at {TreeBands.SsaoDepth} m "
-                    + $"{left}, {right}; at 50 m {left50} on the 70 m wall; at 65 m {right65} on the 75 m wall");
+                    + $"{left}, {right}; at 50 m {left50} on the 70 m wall; at 60 m {right60} on the 72 m wall");
                 Assert.AreEqual(0, left + right, "pixels that changed with the trees past SsaoDepth out of the prepass");
                 Assert.Greater(left50, 0, "the 70 m wall shows the AO of trees 50 to 70 m off");
-                Assert.Greater(right65, 0, "the 75 m wall shows the AO of trees 65 to 75 m off");
-                foreach (var t in new[] { all, trimmed, at50, at65 }) Object.DestroyImmediate(t);
+                Assert.Greater(right60, 0, "the 72 m wall shows the AO of trees 60 to 72 m off");
+                foreach (var t in new[] { all, trimmed, at50, at60 }) Object.DestroyImmediate(t);
             }
             finally
             {

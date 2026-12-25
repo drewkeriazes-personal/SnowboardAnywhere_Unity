@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -20,7 +21,7 @@ namespace SnowboardAnywhere.Game.UI
     public sealed class SrgbPanel : MonoBehaviour
     {
         /// <summary>the camera the UI is composited onto: the one that shows the game</summary>
-        public Camera Camera { get; private set; }
+        public Camera Camera { get; set; }
         /// <summary>the panel's texture: sRGB values, premultiplied alpha</summary>
         public RenderTexture Target { get; private set; }
 
@@ -45,6 +46,7 @@ namespace SnowboardAnywhere.Game.UI
         // before UI Toolkit lays out and repaints, so a resized window never shows a blank frame
         void Update()
         {
+            using var mark = FrameMarks.Of("UI panel");
             if (Camera != null) Fit(Camera.pixelWidth, Camera.pixelHeight);
         }
 

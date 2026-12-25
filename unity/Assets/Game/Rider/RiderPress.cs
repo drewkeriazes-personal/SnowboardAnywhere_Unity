@@ -19,8 +19,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float FLEX_W = 21, FLEX_ZETA = 0.45f;
         /// <summary>FEAT-140: a held press bends this share of full flex, deeper by BAL_BEND toward the loaded end, never past BEND_MAX</summary>
         const float PRESS_BEND = 0.8f, BAL_BEND = 0.5f, BEND_MAX = 1.15f;
-        /// <summary>FEAT-140: the whole board tips up about its loaded tip (rad at the edge of the balance), its response (s), the hips' further shift at full tip (m), and the tip's pivot from the centre (m, the TS BOARD_HALF)</summary>
+        /// <summary>FEAT-140: the whole board tips up about its loaded tip (rad at the edge of the balance), its response (s), the hips' further shift at full tip (m), and the tip's pivot from the plain board's centre (m, the TS BOARD_HALF)</summary>
         const float PRESS_TIP = 32 * D2R, TIP_RESPONSE = 0.12f, TIP_SHIFT = 0.1f, TIP_HALF = 0.72f;
+        float TipHalf => TIP_HALF + Rig.BoardLonger;
         /// <summary>FEAT-125: on a full press the hips move this far toward the loaded end (m), reached at this much bend</summary>
         const float HIP_SHIFT = 0.3f, PRESS_FLEX = 0.6f;
         /// <summary>FEAT-125: the leg over the unloaded end reaches this share of its length; the head takes this share of the pelvis roll back out</summary>
@@ -41,7 +42,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// share of a press's tip the board keeps on a rail, held near level. A box is too wide to dip past: the loaded end
         /// lies flat across it, and only the bend lifts the free end
         /// </summary>
-        const float SlideOut = 0.4f, SlideTip = 0.35f;
+        const float SlideTip = 0.35f;
+        float SlideOut => 0.4f * Rig.BoardHalf / RiderRig.BOARD_HALF;
         /// <summary>FEAT-125: the fore-aft swing as a share of the up-down wave, the elbow's bend (deg) per rad of wave, the pop's length (s) and lift (rad)</summary>
         const float FLAIL_SWING = 0.6f, FLAIL_ELBOW = 40, POP_T = 0.4f, POP_LIFT = 0.45f;
 
@@ -59,6 +61,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>FEAT-118: the board's bend as drawn (0 flat .. 1 full load), its rate, and the loaded end (-1 tail, +1 nose)</summary>
         public float flex;
         float flexV;
+        /// <summary>the weight coming off the board: its camber springs back (s)</summary>
+        const float CAMBER_S = 0.06f;
+        float unweighted;
         int flexDir = -1;
         /// <summary>FEAT-140: the board's tip up on its loaded end (rad)</summary>
         public float tip => tipF.x;
@@ -85,7 +90,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float h = Mathf.Min(dt, 0.05f);
             flexV += (FLEX_W * FLEX_W * (target - flex) - 2 * FLEX_ZETA * FLEX_W * flexV) * h;
             flex += flexV * h;
-            Rig.flex.Bend(flex, flexDir);
+            unweighted = Mathf.MoveTowards(unweighted, r.OnGround || r.Grinding || seated ? 0 : 1, h / CAMBER_S);
+            Rig.flex.Bend(flex, flexDir, unweighted);
             // FEAT-140: deep in a press the whole board tips up about its loaded tip; a held press in the air tips it half way
             float deep = Mathf.Clamp01(0.5f + 0.5f * bal);
             float tipTo = seated ? 0
@@ -98,7 +104,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 float sz = flexDir < 0 ? 1 : -1;
                 // snow gives under the last of the tip; steel and plastic do not, so there he stands on the very end
-                float half = r.Grinding ? RiderRig.BOARD_HALF : TIP_HALF;
+                float half = r.Grinding ? Rig.BoardHalf : TipHalf;
                 var end = V(0, 0, sz * Mathf.Lerp(half, SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
                 var q = Euler(sz * tipF.x, 0, -ex); // + about x lifts the nose
                 Rig.board.localRotation = q;
@@ -196,7 +202,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>BUG-047 / FEAT-140: the least hip height over the deck at `hipZ`, on the bend and up a tipped board</summary>
         float HipFloor(float hipZ)
         {
-            float tipRise = Mathf.Max(0, TIP_HALF + flexDir * hipZ) * Mathf.Sin(Mathf.Max(0, tipF.x));
+            float tipRise = Mathf.Max(0, TipHalf + flexDir * hipZ) * Mathf.Sin(Mathf.Max(0, tipF.x));
             return Rig.flex.DeckY(hipZ) + DECK_TOP + HIP_CLEAR + tipRise;
         }
 
@@ -231,7 +237,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>a new rig is flat and unpressed</summary>
         void ResetPress()
         {
-            flex = flexV = 0; flexDir = -1;
+            flex = flexV = unweighted = 0; flexDir = -1;
             tipF.Snap(0); hipZF.Snap(0); balF.Snap(0); slideF.Snap(0);
             balance.Reset();
         }

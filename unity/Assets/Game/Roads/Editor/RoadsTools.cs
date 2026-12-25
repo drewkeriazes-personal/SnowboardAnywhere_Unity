@@ -32,7 +32,6 @@ namespace SnowboardAnywhere.Game.Roads.EditorTools
             bench.roads = new GameObject("Roads").AddComponent<Roads>();
             bench.roads.shader = shader;
             bench.bridges = new GameObject("Bridges").AddComponent<Bridges>();
-            bench.bridges.shader = shader;
             EditorSceneManager.SaveScene(scene, ScenePath);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

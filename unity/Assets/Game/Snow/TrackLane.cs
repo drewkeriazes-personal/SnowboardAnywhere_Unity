@@ -23,14 +23,16 @@ namespace SnowboardAnywhere.Game.Snow
         static readonly Color PipeTone = new Color(0.9f, 0.94f, 0.98f, 0.7f);
 
         [StructLayout(LayoutKind.Sequential)]
-        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector2 stamp; }
+        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector4 stamp; public Vector4 cut, up; }
         static readonly VertexAttributeDescriptor[] Layout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position),
             new VertexAttributeDescriptor(VertexAttribute.Normal),
             new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 4),
         };
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
 
@@ -157,7 +159,7 @@ namespace SnowboardAnywhere.Game.Snow
             float fill = ring.Fill(s);
             float depth = sec[o + 6] * fill, ridge = sec[o + 8] * fill;
             float ec = TrackProfile.EdgeCurve(Math.Abs(tilt));
-            Span<float> xs = stackalloc float[P], ys = stackalloc float[P];
+            Span<float> xs = stackalloc float[P], ys = stackalloc float[P], hs = stackalloc float[P];
             for (int k = 0; k < P; k++)
             {
                 var pr = Profile[k];
@@ -173,14 +175,17 @@ namespace SnowboardAnywhere.Game.Snow
                 // pushed snow: a ridge on the downhill lip (a little on the other), half height at the wall top
                 float rs = 0.25f + 0.75f * Math.Max(0, side * ridgeSide);
                 float rh = pr.H > 0.2f ? ridge * rs : pr.H > 0.1f ? 0.5f * ridge * rs : 0;
-                xs[k] = off; ys[k] = ground[s * P + k] + h * depth + rh;
+                xs[k] = off; hs[k] = h * depth + rh; ys[k] = ground[s * P + k] + hs[k];
                 ref var v = ref verts[s * P + k];
                 v.pos = new Vector3(cx + ax * off, ys[k], cz + az * off);
-                if (pipe) v.pos = new Vector3(cx + ax * off, sec[o + 1] + ay * off, cz + az * off) + gn * (h * depth + rh);
+                if (pipe) v.pos = new Vector3(cx + ax * off, sec[o + 1] + ay * off, cz + az * off) + gn * hs[k];
                 v.spread = new Vector4(ax * side, ay * side, az * side, Math.Abs(off));
                 // stamp: the floor packed (polished when scraped, less in soft snow), the wall top half, the lips loose
                 float packed = (pr.H < 0 ? 0.6f + 0.4f * polish : pr.H < 0.2f ? 0.3f : 0) * (1 - 0.5f * soft) * Math.Min(1, fill * 3);
-                v.stamp = pipe ? Vector2.zero : new Vector2(h * depth + rh, packed); // the sag is a height map, which a wall is not
+                // and the snow it worked over, whose groomed lines are gone
+                float worked = pr.A > 0 ? Math.Min(1, fill * 3) : 0, reach = TrackProfile.WorkedReach(k, off);
+                v.stamp = pipe ? new Vector4(0, 0, worked, reach) // the sag is a height map, which a wall is not
+                    : new Vector4(hs[k], packed, worked, reach);
             }
             // normals from the profile slope across the track, tilted onto the slope (BUG-021); a carve's wall vertices take
             // the wall's own slope so a 1 cm wall still catches the light
@@ -200,6 +205,9 @@ namespace SnowboardAnywhere.Game.Snow
                 float len = Hyp(dx, dy);
                 ref var v = ref verts[s * P + k];
                 v.nor = ta * (-dy / len) + gn * (dx / len);
+                // for the walls' own shadow: where across the cut this is, and the lips that stand over it
+                v.cut = new Vector4(xs[k], half, Math.Max(hs[1], hs[2]), Math.Max(hs[P - 3], hs[P - 2]));
+                v.up = new Vector4(gn.x, gn.y, gn.z, hs[k]);
                 // the terrain's snow (the shader's _Snow), the polished floor a little brighter, a knife cut's slot darker
                 bool floor = Profile[k].H < 0;
                 float tone = floor ? 1 + 0.03f * polish : 0.98f;

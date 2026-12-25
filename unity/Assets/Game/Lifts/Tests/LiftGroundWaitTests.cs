@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         public void TheObjectsFollowShown()
         {
             bool ready = false;
-            var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => ready);
+            var lifts = new LiftNetwork(_stream, (Transform)null, 28, (x0, y0, x1, y1) => ready);
             try
             {
                 var express = Express(lifts);
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         [Test]
         public void ARebuildOfAHiddenLiftKeepsItHidden()
         {
-            var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => false);
+            var lifts = new LiftNetwork(_stream, (Transform)null, 28, (x0, y0, x1, y1) => false);
             try
             {
                 var express = Express(lifts);
@@ -94,20 +94,20 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             finally { lifts.Dispose(); }
         }
 
-        /// <summary>the perf ablation hides a lift by its renderers: the carriers, drawn without one, hide with its towers</summary>
+        /// <summary>the perf ablation hides a lift by its renderers: its towers, stations and carriers, drawn without one, hide with its ropes</summary>
         [Test]
-        public void HiddenTowersHideTheCarriers()
+        public void HiddenRopesHideTheCarriers()
         {
             var lifts = new LiftNetwork(_stream);
             try
             {
                 var express = Express(lifts);
                 var lift = Drawn(lifts).Single(g => g.name == "lift Synth Express").transform;
-                var towers = lift.Find("towers and terminals").GetComponent<Renderer>();
+                var ropes = lift.Find("cables").GetComponent<Renderer>();
                 Assert.IsTrue(lifts.DrawsCarriers(express));
-                towers.forceRenderingOff = true;
-                Assert.IsFalse(lifts.DrawsCarriers(express), "forced off with the towers");
-                towers.forceRenderingOff = false;
+                ropes.forceRenderingOff = true;
+                Assert.IsFalse(lifts.DrawsCarriers(express), "forced off with the ropes");
+                ropes.forceRenderingOff = false;
                 lifts.Root.SetActive(false);
                 Assert.IsFalse(lifts.DrawsCarriers(express), "none with the lifts' root off");
             }

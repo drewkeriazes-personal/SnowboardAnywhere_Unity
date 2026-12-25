@@ -175,6 +175,12 @@ namespace SnowboardAnywhere.Options.Tests
                 Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
             Assert.That((o.Weather, o.Cover, o.ShadowType, o.People), Is.EqualTo(("clear", "off", (ShadowFilter?)ShadowFilter.Off, "sitters")));
             Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
+            Assert.That((Args().Ao, Args("-ao", "normals").Ao, Args("-ao", "off").Ao, Args("-ao", "depth").Ao), Is.EqualTo(
+                ((AmbientOcclusion?)null, (AmbientOcclusion?)AmbientOcclusion.Normals, (AmbientOcclusion?)AmbientOcclusion.Off,
+                    (AmbientOcclusion?)AmbientOcclusion.Depth)));
+            var none = Args("-ao", "none");
+            Assert.That((none.Ao, none.Warnings.Count), Is.EqualTo(((AmbientOcclusion?)null, 1)),
+                "an unknown one warns and changes nothing");
             foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
         }
 
@@ -223,16 +229,16 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
             Assert.That((o.UiStill, o.OutrunSeed, o.MenuPicker), Is.EqualTo(("ui", (uint?)7, true)));
             var perf = Args("-perf", "perf.json", "-perfSpots", @"C:\a\spot.json;C:\b\spot.json", "-perfPreset", "low", "-perfHold", "2", "-perfRide", "3", "-vsync",
-                "-perfAblate", "-perfTerms");
+                "-perfAblate", "-perfTerms", "-perfMarks");
             Assert.That(perf.Warnings, Is.Empty, "the perf run's options");
             Assert.That(Args("-perf", "perf.json", "-perfPreset", "ultra").Warnings, Has.Count.EqualTo(1), "a preset the run does not have");
             Assert.That((perf.Perf, perf.PerfSpots, perf.PerfPreset, perf.PerfHold, perf.PerfRide),
                 Is.EqualTo(("perf.json", @"C:\a\spot.json;C:\b\spot.json", "low", (double?)2, (double?)3)));
             var terms = Args("-perf", "perf.json", "-perfTerms");
-            Assert.That((perf.PerfAblate, perf.PerfTerms, terms.PerfAblate, terms.PerfTerms), Is.EqualTo((true, true, false, true)),
-                "the ablation and the terrain's terms are asked for apart");
-            var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames", "-gaugeStills", "g");
-            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames, app.GaugeStills), Is.EqualTo((0, "maps", true, "frames", "g")),
+            Assert.That((perf.PerfAblate, perf.PerfTerms, perf.PerfMarks, terms.PerfAblate, terms.PerfTerms, terms.PerfMarks),
+                Is.EqualTo((true, true, true, false, true, false)), "the ablation, the terrain's terms and the marks are asked for apart");
+            var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames", "-gaugeStills", "g", "-gearStill", "gear");
+            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames, app.GaugeStills, app.GearStill), Is.EqualTo((0, "maps", true, "frames", "g", "gear")),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
             Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");

@@ -280,10 +280,49 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             // the photos' salmon light: red well over blue, and near the midday white rather than TS's grey (123, 119, 123)
             Assert.That(snow[0] - snow[2], Is.GreaterThan(40), "warm");
             Assert.That(snow[0], Is.GreaterThan(180), "bright");
-            l.Set(250, 12);
-            Assert.That(SkyLight.GoldenOf(12), Is.EqualTo(0), "a higher sun is TS's");
+            Assert.That(SkyLight.GoldenOf(26), Is.EqualTo(0), "a winter noon is not golden");
             l.Overcast = true; l.Set(250, 3);
             Assert.That(l.SunColor[0] - l.SunColor[2], Is.LessThanOrEqualTo(0.32 + 1e-9), "no golden light through a deck");
+        }
+
+        /// <summary>flat snow under a clear low sun: more of its light comes from the sun than from the sky, so its shape shows</summary>
+        [TestCase(10), TestCase(12), TestCase(16), TestCase(20)]
+        public void ALowSunOutshinesTheSkyOnFlatSnow(double el)
+        {
+            double SunOverSky(bool lowSun)
+            {
+                var l = new SkyLight(2475, 3000) { Bluebird = true, LowSun = lowSun };
+                l.Set(230, el);
+                return l.SunColor[1] * l.SunIntensity * Math.Sin(el * Math.PI / 180) / (l.HemiColor[1] * l.HemiIntensity);
+            }
+            Assert.That(SunOverSky(true), Is.InRange(1.15, 2.5));
+            Assert.That(SunOverSky(false), Is.LessThan(0.7 * SunOverSky(true)), "the light this moves");
+        }
+
+        /// <summary>the clock runs through the hand-over from golden hour to midday with no dip in the light on flat snow</summary>
+        [Test]
+        public void TheSnowOnlyBrightensAsTheSunClimbs()
+        {
+            var l = new SkyLight(2475, 3000) { Bluebird = true };
+            double last = 0;
+            for (double el = 2; el <= 40; el += 0.5)
+            {
+                l.Set(180, el);
+                double flat = l.SunIntensity * Math.Sin(el * Math.PI / 180) + l.HemiIntensity;
+                Assert.That(flat, Is.GreaterThan(last * 0.97), $"at {el} deg");
+                last = Math.Max(last, flat);
+            }
+        }
+
+        [TestCase(26), TestCase(27), TestCase(40)]
+        public void NoonIsNotTouchedByTheLowSun(double el)
+        {
+            SkyLight On(bool low) { var l = new SkyLight(2475, 3000) { LowSun = low }; l.Set(180, el); return l; }
+            SkyLight a = On(true), b = On(false);
+            Assert.That(a.SunIntensity, Is.EqualTo(b.SunIntensity));
+            Assert.That(a.SunColor, Is.EqualTo(b.SunColor));
+            Assert.That(a.HemiColor, Is.EqualTo(b.HemiColor));
+            Assert.That(a.HemiIntensity, Is.EqualTo(b.HemiIntensity));
         }
     }
 }

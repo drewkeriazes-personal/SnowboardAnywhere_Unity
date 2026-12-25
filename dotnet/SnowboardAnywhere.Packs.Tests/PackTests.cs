@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Packs.Tests
             row = await RowOf("vail");
             Assert.That((row.note, row.act), Is.EqualTo(("", RowAct.load)));
             row = await RowOf("vail", "vail");
-            Assert.That((row.note, row.on), Is.EqualTo(("here now", true)));
+            Assert.That((row.note, row.on), Is.EqualTo(("here now, v1", true)));
             // the same release again: nothing downloaded
             int asked = http.asked.Count(u => u.EndsWith(".zip"));
             Assert.That((await Get("vail")).phase, Is.EqualTo("done"));
@@ -89,6 +89,39 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That((await Get("vail")).phase, Is.EqualTo("done"));
             Assert.That(File.ReadAllText(Path.Combine(install, "vail", "tiles", "fine", "0_0.bin")), Is.EqualTo("v2"));
             Assert.That((await RowOf("vail")).act, Is.EqualTo(RowAct.load));
+        }
+
+        [Test]
+        public async Task TheResortBeingRiddenOffersItsUpdateBesideHereNow()
+        {
+            Publish(("vail", 1, FakePack.Zip("vail")));
+            await Get("vail");
+            Assert.That((await RowOf("vail", "vail")).update, Is.Null, "the latest");
+            Publish(("vail", 2, FakePack.Zip("vail", tile: "v2")));
+            var row = await RowOf("vail", "vail");
+            Assert.That((row.note, row.act, row.update), Is.EqualTo(("here now, v1", RowAct.load, "Update to v2 (1 MB)")),
+                "picking the row still means stay here");
+            Assert.That((await RowOf("vail")).update, Is.Null, "another resort's row is its update");
+        }
+
+        [Test]
+        public void TheVersionLine()
+        {
+            var entry = FakePack.Entry("vail", 20, null);
+            string line(int? version, bool copy, params string[] entries) => ResortRows.VersionLine(
+                new LocalPack { slug = "vail", formatVersion = 1, version = version, copy = copy },
+                entries.Length == 0 ? null : Catalog.Parse(FakePack.Catalog(entries)), FakePack.Formats);
+            Assert.That(line(20, false, entry), Is.EqualTo("v20 (latest)"));
+            Assert.That(line(19, false, entry), Is.EqualTo("v19 (v20 is out)"));
+            Assert.That(line(19, false), Is.EqualTo("v19"), "offline: no claim");
+            Assert.That(line(19, false, FakePack.Entry("breck", 3, null)), Is.EqualTo("v19"), "not in the catalog");
+            Assert.That(line(21, false, entry), Is.EqualTo("v21"), "a catalog older than the pack here");
+            string newer = FakePack.Entry("vail", 21, null, format: 2);
+            Assert.That(line(20, false, entry, newer), Is.EqualTo("v20 (v21 needs a newer game)"));
+            Assert.That(line(19, false, entry, newer), Is.EqualTo("v19 (v20 is out)"), "the one this game reads");
+            Assert.That(line(null, false, entry), Is.EqualTo("local build"));
+            Assert.That(line(null, true, entry), Is.EqualTo("local copy"));
+            Assert.That(ResortRows.VersionLine(null, null, FakePack.Formats), Is.EqualTo(""));
         }
 
         [Test]
@@ -253,6 +286,16 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(lib.Job("vail"), Is.Null);
             Assert.That(lib.Local()["vail"].version, Is.EqualTo(1));
             Assert.That(Directory.GetFileSystemEntries(install).Select(Path.GetFileName), Is.EquivalentTo(new[] { "vail" }));
+        }
+
+        [Test]
+        public async Task OnlyTheResortBeingRiddenWaits()
+        {
+            lib.riding = "vail";
+            Publish(("breck", 1, FakePack.Zip("breck")));
+            var j = lib.Download("breck");
+            Assert.That(await Task.WhenAny(j.task, Task.Delay(5000)), Is.SameAs(j.task), j.phase);
+            Assert.That(j.phase, Is.EqualTo("done"), j.error);
         }
 
         [Test]

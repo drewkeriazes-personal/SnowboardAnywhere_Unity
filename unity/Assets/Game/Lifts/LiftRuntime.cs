@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
+    /// <summary>what stands at a lift's ends (<see cref="LiftRuntime.Station"/>)</summary>
+    public enum StationKind { Gondola, Express, Fixed, Surface }
+
     /// <summary>
     /// FEAT-441 (U-52): one lift's line, the TS world/Lifts.ts `build` without the meshes: the towers (the pack's, else
     /// spaced by the contract's rule, plus a tower wherever a span would run closer than 7 m to loaded ground), the
@@ -26,7 +30,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public const double CABIN_SEAT_Z = CABIN_D / 2 - 0.04 - CABIN_BENCH_D * 0.6;
         /// <summary>how far above the rider origin the seated pose's backside rests (m): the seat top goes there</summary>
         public const double SEAT_TOP = 0.32;
-        /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
+        /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench </summary>
         public const double GONDOLA_RIDER_DROP = -(CABIN_FLOOR_Y + CABIN_BENCH_H) + SEAT_TOP;
         static double Speed(LiftKind k) => k == LiftKind.chair ? 2.6 : k == LiftKind.gondola ? 5.0 : k == LiftKind.surface ? 2.2 : 0.9;
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
@@ -34,8 +38,24 @@ namespace SnowboardAnywhere.Game.Lifts
         public LiftFeature feature;
         /// <summary>heading of the line from station a to b, radians clockwise from north</summary>
         public double yaw;
-        /// <summary>how far each side of the centre line the two ropes run (m)</summary>
+        /// <summary>how far from the centre line the rope the rider goes up on runs (m)</summary>
         public double lateralOff;
+        /// <summary>
+        /// between a gondola's two ropes (m): the 6.4 m track of a real ten-seat one (docs/research/real-structures.md), so
+        /// cabins pass well clear of each other
+        /// </summary>
+        public const double GONDOLA_GAUGE = 6.4;
+        /// <summary>between the two ropes (m)</summary>
+        public double gauge;
+        /// <summary>which rope goes up: +1 the one from station a to b, -1 the one back</summary>
+        int UpSide => upFromA ? 1 : -1;
+        /// <summary>
+        /// how far along <see cref="LiftLine.lateral"/> a rope runs (m). The up rope never moves, as boarding and the rider's
+        /// seat are on it: a wider gauge moves the other one out
+        /// </summary>
+        public double RopeAt(int side) => side * (side == UpSide ? lateralOff : gauge - lateralOff);
+        /// <summary>how far along <see cref="LiftLine.lateral"/> the middle of the two ropes is, where towers stand (m)</summary>
+        public double Middle => (RopeAt(1) + RopeAt(-1)) / 2;
         /// <summary>the cable centre line (pack x, y, z), station a to station b, and the cumulative length along it</summary>
         public double[][] curve;
         public double[] cum;
@@ -53,6 +73,18 @@ namespace SnowboardAnywhere.Game.Lifts
             if (type == "magic_carpet") return LiftKind.carpet;
             return LiftKind.chair;
         }
+
+        /// <summary>
+        /// the lift lets go of the rope at its stations. No pack field says so (OSM's aerialway:detachable is not in it), so it
+        /// is read off the name resorts give one, or a capacity (people an hour) that a fixed chair seldom reaches
+        /// </summary>
+        public static bool Detachable(LiftFeature f) =>
+            f.Capacity >= 2400 || new[] { "express", "high speed", "superchair" }.Any(w =>
+                (f.Name ?? "").IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+
+        /// <summary>what stands at the lift's ends</summary>
+        public StationKind Station => kind == LiftKind.gondola ? StationKind.Gondola
+            : kind == LiftKind.surface ? StationKind.Surface : Detachable(feature) ? StationKind.Express : StationKind.Fixed;
 
         /// <summary>a chair's bench width for `seats` riders (m)</summary>
         public static double ChairWidth(int seats) => Math.Max(1.6, seats * 0.55 + 0.3);
@@ -188,6 +220,7 @@ namespace SnowboardAnywhere.Game.Lifts
             rt.curve = pts.ToArray();
             rt.Measure();
             rt.lateralOff = kind == LiftKind.surface ? 0.9 : 1.6;
+            rt.gauge = kind == LiftKind.gondola ? GONDOLA_GAUGE : 2 * rt.lateralOff;
             rt.spacing = Spacing(kind);
             rt.nCarriers = Math.Max(2, (int)Math.Floor(2 * rt.length / rt.spacing));
             double cap = lift.Capacity ?? 2400;
@@ -245,9 +278,9 @@ namespace SnowboardAnywhere.Game.Lifts
             double dd = up + LOAD_OFFSET, d = upFromA ? dd : length - dd;
             PointAt(Math.Max(0, Math.Min(length, d)), o);
             if (kind == LiftKind.carpet) return o;
-            double side = upFromA ? 1 : -1;
-            o[0] += lateral[0] * lateralOff * side;
-            o[1] += lateral[1] * lateralOff * side;
+            double off = RopeAt(UpSide);
+            o[0] += lateral[0] * off;
+            o[1] += lateral[1] * off;
             o[2] -= riderDrop;
             return o;
         }
@@ -263,8 +296,8 @@ namespace SnowboardAnywhere.Game.Lifts
             int side = 1;
             if (d > length) { d = loop - d; side = -1; }
             PointAt(d, o);
-            o[0] += lateral[0] * lateralOff * side;
-            o[1] += lateral[1] * lateralOff * side;
+            o[0] += lateral[0] * RopeAt(side);
+            o[1] += lateral[1] * RopeAt(side);
             return side;
         }
 

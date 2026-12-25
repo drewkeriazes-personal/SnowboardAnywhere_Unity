@@ -64,6 +64,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(file));
                 foreach (string field in (List<object>)trace["fields"])
                 {
+                    if (TraceNames.Retired.ContainsKey(field)) { used.Add((typeof(Rider), field)); continue; }
                     try
                     {
                         var path = TraceNames.Path(field, out _);

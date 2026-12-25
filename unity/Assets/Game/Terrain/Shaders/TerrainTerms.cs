@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
-    /// The terms of Terrain.shader's forward pass that a perf run can switch off, one bit each, so a slow terrain names the
+    /// The terms of the snow and terrain shaders' forward passes that a perf run can switch off, one bit each, so a slow terrain names the
     /// term behind it (port of the TS game/tools/terrain-terms.json). The values are the shader's `TERM_` bits.
     /// </summary>
     [Flags]
@@ -36,10 +36,23 @@ namespace SnowboardAnywhere.Game.Terrain
         PlainBase = 1 << 14,
         /// <summary>the drawn trees' shadows past the real shadow map: the shade map and the 4 m tree map</summary>
         TreeShade = 1 << 15,
+        /// <summary>tracks and boot prints lit as the snow they are cut into, not plain Lambert and sky fill</summary>
+        TrackLight = 1 << 16,
+        /// <summary>a track's or print's walls' own shadow and the sky they hide</summary>
+        TrenchShadow = 1 << 17,
+        /// <summary>the blue rim along a cast shadow's soft edge on snow</summary>
+        ShadowEdge = 1 << 18,
+        /// <summary>the close-up relief maps: grain, clods, ice scratches, a track's streaks</summary>
+        SnowDetail = 1 << 19,
+        /// <summary>the tiller's fine ribs on a groomer</summary>
+        CorduroyRibs = 1 << 20,
+        /// <summary>ice drawn where the rider's snow is ice</summary>
+        SnowIce = 1 << 21,
     }
 
     /// <summary>
-    /// Switches terms of the terrain shader off for a perf run. <see cref="TerrainTerm.None"/> is the shader every frame
+    /// Switches terms of the terrain, track and boot print shaders off for a perf run.
+    /// <see cref="TerrainTerm.None"/> is the shader every frame
     /// ships with: the keyword off, so its terms compile with no switch in them at all.
     /// </summary>
     public static class TerrainTerms

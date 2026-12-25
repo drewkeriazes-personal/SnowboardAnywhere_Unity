@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Climb walk42 = climb(42, 5), sprint42 = climb(42, 5, sprint: true);
             TestContext.WriteLine($"42 deg, {f(walk42.depth / IN, 1)} in of powder, 5 s: forward {m(walk42.gain)} (scrambling {f(walk42.crawl, 1)} s), with sprint {m(sprint42.gain)} (sprinting {f(sprint42.sprinted, 1)} s)");
             check("42 deg in 11 in of powder: 5 s forward gains at least 1.5 m", Math.Abs(walk42.depth / IN - 11) < 0.5 && walk42.crawl > 4 && walk42.gain >= 1.5, $"{m(walk42.gain)}, {f(walk42.depth / IN, 1)} in, scrambling {f(walk42.crawl, 1)} s");
-            check("sprint speeds up the scramble and drains stamina", sprint42.gain > walk42.gain * 1.2 && sprint42.sprinted > 2, $"{m(sprint42.gain)} vs {m(walk42.gain)}, sprinting {f(sprint42.sprinted, 1)} s");
+            check("sprint speeds up the scramble", sprint42.gain > walk42.gain * 1.2 && sprint42.sprinted > 2, $"{m(sprint42.gain)} vs {m(walk42.gain)}, sprinting {f(sprint42.sprinted, 1)} s");
             var clip = climb(41.5, 9);
             check("the clip: 9 s at 41.5 deg in powder gains at least 10 ft", clip.gain >= 10 * FT, m(clip.gain));
         }

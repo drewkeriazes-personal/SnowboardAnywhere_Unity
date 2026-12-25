@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 snowQ = Quaternion.Slerp(bindQ, snowQ, kOut);
             }
             if (b == 0) { aL = snowA; qL = snowQ; } else { aR = snowA; qR = snowQ; }
-            FootGap = RiderIK.SolveLegs(Rig, aL, aR, qL, qR, lp, rp);
+            FootGap = RiderIK.SolveLegs(Rig, aL, aR, qL, qR, lp, rp, limit: Boot);
             // a print each time the boot comes down: the first pushing frame, then each time the phase wraps round
             float phase = pushing ? (float)r.SkatePhase : -1;
             if (pushing && (skatePh < 0 || phase < skatePh)) OnPlant?.Invoke(new Plant { side = b, x = px, y = py, yaw = yaw });
@@ -137,8 +137,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool moving = r.Skate == SkateState.Unclip || r.Skate == SkateState.Clip;
             float reach = moving ? Mathf.Sin(Mathf.PI * Mathf.Min(1, u / HAND_UNTIL)) : 0;
             if (reach <= 0.01f) return;
-            // the ratchet: on the toe side of the binding, a hand's width up
-            HandTo(b, Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z)), reach);
+            // the ratchet: on the toe side of the binding, a hand's width up, the fist a little short of it
+            var at = Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z));
+            Reach(b, at + (Rig[ARM[b]].position - at).normalized * 0.07f, null, reach);
         }
     }
 }

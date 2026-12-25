@@ -16,6 +16,7 @@ using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -28,7 +29,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
+        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -134,6 +135,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 foreach (var step in steps) step.PlaceEye(scene, pose);
                 if (!Check(pose, cam, scene.Ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                Object.FindFirstObjectByType<Buildings.Buildings>()?.Settle(cam.transform.position);
                 foreach (var step in steps) step.Settle(scene, pose);
                 foreach (var step in steps) step.BeforeRender(scene, pose);
                 var tex = Still(cam, rt);
@@ -153,15 +155,27 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
             DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+            BuiltLook.Plain = !conditions.Look.BuiltDetail;
+            Object.FindFirstObjectByType<Buildings.Buildings>().Detailed = conditions.Look.BuiltDetail;
         }
 
         /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
         public static void DrawDay(SkyRig sky, Sim.SnowDay day, double newSnow)
         {
             double hour = sky.Clock.Hour(DateTime.UtcNow);
+            SetIce(sky, day, newSnow);
             TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
             TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
+        }
+
+        /// <summary>the ice of the day, the whole mountain's height taken for the resort's (RideScene takes the top lift's)</summary>
+        static void SetIce(SkyRig sky, Sim.SnowDay day, double newSnow)
+        {
+            var world = new Sim.SnowWorld();
+            DaySnow.SetWorld(world, sky.Clock.Hour(DateTime.UtcNow), sky.Cover, newSnow, day, sky.Light.ValleyY,
+                2 * sky.Light.ViewerAlt - sky.Light.ValleyY);
+            TerrainLook.SetIce(world);
         }
 
         /// <summary>the ridden ground with its tiles loaded as it is read (TerrainLod.GroundNow), for a chase view's run-in</summary>
@@ -241,6 +255,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             // the groomers skied out by the hour on TS's default conditions (mid-winter, no new snow), as TS's session
             // start draws its first frame: the old tracks and the corduroy show as in the TS stills
             TerrainLook.SetSkied(DaySnow.Skied(sky.Clock.Hour(DateTime.UtcNow), Sim.SnowDay.mid, 0), DaySnow.Spring(Sim.SnowDay.mid));
+            SetIce(sky, Sim.SnowDay.mid, 0);
             if (Options.Lens != null) // Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
@@ -255,6 +270,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
+            UI.GraphicsApply.SetAo(cam, Options.Ao);
             return cam;
         }
 
@@ -264,9 +280,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
-            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
-            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
-            buildings.Build(stream.Reader.Features);
+            new GameObject("Buildings").AddComponent<Buildings.Buildings>().Build(stream.Reader.Features, stream.Reader.Meta.Slug);
             return terrain;
         }
 
@@ -331,9 +345,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         public static Texture2D Render(Camera cam, RenderTexture rt)
         {
-            var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            CameraPicture.Render(cam, rt);
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
             var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);

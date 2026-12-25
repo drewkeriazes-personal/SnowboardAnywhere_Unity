@@ -16,7 +16,7 @@ Shader "Hidden/SnowboardAnywhere/PrintStamp"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "SnowDeform.hlsl"
             #include "Bootprints.hlsl"
-            struct V { float4 cs : SV_POSITION; float2 s : TEXCOORD0; };
+            struct V { float4 cs : SV_POSITION; float3 s : TEXCOORD0; };
             V vert(float4 pos : POSITION, float toe : TEXCOORD0, uint vid : SV_VertexID)
             {
                 Print p = _Prints[vid / PRINT_VERTS];
@@ -25,10 +25,11 @@ Shader "Hidden/SnowboardAnywhere/PrintStamp"
                 l.y = 0;
                 V o;
                 o.cs = SnowStampClip(p.pos + PrintRotate(p.rot, l));
-                o.s = float2(off, pos.y < 0 ? 0.6 * min(1, p.fill * 3) : 0);
+                float full = min(1, p.fill * 3);
+                o.s = float3(off, pos.y < 0 ? 0.6 * full : 0, pos.y < 0 ? full : 0);
                 return o;
             }
-            half4 frag(V i) : SV_Target { return SnowStampColor(i.s.x, i.s.y); }
+            half4 frag(V i) : SV_Target { return SnowStampColor(i.s.x, i.s.y, i.s.z); }
             ENDHLSL
         }
     }

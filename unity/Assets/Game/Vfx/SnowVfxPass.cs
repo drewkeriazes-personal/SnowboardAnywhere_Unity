@@ -18,17 +18,22 @@ namespace SnowboardAnywhere.Game.Vfx
         static readonly int VpId = Shader.PropertyToID("_SA_VP"), CamPosId = Shader.PropertyToID("_SA_CamPos"),
             CamFwdId = Shader.PropertyToID("_SA_CamFwd"), ViewId = Shader.PropertyToID("_SA_View"), ColorId = Shader.PropertyToID("_SA_Color"),
             WindId = Shader.PropertyToID("_SA_Wind"), SprayId = Shader.PropertyToID("_SA_Spray"), FlakesId = Shader.PropertyToID("_SA_Flakes"),
-            PuffsId = Shader.PropertyToID("_SA_Puffs");
+            PuffsId = Shader.PropertyToID("_SA_Puffs"), CamUpId = Shader.PropertyToID("_SA_CamUp"), SunId = Shader.PropertyToID("_SA_Sun"),
+            SunDirId = Shader.PropertyToID("_SA_SunDir"), SkyId = Shader.PropertyToID("_SA_Sky"), LineId = Shader.PropertyToID("_SA_Line"),
+            RiderId = Shader.PropertyToID("_SA_Rider"),
+            RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion"),
+            DriftId = Shader.PropertyToID("_SA_Drift"), CrestsId = Shader.PropertyToID("_SA_Crests"),
+            RidgeId = Shader.PropertyToID("_SA_Ridge");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
-            puffProps = new MaterialPropertyBlock();
+            puffProps = new MaterialPropertyBlock(), ridgeProps = new MaterialPropertyBlock();
 
         class PassData
         {
             public Material mat;
-            public MaterialPropertyBlock spray, snow, puffs;
-            public int sprayN, snowN, puffN;
+            public MaterialPropertyBlock spray, snow, puffs, ridges;
+            public int sprayN, snowN, puffN, ridgeN;
         }
 
         public SnowVfxPass(SnowVfx vfx)
@@ -53,25 +58,73 @@ namespace SnowboardAnywhere.Game.Vfx
             Vector4 fwd = cam.transform.forward;
             Set(sprayProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Spray.Time), fwd, view, vfx.SprayColor, vfx.Spray.Wind);
             sprayProps.SetBuffer(SprayId, vfx.Spray.Buffer);
+            SetSpray(fwd);
             Set(snowProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Snow.Time), fwd, view, vfx.SnowColor, vfx.Snow.Wind);
             snowProps.SetBuffer(FlakesId, vfx.Snow.Seeds);
+            snowProps.SetVector(DriftId, vfx.Snow.Drifted);
+            Vector4 motion = vfx.Motion.Of(cam);
+            motion.w = vfx.ReduceMotion ? 0 : 1;
+            SetMotion(sprayProps, cam, motion);
+            SetMotion(snowProps, cam, motion);
             Set(puffProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Puffs.Ring.Time), fwd, view, vfx.SprayColor, Vector2.zero);
             puffProps.SetBuffer(PuffsId, vfx.Puffs.Buffer);
+
+            int ridgeN = vfx.Ridges.Count * Ridges.Vertices;
+            if (ridgeN > 0)
+            {
+                Set(ridgeProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Clock), fwd, view, vfx.SprayColor, Vector2.zero);
+                SetLight(ridgeProps, vfx.OpenSun);
+                ridgeProps.SetBuffer(CrestsId, vfx.Ridges.Buffer);
+                ridgeProps.SetVector(RidgeId, vfx.Ridges.Wind);
+            }
 
             using (var b = graph.AddRasterRenderPass<PassData>("SA Snow VFX", out var data, Sampler))
             {
                 data.mat = vfx.Material;
-                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps;
-                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN;
+                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps; data.ridges = ridgeProps;
+                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN; data.ridgeN = ridgeN;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
+                if (res.mainShadowsTexture.IsValid()) b.UseTexture(res.mainShadowsTexture); // the spray stands in the sun's shadows
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
+                    if (d.ridgeN > 0) // the farthest, so first
+                        ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 3, MeshTopology.Triangles, d.ridgeN, 1, d.ridges);
                     ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 0, MeshTopology.Triangles, d.sprayN * 6, 1, d.spray);
                     if (d.snowN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 1, MeshTopology.Triangles, d.snowN * 6, 1, d.snow);
                     if (d.puffN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 2, MeshTopology.Triangles, d.puffN * 6, 1, d.puffs);
                 });
             }
+        }
+
+        /// <summary>what the spray alone reads: its light, the line it keeps clear and its draw order</summary>
+        void SetSpray(Vector4 fwd)
+        {
+            SetLight(sprayProps, vfx.SpraySun);
+            float along = Vector3.Dot(fwd, vfx.Travel);
+            // only for a camera that looks the way he goes: from the side the spray is what there is to see
+            var line = vfx.LineAhead;
+            line.w *= Mathf.InverseLerp(0.3f, 0.7f, along);
+            sprayProps.SetVector(LineId, line);
+            sprayProps.SetVector(RiderId, vfx.Chest);
+            // the old spray trails the rider: a camera looking his way has it nearest, so it is drawn last
+            bool newestFirst = along > 0;
+            sprayProps.SetVector(RingId, new Vector4(vfx.Spray.Head, Spray.Max, newestFirst ? 1 : 0, 0));
+        }
+
+        /// <summary>what the lit sprites are lit by</summary>
+        void SetLight(MaterialPropertyBlock p, Vector4 sun)
+        {
+            p.SetVector(SunId, sun);
+            p.SetVector(SunDirId, vfx.SunDir);
+            p.SetVector(SkyId, vfx.SpraySky);
+        }
+
+        /// <summary>what smears along its motion across the eye needs</summary>
+        static void SetMotion(MaterialPropertyBlock p, Camera cam, Vector4 motion)
+        {
+            p.SetVector(CamUpId, cam.transform.up);
+            p.SetVector(MotionId, motion);
         }
 
         static void Set(MaterialPropertyBlock p, Matrix4x4 vp, Vector4 camPos, Vector4 fwd, Vector4 view, Vector4 color, Vector2 wind)

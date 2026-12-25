@@ -11,11 +11,15 @@ with open(os.path.join(REPO, "tools", "perf_budgets.json"), encoding="utf-8") as
     BUDGETS = json.load(fh)
 
 
-def call(fn, *args):
-    script = (f"import {{ {fn} }} from 'file:///{TOOL.lstrip('/')}';"
+def call(fn, *args, tool=TOOL):
+    script = (f"import {{ {fn} }} from 'file:///{tool.lstrip('/')}';"
               f"console.log(JSON.stringify({fn}(...{json.dumps(list(args))}) ?? null));")
     out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
+
+
+def pc(fn, *args):
+    return call(fn, *args, tool=TOOL.replace("perf_budgets.mjs", "pc_load.mjs"))
 
 
 def stat(ms, n=600):
@@ -280,6 +284,56 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
         self.assertIn("all drawn GPU 8.00 ms", got.stdout)
         self.assertIn("GPU   3.00 ms  frame   3.00 ms    300 calls   1.00 M tris  Terrain", got.stdout)
+
+
+class PcLoadTests(unittest.TestCase):
+    """The game is process 7; 8 works hard, 9 idles."""
+    SAMPLES = [{"at": at, "cpu": [[7, 15], [8, cpu], [9, 0.4]], "gpu": [[7, 90], [7, 12], [8, 2]]} for at, cpu in ((1000, 2), (5000, 30))]
+
+    def test_the_total_holds_the_game_and_the_count_does_not(self):
+        got = pc("addPcLoad", report(views=[row(fromMs=100, toMs=500), row(fromMs=4000, toMs=4500)], ride=[row("ride", "stand")]), self.SAMPLES, 7)
+        self.assertEqual(got["pc"], {"samples": 2, "cpuPct": 31, "gpuPct": 92, "heavy": 1})
+        self.assertEqual([v["pc"]["heavy"] for v in got["views"]], [0, 1], "each row by the sample just after its own window")
+        self.assertNotIn("pc", got["ride"][0], "a report from before the window's times")
+
+    def test_a_heavy_gpu_alone_counts_and_a_share_is_at_most_all_of_it(self):
+        got = pc("load", [{"at": 1, "cpu": [], "gpu": [[8, 146]]}], 7)
+        self.assertEqual(got, {"samples": 1, "cpuPct": 0, "gpuPct": 100, "heavy": 1})
+
+    def test_the_line_says_quiet_busy_or_not_recorded(self):
+        quiet = {"samples": 3, "cpuPct": 21, "gpuPct": 95, "heavy": 0}
+        self.assertEqual(pc("pcLine", {"pc": quiet}), "PC QUIET: 0 other heavy programs, total CPU 21%, GPU 95% (3 samples)")
+        self.assertIn("PC BUSY: 2 other heavy programs", pc("pcLine", {"pc": {**quiet, "heavy": 2}}))
+        self.assertEqual(pc("pcLine", report()), "PC load: not recorded")
+        self.assertNotIn("pc", pc("addPcLoad", report(), [], 7), "nothing sampled")
+
+
+class MarkTests(unittest.TestCase):
+    MARKS = {"frames": 300, "over33": 1, "worstMs": 61.2, "ranMeasured": True,
+             "slow": [{"atS": 1.25, "ms": 61.2, "ranMs": 7.5, "parts": [{"part": "PostLateUpdate.FinishFrameRendering", "ms": 55, "ranMs": 1.5, "usualMs": 2}]}],
+             "parts": [{"part": "shrubs", "medianMs": 0.1, "p99Ms": 0.2, "maxMs": 0.6}]}
+
+    def test_a_slow_frame_prints_what_ran_in_it(self):
+        text = "\n".join(call("markLines", row(marks=self.MARKS)))
+        self.assertIn("worst 61.2 ms, over 33 ms 1", text)
+        self.assertIn("61.2 ms, ran 7.5 at 1.25 s: PostLateUpdate.FinishFrameRendering 55.0, ran 1.5 (usual 2.0)", text)
+        self.assertIn("shrubs 0.6/0.2/0.1", text)
+        self.assertNotIn("ran", "\n".join(call("markLines", row(marks={**self.MARKS, "ranMeasured": False}))).replace("main thread", ""))
+
+    def test_a_row_without_marks_prints_none(self):
+        self.assertEqual(call("markLines", row()), [])
+        self.assertEqual(call("markLines", row(marks={"frames": 0, "slow": [], "parts": []})), [])
+
+    def test_marks_asks_the_player_for_them(self):
+        base = {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": [], "size": "1920x1080", "hold": 3, "ride": 3, "log": "l.log"}
+        self.assertIn("-perfMarks", call("playerArgs", {**base, "marks": True}))
+        self.assertNotIn("-perfMarks", call("playerArgs", base))
+
+    def test_ao_goes_on_to_the_player(self):
+        base = {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": [], "size": "1920x1080", "hold": 3, "ride": 3, "log": "l.log"}
+        with_ao = call("playerArgs", {**base, "ao": "off"})
+        self.assertEqual(with_ao[with_ao.index("-ao") + 1], "off")
+        self.assertNotIn("-ao", call("playerArgs", base))
 
 
 if __name__ == "__main__":

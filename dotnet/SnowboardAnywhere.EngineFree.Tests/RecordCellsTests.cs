@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -19,14 +20,35 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ABrokenFileIsEmptyAndLogged()
         {
-            Directory.CreateDirectory(Path.Combine(_pack, "rocks"));
-            File.WriteAllBytes(Path.Combine(_pack, "rocks", "0_0.bin"), new byte[5]);
             var log = new List<string>();
-            var cells = new RecordCells(PackReader.Load(_pack), "rocks", null, m => { lock (log) log.Add(m); });
+            bool unreadWhenLogged = false;
+            RecordCells cells = null;
+            cells = BrokenCell(m =>
+            {
+                // stored, not asserted: the pool swallows what a sink throws
+                unreadWhenLogged = cells.Cells.Single().Records == null;
+                lock (log) log.Add(m);
+            });
             var c = cells.Want(0, 0);
             Repo.Until(() => c.Records != null, () => { }, "the cell's read");
             Assert.IsEmpty(c.Records);
             lock (log) Assert.That(log, Has.Count.EqualTo(1).And.Some.StartsWith("rocks/0_0.bin: "));
+            Assert.True(unreadWhenLogged, "logged before the cell reads as done");
+        }
+
+        [Test]
+        public void ABrokenFileIsEmptyWhenTheLogThrows()
+        {
+            var c = BrokenCell(_ => throw new InvalidOperationException("log")).Want(0, 0);
+            Repo.Until(() => c.Records != null, () => { }, "the cell's read");
+            Assert.IsEmpty(c.Records);
+        }
+
+        RecordCells BrokenCell(Action<string> logError)
+        {
+            Directory.CreateDirectory(Path.Combine(_pack, "rocks"));
+            File.WriteAllBytes(Path.Combine(_pack, "rocks", "0_0.bin"), new byte[5]);
+            return new RecordCells(PackReader.Load(_pack), "rocks", null, logError);
         }
 
         [Test]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Accounts;
 using SnowboardAnywhere.Game.Packs;
@@ -110,8 +111,8 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             var answers = new Action<FakeService>[]
             {
-                s => s.Text("<!doctype html><html></html>", 200, "text/html"),
                 s => s.Text("Not found", 404, "text/plain"),
+                s => s.Text("", 405, "text/plain"),
                 s => s.Json("{\"error\":\"not found\"}", 404),
             };
             foreach (var answer in answers)
@@ -145,13 +146,117 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(down.watch.Active, Is.True);
         }
 
+        /// <summary>the first ask failed: the watch is still on, asks again in a minute and then shows the build</summary>
+        static void AssertRecovers(WatchRig rig, string error)
+        {
+            Assert.That(rig.watch.LastError, Does.Contain(error));
+            Assert.That(rig.watch.Active, Is.True);
+            Assert.That(rig.Tick(), Is.EqualTo(BuildWatch.Retry));
+            Assert.That(rig.watch.Builds.Single().Slug, Is.EqualTo("vail"));
+            Assert.That(rig.watch.LastError, Is.EqualTo(""));
+            Assert.That(rig.timers.Single().wait, Is.EqualTo(BuildWatch.Poll));
+        }
+
+        [TestCase(502)]
+        [TestCase(503)]
+        [TestCase(200)]
+        public void APageInPlaceOfTheAnswerIsAskedAgain(int status)
+        {
+            var rig = new WatchRig();
+            rig.service.Text("<!doctype html><html></html>", status, "text/html").Builds(Info("vail", 1, "queued"));
+            rig.watch.Start();
+            AssertRecovers(rig, $"HTTP {status}");
+            Assert.That(rig.logged, Is.Empty);
+        }
+
+        [Test]
+        public void AThrowFromTheClientIsLoggedAndAskedAgain()
+        {
+            var rig = new WatchRig();
+            rig.service.Throws().Builds(Info("vail", 1, "queued"));
+            rig.watch.Start();
+            Assert.That(rig.logged.Single(), Is.TypeOf<ObjectDisposedException>());
+            AssertRecovers(rig, "HttpClient");
+        }
+
+        [Test]
+        public void ATokenThatThrowsOrIsMissingIsAskedForAgain()
+        {
+            var threw = new WatchRig();
+            threw.service.Builds(Info("vail", 1, "queued"));
+            threw.account.TokenGate = new TaskCompletionSource<bool>();
+            threw.account.TokenGate.SetException(new InvalidOperationException("no store"));
+            threw.watch.Start();
+            Assert.That(threw.logged.Single().Message, Is.EqualTo("no store"));
+            threw.account.TokenGate = null;
+            AssertRecovers(threw, "no store");
+
+            var offline = new WatchRig();
+            offline.service.Builds(Info("vail", 1, "queued"));
+            offline.account.NoToken = true;
+            offline.watch.Start();
+            Assert.That(offline.service.asked, Is.Empty);
+            offline.account.NoToken = false;
+            AssertRecovers(offline, "no ID token");
+            Assert.That(offline.logged, Is.Empty);
+        }
+
+        [Test]
+        public void AListenerThatThrowsStopsNeitherTheOthersNorThePoll()
+        {
+            var rig = new WatchRig();
+            rig.service.Builds(Info("vail", 1, "queued"));
+            rig.watch.Changed += (_, __) => throw new InvalidOperationException("bad listener");
+            int heard = 0;
+            rig.watch.Changed += (_, __) => heard++;
+            rig.watch.Start();
+            Assert.That(heard, Is.EqualTo(1));
+            Assert.That(rig.logged.Single().Message, Is.EqualTo("bad listener"));
+            Assert.That(rig.timers.Single().wait, Is.EqualTo(BuildWatch.Poll));
+            Assert.That(rig.watch.LastError, Is.EqualTo(""));
+            Assert.That(() => rig.account.Set(null), Throws.Nothing, "signing out tells the listeners outside a request");
+            Assert.That(heard, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ALateThrowForTheOldAccountLeavesTheNewOnesPollAlone()
+        {
+            var rig = new WatchRig();
+            rig.service.Builds(Info("vail", 1, "queued"));
+            var old = rig.account.TokenGate = new TaskCompletionSource<bool>();
+            rig.watch.Start();
+            rig.account.TokenGate = null;
+            rig.account.Set(Role.Maintainer);
+            old.SetException(new InvalidOperationException("late"));
+            Assert.That(rig.logged.Single().Message, Is.EqualTo("late"));
+            Assert.That(rig.timers.Single().wait, Is.EqualTo(BuildWatch.Poll));
+            Assert.That(rig.watch.LastError, Is.EqualTo(""));
+        }
+
+        [Test]
+        public void ABuildItAsksAgainWhenTheRequestAlreadyOutThrows()
+        {
+            var rig = new WatchRig();
+            rig.service.Builds(Info("vail", 1, "queued"));
+            var first = rig.account.TokenGate = new TaskCompletionSource<bool>();
+            rig.watch.Start();
+            rig.watch.Expect("vail");
+            rig.account.TokenGate = null;
+            first.SetException(new InvalidOperationException("no store"));
+            Assert.That(rig.service.asked.Count, Is.EqualTo(1), "asked at once, not after the retry");
+            Assert.That(rig.watch.Builds.Single().Slug, Is.EqualTo("vail"));
+        }
+
         [Test]
         public void ARefusedSessionWaitsForTheAccount()
         {
             var rig = new WatchRig();
-            rig.service.Json("{\"error\":\"only a maintainer can do this\"}", 403);
+            rig.service.Json("{\"error\":\"only a maintainer can do this\"}", 403).Text("<html></html>", 403, "text/html");
             rig.watch.Start();
             Assert.That(rig.watch.LastError, Is.EqualTo("only a maintainer can do this"));
+            Assert.That(rig.timers, Is.Empty);
+            rig.watch.Refresh();
+            Assert.That(rig.watch.LastError, Is.EqualTo("HTTP 403"), "a page says it as well as the service's JSON");
             Assert.That(rig.timers, Is.Empty);
         }
 

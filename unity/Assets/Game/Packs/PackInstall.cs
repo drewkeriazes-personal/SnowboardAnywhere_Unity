@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.Game.Packs
         public LocalPackException(string local, string message) : base(message) { this.local = local; }
     }
 
-    public enum Phase { download, unzip, done }
+    /// <summary>wait: unpacked, and held while the pack it replaces is being ridden</summary>
+    public enum Phase { download, unzip, wait, done }
 
     /// <summary>
     /// FEAT-457 (U-74): TS tools/get_pack.mjs getPack in C#. Download a catalog pack's release zip, check its sha256, unzip it
@@ -39,6 +40,7 @@ namespace SnowboardAnywhere.Game.Packs
     public static class PackInstall
     {
         public const string MARKER = ".catalog.json", FROM_MARKER = ".from.json";
+        const int HoldPollMs = 200;
 
         /// <summary>every pack folder with a meta.json in `dirs`, the first dir winning a slug held twice</summary>
         public static Dictionary<string, LocalPack> Scan(IEnumerable<string> dirs)
@@ -78,10 +80,11 @@ namespace SnowboardAnywhere.Game.Packs
 
         /// <summary>
         /// install `e` into packsDir/&lt;slug&gt; if this game reads its format; progress(phase, received, total); true when
-        /// that release was there already
+        /// that release was there already. While `held` says so the unpacked pack waits beside the old one, whose files the
+        /// ride is still reading.
         /// </summary>
         public static async Task<bool> Install(CatalogEntry e, string packsDir, HttpClient http, PackFormats formats, bool force,
-            Action<Phase, long, long> progress, CancellationToken cancel)
+            Action<Phase, long, long> progress, CancellationToken cancel, Func<bool> held = null)
         {
             string slug = e.slug;
             if (slug == null || !Catalog.SLUG.IsMatch(slug)) throw new ArgumentException($"not a resort slug: {slug}");
@@ -120,6 +123,11 @@ namespace SnowboardAnywhere.Game.Packs
                 File.WriteAllText(Path.Combine(incoming, MARKER), JsonText.Obj(
                     ("version", JsonText.Int(e.pack.version)), ("sha256", JsonText.Quote(e.pack.sha256)), ("build", JsonText.Quote(JsonText.Str(meta, "build"))),
                     ("url", JsonText.Quote(e.pack.url)), ("installed", JsonText.Quote(DateTime.UtcNow.ToString("o"))), ("status", JsonText.Quote(e.status))));
+                while (held != null && held())
+                {
+                    progress(Phase.wait, received, total);
+                    await Task.Delay(HoldPollMs, cancel).ConfigureAwait(false);
+                }
                 cancel.ThrowIfCancellationRequested();
                 await ReleaseZip.SwapIn(incoming, dest, old).ConfigureAwait(false);
                 progress(Phase.done, received, total);

@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     {
         const float Dt = 1 / 60f;
         /// <summary>the picture, the gauge's top over its bottom edge, and the room the HUD asks for (px)</summary>
-        const double High = 1080, ArcTop = 174, Asked = 200;
+        const double High = 1080, ArcTop = 116, Asked = 142;
         const float Room = (float)(Asked / High);
         const double Tail = 0.78, Head = 1.7;
 

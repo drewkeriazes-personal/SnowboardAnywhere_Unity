@@ -153,7 +153,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void HandsBehindTheBackClearOfTheJacket(double speed, double x, bool tuck)
         {
             var r = Held(speed, x);
-            var view = View("v3");
+            var view = View("v4");
             Ride(r, view, 4, tuck);
             Assert.AreEqual(Carriage.Back, view.ArmsCarriage, "this place draws the hands behind the back");
             var spine = view.Rig[B.Spine];
@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 B up = a == ArmCarriage.Left ? B.LeftArm : B.RightArm, lo = a == ArmCarriage.Left ? B.LeftForeArm : B.RightForeArm;
                 B hand = a == ArmCarriage.Left ? B.LeftHand : B.RightHand;
                 float clear = ClearOfTheJacket(view, hand);
-                // the elbow against the torso's section in the lower back's frame (tools/rider_model/garments.py JACKET_KEYS
+                // the elbow against the torso's section in the lower back's frame (tools/rider_model/cloth_cut.py TORSO_KEYS
                 // at the chest: 0.226 m half width, 0.166 m behind); over 1 is outside it
                 var e = spine.InverseTransformPoint(view.Rig[lo].position);
                 float elbow = Mathf.Sqrt(e.x * e.x / (0.226f * 0.226f) + e.z * e.z / (0.166f * 0.166f));
@@ -174,6 +174,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.Greater(Behind(view, a), 0.1f, "behind the back");
                 Assert.Greater(clear, 0.02f, "the hand outside the jacket, not in it");
                 Assert.Greater(elbow, 1.2f, "the elbow out beside the body, not in the jacket's side");
+                var q = view.Rig[up].localRotation;
+                float turned = Mathf.Abs(Mathf.DeltaAngle(0, 2 * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg));
+                Assert.Less(turned, 45, "the sleeve is not wrung out of the armpit");
             }
         }
 

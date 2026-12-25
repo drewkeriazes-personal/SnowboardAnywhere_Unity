@@ -101,6 +101,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>why a row has no say right now: another setting, or the command line; null when it has</summary>
         public string Overridden(Row r, GameOptions o)
         {
+            if (r.off?.Invoke(Source(r)) is string off) return off;
             if (r.note?.Invoke(Source(r)) is string note) return note;
             return r.over?.Invoke(o) is string option ? $"-{option} on the command line wins over this." : null;
         }

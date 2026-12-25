@@ -15,6 +15,33 @@ import { pathToFileURL } from 'node:url';
 
 const [GAME, PACKS, OUT, COMMIT] = process.argv.slice(2);
 const { build } = await import(pathToFileURL(path.join(GAME, 'node_modules', 'esbuild', 'lib', 'main.js')).href);
+// The game's clear midday departs from TS on purpose (SkyLight.Midday.cs: snow brighter than its sky): the same change is
+// made to the TS source as it is bundled, so the vectors still check everything else in the light and atmosphere.
+const MIDDAY = 'const ramp = (el, from, over) => { const t = Math.min(1, Math.max(0, (el - from) / over)); return t * t * (3 - 2 * t); };\n'
+  + 'const midday = (el) => ramp(el, 14, 14);\n';
+const edits = {
+  'Sky.ts': [['this.sun.intensity = (1.4 + 2.3 * warm) * up;',
+      'this.sun.intensity = (1.4 + 2.3 * warm) * up * (this.storm || this.overcast ? 1 : 1 + 0.55 * midday(elevationDeg));'],
+    ['const exposure = 0.75 * (0.55 + 0.45 * up);',
+      'const exposure = 0.75 * (0.55 + 0.45 * up) * (this.storm || this.overcast ? 1 : 1 + (0.62 / 0.75 - 1) * ramp(elevationDeg, 14, 6));']],
+  'Atmosphere.ts': [['const sat = 1 + 0.9 * w,', 'const sat = 1 + 0.9 * w * (1 - midday(st.sunElevationDeg)),'],
+    ['* tr * SUN_E', '* tr * SUN_E * (1 - 0.35 * midday(st.sunElevationDeg))'],
+    ['* tg * SUN_E', '* tg * SUN_E * (1 - 0.34 * midday(st.sunElevationDeg))'],
+    ['* tb * SUN_E', '* tb * SUN_E * (1 - 0.2 * midday(st.sunElevationDeg))']],
+};
+const middayPlugin = {
+  name: 'midday',
+  setup(b) {
+    b.onLoad({ filter: /world[\\/](Sky|Atmosphere)\.ts$/ }, (a) => {
+      let src = fs.readFileSync(a.path, 'utf8');
+      for (const [from, to] of edits[path.basename(a.path)]) {
+        if (src.split(from).length !== 2) throw new Error(`${a.path}: expected once: ${from}`);
+        src = src.replace(from, to);
+      }
+      return { contents: src + MIDDAY, loader: 'ts' };
+    });
+  },
+};
 const bundle = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'skyvec-')), 'sky.mjs');
 await build({
   stdin: {
@@ -25,7 +52,7 @@ export { ATMO } from './src/world/Atmosphere.ts';
 export * as THREE from 'three';`,
     resolveDir: GAME, loader: 'ts',
   },
-  bundle: true, format: 'esm', platform: 'node', outfile: bundle, logLevel: 'error',
+  bundle: true, format: 'esm', platform: 'node', outfile: bundle, logLevel: 'error', plugins: [middayPlugin],
 });
 const T = await import(pathToFileURL(bundle).href);
 

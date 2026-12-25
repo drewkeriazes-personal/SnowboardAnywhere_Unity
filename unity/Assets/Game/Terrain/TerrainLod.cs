@@ -93,6 +93,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         void Update()
         {
+            using var mark = FrameMarks.Of("terrain");
             var f = focus != null ? focus : Camera.main != null ? Camera.main.transform : null;
             if (f != null) Tick(f.position);
         }
@@ -196,6 +197,9 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalVector("_MogulShape2", shape2);
             Tree.SetMoguls(scale, creepM);
         }
+
+        /// <summary><see cref="TerrainQuadtree.SetAfternoon"/></summary>
+        public void SetAfternoon(double grown) => Tree.SetAfternoon(grown);
 
         /// <summary>
         /// Moguls.hlsl's `_MogulShape` and `_MogulShape2` for a shape: offsets from <see cref="MogulShape.Default"/>, so both

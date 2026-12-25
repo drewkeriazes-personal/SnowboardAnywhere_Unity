@@ -17,6 +17,7 @@ using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -48,6 +49,7 @@ namespace SnowboardAnywhere.Game.Riding
             _fpShake = look.FpShake;
             _grindCam = look.GrindCam;
             _view.CalmBalance = look.CalmRider;
+            _vfx.ReduceMotion = look.CalmRider;
             (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
@@ -56,6 +58,9 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
             _deform.enabled = look.Deform;
+            Sky.Glare = look.SnowGlare;
+            BuiltLook.Plain = !look.BuiltDetail;
+            if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
             _vfx.Flakes = look.Flakes == FlakeDetail.High ? FallingSnow.High
                 : look.Flakes == FlakeDetail.Medium ? FallingSnow.Medium : FallingSnow.Low;
@@ -205,7 +210,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             _snowpackCover = _snowCover;
             int seasonMonth = SeasonMonth;
-            Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
+            Terrain.SetMoguls(_options.NoMoguls ? 0 : DaySnow.BumpsLeft(_snowCover), TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
             // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
             // through where it is thin
@@ -236,10 +241,15 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void ApplyDaySnow()
         {
+            using var mark = FrameMarks.Of("day snow");
             double hour = Sky.Clock.Hour(DateTime.UtcNow);
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
+            TerrainLook.SetIce(Session.Rider.SnowWorld);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
+            // the menu's recorded riders rode smooth groomers
+            bool smooth = _options.NoMoguls || HeldConditions != null;
+            Terrain.SetAfternoon(smooth ? 0 : DaySnow.Bumps(hour, _snowCover, Session.Rider.JumpMode));
             var snow = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover),
                 _sinceSnow.Hours);
             Trees.SetSnow(snow);

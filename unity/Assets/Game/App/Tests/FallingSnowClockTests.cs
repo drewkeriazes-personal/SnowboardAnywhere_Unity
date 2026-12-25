@@ -70,5 +70,24 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             finally { snow.Dispose(); }
         }
+
+        [Test]
+        public void TheFlakesMoveWithTheWindHoweverLongItHasSnowed()
+        {
+            var snow = new FallingSnow(1);
+            try
+            {
+                snow.Set(1);
+                for (int frame = 0; frame < 36000; frame++) snow.Update(1 / 60f);
+                var before = snow.Drifted;
+                snow.Update(1 / 60f);
+                var moved = snow.Drifted - before;
+                // they wrap in their box
+                moved.x = Mathf.Repeat(moved.x + FallingSnow.Box / 2, FallingSnow.Box) - FallingSnow.Box / 2;
+                moved.y = Mathf.Repeat(moved.y + FallingSnow.Box / 2, FallingSnow.Box) - FallingSnow.Box / 2;
+                Assert.That(Vector2.Distance(moved * 60, snow.Wind), Is.LessThan(0.01f), "m/s after ten minutes of snow");
+            }
+            finally { snow.Dispose(); }
+        }
     }
 }

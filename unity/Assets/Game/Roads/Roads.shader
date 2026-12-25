@@ -1,27 +1,18 @@
-// FEAT-443 (U-54): roads and bridges, lit like the terrain (Terrain.shader's contract): vertex colour as albedo (linear,
+// FEAT-443 (U-54): roads, lit like the terrain (Terrain.shader's contract): vertex colour as albedo (linear,
 // as TS vertex colours are), URP's main light with its shadows plus ambient (SampleSH), linear light out with no fog or
 // haze (the atmosphere pass adds those). Roads draw both faces pulled toward the camera (TS polygonOffset -2, -2) so
-// the ribbon wins over the terrain it is draped on; bridges set Cull Back and no offset. Every pass carries the same
+// the ribbon wins over the terrain it is draped on. Every pass carries the same
 // offset, so the depth prepass (DepthNormals for SSAO, DepthOnly) and the forward pass agree.
 Shader "SnowboardAnywhere/Roads"
 {
-    Properties
-    {
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 0
-        _OffsetFactor ("Depth offset factor", Float) = -2
-        _OffsetUnits ("Depth offset units", Float) = -2
-    }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
-        Cull [_Cull]
-        Offset [_OffsetFactor], [_OffsetUnits]
+        Cull Off
+        Offset -2, -2
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        CBUFFER_START(UnityPerMaterial)
-            float _Cull, _OffsetFactor, _OffsetUnits;
-        CBUFFER_END
         ENDHLSL
 
         Pass
@@ -84,7 +75,7 @@ Shader "SnowboardAnywhere/Roads"
             ENDHLSL
         }
 
-        // the prepass URP runs for SSAO (Terrain.shader's note): without it the roads and bridges would be missing from
+        // the prepass URP runs for SSAO (Terrain.shader's note): without it the roads would be missing from
         // _CameraDepthTexture and _CameraNormalsTexture
         Pass
         {
