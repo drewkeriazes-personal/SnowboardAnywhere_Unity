@@ -20,6 +20,15 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum BottomFit { Shell, Baggy, Slim }
 
     /// <summary>
+    /// The board's design (tools/gear_art): Plain takes the Board colour, the rest have their own (<see cref="BoardShape"/>).
+    /// Looks only: every one rides the same
+    /// </summary>
+    public enum BoardArt { Plain, MountainRepair, RetroStripes, NightMoon, TealLeaves, Mini }
+
+    /// <summary>The boots: the outfit's own, or strapless ones with a dial, which bring the bindings they step into</summary>
+    public enum BootPick { Standard, Strapless }
+
+    /// <summary>
     /// The rider's body: Original is the rig built in code (RiderRigClothes.cs), the cheapest; V4 is the textured Blender model
     /// (Model/Rider_v4.fbx, RiderRigModel.cs). A new round of the model replaces it: its value, its file and its texture set.
     /// </summary>
@@ -116,6 +125,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public RiderModel Model { get; }
         /// <summary>the balaclava; always bare on Original, which has none</summary>
         public FacePiece Face { get; }
+        public BoardArt Board { get; }
+        public BootPick Boots { get; }
         /// <summary>
         /// what the face's material is tinted (0xRRGGBB), null for the rider's own skin. A tint alone never rebuilds the rig, so
         /// the look is equal without it. The rainbow has its colours in the texture: its tint is the far body's, one flat colour
@@ -129,8 +140,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static readonly RiderLook Default = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves);
 
         public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false,
-            RiderModel model = RiderModel.Original, FacePiece face = FacePiece.Bare, int faceColour = DefaultFaceColour)
+            RiderModel model = RiderModel.Original, FacePiece face = FacePiece.Bare, int faceColour = DefaultFaceColour,
+            BoardArt board = BoardArt.Plain, BootPick boots = BootPick.Standard)
         {
+            Board = board;
+            Boots = boots;
             Model = model;
             Face = model == RiderModel.Original ? FacePiece.Bare : face;
             FaceTint = Face switch
@@ -162,21 +176,29 @@ namespace SnowboardAnywhere.Game.RiderBody
         public FitShape Fit => Model == RiderModel.Original ? FitShape.Of(Top, Bottom) : FitShape.Of(RiderPieces.ModelTop, RiderPieces.ModelBottom);
 
         /// <summary>
-        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`, `face`, `faceColor`); null, or a
-        /// key missing or unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
+        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`, `face`, `faceColor`, `boardArt`,
+        /// `boots`); null, or a key missing or unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
         /// </summary>
         public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
                 Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
                 outfit != null && outfit.TryGetValue("model", out var m) && Array.IndexOf(Retired, m) >= 0 ? RiderModel.V4
                     : Parse(outfit, "model", Default.Model),
-                Parse(outfit, "face", FacePiece.Bare), Rgb(outfit, "faceColor", DefaultFaceColour));
+                Parse(outfit, "face", FacePiece.Bare), Rgb(outfit, "faceColor", DefaultFaceColour),
+                BoardOf(outfit), Parse(outfit, "boots", BootPick.Standard));
+
+        /// <summary>the board in an outfit setting; the mini one only hangs in the gear room, so nobody rides it</summary>
+        public static BoardArt BoardOf(IDictionary<string, object> outfit)
+        {
+            var art = Parse(outfit, "boardArt", BoardArt.Plain);
+            return art == BoardArt.Mini ? BoardArt.Plain : art;
+        }
 
         /// <summary>the setting strings of the model's earlier rounds, no longer in the game</summary>
         static readonly string[] Retired = { "v1", "v2", "v3" };
 
         /// <summary>this look with another body</summary>
-        public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model, face, faceColour);
+        public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model, face, faceColour, Board, Boots);
 
         /// <summary>an enum from a setting string by member name only: never a number string ("1"), never an unknown name</summary>
         static T Parse<T>(IDictionary<string, object> o, string key, T fallback) where T : struct, Enum =>
@@ -198,11 +220,12 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         public bool Equals(RiderLook o) =>
             o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece && Model == o.Model
-            && Face == o.Face;
+            && Face == o.Face && Board == o.Board && Boots == o.Boots;
         public override bool Equals(object o) => Equals(o as RiderLook);
         public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0) | (int)Model << 20
-            | (int)Face << 24;
+            | (int)Face << 24 | (int)Board << 26 | (int)Boots << 30;
         public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}{(Model != RiderModel.Original ? " " + Model : "")}"
-            + (Face != FacePiece.Bare ? $" {Face} balaclava" : "");
+            + (Face != FacePiece.Bare ? $" {Face} balaclava" : "")
+            + (Board != BoardArt.Plain ? $" {Board} board" : "") + (Boots != BootPick.Standard ? $" {Boots} boots" : "");
     }
 }

@@ -106,7 +106,7 @@ In Realistic the left stick is your line and the triggers are the board under yo
 
 In both swing options:
 
-- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Back only sits him back a little. The stick never presses or brakes.
+- **Point downhill:** push the stick forward. Chest and board come round to the way down and he gets going, from a stop, a slide or a traverse; forward and to a side goes between the two. Facing up a hill he can skate (9 degrees or less), forward takes him on up it instead ([Skating](#skating)). Back only sits him back a little. The stick never presses or brakes.
 - **Edge to edge:** the stick moves his weight and the board follows it through flat onto the new edge. Flick it for a quick change, ease it for a long flowing one. Small corrections stay quick.
 - **Check and stop:** a quick pull let go is a whole speed check: out, and back in line. Held, it is a stop.
 - **Stick and trigger together:** the stick is where you go, the trigger is how the board sits. The same way they slash a tighter turn; opposite ways you drift, the board across and your line still going the stick's way. A drift always scrubs off more speed than the carve.
@@ -134,7 +134,14 @@ A park's rails and boxes stand on snow built round them: a ramp up to the uphill
 
 ### Skating
 
-Hold X on the flat. The rider unclips the back foot and pushes with it, and clips back in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
+In Realistic he does it himself: push forward (W, the stick up, or both triggers) and where he would run out of speed he takes the back foot out, skates, and clips back in.
+
+- **When:** he looks about 60 m ahead. If the hill or his speed carries him, both feet stay in. If not, he lets the board run down to about 9 km/h, then pushes up to about 15 and glides with the foot out until he needs the next push. He clips in once he has the speed for what is ahead.
+- **Uphill:** he skates up as much as 9 degrees, slower the steeper it is, from a stand too: face up it and push forward. Facing up anything steeper, or standing across a hill, forward takes him down it.
+- **Stopping:** let go and he clips in. On a gentle climb he glides to a stop and stays; from about 5 degrees he slides back down. To stay put or walk, strap out with B (L3 on a pad).
+- Brake, jump, squat, a press or one trigger alone clips him in too, and never makes him skate. On skis he pushes the same way, with nothing to unclip.
+
+You can also hold X (○ on a pad), in Realistic and Arcade: he unclips and pushes for as long as you hold it, and clips in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
 
 ### Switch
 
@@ -142,7 +149,7 @@ Land a 180, or slide back down the hill tail first, and you ride switch until yo
 
 ### On foot
 
-B (L3 on a pad) straps out when you are nearly stopped and back in standing still, anywhere (by a lift too: it never boards). E does too, away from the lifts. On foot, W / A / S / D walk, Shift sprints and Space climbs, leaving bootprints. The rider carries the board at the side (up on the shoulder sprinting, low with a hand on the snow scrambling), or the skis on the shoulder with the poles. The HUD shows the snow and how deep the boots sink.
+B (L3 on a pad) straps out when you are nearly stopped and back in standing still, anywhere (by a lift too: it never boards). E does too, away from the lifts. On foot, W / A / S / D walk, Shift sprints for as long as you hold it (hills and deep snow still slow you) and Space climbs, leaving bootprints. The rider carries the board under the arm (up on the shoulder sprinting, low with a hand on the snow scrambling), or the skis on the shoulder with the poles. The HUD shows the snow and how deep the boots sink.
 
 ### Snowboard or skis
 
@@ -251,7 +258,7 @@ Menus work with the keyboard, a gamepad or the mouse: arrows or the D-pad move, 
 
 **Pause (Esc, Options / Start or PS).** The left column names where you are and shows this run's time, distance, vertical and top speed. Then Resume, Restart, Map, Mode, Replay, Gear and Settings, and quick toggles for the camera, weather, time of day, the clock and music (left / right change them at once; on Time of day that steps the hour, and a running day starts again from the pick). The head shows the time of day at the resort. Weather opens (Enter, A, a click, or right past its last sky) to Snow, New snow and Valley fog, the same settings as Settings > Conditions; B / Esc closes the group. Mode picks Free ride, a time trial course (nearest start first, with how far away each is; the gates stay on for the session) or Outrun with its options. Quit to main menu sits in the hint bar and takes two presses.
 
-**The gear room.** Gear on the main menu (once the resort has loaded) or the pause menu opens a warm cabin with the mountain outside its window and your rider standing by the stove. (The yeti is off duty in there too. He is fine. Leave him to his beer.) It has three stops, and the camera swings between them: Rider (the whole outfit, which rider, the board's colour), Outfit (each piece, with the camera moving in on it) and Goggles (you look out of the window through the lens). Up / down picks a row, left / right changes it, and you see it on him at once. Q and E or L1 and R1 change stop; the right stick or a mouse drag turns him. These are the same settings as Settings > Rider and Goggle lens, saved as you change them. On a colour, left / right steps through the presets' own, and Enter, Cross / A or a click opens the colour wheel. Esc, Circle / B or Done goes back to where you were: a paused ride is still paused on the same spot, in the new gear. The stove, the wind at the window and the room's small sounds follow Effects volume.
+**The gear room.** Gear on the main menu (once the resort has loaded) or the pause menu opens a warm cabin with the mountain outside its window and your rider standing by the stove. (The yeti is off duty in there too. He is fine. Leave him to his beer.) It has three stops, and the camera swings between them: Rider (the whole outfit, which rider, the board, its colour and the boots), Outfit (each piece, with the camera moving in on it) and Goggles (you look out of the window through the lens). Up / down picks a row, left / right changes it, and you see it on him at once. Q and E or L1 and R1 change stop; the right stick or a mouse drag turns him. Four boards stand in a rack by the wall, with a pair of strapless boots on the floor and a mini board on its own peg: click a board or the boots to take them, and click again to put them back. A board with its own art hides Board colour, which only paints the plain one. They all ride the same. These are the same settings as Settings > Rider and Goggle lens, saved as you change them. On a colour, left / right steps through the presets' own, and Enter, Cross / A or a click opens the colour wheel. Esc, Circle / B or Done goes back to where you were: a paused ride is still paused on the same spot, in the new gear. The stove, the wind at the window and the room's small sounds follow Effects volume.
 
 **The colour wheel.** Any colour row, in the gear room or Settings > Rider, opens it: hue goes round the wheel, colour fades to white at its middle, and the bar under it is brightness. The rider wears the colour as you move. Drag with the mouse; on a pad the left stick moves the marker, L2 / R2 (LT / RT) darken and brighten and the D-pad steps the hue or walks to the rest; on a keyboard the arrows step it and Tab walks on. A hex box and your last eight colours sit beside it. Use (Enter, Cross / A) keeps the colour, Cancel (Esc, Circle / B) puts the old one back, and Default (Delete, R3) goes to the colour the game starts with. Over a paused ride, Settings steps aside so you see the rider; the whole outfit also shows as bands of colour under the wheel, for when he is far off or hidden.
 
@@ -291,7 +298,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
-| ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
+| ○ (B) | skate (hold; in Realistic he does it himself when you push forward): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
 | R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |
 | right stick, R3 | look around, look behind |

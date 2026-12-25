@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Lifts
 {
     /// <summary>
-    /// The lifts' GameObjects: towers, terminals, cables and the boarding rings under <see cref="Root"/>, and the carriers
-    /// each lift draws as one instanced mesh (<see cref="LiftCarriers"/>).
+    /// The lifts' GameObjects: the ropes, the carpets and the boarding rings under <see cref="Root"/>, and the towers,
+    /// stations and carriers every lift shares (<see cref="LiftKit"/>), drawn instanced (<see cref="LiftCarriers"/>).
     /// </summary>
     public sealed partial class LiftNetwork
     {
@@ -21,34 +23,40 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly List<GameObject> objects = new List<GameObject>();
         readonly LiftCarriers carriers;
         readonly List<GameObject> rings = new List<GameObject>();
-        readonly Material lit, cable, ring, glass;
-        /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
-        public Material Material => lit;
-        readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
+        readonly Material cable, ring, glass;
+        /// <summary>every piece made so far, shared by the lifts that use it</summary>
+        readonly Dictionary<string, BuiltInstances> pieces = new Dictionary<string, BuiltInstances>();
+        /// <summary>how many towers and stations are drawn along lift l</summary>
+        public int Standing(LiftRuntime l) => carriers.Stands(lifts.IndexOf(l));
         readonly Mesh ringMesh;
+        readonly RoofOver roof;
+        /// <summary>the carrier poses last asked for, and whose they are (-1: none's, or of another time)</summary>
+        readonly List<Matrix4x4> poses = new List<Matrix4x4>();
+        int placed = -1;
 
         /// <param name="ringRadius">the boarding zone's radius, which the ring draws (m)</param>
         /// <param name="groundReady">
         /// is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
         /// is hidden until it is under its whole cable; null shows them at once
         /// </param>
+        /// <param name="roof">the pack's shelters, which a station under one keeps low for; null: none</param>
         public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE,
-            Func<double, double, double, double, bool> groundReady = null)
+            Func<double, double, double, double, bool> groundReady = null, RoofOver roof = null)
             : this(stream, ShippedContract.Value.LiftTowers, ringRadius, groundReady)
         {
+            this.roof = roof;
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
-            // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants the
-            // carriers draw with (the build strips the ones no material asks for)
-            lit = new Material(Resources.Load<Material>("LiftLit"));
             cable = new Material(Resources.Load<Shader>("LiftUnlit"));
             cable.SetColor("_Color", new Color32(0x4a, 0x4f, 0x55, 0xff));
             ring = new Material(Resources.Load<Shader>("LiftUnlit"));
             ring.SetColor("_Color", new Color(1f, 0xd1 / 255f, 0x66 / 255f, 0.45f));
             ring.SetFloat("_Cover", 0);
             ringMesh = RingMesh(Math.Max(0, RingRadius - 2), RingRadius, 96);
-            glass = new Material(Resources.Load<Material>("CabinGlass")); // from the asset too, for its instanced variants
-            carriers = new LiftCarriers(Root, lit, glass);
+            // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants (the build
+            // strips the ones no material asks for)
+            glass = new Material(Resources.Load<Material>("CabinGlass"));
+            carriers = new LiftCarriers(Root);
             for (int i = 0; i < lifts.Count; i++)
             {
                 objects.Add(null); rings.Add(null);
@@ -57,65 +65,82 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>
-        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then every carrier to the time. `hide`: the
-        /// rider's seat, whose nearest carrier is not drawn.
+        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then the draw and <see cref="CarrierPoses"/> put each
+        /// where the clock has it, when asked. `hide`: the rider's seat, whose nearest carrier is not drawn.
         /// </summary>
         public void Update(double simTime, Vector3? hide = null, LiftRuntime carried = null, double up = 0)
         {
             Advance(simTime, carried, up);
-            PlaceAll(hide);
+            Clocked();
+            for (int i = 0; i < lifts.Count; i++) carriers.Hide(i, hide.HasValue ? NearestCarrier(i, hide.Value) : -1);
         }
 
-        void PlaceAll(Vector3? hide)
+        /// <summary>the poses last worked out are of an earlier time</summary>
+        void Clocked()
         {
-            for (int i = 0; i < lifts.Count; i++) PlaceCarriers(i, time, hide);
+            carriers.Time = time;
+            placed = -1;
         }
 
-        partial void PlaceAllCarriers() => PlaceAll(null);
+        partial void PlaceAllCarriers()
+        {
+            Clocked();
+            for (int i = 0; i < lifts.Count; i++) carriers.Hide(i, -1);
+        }
 
         partial void Revealed(int i) => objects[i].SetActive(true);
 
         partial void Redraw(int i)
         {
             Draw(i);
-            PlaceCarriers(i, time, null);
+            placed = -1;
         }
 
-        void PlaceCarriers(int i, double t, Vector3? hide)
+        /// <summary>lift i's carrier nearest `at` across the ground, within 6 m, or -1</summary>
+        int NearestCarrier(int i, Vector3 at)
         {
-            var l = lifts[i];
-            var poses = carriers.Poses(i);
-            if (poses.Length == 0) return;
-            // each carrier faces its rope's travel, as a detachable chair turns round the bull wheel: the models' front is
-            // three.js +z (Unity -z), so the rope from station a to b turns them by the line's yaw plus a half turn
-            var toA = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
-            var toB = toA * Quaternion.Euler(0, 180, 0);
-            int hideI = -1;
-            float hideD = 6;
-            for (int k = 0; k < poses.Length; k++)
+            const float Within = 6;
+            var box = carriers.BoundsOf(i);
+            if (lifts[i].nCarriers == 0 || Math.Abs(at.x - box.center.x) > box.extents.x + Within
+                || Math.Abs(at.z - box.center.z) > box.extents.z + Within) return -1;
+            int nearest = -1;
+            float away = Within;
+            for (int k = 0; k < lifts[i].nCarriers; k++)
             {
-                int side = l.CarrierAt(k, t, tmp);
+                lifts[i].CarrierAt(k, time, tmp);
                 var p = WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]);
-                poses[k] = Matrix4x4.TRS(p, side > 0 ? toB : toA, Vector3.one);
-                if (hide.HasValue)
-                {
-                    float d = new Vector2(p.x - hide.Value.x, p.z - hide.Value.z).magnitude;
-                    if (d < hideD) { hideD = d; hideI = k; }
-                }
+                float d = new Vector2(p.x - at.x, p.z - at.z).magnitude;
+                if (d < away) { away = d; nearest = k; }
             }
-            carriers.Hide(i, hideI);
+            return nearest;
         }
 
-        /// <summary>lift l's carrier poses as drawn (object to world), in carrier order; empty for a carpet</summary>
-        public IReadOnlyList<Matrix4x4> CarrierPoses(LiftRuntime l) => carriers.Poses(lifts.IndexOf(l));
+        /// <summary>
+        /// lift l's carrier poses as drawn (object to world), in carrier order; empty for a carpet. Good until the next call or
+        /// <see cref="Update"/>
+        /// </summary>
+        public IReadOnlyList<Matrix4x4> CarrierPoses(LiftRuntime l)
+        {
+            int i = lifts.IndexOf(l);
+            if (placed == i) return poses;
+            placed = i;
+            poses.Clear();
+            Quaternion toB = LiftCarriers.Facing(l, 1), toA = LiftCarriers.Facing(l, -1);
+            for (int k = 0; k < l.nCarriers; k++)
+            {
+                int side = l.CarrierAt(k, time, tmp);
+                poses.Add(Matrix4x4.TRS(WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]), side > 0 ? toB : toA, Vector3.one));
+            }
+            return poses;
+        }
 
         /// <summary>lift l's carrier left undrawn because the rider's own chair is drawn in its place, else -1</summary>
         public int HiddenCarrier(LiftRuntime l) => carriers.Hidden(lifts.IndexOf(l));
 
-        /// <summary>whether lift l's carriers draw now: it has some and its towers are drawn</summary>
+        /// <summary>whether lift l's carriers draw now: it has some and its ropes are drawn</summary>
         public bool DrawsCarriers(LiftRuntime l) => carriers.Drawn(lifts.IndexOf(l));
 
-        /// <summary>the world box lift l's carriers are culled by: both ropes plus a carrier's reach</summary>
+        /// <summary>the world box lift l is culled by: both ropes and all that stands under or hangs from them</summary>
         public Bounds CarrierBounds(LiftRuntime l) => carriers.BoundsOf(lifts.IndexOf(l));
 
         /// <summary>destroy in play mode and in the Editor (a still runs in edit mode)</summary>
@@ -125,7 +150,7 @@ namespace SnowboardAnywhere.Game.Lifts
             if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
         }
 
-        /// <summary>destroy a lift's GameObject and the meshes made for it alone (its solid and cables; carriers share theirs)</summary>
+        /// <summary>destroy a lift's GameObject and the meshes made for it alone (its ropes or carpet)</summary>
         static void Drop(GameObject go)
         {
             if (go == null) return;
@@ -139,16 +164,13 @@ namespace SnowboardAnywhere.Game.Lifts
             carriers.Dispose();
             foreach (var go in objects) Drop(go);
             Gone(Root);
-            foreach (var m in models.Values) Gone(m);
-            models.Clear();
-            Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring); Gone(glass);
+            foreach (var p in pieces.Values) p.Dispose();
+            pieces.Clear();
+            Gone(ringMesh); Gone(cable); Gone(ring); Gone(glass);
         }
 
-        Mesh Model(string key, Func<Mesh> make)
-        {
-            if (!models.TryGetValue(key, out var m)) models[key] = m = make();
-            return m;
-        }
+        BuiltInstances Piece(string key, Func<double, BuiltMesh> make) =>
+            pieces.TryGetValue(key, out var p) ? p : pieces[key] = new BuiltInstances(BuiltDetail.Make(make), key);
 
         Vector3 U(double x, double y, double z) => WorldFrame.ToUnity(x, y, z);
 
@@ -158,90 +180,84 @@ namespace SnowboardAnywhere.Game.Lifts
             var l = lifts[i];
             Drop(objects[i]);
             var a = l.feature.Stations[0];
-            var b = l.feature.Stations[l.feature.Stations.Length - 1];
             var go = new GameObject($"lift {l.feature.Name ?? "(unnamed)"}");
             go.transform.SetParent(Root.transform, false);
             go.transform.position = U(a[0], a[1], a[2]);
             go.SetActive(shown[i]);
             Vector3 o = go.transform.position;
             objects[i] = go;
-            var parts = new List<CombineInstance>();
-            void Put(Mesh m, Vector3 p, Quaternion q, Vector3 s) =>
-                parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.TRS(p - o, q, s) });
-            var yaw = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
-
             if (l.kind == LiftKind.carpet)
             {
-                var belt = Model("carpet", LiftModels.Carpet);
-                for (int k = 0; k + 1 < l.curve.Length; k++)
-                {
-                    Vector3 p0 = U(l.curve[k][0], l.curve[k][1], l.curve[k][2]);
-                    Vector3 p1 = U(l.curve[k + 1][0], l.curve[k + 1][1], l.curve[k + 1][2]);
-                    Put(belt, (p0 + p1) / 2, Quaternion.LookRotation(p1 - p0), new Vector3(1, 1, Vector3.Distance(p0, p1) + 0.05f));
-                }
-                carriers.Set(i, null, 0, Solid(go, "carpet", parts, false), default);
+                var path = Array.ConvertAll(l.curve, p => WorldFrame.Point(p[0], p[1], p[2]) - new Float3(o.x, o.y, o.z));
+                var belt = Child(go, "carpet", BuiltLook.ToMesh(LiftKit.Carpet(path), "carpet"), BuiltLook.Material);
+                carriers.Set(i, l, belt, belt.bounds, new List<(BuiltInstances, List<Matrix4x4>)>(), null);
                 PlaceRing(i);
                 return;
             }
 
-            Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead);
-            Mesh foot = Model("footing", LiftModels.Footing);
-            foreach (var t in l.towers)
-            {
-                Put(mast, U(t[0], t[1], t[2]), Quaternion.identity, new Vector3(1, (float)t[3], 1));
-                Put(head, U(t[0], t[1], t[2] + t[3]), yaw, Vector3.one);
-                Put(foot, U(t[0], t[1], t[2] - 0.3), Quaternion.identity, Vector3.one);
-            }
-            var term = Model($"term {l.kind}", () => LiftModels.Terminal(l.kind));
-            Put(term, U(a[0], a[1], a[2]), yaw * Quaternion.Euler(0, 180, 0), Vector3.one);
-            Put(term, U(b[0], b[1], b[2]), yaw, Vector3.one);
-            var towers = Solid(go, "towers and terminals", parts, true);
-
-            // the two ropes, lateralOff each side of the centre line
+            // the two ropes
             var verts = new List<Vector3>();
             var idx = new List<int>();
             foreach (int side in new[] { -1, 1 })
             {
                 int start = verts.Count;
                 foreach (var p in l.curve)
-                    verts.Add(U(p[0] + l.lateral[0] * l.lateralOff * side, p[1] + l.lateral[1] * l.lateralOff * side, p[2]) - o);
+                    verts.Add(U(p[0] + l.lateral[0] * l.RopeAt(side), p[1] + l.lateral[1] * l.RopeAt(side), p[2]) - o);
                 for (int k = start; k + 1 < verts.Count; k++) { idx.Add(k); idx.Add(k + 1); }
             }
             var lines = new Mesh { name = "cables", indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             lines.SetVertices(verts);
             lines.SetIndices(idx, MeshTopology.Lines, 0);
-            var cg = new GameObject("cables", typeof(MeshFilter), typeof(MeshRenderer));
-            cg.transform.SetParent(go.transform, false);
-            cg.GetComponent<MeshFilter>().sharedMesh = lines;
-            var cr = cg.GetComponent<MeshRenderer>();
-            cr.sharedMaterial = cable;
-            cr.shadowCastingMode = ShadowCastingMode.Off;
+            var ropes = Child(go, "cables", lines, cable);
+            ropes.shadowCastingMode = ShadowCastingMode.Off;
 
-            // carriers
-            var cm = l.kind == LiftKind.gondola ? Model("gondola", LiftModels.Gondola)
-                : l.kind == LiftKind.surface
-                    ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
-                : Model($"chair{l.seats}", () => LiftModels.Chair(l.seats));
+            var standing = Stood(l);
+            var carrier = l.kind == LiftKind.gondola ? Piece("cabin", LiftKit.CabinShell)
+                : l.kind == LiftKind.chair ? Piece($"chair {l.seats}", f => LiftKit.Chair(l.seats, f))
+                : l.feature.Type == "t-bar" ? Piece("t-bar", f => LiftKit.Tow(true, f)) : Piece("platter", f => LiftKit.Tow(false, f));
             // the carriers ride the ropes: bound them by the ropes and a carrier's reach (TS BUG-075), never by where they are now
-            var reach = Vector3.one * 2 * (cm.bounds.extents.magnitude + cm.bounds.center.magnitude);
             var box = new Bounds(verts[0] + o, Vector3.zero);
             foreach (var v in verts) box.Encapsulate(v + o);
-            box.Expand(reach);
-            var panes = l.kind == LiftKind.gondola ? Model("gondola glass", LiftModels.CabinGlass) : null;
-            carriers.Set(i, cm, l.nCarriers, towers, box, panes);
+            box.Expand(2 * carrier.Reach);
+            foreach (var (piece, stands) in standing)
+                foreach (var at in stands) box.Encapsulate(new Bounds(at.GetPosition(), Vector3.one * (2 * piece.Reach)));
+            carriers.Set(i, l, ropes, box, standing, carrier, l.kind == LiftKind.gondola ? Glass() : null);
             PlaceRing(i);
         }
 
-        MeshRenderer Solid(GameObject parent, string name, List<CombineInstance> parts, bool shadows)
+        /// <summary>lift l's towers, a piece for each height and gauge, and its two stations, the line leaving along their -z</summary>
+        List<(BuiltInstances piece, List<Matrix4x4> stands)> Stood(LiftRuntime l)
         {
-            var m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
-            m.CombineMeshes(parts.ToArray(), true, true);
+            var yaw = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
+            bool surface = l.kind == LiftKind.surface;
+            var standing = l.towers.GroupBy(t => Math.Round(t[3], 2)).Select(g => (
+                surface ? Piece($"surface tower {g.Key}", f => LiftKit.SurfaceTower(g.Key, f))
+                    : Piece($"tower {g.Key} {l.gauge}", f => LiftKit.Tower(g.Key, f, l.gauge / 2)),
+                g.Select(t => Matrix4x4.TRS(U(t[0] + l.lateral[0] * l.Middle, t[1] + l.lateral[1] * l.Middle, t[2]), yaw, Vector3.one))
+                    .ToList())).ToList();
+            var kind = l.Station;
+            foreach (bool atB in new[] { false, true })
+            {
+                var s = LiftKit.Stand(l, atB, roof);
+                var piece = s.Sheltered ? Piece($"low station {s.High} {s.HutZ}", f => LiftKit.Sheltered(s.High, s.HutZ, f))
+                    : Piece($"{kind} station", f => LiftKit.Station(kind, f));
+                var turn = atB ? yaw : yaw * Quaternion.Euler(0, 180, 0);
+                standing.Add((piece, new List<Matrix4x4> { Matrix4x4.TRS(U(s.X, s.Y, s.Z), turn, Vector3.one) }));
+            }
+            return standing;
+        }
+
+        /// <summary>the dark glass of the line's cabins: one level, so it is gone where the shell's own solid glass takes over</summary>
+        BuiltInstances Glass() => pieces.TryGetValue("cabin glass", out var p) ? p
+            : pieces["cabin glass"] = new BuiltInstances(new[] { LiftKit.CabinGlass() }, "cabin glass") { Material = glass };
+
+        static MeshRenderer Child(GameObject parent, string name, Mesh mesh, Material material)
+        {
             var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             g.transform.SetParent(parent.transform, false);
-            g.GetComponent<MeshFilter>().sharedMesh = m;
+            g.GetComponent<MeshFilter>().sharedMesh = mesh;
             var r = g.GetComponent<MeshRenderer>();
-            r.sharedMaterial = lit;
-            r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            r.sharedMaterial = material;
             return r;
         }
 

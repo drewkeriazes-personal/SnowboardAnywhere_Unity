@@ -22,7 +22,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | Space (hold, release) | ✕ (A) | jump; with W / S held an ollie / nollie, loaded on the press balance (let go of W / S, then W / S balance it; release near the centre for the full pop). A flat charge held past full fades away |
 | Shift | □ (X) | squat, hard carve with steer, grab in the air, sprint on foot |
 | Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S or the stick balance it); add L2 / R2 for a butter. In Realistic they flip: with jump held they load a front / back flip, held in the air it goes round (Classic and Arcade: pressed while jump is held, it cancels the jump into that press) |
-| X (hold) | ○ (B) | skate on the flat |
+| X (hold) | ○ (B) | skate; in Realistic pushing forward does it by itself |
 | E | △ (Y) | ride a lift, skip to the top; strap in or out away from lifts |
 | B | L3 | strap in or out, anywhere |
 | C | D-pad up | change camera |

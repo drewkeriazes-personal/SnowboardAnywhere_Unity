@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
@@ -27,7 +28,9 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var feed = Session.Colliders;
             double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
-            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady); // each shown once the ground under it is real
+            // each shown once the ground under it is real, its stations kept under the shelters the pack has over them
+            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady,
+                new StationRoofs(stream.Reader.Features, ShippedContract.Value.BigLodge).Over);
             var walls = new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked };
             _liftLines = new LiftLines(stream, _lifts.All, walls, transform);
             var buildings = stream.Reader.Features.Buildings;
@@ -36,11 +39,11 @@ namespace SnowboardAnywhere.Game.Riding
             Session.Lift = ride;
         }
 
-        /// <summary>the rider's own chair or cabin, on the lifts' material, the rack's board in the rider's board material</summary>
+        /// <summary>the rider's own chair or cabin, the rack's board in the rider's board material</summary>
         void BuildChair()
         {
             if (_lifts == null) return;
-            _chair = new RiderChair(transform, _lifts.Material, _view.Rig.mats[(int)RiderRig.M.Board]);
+            _chair = new RiderChair(transform, _view.Rig.mats[(int)RiderRig.M.Board]);
         }
 
         /// <summary>
@@ -82,6 +85,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void LiftFrame(RideView view, float dt, double fx, double fy)
         {
+            using var mark = FrameMarks.Of("lifts");
             var r = Session.Rider;
             var lift = CarriedLift(view);
             // without a chair of its own the rider keeps the line's carrier under them

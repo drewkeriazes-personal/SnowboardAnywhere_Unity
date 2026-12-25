@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -46,6 +47,23 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
         List<object> List(string k, Dictionary<string, object> o = null) => (List<object>)(o ?? fx)[k];
         static int I(object v) => (int)(double)v;
         static double D(object v) => (double)v;
+
+        [Test]
+        public void TheBridgesAreOneMeshInTheSharedMaterial()
+        {
+            var one = new GameObject("one tick of bridges");
+            try
+            {
+                var some = one.AddComponent<Bridges>();
+                some.Init(pack);
+                Assert.Greater(some.Mesh.vertexCount, 0);
+                var drawn = one.GetComponentsInChildren<MeshRenderer>();
+                Assert.AreEqual(1, drawn.Length);
+                Assert.AreSame(BuiltLook.Material, drawn[0].sharedMaterial);
+                Assert.AreSame(some.Mesh, drawn[0].GetComponent<MeshFilter>().sharedMesh);
+            }
+            finally { Object.DestroyImmediate(one); }
+        }
 
         [Test]
         public void BridgeDecksAndRailingsMatchTs()

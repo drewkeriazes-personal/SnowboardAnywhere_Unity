@@ -27,10 +27,10 @@ namespace SnowboardAnywhere.Game.App.Tests
     {
         const double Dt = 1.0 / 60;
         /// <summary>
-        /// the cabin in its grip's frame (LiftModels.Cabin): walls at x +-1.1 and z +-1.3, the floor's top at -3.7, the
+        /// the cabin in its grip's frame (LiftKit.Cabin): walls at x +-1.1 and z +-1.3, the floor's top at -3.7, the
         /// ceiling lining under the window head at -1.48
         /// </summary>
-        const float HalfW = LiftModels.Cabin.W / 2, HalfD = LiftModels.Cabin.D / 2, Floor = LiftModels.Cabin.FloorY, Ceiling = -1.48f;
+        const float HalfW = LiftKit.Cabin.W / 2, HalfD = LiftKit.Cabin.D / 2, Floor = LiftKit.Cabin.FloorY, Ceiling = -1.48f;
         App _app;
 
         [SetUp] public void TestProfile() => App.TestProfile = true;

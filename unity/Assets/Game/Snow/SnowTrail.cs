@@ -1,5 +1,6 @@
 using SnowboardAnywhere.Game.Ride;
 using UnityEngine;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Snow
 {
@@ -23,6 +24,7 @@ namespace SnowboardAnywhere.Game.Snow
 
         void LateUpdate()
         {
+            using var mark = FrameMarks.Of("snow trail");
             var s = driver != null ? driver.Session : null;
             if (s == null) return;
             if (tracks == null)

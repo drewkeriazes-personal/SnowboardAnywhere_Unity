@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// The textured rider's materials (Resources/RiderKit.mat, RiderKit.hlsl): one per slot over the rig's own, on the model's
     /// one texture set, with that slot's colour as the tint and the gloves' as the accent on every piece. The rig's plain
-    /// materials stay the outfit's record and still draw what is built in code (the board, the poles).
+    /// materials stay the outfit's record and still draw what is built in code (the poles, the Original's board).
     /// </summary>
     public static class RiderKit
     {
@@ -27,9 +27,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         public static Material[] Over(Material[] mats)
         {
-            string shader = mats[0].shader.name;
-            bool outdoors = shader == RiderRig.SNOW_SHADER;
-            if (!outdoors && shader != "Universal Render Pipeline/Lit") return mats;
+            if (!Textured(mats, out bool outdoors)) return mats;
             var template = Resources.Load<Material>(Template);
             var kit = Array.ConvertAll(mats, m =>
             {
@@ -39,6 +37,38 @@ namespace SnowboardAnywhere.Game.RiderBody
             });
             Paint(mats, kit);
             return kit;
+        }
+
+        /// <summary>whether a body in these materials takes textures (a ghost does not), and whether it is out in the wind and snow</summary>
+        static bool Textured(Material[] mats, out bool outdoors)
+        {
+            string shader = mats[0].shader.name;
+            outdoors = shader == RiderRig.SNOW_SHADER;
+            return outdoors || shader == "Universal Render Pipeline/Lit";
+        }
+
+        /// <summary>
+        /// a material in the kit's shader for gear with a picture of its own, the caller's to destroy; null where
+        /// <see cref="Over"/> would leave a body plain
+        /// </summary>
+        public static Material Gear(Material[] mats, Texture colour, Texture normal, Texture mask, float tiles = 1)
+        {
+            if (!Textured(mats, out bool outdoors)) return null;
+            var k = new Material(Resources.Load<Material>(Template)) { name = colour.name };
+            k.SetTexture("_BaseMap", colour);
+            k.SetTexture("_BumpMap", normal);
+            k.SetTexture("_MetallicGlossMap", mask);
+            k.SetTextureScale("_DetailAlbedoMap", new Vector2(tiles, tiles));
+            k.SetFloat(Metallic, 0);
+            k.SetFloat(Indoors, outdoors ? 0 : 1);
+            return k;
+        }
+
+        /// <summary>the outfit's board colour and its accent onto a board's own material</summary>
+        public static void PaintBoard(Material[] mats, Material board)
+        {
+            board.SetColor(BaseColor, Worn(mats[(int)RiderRig.M.Board].GetColor(BaseColor)));
+            board.SetColor(Accent, Worn(mats[(int)RiderRig.M.Gloves].GetColor(BaseColor)));
         }
 
         /// <summary>

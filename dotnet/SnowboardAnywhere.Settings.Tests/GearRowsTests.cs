@@ -129,5 +129,35 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(Step(s, "lensStrength", -1), Is.True);
             Assert.That(s.num("lensStrength"), Is.EqualTo(0.95).Within(1e-9));
         }
+
+        [Test]
+        public void ABoardWithItsOwnColoursHidesTheBoardColourAndNothingElseChanges()
+        {
+            var s = S();
+            var before = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id)).ToList();
+            Assert.That(before, Does.Contain("outfit.board").And.Contain("outfit.boardArt").And.Contain("outfit.boots"));
+            string colour = GearRows.Hex(s, "outfit.board");
+            Assert.That(Step(s, "outfit.boardArt", 1), Is.True);
+            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("mountainRepair"));
+            var after = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id));
+            Assert.That(before.Except(after), Is.EqualTo(new[] { "outfit.board" }));
+            s["discipline"] = "ski";
+            Assert.That(GearRows.Shown(s, "outfit.board"), Is.True, "skis are always in the picked colour");
+            s["discipline"] = "board";
+            for (int i = 0; i < 4; i++) Step(s, "outfit.boardArt", 1);
+            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("plain"), "round to the plain one");
+            Assert.That(GearRows.Hex(s, "outfit.board"), Is.EqualTo(colour), "its colour kept");
+        }
+
+        [Test]
+        public void AWordFromAnotherBuildIsShownAsWhatIsRidden()
+        {
+            var s = S();
+            s.obj("outfit")["boardArt"] = "surfboard";
+            s.obj("outfit")["boots"] = 3.0;
+            Assert.That(GearRows.Value(s, "outfit.boardArt"), Is.EqualTo("Plain"));
+            Assert.That(GearRows.Value(s, "outfit.boots"), Is.EqualTo("Lace-up"));
+            Assert.That(GearRows.Shown(s, "outfit.board"), Is.True);
+        }
     }
 }

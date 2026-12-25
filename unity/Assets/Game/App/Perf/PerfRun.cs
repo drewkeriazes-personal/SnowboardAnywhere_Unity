@@ -21,8 +21,8 @@ namespace SnowboardAnywhere.Game.App
     /// writes the report and quits. The report also holds the launch's load (its steps, sim ready and menu live, as
     /// the TS loadperf.mjs prints them) and per row the tiles that landed in it (as tileperf.mjs). `-perfPreset
     /// low|medium|high` is the Graphics detail level over the default settings; the frame cap is off, and vsync too
-    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view, and `-perfTerms`
-    /// <see cref="PerfTerms"/>.
+    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view, `-perfTerms`
+    /// <see cref="PerfTerms"/>, and `-perfMarks` <see cref="PerfMarks"/> to every row.
     /// </summary>
     sealed class PerfRun
     {
@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.App
         readonly string _out, _preset;
         readonly List<(string Spot, EyePose Pose)> _views = new List<(string, EyePose)>();
         readonly double _holdSeconds, _rideSeconds;
-        readonly bool _vsync, _ablate, _terms;
+        readonly bool _vsync, _ablate, _terms, _marks;
         bool _tuck;
 
         PerfRun(GameOptions o)
@@ -49,6 +49,7 @@ namespace SnowboardAnywhere.Game.App
             _vsync = CommandArgs.Current.Has("-vsync");
             _ablate = o.PerfAblate;
             _terms = o.PerfTerms;
+            _marks = o.PerfMarks;
             foreach (string file in (o.PerfSpots ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string spot = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(file)));
@@ -111,7 +112,8 @@ namespace SnowboardAnywhere.Game.App
             QualitySettings.vSyncCount = _vsync ? 1 : 0;
             var scene = app.Scene;
             var report = NewReport(app);
-            using var probe = new PerfProbe(RideScene.PassMarkers);
+            using var marks = _marks ? new PerfMarks() : null;
+            using var probe = new PerfProbe(RideScene.PassMarkers, marks);
             foreach (var (spot, pose) in _views)
             {
                 app.MenuFlow.HoldEye(pose);

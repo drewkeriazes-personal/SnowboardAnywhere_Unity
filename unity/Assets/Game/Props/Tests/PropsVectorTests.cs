@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -165,6 +166,8 @@ namespace SnowboardAnywhere.Game.Props.Tests
             Assert.IsNull(lm.Maintain(l.x, l.y), "once a session");
         }
 
+        static readonly string[] Arch = { "timber", "footings", "sign board" };
+
         [Test]
         public void LandmarksPlaceAndBuildAsTs([ValueSource(nameof(Slugs))] string slug)
         {
@@ -191,6 +194,25 @@ namespace SnowboardAnywhere.Game.Props.Tests
                 }
                 var meshes = go.GetComponentsInChildren<MeshFilter>().OrderBy(f => f.name, StringComparer.Ordinal).ThenBy(f => -f.transform.localPosition.z).ToList();
                 var tm = L(t["meshes"]).Select(L).OrderBy(m => (string)m[0], StringComparer.Ordinal).ThenBy(m => D(m[5])).ToList();
+                // the gateway's wood, footings and blank board are one mesh here, as large as TS's three together
+                bool InArch(List<object> m) => Arch.Contains((string)m[0]);
+                var arch = meshes.Single(f => f.name == "arch");
+                meshes.Remove(arch);
+                var three = tm.Where(InArch).ToList();
+                Assert.AreEqual(Arch.Length, three.Count);
+                Assert.AreSame(BuiltLook.Material, arch.GetComponent<MeshRenderer>().sharedMaterial);
+                var ab = arch.sharedMesh.bounds;
+                for (int c = 0; c < 3; c++)
+                {
+                    // three's z runs the other way
+                    double lo = c < 2 ? three.Min(m => D(m[7 + c]) + D(m[3 + c])) : -three.Max(m => D(m[12]) + D(m[5]));
+                    double hi = c < 2 ? three.Max(m => D(m[10 + c]) + D(m[3 + c])) : -three.Min(m => D(m[9]) + D(m[5]));
+                    Near(lo, ab.min[c], 1e-3, $"arch min {c}"); Near(hi, ab.max[c], 1e-3, $"arch max {c}");
+                }
+                // the lower rail's ends, past the posts, hang at the clearance: the bounds miss a rail set too low
+                double past = lm.list[i].span / 2 + 0.5;
+                Near(lm.list[i].clearance, arch.sharedMesh.vertices.Where(v => Math.Abs(v.x) > past).Min(v => v.y), 1e-3, "arch clearance");
+                tm.RemoveAll(InArch);
                 Assert.AreEqual(tm.Count, meshes.Count, "mesh count");
                 for (int k = 0; k < tm.Count; k++)
                 {
@@ -283,6 +305,8 @@ namespace SnowboardAnywhere.Game.Props.Tests
                 }
             }
             Assert.That(compared, Is.GreaterThan(0), "signs matched to TS's");
+            tg.Enabled = false;
+            Assert.IsTrue(BuiltLook.Material != null, "taking the signs down leaves the material the rails share");
             TestContext.WriteLine($"{slug}: {compared} signs built as TS's");
         }
     }

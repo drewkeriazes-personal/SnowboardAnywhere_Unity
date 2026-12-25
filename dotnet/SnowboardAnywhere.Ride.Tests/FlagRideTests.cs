@@ -53,6 +53,30 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.AreEqual(SnowTriggers.Classic, r.SnowTriggers, "changed in the pause menu");
         }
 
+        // ---------------------------------------------------------------- skating on his own
+
+        [Test]
+        public void HeSkatesOnHisOwnInRealisticAndTheKnobsReachHim()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Apply(r);
+            Assert.AreEqual(SkateTune.Real.ToString(), r.SkateTune.ToString());
+            _options = Parsed("-autoSkate", "from=3");
+            Apply(r);
+            Assert.AreEqual((3.0, SkateTune.Real.Top), (r.SkateTune.From, r.SkateTune.Top));
+            _options = Parsed("-autoSkate", "off");
+            Apply(r);
+            Assert.IsFalse(r.SkateTune.On);
+            Assert.That(_warned, Is.Empty);
+            _options = Parsed("-autoSkate", "sideways");
+            Apply(r);
+            Assert.AreEqual((true, 1), (r.SkateTune.On, _warned.Count), "his own numbers, and a warning");
+            Set("jumpMode", "arcade");
+            _options = Parsed();
+            Apply(r);
+            Assert.IsFalse(r.SkateTune.On, "Arcade skates on the button");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, 0.25 s into a rail</summary>

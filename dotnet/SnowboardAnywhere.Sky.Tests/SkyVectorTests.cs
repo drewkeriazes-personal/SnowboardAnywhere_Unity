@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 sky.Set(az, el);
                 string at = $"{w} sun {az}/{el}";
                 Near(sky.SunDirThree, Arr(row.GetProperty("sunDir")), 1e-12, 1e-12, at + " sunDir");
-                // a clear golden hour departs from TS on purpose (SkyLight.Golden.cs): there it is only warmer and brighter
+                // a clear golden hour departs from TS on purpose (SkyLight.Golden.cs): there its sun is only warmer and brighter
                 bool golden = !sky.Overcast && !sky.Storm && SkyLight.GoldenOf(el) > 0;
                 double tsSun = row.GetProperty("sunIntensity").GetDouble();
                 var tsColor = Arr(row.GetProperty("sunColor"));
@@ -120,8 +120,11 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                     Near(sky.Exposure, row.GetProperty("exposure").GetDouble(), at + " exposure");
                 }
                 Near(sky.Shadow, row.GetProperty("shadow").GetDouble(), at + " shadow");
-                Near(sky.HemiIntensity, row.GetProperty("hemiIntensity").GetDouble(), at + " hemiIntensity");
-                Near(sky.HemiColor, Arr(row.GetProperty("hemiColor")), 1e-12, 1e-12, at + " hemiColor");
+                if (!golden)
+                {
+                    Near(sky.HemiIntensity, row.GetProperty("hemiIntensity").GetDouble(), at + " hemiIntensity");
+                    Near(sky.HemiColor, Arr(row.GetProperty("hemiColor")), 1e-12, 1e-12, at + " hemiColor");
+                }
                 Near(SkyLight.HemiGround, Arr(row.GetProperty("hemiGround")), 1e-9, 1e-12, at + " hemiGround");
                 Near(sky.Atmo.Select(x => (double)x).ToArray(), Arr(row.GetProperty("atmo")), 1e-6, 1e-9, at + " atmo");
                 Near(sky.AtmoSunColor, Arr(row.GetProperty("atmoSunColor")), 1e-7, 1e-9, at + " atmoSunColor");
@@ -139,9 +142,12 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 }
                 var cp = row.GetProperty("canopy");
                 sky.SetCanopy(cp.GetProperty("c").GetDouble());
-                if (!golden) Near(sky.SunIntensity, cp.GetProperty("sunIntensity").GetDouble(), at + " canopy sun");
-                Near(sky.HemiIntensity, cp.GetProperty("hemiIntensity").GetDouble(), at + " canopy hemi");
-                Near(sky.HemiColor, Arr(cp.GetProperty("hemiColor")), 1e-12, 1e-12, at + " canopy hemiColor");
+                if (!golden)
+                {
+                    Near(sky.SunIntensity, cp.GetProperty("sunIntensity").GetDouble(), at + " canopy sun");
+                    Near(sky.HemiIntensity, cp.GetProperty("hemiIntensity").GetDouble(), at + " canopy hemi");
+                    Near(sky.HemiColor, Arr(cp.GetProperty("hemiColor")), 1e-12, 1e-12, at + " canopy hemiColor");
+                }
                 n++;
                 if (golden) goldenRows++;
             }

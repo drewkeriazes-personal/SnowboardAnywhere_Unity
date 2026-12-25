@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Writes the built pieces' meshes, as the game makes them, for tools/built/preview.py to draw in Blender with no Unity
+       (docs/dev/world.md, "Built surfaces"). Never part of the player. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltView.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
+    <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/Facade.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingDress.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Near.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Roof.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/NearTiles.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/RoofBox.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/StationRoofs.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Cabin.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Sheltered.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftSpans.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+</Project>

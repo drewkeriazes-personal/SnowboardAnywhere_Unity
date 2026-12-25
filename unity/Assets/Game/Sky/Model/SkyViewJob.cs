@@ -22,9 +22,9 @@ namespace SnowboardAnywhere.Game.Sky
         int generation, runningGeneration;
 
         /// <summary>a table for a sun at <paramref name="elDeg"/> is wanted (replacing any wanted and not yet started)</summary>
-        public void Want(double viewerAlt, double elDeg, Air air, TransmittanceTable trans)
+        public void Want(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, double midday)
         {
-            next = () => SkyLight.GradedSkyView(viewerAlt, elDeg, air, trans, lut, table);
+            next = () => SkyLight.GradedSkyView(viewerAlt, elDeg, air, trans, midday, lut, table);
             StartNext();
         }
 

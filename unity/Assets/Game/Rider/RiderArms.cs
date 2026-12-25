@@ -240,6 +240,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 var e = spine.InverseTransformPoint(lo.position);
                 if (Section(e) < ELBOW_OUT)
                     RiderIK.TwoBoneArm(up, lo, hand, target, spine.TransformDirection(new Vector3(e.x + side * 0.05f, 0, e.z)).normalized);
+                RiderIK.EaseShoulder(up, lo, w);
             }
         }
 

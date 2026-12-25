@@ -131,26 +131,21 @@ namespace SnowboardAnywhere.Lifts.Tests
             Assert.That(near.Count, Is.EqualTo(within), "all of them");
         }
 
-        /// <summary>a lift's carriers in instanced draws: none over the limit, the rider's own left out, every other once</summary>
-        [TestCase(10, -1, 511)]
-        [TestCase(10, 0, 511)]
-        [TestCase(10, 9, 511)]
-        [TestCase(1200, 600, 511)]
-        [TestCase(1022, 510, 511)]
-        [TestCase(0, -1, 511)]
-        [TestCase(5, 7, 511)]
-        public void CarrierRunsDrawEachCarrierButTheHiddenOnce(int count, int hidden, int max)
+        /// <summary>what a lift's stations look like, by its name and capacity where the pack gives them</summary>
+        [TestCase("chair_lift", "Mountain Top Express Lift #4", null, StationKind.Express)]
+        [TestCase("chair_lift", "Ramcharger HIGH SPEED 8", null, StationKind.Express)]
+        [TestCase("chair_lift", "Little Eagle", 2400.0, StationKind.Express)]
+        [TestCase("chair_lift", "Little Eagle", 1200.0, StationKind.Fixed)]
+        [TestCase("chair_lift", null, null, StationKind.Fixed)]
+        [TestCase("gondola", "Gondola One", null, StationKind.Gondola)]
+        [TestCase("t-bar", "Express T-bar", null, StationKind.Surface)]
+        public void AStationFollowsItsLift(string type, string name, double? capacity, StationKind station)
         {
-            var runs = new List<(int start, int count)> { (99, 99) };
-            LiftNetwork.CarrierRuns(count, hidden, max, runs);
-            var drawn = new int[count];
-            foreach (var (start, n) in runs)
+            var f = new LiftFeature
             {
-                Assert.That(n, Is.InRange(1, max), $"run at {start}");
-                for (int k = start; k < start + n; k++) drawn[k]++;
-            }
-            for (int k = 0; k < count; k++)
-                Assert.AreEqual(k == hidden ? 0 : 1, drawn[k], $"carrier {k}");
+                Type = type, Name = name, Capacity = capacity, Stations = new[] { new[] { 0.0, 0, 0 }, new[] { 0.0, 500, 100 } },
+            };
+            Assert.That(LiftRuntime.Build(f, (x, y) => double.NaN, Repo.Contract.LiftTowers).Station, Is.EqualTo(station));
         }
     }
 }

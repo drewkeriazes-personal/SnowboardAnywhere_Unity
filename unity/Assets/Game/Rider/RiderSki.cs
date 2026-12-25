@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     if (FirstPerson) { t.y += 0.1f; t.z -= 0.08f; }
                     // elbows out and back
                     var pole = chest.rotation * V(side * 0.7f, -0.3f, 0.6f);
-                    RiderIK.TwoBone(Rig[ARM[i]], Rig[FORE_ARM[i]], Rig[HAND[i]], chest.TransformPoint(V(t.x, t.y, t.z)), pole);
+                    RiderIK.TwoBoneArm(Rig[ARM[i]], Rig[FORE_ARM[i]], Rig[HAND[i]], chest.TransformPoint(V(t.x, t.y, t.z)), pole);
                 }
             }
             for (int i = 0; i < 2; i++)

@@ -102,7 +102,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     var c = ((List<object>)kv.Value).Select(V).ToList();
                     for (int i = 0; i < c.Count; i++)
                     {
-                        rt.CarrierAt(i, double.Parse(kv.Key), o);
+                        int side = rt.CarrierAt(i, double.Parse(kv.Key), o);
+                        // a gondola's rope back is further out than TS's, whose cabins all but touch as they pass
+                        if (rt.kind == LiftKind.gondola && side > 0 != rt.upFromA)
+                            for (int k = 0; k < 2; k++) o[k] -= side * rt.lateral[k] * (LiftRuntime.GONDOLA_GAUGE - 3.2);
                         for (int k = 0; k < 3; k++) Assert.That(o[k], Is.EqualTo(c[i][k]).Within(TolF32), $"{what}: carrier {i} at t {kv.Key} [{k}]");
                     }
                 }

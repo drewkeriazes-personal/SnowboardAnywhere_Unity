@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// the reach cut to the room in the bind pose, where the arms hang at the sides and the legs stand together, and in the
         /// pose drawn now, where bent knees press the calves to the highbacks and the hands come to the hips. RiderView calls
-        /// it once, at the end of a new rig's first riding frame (after the corrective shape keys), for a view the wind moves
+        /// it once, at the end of a new rig's first riding frame (after FinishPose), for a view the wind moves
         /// (about 0.15 s on the model in the Editor, so never per frame)
         /// </summary>
         public void FitBillow()
@@ -194,19 +194,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             var reach = new float[skin.Length];
             var mainOf = new int[skin.Length];
             var arm = new float[skin.Length];
+            static bool OnArm(B b) => b >= B.LeftArm && b <= B.RightHand;
+            float Of(B b) => (float)(OnArm(b) ? t.Sleeve : b >= B.LeftUpLeg ? t.Legs : t.Torso);
             for (int i = 0; i < skin.Length; i++)
             {
-                var b = skin[i];
-                int main;
-                while ((main = Array.IndexOf(bones, b)) < 0) b = b.parent;
-                mainOf[i] = main;
-                reach[i] = (float)((B)main switch
-                {
-                    B.LeftArm or B.LeftForeArm or B.LeftHand or B.RightArm or B.RightForeArm or B.RightHand => t.Sleeve,
-                    B.LeftUpLeg or B.LeftLeg or B.LeftFoot or B.RightUpLeg or B.RightLeg or B.RightFoot => t.Legs,
-                    _ => t.Torso,
-                });
-                arm[i] = (B)main >= B.LeftArm && (B)main <= B.RightHand ? 1 : 0;
+                var (near, far, at) = Between(skin[i]);
+                mainOf[i] = (int)MainBone(skin[i]);
+                reach[i] = Mathf.Lerp(Of(near), Of(far), at);
+                arm[i] = Mathf.Lerp(OnArm(near) ? 1 : 0, OnArm(far) ? 1 : 0, at);
             }
             var col = mesh.colors;
             var w = mesh.boneWeights;

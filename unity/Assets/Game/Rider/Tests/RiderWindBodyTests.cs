@@ -73,8 +73,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int i = 0; i < 10; i++) view.Update(r, 1 / 60f, false, false);
             if (tuck) for (int i = 0; i < 40; i++) view.Update(r, 1 / 60f, true, false);
             rig = view.Rig;
-            var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand }
-                .Select(a => view.Rig[a]).ToList();
+            var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand };
             var body = new Body();
             foreach (var sr in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -93,7 +92,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     foreach (int i in sr.sharedMesh.GetTriangles(s)) slot[i] = s;
                 for (int i = 0; i < v.Length; i++)
                     body.Add(to.MultiplyPoint3x4(v[i]), to.MultiplyVector(n[i]).normalized, c[i].r, c[i].a, slot[i],
-                        arms.Contains(MainBone(rig, sr.bones[Heaviest(w[i])])));
+                        arms.Contains(rig.MainBone(sr.bones[Heaviest(w[i])])));
                 body.tris.AddRange(sr.sharedMesh.triangles.Select(i => at + i));
             }
             // the board and its bindings, still
@@ -117,13 +116,6 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             if (w.weight1 > most) (bone, most) = (w.boneIndex1, w.weight1);
             if (w.weight2 > most) (bone, most) = (w.boneIndex2, w.weight2);
             return w.weight3 > most ? w.boneIndex3 : bone;
-        }
-
-        /// <summary>one of the rig's 18 bones: `t`, or the one a cloth bone hangs from</summary>
-        static Transform MainBone(RiderRig rig, Transform t)
-        {
-            while (System.Array.IndexOf(rig.bones, t) < 0) t = t.parent;
-            return t;
         }
 
         /// <summary>the winds the measurement blows: 8 directions round the rider, level, each at 4 phases of the wave</summary>

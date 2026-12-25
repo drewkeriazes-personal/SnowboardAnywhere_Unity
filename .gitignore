@@ -82,6 +82,7 @@ obj/
 /release/
 
 # rider model renders and reference images stay local (C:/Users/Drew/Projects/SA_Unity/rider-model-renders)
+docs/compare/gear/
 docs/compare/rider-model/
 docs/compare/rider-v4/
 docs/compare/yeti-model/
@@ -91,3 +92,5 @@ docs/compare/unity/forest-check/
 # the tree kit stills and the ride-in clip (TreeShot, tools/canopy_clip.mjs)
 docs/compare/unity/treeshot/
 docs/compare/unity/canopy-clip*.mp4
+# the ambient occlusion modes side by side (tools/ao_stills.mjs)
+docs/compare/unity/ao/

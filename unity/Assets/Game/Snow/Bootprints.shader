@@ -2,7 +2,8 @@
 // Bootprints' buffer (Bootprints.hlsl). COLOR is a tint of _Snow (the rim is the snow, the walls and floor toward the blue
 // shade) and the alpha (the outer ring blends into the snow, the fill-in fades it). The hollow is below the terrain, so
 // its depth is pulled toward the camera by about its own depth (nearer objects still cover it), and it rides the
-// deformation's soft sag. Lit like Tracks.shader: keep _Snow equal to the terrain's snow colour.
+// deformation's soft sag. Lit as the snow it is pressed into, with its rim's own shadow (SnowCut.hlsl): keep
+// _Snow equal to the terrain's snow colour.
 Shader "SnowboardAnywhere/Bootprints"
 {
     Properties
@@ -24,22 +25,28 @@ Shader "SnowboardAnywhere/Bootprints"
             #pragma target 4.5
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _TERRAIN_TERMS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "SnowDeform.hlsl"
             #include "Bootprints.hlsl"
+            #include "SnowCut.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Snow;
             CBUFFER_END
 
             struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 col : COLOR; float toe : TEXCOORD0; };
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 col : COLOR; };
+            struct V
+            {
+                float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 col : COLOR; float3 local : TEXCOORD2;
+                float3 sun : TEXCOORD3;
+            };
 
             V vert(A a, uint vid : SV_VertexID)
             {
                 Print p = _Prints[vid / PRINT_VERTS];
                 float off;
-                float3 ws = p.pos + PrintRotate(p.rot, PrintLocal(p, a.pos.xyz, a.toe, off));
+                float3 local = PrintLocal(p, a.pos.xyz, a.toe, off), ws = p.pos + PrintRotate(p.rot, local);
                 ws.y += SnowDeformSagAt(ws);
                 float3 vs = TransformWorldToView(ws);
                 V o;
@@ -48,6 +55,8 @@ Shader "SnowboardAnywhere/Bootprints"
                 o.cs.z = biased.z / biased.w * o.cs.w;
                 o.ws = ws;
                 o.nor = PrintRotate(p.rot, a.nor);
+                o.local = local;
+                o.sun = PrintRotate(float4(-p.rot.xyz, p.rot.w), _MainLightPosition.xyz); // in the print's own frame
                 o.col = half4(a.col.rgb, a.col.a * min(1, p.fill * 3));
                 return o;
             }
@@ -56,7 +65,24 @@ Shader "SnowboardAnywhere/Bootprints"
             {
                 float3 n = normalize(i.nor);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                half3 c = _Snow.rgb * i.col.rgb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n));
+                float3 base = _Snow.rgb * i.col.rgb;
+                if (!TERM_ON(TERM_TRACK_LIGHT)) // the perf run's plain light
+                    return half4(base * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n)), i.col.a);
+
+                SnowSurface s;
+                s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = s.ice = 0.0;
+                s.rough = 0.9 * lerp(0.6, 1.1, _TerrainFlat);
+                s.ao = CutGround(i.ws); // the hollow's own occlusion is in its vertex tint
+                s.sunKeep = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_TRENCH_SHADOW))
+                {
+                    // toward the sun from here to the sole's edge, taken as an ellipse
+                    float2 sole = float2(0.42, 1.0) * _PrintHL, p = i.local.xz / sole, e = i.sun.xz / (max(length(i.sun.xz), 1e-4) * sole);
+                    float A = dot(e, e), B = dot(p, e), C = dot(p, p) - 1.0;
+                    float reach = C < 0.0 ? (sqrt(B * B - A * C) - B) / A : 0.0;
+                    s.sunKeep = CutSun(-i.local.y, reach, float2(length(i.sun.xz), i.sun.y));
+                }
+                float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws));
                 return half4(c, i.col.a);
             }
             ENDHLSL

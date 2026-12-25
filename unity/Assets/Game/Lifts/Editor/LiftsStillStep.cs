@@ -1,4 +1,5 @@
 using System.Threading;
+using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.World;
 
@@ -17,7 +18,9 @@ namespace SnowboardAnywhere.Game.Lifts.EditorTools
 
         public override void Setup(StillScene scene)
         {
-            _lifts = new LiftNetwork(scene.Stream) { CarrierTime = 0 };
+            // its stations kept under the shelters the pack has over them, as in the game
+            var roofs = new StationRoofs(scene.Stream.Reader.Features, ShippedContract.Value.BigLodge);
+            _lifts = new LiftNetwork(scene.Stream, roof: roofs.Over) { CarrierTime = 0 };
             _lifts.Markers.SetActive(false);
             _lines = new LiftLines(scene.Stream, _lifts.All, null);
         }

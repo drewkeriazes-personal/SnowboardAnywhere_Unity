@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action<GearStop, GearPart> looked;
         /// <summary>the rider turned by a drag, in panel widths (+ to the right)</summary>
         public Action<float> dragged;
+        /// <summary>a click on the room, not a drag: where, 0..1 across and up the screen</summary>
+        public Action<Vector2> pointed;
         public Action done;
         public readonly NavScreen nav;
         public GearStop stop { get; private set; }
@@ -35,22 +37,39 @@ namespace SnowboardAnywhere.Game.UI
         readonly VisualElement panel, tabs, hintBar, black, turn;
         readonly VisualElement[] pages = new VisualElement[StopLabel.Length];
         readonly Label placeEl, descEl;
+        /// <summary>how far a press moves and is still a click (px)</summary>
+        const float ClickWithin = 6;
         float dragX;
+        Vector2 pressedAt;
+        bool moved;
 
         public GearScreen(Settings settings)
         {
             this.settings = settings;
             el.styleSheets.Add(UnityEngine.Resources.Load<StyleSheet>("SnowboardAnywhere/Gear"));
             turn = SettingsScreen.Add(el, "turn");
-            turn.RegisterCallback<PointerDownEvent>(e => { dragX = e.position.x; turn.CapturePointer(e.pointerId); });
+            turn.RegisterCallback<PointerDownEvent>(e =>
+            {
+                (dragX, pressedAt, moved) = (e.position.x, e.position, false);
+                turn.CapturePointer(e.pointerId);
+            });
             turn.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (!turn.HasPointerCapture(e.pointerId)) return;
+                moved |= Vector2.Distance(e.position, pressedAt) > ClickWithin;
+                if (!moved) return;
                 float wide = Mathf.Max(1, el.layout.width);
                 dragged?.Invoke((e.position.x - dragX) / wide);
                 dragX = e.position.x;
             });
-            turn.RegisterCallback<PointerUpEvent>(e => turn.ReleasePointer(e.pointerId));
+            turn.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!turn.HasPointerCapture(e.pointerId)) return;
+                turn.ReleasePointer(e.pointerId);
+                var room = el.worldBound;
+                if (!moved && room.width > 0 && room.height > 0)
+                    pointed?.Invoke(new Vector2((e.position.x - room.x) / room.width, 1 - (e.position.y - room.y) / room.height));
+            });
 
             panel = SettingsScreen.Add(el, "panel");
             placeEl = SettingsScreen.Text(panel, "eyebrow", "");
@@ -161,6 +180,16 @@ namespace SnowboardAnywhere.Game.UI
             var row = SettingsRows.ById(id);
             row.set(settings, next);
             Took(row, d);
+        }
+
+        /// <summary>a piece taken off the wall: its row set to `value`, and shown with the focus on it</summary>
+        public void Pick(string id, object value)
+        {
+            if (stop != GearStop.Rider) Go(GearStop.Rider);
+            nav.Focus(pages[(int)stop].Q("g-" + id), false);
+            var row = SettingsRows.ById(id);
+            row.set(settings, value);
+            Took(row, 1);
         }
 
         void Took(Row row, int d)

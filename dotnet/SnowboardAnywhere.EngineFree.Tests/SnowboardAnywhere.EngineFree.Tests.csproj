@@ -14,16 +14,34 @@
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/EyeShotFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingDress.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Near.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/NearTiles.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/StationRoofs.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/RoofBox.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Cabin.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Station.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Sheltered.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftSpans.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkSignPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
@@ -46,6 +64,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/FootSteps.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/Gait.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainLift.cs" />
@@ -61,6 +80,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/PuffRing.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/RidgeSnow.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />
@@ -107,6 +127,11 @@
     <Compile Include="../../unity/Assets/Game/World/GoldenHex.cs" />
     <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltView.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/Facade.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />

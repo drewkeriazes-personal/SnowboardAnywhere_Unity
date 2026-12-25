@@ -9,6 +9,10 @@ blender --background --factory-startup --python tools/rider_model/build_rider.py
 blender --background --factory-startup --python tools/rider_model/render_rider.py [-- --only name,name --tag r1- --size 640 --wear Rider_Balaclava --face #2080c0]
 ```
 
+`build_gear.py` builds the strapless boots, their bindings and the mini board's own (`gear_shapes.py`), with the boards from
+[`../gear_art`](../gear_art/README.md), into `Resources/Gear/RiderGear.fbx`; `--boards` makes only the boards again (a second).
+After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_gear.py` renders them.
+
 | Step | Where |
 | --- | --- |
 | The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose, so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |
@@ -16,7 +20,9 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 | Each piece's paint and relief (seams, stitching, zips, ripstop, mesh), a function of the place on its pattern | `kit_paint.py` |
 | A fine mesh per piece, the light one the game draws, and LOD1's | `kit_pieces.py` |
 | The atlas: charts, packing, and the fine mesh and the paint baked onto the light one | `kit_atlas.py`, `kit_bake.py` |
-| The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `correctives.py` |
+| The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `grip.py` |
+| The joints spread over a few bones, as the game builds them (previews and the check only) | `spread.py`, `tumble.py` (the ragdoll's falls) |
+| The check that he keeps his volume in every pose: `blender --background <Rider_v4.blend> --python volume.py`, exit 1 when a ring of cloth flattens; `--no-spread` shows what it catches | `volume.py` |
 
 It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`
 to its `Source~/`, which Unity skips. `--quick` is coarser and writes no FBX; `--drape` keeps the simulated cloth between
@@ -37,10 +43,8 @@ imported), board and binding pictures (look only), and "Snowboarder Onirix" (htt
 under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/), used for comparison renders only:
 none of its geometry is in this model.
 
-Corrective shape keys (`correctives.py` has the full formulas, the Unity step drives them each frame):
+Shape keys (`RiderRig.FinishPose` drives them each frame):
 
 | Key | On | Value |
 | --- | --- | --- |
-| Knee_L, Knee_R | Rider_Pants | clamp01(angle(thigh, shin) / 110°) |
-| Hip_L, Hip_R | Rider_Pants, Rider_Jacket | clamp01(flex / 90°), flex = atan2(t.forward, -t.up), t the thigh in the Hips frame |
-| Shoulder_L, Shoulder_R | Rider_Jacket | clamp01((elevation - 20°) / 110°), elevation = the angle between the upper arm (shoulder to elbow) in the Spine2 frame and straight down |
+| Grip_L, Grip_R | Rider_Gloves, Rider_Mitts | how far the hand is on something it holds (`RiderRig.HandOpen`): the fist opened to a hook round a board's edge (`grip.py`) |

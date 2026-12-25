@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the gear and the boots after FK: seated the gear hangs from the feet (0 gap); on the snow, the gear back under
         /// the bindings if it hung last frame, then the boots pinned to them. Returns the worst ankle-to-binding gap (m).
         /// </summary>
-        float FeetOnGear(Vector3 lPole, Vector3 rPole)
+        float FeetOnGear(Vector3 lPole, Vector3 rPole, bool boots)
         {
             if (seated)
             {
@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 return 0;
             }
             if (wasSeated) { Rig.RestCarriers(); wasSeated = false; }
-            return RiderIK.PinFeet(Rig, lPole, rPole);
+            return RiderIK.PinFeet(Rig, lPole, rPole, boots ? Boot : (RiderIK.BootLimit?)null);
         }
     }
 }

@@ -11,9 +11,11 @@ namespace SnowboardAnywhere.Sim.Tests
 
         [Test]
         public void ForwardComesRoundToTheFallLineAndStaysThere(
-            [Values(0, 1, 2, 3)] int on, [Values(0.0, 3, 12, 20)] double v, [Values(-150, -90, -40, 40, 90, 150)] double off)
+            [Values(0, 1, 2, 3)] int on, [Values(0.0, 3, 12, 20)] double v, [Values(-150, -90, -40, 40, 90, 150)] double off,
+            [Values] bool skates)
         {
             var h = new SwingHands(v, SnowTriggers.Dig, (On)on).Across(off, v);
+            if (skates) h.R.SkateTune = SkateTune.Real;
             double past = 0, late = 0;
             h.Ride(6, s =>
             {
@@ -73,9 +75,11 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void OnTheFlatForwardPushesHimAlong()
+        public void OnTheFlatForwardPushesHimAlong([Values] bool skates)
         {
-            var h = new SwingHands(1, SnowTriggers.Dig, slope: 0).Across(50, 1).Ride(2, s => s.Y = 1);
+            var h = new SwingHands(1, SnowTriggers.Dig, slope: 0).Across(50, 1);
+            if (skates) h.R.SkateTune = SkateTune.Real;
+            h.Ride(2, s => s.Y = 1);
             Assert.That(h.R.Speed, Is.GreaterThan(2));
             Assert.That(h.Turned, Is.EqualTo(50).Within(3), "there is no way down to turn to");
         }

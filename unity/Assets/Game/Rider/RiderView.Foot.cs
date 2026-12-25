@@ -98,8 +98,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var carry = Board ? GearCarry.Board : GearCarry.Ski;
             if (lift > 0) CarryGear(carry, lift, ph, a);
             float hold = Smooth(0.55f, 0.75f, u);
-            var grip = Board ? Vector3.Lerp(carry.RightGrip, GearCarry.ShoulderGrip, _shoulder) : carry.RightGrip;
-            HandTo(1, Rig.board.TransformPoint(grip), hold);
+            var grip = Board ? Grip.Lerp(carry.RightGrip, GearCarry.ShoulderGrip, _shoulder).Outward(Rig.EdgeOut) : carry.RightGrip;
+            HandTo(1, Rig.board.localToWorldMatrix, grip, hold);
             if (_crawl > 0.02f) FreeHandOnSnow(r, ph, _crawl * hold);
             if (!Board) PolesInFreeHand(hold);
         }
@@ -222,7 +222,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var rot = Quaternion.Inverse(Lean.rotation) * refQ * sway;
             Rig.board.localPosition = at * lift;
             Rig.board.localRotation = Quaternion.Slerp(Quaternion.identity, rot, lift);
-            if (Board) return;
+            if (Board) { Rig.flex.Bend(0, -1, lift); return; }
             // the skis come together, bases touching
             Rig.RestCarriers();
             for (int i = 0; i < Rig.carriers.Length; i++)
@@ -239,7 +239,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             double h = r.Heading, reach = 0.5 + 0.15 * Math.Cos(ph);
             double px = r.X + Math.Sin(h) * reach - Math.Cos(h) * 0.25, py = r.Y + Math.Cos(h) * reach + Math.Sin(h) * 0.25;
             double gz = Ground.groundHeight(px, py);
-            if (!double.IsNaN(gz)) HandTo(0, WorldFrame.ToUnity(px, py, gz + 0.04 + 0.08 * Math.Max(0, Math.Sin(ph))), w);
+            if (double.IsNaN(gz)) return;
+            // the palm on the snow, the fingers up the hill
+            var n = WorldFrame.Dir(Ground.groundNormal(px, py, _footN)).normalized;
+            var at = Matrix4x4.TRS(WorldFrame.ToUnity(px, py, gz + 0.08 * Math.Max(0, Math.Sin(ph))),
+                Quaternion.FromToRotation(Vector3.up, n) * Quaternion.AngleAxis((float)h * Mathf.Rad2Deg, Vector3.up), Vector3.one);
+            HandTo(0, at, Grip.Cupped(Vector3.zero, Vector3.down, Vector3.forward), w);
         }
 
         /// <summary>the skier carries both poles in the free (left) hand, hanging down and back</summary>
@@ -260,20 +265,29 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// two-bone arm IK to a world grip (side 0 left, 1 right), blended over the FK arm by `w`; the wrist stops a few cm
-        /// short of the grip toward the shoulder, as a mitten closes over an edge
+        /// a hand (0 the left, 1 the right) to its hold on a thing at `frame`, by `w`: the wrist goes where the hold puts it by
+        /// IK, then the hand turns onto the edge and opens
         /// </summary>
-        void HandTo(int side, Vector3 grip, float w)
+        void HandTo(int side, Matrix4x4 frame, in Grip grip, float w)
+        {
+            if (w <= 0) return;
+            var (wrist, turn) = grip.On(frame, side);
+            Reach(side, wrist, turn, w);
+            Rig.HandOpen[side] = w;
+        }
+
+        /// <summary>an arm's wrist to `wrist` by IK, the elbow out and back, the hand turned to `turn` if given; by `w`</summary>
+        void Reach(int side, Vector3 wrist, Quaternion? turn, float w)
         {
             if (w <= 0) return;
             Transform up = Rig[ARM[side]], lo = Rig[FORE_ARM[side]], end = Rig[HAND[side]];
-            Quaternion keepUp = up.localRotation, keepLo = lo.localRotation;
-            var t = grip + (up.position - grip).normalized * 0.07f;
-            // elbows out and back
-            RiderIK.TwoBone(up, lo, end, t, Rig[B.Spine2].rotation * V(side == 1 ? 0.7f : -0.7f, -1, 0.4f));
+            Quaternion keepUp = up.localRotation, keepLo = lo.localRotation, keepEnd = end.localRotation;
+            RiderIK.TwoBoneArm(up, lo, end, wrist, Rig[B.Spine2].rotation * V(side == 1 ? 0.7f : -0.7f, -1, 0.4f));
+            if (turn.HasValue) RiderIK.TurnHand(lo, end, turn.Value);
             if (w >= 1) return;
             up.localRotation = Quaternion.Slerp(keepUp, up.localRotation, w);
             lo.localRotation = Quaternion.Slerp(keepLo, lo.localRotation, w);
+            end.localRotation = Quaternion.Slerp(keepEnd, end.localRotation, w);
         }
 
         /// <summary>the board (or skis) back in its riding place under the lean</summary>

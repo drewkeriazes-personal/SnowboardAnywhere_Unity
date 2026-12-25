@@ -422,6 +422,7 @@ namespace SnowboardAnywhere.Game.App
 
         void Update()
         {
+            using var mark = FrameMarks.Of("app: menu, ride step, HUD");
             float dt = Time.deltaTime;
             _args?.LoadFrames?.Frame();
             MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
@@ -460,6 +461,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>after every Update, the ride camera (riding) and the world round the rider or the camera</summary>
         void LateUpdate()
         {
+            using var mark = FrameMarks.Of("app: camera and scene");
             if (Scene == null) return; // the first-run screen
             var view = _gear.Shown ? RideView.Room : State == AppState.Menu ? RideView.Menu
                 : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
