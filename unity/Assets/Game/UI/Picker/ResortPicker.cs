@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly string current;
         readonly Action<string> go;
         readonly bool pinned;
+        /// <summary>get the current resort's newer release and reload into it, panel open or not; null on the first-run screen</summary>
+        readonly Action update;
         /// <summary>the maintainer's search and builds; null where there is none (a still, the tests)</summary>
         readonly ResortBuilds builds;
         readonly TextField find;
@@ -45,14 +47,17 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly Dictionary<string, (Button b, Label note, Row row)> shown = new Dictionary<string, (Button, Label, Row)>();
         /// <summary>downloads started from this panel: it goes to the resort when one is done</summary>
         readonly HashSet<string> started = new HashSet<string>();
+        /// <summary>the line of the current resort's update button; null when it has no update</summary>
+        Label updateLine;
         IVisualElementScheduledItem tick;
 
         public bool open => el.style.display == DisplayStyle.Flex;
 
         /// <summary>`go(slug)`: ride that resort (App reloads into it). `pinned`: Esc leaves it open (the first-run screen, FEAT-487)</summary>
         public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go, bool pinned = false,
-            ResortBuilds builds = null)
+            ResortBuilds builds = null, Action update = null)
         {
+            this.update = update;
             this.lib = lib; this.store = store; this.current = current; this.go = go; this.pinned = pinned; this.builds = builds;
             el = new VisualElement { name = "resort-picker" };
             el.AddToClassList("pop");
@@ -168,6 +173,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             string focusSlug = focused?.userData as string, focusName = focused?.name;
             list.Clear();
             shown.Clear();
+            updateLine = null;
             string q = find.value?.Trim() ?? "";
             var listed = ResortRows.Rows(current, lib.Local(), lib.catalog, lib.formats);
             var all = ResortRows.FavoritesFirst(listed, ResortRows.Favorites(store));
@@ -245,7 +251,25 @@ namespace SnowboardAnywhere.Game.UI.Picker
             star.EnableInClassList("on", r.fav);
             line.Add(star);
             shown[r.slug] = (b, note, r);
+            if (r.update != null && update != null) AddUpdate(r);
             AddBuildLink(r);
+        }
+
+        /// <summary>the current resort's update, a button under its row: Enter on the row itself still means stay here</summary>
+        void AddUpdate(Row r)
+        {
+            var line = new VisualElement();
+            line.AddToClassList("rrow");
+            var b = new Button(() =>
+            {
+                if (lib.Job(r.slug)?.running == true) lib.Cancel(r.slug);
+                else update();
+                Tick();
+            }) { name = "update", userData = r.slug, focusable = false };
+            foreach (string cls in new[] { "course", "nav", "get" }) b.AddToClassList(cls);
+            b.Add(updateLine = Note("cl", r.update));
+            line.Add(b);
+            list.Add(line);
         }
 
         /// <summary>the build's run or publish PR on GitHub, on its own line under the row</summary>
@@ -293,6 +317,12 @@ namespace SnowboardAnywhere.Game.UI.Picker
         {
             foreach (var (slug, (b, note, row)) in shown)
             {
+                if (row.on && updateLine != null)
+                {
+                    var u = lib.Job(slug);
+                    updateLine.text = u?.running == true ? $"{u.Line()} (pick again to cancel)"
+                        : u?.phase == "error" ? "Download failed. Try again" : row.update;
+                }
                 if (row.act != RowAct.get) continue;
                 var j = lib.Job(slug);
                 if (j == null) { note.text = row.note; b.tooltip = ""; continue; }

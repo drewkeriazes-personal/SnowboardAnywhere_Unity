@@ -92,6 +92,7 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             Publish("vail", 2, FakePack.Zip("vail"));
             Toasts().Changed(new[] { Published(8, "vail") });
+            await Until(() => view.shown.ContainsKey("8"));
             var u = view.shown["8"];
             Assert.That((u.kind, u.actionLabel), Is.EqualTo((ToastKind.update, "Download and ride")));
             Assert.That(lib.Job("vail"), Is.Null, "not downloaded under the running game");
@@ -160,6 +161,164 @@ namespace SnowboardAnywhere.Packs.Tests
             view.shown.Clear();
             await Toasts().CheckStale();
             Assert.That(view.shown, Is.Empty, "Keep mine: not asked again until a newer build");
+        }
+
+        // ---------------------------------------------------------------- a newer release of the resort being ridden
+
+        string Tile => File.ReadAllText(Path.Combine(lib.installDir, "vail", "tiles", "fine", "0_0.bin"));
+
+        async Task Installed(int version)
+        {
+            Publish("vail", version, FakePack.Zip("vail", tile: $"v{version}"));
+            await lib.Download("vail").task;
+            Assert.That(lib.Local()["vail"].version, Is.EqualTo(version));
+        }
+
+        void Newer(int version) => Publish("vail", version, FakePack.Zip("vail", tile: $"v{version}"));
+
+        [Test]
+        public async Task ANewerReleaseIsOfferedAndLoads()
+        {
+            await Installed(19);
+            Newer(20);
+            await Toasts().CheckStale();
+            var o = view.shown["vail@v20"];
+            Assert.That((o.kind, o.title, o.detail), Is.EqualTo((ToastKind.update, "Vail v20 is out",
+                "You are on v19. Get the new one (1 MB) and the resort reloads.")));
+            Assert.That((o.actionLabel, o.altLabel), Is.EqualTo(("Download and ride", "Later")));
+            Assert.That((lib.Local()["vail"].version, rode.Count), Is.EqualTo(((int?)19, 0)), "nothing downloads without a yes");
+            o.action();
+            await Until(() => rode.Count > 0);
+            Assert.That((Tile, view.shown.Count), Is.EqualTo(("v20", 0)));
+        }
+
+        [Test]
+        public async Task TheOfferComesOncePerVersion()
+        {
+            await Installed(19);
+            Newer(20);
+            var t = Toasts();
+            await t.CheckStale();
+            view.shown.Values.Single().alt();
+            view.shown.Clear();
+            t.Riding(true);
+            t.Riding(false);
+            Assert.That(view.shown, Is.Empty, "Later: not back with the menu");
+            await Toasts().CheckStale();
+            Assert.That(view.shown, Is.Empty, "nor after a restart");
+            Newer(21);
+            await Toasts().CheckStale();
+            Assert.That(view.shown.Keys, Is.EqualTo(new[] { "vail@v21" }));
+        }
+
+        [Test]
+        public async Task TheOfferWaitsForTheMenu()
+        {
+            await Installed(19);
+            Newer(20);
+            var t = Toasts();
+            t.Riding(true); // RIDE pressed before the catalog answered
+            await t.CheckStale();
+            Assert.That(view.shown, Is.Empty, "nothing over the ride");
+            t.Riding(false);
+            Assert.That(view.shown.Keys, Is.EqualTo(new[] { "vail@v20" }));
+            t.Riding(true);
+            Assert.That(view.shown, Is.Empty, "a ride takes the unanswered ask down");
+            t.Riding(false);
+            Assert.That(view.shown.Keys, Is.EqualTo(new[] { "vail@v20" }), "and the menu brings it back");
+        }
+
+        [Test]
+        public async Task NothingToOffer()
+        {
+            await Installed(19);
+            http.routes.Remove(CAT);
+            await Toasts().CheckStale();
+            Assert.That(view.shown, Is.Empty, "offline");
+            Newer(18);
+            await Toasts().CheckStale();
+            Assert.That(view.shown, Is.Empty, "a catalog older than the pack here");
+            http.Text(CAT, FakePack.Catalog(FakePack.Entry("vail", 20, null, format: 2)));
+            await Toasts().CheckStale();
+            Assert.That(view.shown, Is.Empty, "a format this game does not read");
+            Newer(20);
+            current = "breck";
+            await Toasts().CheckStale();
+            Assert.That(view.shown, Is.Empty, "not the resort being ridden: Change resort says Update");
+        }
+
+        [Test]
+        public async Task AnOwnPackIsNeverOfferedTheUpdate()
+        {
+            FakePack.Built(lib.installDir, "vail", 1, "20261117T212451Z");
+            Newer(20);
+            var t = Toasts();
+            await t.CheckStale();
+            Assert.That(view.shown.Values.Select(m => m.altLabel), Is.EqualTo(new[] { "Keep mine" }), "Replace / Keep mine only");
+            t.Update();
+            Assert.That(lib.Job("vail"), Is.Null);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public async Task OneToastForOneRelease(bool watchFirst)
+        {
+            await Installed(19);
+            Newer(20);
+            var t = Toasts();
+            void watch() => t.Changed(new[] { Published(8, "vail") });
+            if (watchFirst) watch(); else await t.CheckStale();
+            await Until(() => view.shown.Count > 0);
+            if (watchFirst) await t.CheckStale(); else watch();
+            await Until(() => t.Announced().Contains("8"));
+            Assert.That(view.shown.Keys, Is.EqualTo(new[] { "vail@v20" }));
+        }
+
+        [Test]
+        public async Task TheUpdateWaitsForTheRideToEnd()
+        {
+            await Installed(19);
+            Newer(20);
+            await lib.ReadCatalog();
+            var t = Toasts();
+            t.Riding(true);
+            t.Update();
+            await Until(() => view.shown.TryGetValue("vail@v20", out var m) && m.detail == "Ready. It loads when you are back on the menu.");
+            await Task.Delay(300);
+            Assert.That((Tile, rode.Count), Is.EqualTo(("v19", 0)), "the ride's files stay, and nothing reloads");
+            t.Riding(false);
+            await Until(() => rode.Count > 0);
+            Assert.That(Tile, Is.EqualTo("v20"));
+        }
+
+        [Test]
+        public async Task SwitchingAwayLeavesTheOldPack()
+        {
+            await Installed(19);
+            Newer(20);
+            await lib.ReadCatalog();
+            var t = Toasts();
+            t.Riding(true);
+            t.Update();
+            await Until(() => lib.Job("vail").phase == "wait");
+            var j = lib.Job("vail");
+            t.Stop();
+            lib.CancelAll();
+            await Until(() => j.task.IsCompleted);
+            Assert.That((j.phase, Tile, rode.Count), Is.EqualTo(("cancelled", "v19", 0)));
+            Assert.That(Directory.GetFileSystemEntries(lib.installDir).Select(Path.GetFileName), Is.EqualTo(new[] { "vail" }), "no leftovers");
+        }
+
+        [Test]
+        public async Task AFailedUpdateLeavesTheOldPackAndTheOffer()
+        {
+            await Installed(19);
+            Newer(20);
+            http.Status($"{FakePack.URL}vail/v20.zip", System.Net.HttpStatusCode.InternalServerError);
+            await Toasts().CheckStale();
+            view.shown["vail@v20"].action();
+            await Until(() => view.shown.TryGetValue("vail@v20", out var m) && m.kind == ToastKind.failed);
+            Assert.That((view.shown["vail@v20"].title, Tile, rode.Count), Is.EqualTo(("Vail: the download failed", "v19", 0)));
+            Assert.That(ResortRows.Rows("vail", lib.Local(), lib.catalog, lib.formats).Single().update, Is.EqualTo("Update to v20 (1 MB)"));
         }
     }
 }

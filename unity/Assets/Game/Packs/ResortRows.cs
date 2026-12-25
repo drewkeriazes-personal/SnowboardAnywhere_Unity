@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.Packs
         public bool on, preview, fav;
         /// <summary>a resort to build: its place and size ("" when only its slug is known); null on every other row</summary>
         public string detail;
+        /// <summary>the resort being ridden has a newer release: "Update to v20 (305 MB)", its own button; else null</summary>
+        public string update;
         /// <summary>how the resort's build is going; null when it has none</summary>
         public RowBuild build;
         public Row With(bool fav) { var r = (Row)MemberwiseClone(); r.fav = fav; return r; }
@@ -29,8 +31,8 @@ namespace SnowboardAnywhere.Game.Packs
 
     /// <summary>
     /// FEAT-457 (U-74): the TS resort picker's list (ui/ResortPicker.ts rows, staleNote, favoritesFirst, nameMatches) as
-    /// pure functions. The packs on disk first, each with "here now", "Update (size)" (a catalog download with a newer
-    /// release, or an older format), "needs rebuild" / "needs a newer game" (built here in a format the game does not
+    /// pure functions. The packs on disk first, each with "here now, v19" (and its update beside it), "Update (size)" (a catalog download
+    /// with a newer release, or an older format), "needs rebuild" / "needs a newer game" (built here in a format the game does not
     /// read, so no Load: the reader refuses it) or BUG-175's stale note; then the catalog's resorts not on disk:
     /// "Download (size)", or "needs rebuild" / "needs a newer game" for another format.
     /// </summary>
@@ -51,10 +53,14 @@ namespace SnowboardAnywhere.Game.Packs
                 var c = Catalog.Newest(cat.Where(e => e.slug == l.slug), formats);
                 string stale = StaleNote(l, c, formats);
                 var r = new Row { slug = l.slug, name = l.name, on = l.slug == current, preview = l.status == "preview", act = RowAct.load, note = stale };
-                if (r.on) r.note = stale != "" ? $"here now. {stale}" : "here now";
+                if (r.on)
+                {
+                    r.note = "here now" + (l.version != null ? $", v{l.version}" : "") + (stale != "" ? $". {stale}" : "");
+                    if (UpdateFor(l, catalog, formats) is { } u) r.update = $"Update to v{u.pack.version} ({Mb(u.pack.bytes)})";
+                }
                 // BUG-106: a catalog download (it has a version) is replaced on its own, also from an older format;
                 // a pack built here is not, so an old one says needs rebuild
-                else if (l.version != null && c != null && (!formats.Reads(l.formatVersion) || c.pack.version > l.version))
+                else if (Newer(l, c, formats))
                 {
                     r.note = $"Update ({Mb(c.pack.bytes)})";
                     r.act = RowAct.get;
@@ -77,6 +83,28 @@ namespace SnowboardAnywhere.Game.Packs
                 });
             }
             return rows;
+        }
+
+        static bool Newer(LocalPack l, CatalogEntry c, PackFormats formats) =>
+            l.version != null && c != null && (!formats.Reads(l.formatVersion) || c.pack.version > l.version);
+
+        /// <summary>the newer release of a catalog download, in a format this game reads; null for none and for the player's own pack</summary>
+        public static CatalogEntry UpdateFor(LocalPack l, Catalog catalog, PackFormats formats) =>
+            l != null && catalog != null && Catalog.Newest(catalog.Of(l.slug), formats) is { } c && Newer(l, c, formats) ? c : null;
+
+        /// <summary>
+        /// the version on the menu's resort card: "v19 (latest)", "v19 (v20 is out)", "v19 (v20 needs a newer game)", "v19" when
+        /// the catalog can't say (offline, or it lists only older ones), "local build" or "local copy" for the player's own
+        /// </summary>
+        public static string VersionLine(LocalPack l, Catalog catalog, PackFormats formats)
+        {
+            if (l == null) return "";
+            if (l.version == null) return l.copy ? "local copy" : "local build";
+            string mine = $"v{l.version}";
+            if (UpdateFor(l, catalog, formats) is { } u) return $"{mine} (v{u.pack.version} is out)";
+            var top = catalog?.Of(l.slug).OrderByDescending(e => e.pack.version).FirstOrDefault()?.pack;
+            if (top?.version == l.version) return $"{mine} (latest)";
+            return top?.version > l.version && top.formatVersion > formats.Newest ? $"{mine} (v{top.version} needs a newer game)" : mine;
         }
 
         static string OtherFormat(int format, PackFormats formats) => format < formats.Lowest ? "needs rebuild" : "needs a newer game";

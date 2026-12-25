@@ -116,6 +116,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 start = "Starts at Born Free", built = 3, preview = true,
             });
             new AccountLine(menu.account, FirebaseAccount.Unavailable("Sign-in is off: this build has no Firebase config. You can play as a guest."), () => { });
+            menu.SetVersion("v19 (v20 is out)");
             return menu;
         }
 

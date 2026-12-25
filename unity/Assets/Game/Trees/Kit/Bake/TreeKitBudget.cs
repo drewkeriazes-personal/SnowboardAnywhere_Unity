@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         /// <summary>
         /// MiB of every kit texture with its mips. TS held 28 MiB over the card atlas and the three impostor atlases (25.3
-        /// used); the card detail map Unity adds is 5.33 more, so 31 (docs/port-decisions.md, register).
+        /// used); the card detail map Unity adds is 5.33 more, so 31 (docs/port-decisions.md, register). These are the kit
+        /// file's RGBA32 bytes; the GPU holds them as BC7 (TreeKitImporter), a quarter.
         /// </summary>
         public const double TextureMiB = 31;
 

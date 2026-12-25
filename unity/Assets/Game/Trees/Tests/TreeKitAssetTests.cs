@@ -9,6 +9,7 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -16,9 +17,10 @@ namespace SnowboardAnywhere.Game.Trees.Tests
 {
     /// <summary>
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
-    /// bakes now (its GPU-rendered impostors to a tolerance), the game loads it with no CPU copy and no generator in the
-    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one,
-    /// says when the contract moved on and lets go of it once destroyed. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// bakes now (its GPU-rendered impostors to a tolerance), it imports as BC7 that reads back close to the file, the game
+    /// loads it with no CPU copy and no generator in the player's assemblies, and TreeRenderer has it on the GPU at Init,
+    /// keeps it across a re-Init, refuses a missing one, says when the contract moved on and lets go of it once destroyed.
+    /// The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -41,8 +43,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             var species = ShippedContract.Value.Species;
             KitFile fresh = TreeKitBake.Bake(species);
             Assert.IsTrue(fresh.Write().SequenceEqual(TreeKitBake.Bake(species).Write()), "two bakes of the same code differ");
-            var committed = KitFile.Read(
-                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            var committed = Committed();
             string stale = $"{TreeKitBake.AssetPath} is not what the code bakes: run Game > Trees > Bake tree kit and commit it";
             foreach (var (name, was, now) in new[]
             {
@@ -71,8 +72,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [Test]
         public void TheCommittedKitMeetsItsBudgets()
         {
-            var committed = KitFile.Read(
-                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            var committed = Committed();
             Debug.Log(TreeKitBudget.Table(committed));
             Assert.That(TreeKitBudget.Breaks(committed), Is.Empty);
             var gpu = new TreeKitGpu(TreeKitAssets.Load());
@@ -84,6 +84,91 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             finally { gpu.Dispose(); }
         }
 
+        static KitFile Committed() =>
+            KitFile.Read(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+
+        /// <summary>each kit texture as imported, its file image, and the alpha byte its shaders cut at (0: none)</summary>
+        static (string name, Texture2D tex, KitFile.Image file, int cut)[] Textures(TreeKitAssets kit, KitFile f) => new[]
+        {
+            ("card atlas", kit.Atlas, f.Atlas, 128), ("card detail", kit.Detail, f.Detail, 0),
+            ("impostor albedo", kit.ImpAlbedo, f.ImpAlbedo, TreeKitBake.FarCut), ("impostor normal", kit.ImpNormal, f.ImpNormal, 0),
+            ("impostor snow", kit.ImpSnow, f.ImpSnow, TreeKitBake.FarCut),
+        };
+
+        [Test]
+        public void TheKitImportsBlockCompressed()
+        {
+            long gpu = 0, raw = 0;
+            foreach (var (name, tex, file, _) in Textures(TreeKitAssets.Load(), Committed()))
+            {
+                Assert.AreEqual(file.Srgb ? GraphicsFormat.RGBA_BC7_SRGB : GraphicsFormat.RGBA_BC7_UNorm, tex.graphicsFormat, name);
+                Assert.AreEqual(file.Mips.Count, tex.mipmapCount, $"{name} keeps its mips");
+                gpu += (long)GraphicsFormatUtility.ComputeMipChainSize(tex.width, tex.height, tex.graphicsFormat, tex.mipmapCount);
+                raw += file.Mips.Sum(m => (long)m.Length);
+            }
+            Debug.Log($"[trees] kit textures {gpu / 1048576.0:F2} MiB on the GPU, {raw / 1048576.0:F2} MiB as RGBA32");
+            // BC7 is a byte a texel to RGBA32's four; the mips under 4 x 4 still take a whole block
+            Assert.LessOrEqual(gpu, raw / 4 * 1.01, "a quarter of RGBA32's bytes");
+        }
+
+        /// <summary>
+        /// Of 255 per channel: BC7's mean error, which the impostors' noisy snow masks come nearest to, and the shift of the
+        /// channel's average, which is what far trees show (more or less snow, a lighter crown). Then the shift in the share
+        /// of texels over a shader's alpha cut (the crowns' cover, and the clump canopy baked from the card atlas at 0.5)
+        /// </summary>
+        const double ChannelMeanTolerance = 4, ChannelShiftTolerance = 0.5, CutShareTolerance = 0.01;
+
+        [Test]
+        public void TheCompressedKitLooksLikeItsFile()
+        {
+            foreach (var (name, tex, file, cut) in Textures(TreeKitAssets.Load(), Committed()))
+                for (int m = 0; m < 4; m++)
+                {
+                    byte[] want = file.Mips[m], got = TreeDump.Pixels(tex, file.Srgb, m);
+                    Assert.AreEqual(want.Length, got.Length, $"{name} mip {m} size");
+                    for (int c = 0; c < 4; c++)
+                    {
+                        double sum = 0, moved = 0;
+                        for (int i = c; i < want.Length; i += 4) { sum += Math.Abs(want[i] - got[i]); moved += got[i] - want[i]; }
+                        double mean = sum / (want.Length / 4), shift = moved / (want.Length / 4);
+                        Debug.Log($"[trees] {name} mip {m} {"rgba"[c]} mean error {mean:F2}, average moved {shift:F2}");
+                        Assert.LessOrEqual(mean, ChannelMeanTolerance, $"{name} mip {m} channel {"rgba"[c]}");
+                        Assert.AreEqual(0, shift, ChannelShiftTolerance, $"{name} mip {m} channel {"rgba"[c]} average");
+                    }
+                    if (cut > 0)
+                        Assert.AreEqual(CutShare(want, cut), CutShare(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
+                }
+        }
+
+        static double CutShare(byte[] rgba, int cut)
+        {
+            int over = 0;
+            for (int i = 3; i < rgba.Length; i += 4) if (rgba[i] >= cut) over++;
+            return over / (rgba.Length / 4.0);
+        }
+
+        /// <summary>the share of one impostor view's texels at the far shader's cut, in a mip whose views are t px</summary>
+        static double ViewShare(byte[] rgba, int width, int t, int c, int r)
+        {
+            int n = 0;
+            for (int y = r * t; y < (r + 1) * t; y++)
+                for (int x = c * t; x < (c + 1) * t; x++) if (rgba[(y * width + x) * 4 + 3] >= TreeKitBake.FarCut) n++;
+            return (double)n / (t * t);
+        }
+
+        /// <summary>
+        /// BC7 keeps the coverage the impostor albedo's mips were scaled for: each view's share at the far cut, read back
+        /// from the GPU, within the bound <see cref="TheImpostorAlbedoMipsKeepEachViewsCoverage"/> holds the file to
+        /// </summary>
+        [Test]
+        public void TheCompressedImpostorsKeepEachViewsCoverage()
+        {
+            var a = Committed().ImpAlbedo;
+            var tex = TreeKitAssets.Load().ImpAlbedo;
+            for (int m = 0; TreeKitGpu.Tile >> m >= TreeKitBake.FarMinTile; m++)
+                HoldViews(a, m, TreeDump.Pixels(tex, true, m), m, "after BC7");
+        }
+
         /// <summary>
         /// Each 128 px view of the committed impostor albedo keeps its share of texels at the far shader's cut down the mips:
         /// within 2% while a view is 8 px and up, within half a texel at 4 and 2 px, where it has 16 and 4 texels
@@ -92,29 +177,23 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [Test]
         public void TheImpostorAlbedoMipsKeepEachViewsCoverage()
         {
-            var a = KitFile.Read(
-                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath))).ImpAlbedo;
-            int t0 = TreeKitGpu.Tile, cols = a.Width / t0, rows = a.Height / t0;
-            double Share(int m, int c, int r)
-            {
-                int w = Math.Max(1, a.Width >> m), t = t0 >> m, n = 0;
-                for (int y = r * t; y < (r + 1) * t; y++)
-                    for (int x = c * t; x < (c + 1) * t; x++) if (a.Mips[m][(y * w + x) * 4 + 3] >= TreeKitBake.FarCut) n++;
-                return (double)n / (t * t);
-            }
-            for (int m = 1; t0 >> m >= TreeKitBake.FarMinTile; m++)
-            {
-                int t = t0 >> m;
-                double tol = Math.Max(0.02, 0.5 / (t * t)), worst = 0;
-                for (int r = 0; r < rows; r++)
-                    for (int c = 0; c < cols; c++)
-                    {
-                        double d = Share(m, c, r) - Share(0, c, r);
-                        if (Math.Abs(d) > Math.Abs(worst)) worst = d;
-                        Assert.AreEqual(0, d, tol, $"species {r} view {c} at mip {m} ({t} px)");
-                    }
-                TestContext.WriteLine($"mip {m} ({t} px): worst view {worst:+0.000;-0.000}");
-            }
+            var a = Committed().ImpAlbedo;
+            for (int m = 1; TreeKitGpu.Tile >> m >= TreeKitBake.FarMinTile; m++) HoldViews(a, m, a.Mips[m], 0, "");
+        }
+
+        /// <summary>each view's share at the far cut in level m's texels <paramref name="got"/>, against the file's level refMip</summary>
+        static void HoldViews(KitFile.Image a, int m, byte[] got, int refMip, string what)
+        {
+            int t0 = TreeKitGpu.Tile, t = t0 >> m, tr = t0 >> refMip;
+            double tol = Math.Max(0.02, 0.5 / (t * t)), worst = 0;
+            for (int r = 0; r < a.Height / t0; r++)
+                for (int c = 0; c < a.Width / t0; c++)
+                {
+                    double d = ViewShare(got, a.Width >> m, t, c, r) - ViewShare(a.Mips[refMip], a.Width >> refMip, tr, c, r);
+                    if (Math.Abs(d) > Math.Abs(worst)) worst = d;
+                    Assert.AreEqual(0, d, tol, $"species {r} view {c} at mip {m} ({t} px) {what}");
+                }
+            TestContext.WriteLine($"mip {m} ({t} px): worst view {what} {worst:+0.000;-0.000}");
         }
 
         [Test]

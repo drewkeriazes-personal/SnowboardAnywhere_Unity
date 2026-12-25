@@ -79,6 +79,8 @@ namespace SnowboardAnywhere.Game.App
         FirstRunFlow _firstRun;
         ResortPicker _picker;
         ReleaseToasts _releases;
+        /// <summary>the catalog the menu's version line was last written from</summary>
+        Catalog _versionFrom;
         MusicFlow _music;
         ResortBuilds _builds;
         AccountPanel _account;
@@ -157,7 +159,8 @@ namespace SnowboardAnywhere.Game.App
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
                 _screens.Hud.SetMinimap(_maps.Mini.el);
                 _builds = NewBuilds();
-                _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
+                _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds,
+                    update: () => _releases.Update());
                 _panel = new UiPanel(gameObject, _args.AnyStill, cam);
                 _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
                 _eye = new EyeFlow(Scene, _screens.Hud, Settings, _menu, _panel.Root, slug, _resort.Name, _resort.Pack.Dir,
@@ -172,7 +175,9 @@ namespace SnowboardAnywhere.Game.App
                 _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);
                 _releases.Installed += _ => _picker.Reload();
                 if (_builds != null) _builds.Watch.Changed += (all, changes) => _releases.Changed(changes);
-                _ = _releases.CheckStale();
+                ShowVersion();
+                // a still or a measured run asks no catalog: what it shows never depends on what is published
+                if (!_args.AnyStill && !_args.Scripted) _ = _releases.CheckStale();
                 _music = new MusicFlow(_profile.Saves, _screens.Toasts, Scene.Music, Http);
                 _screens.SettingsScreen.musicDownload = _music.DownloadAndStatus;
                 _screens.SettingsScreen.musicStatus = _music.Status;
@@ -306,11 +311,20 @@ namespace SnowboardAnywhere.Game.App
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        /// <summary>the pack's version on the menu, against the last catalog read (none yet, or offline: the version alone)</summary>
+        void ShowVersion()
+        {
+            _versionFrom = _profile.Packs.catalog;
+            _profile.Packs.Local().TryGetValue(PackSlug, out var pack);
+            Menu.SetVersion(ResortRows.VersionLine(pack, _versionFrom, _profile.Packs.formats));
+        }
+
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         internal void OnRide(Mode m)
         {
             Rides.Pick(m);
             State = AppState.Ride;
+            _releases.Riding(true);
             _picker.Close();
             _account.Close();
             _menu.Leave();
@@ -348,6 +362,7 @@ namespace SnowboardAnywhere.Game.App
         void EnterMenu()
         {
             State = AppState.Menu;
+            _releases.Riding(false);
             Rides.Leave();
             _menu.Enter();
             _eye.Form.Close();
@@ -431,6 +446,7 @@ namespace SnowboardAnywhere.Game.App
             if (State == AppState.Menu)
             {
                 _menu.HoldStill = Settings.on("reduceMotion");
+                if (_profile.Packs.catalog != _versionFrom) ShowVersion(); // read at start, by the picker or by a download
                 if (_eyeHeld)
                 {
                     _eye.Frame(dt, Rides.ReadPadLook(dt));

@@ -47,7 +47,8 @@ namespace SnowboardAnywhere.Game.UI
         readonly VisualElement loadFill, seg;
         /// <summary>RIDE or the map pressed while loading (TS waiting)</summary>
         Action<Mode> waiting;
-        readonly Label whereEl;
+        readonly Label whereEl, metaEl;
+        readonly string resortMeta;
         readonly VisualElement resetEl;
         readonly List<Texture2D> textures = new List<Texture2D>();
 
@@ -98,7 +99,8 @@ namespace SnowboardAnywhere.Game.UI
             var cname = Add(resort, "cname-row");
             Text(cname, "cname", o.resortName.ToUpperInvariant());
             if (o.preview) Text(cname, "badge-preview", "PREVIEW").tooltip = "Did not pass the resort quality gate yet";
-            Text(resort, "cmeta", o.resortMeta);
+            resortMeta = o.resortMeta;
+            metaEl = Text(resort, "cmeta", resortMeta);
             seg = Add(resort, "seg");
             foreach (var (d, label) in new[] { ("board", "SNOWBOARD"), ("ski", "SKIS") })
                 seg.Add(new Button(() => { SetDiscipline(d); DisciplineChanged?.Invoke(d); }) { text = label, name = d });
@@ -222,6 +224,9 @@ namespace SnowboardAnywhere.Game.UI
             whereEl.text = custom ? "Continues at your map drop-in" : label;
             resetEl.style.display = custom ? DisplayStyle.Flex : DisplayStyle.None;
         }
+
+        /// <summary>the pack's version, first on the line under the resort's name ("" for none)</summary>
+        public void SetVersion(string version) => metaEl.text = MenuInfo.CardLine(version, resortMeta);
 
         /// <summary>a mode card (TS pickMode; the course list and the Outrun options are U-72's panels)</summary>
         public void Pick(Mode m)
