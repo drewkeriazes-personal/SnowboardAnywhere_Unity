@@ -130,8 +130,9 @@ def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mas
     """
     the sheet (v in the pattern pose, quads f, weights w, pin 0..1) draped; returns its vertices in the bind pose and in
     the pose it hung in (`into`, the riding pose by default). `colliders`: [(bind vertices, faces, weights)]. `grow`: the
-    cloth's extra length, which is what folds; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`: the turns of the pose its panels are cut
-    for """
+    cloth's extra length, which is what folds; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`:
+    the turns of the pose its panels are cut for
+    """
     t0 = time.time()
     P, D = pattern_pose(), into or riding_pose()
     steps = 7
