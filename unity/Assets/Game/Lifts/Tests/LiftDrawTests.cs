@@ -27,6 +27,40 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             finally { lifts.Dispose(); }
         }
 
+        /// <summary>where a line turns, its chairs and the riders seated on them (CrowdView uses these poses) turn with it</summary>
+        [Test]
+        public void CarriersOnABentLineFaceTheirOwnTravel()
+        {
+            string dir = Path.Combine(PackStream.DefaultPacksDir(), "synth");
+            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no pack at {dir}");
+            var reader = PackReader.Load(dir);
+            reader.Features.Lifts.Clear();
+            reader.Features.Lifts.Add(new LiftFeature
+            {
+                Name = "a bent chair", Type = "chair_lift", Towers = new[] { new[] { 0.0, 400, 2550, 14 } },
+                Stations = new[] { new[] { 0.0, 0, 2500 }, new[] { 400.0, 400, 2600 } },
+            });
+            var lifts = new LiftNetwork(new PackStream(reader));
+            try
+            {
+                lifts.Update(37);
+                var l = lifts.All.Single();
+                var poses = lifts.CarrierPoses(l);
+                var at = new double[3];
+                var headings = new HashSet<int>();
+                for (int k = 0; k < poses.Count; k++)
+                {
+                    l.CarrierAt(k, 37, at, out double heading);
+                    var ahead = Quaternion.Euler(0, WorldFrame.Yaw(heading), 0) * Vector3.forward;
+                    Assert.That(Vector3.Dot(poses[k].rotation * Vector3.back, ahead), Is.GreaterThan(0.9999f), $"carrier {k}");
+                    Assert.That(poses[k].determinant, Is.EqualTo(1).Within(1e-4f), $"carrier {k}: turned, not mirrored");
+                    headings.Add(Mathf.RoundToInt(WorldFrame.Yaw(heading) + 360) % 360);
+                }
+                Assert.That(headings, Is.SupersetOf(new[] { 0, 90, 180, 270 }), "both legs, both ropes");
+            }
+            finally { lifts.Dispose(); }
+        }
+
         /// <summary>a lift out of view still throws a shadow into it from near by, and costs nothing from far off</summary>
         [Test]
         public void ALiftOutOfViewIsGatheredOnlyWithinTheShadows()

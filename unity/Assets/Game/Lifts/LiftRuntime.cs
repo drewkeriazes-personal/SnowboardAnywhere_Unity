@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Lifts
     /// UnityEngine. It is the sims' <see cref="LiftLine"/> (kind, speed, riderDrop, length, lateral, upFromA, bottom, top,
     /// towerUp), as TS LiftRuntime extends LiftLine, so the lift ride and Outrun ride these.
     /// </summary>
-    public sealed class LiftRuntime : LiftLine
+    public sealed partial class LiftRuntime : LiftLine
     {
         /// <summary>height of the chair seat below the cable (hanger and chair)</summary>
         public const double SEAT_DROP = 2.1;
@@ -36,8 +36,6 @@ namespace SnowboardAnywhere.Game.Lifts
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
 
         public LiftFeature feature;
-        /// <summary>heading of the line from station a to b, radians clockwise from north</summary>
-        public double yaw;
         /// <summary>how far from the centre line the rope the rider goes up on runs (m)</summary>
         public double lateralOff;
         /// <summary>
@@ -50,15 +48,17 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>which rope goes up: +1 the one from station a to b, -1 the one back</summary>
         int UpSide => upFromA ? 1 : -1;
         /// <summary>
-        /// how far along <see cref="LiftLine.lateral"/> a rope runs (m). The up rope never moves, as boarding and the rider's
-        /// seat are on it: a wider gauge moves the other one out
+        /// how far to the right of the way from station a to b a rope runs (m). The up rope never moves, as boarding and the
+        /// rider's seat are on it: a wider gauge moves the other one out
         /// </summary>
         public double RopeAt(int side) => side * (side == UpSide ? lateralOff : gauge - lateralOff);
-        /// <summary>how far along <see cref="LiftLine.lateral"/> the middle of the two ropes is, where towers stand (m)</summary>
+        /// <summary>how far to that side the middle of the two ropes is, where towers stand (m)</summary>
         public double Middle => (RopeAt(1) + RopeAt(-1)) / 2;
         /// <summary>the cable centre line (pack x, y, z), station a to station b, and the cumulative length along it</summary>
         public double[][] curve;
         public double[] cum;
+        /// <summary>which way the line runs at each point of <see cref="curve"/>, station a to station b, unit (pack x, y)</summary>
+        public double[][] along;
         /// <summary>the towers: x, y, zGround, height</summary>
         public List<double[]> towers;
         public int nCarriers, seats;
@@ -120,7 +120,6 @@ namespace SnowboardAnywhere.Game.Lifts
             var kind = KindOf(lift.Type, rule);
             double dirX = b[0] - a[0], dirY = b[1] - a[1];
             double dirLen = Geom2D.Length(dirX, dirY), dl = dirLen > 0 ? dirLen : 1;
-            double lx = dirY / dl, ly = -dirX / dl;
             // ground along the line: loaded terrain where there is some, else straight between the station heights
             double LineZ(double x, double y)
             {
@@ -128,27 +127,23 @@ namespace SnowboardAnywhere.Game.Lifts
                 return a[2] + (b[2] - a[2]) * t;
             }
             double Ground(double x, double y) { double h = realGround(x, y); return double.IsNaN(h) ? LineZ(x, y) : h; }
-            bool upFromA = a[2] <= b[2];
-            var lo = upFromA ? a : b;
-            var hi = upFromA ? b : a;
-            double ux = (hi[0] - lo[0]) / dl, uy = (hi[1] - lo[1]) / dl;
-            double bx = lo[0] + ux * LOAD_OFFSET, by = lo[1] + uy * LOAD_OFFSET;
-            double tx = hi[0] - ux * LOAD_OFFSET, ty = hi[1] - uy * LOAD_OFFSET;
+            var corners = LiftBends.Corners(lift);
             var rt = into ?? new LiftRuntime();
-            rt.feature = lift; rt.kind = kind; rt.speed = Speed(kind); rt.lateral = new[] { lx, ly }; rt.yaw = Math.Atan2(dirX, dirY);
-            rt.upFromA = upFromA; rt.bottom = new[] { bx, by, Ground(bx, by) }; rt.top = new[] { tx, ty, Ground(tx, ty) };
+            rt.feature = lift; rt.kind = kind; rt.speed = Speed(kind);
+            LiftBends.SetEnds(rt, corners);
+            foreach (var end in new[] { rt.bottom, rt.top }) end[2] = Ground(end[0], end[1]);
             rt.towerUp = new double[0]; rt.towers = new List<double[]>(); rt.riderDrop = 0;
 
             if (kind == LiftKind.carpet)
             {
                 int nc = Math.Max(2, (int)Math.Ceiling(dl / 4));
-                rt.curve = new double[nc + 1][];
+                var belt = new List<double[]>();
                 for (int i = 0; i <= nc; i++)
                 {
                     double t = (double)i / nc, x = a[0] + dirX * t, y = a[1] + dirY * t;
-                    rt.curve[i] = new[] { x, y, Ground(x, y) + 0.05 };
+                    belt.Add(new[] { x, y, Ground(x, y) + 0.05 });
                 }
-                rt.Measure();
+                rt.Run(belt, corners);
                 return rt;
             }
 
@@ -217,8 +212,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 }
             }
             pts.Add((double[])anchors[anchors.Count - 1].Clone());
-            rt.curve = pts.ToArray();
-            rt.Measure();
+            rt.Run(pts, corners);
             rt.lateralOff = kind == LiftKind.surface ? 0.9 : 1.6;
             rt.gauge = kind == LiftKind.gondola ? GONDOLA_GAUGE : 2 * rt.lateralOff;
             rt.spacing = Spacing(kind);
@@ -227,7 +221,9 @@ namespace SnowboardAnywhere.Game.Lifts
             rt.seats = cap >= 3000 ? 6 : cap >= 1800 ? 4 : 2;
             rt.riderDrop = kind == LiftKind.gondola ? GONDOLA_RIDER_DROP : kind == LiftKind.surface ? 0 : SEAT_DROP;
             var up = new double[towers.Count];
-            for (int i = 0; i < up.Length; i++) up[i] = Geom2D.Length(towers[i][0] - lo[0], towers[i][1] - lo[1]);
+            var lo = rt.upFromA ? a : b;
+            for (int i = 0; i < up.Length; i++)
+                up[i] = corners.Length > 2 ? rt.AlongFromBottom(towers[i]) : Geom2D.Length(towers[i][0] - lo[0], towers[i][1] - lo[1]);
             Array.Sort(up);
             rt.towerUp = up;
             rt.offset = Phase(lift) * rt.spacing;
@@ -259,16 +255,6 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>Rideable length between the loading and unloading points.</summary>
         public double RideLength => rideLength(this);
 
-        /// <summary>the point d m along the cable centre line from station a, into o (pack x, y, z)</summary>
-        public double[] PointAt(double d, double[] o)
-        {
-            int lo = 0, hi = cum.Length - 1;
-            while (hi - lo > 1) { int mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
-            double t = (d - cum[lo]) / Math.Max(1e-6, cum[hi] - cum[lo]);
-            for (int k = 0; k < 3; k++) o[k] = curve[lo][k] + (curve[hi][k] - curve[lo][k]) * t;
-            return o;
-        }
-
         /// <summary>
         /// The rider's seat (pack x, y, z) `up` m from the loading point along the line (TS Lifts.seatAt): on the up rope,
         /// riderDrop below the cable; a carpet carries you on the belt.
@@ -276,11 +262,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public double[] SeatAt(double up, double[] o)
         {
             double dd = up + LOAD_OFFSET, d = upFromA ? dd : length - dd;
-            PointAt(Math.Max(0, Math.Min(length, d)), o);
-            if (kind == LiftKind.carpet) return o;
-            double off = RopeAt(UpSide);
-            o[0] += lateral[0] * off;
-            o[1] += lateral[1] * off;
+            OnRope(Math.Max(0, Math.Min(length, d)), UpSide, o); // a carpet's gauge is 0: both its ropes are the belt
             o[2] -= riderDrop;
             return o;
         }
@@ -289,15 +271,20 @@ namespace SnowboardAnywhere.Game.Lifts
         /// Carrier i's grip on the rope at `time` s (pack x, y, z, into o), and which rope: +1 the one from station a to b,
         /// -1 the one back (TS Lifts.placeCarriers). The carrier hangs below this point (its mesh's origin is the grip).
         /// </summary>
-        public int CarrierAt(int i, double time, double[] o)
+        public int CarrierAt(int i, double time, double[] o) => CarrierAt(i, time, o, out _);
+
+        /// <summary>
+        /// And the heading it travels on (radians clockwise from north). Each faces its own rope's travel, as a detachable
+        /// chair turns round the bull wheel
+        /// </summary>
+        public int CarrierAt(int i, double time, double[] o, out double heading)
         {
             double loop = 2 * length;
             double d = ((i * spacing + time * speed + offset + shift) % loop + loop) % loop;
             int side = 1;
             if (d > length) { d = loop - d; side = -1; }
-            PointAt(d, o);
-            o[0] += lateral[0] * RopeAt(side);
-            o[1] += lateral[1] * RopeAt(side);
+            var (x, y) = OnRope(d, side, o);
+            heading = Math.Atan2(side * x, side * y);
             return side;
         }
 

@@ -51,18 +51,17 @@ namespace SnowboardAnywhere.Game.Buildings
             return d;
         }
 
-        /// <summary>both end stations of every lift with two or more stations, with the line's direction</summary>
+        /// <summary>both end stations of every lift with two or more stations, with the line's direction there</summary>
         public static List<StationLine> Stations(IEnumerable<LiftFeature> lifts)
         {
             var o = new List<StationLine>();
             foreach (var l in lifts)
             {
                 if (l.Stations == null || l.Stations.Length < 2) continue;
-                double[] a = l.Stations[0], z = l.Stations[l.Stations.Length - 1];
-                double dz = Geom2D.Length(z[0] - a[0], z[1] - a[1]), d = dz > 0 ? dz : 1;
-                double ux = (z[0] - a[0]) / d, uy = (z[1] - a[1]) / d;
-                o.Add(new StationLine { x = a[0], y = a[1], ux = ux, uy = uy });
-                o.Add(new StationLine { x = z[0], y = z[1], ux = ux, uy = uy });
+                var c = LiftBends.Corners(l);
+                double[] a = c[0], z = c[c.Length - 1], atA = LiftBends.Direction(a, c[1]), atZ = LiftBends.Direction(c[c.Length - 2], z);
+                o.Add(new StationLine { x = a[0], y = a[1], ux = atA[0], uy = atA[1] });
+                o.Add(new StationLine { x = z[0], y = z[1], ux = atZ[0], uy = atZ[1] });
             }
             return o;
         }

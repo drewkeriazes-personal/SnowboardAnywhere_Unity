@@ -125,11 +125,10 @@ namespace SnowboardAnywhere.Game.Lifts
             if (placed == i) return poses;
             placed = i;
             poses.Clear();
-            Quaternion toB = LiftCarriers.Facing(l, 1), toA = LiftCarriers.Facing(l, -1);
             for (int k = 0; k < l.nCarriers; k++)
             {
-                int side = l.CarrierAt(k, time, tmp);
-                poses.Add(Matrix4x4.TRS(WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]), side > 0 ? toB : toA, Vector3.one));
+                l.CarrierAt(k, time, tmp, out double heading);
+                poses.Add(LiftCarriers.Pose(WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]), Math.Sin(heading), Math.Cos(heading)));
             }
             return poses;
         }
@@ -201,8 +200,11 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (int side in new[] { -1, 1 })
             {
                 int start = verts.Count;
-                foreach (var p in l.curve)
-                    verts.Add(U(p[0] + l.lateral[0] * l.RopeAt(side), p[1] + l.lateral[1] * l.RopeAt(side), p[2]) - o);
+                for (int k = 0; k < l.curve.Length; k++)
+                {
+                    var (x, y, z) = l.Beside(k, l.RopeAt(side));
+                    verts.Add(U(x, y, z) - o);
+                }
                 for (int k = start; k + 1 < verts.Count; k++) { idx.Add(k); idx.Add(k + 1); }
             }
             var lines = new Mesh { name = "cables", indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -228,24 +230,24 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>lift l's towers, a piece for each height and gauge, and its two stations, the line leaving along their -z</summary>
         List<(BuiltInstances piece, List<Matrix4x4> stands)> Stood(LiftRuntime l)
         {
-            var yaw = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
             bool surface = l.kind == LiftKind.surface;
             var standing = l.towers.GroupBy(t => Math.Round(t[3], 2)).Select(g => (
                 surface ? Piece($"surface tower {g.Key}", f => LiftKit.SurfaceTower(g.Key, f))
                     : Piece($"tower {g.Key} {l.gauge}", f => LiftKit.Tower(g.Key, f, l.gauge / 2)),
-                g.Select(t => Matrix4x4.TRS(U(t[0] + l.lateral[0] * l.Middle, t[1] + l.lateral[1] * l.Middle, t[2]), yaw, Vector3.one))
-                    .ToList())).ToList();
+                g.Select(t => l.Stand(t)).Select(s => Matrix4x4.TRS(U(s.x, s.y, s.z), Turned(s.heading), Vector3.one)).ToList())).ToList();
             var kind = l.Station;
             foreach (bool atB in new[] { false, true })
             {
                 var s = LiftKit.Stand(l, atB, roof);
                 var piece = s.Sheltered ? Piece($"low station {s.High} {s.HutZ}", f => LiftKit.Sheltered(s.High, s.HutZ, f))
                     : Piece($"{kind} station", f => LiftKit.Station(kind, f));
-                var turn = atB ? yaw : yaw * Quaternion.Euler(0, 180, 0);
+                var turn = Turned(Math.Atan2(s.BackX, s.BackY));
                 standing.Add((piece, new List<Matrix4x4> { Matrix4x4.TRS(U(s.X, s.Y, s.Z), turn, Vector3.one) }));
             }
             return standing;
         }
+
+        static Quaternion Turned(double heading) => Quaternion.Euler(0, WorldFrame.Yaw(heading), 0);
 
         /// <summary>the dark glass of the line's cabins: one level, so it is gone where the shell's own solid glass takes over</summary>
         BuiltInstances Glass() => pieces.TryGetValue("cabin glass", out var p) ? p

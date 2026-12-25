@@ -34,8 +34,8 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public static Func<double, double, bool> unloadKeepOut(LiftLine l, IReadOnlyList<BuildingFeature> buildings)
         {
-            double dx = l.top[0] - l.bottom[0], dy = l.top[1] - l.bottom[1], len = Geom2D.Length(dx, dy), d = len > 0 ? len : 1;
-            double ux = dx / d, uy = dy / d;
+            double d = Geom2D.Length(l.top[0] - l.bottom[0], l.top[1] - l.bottom[1]);
+            var (ux, uy) = l.UpAtTop;
             double nx = l.top[0] + ux * LiftLine.LOAD_OFFSET, ny = l.top[1] + uy * LiftLine.LOAD_OFFSET;
             double tl = l.kind == LiftKind.gondola ? 20 : l.kind == LiftKind.chair ? 14 : 4;
             double tw = l.kind == LiftKind.gondola ? 9 : l.kind == LiftKind.chair ? 7 : 4;
@@ -186,9 +186,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Where the rider steps off at the top of `l`, and the heading they push off on: [x, y, heading].</summary>
         public double[] unloadSpot(LiftLine l)
         {
-            double dirX = l.top[0] - l.bottom[0], dirY = l.top[1] - l.bottom[1];
-            double len = Geom2D.Length(dirX, dirY), dl = len > 0 ? len : 1;
-            double ux = dirX / dl, uy = dirY / dl;
+            var (ux, uy) = l.UpAtTop;
             double side = l.upFromA ? 1 : -1;
             double nx = l.top[0] + ux * LiftLine.LOAD_OFFSET, ny = l.top[1] + uy * LiftLine.LOAD_OFFSET;
             double halfW = l.kind == LiftKind.gondola ? 4.5 : 3.5;

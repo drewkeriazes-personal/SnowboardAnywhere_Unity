@@ -29,8 +29,6 @@ namespace SnowboardAnywhere.Game.Lifts
             public LiftRuntime lift;
             /// <summary>where the carriers are along it (null: none)</summary>
             public LiftSpans spans;
-            /// <summary>how a carrier on the rope from station a to b is turned, and one on the rope back</summary>
-            public Matrix4x4 toB, toA;
             public int hidden = -1;
         }
 
@@ -65,18 +63,18 @@ namespace SnowboardAnywhere.Game.Lifts
             var l = lines[i];
             (l.lift, l.ropes, l.bounds, l.standing, l.carrier, l.glass) = (lift, ropes, bounds, standing, carrier, glass);
             l.spans = carrier != null ? new LiftSpans(lift) : null;
-            if (carrier != null) (l.toB, l.toA) = (Matrix4x4.Rotate(Facing(lift, 1)), Matrix4x4.Rotate(Facing(lift, -1)));
             l.hidden = -1;
             foreach (var p in standing.Select(s => s.piece).Append(carrier).Append(glass))
                 if (p != null && !pieces.Contains(p)) pieces.Add(p);
         }
 
         /// <summary>
-        /// how a carrier on rope `side` is turned: each faces its rope's travel, as a detachable chair turns round the bull wheel.
-        /// The models' front is three.js +z (Unity -z), so the rope from station a to b turns them by the line's yaw plus a half turn
+        /// a carrier with its grip at `at`, facing the way it travels (unit, east and north). The models' front is three.js +z
+        /// (Unity -z)
         /// </summary>
-        public static Quaternion Facing(LiftRuntime l, int side) =>
-            Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0) * (side > 0 ? Quaternion.Euler(0, 180, 0) : Quaternion.identity);
+        public static Matrix4x4 Pose(Vector3 at, double east, double north) => new Matrix4x4(
+            new Vector4(-(float)north, 0, (float)east, 0), new Vector4(0, 1, 0, 0),
+            new Vector4(-(float)east, 0, -(float)north, 0), new Vector4(at.x, at.y, at.z, 1));
 
         /// <summary>how many towers and stations stand along lift i (0 for a carpet)</summary>
         public int Stands(int i) => i < lines.Count ? lines[i].standing.Sum(m => m.stands.Count) : 0;
@@ -127,9 +125,9 @@ namespace SnowboardAnywhere.Game.Lifts
                 for (int i = 0; i < n; i++)
                 {
                     ref var c = ref seen[i];
-                    ref var turned = ref c.Side > 0 ? ref l.toB : ref l.toA;
-                    l.carrier.Add(c.Levels, turned, c.X, c.Y, c.Z);
-                    l.glass?.Add(c.Levels, turned, c.X, c.Y, c.Z);
+                    var pose = Pose(new Vector3(c.X, c.Y, c.Z), c.East, c.North);
+                    l.carrier.Add(c.Levels, pose, c.X, c.Y, c.Z);
+                    l.glass?.Add(c.Levels, pose, c.X, c.Y, c.Z);
                 }
             }
             int copies = 0;
