@@ -77,6 +77,8 @@ def drapes(cache):
     pw = spread.weights(R.limit(R.w_pants(pv)))
     pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.85 * (pv[:, 2] < C.leg_hem(pv) + 0.012))
     pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots], grow=C.pants_ease(pv), sewn=D.sewn_pose(), weight=0.3)
+    through = C.inside(pr, D.skins(D.riding_pose()))
+    assert through < .01, f"the body stands {through * 100:.0f} cm through the pants: they need more ease there"
     jv, jq = C.jacket_sheet()
     pin = np.maximum(R.smoothstep(-0.022, -0.006, C.neck_cut(jv)), 0.85 * (C.on_arm(C.left(jv))[:, 0] > C.CUFF_AT - 0.012))
     flap = R.smoothstep(0.045, 0.030, np.abs(jv[:, 0] - 0.01)) * (jv[:, 1] < -0.03)

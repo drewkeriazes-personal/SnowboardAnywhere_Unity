@@ -182,7 +182,7 @@ def fit(pants, boot, regions, drawn, loads):
 # ---------------------------------------------------------------- the limits
 
 KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still narrows to its knee
-CAP, CORNER = -.02, 62  # m, degrees
+CAP, DENT, CORNER = -.02, .08, 62  # m, m, degrees: a knee this far inside the leg's own reach has caved in
 STRETCH = {"knee": 2.0, "seat": 4.3}
 GEAR = {"boot": .012, "highback": .008, "straps": .003}  # m: the cloth's own thickness, and the reach's coarse angles on a boot
 
@@ -205,7 +205,9 @@ def check(cloths, cases, drawn, loads):
             p = drawn(c, W, P, None, None)
             bent = [s for s in ("Left", "Right") if (np.array(W[s + "UpLeg"])[:, 2] @ np.array(W[s + "Leg"])[:, 2]) < .87]
             for side in bent:
-                seen(f"{c.name[6:]} knee past the leg", knee_cap(c, W, P, p, side), CAP, what)
+                past = knee_cap(c, W, P, p, side)
+                seen(f"{c.name[6:]} knee past the leg", past, CAP, what)
+                seen(f"{c.name[6:]} knee inside the leg", -past, DENT, what)
             if c is pants:
                 seen("hip's corner", hip_corner(c, W, p), CORNER, what)
                 for part, value in stretch(c, p).items():
