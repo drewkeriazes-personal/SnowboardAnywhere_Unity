@@ -188,7 +188,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             else if (what == 1) q.R.Reset(5, 5, 0);
             else rp.overlay(q.R, new ReplaySample { f = 1, vy = 3 }, new PlaneGround(0));
             q.View.Update(q.R, (float)Dt, false, false);
-            Assert.That((q.Off(0), q.Off(1)), Is.EqualTo((0f, 0f)).Using<float>((a, b) => Mathf.Abs(a - b) < 0.01f));
+            for (int foot = 0; foot < 2; foot++) Assert.That(q.Off(foot), Is.EqualTo(0).Within(0.01f), $"foot {foot}");
             Assert.That(q.View.Stride.Planted, Is.False);
         }
 
