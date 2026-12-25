@@ -155,6 +155,17 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(HudText.Line(r, rs, metric, new Conditions(), 0, stats), Does.Not.Contain("edge "));
         }
 
+        [TestCase(false, "ON FOOT")]
+        [TestCase(true, "SCRAMBLING")]
+        public void OnFootTheLineEndsWithWhatHeIsDoing(bool crawling, string state)
+        {
+            var r = new Rider(new BandGround(), null);
+            r.Reset(0, 0, 0);
+            r.IsOnFoot = true; r.Crawling = crawling;
+            string line = Plain(HudText.Line(r, new RunStats(runs(), new MemorySaveStore()), true, new Conditions(), 0, stats));
+            Assert.That(line.Split('\n')[0].TrimEnd(), Does.EndWith(state), "no sprint bars after it");
+        }
+
         /// <summary>Other riders on: a row under the stats with the crowd's riders about, its size now and riders drawn</summary>
         [Test]
         public void TheStatsRowShowsTheCrowdOnlyWhenItIsOn()

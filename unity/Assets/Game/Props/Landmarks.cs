@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 
@@ -46,16 +47,15 @@ namespace SnowboardAnywhere.Game.Props
         public readonly List<Seat> seats = new List<Seat>();
         readonly IPropGround ground;
         readonly HashSet<string> seen = new HashSet<string>();
-        Material wood, concrete, board, snow;
+        static readonly Coat Wood = Coat.Of(Surface.Timber, "#6d5947"), Concrete = Coat.Of(Surface.Concrete, "#6c6a66"),
+            Board = Coat.Of(Surface.Enamel, "#121418", true);
+        readonly Material snow;
 
         public Landmarks(PackMeta meta, IPropGround ground, ColliderFeed feed)
         {
             this.ground = ground;
             list = Parse(meta);
             if (list.Count == 0) return;
-            wood = PropMaterial.Lit("timber", "#76604d", 0.9f, 0, LandmarkMeshes.GrainTexture());
-            concrete = PropMaterial.Lit("footings", "#6c6a66", 0.95f);
-            board = PropMaterial.Lit("sign board", "#121418", 0.7f);
             // a little emissive, like the lettering, so the snow stays white when the arch faces away from the sun (FEAT-143)
             snow = PropMaterial.Lit("snow", "#f6f8fb", 0.85f, 0, null, "#5a5e62");
             foreach (var l in list) Build(l, feed);
@@ -78,24 +78,20 @@ namespace SnowboardAnywhere.Game.Props
             float beamTop = cl + RAIL_H + GAP + BEAM_H, beamY = beamTop - BEAM_H / 2;
             float boardY = beamTop + BOARD_H / 2, boardTop = beamTop + BOARD_H;
             float postLen = cl + SINK;
-            var woodG = new List<Geo>(); var conc = new List<Geo>(); var snowG = new List<Geo>();
-            // timber is built long in x so the grain runs along each piece; posts are turned upright
-            Geo Timber(float len, float h, float d, float x, float y, float z, bool upright = false)
-            {
-                var g = Geo.Box(len, h, d);
-                if (upright) g.RotateZ(Math.PI / 2);
-                return g.Translate(x, y, z);
-            }
+            var arch = new BuiltMesh();
+            var snowG = new List<Geo>();
+            void Piece(Coat coat, float w, float h, float d, float x, float y, double eased) => arch.Box(new Float3(x, y, 0),
+                new Float3(w, 0, 0), new Float3(0, h, 0), new Float3(0, 0, d), coat, eased);
             foreach (int s in new[] { -1, 1 })
             {
-                woodG.Add(Timber(postLen, POST, POST, s * half, postLen / 2 - SINK, 0, true));
-                conc.Add(Geo.Box(FOOT, FOOT_H + SINK, FOOT).Translate(s * half, (FOOT_H - SINK) / 2, 0));
+                Piece(Wood, POST, postLen, POST, s * half, postLen / 2 - SINK, 0.02);
+                Piece(Concrete, FOOT, FOOT_H + SINK, FOOT, s * half, (FOOT_H - SINK) / 2, 0.025);
             }
-            woodG.Add(Timber(beamLen, RAIL_H, RAIL_D, 0, railY, 0));
-            foreach (float f in new[] { -1f, -0.5f, 0, 0.5f, 1 }) woodG.Add(Timber(SPACER_W, GAP + 0.02f, RAIL_D - 0.04f, f * half, gapY, 0));
-            woodG.Add(Timber(beamLen, BEAM_H, BEAM_D, 0, beamY, 0));
+            Piece(Wood, beamLen, RAIL_H, RAIL_D, 0, railY, 0.012);
+            foreach (float f in new[] { -1f, -0.5f, 0, 0.5f, 1 }) Piece(Wood, SPACER_W, GAP + 0.02f, RAIL_D - 0.04f, f * half, gapY, 0);
+            Piece(Wood, beamLen, BEAM_H, BEAM_D, 0, beamY, 0.015);
             // the board stands on the top beam between the posts, its lettering on both faces
-            PropMaterial.Part(go.transform, "sign board", Geo.Box(BOARD_LEN, BOARD_H, BOARD_D).Translate(BOARD_X, boardY, 0).ToMesh("sign board"), true, board);
+            Piece(Board, BOARD_LEN, BOARD_H, BOARD_D, BOARD_X, boardY, 0);
             var letters = LandmarkMeshes.BoardTexture(l.text, l.sub, BOARD_LEN / BOARD_H);
             // a little emissive so the white paint still reads bright when the board faces away from the sun, as in the photos
             var face = PropMaterial.Lit("sign lettering", "#ffffff", 0.6f, 0, letters, "#a0a0a0", letters);
@@ -127,8 +123,7 @@ namespace SnowboardAnywhere.Game.Props
             // its own mesh so Place can centre it on the left post's ground, whichever post is lower
             var bank = PropMaterial.Part(go.transform, "snow bank", LandmarkMeshes.SnowBank(1.1f, 0.72f, 2.2f).ToMesh("snow bank"), true, snow);
             bank.transform.localPosition = new Vector3(-half, 0, 0);
-            PropMaterial.Part(go.transform, "timber", Geo.Merge(woodG).ToMesh("timber"), true, wood);
-            PropMaterial.Part(go.transform, "footings", Geo.Merge(conc).ToMesh("footings"), true, concrete);
+            PropMaterial.Part(go.transform, "arch", BuiltLook.ToMesh(arch, "arch"), true, BuiltLook.Material);
             PropMaterial.Part(go.transform, "snow", Geo.Merge(snowG).ToMesh("snow"), true, snow);
             // the post bases in pack metres (local +x, across the run, is 90 degrees clockwise of the heading)
             double h = l.heading * Math.PI / 180, ax = Math.Cos(h), ay = -Math.Sin(h);

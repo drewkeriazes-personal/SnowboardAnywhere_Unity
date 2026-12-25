@@ -179,6 +179,48 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
             picker.Close();
         }
 
+        /// <summary>a catalog with aaa's version 2</summary>
+        sealed class FakeCatalog : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) =>
+                Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"formatVersion\":1,\"resorts\":[{\"slug\":\"aaa\",\"name\":\"AAA\",\"pack\":" +
+                        "{\"version\":2,\"formatVersion\":1,\"bytes\":305000000,\"url\":\"https://example.test/aaa.zip\"}}]}"),
+                });
+        }
+
+        /// <summary>the resort being ridden: Enter on its row stays, and its update is a button of its own one press down</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheCurrentResortsUpdateIsItsOwnButton()
+        {
+            File.WriteAllText(Path.Combine(dir, "aaa", PackInstall.MARKER), "{\"version\":1,\"sha256\":\"old\"}");
+            var formats = PackFormats.Load(Application.streamingAssetsPath);
+            var lib = new PackLibrary(dir, new string[0], new HttpClient(new FakeCatalog()), formats, "http://127.0.0.1:9/catalog.json");
+            int updates = 0;
+            string went = null;
+            var picker = new ResortPicker(lib, new MemorySaveStore(), "aaa", s => went = s, update: () => updates++);
+            root.Add(picker.el);
+            var opened = picker.Open();
+            for (int i = 0; i < 600 && !opened.IsCompleted; i++) yield return null;
+            MenuNav.Frame(0.016f); // nothing held: directions count from now
+            yield return null;
+
+            Assert.AreEqual("aaa", Focused(), "the picker opens on the resort you are on");
+            var button = picker.el.Q<Button>("update");
+            Assert.AreEqual("Update to v2 (305 MB)", button.Q<Label>().text);
+            yield return Tap(kb.downArrowKey);
+            Assert.AreSame(button, MenuNav.top.focused, "down from the row goes to its update");
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual(1, updates, "Enter on it updates");
+            Assert.True(picker.open, "and the panel stays, to show the download");
+            yield return Tap(kb.upArrowKey);
+            yield return Tap(kb.enterKey);
+            Assert.False(picker.open, "Enter on the row stays on the resort");
+            Assert.AreEqual(1, updates, "with no update");
+            Assert.IsNull(went, "and no reload");
+        }
+
         /// <summary>a signed-in maintainer, whose token never changes</summary>
         sealed class Maintainer : IAccount
         {

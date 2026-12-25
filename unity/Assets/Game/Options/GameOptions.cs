@@ -25,6 +25,13 @@ namespace SnowboardAnywhere.Game.Options
     /// <summary>-shadowtype: the sun shadow filter (TS three.js BasicShadowMap, PCFShadowMap, PCFSoftShadowMap), or none</summary>
     public enum ShadowFilter { Basic, Pcf, Soft, Off }
 
+    /// <summary>
+    /// -ao: the screen-space ambient occlusion, in the order of PC_RPAsset's renderers. Normals: from the depth and normals
+    /// prepass, on what URP Lit draws. Off: none, and no prepass. Depth: from the frame's own depth with no prepass, blended
+    /// over the whole picture after the opaques.
+    /// </summary>
+    public enum AmbientOcclusion { Normals, Off, Depth }
+
     /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
     public sealed class OptionSpec
     {
@@ -100,6 +107,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
+            new OptionSpec("ao", OptionKind.Text, false,
+                "screen-space ambient occlusion: normals (the default: its prepass draws the near trees twice), off, or depth (no "
+                + "prepass, over the whole picture)", new[] { "normals", "off", "depth" }),
             new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
@@ -167,6 +177,11 @@ namespace SnowboardAnywhere.Game.Options
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
                 + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
                 + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+            new OptionSpec("autoSkate", OptionKind.Text, true,
+                "skating on his own in Realistic: off, or knobs from (m/s he unclips under), top and again (m/s he pushes up to and glides "
+                + "down to), low (m/s at the slowest spot ahead), ahead (m looked over), climb (degrees he skates up), up (degrees off straight up that still mean up), pull (m/s^2 of hill "
+                + "that carries him), settle and rest (s before he clips in, and before he unclips again), unclip and clip (s each takes), "
+                + "e.g. from=3,top=4.5 (Sim.SkateTune)"),
             new OptionSpec("grind", OptionKind.Text, true,
                 "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
                 + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch, end (what "
@@ -186,6 +201,8 @@ namespace SnowboardAnywhere.Game.Options
                 "at each -perf view, also time the frame with each scene group hidden in turn and without the shadow pass"),
             new OptionSpec("perfTerms", OptionKind.Flag, false,
                 "at each -perf view, also time the frame with each term of the terrain shader off in turn"),
+            new OptionSpec("perfMarks", OptionKind.Flag, false,
+                "in every -perf window, time each part of the main thread's frame and report what ran in the slow ones"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
             new OptionSpec("mute", OptionKind.Flag, true,
@@ -405,6 +422,14 @@ namespace SnowboardAnywhere.Game.Options
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
+        /// <summary>null: not asked for, the pipeline's default</summary>
+        public AmbientOcclusion? Ao => Text("ao") switch
+        {
+            "normals" => AmbientOcclusion.Normals,
+            "off" => AmbientOcclusion.Off,
+            "depth" => AmbientOcclusion.Depth,
+            _ => (AmbientOcclusion?)null,
+        };
         public bool NoMoguls => Has("nomoguls");
         /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
         public string MogulShape => Text("mogulShape");
@@ -442,6 +467,8 @@ namespace SnowboardAnywhere.Game.Options
         public string JumpHold => Text("jumpHold");
         /// <summary>as given; Sim.AirTune.Parse reads it</summary>
         public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.SkateTune.Parse reads it</summary>
+        public string AutoSkate => Text("autoSkate");
         /// <summary>as given; Sim.GrindTune.Parse reads it</summary>
         public string Grind => Text("grind");
         public double? X => Num("x");
@@ -471,6 +498,7 @@ namespace SnowboardAnywhere.Game.Options
         public double? PerfRide => Num("perfRide");
         public bool PerfAblate => Has("perfAblate");
         public bool PerfTerms => Has("perfTerms");
+        public bool PerfMarks => Has("perfMarks");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
         public bool Mute => Has("mute");

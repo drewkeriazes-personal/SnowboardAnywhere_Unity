@@ -221,5 +221,22 @@ namespace SnowboardAnywhere.Settings.Tests
         [TestCase("#eef1f4", "#b8a27a", "White and tan")]
         public void ANameSaysTheColours(string jacket, string pants, string want) =>
             Assert.That(ColourNames.Outfit(jacket, pants), Is.EqualTo(want));
+
+        [Test]
+        public void TheBoardAndBootsStayThroughAPresetAndComeBackWithAnOutfit()
+        {
+            var s = Game.UI.Settings.Defaults();
+            Put(s, "boardArt", "nightMoon");
+            Put(s, "boots", "strapless");
+            Put(s, "jacket", "#0f766e");
+            var kept = OwnOutfits.Keep(s);
+            Preset.set(s, Game.UI.Settings.OUTFIT_PRESETS.Keys.First());
+            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("nightMoon"), "a preset is clothes");
+            Put(s, "boardArt", "plain");
+            Put(s, "boots", "standard");
+            s = Saved(s);
+            OwnOutfits.Wear(s, kept.Name);
+            Assert.That((s.obj("outfit")["boardArt"], s.obj("outfit")["boots"]), Is.EqualTo(("nightMoon", "strapless")));
+        }
     }
 }

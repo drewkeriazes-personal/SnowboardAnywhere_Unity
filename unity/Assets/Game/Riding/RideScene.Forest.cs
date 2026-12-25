@@ -40,6 +40,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             _wind.ForcedSpeed = _options.WindSpeed;
             _vfx.Snow.Clock = _wind; // the flakes drift on the gust the trees sound
+            _vfx.Stand = Session.Pack.CanopyAt; // no snow blows off a ridge the trees stand on
             ApplyForestSound();
         }
 

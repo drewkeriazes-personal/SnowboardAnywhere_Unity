@@ -35,6 +35,9 @@ namespace SnowboardAnywhere.Game.UI
         public static string StartLine(PackMeta meta) =>
             meta.StartLabel ?? (meta.StartRun != null ? $"Starts on {meta.StartRun}" : "Starts at the resort start");
 
-        static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => p != null));
+        /// <summary>the resort card's line under its name, the pack's version ("" for none) first</summary>
+        public static string CardLine(string version, string resortMeta) => Join(version, resortMeta);
+
+        static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
     }
 }

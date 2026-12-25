@@ -25,14 +25,15 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var lift = Session.OnLift ? Session.Lift?.lift : null;
             _prefetch.Update(fx, fy, dt, lift?.top);
-            foreach (var box in _prefetch.Boxes) Session.Request(box.MinX, box.MinY, box.MaxX, box.MaxY);
+            using (FrameMarks.Of("tile requests"))
+                foreach (var box in _prefetch.Boxes) Session.Request(box.MinX, box.MinY, box.MaxX, box.MaxY);
             double ax = _prefetch.AheadX, ay = _prefetch.AheadY;
             // the forest ticks in Update, so it takes these from the next frame on
             Trees.SetStreamPoints(fx, fy, ax, ay);
-            Rocks.Update(fx, fy, ax, ay);
+            using (FrameMarks.Of("rocks")) Rocks.Update(fx, fy, ax, ay);
             var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
             Shrubs.NearRadius = Trees.NearRadius;
-            Shrubs.Update(cx, cy, ax, ay);
+            using (FrameMarks.Of("shrubs")) Shrubs.Update(cx, cy, ax, ay);
         }
     }
 }

@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.Sky
         public Cover Drawn => Weather.Drawn(Cover, overview);
         /// <summary>seconds of wind: where the cumulus are (TS Clouds.time; advances in play mode, 0 for a still)</summary>
         public double CloudTime;
+        /// <summary>the faint glow round bright snow (<see cref="SnowGlarePass"/>), off on Low</summary>
+        public bool Glare = true;
         /// <summary>cumulus march steps (TS Quality: high 64, medium 44, low 28)</summary>
         public int CloudSteps = 44;
 
@@ -60,6 +62,7 @@ namespace SnowboardAnywhere.Game.Sky
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
+        SnowGlarePass glare;
         Material clouds;
         static Texture3D cloudBase, cloudDetail;
         static readonly int DeckId = Shader.PropertyToID("_SA_Deck"), WeatherId = Shader.PropertyToID("_SA_Weather"),
@@ -68,6 +71,7 @@ namespace SnowboardAnywhere.Game.Sky
             CloudSunId = Shader.PropertyToID("_SA_CloudSun"), CloudSkyId = Shader.PropertyToID("_SA_CloudSky"),
             CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
+            MirrorSunId = Shader.PropertyToID("_SA_MirrorSun"),
             SunDiscId = Shader.PropertyToID("_SA_SunDisc"), NightId = Shader.PropertyToID("_SA_Night"),
             NightZenithId = Shader.PropertyToID("_SA_NightZenith"), NightHorizonId = Shader.PropertyToID("_SA_NightHorizon"),
             MoonId = Shader.PropertyToID("_SA_Moon");
@@ -93,6 +97,9 @@ namespace SnowboardAnywhere.Game.Sky
             var shader = Resources.Load<Shader>("SkyAtmosphere");
             if (shader == null) throw new InvalidOperationException("SkyRig: Resources/SkyAtmosphere.shader not found");
             rig.pass = new AtmospherePass(new Material(shader));
+            var glare = Resources.Load<Shader>("SnowGlare");
+            if (glare == null) throw new InvalidOperationException("SkyRig: Resources/SnowGlare.shader not found");
+            rig.glare = new SnowGlarePass(new Material(glare));
             rig.ApplyClock();
             return rig;
         }
@@ -173,6 +180,9 @@ namespace SnowboardAnywhere.Game.Sky
             var m = pass.Material;
             m.SetVectorArray(AtmoId, atmo);
             m.SetTexture(SkyViewId, skyView);
+            // built metal and glass mirror this table (World/Shaders/Surface.hlsl), but not where the sky drawn is not it
+            Shader.SetGlobalTexture(SkyViewId, skyView);
+            Shader.SetGlobalVector(MirrorSunId, new Vector4(atmo[1].x, atmo[1].y, atmo[1].z, L.Storm || L.Deck[3] > 0.5 ? 0 : 1 - (float)L.Night));
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
             pass.Clouds = Weather.Coverage(Drawn) > 0 ? CloudMaterial() : null;
@@ -257,6 +267,7 @@ namespace SnowboardAnywhere.Game.Sky
 
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
+            using var mark = FrameMarks.Of("sky: draw");
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
@@ -266,13 +277,16 @@ namespace SnowboardAnywhere.Game.Sky
             }
             if (pass.Clouds != null)
                 pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
-            cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+            var renderer = cam.GetUniversalAdditionalCameraData().scriptableRenderer;
+            renderer.EnqueuePass(pass);
+            if (Glare) renderer.EnqueuePass(glare); // the same event: after the pass queued before it
         }
 
         /// <summary>in play mode the wind moves the cumulus; the sun follows the clock (TS SunClock.update moved it once a
         /// minute because its sky table was built on the frame; here a worker builds it)</summary>
         void Update()
         {
+            using var mark = FrameMarks.Of("sky");
             if (Application.isPlaying) CloudTime += Time.deltaTime;
             Follow();
         }
@@ -281,6 +295,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             Free(skyView);
             if (pass != null) Free(pass.Material);
+            if (glare != null) Free(glare.Material);
             Free(clouds);
         }
     }

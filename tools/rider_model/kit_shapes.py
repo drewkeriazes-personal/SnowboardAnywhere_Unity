@@ -410,12 +410,23 @@ FINGERS = [  # (across, how thick, how far down its knuckle): index, middle, rin
     (-0.0345, 0.0122, -0.086), (-0.0115, 0.0128, -0.090), (0.0115, 0.0124, -0.088), (0.0335, 0.0112, -0.081)]
 
 
+THUMB = [(-0.006, -0.032, -0.030), (-0.011, -0.0530, -0.058), (-0.0215, -0.0590, -0.086), (-0.0305, -0.0585, -0.106)]
+MITTEN_THUMB = [(-0.006, -0.034, -0.032), (-0.0125, -0.0580, -0.062), (-0.0245, -0.0670, -0.091)]
+MITTEN = (0.0, 0.0150, -0.0865)  # the mitten's fingers, as one
+MITTEN_HALF = 0.0315  # across
+
+
+def finger_line(y, r, k):
+    """a finger's joints in the loose fist, from inside the palm to the tip, and its girth down it"""
+    return ([(0.0065, y, k + 0.016), (0.0085, y * 1.02, k - 0.006), (0.0030, y * 1.02, k - 0.036), (-0.0215, y * 0.98, k - 0.046),
+             (-0.0345, y * 0.96, k - 0.026)], [r * 1.02, r, r * 0.95, r * 0.92, r * 0.86])
+
+
 def _finger(q, y, r, k):
-    pts = [(0.0065, y, k + 0.016), (0.0085, y * 1.02, k - 0.006), (0.0030, y * 1.02, k - 0.036), (-0.0215, y * 0.98, k - 0.046),
-           (-0.0345, y * 0.96, k - 0.026)]
-    d = capsule(q, pts[0], pts[1], r * 1.02)
-    for a, b, r0, r1 in zip(pts[1:-1], pts[2:], (1.0, 0.95, 0.92), (0.95, 0.92, 0.86)):
-        d = smin(d, capsule(q, a, b, r * r0, r * r1), 0.0022)
+    pts, rs = finger_line(y, r, k)
+    d = capsule(q, pts[0], pts[1], rs[0])
+    for i in (1, 2, 3):
+        d = smin(d, capsule(q, pts[i], pts[i + 1], rs[i], rs[i + 1]), 0.0022)
     return d
 
 
@@ -434,7 +445,7 @@ def gloves():
         d = smin(smin(cuff, palm, 0.016), pad, 0.0035)
         for y, r, k in FINGERS:
             d = smin(d, _finger(q, y, r, k), 0.0042)
-        th = [(-0.006, -0.032, -0.030), (-0.011, -0.0530, -0.058), (-0.0225, -0.0545, -0.088), (-0.0335, -0.0440, -0.108)]
+        th = THUMB
         t = capsule(q, th[0], th[1], 0.0165, 0.0142)
         t = smin(t, capsule(q, th[1], th[2], 0.0140, 0.0132), 0.003)
         t = smin(t, capsule(q, th[2], th[3], 0.0132, 0.0118), 0.003)
@@ -452,10 +463,11 @@ def mitts():
                      (0.016, 0.003, 0, 0.0400, 0.0400, 0.0425, 0.0430), (0.040, 0.003, 0, 0.0390, 0.0390, 0.0400, 0.0400)], n=2.3,
                      round_r=0.006)(q)
         palm = rbox(q, (0.001, -0.001, -0.066), (0.0235, 0.0480, 0.0470), 0.0215)
-        curl = rbox(q, (-0.0150, 0.000, -0.112), (0.0268, 0.0460, 0.0250), 0.0205)
-        d = smin(smin(cuff, palm, 0.018), curl, 0.018)
-        t = capsule(q, (-0.006, -0.034, -0.032), (-0.0125, -0.0580, -0.062), 0.0175, 0.0165)
-        t = smin(t, capsule(q, (-0.0125, -0.0580, -0.062), (-0.0265, -0.0575, -0.094), 0.0165, 0.0150), 0.004)
+        across = np.column_stack([q[:, 0], q[:, 1] - np.clip(q[:, 1], -MITTEN_HALF, MITTEN_HALF), q[:, 2]])
+        d = smin(smin(cuff, palm, 0.018), _finger(across, *MITTEN), 0.006)
+        th = MITTEN_THUMB
+        t = capsule(q, th[0], th[1], 0.0175, 0.0165)
+        t = smin(t, capsule(q, th[1], th[2], 0.0165, 0.0150), 0.004)
         d = smin(d, t, 0.006)
         strap = smax(np.abs(cuff - 0.0016) - 0.0016, np.abs(q[:, 2] + 0.0165) - 0.0095, 0.001)
         return np.minimum(d, strap)

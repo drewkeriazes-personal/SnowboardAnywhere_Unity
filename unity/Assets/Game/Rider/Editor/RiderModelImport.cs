@@ -4,7 +4,8 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.RiderBody.EditorTools
 {
     /// <summary>
-    /// The import of the modelled rider (Model/Rider_v4.fbx and its texture set, tools/rider_model/README.md) and the asset
+    /// The import of the modelled rider (Model/Rider_v4.fbx and its texture set, tools/rider_model/README.md), his boards and
+    /// boots (Resources/Gear, the same settings), and the asset
     /// the game loads it from. The rig copies each mesh into its own frame at run time, so the meshes are readable; the
     /// FBX's materials name the rig's slots and are only read for their names; the skin (a Generic rig with no avatar) but no
     /// clips, cameras or lights; Mikk tangents, the ones the normal map was baked against (kit_atlas.py).
@@ -13,14 +14,14 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
     /// </summary>
     public sealed class RiderModelImport : AssetPostprocessor
     {
-        public const string Folder = "Assets/Game/Rider/Model";
+        public const string Folder = "Assets/Game/Rider/Model", Gear = "Assets/Game/Rider/Resources/Gear";
         const string Asset = "Assets/Game/Rider/Resources/" + RiderModels.Resource + ".asset";
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(Folder + "/")) return;
+            if (!assetPath.StartsWith(Folder + "/") && !assetPath.StartsWith(Gear + "/")) return;
             var m = (ModelImporter)assetImporter;
             m.isReadable = true;
             m.importBlendShapes = true;
@@ -43,7 +44,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         /// </summary>
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Folder + "/RiderKit_")) return;
+            if (!assetPath.StartsWith(Folder + "/RiderKit_") && !assetPath.StartsWith(Gear + "/")) return;
             var t = (TextureImporter)assetImporter;
             bool normal = assetPath.EndsWith("_Normal.png"), detail = assetPath.EndsWith("_Detail.png");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;

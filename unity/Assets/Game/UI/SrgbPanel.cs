@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -45,6 +46,7 @@ namespace SnowboardAnywhere.Game.UI
         // before UI Toolkit lays out and repaints, so a resized window never shows a blank frame
         void Update()
         {
+            using var mark = FrameMarks.Of("UI panel");
             if (Camera != null) Fit(Camera.pixelWidth, Camera.pixelHeight);
         }
 

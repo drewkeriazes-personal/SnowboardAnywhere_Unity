@@ -25,9 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Metallic: 0.3
+    - _Metallic: 0
+    - _Mirror: 1
     - _Smoothness: 0.94
     m_Colors:
-    - _Color: {r: 0.43529412, g: 0.56078434, b: 0.65882355, a: 0.22}
+    - _Color: {r: 0.055, g: 0.074, b: 0.09, a: 0.8}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

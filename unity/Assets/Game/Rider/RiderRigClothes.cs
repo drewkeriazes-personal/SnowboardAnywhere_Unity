@@ -153,6 +153,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // the cuff stacked over the boot's top (its cylinder, radius 0.075, below)
                 if (fit.BootRing) rings.Add(Mark(R(an + 0.03f, 0.105f, 0.105f, x, (Kn, 0.4f), (Ft, 0.6f)), sway: 1));
                 limbsM.Add(PantsSlot, RigMesh.Tube(rings.ToArray()));
+                if (ownBoots) continue;
                 limbsM.Add((int)M.Boots, RigMesh.Box(0.13f, 0.12f, 0.3f).Rigid((int)Ft, new Vector3(x, an - ANKLE_H + 0.06f, -0.06f)));
                 limbsM.Add((int)M.Boots, RigMesh.Cylinder(0.075f, 0.07f, 0.14f, 10).Rigid((int)Ft, new Vector3(x, an + 0.04f, 0.005f)));
             }

@@ -52,17 +52,17 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         readonly List<ClothFlap> flaps = new List<ClothFlap>();
-        readonly List<Transform> flapBones = new List<Transform>();
+        readonly List<Transform> addedBones = new List<Transform>();
 
         /// <summary>the cloth chains, in the order they were built</summary>
         public IReadOnlyList<ClothFlap> Flaps => flaps;
 
-        /// <summary>the skinned renderers' bones: the 18, then every cloth bone</summary>
+        /// <summary>the skinned renderers' bones: the 18, then every cloth bone and the bones between a joint's two</summary>
         Transform[] SkinBones()
         {
-            var all = new Transform[bones.Length + flapBones.Count];
+            var all = new Transform[bones.Length + addedBones.Count];
             bones.CopyTo(all, 0);
-            flapBones.CopyTo(all, bones.Length);
+            addedBones.CopyTo(all, bones.Length);
             return all;
         }
 
@@ -84,8 +84,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int j = 0; j < segs.Length; j++)
             {
                 segs[j] = New($"{parent} cloth {flaps.Count}.{j}", this[parent]);
-                index[j] = bones.Length + flapBones.Count;
-                flapBones.Add(segs[j]);
+                index[j] = bones.Length + addedBones.Count;
+                addedBones.Add(segs[j]);
             }
             var flap = new ClothFlap(this[parent], new ClothChain(local), onCore, segs);
             flap.Rest();

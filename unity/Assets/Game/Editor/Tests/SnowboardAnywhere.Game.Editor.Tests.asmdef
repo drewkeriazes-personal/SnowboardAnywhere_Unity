@@ -8,6 +8,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Pack",

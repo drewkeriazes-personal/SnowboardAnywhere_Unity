@@ -11,8 +11,9 @@ namespace SnowboardAnywhere.Game.Vfx
     public sealed class ParticleLight
     {
         const double SnowAlbedo = 0.9, ShadeEase = 0.35;
-        /// <summary>1 in the sun, 0 in a ridge's shadow, eased</summary>
         double sunlit = 1;
+        /// <summary>1 in the sun, 0 in a ridge's shadow, eased</summary>
+        public double Sunlit => sunlit;
         /// <summary>the colour <see cref="Update"/> fills and returns, kept so the render loop makes no garbage</summary>
         readonly double[] color = new double[3];
 

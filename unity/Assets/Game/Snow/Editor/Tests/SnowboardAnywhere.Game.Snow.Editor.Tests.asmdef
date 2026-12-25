@@ -2,8 +2,10 @@
     "name": "SnowboardAnywhere.Game.Snow.Editor.Tests",
     "rootNamespace": "SnowboardAnywhere.Game.Snow.EditorTests",
     "references": [
+        "SnowboardAnywhere.Game.Snow",
         "SnowboardAnywhere.Game.Snow.Editor",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",

@@ -121,5 +121,45 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.IsFalse(RiderLook.Default.Equals(RiderLook.Default.WithModel(RiderModel.V4)), "a model switch rebuilds the rig");
             Assert.AreNotEqual(RiderLook.Default.GetHashCode(), RiderLook.Default.WithModel(RiderModel.V4).GetHashCode());
         }
+
+        [Test]
+        public void PlainGearUnlessPicked()
+        {
+            Assert.AreEqual((BoardArt.Plain, BootPick.Standard), (Of().Board, Of().Boots), "a save from before the boards");
+            foreach (object bad in new object[] { null, "surfboard", "1", "mini" })
+                Assert.AreEqual(BoardArt.Plain, Of(("boardArt", bad)).Board, $"{bad ?? "null"}");
+            Assert.AreEqual(BootPick.Standard, Of(("boots", "clogs")).Boots);
+        }
+
+        [Test]
+        public void GearIsReadKeptOverABodyAndRebuildsTheRig()
+        {
+            foreach (var body in new[] { "original", "v4" })
+            {
+                var plain = Of(("model", body));
+                var moon = Of(("model", body), ("boardArt", "nightMoon"));
+                var dial = Of(("model", body), ("boots", "strapless"));
+                Assert.AreEqual(BoardArt.NightMoon, moon.Board);
+                Assert.AreEqual(BootPick.Strapless, dial.Boots);
+                Assert.AreNotEqual(plain, moon, "another board is another rig");
+                Assert.AreNotEqual(plain, dial);
+                Assert.AreEqual(BoardArt.NightMoon, moon.WithModel(RiderModel.V4).Board, "kept over a change of body");
+                Assert.AreEqual(BootPick.Strapless, dial.WithModel(RiderModel.Original).Boots);
+            }
+        }
+
+        [Test]
+        public void EveryDesignHasItsLengthAndColourAndThePlainBoardNeither()
+        {
+            Assert.IsNull(BoardShape.Of(BoardArt.Plain), "it takes the outfit's colour");
+            foreach (BoardArt art in System.Enum.GetValues(typeof(BoardArt)))
+            {
+                if (art == BoardArt.Plain) continue;
+                var s = BoardShape.Of(art);
+                Assert.IsNotNull(s, $"{art}");
+                Assert.That(s.Value.Length, Is.InRange(art == BoardArt.Mini ? 0.8f : 1.4f, art == BoardArt.Mini ? 1 : 1.65f), $"{art}");
+                StringAssert.IsMatch("^#[0-9a-f]{6}$", s.Value.Colour);
+            }
+        }
     }
 }

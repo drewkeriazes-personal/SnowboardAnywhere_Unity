@@ -34,19 +34,29 @@ namespace SnowboardAnywhere.Sim
             if (!rides || !(i.Fore > 0)) return;
             double off = Math.Atan2(Math.Abs(i.Steer), i.Fore), slope = Geom2D.Length(s.FallX, s.FallY);
             double asked = Geom2D.SmoothStep(i.Fore, 0, In) * (1 - Geom2D.SmoothStep(off, Forward, Side));
-            double hill = Geom2D.SmoothStep(slope, SlopeFrom, SlopeFull);
-            double left = RiderMath.Wrap(Math.Atan2(s.FallX, s.FallY) + Math.Sign(i.Steer) * off - r.Heading) * hill;
+            double down = Math.Atan2(s.FallX, s.FallY);
+            double hill = Skater.GoesUp(r, s.FallX, s.FallY) ? 0 : Geom2D.SmoothStep(slope, SlopeFrom, SlopeFull);
+            double left = RiderMath.Wrap(down + Math.Sign(i.Steer) * off - r.Heading) * hill;
             s.Going = asked * Math.Max(0, Math.Cos(left));
             double steer = Math.Max(-1, Math.Min(1, Turn * left - Damp * r.TurnRate));
             i.Steer += (steer - i.Steer) * asked * hill;
         }
 
+        /// <summary>
+        /// the hill `reach` m round him now, falling to the east and north (rise over run); `z`: the height that picks a deck from
+        /// the snow under it
+        /// </summary>
+        internal static void Hill(Rider r, double reach, double z, out double x, out double y)
+        {
+            var g = r.Pack;
+            x = (g.groundHeight(r.X - reach, r.Y, z) - g.groundHeight(r.X + reach, r.Y, z)) / (2 * reach);
+            y = (g.groundHeight(r.X, r.Y - reach, z) - g.groundHeight(r.X, r.Y + reach, z)) / (2 * reach);
+        }
+
         /// <summary>the hill under and round him, eased so what he rides over does not turn him</summary>
         static void Look(Rider r, double dt)
         {
-            var g = r.Pack;
-            double x = (g.groundHeight(r.X - Reach, r.Y) - g.groundHeight(r.X + Reach, r.Y)) / (2 * Reach);
-            double y = (g.groundHeight(r.X, r.Y - Reach) - g.groundHeight(r.X, r.Y + Reach)) / (2 * Reach);
+            Hill(r, Reach, double.NaN, out double x, out double y);
             if (double.IsNaN(x + y)) return;
             var s = r.Triggers;
             double settle = SettleSlow + (SettleFast - SettleSlow) * Math.Min(1, r.Speed / Riding);

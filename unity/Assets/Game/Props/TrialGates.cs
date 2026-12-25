@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 
@@ -27,7 +28,9 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the standing places by index in <see cref="clusters"/>, each sign a child</summary>
         public readonly Dictionary<int, GameObject> gates = new Dictionary<int, GameObject>();
         readonly IPropGround ground;
+        /// <summary>the banner's edges; the poles are in the built surfaces' shared material</summary>
         readonly Material pole = PropMaterial.Lit("gate pole", "#dddddd", 0.5f, 0.4f);
+        static readonly Coat Steel = Coat.Of(Surface.Galvanized, "#c6c8ca");
         readonly List<(int i, double d)> near = new List<(int, double)>(); // UpdateGates' buffers, kept between frames
         readonly List<int> drop = new List<int>();
         // nearest first, ties by index: stable, as Array.prototype.sort
@@ -75,14 +78,14 @@ namespace SnowboardAnywhere.Game.Props
 
         bool Keeps(int id) { foreach (var e in near) if (e.i == id) return true; return false; }
 
-        /// <summary>a gate with the meshes, sign material and texture BuildSign made for it (the pole material is shared)</summary>
+        /// <summary>a gate with the meshes, sign material and texture BuildSign made for it (the pole and built materials are shared)</summary>
         void Drop(GameObject g)
         {
             var owned = new HashSet<UnityEngine.Object>();
             foreach (var f in g.GetComponentsInChildren<MeshFilter>()) owned.Add(f.sharedMesh);
             foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
                 foreach (var m in r.sharedMaterials)
-                    if (m != pole) { owned.Add(m); var t = m.GetTexture("_BaseMap"); if (t != null) owned.Add(t); }
+                    if (m != pole && m != BuiltLook.Material) { owned.Add(m); var t = m.GetTexture("_BaseMap"); if (t != null) owned.Add(t); }
             foreach (var o in owned) PropMaterial.Destroy(o);
             PropMaterial.Destroy(g);
         }
@@ -110,9 +113,12 @@ namespace SnowboardAnywhere.Game.Props
             bool single = k.Courses.Count == 1;
             var tex = SignTexture(k.Kind == SignKind.Start ? "START" : "FINISH", rows, more, single);
             float W = (float)k.Width, H = (float)tex.height / tex.width * W, bottom = k.Kind == SignKind.Finish ? 3.2f : 2.4f, half = W / 2;
-            var poleMesh = Geo.Cylinder(0.08f, 0.1f, bottom + H, 8).ToMesh("gate pole");
+            double tall = bottom + H;
+            var turned = new BuiltMesh();
+            turned.Turned(new Float3(0, (float)(-tall / 2), 0), Float3.Up, new[] { (0, 0), (0.1, 0), (0.08, tall), (0, tall) }, 16, Steel);
+            var poleMesh = BuiltLook.ToMesh(turned, "gate pole");
             foreach (int sx in new[] { -1, 1 })
-                PropMaterial.Part(gate.transform, "gate pole", poleMesh, true, pole).transform.localPosition = new Vector3(sx * half, (bottom + H) / 2, 0);
+                PropMaterial.Part(gate.transform, "gate pole", poleMesh, true, BuiltLook.Material).transform.localPosition = new Vector3(sx * half, (bottom + H) / 2, 0);
             var face = PropMaterial.Lit("gate face", "#ffffff", 0.75f, 0, tex);
             // three's box groups: four edge faces in the pole material, both broad faces lettered
             PropMaterial.Part(gate.transform, "gate banner", Geo.Box(W + 0.3f, H, 0.06f).ToMesh("gate banner", 5), true, pole, pole, pole, pole, face)

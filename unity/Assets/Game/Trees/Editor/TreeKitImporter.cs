@@ -9,9 +9,12 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// <summary>
     /// Imports a baked tree kit (<see cref="KitFile"/>, written by <see cref="TreeKitBake"/>) as a <see cref="TreeKitAssets"/>
     /// with its textures and meshes as sub-assets, none of them readable, so a player keeps no CPU copy. The meshes turn
-    /// from the TS frame to Unity's here: z flipped (positions, normals, the core's lean) and the winding reversed.
+    /// from the TS frame to Unity's here: z flipped (positions, normals, the core's lean) and the winding reversed. The
+    /// textures go to the GPU as BC7, a quarter of RGBA32's bytes: every atlas carries three or four live channels (albedo
+    /// and its cut, the detail map's normal and translucency, the impostors' full normal and four snow masks), which BC5
+    /// (two) and BC4 (one) would drop.
     /// </summary>
-    [ScriptedImporter(1, "treekit")]
+    [ScriptedImporter(2, "treekit")]
     public sealed class TreeKitImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -23,7 +26,13 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             kit.name = "TreeKit";
             ctx.AddObjectToAsset("kit", kit);
             ctx.SetMainObject(kit);
-            Texture2D Add(Texture2D t) { Unreadable(t); ctx.AddObjectToAsset(t.name, t); return t; }
+            Texture2D Add(Texture2D t)
+            {
+                t = Compress(ctx, t);
+                Unreadable(t);
+                ctx.AddObjectToAsset(t.name, t);
+                return t;
+            }
             kit.Atlas = Add(ToTexture(f.Atlas, "tree atlas", 4));
             kit.Detail = Add(ToTexture(f.Detail, "tree atlas detail", 4));
             kit.ImpAlbedo = Add(ToTexture(f.ImpAlbedo, "tree impostor albedo", 1));
@@ -64,6 +73,47 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             for (int m = 0; m < img.Mips.Count; m++) t.SetPixelData(img.Mips[m], m);
             t.Apply(false, false);
             return t;
+        }
+
+        /// <summary>
+        /// The texture in BC7 over its own mips, keeping its colour space. Each mip is compressed by itself:
+        /// <c>CompressTexture</c> leaves a texture with mips alone unless its sides are powers of two, and the impostors are
+        /// 1024 x 1280. One the compressor leaves as it was is an import error, and the kit still draws from the
+        /// uncompressed one.
+        /// </summary>
+        static Texture2D Compress(AssetImportContext ctx, Texture2D t)
+        {
+            var o = new Texture2D(t.width, t.height, TextureFormat.BC7, t.mipmapCount, !t.isDataSRGB)
+            { name = t.name, filterMode = t.filterMode, anisoLevel = t.anisoLevel, wrapMode = t.wrapMode };
+            for (int m = 0; m < t.mipmapCount; m++)
+            {
+                var mip = WholeBlocks(t, m);
+                EditorUtility.CompressTexture(mip, TextureFormat.BC7, TextureCompressionQuality.Normal);
+                bool done = mip.format == TextureFormat.BC7;
+                if (done) o.SetPixelData(mip.GetPixelData<byte>(0), m);
+                else ctx.LogImportError($"{ctx.assetPath}: {t.name} mip {m} stayed {mip.format}, not BC7");
+                Object.DestroyImmediate(mip);
+                if (done) continue;
+                Object.DestroyImmediate(o);
+                return t;
+            }
+            o.Apply(false, false);
+            Object.DestroyImmediate(t);
+            return o;
+        }
+
+        /// <summary>one mip as a texture of its own, its last row and column repeated out to a whole 4 x 4 block</summary>
+        static Texture2D WholeBlocks(Texture2D t, int m)
+        {
+            int w = Mathf.Max(1, t.width >> m), h = Mathf.Max(1, t.height >> m), wide = (w + 3) & ~3, high = (h + 3) & ~3;
+            var from = t.GetPixelData<Color32>(m);
+            var to = new Color32[wide * high];
+            for (int y = 0; y < high; y++)
+                for (int x = 0; x < wide; x++) to[y * wide + x] = from[Mathf.Min(y, h - 1) * w + Mathf.Min(x, w - 1)];
+            var o = new Texture2D(wide, high, TextureFormat.RGBA32, false, !t.isDataSRGB);
+            o.SetPixelData(to, 0);
+            o.Apply(false, false);
+            return o;
         }
 
         /// <summary>a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed</summary>

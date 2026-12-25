@@ -38,9 +38,12 @@ namespace SnowboardAnywhere.Game.App
         readonly List<string> _passNames;
         readonly List<Recorder> _passes;
         readonly FrameTiming[] _timing = new FrameTiming[1];
+        /// <summary>the main thread's marks, or null without `-perfMarks`</summary>
+        readonly PerfMarks _marks;
 
-        public PerfProbe(IEnumerable<string> passMarkers)
+        public PerfProbe(IEnumerable<string> passMarkers, PerfMarks marks = null)
         {
+            _marks = marks;
             _passNames = passMarkers.ToList();
             _passes = _passNames.Select(Recorder.Get).ToList();
             foreach (var pass in _passes) pass.enabled = true;
@@ -58,6 +61,8 @@ namespace SnowboardAnywhere.Game.App
             var counts = _render.Select(_ => new List<double>()).ToList();
             var gcFrames = new List<double>();
             int gc0 = GC.CollectionCount(0), gcSeen = gc0;
+            row.fromMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _marks?.Log.Clear();
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < seconds;)
             {
                 yield return null;
@@ -77,6 +82,8 @@ namespace SnowboardAnywhere.Game.App
                 for (int i = 0; i < _passes.Count; i++)
                     if (_passes[i].isValid) AddMeasured(passMs[i], _passes[i].gpuElapsedNanoseconds / 1e6);
             }
+            row.toMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (_marks != null) row.marks = FrameMarksRow.Of(_marks.Log);
             row.frameMs = FrameStats.OfIntervals(frame);
             row.gpuMs = FrameStats.Of(gpu);
             row.cpuMs = FrameStats.Of(cpu);
