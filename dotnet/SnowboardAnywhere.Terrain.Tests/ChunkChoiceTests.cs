@@ -82,6 +82,59 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>
+        /// Past the distance rule (2.6 sides) a far chunk splits once more, down to 32 m, exactly where its flat cells miss the
+        /// pack's heights by over 3 mm per metre away: synth's far mountains do in places, its plains do not
+        /// </summary>
+        [Test]
+        public void FarGroundTooRoughForItsChunkSplitsOnceMore()
+        {
+            const double Near = 2.6, PerM = 3.6e-3, Finest = 32;
+            double x = pack.Meta.StartX, y = pack.Meta.StartY;
+            Terrains.Settle(tree, x, y, 1.7);
+            AssertCut(true);
+            double z = tree.Tiles.GroundNow(x, y) + 1.7, zMid = (pack.Meta.ZMin + pack.Meta.ZMax) / 2;
+            double dz = Math.Max(0, Math.Abs(z - zMid) - (pack.Meta.ZMax - pack.Meta.ZMin) / 2);
+            double Away(double minX, double minY, double size)
+            {
+                double dx = Math.Max(Math.Max(minX - x, 0), x - (minX + size));
+                double dy = Math.Max(Math.Max(minY - y, 0), y - (minY + size));
+                return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            double rootX = tree.Shown.Min(c => c.MinX), rootY = tree.Shown.Min(c => c.MinY);
+            int finer = 0, kept = 0;
+            foreach (var c in tree.Shown.Where(c => c.Res >= Finest))
+            {
+                double own = Away(c.MinX, c.MinY, c.Size);
+                if (c.Res > Finest && own < 2 * Near * c.Size)
+                {
+                    Assert.LessOrEqual(Missed(c.MinX, c.MinY, c.Res), PerM * own * 1.001,
+                        $"{c.Res} m chunk {own:F0} m away follows its ground");
+                    kept++;
+                }
+                if (c.Level == 0) continue;
+                double size = 2 * c.Size, px = rootX + (c.X >> 1) * size, py = rootY + (c.Y >> 1) * size, away = Away(px, py, size);
+                if (away < Near * size) continue; // the distance rule split it
+                Assert.LessOrEqual(away, 2 * Near * size, "one level past the distance rule at most");
+                Assert.Greater(Missed(px, py, 2 * c.Res), PerM * away * 0.999, $"the {2 * c.Res} m chunk {away:F0} m away was too rough");
+                finer++;
+            }
+            Assert.Greater(finer, 0, "synth's far mountains need it");
+            Assert.Greater(kept, 0, "and its gentle ground does not");
+        }
+
+        /// <summary>how far (m) the pack's heights are from the middles of a square's flat cells, at worst</summary>
+        double Missed(double minX, double minY, double res)
+        {
+            var sets = ChunkMesh.SetsFor(pack, res);
+            double At(double i, double j) => ChunkMesh.Height(sets, pack.Meta.ZMin, minX + i * res, minY + j * res);
+            double worst = 0;
+            for (int j = 0; j < ChunkMesh.N; j++)
+                for (int i = 0; i < ChunkMesh.N; i++)
+                    worst = Math.Max(worst, Math.Abs(At(i + 0.5, j + 0.5) - (At(i, j) + At(i + 1, j + 1)) / 2));
+            return worst;
+        }
+
+        /// <summary>
         /// While the focus comes down, built parents stand in for their unbuilt children; while it jumps across the far set,
         /// built descendants stand in for the new coarse chunks over the old focus, even where the levels between them were
         /// never chunks. Every frame covers the root once.

@@ -1,0 +1,8 @@
+[
+ {"label": "poppyfields", "x": 1583.2, "y": -30.3, "h": 173.6, "pitch": -2.5, "fov": 75, "eye": 1.7},
+ {"label": "sleepy-time", "x": 29.8, "y": 352.9, "h": 213.3, "pitch": -4.1, "fov": 75, "eye": 1.7},
+ {"label": "eagles-nest", "x": -3316.6, "y": 1982.6, "h": 209.1, "pitch": 3, "fov": 75, "eye": 1.7},
+ {"label": "near-forever", "x": -685.7, "y": 437.3, "h": 141, "pitch": 0, "fov": 75, "eye": 1.7},
+ {"label": "holy-cross-zoom", "x": 1583.2, "y": -30.3, "h": 219, "pitch": 2, "fov": 16, "eye": 1.7},
+ {"label": "gore-range-zoom", "x": -3245.3, "y": 2220.8, "h": 28, "pitch": 0, "fov": 30, "eye": 12}
+]

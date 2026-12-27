@@ -103,6 +103,41 @@ namespace SnowboardAnywhere.Game.Trees
             return Geom2D.SmoothStep(leafOff, BareFrom, BareTo);
         }
 
+        /// <summary>
+        /// The mean needle colour (linear r, g, b) of the evergreens in <see cref="StandMix"/>, by their share: what the terrain
+        /// paints the far forest. The leafless species are <see cref="BareStand"/>'s, so aspen groves do not grey the spruce; a
+        /// mix with no evergreen takes the west's, which <see cref="BareStand"/> then hides.
+        /// </summary>
+        public static double[] NeedleTone(PackMeta meta, SpeciesRule species)
+        {
+            var sum = new double[3];
+            double shares = AddNeedles(StandMix(meta, species), sum);
+            if (shares <= 0) shares = AddNeedles(MixWest, sum);
+            for (int c = 0; c < 3; c++) sum[c] /= shares;
+            return sum;
+        }
+
+        static double AddNeedles(double[][] mix, double[] sum)
+        {
+            double shares = 0;
+            foreach (var m in mix)
+            {
+                var s = TreeSpecies.All[(int)m[0]];
+                if (TreeSpecies.LeafOff(s.Form)) continue;
+                shares += m[1];
+                foreach (uint hex in s.Needles)
+                    for (int c = 0; c < 3; c++) sum[c] += m[1] * Linear((hex >> (16 - 8 * c)) & 255) / s.Needles.Length;
+            }
+            return shares;
+        }
+
+        /// <summary>an sRGB byte as linear light, 0..1</summary>
+        static double Linear(uint srgb)
+        {
+            double v = srgb / 255.0;
+            return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+
         /// <summary>FEAT-298 openness 0 (crowded) .. 1 (open) from the neighbours' crown cover within 10 m (TS widths.ts)</summary>
         static double Openness(CrownWidthsMeta m, double cover10)
         {

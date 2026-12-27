@@ -1,0 +1,8 @@
+[
+ {"label": "imperial-across", "x": -1669.2, "y": -260.2, "h": 210.7, "pitch": -4, "fov": 75, "eye": 1.7},
+ {"label": "imperial-down", "x": -1669.2, "y": -260.2, "h": 120.7, "pitch": -4, "fov": 75, "eye": 1.7},
+ {"label": "crystal-peak-resort", "x": -2855.4, "y": -4449.1, "h": 35.9, "pitch": -4, "fov": 75, "eye": 1.7},
+ {"label": "falcon-across", "x": 638.9, "y": -2395.1, "h": 146.1, "pitch": -2, "fov": 75, "eye": 1.7},
+ {"label": "imperial-zoom", "x": -1669.2, "y": -260.2, "h": 90, "pitch": -1, "fov": 25, "eye": 1.7},
+ {"label": "e-chair", "x": -1307.4, "y": -1109.6, "h": 153.66, "pitch": -5, "fov": 90, "eye": 1.7}
+]

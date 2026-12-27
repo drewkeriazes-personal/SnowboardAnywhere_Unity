@@ -48,7 +48,7 @@ Shader "Game/Trees/Clumps"
         #define DMAX _ClumpDMax
         static const float HS_MIN = 0.75, HS_MAX = 1.25, STRETCH = 2.0, STRETCH_OVER = 3000.0;
         static const float FAR_GAIN = 2.1, SNOW_K = 0.9, THIN_FULL = 0.6, SPEC_K = 0.25 * 3.14159265;
-        static const float CROWN_W = 5.0, CROWN_H = 16.0, CELL_PX = 2.4, TAPER = 0.8, GAP_TONE = 0.42, CROWN_UP = 0.27, TONE_VAR = 0.5, SNOW_VAR = 1.8, SNOW_PEAK = 0.6;
+        static const float CROWN_W = 5.0, CROWN_H = 16.0, CELL_PX = 2.4, TAPER = 0.8, GAP_TONE = 0.6, TONE_VAR = 0.35, SNOW_VAR = 1.0, SNOW_PEAK = 0.6;
 
         #ifdef CLUMP_CONSERVATIVE
             #define CLUMP_POS noperspective centroid float4 // D3D: conservative depth needs a centroid position
@@ -188,12 +188,14 @@ Shader "Game/Trees/Clumps"
             float gap = lerp(GAP_TONE, 1.0, 1.0 - self);
             o.needle = albT * i.misc.y * FAR_GAIN * float3(1.1, 1.0, 1.0) * lerp(1.0, ((1.0 - TONE_VAR) + 2.0 * TONE_VAR * hc.z) * lerp(gap, 1.0, inC), dk);
             o.alb = lerp(o.needle, TREE_SNOW_ALB, scov);
-            float3 nCell = normalize(i.r * ax + i.b * sqrt(max(1.0 - ax * ax, 0.05)) + float3(0.0, CROWN_UP, 0.0));
+            // a crown this small is one soft shape to the sun, as an impostor's own small mips are: a full round side would leave
+            // half of every crown black
+            float3 nCell = normalize((i.r * ax + i.b * sqrt(max(1.0 - ax * ax, 0.05))) * FAR_CROWN_SIDE + float3(0.0, 1.0, 0.0));
             o.n = normalize(lerp(n, nCell, dk * self));
             o.ns = normalize(lerp(o.n, float3(0, 1, 0), 0.6 * scov));
             // the stand shades itself: a low sun reaches only the tops of a closed stand, or through a leafless one
             float lit = smoothstep(0.0, 0.85, sm.b + saturate(sunDir.y) * 1.4 - 0.25);
-            lit = lerp(lit, step(hc.y, lit), dk);
+            lit = lerp(lit, step(hc.y, lit), 0.35 * dk);
             o.lit = lerp(1.0, lit, saturate(i.misc.x * 1.3) * self);
             o.scov = scov; o.dk = dk;
             return o;

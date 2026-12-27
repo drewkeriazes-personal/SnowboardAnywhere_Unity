@@ -5,6 +5,7 @@
 static const float3 _RockTint = float3(0.135, 0.14, 0.15);
 #include "../../Shaders/TerrainNoise.hlsl"
 #include "../../Shaders/TerrainSnow.hlsl"
+#include "../../Shaders/TerrainForest.hlsl"
 #include "../../Shaders/TerrainRelief.hlsl"
 
 StructuredBuffer<float4> In0;  // the point (pack east, north), the rock drawn there before, the new snow
@@ -19,7 +20,7 @@ void Relief(uint3 id : SV_DispatchThreadID)
     float4 r = ReliefAt(a.xy, 0.0, 0.0, summer);
     float3 alb = 1.0;
     float rough = 1.0, bare = a.z, cover = a.z;
-    ReliefRock(ReliefRockShare(r, summer, 0.0, 100.0), r.w, a.w, alb, rough, bare, cover);
+    ReliefRock(ReliefRockShare(r, summer, 0.0, FarPixelOf(float2(100.0, 0.0), float2(0.0, 100.0))), r.w, a.w, alb, rough, bare, cover);
     Out[2 * id.x] = float4(ReliefNormal(r, b.xyz), cover);
     Out[2 * id.x + 1] = float4(alb, r.w);
 }

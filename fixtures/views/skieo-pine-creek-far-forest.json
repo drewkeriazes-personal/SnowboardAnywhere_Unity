@@ -1,0 +1,5 @@
+[
+ {"label": "start-north", "x": 2633.7, "y": 37.6, "h": 25, "pitch": -3, "fov": 75, "eye": 1.7},
+ {"label": "start-west", "x": 2633.7, "y": 37.6, "h": 270, "pitch": -3, "fov": 75, "eye": 1.7},
+ {"label": "start-south", "x": 2633.7, "y": 37.6, "h": 180, "pitch": -3, "fov": 75, "eye": 1.7}
+]

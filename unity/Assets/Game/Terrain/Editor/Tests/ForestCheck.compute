@@ -1,0 +1,19 @@
+// Runs Shaders/TerrainForest.hlsl on the GPU for TerrainForestTests
+#pragma kernel Forest
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "../../Shaders/TerrainNoise.hlsl"
+#include "../../Shaders/TerrainForest.hlsl"
+
+StructuredBuffer<float4> In0;   // the point (pack east, north, height), the cover's share
+StructuredBuffer<float4> In1;   // the ground's rise (east, north), the pixel's side (m)
+RWStructuredBuffer<float4> Out; // the share under crowns, a fall line streak, the grain, the mean snow load
+
+[numthreads(64, 1, 1)]
+void Forest(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x], b = In1[id.x];
+    FarPixel px = FarPixelOf(float2(b.z, 0.0), float2(0.0, b.z));
+    float2 grain = CrownGrain(a.xy, float2(0.6, 0.8), px);
+    Out[id.x] = float4(BrokenCover(a.w, a.xy, a.z, b.xy, grain, px), FallNoise(a.xy, b.xy, float2(320.0, 46.0), px), grain.x,
+        TreeSnowMean(a.z));
+}

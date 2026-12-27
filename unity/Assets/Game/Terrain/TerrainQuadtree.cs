@@ -55,6 +55,12 @@ namespace SnowboardAnywhere.Game.Terrain
         public const int MaxLevel = 14, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
         /// <summary>
+        /// Past <see cref="SplitK"/> a chunk still splits, once, while its flat cells miss the pack's own heights by more than this
+        /// much per metre away (two and a half pixels at 1080p and a 75 degree view): crags and skylines get the points, gentle
+        /// ground none. One pixel would draw twice as many chunks as the distance rule alone, and two put Vail over its triangles
+        /// </summary>
+        const double RoughPerM = 3.6e-3;
+        /// <summary>
         /// the finest spacing under a park jump (m): 1 m cells leave teeth where its sides meet the hill, and 25 cm ones cost the
         /// GPU twice as much again for little to see in the stills
         /// </summary>
@@ -254,6 +260,21 @@ namespace SnowboardAnywhere.Game.Terrain
             Edits != null && size / N > JumpRes && Edits.Shaded(minX, minY, minX + size, minY + size);
 
         /// <summary>
+        /// A node past the distance rule that stays too coarse for its ground (<see cref="RoughPerM"/>). Only its own build tells,
+        /// so that chunk stays wanted under its children: it is rebuilt as they are, and stands in for them.
+        /// </summary>
+        bool TooRough(int level, int x, int y, double dist)
+        {
+            if (_sizeAt[level] / N < ChunkMesh.MissedFrom || dist > 2 * SplitK * _sizeAt[level]) return false;
+            var c = Get(level, x, y);
+            if (c == null || !c.IsBuilt || c.missed <= RoughPerM * dist) return false;
+            c.lastUsed = _frame;
+            c.dist = dist;
+            _wanted.Add(c);
+            return true;
+        }
+
+        /// <summary>
         /// Choose chunks under one node (TS Terrain.update) and add what to draw to <see cref="Shown"/>; true when the
         /// node's square is covered. A wanted chunk that is not built yet draws its built children, else its parent draws
         /// in place of all four children, else what is built of them draws (a hole only before anything is built there).
@@ -267,7 +288,7 @@ namespace SnowboardAnywhere.Game.Terrain
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
             bool fine = size / N <= MinRes(minX + size / 2, minY + size / 2);
-            if (level < MaxLevel && dist < size * SplitK && (!fine || UnderJump(size, minX, minY)))
+            if (level < MaxLevel && (!fine || UnderJump(size, minX, minY)) && (dist < size * SplitK || TooRough(level, x, y, dist)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;
@@ -427,6 +448,7 @@ namespace SnowboardAnywhere.Game.Terrain
             c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season || !c.covered && _host.CoverReady && !UsesMask(c);
             c.rebuilding = false;
             SetBuilt(c, true);
+            c.missed = o.Missed;
             ChunkBuilt?.Invoke(c);
             if (inPlace) ChunkRebuilt?.Invoke(c);
         }
