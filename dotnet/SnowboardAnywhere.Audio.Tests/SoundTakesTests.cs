@@ -24,6 +24,32 @@ namespace SnowboardAnywhere.Audio.Tests
         internal static SoundTakes Takes(params (string folder, WindClip[] clips)[] slots) => new SoundTakes(folder =>
             slots.Where(s => s.folder == folder).SelectMany(s => s.clips));
 
+        /// <summary>a recording whose value is its own position, so what is heard says where each stretch began</summary>
+        [Test]
+        public void EachStretchStartsSomewhereElseAtItsOwnPitch()
+        {
+            const int Fade = (int)(0.12 * SR);
+            var place = Enumerable.Range(0, 2 * SR).Select(i => (float)i).ToArray();
+            var reader = new GrainReader(new[] { new Take(place, SR) }, SR, new Rng(5));
+            var starts = new List<double>();
+            var pitches = new List<double>();
+            float was = reader.Next();
+            for (int i = 1, mixed = 0, alone = 0; i < 30 * SR; i++)
+            {
+                float x = reader.Next();
+                double step = x - was;
+                was = x;
+                // one stretch alone moves on at its own pitch; two crossfaded do not
+                if (Math.Abs(step - 1) < 0.06) alone++;
+                else { mixed += alone + 1; alone = 0; }
+                if (alone == 500 && mixed > Fade / 2) { starts.Add(x); pitches.Add(step); mixed = 0; }
+            }
+            Assert.That(starts.Count, Is.InRange(18, 60), "stretches of half a second to 1.3 s");
+            Assert.That(starts.Max(s => starts.Count(o => Math.Abs(o - s) < 0.05 * SR)), Is.LessThan(starts.Count / 3),
+                "never the same spot over and over");
+            Assert.That(pitches.Max() - pitches.Min(), Is.GreaterThan(0.04), "a little higher or lower each time");
+        }
+
         [Test]
         public void EverySlotHasItsOwnFolder()
         {
