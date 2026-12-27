@@ -129,8 +129,7 @@ namespace SnowboardAnywhere.Game.Trees
                 if (res.isActiveTargetBackBuffer || !res.activeDepthTexture.IsValid()) return;
                 var depth = res.activeDepthTexture;
                 // a multisampled depth is read sample by sample where URP binds its samples (D3D, macOS); elsewhere (Vulkan,
-                // iOS Metal resolve in hardware) through URP's resolved copy, which is the SSAO prepass's depth and so misses
-                // the trees TreeRenderer keeps out of it: fewer trees hidden there, the same picture
+                // iOS Metal resolve in hardware) through URP's resolved copy
                 var attached = graph.GetTextureDesc(depth);
                 bool multi = attached.msaaSamples != MSAASamples.None, samples = multi && attached.bindTextureMS;
                 if (multi && !samples) depth = res.cameraDepthTexture;

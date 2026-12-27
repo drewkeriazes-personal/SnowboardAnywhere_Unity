@@ -29,8 +29,9 @@ namespace SnowboardAnywhere.Game.Sky
         static readonly Flakes Grey = new Flakes(0.035, 0.07, 1.1, 0.9, 1, 60, false);
 
         /// <summary>
-        /// Fine flakes in calm air, thick enough round the camera to read as snowfall against dark trees. The fall is that of real snowflakes 2 to 10 mm across, 0.8 D^0.16 (Locatelli and Hobbs
-        /// 1974, aggregates of dendrites); the drift is slowed to the wind this weather sounds.
+        /// Fine flakes in calm air, thick enough round the camera to read as snowfall against dark trees. The fall is that of real
+        /// snowflakes 2 to 10 mm across, 0.8 D^0.16 (Locatelli and Hobbs 1974, aggregates of dendrites); the drift is slowed to the
+        /// wind this weather sounds.
         /// </summary>
         static readonly Flakes Sunny = new Flakes(0.022, 0.03, 0.8, 0.4,
             WindClock.BaseSpeed(Cover.SunnySnow) / WindClock.DriftPeak, 30, true);

@@ -44,7 +44,7 @@ Tree UnpackTree(TreeGpu g)
 
 // the box a tree's draw lies in, from the trunk's root under the ground to the impostor frame's top: halfW is the widest
 // frame's half-width in crown radii (TreeKitGpu.HalfWMax), g the drawn growth and fat the far widening (both 1 near); the
-// 2.5 m pad is the crown's lean over a tree line. The cull's frustum and occlusion tests and the SSAO prepass trim lean on it
+// 2.5 m pad is the crown's lean over a tree line. The cull's frustum and occlusion tests lean on it
 float2 TreeDrawSize(Tree t, float halfW, float g, float fat) { return float2(t.h * g, t.r * g * halfW * fat + 2.5); }
 void TreeDrawBox(float3 pos, float2 size, out float3 lo, out float3 hi)
 {

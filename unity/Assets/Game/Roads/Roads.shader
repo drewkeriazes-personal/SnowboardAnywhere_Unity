@@ -2,7 +2,7 @@
 // as TS vertex colours are), URP's main light with its shadows plus ambient (SampleSH), linear light out with no fog or
 // haze (the atmosphere pass adds those). Roads draw both faces pulled toward the camera (TS polygonOffset -2, -2) so
 // the ribbon wins over the terrain it is draped on. Every pass carries the same
-// offset, so the depth prepass (DepthNormals for SSAO, DepthOnly) and the forward pass agree.
+// offset, so the depth prepass (DepthNormals, DepthOnly) and the forward pass agree.
 Shader "SnowboardAnywhere/Roads"
 {
     SubShader
@@ -75,7 +75,7 @@ Shader "SnowboardAnywhere/Roads"
             ENDHLSL
         }
 
-        // the prepass URP runs for SSAO (Terrain.shader's note): without it the roads would be missing from
+        // the prepass URP runs when a feature needs normals (Terrain.shader's note): without it the roads would be missing from
         // _CameraDepthTexture and _CameraNormalsTexture
         Pass
         {

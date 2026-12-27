@@ -6,7 +6,6 @@
         "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Editor",
-        "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Terrain"
