@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// TS's clear day; the sky sets the flat light with its weather, the ride scene the new snow and the skied groomers through
     /// <see cref="SetSnowCover"/> and <see cref="SetSkied"/>. The season's snowpack (_TerrainSnowpack, the plants far off
     /// show through a thin one) starts at TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>.
-    /// _ForestBare is how leafless the pack's far forest reads (<see cref="Clumps.BareStand"/>, 0 evergreen .. 1 a winter hardwood forest), set once per pack.
+    /// _ForestBare is how leafless the pack's far forest reads (<see cref="Clumps.BareStand"/>, 0 evergreen .. 1 a winter hardwood
+    /// forest), set once per pack.
     /// </summary>
     public sealed class TerrainLook
     {
