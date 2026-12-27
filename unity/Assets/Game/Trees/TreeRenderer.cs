@@ -320,7 +320,7 @@ namespace SnowboardAnywhere.Game.Trees
                 m.SetFloat("_ThroughK", Kit.Assets.MeanThrough > 0 ? 1 / Kit.Assets.MeanThrough : 1);
             }
             mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
-            // the shrub program, still in the wind; the young conifers are LOD1 cones, with their snow share and no alpha to coverage
+            // the shrub program, still in the wind; the young firs are LOD1 cones, with their snow share and no alpha to coverage
             foreach (var m in new[] { mats[ShrubMat], mats[YoungMat] }) { m.EnableKeyword("_SHRUB"); m.SetFloat("_WindK", 0); }
             mats[YoungMat].SetFloat("_SnowK", 0.6f); mats[YoungMat].SetFloat("_A2C", 0);
             mats[ShrubMat].name = "shrubs"; mats[YoungMat].name = "shrubs young conifers";
@@ -371,7 +371,7 @@ namespace SnowboardAnywhere.Game.Trees
             int kit = ExtraKit(d);
             if (kit < 0) return d < NearKits ? mats[NearMat] : d >= MidDraws ? mats[MidMat] : mats[DrawLod(d)];
             if (kit < RockKits) return mats[RockMat];
-            return mats[ShrubKit.YoungMesh(kit - RockKits) >= 0 ? YoungMat : ShrubMat];
+            return mats[ShrubKit.YoungLod1(kit - RockKits) >= 0 ? YoungMat : ShrubMat];
         }
 
         /// <summary>TS NEAR_RADIUS for the setting: the stems reach 1000 m past it</summary>
@@ -422,6 +422,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeTrimK"), knobs.Trim ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             foreach (int l in Lod0Mats) mats[l].SetFloat("_WindK", wind);
+            Shader.SetGlobalFloat(Id("_TreeSnowPads"), knobs.SnowPads ? 1 : 0);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
             Shader.SetGlobalVector(Id("_TreeStorm"), new Vector2(snowStorm, snowKeep));
             var (lo, hi) = GhostBand;

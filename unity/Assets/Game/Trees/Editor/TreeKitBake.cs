@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
 {
     /// <summary>
     /// Bakes the tree kit into Trees/Resources/TreeKit.treekit, which the game loads (<see cref="TreeKitAssets"/>): the card
-    /// atlas (<see cref="TreeAtlas"/>) and its detail map (<see cref="CardMaps"/>), the LOD meshes for the shipped contract's
+    /// atlas (<see cref="TreeAtlas"/>) and its detail map (<see cref="CardMaps"/>, <see cref="SnowCatch"/>), the LOD meshes for the shipped contract's
     /// species (<see cref="TreeShapes"/>, <see cref="ShrubShapes"/>), and the impostor atlases rendered from LOD0 on the
     /// GPU (TS TreeKit.bake): 8 views a species round its trunk at 6 degrees up, a row per species, 128 px tiles, albedo
     /// (sRGB), normal and snow mask, each with its GPU mips, the albedo's alpha rebuilt so each tile keeps its coverage at the
@@ -61,14 +61,13 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         public static KitFile Bake(SpeciesRule species)
         {
             var atlas = TreeAtlas.Build();
+            var detail = CardMaps.Mips(CardMaps.Build(atlas.Mips[0]));
+            SnowCatch.Lay(detail, atlas);
             var (l0, l1) = TreeShapes.Build(species, atlas.CellMean, atlas.BarkMean);
             var f = new KitFile
             {
                 Atlas = new KitFile.Image { Width = TreeAtlas.Size, Height = TreeAtlas.Size, Srgb = true, Mips = atlas.Mips },
-                Detail = new KitFile.Image
-                {
-                    Width = TreeAtlas.Size, Height = TreeAtlas.Size, Mips = CardMaps.Mips(CardMaps.Build(atlas.Mips[0])),
-                },
+                Detail = new KitFile.Image { Width = TreeAtlas.Size, Height = TreeAtlas.Size, Mips = detail },
                 Lod0 = l0.SelectMany(v => v).ToArray(),
                 Lod0Mid = TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Lod1 = l1.SelectMany(v => v).ToArray(),

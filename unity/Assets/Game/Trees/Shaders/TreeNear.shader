@@ -5,8 +5,9 @@
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light
 // (the trees cast shadows but take none, as TS's) and ambient. Back faces keep the bent normal.
-// The atlas's detail map bends that normal by the needles' relief and weights the sun through them by their translucency.
-// _SHRUB (TS treeMaterial's shrub program): the shrub meshes and the young conifers' LOD1 in the shrub band (_Lod 4), with
+// The atlas's detail map bends that normal by the needles' relief, weights the sun through them by their translucency and
+// leads the snow along the branches. Boughs the rider brushes swing back (TreeNudge.hlsl).
+// _SHRUB (TS treeMaterial's shrub program): the shrub and young conifer meshes and fir's LOD1 in the shrub band (_Lod 4), with
 // no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the
 // stems where they leave the snowpack and over a half-buried mat or sapling.
 Shader "Game/Trees/Near"
@@ -14,7 +15,7 @@ Shader "Game/Trees/Near"
     Properties
     {
         [NoScaleOffset] _TreeAtlas ("Atlas", 2D) = "white" {}
-        [NoScaleOffset] _TreeDetail ("Atlas detail (normal rg, translucency b)", 2D) = "bump" {}
+        [NoScaleOffset] _TreeDetail ("Atlas detail (normal rg, translucency b, snow a)", 2D) = "bump" {}
         _DetailK ("Detail relief", Float) = 0.6
         _ThroughK ("Translucency over the cards' mean (1 / mean)", Float) = 1
         _Lod ("LOD (0 cards, 1 cones, 4 shrubs, 5 cards to the mid edge, 6 one-quad cards past it)", Float) = 0
@@ -31,6 +32,7 @@ Shader "Game/Trees/Near"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "TreeKit.hlsl"
         #include "TreeFade.hlsl"
+        #include "TreeNudge.hlsl"
 
         StructuredBuffer<TreeGpu> _Trees;
         StructuredBuffer<uint> _Visible;
@@ -49,11 +51,12 @@ Shader "Game/Trees/Near"
         struct Attributes
         {
             float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR;
-            float2 holdRoot : TEXCOORD1; float4 core : TEXCOORD2; uint iid : SV_InstanceID;
+            float3 holdRootKind : TEXCOORD1; float4 core : TEXCOORD2; uint iid : SV_InstanceID;
         };
         struct Varyings
         {
-            float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 color : COLOR; float3 normalWS : TEXCOORD1;
+            float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1;
+            float4 color : COLOR;    // and how snow lies on this part (KitMesh.Kind), less with distance
             float3 positionWS : TEXCOORD2; float3 snowRel : TEXCOORD3;
             float4 lod : TEXCOORD4;  // vis, isIn, see-through fade, fog
             float4 snow : TEXCOORD5; // hold, height in the tree, load, ghost
@@ -152,7 +155,7 @@ Shader "Game/Trees/Near"
                 }
                 if (t.trim.z != 0.0 || t.trim.w != 0.0) p.xz = LeanCrown(p.xz, P.y * kCore.zw, max(kCore.y, 0.05), P.y * t.h, kTrim, t.trim.zw, t.h, t.r, camD);
             }
-            p.y -= v.holdRoot.y * 1.5 / t.h; // BUG-177: TRUNK_ROOT m into the ground
+            p.y -= v.holdRootKind.y * 1.5 / t.h; // BUG-177: TRUNK_ROOT m into the ground
         #endif
             {
                 float ph = dot(float2(t.pos.x, -t.pos.z), float2(0.071, 0.113));
@@ -161,13 +164,20 @@ Shader "Game/Trees/Near"
                 p.z -= sw * 0.015 * sin(_TreeWindTime * 1.7 + ph * 1.3);
             }
             float3 rel = TreeRotate(p * float3(t.r, t.h, t.r), t.yaw);
-            o.positionWS = t.pos + rel;
+            // the snow reads its place on the bough at rest, so it swings with it
             o.snowRel = rel;
+            // a brushed bough swings by the square of its reach from the trunk, as a beam bends
+            if (v.holdRootKind.z > 0.5 && TreeNudgeNear(t.pos, t.r))
+            {
+                float reach = saturate(length(p.xz - P.y * v.core.zw));
+                rel += TreeNudge(t.pos + rel, reach * reach);
+            }
+            o.positionWS = t.pos + rel;
             o.normalWS = TreeRotate(normalize(v.normalOS / float3(t.r, t.h, t.r)), t.yaw);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.uv = v.uv;
-            o.color = v.color.rgb * t.tint;
-            o.snow = float4(v.holdRoot.x, P.y, TreeSnowLoad(t.pos));
+            o.color = float4(v.color.rgb * t.tint, v.holdRootKind.z * (1.0 - smoothstep(TREE_PAD_FADE.x, TREE_PAD_FADE.y, camD)));
+            o.snow = float4(v.holdRootKind.x, P.y, TreeSnowLoad(t.pos));
             o.lod.z = TreeFade(t.pos, t.h, t.r, P.y);
         #ifdef _SHRUB
             // the snow line and mound as bytes of 0..1, the drift as a byte of 0..SHRUB_DRIFT_MAX m (Shrubs.cs)
@@ -242,7 +252,7 @@ Shader "Game/Trees/Near"
                     a *= 1.0 - i.lod.z * 0.75;
                 }
                 else clip(a - 0.5);
-                float3 alb = tex.rgb * i.color, needle = alb;
+                float3 alb = tex.rgb * i.color.rgb, needle = alb;
                 float4 det = SAMPLE_TEXTURE2D(_TreeDetail, sampler_TreeAtlas, i.uv);
                 float3 bent = TreeDetailNormal(normalize(i.normalWS), i.positionWS, i.uv, (det.rg * 255.0 - 128.0) / 127.0, _DetailK);
                 float3 view = normalize(_WorldSpaceCameraPos - i.positionWS);
@@ -257,9 +267,10 @@ Shader "Game/Trees/Near"
                     if (dot(gN, view) < 0.0) gN = -gN;
                     float l2 = load * (1.0 - _TreeSnow.y * saturate(dot(bent.xz, sun.direction.xz) * 1.5) * (1.0 - ghost)) * (1.0 - shed);
                     float ghostK = ghost * (1.0 - shed);
-                    cov = TreeSnowCov(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghostK, _SnowK);
+                    float light;
+                    cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghostK, _SnowK, i.color.a, det.a, bent.xz, light);
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
-                    alb = lerp(alb, TREE_SNOW_ALB * (0.88 + 0.12 * sn), cov);
+                    alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }
             #ifdef _SHRUB
                 {

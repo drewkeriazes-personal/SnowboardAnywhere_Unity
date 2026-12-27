@@ -8,14 +8,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// the atlas's size, linear, row 0 at the bottom. R and G are the tangent normal's x (along u) and y (along v) as
     /// 128 + 127 n, read from the grey as a height; B is how much sunlight the texel lets through: needles are thin, more
     /// so where few others surround them, the needle mass is thicker, and stems, bare twigs and bark let none through.
-    /// A is 255. Transparent texels carry the flat normal and their cell's mean translucency, so the mips do not fringe.
+    /// A is 255 here; the bake lays <see cref="SnowCatch"/> into it. Transparent texels carry the flat normal and their cell's mean translucency, so the mips do not fringe.
     /// </summary>
     public static class CardMaps
     {
         /// <summary>the normal's tilt per unit of grey slope (0..1 a texel, the Sobel kernel's weight 4 taken out)</summary>
         const double Relief = 2.5;
         /// <summary>the cells of needle sprays; the twig cells (8 to 10) are bare wood and 11 is the dense foliage mass</summary>
-        const int NeedleCells = 8, DenseCell = 11;
+        public const int NeedleCells = 8;
+        const int DenseCell = 11;
         /// <summary>the dense cell is one opaque mass: it lets this much through</summary>
         const double DenseThrough = 0.2;
         /// <summary>sRGB grey below which a spray texel is a stem (the stems are drawn at 95 to 115, the needles from 140)</summary>
@@ -50,7 +51,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                         double t = through[y * r.W + x];
                         if (t < 0) { o[i] = o[i + 1] = 128; o[i + 2] = Byte(fill); o[i + 3] = 255; continue; }
                         // Sobel on the grey, the bark swatches wrapping as they do round the trunk, a cell clamped at its edge
-                        double G(int dx, int dy) => atlas[Index(r, Wrap(x + dx, r.W, bark), Wrap(y + dy, r.H, bark))] / 255.0;
+                        // (green: the one channel a hued bark swatch leaves as painted)
+                        double G(int dx, int dy) => atlas[Index(r, Wrap(x + dx, r.W, bark), Wrap(y + dy, r.H, bark)) + 1] / 255.0;
                         double gx = (G(1, -1) + 2 * G(1, 0) + G(1, 1) - G(-1, -1) - 2 * G(-1, 0) - G(-1, 1)) / 4;
                         double gy = (G(-1, 1) + 2 * G(0, 1) + G(1, 1) - G(-1, -1) - 2 * G(0, -1) - G(1, -1)) / 4;
                         double nx = -gx * Relief, ny = -gy * Relief, l = Math.Sqrt(nx * nx + ny * ny + 1);

@@ -91,16 +91,17 @@ namespace SnowboardAnywhere.TreeKit.Tests
         {
             var kit = Copy();
             kit.Shrubs[ShrubKit.FirstMesh[ShrubKit.Juniper] + 1] = Triangles(41);
-            // a young conifer draws the kit's LOD1, so a LOD1 over 96 breaks both
-            kit.Lod1[ShrubKit.YoungLod1(ShrubKit.FirstMesh[ShrubKit.YoungConifer])] = Triangles(100);
+            // a young fir draws the kit's LOD1, so a LOD1 over 96 breaks both
+            const int YoungFir = 11;
+            kit.Lod1[ShrubKit.YoungLod1(YoungFir)] = Triangles(100);
             var breaks = TreeKitBudget.TriangleBreaks(kit);
             Assert.That(breaks, Does.Contain("juniper 41 triangles > 40"));
             Assert.That(breaks, Does.Contain("young conifer 100 triangles > 96"));
-            Assert.That(breaks, Does.Contain("Engelmann spruce LOD1 100 triangles > 96"));
+            Assert.That(breaks, Does.Contain("subalpine fir LOD1 100 triangles > 96"));
         }
 
         [Test]
-        public void TheYoungConifersHaveNoMeshOfTheirOwn()
+        public void OnlyTheYoungFirsHaveNoMeshOfTheirOwn()
         {
             var kit = CpuKit();
             for (int m = 0; m < ShrubKit.MeshCount; m++)

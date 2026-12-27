@@ -19,11 +19,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     {
         public const int Size = 1024;
         const int CELLS_X = 4, CELL_PX = 256, BARK_W = 128, BARK_H = 256;
+        internal const int BarkW = BARK_W, BarkH = BARK_H;
 
         /// <summary>the mip chain, level 0 first: RGBA bytes, row 0 at the bottom (v = 0), sRGB</summary>
         public readonly List<byte[]> Mips = new List<byte[]>();
         /// <summary>the mean linear value of each branch cell's opaque texels (12) and of each bark swatch (8)</summary>
         public double[] CellMean, BarkMean;
+        /// <summary>the stem and the twigs drawn in each needle cell (0 to 7), which snow lies along (<see cref="SnowCatch"/>)</summary>
+        public List<SnowStem>[] Stems;
 
         public static UvRect CellRect(int cell, int inset = 3)
         {
@@ -109,7 +112,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
-        static void DrawSpray(GreyCanvas c, int ox, int oy, Spray st, int seed)
+        static List<SnowStem> DrawSpray(GreyCanvas c, int ox, int oy, Spray st, int seed)
         {
             var r = TreeSpecies.Rng(seed);
             var s = new Strokes(); var stems = new Strokes();
@@ -122,6 +125,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 var (ax, ay, _) = Curve(x0, y0, cx, cy, x1, y1, i / 16.0); var (bx, by, _) = Curve(x0, y0, cx, cy, x1, y1, (i + 1) / 16.0);
                 stems.Line(ax, ay, bx, by, st.Stem, 4 - 2.5 * (i / 16.0));
             }
+            SnowStem Snow(double sx, double sy, double qx, double qy, double ex, double ey, double root, double tip) => new SnowStem(t =>
+            {
+                var (x, y, _) = Curve(sx, sy, qx, qy, ex, ey, t);
+                return (x - ox, y - oy);
+            }, root, tip);
+            var snow = new List<SnowStem> { Snow(x0, y0, cx, cy, x1, y1, SnowStem.Main, SnowStem.MainTip) };
             var twigs = new List<double[]>();
             for (int side = -1; side <= 1; side += 2)
                 for (int i = 0; i < st.Twigs; i++)
@@ -135,6 +144,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double ex = bx + Math.Cos(ang) * L, ey = by + Math.Sin(ang) * L + st.TwigDroop * L * 0.4;
                     double qx = (bx + ex) / 2 + Math.Cos(a) * L * 0.12, qy = (by + ey) / 2;
                     twigs.Add(new[] { bx, by, qx, qy, ex, ey });
+                    snow.Add(Snow(bx, by, qx, qy, ex, ey, SnowStem.Twig, SnowStem.TwigTip));
                     for (int k = 0; k < 4; k++)
                     {
                         var (px, py, _) = Curve(bx, by, qx, qy, ex, ey, k / 4.0); var (px2, py2, _) = Curve(bx, by, qx, qy, ex, ey, (k + 1) / 4.0);
@@ -146,6 +156,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             NeedleMass(c, s, r, st, x0, y0, cx, cy, x1, y1, st.Tuft > 0 ? 1 - st.Tuft : 0.05, 1.05);
             s.Flush(c);
             c.Unclip();
+            return snow;
         }
 
         static void DrawTwigs(GreyCanvas c, int ox, int oy, int seed, int depth, double spread, double grey, double width)
@@ -202,9 +213,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 Wrap((dx, dy) => c.Ellipse(ox + x + dx, oy + y + dy, rx, ry, Math.Floor(g + 0.5)));
             var s = new Strokes();
             void Line(double x0, double y0, double x1, double y1, double g, double w) => Wrap((dx, dy) => s.Line(ox + x0 + dx, oy + y0 + dy, ox + x1 + dx, oy + y1 + dy, g, w));
-            if (kind == "scaly" || kind == "plates")
+            if (kind == "scaly")
             {
-                int n = kind == "scaly" ? 420 : 160; double sz = kind == "scaly" ? 5 : 11;
+                const int n = 420; const double sz = 5;
                 for (int k = 0; k < n; k++) { double x = r() * W, y = r() * H, rx = sz * (0.6 + 0.8 * r()), ry = sz * (0.4 + 0.5 * r()); Blob(x, y, rx, ry, bas - 50 + 90 * r()); }
                 for (int k = 0; k < n / 2; k++) { double x = r() * W, y = r() * H; double ex = x + (r() - 0.5) * 8, ey = y + 3 + 6 * r(); Line(x, y, ex, ey, 60 + 30 * r(), 1.2); }
             }
@@ -249,7 +260,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             c.Unclip();
         }
 
-        static double SrgbToLin(int v) { double c = v / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        internal static byte LinToSrgb(double c)
+        {
+            c = Math.Max(0, Math.Min(1, c));
+            return (byte)Math.Floor((c <= 0.0031308 ? c * 12.92 : 1.055 * Math.Pow(c, 1 / 2.4) - 0.055) * 255 + 0.5);
+        }
+
+        internal static double SrgbToLin(int v) { double c = v / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
 
         static IEnumerable<(int x, int y, int w, int h)> Regions()
         {
@@ -260,42 +277,49 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             var c = new GreyCanvas(Size);
             (int, int) At(int cell) => ((cell % CELLS_X) * CELL_PX, cell / CELLS_X * CELL_PX);
-            var spruce = new Spray { Droop = 0.22, Twigs = 9, TwigAngle = 0.95, TwigLen = 1, TwigDroop = 0.35, NeedleLen = 13, NeedleW = 2.2, Density = 0.2, Spread = 0.85, Outline = u => 0.35 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.9 + 0.08)), Lo = 150, Hi = 250, Stem = 95 };
             var fir = new Spray { Droop = 0.04, Twigs = 10, TwigAngle = 1.15, TwigLen = 1, TwigDroop = -0.05, NeedleLen = 11, NeedleW = 2.4, Density = 0.22, Spread = 1.05, Outline = u => 0.45 + 0.45 * Math.Min(1, u * 2.5) * (1 - 0.35 * u), Lo = 140, Hi = 235, Stem = 100 };
             var douglas = new Spray { Droop = -0.05, Twigs = 8, TwigAngle = 0.85, TwigLen = 1.05, TwigDroop = 0.25, NeedleLen = 14, NeedleW = 2.3, Density = 0.2, Spread = 0.95, Outline = u => 0.4 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.85 + 0.1)), Lo = 150, Hi = 245, Stem = 100 };
-            var lodge = new Spray { Droop = -0.1, Twigs = 4, TwigAngle = 0.7, TwigLen = 1, TwigDroop = -0.25, NeedleLen = 30, NeedleW = 2.2, Density = 0.32, Spread = 0.55, Outline = u => 0.3 + 0.6 * u, Lo = 160, Hi = 250, Stem = 100, Tuft = 0.45 };
             var limber = new Spray { Droop = -0.15, Twigs = 7, TwigAngle = 0.8, TwigLen = 1, TwigDroop = -0.35, NeedleLen = 24, NeedleW = 2.2, Density = 0.45, Spread = 0.7, Outline = u => 0.35 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.8 + 0.2)), Lo = 150, Hi = 245, Stem = 105, Tuft = 0.5 };
-            void Sp(int cell, Spray st, int seed) { var (x, y) = At(cell); DrawSpray(c, x, y, st, seed); }
-            Sp(0, spruce, 11);
-            Sp(1, spruce.With(s => { s.Droop = 0.32; s.Twigs = 8; }), 12);
+            var stems = new List<SnowStem>[CardMaps.NeedleCells];
+            void Sp(int cell, Spray st, int seed) { var (x, y) = At(cell); stems[cell] = DrawSpray(c, x, y, st, seed); }
+            void Shoots(int cell, ShootPaint p, int seed) { var (x, y) = At(cell); stems[cell] = p.Draw(c, x, y, seed); }
+            Shoots(TreeSpecies.SpruceA, ShootPaint.Spruce(0.22, 13), 11);
+            Shoots(TreeSpecies.SpruceB, ShootPaint.Spruce(0.32, 12), 12);
             Sp(2, fir, 21);
             Sp(3, fir.With(s => { s.Twigs = 9; s.Droop = 0; s.TwigDroop = -0.15; }), 22);
             Sp(4, douglas, 31);
             Sp(5, douglas.With(s => { s.TwigDroop = 0.4; s.Droop = 0.05; }), 32);
-            Sp(6, lodge, 41);
+            Shoots(TreeSpecies.LodgepoleCell, ShootPaint.Lodgepole(), 41);
             Sp(7, limber, 51);
             { var (x, y) = At(8); DrawTwigs(c, x, y, 61, 5, 0.42, 190, 3.2); }
             { var (x, y) = At(9); DrawTwigs(c, x, y, 62, 5, 0.55, 190, 2.8); }
             { var (x, y) = At(10); DrawTwigs(c, x, y, 71, 2, 0.6, 200, 5); }
             { var (x, y) = At(11); DrawDense(c, x, y, 81); }
-            var kinds = new[] { "scaly", "aspen", "smooth", "plates", "furrows", "smooth", "grain", "scaly" };
-            for (int i = 0; i < 8; i++) DrawBark(c, i, kinds[i], 91 + i);
-            return Finish(c.Read());
+            // swatches 0 and 3, spruce's and lodgepole's, are the flaky ones
+            var flaky = new Dictionary<int, BarkPaint> { [0] = BarkPaint.Spruce(), [3] = BarkPaint.Lodgepole() };
+            var kinds = new[] { null, "aspen", "smooth", null, "furrows", "smooth", "grain", "scaly" };
+            for (int i = 0; i < 8; i++)
+                if (flaky.TryGetValue(i, out var paint)) paint.Draw(c, i * BARK_W, 3 * CELL_PX, 91 + i);
+                else DrawBark(c, i, kinds[i], 91 + i);
+            var atlas = Finish(c.Read(), flaky);
+            atlas.Stems = stems;
+            return atlas;
         }
 
         /// <summary>flip to v up, fill the transparent texels with their cell's mean, measure the means, build the mips</summary>
-        static TreeAtlas Finish(byte[] img)
+        static TreeAtlas Finish(byte[] img, Dictionary<int, BarkPaint> barks)
         {
             const int A = Size;
             var bas = new byte[A * A * 4];
             for (int y = 0; y < A; y++) Buffer.BlockCopy(img, (A - 1 - y) * A * 4, bas, y * A * 4, A * 4);
+            foreach (var b in barks) b.Value.Colour(bas, b.Key * BARK_W);
             double MeanOf(int x0, int yTop, int w, int h, bool fill)
             {
                 double sum = 0, sumLin = 0; int n = 0;
                 for (int y = yTop; y < yTop + h; y++)
                 {
                     int row = (A - 1 - y) * A;
-                    for (int x = x0; x < x0 + w; x++) { int o = (row + x) * 4; if (bas[o + 3] >= 128) { sum += bas[o]; sumLin += SrgbToLin(bas[o]); n++; } }
+                    for (int x = x0; x < x0 + w; x++) { int o = (row + x) * 4; if (bas[o + 3] >= 128) { sum += bas[o + 1]; sumLin += SrgbToLin(bas[o + 1]); n++; } }
                 }
                 double g = n > 0 ? Math.Floor(sum / n + 0.5) : 128;
                 if (fill)

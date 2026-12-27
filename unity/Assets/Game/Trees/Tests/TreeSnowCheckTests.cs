@@ -1,0 +1,131 @@
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Game.Vfx;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SnowboardAnywhere.Game.Trees.Tests
+{
+    /// <summary>
+    /// Where the snow lies on a near tree (TreeKit.hlsl TreeNearSnow), on the GPU: along the branches by the baked map, down
+    /// the windward side of a trunk, and exactly as before with the switch off, on parts of no kind (every part past the pads'
+    /// fade) and on snow ghosts. That the map keeps the amount of snow: dotnet SnowCatchTests.
+    /// </summary>
+    public sealed class TreeSnowCheckTests
+    {
+        struct Case { public float Up, Hold, Y, N, Load, Ghost, K, Kind, Map; public Vector2 Normal; }
+
+        static Case Bough(float n, float map, float load = 0.7f) =>
+            new Case { Up = 1, Hold = 1, Y = 0.3f, N = n, Load = load, K = 1, Kind = KitMesh.BranchCard, Map = map, Normal = Vector2.up };
+
+        static Case Trunk(float degrees, float n, float load) => new Case
+        {
+            Up = 0, Hold = 0.2f, Y = 0.1f, N = n, Load = load, K = 1, Kind = KitMesh.NearTrunk, Map = 0.5f,
+            Normal = new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad)),
+        };
+
+        [SetUp]
+        public void NeedsAGpu()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
+        }
+
+        [Test]
+        public void TheShaderBlendsAsTheBakeDoes()
+        {
+            var cases = new Case[11 * 11];
+            for (int i = 0; i < cases.Length; i++) cases[i] = Bough(i % 11 / 10f, i / 11 / 10f);
+            var got = Run(cases);
+            for (int i = 0; i < cases.Length; i++)
+                Assert.That(got[i].w, Is.EqualTo(SnowCatch.Blend(cases[i].N, cases[i].Map, SnowCatch.MapShare)).Within(1e-5),
+                    $"noise {cases[i].N}, map {cases[i].Map}");
+        }
+
+        [Test]
+        public void SnowLiesOnTheStemBeforeTheNeedles()
+        {
+            var got = Run(new[] { Bough(0.5f, 0.85f, 0.35f), Bough(0.5f, 0.15f, 0.35f) });
+            Assert.That(got[0].x, Is.GreaterThan(0.9f), "on the stem");
+            Assert.That(got[1].x, Is.LessThan(0.1f), "out on the needles");
+        }
+
+        [Test]
+        public void NoKindIsTodaysSnow()
+        {
+            var cases = Mixed(kind: 0, ghost: 0);
+            foreach (var g in Run(cases)) Assert.That(g.x, Is.EqualTo(g.z).Within(1e-5f));
+        }
+
+        [Test]
+        public void SnowGhostsKeepTheirCrust()
+        {
+            foreach (float kind in new[] { KitMesh.BranchCard, KitMesh.NearTrunk })
+                foreach (var g in Run(Mixed(kind, ghost: 1))) Assert.That(g.x, Is.EqualTo(g.z).Within(1e-5f), $"kind {kind}");
+        }
+
+        [Test]
+        public void TheSwitchPutsTodaysSnowBack()
+        {
+            foreach (float kind in new[] { KitMesh.BranchCard, KitMesh.NearTrunk })
+                foreach (var g in Run(Mixed(kind, ghost: 0), pads: 0))
+                {
+                    Assert.That(g.x, Is.EqualTo(g.z).Within(1e-5f), $"kind {kind}");
+                    Assert.That(g.y, Is.InRange(0.88f, 1), "and its light");
+                }
+        }
+
+        [Test]
+        public void ABareOrShakenTreeHasNoSnow()
+        {
+            // a shaken tree's load comes in as 0 (TreeNear.shader)
+            foreach (var g in Run(new[] { Bough(1, 1, 0), Trunk(153, 1, 0) })) Assert.That(g.x, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ATrunkCarriesSnowOnItsWindwardSideAlone()
+        {
+            const int Turns = 72;
+            foreach (float load in new[] { 0.35f, 0.7f, 1 })
+            {
+                var cases = new Case[Turns * 3];
+                for (int i = 0; i < cases.Length; i++) cases[i] = Trunk(i / 3 * 360f / Turns, i % 3 * 0.5f, load);
+                var got = Run(cases);
+                float windward = 0;
+                for (int i = 0; i < cases.Length; i++)
+                {
+                    float facing = Vector2.Dot(cases[i].Normal, -FallingSnow.CalmWind.normalized);
+                    if (facing < 0.05f) Assert.That(got[i].x, Is.Zero, $"load {load}: lee side, {i / 3 * 360 / Turns} degrees");
+                    if (facing > 0.95f) windward = Mathf.Max(windward, got[i].x);
+                }
+                Assert.That(windward, Is.GreaterThan(0.9f), $"load {load}: into the wind");
+            }
+        }
+
+        static Case[] Mixed(float kind, float ghost)
+        {
+            var r = new System.Random(4);
+            float F() => (float)r.NextDouble();
+            var cases = new Case[256];
+            for (int i = 0; i < cases.Length; i++)
+                cases[i] = new Case { Up = F() * 2 - 1, Hold = F(), Y = F(), N = F(), Load = F(), Ghost = ghost, K = 1, Kind = kind, Map = F(), Normal = new Vector2(F() - 0.5f, F() - 0.5f).normalized };
+            return cases;
+        }
+
+        static Vector4[] Run(Case[] cases, float pads = 1)
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
+            Assert.IsNotNull(cs, "TreeSnowCheck.compute");
+            using var bc = new ComputeBuffer(cases.Length, 11 * 4);
+            using var bo = new ComputeBuffer(cases.Length, 16);
+            bc.SetData(cases);
+            int k = cs.FindKernel("Snow");
+            cs.SetFloat("_TreeSnowPads", pads);
+            cs.SetBuffer(k, "Cases", bc); cs.SetBuffer(k, "SnowOut", bo);
+            cs.Dispatch(k, (cases.Length + 63) / 64, 1, 1);
+            var got = new Vector4[cases.Length];
+            bo.GetData(got);
+            return got;
+        }
+    }
+}

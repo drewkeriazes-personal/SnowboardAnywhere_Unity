@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public sealed class ShrubKind
     {
         public string Name;
-        /// <summary>meshes built (a young conifer draws the kit's spruce and fir LOD1, 4 variants each)</summary>
+        /// <summary>meshes built (young conifers: <see cref="YoungSpruce"/>, <see cref="YoungPine"/> and the kit's fir LOD1)</summary>
         public int Variants;
         /// <summary>natural crown radius / height the geometry is built at</summary>
         public double Radius;
@@ -66,14 +66,21 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>young conifers are spruce or fir (kit species), 60 / 40</summary>
         public static readonly int[] YoungSpecies = { 0, 3 };
         const double YoungSpruceShare = 0.6;
+        /// <summary>of every young conifer, the ones drawn as a lodgepole pine: the pack's shrub records name no species</summary>
+        const double YoungPineShare = 0.15;
+        /// <summary>the first mesh of the young spruce and of the young pine, and each one's variants</summary>
+        public const int YoungSpruce = 7, YoungPine = 9, YoungVariants = 2;
 
-        /// <summary>each kind's first mesh: willow 0..2, juniper 3..4, sagebrush 5..6, young spruce 7..10 and fir 11..14, oak 15..16</summary>
+        /// <summary>
+        /// each kind's first mesh: willow 0..2, juniper 3..4, sagebrush 5..6, young spruce 7..8, pine 9..10 and fir 11..14,
+        /// oak 15..16
+        /// </summary>
         public static readonly int[] FirstMesh = { 0, 3, 5, 7, 15 };
         public const int MeshCount = 17;
 
         /// <summary>
-        /// which young conifer a mesh is, as its <see cref="YoungSpecies"/> index * TreeSpecies.Variants + variant;
-        /// -1 for a shrub's own mesh
+        /// which young conifer a mesh is: its <see cref="YoungSpecies"/> index, whose crown it is drawn at, *
+        /// TreeSpecies.Variants + 0..3 (a pine draws in spruce's 2 and 3); -1 for another shrub's mesh
         /// </summary>
         public static int YoungMesh(int mesh)
         {
@@ -81,11 +88,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return young >= 0 && young < YoungSpecies.Length * TreeSpecies.Variants ? young : -1;
         }
 
-        /// <summary>the kit's LOD1 tree mesh a young conifer draws with; -1 for a shrub's own mesh</summary>
+        /// <summary>the kit's LOD1 cone a young fir draws with; -1 for every other mesh, which is its own</summary>
         public static int YoungLod1(int mesh)
         {
             int young = YoungMesh(mesh);
-            if (young < 0) return -1;
+            if (young < TreeSpecies.Variants) return -1;
             return YoungSpecies[young / TreeSpecies.Variants] * TreeSpecies.Variants + young % TreeSpecies.Variants;
         }
 
@@ -108,7 +115,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             if (kind == YoungConifer)
             {
                 int sp = Hash.species01(x, y, 7) < YoungSpruceShare ? 0 : 1, v = (int)(Hash.species01(x, y, 3) * TreeSpecies.Variants) % TreeSpecies.Variants;
-                look.Mesh = FirstMesh[kind] + sp * TreeSpecies.Variants + v;
+                look.Mesh = Hash.species01(x, y, 31) < YoungPineShare ? YoungPine + v % YoungVariants
+                    : sp == 0 ? YoungSpruce + v % YoungVariants : FirstMesh[kind] + sp * TreeSpecies.Variants + v;
                 // a young tree is bushier than a grown one of its species: 1.35 times its natural crown, nudged by the record
                 look.Crown = Math.Max(species.CrownRatio[YoungSpecies[sp]] * h * 1.35, Math.Min(r, 0.32 * h));
             }

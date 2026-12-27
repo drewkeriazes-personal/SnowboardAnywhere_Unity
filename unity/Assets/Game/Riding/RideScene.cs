@@ -269,7 +269,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.knobs = new ForestKnobs // TS World.ts and Game.ts: read once, when the world is built
             {
                 TreeLines = !_options.NoTreeLines, StemClumps = !_options.EvenStems, Trim = !_options.NoTrim,
-                SnowBurial = !_options.NoBurial,
+                SnowBurial = !_options.NoBurial, SnowPads = !_options.NoSnowPads,
                 Impostors = !_options.NoImpostors, Clumps = !_options.NoClumps, ClumpFar = _options.ClumpFar ?? Clumps.FarMin,
                 Lod0Reach = _options.Lod0,
             };

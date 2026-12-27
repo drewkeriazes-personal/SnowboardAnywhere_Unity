@@ -24,6 +24,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     ///   shrubs.png              every shrub mesh under 0, 0.5 and 1.5 m of snow
     ///   close-&lt;subject&gt;.png    one tree as a rider passes it, near and a little farther (columns), at snow load 0, 0.35, 0.7
     ///                           and 1 (rows), at the game's pixels a degree
+    ///   close-brushed.png       a snowy spruce at rest, then as a rider brushes past it and 0.15 and 0.35 s after
     /// Batchmode on the GPU, the project closed in the Editor:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Trees.EditorTools.TreeShot.Run
     ///     [-pack vail] [-out docs/compare/unity/treeshot] [-only lineup,lods,distance,snow,shrubs,close] -logFile -
@@ -91,7 +92,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             }
             if (only.Contains("shrubs")) Write(s, "shrubs.png", ShrubRows(s));
             if (only.Contains("close"))
+            {
                 foreach (var c in CloseUps) Write(s, $"close-{c.Name}.png", Close(s, c));
+                Write(s, "close-brushed.png", Brushed(s));
+            }
 
             var kit = KitFile.Read(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
             Debug.Log("TreeShot: " + TreeKitBudget.Table(kit));
@@ -269,13 +273,13 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         static void ShowEveryShrub() => Shader.SetGlobalVector("_ShrubBand", new Vector4(-2, -1, 1e8f, 1e8f + 1));
 
         /// <summary>shrub mesh m at its kind's height, east m from the origin, under depth m of snow; null: nothing shows</summary>
-        static TreeGpu? Shrub(Scene s, int m, double east, double depth)
+        static TreeGpu? Shrub(Scene s, int m, double east, double depth, double crownRatio = 0)
         {
             int kind = Array.FindLastIndex(ShrubKit.FirstMesh, f => f <= m), young = ShrubKit.YoungMesh(m);
             double h = ShrubHeight[kind], crown = young >= 0
                 ? ShippedContract.Value.Species.CrownRatio[ShrubKit.YoungSpecies[young / TreeSpecies.Variants]] * h * 1.35
                 : kind == ShrubKit.Willow ? Math.Min(ShrubKit.Kinds[kind].Radius * h, 0.35 * h) : ShrubKit.Kinds[kind].Radius * h;
-            var look = new ShrubLook { Kind = kind, Mesh = m, Crown = crown, Tint = 1, Jitter = 1 };
+            var look = new ShrubLook { Kind = kind, Mesh = m, Crown = crownRatio > 0 ? crownRatio * h : crown, Tint = 1, Jitter = 1 };
             var bury = ShrubKit.Bury(kind, h, depth);
             if (bury.Visible < Shrubs.MinShow) return null;
             return Shrubs.Stage(WorldFrame.Point(s.X + east, s.Y, s.Z + bury.Visible - h), h, look, bury);
@@ -290,6 +294,9 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             public float At = 2.4f;
             public float[] From;
         }
+
+        /// <summary>crown radius / height of the middle young conifer of Vail's shrub records (ShrubKit.Look)</summary>
+        const double MidYoungCrown = 0.26;
 
         static readonly CloseUp[] CloseUps =
         {
@@ -313,7 +320,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             ShowEveryShrub();
             s.Grid.SetActive(false); s.Rider.SetActive(false); // both stand where the tree does
             if (c.Shrub < 0) Place(s, InstanceLayer.Tree, new[] { Tree(s, c.Species, 0, 0, 0, s.Z, Height[c.Species]) });
-            else if (Shrub(s, c.Shrub, 0, 0) is TreeGpu shrub) Place(s, InstanceLayer.Shrub, new[] { shrub });
+            else if (Shrub(s, c.Shrub, 0, 0, MidYoungCrown) is TreeGpu shrub) Place(s, InstanceLayer.Shrub, new[] { shrub });
             for (int l = 0; l < loads.Length; l++)
             {
                 (s.Trees.snowLoad, s.Trees.snowMelt, s.Trees.snowGhost) = (loads[l], 0, 0);
@@ -323,6 +330,27 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                     Paste(o, Render(s, Px, Px), d * Px, o.height - Px * (l + 1));
                 }
             }
+            return o;
+        }
+
+        /// <summary>a spruce whose near side a rider passes at 12 m/s, going north: at rest, beside them, then behind them</summary>
+        static Texture2D Brushed(Scene s)
+        {
+            const int Px = 600;
+            var o = new Texture2D(Px * 4, Px, TextureFormat.RGB24, false);
+            (s.Trees.snowLoad, s.Trees.snowMelt, s.Trees.snowGhost) = (0.35f, 0, 0);
+            Place(s, InstanceLayer.Tree, new[] { Tree(s, 0, 0, 0, 0, s.Z, Height[0]) });
+            Aim(s, new Vector3(-3, 1.7f, -5), new Vector3(-0.8f, 1.2f, 0), 40);
+            float[] since = { -1, 0, 0.15f, 0.35f };
+            for (int k = 0; k < since.Length; k++)
+            {
+                var trail = new BoughTrail();
+                for (int f = 0; since[k] >= 0 && f <= 90; f++)
+                    trail.Step(new BrushRider { X = s.X - 1.7, Y = s.Y + 12 * (f / 60.0 - 1.5 + since[k]), Z = s.Z, Vy = 12 }, 1 / 60.0, true);
+                TreeSnowShed.Show(trail);
+                Paste(o, Render(s, Px, Px), k * Px, 0);
+            }
+            TreeSnowShed.Show(new BoughTrail());
             return o;
         }
 

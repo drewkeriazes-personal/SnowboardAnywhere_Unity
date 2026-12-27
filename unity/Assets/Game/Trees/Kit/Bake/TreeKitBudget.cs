@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             _ => 600,
         };
 
-        /// <summary>triangles a shrub, by ShrubKit kind (TS shrubs.ts budget); young conifers draw LOD1, so LOD1's</summary>
+        /// <summary>triangles a shrub, by ShrubKit kind (TS shrubs.ts budget); young conifers are LOD1 cones or built to their size</summary>
         public static readonly int[] ShrubTriangles = { 60, 40, 40, Lod1Triangles, 60 };
 
         /// <summary>the bytes of every kit texture and its mips</summary>

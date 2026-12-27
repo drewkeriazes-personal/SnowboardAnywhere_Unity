@@ -15,6 +15,10 @@ namespace SnowboardAnywhere.Game.Trees
         public bool SnowBurial = true;
         /// <summary>the glade trees' low branches trimmed (off: -notrim, FEAT-303)</summary>
         public bool Trim = true;
+        /// <summary>
+        /// snow in pads along the near branches and down one side of the near trunks (off: -nosnowpads, round patches as TS)
+        /// </summary>
+        public bool SnowPads = true;
         /// <summary>the impostors past LOD2 (off: -noimpostors, LOD2's crossed quads to the far edge)</summary>
         public bool Impostors = true;
         /// <summary>the far forest's clump impostors (off: -noclumps, FEAT-292)</summary>

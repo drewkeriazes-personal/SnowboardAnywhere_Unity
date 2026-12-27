@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>the snow a stem or twig holds (near vertical: a little on the upper side)</summary>
         const double StemHold = 0.15;
 
-        /// <summary>every built mesh, indexed as <see cref="ShrubLook.Mesh"/>; the young conifers' slots (7..14) are null: the kit's LOD1</summary>
+        /// <summary>every built mesh, indexed as <see cref="ShrubLook.Mesh"/>; the young firs' slots (11..14) are null: the kit's LOD1</summary>
         public static KitMesh[] Build(double[] cellMean, double[] barkMean)
         {
             var o = new KitMesh[MeshCount];
@@ -27,6 +27,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     var b = kind == Willow ? WillowMesh(v, barkMean) : kind == Oak ? OakMesh(v, cellMean, barkMean) : MoundMesh(kind, v, cellMean);
                     o[FirstMesh[kind] + v] = b.Build(Kinds[kind].Radius);
                 }
+            }
+            for (int v = 0; v < YoungVariants; v++)
+            {
+                o[YoungSpruce + v] = YoungShapes.Spruce(v, cellMean, barkMean);
+                o[YoungPine + v] = YoungShapes.Pine(v, cellMean, barkMean);
             }
             return o;
         }
