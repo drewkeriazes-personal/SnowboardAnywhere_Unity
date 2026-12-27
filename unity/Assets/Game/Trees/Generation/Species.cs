@@ -21,13 +21,13 @@ namespace SnowboardAnywhere.Game.Trees
         public int BarkSwatch;
         /// <summary>trunk radius at the base / height</summary>
         public double Trunk;
-        /// <summary>whorl count and cards per whorl ranges (conifer forms)</summary>
+        /// <summary>whorl count and cards per whorl ranges (the spires have their own boughs, SpireShapes)</summary>
         public int[] Whorls, Cards;
         /// <summary>where the foliage starts (share of the height)</summary>
         public double CrownBase;
         /// <summary>branch pitch below horizontal at the base (rad), and how much the outer half droops further (rad)</summary>
         public double Pitch, Droop;
-        /// <summary>the four variants' weights; the last of spruce and fir is the double or broken top</summary>
+        /// <summary>the four variants' weights; the last of a spire is the rare long, one-sided spike</summary>
         public double[] Weights;
     }
 

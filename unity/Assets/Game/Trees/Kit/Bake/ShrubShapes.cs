@@ -38,13 +38,20 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static double Or(double mean) => mean != 0 ? mean : 0.5;
 
+        /// <summary>the root half of a twig cell: a shrub is small on screen, and the cell's finest twigs would run together there</summary>
+        static UvRect Twig(int cell)
+        {
+            var c = TreeAtlas.CellRect(cell);
+            return new UvRect { U0 = c.U0, U1 = Lerp(c.U0, c.U1, 0.62), V0 = Lerp(c.V0, c.V1, 0.2), V1 = Lerp(c.V0, c.V1, 0.8) };
+        }
+
         /// <summary>a stem colour in the kind's range, over the swatch's mean so texture x colour lands on it</summary>
         static Rgb Tint(ShrubKind kind, double t, double mean) => Rgb.Hex(kind.Dark).Lerp(Rgb.Hex(kind.Light), t) * (1 / Or(mean));
 
-        /// <summary>a stem as two crossed strips along a polyline (4 triangles a segment); w is the half-width at each point</summary>
-        static void Stem(KitBuilder b, V3[] pts, double[] w, double az, UvRect uv, Rgb c)
+        /// <summary>a stem as crossed strips along a polyline (2 triangles a segment and strip); w is the half-width at each point</summary>
+        static void Stem(KitBuilder b, V3[] pts, double[] w, double az, UvRect uv, Rgb c, int strips = 2)
         {
-            for (int k = 0; k < 2; k++)
+            for (int k = 0; k < strips; k++)
             {
                 double a = az + k * Math.PI / 2, sx = Math.Cos(a), sz = Math.Sin(a);
                 int first = b.Count;
@@ -64,12 +71,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>
-        /// willow: a few straight thin stems from one tight root, and round them a fan of fine twigs that opens toward the top
-        /// (a winter willow is a dense mass of upright red stems, rounded over)
+        /// willow: straight thin stems fanned out from one tight root, finer twigs between them (a winter willow is a dense mass of
+        /// upright red stems, rounded over)
         /// </summary>
         static KitBuilder WillowMesh(int v, double[] cellMean, double[] barkMean)
         {
-            const int Stems = 5, Twigs = 20;
+            const int Stems = 18, Twigs = 12;
             var k = Kinds[Willow];
             double R = k.Radius;
             var r = TreeSpecies.Rng(4100 + v * 37);
@@ -77,14 +84,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var bark = TreeAtlas.BarkRect(2);
             for (int i = 0; i < Stems; i++)
             {
-                double az = (double)i / Stems * Math.PI * 2 + (r() - 0.5) * 0.7;
-                double rb = 0.01 + 0.05 * Math.Sqrt(r()), lean = 0.04 + 0.2 * r(), top = i == 0 ? 1 : 0.55 + 0.42 * r();
+                // the golden angle fills the fan; the outer stems lean more and are shorter, so its top is round
+                double az = i * 2.4 + 0.4 * (r() - 0.5), out01 = Math.Sqrt((double)i / Stems), lean = 0.03 + 0.5 * out01 * (0.8 + 0.4 * r());
+                double rb = 0.05 * out01, top = i == 0 ? 1 : (1 - 0.4 * out01 * out01) * (0.75 + 0.25 * r()), reach = Math.Min(R - rb, top * Math.Tan(lean));
                 double dx = Math.Cos(az), dz = Math.Sin(az), bx = dx * rb, bz = dz * rb;
-                double reach = Math.Min(R - rb, top * Math.Tan(lean));
-                Stem(b, new[] { new V3(bx, 0, bz), new V3(bx + dx * reach, top, bz + dz * reach) }, new[] { 0.008, 0.003 },
-                    az + Math.PI / 4 + r(), bark, Tint(k, r(), barkMean[2]));
+                Stem(b, new[] { new V3(bx, 0, bz), new V3(bx + dx * reach, top, bz + dz * reach) }, new[] { 0.009, 0.003 },
+                    r() * Math.PI, bark, Tint(k, r(), barkMean[2]), 1);
             }
-            Fan(b, r, k, Twigs, 0.02, 0.05, 0.62, 0.62, 0.92, 0.75, i => i % 2 == 0 ? TreeSpecies.AspenA : TreeSpecies.AspenB, cellMean);
+            Fan(b, r, k, Twigs, 0.12, 0.05, 0.62, 0.55, 0.82, 0.6, i => i % 2 == 0 ? TreeSpecies.AspenA : TreeSpecies.AspenB, cellMean);
             return b;
         }
 
@@ -103,7 +110,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 len = Math.Min(len, (1 - foot) / Math.Max(0.2, Math.Cos(a)));
                 var dir = new V3(Math.Cos(az) * Math.Sin(a), Math.Cos(a), Math.Sin(az) * Math.Sin(a));
                 int c = cell(i);
-                Card(b, new V3(0, foot, 0), dir, len, len * wide, r() * Math.PI, 0, TreeAtlas.CellRect(c), Tint(k, r(), cellMean[c]),
+                Card(b, new V3(0, foot, 0), dir, len, len * wide, r() * Math.PI, 0, c == TreeSpecies.LimberCell ? TreeAtlas.CellRect(c) : Twig(c), Tint(k, r(), cellMean[c]),
                     (x, y, z, t) => 0.7 + 0.3 * t, true);
             }
         }
@@ -117,7 +124,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var b = new KitBuilder { NormR = R, NormY = 0.55 };
             var bark = TreeAtlas.BarkRect(6);
             int n = 3 + v, cell = v != 0 ? TreeSpecies.AspenB : TreeSpecies.AspenA;
-            var twig = TreeAtlas.CellRect(cell);
+            var twig = Twig(cell);
             var twigTint = Tint(k, 0.25 + 0.3 * r(), cellMean[cell]);
             for (int i = 0; i < n; i++)
             {

@@ -7,7 +7,7 @@ using SnowboardAnywhere.Game.Trees.Kit;
 namespace SnowboardAnywhere.TreeKit.Tests
 {
     /// <summary>
-    /// The spruce and lodgepole cells and bark painted from photos (ShootPaint, BarkPaint): the forest stays as thick as with
+    /// The needle cells and conifer barks painted from photos (ShootPaint, BarkPaint): the forest stays as thick as with
     /// TS's painting, no branch is cut off at its cell's edge, and a hued bark still averages to the grey its tint expects.
     /// </summary>
     public class AtlasPaintTests
@@ -21,7 +21,12 @@ namespace SnowboardAnywhere.TreeKit.Tests
         /// <summary>the share of each repainted cell TS's painting covered (its textures.ts through the same canvas)</summary>
         [TestCase(TreeSpecies.SpruceA, 0.4476)]
         [TestCase(TreeSpecies.SpruceB, 0.4144)]
+        [TestCase(TreeSpecies.FirA, 0.3931)]
+        [TestCase(TreeSpecies.FirB, 0.3647)]
+        [TestCase(TreeSpecies.DouglasA, 0.4769)]
+        [TestCase(TreeSpecies.DouglasB, 0.4389)]
         [TestCase(TreeSpecies.LodgepoleCell, 0.2295)]
+        [TestCase(TreeSpecies.LimberCell, 0.3398)]
         public void TheRepaintKeepsEachCellsCover(int cell, double ts)
         {
             var r = Region(cell, false);
@@ -32,7 +37,12 @@ namespace SnowboardAnywhere.TreeKit.Tests
 
         [TestCase(TreeSpecies.SpruceA)]
         [TestCase(TreeSpecies.SpruceB)]
+        [TestCase(TreeSpecies.FirA)]
+        [TestCase(TreeSpecies.FirB)]
+        [TestCase(TreeSpecies.DouglasA)]
+        [TestCase(TreeSpecies.DouglasB)]
         [TestCase(TreeSpecies.LodgepoleCell)]
+        [TestCase(TreeSpecies.LimberCell)]
         public void NoNeedleTouchesTheCellEdge(int cell)
         {
             const int Clear = 4;
@@ -46,7 +56,10 @@ namespace SnowboardAnywhere.TreeKit.Tests
         }
 
         [TestCase(0)]
+        [TestCase(2)]
         [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
         public void BarkHueKeepsTheSwatchGrey(int swatch)
         {
             var r = Region(swatch, true);

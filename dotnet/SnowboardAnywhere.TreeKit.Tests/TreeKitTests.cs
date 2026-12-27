@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
     /// U-45: the C# tree kit against the TS game's. Geometry: fixtures/trees/kit.json (tools/trees/kit_vectors.mjs, TS
     /// generate.ts in Node for fixed stand-in atlas means): every species x variant x LOD has the same vertex, index and
     /// shadow-cast counts and index sum, each attribute the same sum and every 25th vertex the same values, to float32
-    /// rounding, but for two bark colours (<see cref="TsBark"/>). The atlas needs a canvas in TS, so it is
+    /// rounding, but for two bark colours (<see cref="TsBark"/>) and the species whose shape is ours (SpireShapeTests.Built):
+    /// aspen, krummholz, lodgepole, snag and hardwood are still TS's trees. The atlas needs a canvas in TS, so it is
     /// checked for its layout and alpha coverage through the mips.
     /// </summary>
     public class TreeKitTests
@@ -65,10 +66,12 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var species = PackContract.Load(TestContext.CurrentContext.TestDirectory).Species;
             var (l0, l1) = TreeShapes.Build(species, Nums(f["cellMean"]), Nums(f["barkMean"]));
             var attrs = ((List<object>)f["attrs"]).ConvertAll(x => (string)x);
-            int checkedRows = 0;
+            int checkedRows = 0, compared = 0;
             foreach (Dictionary<string, object> m in (List<object>)f["meshes"])
             {
                 int s = (int)(double)m["species"], v = (int)(double)m["variant"], lod = (int)(double)m["lod"];
+                if (Array.IndexOf(SpireShapeTests.Built, s) >= 0) continue;
+                compared++;
                 var k = InTsBark((lod == 0 ? l0 : l1)[s][v], s);
                 string at = $"species {s} variant {v} lod{lod}";
                 Assert.AreEqual((double)m["vertices"], k.VertexCount, at + " vertices");
@@ -93,7 +96,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                     checkedRows++;
                 }
             }
-            TestContext.WriteLine($"{((List<object>)f["meshes"]).Count} meshes, {checkedRows} vertices compared");
+            Assert.AreEqual(5 * TreeSpecies.Variants * 2, compared, "every tree that is still TS's, at both LODs");
+            TestContext.WriteLine($"{compared} meshes, {checkedRows} vertices compared");
         }
 
         [Test]

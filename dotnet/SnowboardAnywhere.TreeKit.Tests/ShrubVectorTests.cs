@@ -9,9 +9,9 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.TreeKit.Tests
 {
     /// <summary>
-    /// ShrubKit against the TS game (fixtures/trees/shrubs.json, tools/trees/rock_shrub_vectors.mjs): the kind table, the
-    /// nine built meshes (counts, attribute sums, every 5th vertex, to float32 rounding), buryShrub over every kind, and
-    /// what 60 records draw as (the hashes exactly). The young spruce and pine have meshes TS did not (YoungTreeTests).
+    /// ShrubKit against the TS game (fixtures/trees/shrubs.json, tools/trees/rock_shrub_vectors.mjs): the kind table,
+    /// buryShrub over every kind, and what 60 records draw as (the hashes exactly). The meshes are ours (ShrubShapeTests,
+    /// YoungTreeTests).
     /// </summary>
     public class ShrubVectorTests
     {
@@ -44,42 +44,6 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 Assert.AreEqual(new[] { want["variants"], want["radius"], want["hump"], want["mound"], want["drift"], want["brush"] },
                     new object[] { (double)k.Variants, k.Radius, k.Hump, k.Mound, k.Drift, k.Brush }, k.Name);
             }
-        }
-
-        [Test]
-        public void MeshesMatchTs()
-        {
-            var f = Fixture();
-            var built = ShrubShapes.Build(Nums(f["cellMean"]), Nums(f["barkMean"]));
-            var meshes = (List<object>)f["meshes"];
-            int compared = 0, slots = 0;
-            foreach (var b in built) if (b != null) slots++;
-            Assert.AreEqual(meshes.Count + 2 * ShrubKit.YoungVariants, slots, "built meshes: TS's, and the young spruce and pine");
-            foreach (Dictionary<string, object> m in meshes)
-            {
-                int kind = (int)(double)m["kind"], v = (int)(double)m["variant"];
-                var k = built[ShrubKit.FirstMesh[kind] + v];
-                string at = $"{ShrubKit.Kinds[kind].Name} {v}";
-                Assert.AreEqual((double)m["vertices"], k.VertexCount, at + " vertices");
-                Assert.AreEqual((double)m["indices"], k.Idx.Length, at + " indices");
-                long isum = 0; foreach (int i in k.Idx) isum += i;
-                Assert.AreEqual((double)m["indexSum"], isum, at + " index sum");
-                var attrs = new (string name, float[] data, int width)[] { ("position", k.Pos, 3), ("normal", k.Nor, 3), ("uv", k.Uv, 2), ("color", k.Col, 3), ("snowHold", k.Hold, 1) };
-                var sums = (Dictionary<string, object>)m["sums"];
-                foreach (var (name, data, _) in attrs)
-                {
-                    double sum = 0; foreach (float x in data) sum += x;
-                    Assert.AreEqual((double)sums[name], sum, 1e-4 * Math.Max(1, Math.Abs(sum)), $"{at} {name} sum");
-                }
-                foreach (List<object> row in (List<object>)m["rows"])
-                {
-                    int i = (int)(double)row[0], c = 1;
-                    foreach (var (name, data, width) in attrs)
-                        for (int j = 0; j < width; j++, c++) Assert.AreEqual((double)row[c], data[i * width + j], 2e-6, $"{at} vertex {i} {name}[{j}]");
-                    compared++;
-                }
-            }
-            TestContext.WriteLine($"{meshes.Count} meshes, {compared} vertices compared");
         }
 
         [Test]

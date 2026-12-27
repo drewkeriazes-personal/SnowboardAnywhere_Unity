@@ -93,6 +93,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             var r = TreeSpecies.Rng(seed);
             var s = new Strokes();
+            // the cell is opaque to its edges: unclipped, its strokes would show at the foot of the cell above
+            c.Clip(ox, oy, CELL_PX, CELL_PX);
             c.Rect(ox, oy, CELL_PX, CELL_PX, 150);
             for (int i = 0; i < 1400; i++)
             {
@@ -100,6 +102,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 s.Line(x, y, x + Math.Cos(a) * l, y + Math.Sin(a) * l, 110 + 120 * r(), 1.6);
             }
             s.Flush(c);
+            c.Unclip();
         }
 
         static void DrawBark(GreyCanvas c, int i, string kind, int seed)
