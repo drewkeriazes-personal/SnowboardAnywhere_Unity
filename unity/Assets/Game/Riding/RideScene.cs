@@ -203,6 +203,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("sound", BuildSound);
             Optional("time trial", BuildTrial); // after the sound: the ghost pass whooshes
             TerrainLod.SetMogulDebug(_options.DebugMoguls);
+            TerrainRelief.SetFarRock(WinterRockMap.Parse(_options.FarRock));
             _options.Changed += OnOption;
         }
 

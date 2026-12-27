@@ -29,15 +29,18 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             _dir = Path.Combine(Path.GetTempPath(), "sba-relief-" + Guid.NewGuid().ToString("N"));
             WriteTiles("mid", 16, 4, MidRise);
             WriteTiles("far", 128, 2, FarRise);
-            File.WriteAllText(Path.Combine(_dir, "meta.json"),
-                "{\"slug\":\"relief\",\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
+            WriteMeta("");
         }
+
+        void WriteMeta(string more) => File.WriteAllText(Path.Combine(_dir, "meta.json"),
+            "{" + more + "\"slug\":\"relief\",\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
 
         [TearDown]
         public void Clean()
         {
             _relief?.Dispose();
             _relief = null;
+            TerrainRelief.SetFarRock(FarRock.Both);
             Directory.Delete(_dir, true);
         }
 
@@ -163,6 +166,56 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.AreEqual(0, got[8].w, 0.02, "scree on a gentle slope lies under the snow");
         }
 
+        /// <summary>a winter layer that knows all of mid: rock over its west half, snow over its east</summary>
+        void WriteWinterRock()
+        {
+            var texture = new Texture2D(Tile, Tile, TextureFormat.RGB24, false);
+            var pixels = new Color32[Tile * Tile];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32((byte)(i % Tile < Tile / 2 ? 255 : 0), 255, 0, 255);
+            texture.SetPixels32(pixels);
+            File.WriteAllBytes(Path.Combine(_dir, "winter-rock.png"), texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            WriteMeta("\"winterRock\":{\"res\":64,\"minX\":-4096,\"minY\":-4096,\"w\":128,\"h\":128,\"file\":\"winter-rock.png\"},");
+        }
+
+        [Test]
+        public void TheWinterRockTakesOverFromSteepAndSummerRockWhereItKnows()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            WriteWinterRock();
+            _relief = new TerrainRelief(PackReader.Load(_dir));
+            Settle(_relief);
+            var points = new[] { (new Vector4(-1500, 0, 0, 0), Up), (new Vector4(1500, 0, 0, 0), Up) };
+            var both = Run(1, points);
+            Assert.AreEqual(1, both[0].w, 0.02, "rock where the satellites saw it");
+            Assert.AreEqual(0, both[2].w, 0.02, "a 45 degree face, bare in summer, that they saw white");
+            TerrainRelief.SetFarRock(FarRock.Steepness);
+            Assert.AreEqual(1, Run(1, points)[2].w, 0.02, "the switch, live: steepness alone");
+        }
+
+        [Test]
+        public void AWinterLayerThatCannotBeReadLeavesSteepness()
+        {
+            WriteWinterRock();
+            File.WriteAllText(Path.Combine(_dir, "winter-rock.png"), "not a picture");
+            LogAssert.Expect(LogType.Warning, new Regex("winter rock left out"));
+            _relief = new TerrainRelief(PackReader.Load(_dir));
+            Settle(_relief);
+            Assert.AreEqual(1, On);
+            Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector("_TerrainWinterMix"));
+        }
+
+        [Test]
+        public void ClosingAResortWithTheLayerSwitchesItOff()
+        {
+            WriteWinterRock();
+            _relief = new TerrainRelief(PackReader.Load(_dir));
+            Settle(_relief);
+            Assert.AreEqual(1, Shader.GetGlobalVector("_TerrainWinterMix").x, "the layer counts");
+            _relief.Dispose();
+            Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector("_TerrainWinterMix"));
+        }
+
         static void AssertNormal(double rise, Vector4 got, string what)
         {
             var want = new Vector3((float)-rise, 1, 0).normalized;
@@ -189,6 +242,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 cs.SetTexture(kernel, map, Shader.GetGlobalTexture(map));
                 cs.SetVector(map + "At", Shader.GetGlobalVector(map + "At"));
             }
+            cs.SetTexture(kernel, "_TerrainWinterRock", Shader.GetGlobalTexture("_TerrainWinterRock") ?? Texture2D.blackTexture);
+            cs.SetVector("_TerrainWinterMix", Shader.GetGlobalVector("_TerrainWinterMix"));
             cs.Dispatch(kernel, 1, 1, 1);
             var got = new Vector4[2 * n];
             to.GetData(got);

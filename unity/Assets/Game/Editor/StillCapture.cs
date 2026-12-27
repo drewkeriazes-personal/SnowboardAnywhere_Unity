@@ -280,6 +280,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
+            TerrainRelief.SetFarRock(WinterRockMap.Parse(Options.FarRock));
             new GameObject("Buildings").AddComponent<Buildings.Buildings>().Build(stream.Reader.Features, stream.Reader.Meta.Slug);
             return terrain;
         }

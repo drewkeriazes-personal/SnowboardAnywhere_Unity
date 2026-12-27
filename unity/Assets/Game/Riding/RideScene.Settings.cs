@@ -127,6 +127,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
+                case "farRock": TerrainRelief.SetFarRock(WinterRockMap.Parse(_options.FarRock)); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
                 case "grindCam": RideCamera.GrindView = GrindCamOption(); break;
