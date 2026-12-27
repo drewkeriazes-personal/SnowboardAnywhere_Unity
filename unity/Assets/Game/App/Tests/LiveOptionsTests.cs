@@ -9,6 +9,7 @@ using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -135,6 +136,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(Shader.GetGlobalFloat(DebugMogulsId) == 1, "-debug moguls tints the terrain");
             o.Reset("debug");
             Check(Shader.GetGlobalFloat(DebugMogulsId) == 0, "reset debug: no tint");
+
+            // -farRock: taken live
+            Set(o, "-farRock", "steepness");
+            Check(TerrainRelief.RockFrom == FarRock.Steepness, "-farRock steepness switches the far mountains' rock");
+            o.Reset("farRock");
+            Check(TerrainRelief.RockFrom == FarRock.Both, "reset farRock: the layer, and steepness where it does not know");
 
             // -cam fp: the ride starts in first person; reset: Settings > Camera
             app.Menu.Pick(Mode.free);

@@ -119,6 +119,15 @@ namespace SnowboardAnywhere.Options.Tests
                 "the A/B is flipped from the console mid-ride");
         }
 
+        [Test]
+        public void FarRockIsALivePick()
+        {
+            Assert.That(Args().FarRock, Is.Null);
+            Assert.That(Args("-farRock", "winter").FarRock, Is.EqualTo("winter"));
+            Assert.That(Args("-farRock", "summer").Warnings, Is.Not.Empty);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "farRock").Live, Is.True, "compared from the console mid-ride");
+        }
+
         [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
         [TestCase("yetiodds", "1", 1.0)] [TestCase("yetiodds", "5", 1.0)] [TestCase("yetiodds", "-2", 0.0)] [TestCase("boardRange", "40", 40.0)]
         [TestCase("pitch", "-9.6", -9.6)] [TestCase("fov", "63.5", 63.5)] [TestCase("eye", "200", 200.0)]
