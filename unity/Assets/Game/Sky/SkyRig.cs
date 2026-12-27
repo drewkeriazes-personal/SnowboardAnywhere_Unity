@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.Sky
             CloudSunId = Shader.PropertyToID("_SA_CloudSun"), CloudSkyId = Shader.PropertyToID("_SA_CloudSky"),
             CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
-            MirrorSunId = Shader.PropertyToID("_SA_MirrorSun"),
+            MirrorSunId = Shader.PropertyToID("_SA_MirrorSun"), FlatLightId = Shader.PropertyToID("_TerrainFlat"),
             SunDiscId = Shader.PropertyToID("_SA_SunDisc"), NightId = Shader.PropertyToID("_SA_Night"),
             NightZenithId = Shader.PropertyToID("_SA_NightZenith"), NightHorizonId = Shader.PropertyToID("_SA_NightHorizon"),
             MoonId = Shader.PropertyToID("_SA_Moon");
@@ -166,6 +166,7 @@ namespace SnowboardAnywhere.Game.Sky
             Sun.color = Lin(L.SunColor).gamma;
             Sun.intensity = (float)(L.SunIntensity / Math.PI);
             Sun.shadowStrength = (float)L.Shadow;
+            Shader.SetGlobalFloat(FlatLightId, (float)Weather.FlatLight(Drawn)); // every snow shader reads it
 
             // TS HemisphereLight: irradiance mix(ground, sky, 0.5 + 0.5 n.y) = mean + half n.y, a constant plus the y band
             var sky = Lin(L.HemiColor) * (float)(L.HemiIntensity / Math.PI);

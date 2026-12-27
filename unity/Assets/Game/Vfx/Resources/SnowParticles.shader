@@ -187,7 +187,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float sun = MainLightRealtimeShadow(TransformWorldToShadowCoord(ws));
                 if (kind == GRAINS || kind == CHIP) sun = max(sun, SunBehind(p, r));
                 o.look = float4(a, lerp(1e3, height / soft, near), lerp(1.0, smoothstep(-0.4, 1.1, height) * 0.6 + 0.4, near), sun);
-                o.sky = _SA_Sky.rgb * SHADE_TINT * lerp(SkyOver(p), 1.0, SKY_KEEP);
+                o.sky = _SA_Sky.rgb * SkyTint(1.0) * lerp(SkyOver(p), 1.0, SKY_KEEP);
                 o.pos = mul(_SA_VP, float4(ws, 1.0));
                 return o;
             }
@@ -227,7 +227,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float lit = 1.0 + 0.9 * glow + (1.0 + 2.0 * glow) * flash;
                 // in a tree's shadow it still takes what the sunlit snow all round throws back, or it reads as pepper
                 float sun = MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
-                return SNOW * (_SA_Sun.rgb * lerp(0.5, lit, sun) + _SA_Sky.rgb * SHADE_TINT * 1.1);
+                return SNOW * (_SA_Sun.rgb * lerp(0.5, lit, sun) + _SA_Sky.rgb * SkyTint(1.0) * 1.1);
             }
 
             F2F Vert(uint id : SV_VertexID)
@@ -396,7 +396,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float torn = lerp(smoothstep(0.1, 0.8, streak), smoothstep(0.4, 0.85, streak), saturate(share * 2.0));
                 a *= lerp(0.3 + 0.2 * torn, torn, i.self.y);
                 float3 sun = _SA_Sun.rgb * i.look.y * (0.6 + 1.6 * i.look.z + SCATTERED * SSS);
-                return float4(Display(SNOW * (sun + _SA_Sky.rgb * SHADE_TINT)), a);
+                return float4(Display(SNOW * (sun + _SA_Sky.rgb * SkyTint(1.0))), a);
             }
             ENDHLSL
         }

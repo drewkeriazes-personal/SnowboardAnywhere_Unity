@@ -352,9 +352,10 @@ Shader "SnowboardAnywhere/Terrain"
                 Light sun = GetMainLight(); // the perf run's shadow lookups off: lit everywhere
                 TERM_BRANCH if (TERM_ON(TERM_SHADOW_LOOKUPS)) sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
+                float3 sunSide = sun.direction * (1.0 - flatL); // flat light leaves the bumps no sunny side
                 float mogK = 0.0;
-                TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
-                SoftBumpShade(i.expo.zw, wSnow, sun.direction, nMog, baseH); // a busy groomer's afternoon bumps
+                TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sunSide, nMog, baseH);
+                SoftBumpShade(i.expo.zw, wSnow, sunSide, nMog, baseH); // a busy groomer's afternoon bumps
                 base = baseH;
                 float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngN; // TS frame; nMog starts from the vertex's natural normal
 
@@ -469,7 +470,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
                 // crystals sparkle most on untracked snow; plants and wet spring snow do not, nor does snow in flat light
                 float glintW = snowW * smoothstep(32.0, 12.0, dist) * (1.0 - 0.6 * wGroom) * (1.0 - vegK)
-                    * (1.0 - 0.6 * _TerrainSpring) * (1.0 - flatL);
+                    * (1.0 - 0.6 * _TerrainSpring) * saturate(1.0 - 2.0 * flatL);
                 float glint = 0.0;
                 [branch] if (TERM_ON(TERM_GLINTS) && glintW > 0.01)
                 {
