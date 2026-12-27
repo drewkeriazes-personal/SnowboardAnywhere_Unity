@@ -43,6 +43,18 @@ namespace SnowboardAnywhere.TreeKit.Tests
             return area;
         }
 
+        /// <summary>
+        /// a vertex of m lies here, to float rounding: each set is scaled to height 1 by its own highest point, which moves
+        /// a spire's cards by a millionth (0.03 mm on a 30 m tree)
+        /// </summary>
+        static bool HasPoint(KitMesh m, float x, float y, float z)
+        {
+            const float Round = 5e-6f;
+            for (int i = 0; i < m.Pos.Length; i += 3)
+                if (Math.Abs(m.Pos[i] - x) < Round && Math.Abs(m.Pos[i + 1] - y) < Round && Math.Abs(m.Pos[i + 2] - z) < Round) return true;
+            return false;
+        }
+
         [Test]
         public void ChordCardsKeepTheirTipsAndArea()
         {
@@ -59,12 +71,10 @@ namespace SnowboardAnywhere.TreeKit.Tests
                     if (CardArea(f) > 0)
                         Assert.That(CardArea(c) / CardArea(f), Is.InRange(0.95, 1.05), $"{at}: chord over bent card area");
                     // every card's tip pair is a vertex of LOD0 too: at least half of each chord card's corners
-                    var at0 = new HashSet<(float, float, float)>();
-                    for (int i = 0; i < f.Pos.Length; i += 3) at0.Add((f.Pos[i], f.Pos[i + 1], f.Pos[i + 2]));
                     var cardV = new HashSet<int>();
                     for (int t = 0; t < c.Triangles; t++) if (IsCard(c, t)) for (int k = 0; k < 3; k++) cardV.Add(c.Idx[t * 3 + k]);
                     int kept = 0;
-                    foreach (int i in cardV) if (at0.Contains((c.Pos[i * 3], c.Pos[i * 3 + 1], c.Pos[i * 3 + 2]))) kept++;
+                    foreach (int i in cardV) if (HasPoint(f, c.Pos[i * 3], c.Pos[i * 3 + 1], c.Pos[i * 3 + 2])) kept++;
                     Assert.That(kept, Is.GreaterThanOrEqualTo(cardV.Count / 2), $"{at}: card corners where LOD0 has them");
                 }
             Assert.That(fewer, Is.GreaterThanOrEqualTo(30), "species x variants with fewer triangles");

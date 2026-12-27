@@ -21,13 +21,13 @@ namespace SnowboardAnywhere.Game.Trees
         public int BarkSwatch;
         /// <summary>trunk radius at the base / height</summary>
         public double Trunk;
-        /// <summary>whorl count and cards per whorl ranges (conifer forms)</summary>
+        /// <summary>whorl count and cards per whorl ranges (the spires have their own boughs, SpireShapes)</summary>
         public int[] Whorls, Cards;
         /// <summary>where the foliage starts (share of the height)</summary>
         public double CrownBase;
         /// <summary>branch pitch below horizontal at the base (rad), and how much the outer half droops further (rad)</summary>
         public double Pitch, Droop;
-        /// <summary>the four variants' weights; the last of spruce and fir is the double or broken top</summary>
+        /// <summary>the four variants' weights; the last of a spire is the rare long, one-sided spike</summary>
         public double[] Weights;
     }
 
@@ -57,10 +57,10 @@ namespace SnowboardAnywhere.Game.Trees
         public static readonly Species[] All =
         {
             S(0, "Engelmann spruce", TreeForm.Spruce, 0x2f4a3a, 0x3c5a48, 0x5a4a40, SpruceA, SpruceB, 0, 0.014, 12, 15, 7, 8, 0.02, 0.42, 0.38, TopHeavy),
-            S(1, "aspen", TreeForm.Aspen, 0x5f5a55, 0x7a746d, 0xd9d8cf, AspenA, AspenB, 1, 0.012, 9, 12, 2, 3, 0.62, -0.75, -0.15, Even),
+            S(1, "aspen", TreeForm.Aspen, 0x5f5a55, 0x7a746d, 0xd8cdb4, AspenA, AspenB, 1, 0.012, 9, 12, 2, 3, 0.62, -0.75, -0.15, Even),
             S(2, "krummholz", TreeForm.Krummholz, 0x29402f, 0x34503f, 0x4e4038, SpruceA, SpruceB, 0, 0.09, 2, 4, 12, 16, 0, 0.1, 0.15, Even),
             S(3, "subalpine fir", TreeForm.Fir, 0x2c4a33, 0x33543b, 0x8a8c86, FirA, FirB, 2, 0.012, 14, 18, 6, 7, 0.03, 0.2, 0.12, TopHeavy),
-            S(4, "lodgepole pine", TreeForm.Lodgepole, 0x55613a, 0x606c42, 0x6b5a44, LodgepoleCell, LodgepoleCell, 3, 0.011, 8, 10, 6, 7, 0.64, 0.05, -0.1, Even),
+            S(4, "lodgepole pine", TreeForm.Lodgepole, 0x55613a, 0x606c42, 0x746c62, LodgepoleCell, LodgepoleCell, 3, 0.011, 8, 10, 6, 7, 0.64, 0.05, -0.1, Even),
             S(5, "Douglas-fir", TreeForm.Douglas, 0x34503e, 0x3f5c48, 0x5d4637, DouglasA, DouglasB, 4, 0.016, 9, 11, 7, 8, 0.04, 0.18, -0.12, Even),
             S(6, "limber pine", TreeForm.Limber, 0x34503a, 0x3e5a42, 0x8a8278, LimberCell, LimberCell, 5, 0.022, 7, 9, 6, 7, 0.14, -0.2, -0.15, Even),
             S(7, "snag", TreeForm.Snag, 0x8f8a83, 0x9a958d, 0x8f8a83, Dead, Dead, 6, 0.013, 0, 6, 1, 1, 0.3, 0.2, 0.1, Even),

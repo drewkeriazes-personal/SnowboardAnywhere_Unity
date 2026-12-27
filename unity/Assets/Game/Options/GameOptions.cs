@@ -122,6 +122,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
+            new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
@@ -432,6 +433,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
         public bool NoBurial => Has("noburial");
+        public bool NoSnowPads => Has("nosnowpads");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
         /// <summary>m/s the wind over the trees is held at, null for the weather's</summary>

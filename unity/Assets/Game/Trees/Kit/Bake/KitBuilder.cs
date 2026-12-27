@@ -43,6 +43,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public sealed class KitMesh
     {
         public float[] Pos, Nor, Uv, Col, Hold, Core, Root;
+        /// <summary>
+        /// how snow lies on each vertex's part: <see cref="BranchCard"/> along the card's stems (<see cref="SnowCatch"/>),
+        /// <see cref="NearTrunk"/> down the trunk's windward side, <see cref="Plain"/> in round patches; null: all plain
+        /// </summary>
+        public float[] Kind;
+        public const float Plain = 0, BranchCard = 1, NearTrunk = -1;
         public int[] Idx;
         public int CastCount;
         public int Triangles => Idx.Length / 3;
@@ -55,6 +61,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Uv = new List<double>(), Col = new List<double>(), Hold = new List<double>();
         public readonly List<int> Idx = new List<int>(), IdxInner = new List<int>(), RootV = new List<int>();
         public double HoldK = 1;
+        /// <summary>the <see cref="KitMesh.Kind"/> of the vertices added from here on</summary>
+        public float Kind = KitMesh.Plain;
+        readonly List<float> kinds = new List<float>();
         /// <summary>FEAT-298: natural crown radius / height, core radius, lean x, lean z per unit height; null: none</summary>
         public double[] Core;
         public double NormR = 0.15, NormY = 0.5;
@@ -74,6 +83,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             Pos.Add(x); Pos.Add(y); Pos.Add(z); Nor.Add(nx / l); Nor.Add(ny / l); Nor.Add(nz / l); Uv.Add(u); Uv.Add(v);
             Col.Add(c.R * ao); Col.Add(c.G * ao); Col.Add(c.B * ao);
             Hold.Add(HoldK * hold);
+            kinds.Add(Kind);
             return Count - 1;
         }
 
@@ -111,7 +121,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var idx = new int[Idx.Count + IdxInner.Count];
             Idx.CopyTo(idx); IdxInner.CopyTo(idx, Idx.Count);
             float[] F(List<double> l) { var a = new float[l.Count]; for (int i = 0; i < a.Length; i++) a[i] = (float)l[i]; return a; }
-            return new KitMesh { Pos = p, Nor = nr, Uv = F(Uv), Col = F(Col), Hold = F(Hold), Core = kc, Root = kr, Idx = idx, CastCount = Idx.Count };
+            return new KitMesh
+            {
+                Pos = p, Nor = nr, Uv = F(Uv), Col = F(Col), Hold = F(Hold), Core = kc, Root = kr, Kind = kinds.ToArray(), Idx = idx,
+                CastCount = Idx.Count,
+            };
         }
     }
 

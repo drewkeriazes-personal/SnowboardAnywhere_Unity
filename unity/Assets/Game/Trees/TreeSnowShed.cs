@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.Trees
     /// (<see cref="TreeCrowns"/>) at that renderer's snow of the day, sends the particles to <see cref="Puffs"/> (U-50's spray)
     /// and the shaken trees nearest the rider to TreeNear's _TreeShed, which draws them bare where the snow fell until they
     /// build back over TreeBrush.RECOVER_S. Hook up from code, with U-50's (#109) Spray:
-    /// <c>shed.Ride = driver; shed.Puffs = TreeSnowShed.Unity(spray.Emit, spray.Commit);</c>.
+    /// <c>shed.Ride = driver; shed.Puffs = TreeSnowShed.Unity(spray.Emit, spray.Commit);</c>. The rider's trail
+    /// (<see cref="BoughTrail"/>) goes to the same shader, for the boughs to swing back from (TreeNudge.hlsl).
     /// </summary>
     public sealed class TreeSnowShed : MonoBehaviour, IPuffSink
     {
@@ -30,7 +31,10 @@ namespace SnowboardAnywhere.Game.Trees
         TreeStream stream;
         readonly TreeSnowDay day = new TreeSnowDay();
         readonly Vector4[] shed = new Vector4[2 * TreeBrush.ShedMax];
+        readonly BoughTrail trail = new BoughTrail();
+        static readonly Vector4[] nudge = new Vector4[2 * BoughTrail.Max];
         static readonly int ShedId = Shader.PropertyToID("_TreeShed"), ShedNId = Shader.PropertyToID("_TreeShedN");
+        static readonly int NudgeId = Shader.PropertyToID("_TreeNudge"), NudgeNId = Shader.PropertyToID("_TreeNudgeN");
 
         void LateUpdate()
         {
@@ -64,7 +68,23 @@ namespace SnowboardAnywhere.Game.Trees
             }
             Shader.SetGlobalVectorArray(ShedId, shed);
             Shader.SetGlobalFloat(ShedNId, Brush.ShownCount);
+            trail.Step(r, dt, active);
+            Show(trail);
             return Thump;
+        }
+
+        /// <summary>the trail to the near trees' shader, which swings the boughs it brushed</summary>
+        public static void Show(BoughTrail trail)
+        {
+            for (int i = 0; i < trail.Count; i++)
+            {
+                var t = trail[i];
+                Vector3 at = WorldFrame.ToUnity(t.X, t.Y, t.Z), way = WorldFrame.Dir(t.DirX, t.DirY, 0);
+                nudge[2 * i] = new Vector4(at.x, at.y, at.z, (float)t.Age);
+                nudge[2 * i + 1] = new Vector4(way.x, way.z, (float)t.Push, 0);
+            }
+            Shader.SetGlobalVectorArray(NudgeId, nudge);
+            Shader.SetGlobalFloat(NudgeNId, trail.Count);
         }
 
         /// <summary>
@@ -89,7 +109,11 @@ namespace SnowboardAnywhere.Game.Trees
             public void Commit() => commit();
         }
 
-        void OnDisable() => Shader.SetGlobalFloat(ShedNId, 0);
+        void OnDisable()
+        {
+            Shader.SetGlobalFloat(ShedNId, 0);
+            Shader.SetGlobalFloat(NudgeNId, 0);
+        }
 
         void IPuffSink.Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) => Puffs?.Emit(x, y, z, vx, vy, vz, life, size, kind);
         void IPuffSink.Commit() => Puffs?.Commit();

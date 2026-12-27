@@ -13,7 +13,9 @@ namespace SnowboardAnywhere.TreeKit.Tests
     /// U-45: the C# tree kit against the TS game's. Geometry: fixtures/trees/kit.json (tools/trees/kit_vectors.mjs, TS
     /// generate.ts in Node for fixed stand-in atlas means): every species x variant x LOD has the same vertex, index and
     /// shadow-cast counts and index sum, each attribute the same sum and every 25th vertex the same values, to float32
-    /// rounding. The atlas needs a canvas in TS, so it is checked for its layout and alpha coverage through the mips.
+    /// rounding, but for two bark colours (<see cref="TsBark"/>) and the species whose shape is ours (SpireShapeTests.Built):
+    /// aspen, krummholz, lodgepole, snag and hardwood are still TS's trees. The atlas needs a canvas in TS, so it is
+    /// checked for its layout and alpha coverage through the mips.
     /// </summary>
     public class TreeKitTests
     {
@@ -37,6 +39,26 @@ namespace SnowboardAnywhere.TreeKit.Tests
 
         static int Width(string a) => a == "uv" ? 2 : a == "snowHold" || a == "kRoot" ? 1 : a == "kCore" ? 4 : 3;
 
+        /// <summary>the bark colours that are not TS's: aspen's cream and lodgepole's grey, as TS has them (species.ts)</summary>
+        static readonly Dictionary<int, uint> TsBark = new Dictionary<int, uint> { [1] = 0xd9d8cf, [4] = 0x6b5a44 };
+
+        /// <summary>the mesh with its bark's colour put back to TS's, so every other term of the colour is still compared</summary>
+        static KitMesh InTsBark(KitMesh m, int species)
+        {
+            if (!TsBark.TryGetValue(species, out uint bark)) return m;
+            Rgb ts = Rgb.Hex(bark), ours = Rgb.Hex(TreeSpecies.All[species].Bark);
+            var k = new[] { ts.R / ours.R, ts.G / ours.G, ts.B / ours.B };
+            var col = (float[])m.Col.Clone();
+            double barkTop = TreeAtlas.BarkRect(0, 0).V1;
+            for (int i = 0; i < m.VertexCount; i++)
+                if (m.Uv[i * 2 + 1] <= barkTop) for (int c = 0; c < 3; c++) col[i * 3 + c] = (float)(col[i * 3 + c] * k[c]);
+            return new KitMesh
+            {
+                Pos = m.Pos, Nor = m.Nor, Uv = m.Uv, Col = col, Hold = m.Hold,
+                Core = m.Core, Root = m.Root, Idx = m.Idx, CastCount = m.CastCount,
+            };
+        }
+
         [Test]
         public void GeometryMatchesTs()
         {
@@ -44,11 +66,13 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var species = PackContract.Load(TestContext.CurrentContext.TestDirectory).Species;
             var (l0, l1) = TreeShapes.Build(species, Nums(f["cellMean"]), Nums(f["barkMean"]));
             var attrs = ((List<object>)f["attrs"]).ConvertAll(x => (string)x);
-            int checkedRows = 0;
+            int checkedRows = 0, compared = 0;
             foreach (Dictionary<string, object> m in (List<object>)f["meshes"])
             {
                 int s = (int)(double)m["species"], v = (int)(double)m["variant"], lod = (int)(double)m["lod"];
-                var k = (lod == 0 ? l0 : l1)[s][v];
+                if (Array.IndexOf(SpireShapeTests.Built, s) >= 0) continue;
+                compared++;
+                var k = InTsBark((lod == 0 ? l0 : l1)[s][v], s);
                 string at = $"species {s} variant {v} lod{lod}";
                 Assert.AreEqual((double)m["vertices"], k.VertexCount, at + " vertices");
                 Assert.AreEqual((double)m["indices"], k.Idx.Length, at + " indices");
@@ -72,7 +96,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                     checkedRows++;
                 }
             }
-            TestContext.WriteLine($"{((List<object>)f["meshes"]).Count} meshes, {checkedRows} vertices compared");
+            Assert.AreEqual(5 * TreeSpecies.Variants * 2, compared, "every tree that is still TS's, at both LODs");
+            TestContext.WriteLine($"{compared} meshes, {checkedRows} vertices compared");
         }
 
         [Test]

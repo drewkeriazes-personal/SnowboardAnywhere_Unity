@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// and its cut, the detail map's normal and translucency, the impostors' full normal and four snow masks), which BC5
     /// (two) and BC4 (one) would drop.
     /// </summary>
-    [ScriptedImporter(2, "treekit")]
+    [ScriptedImporter(3, "treekit")]
     public sealed class TreeKitImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -121,20 +121,20 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         {
             int n = km.VertexCount;
             var pos = new Vector3[n]; var nor = new Vector3[n]; var uv = new Vector2[n];
-            var col = new Color[n]; var hr = new Vector2[n]; var core = new Vector4[n];
+            var col = new Color[n]; var hrk = new Vector3[n]; var core = new Vector4[n];
             for (int i = 0; i < n; i++)
             {
                 pos[i] = new Vector3(km.Pos[i * 3], km.Pos[i * 3 + 1], -km.Pos[i * 3 + 2]);
                 nor[i] = new Vector3(km.Nor[i * 3], km.Nor[i * 3 + 1], -km.Nor[i * 3 + 2]);
                 uv[i] = new Vector2(km.Uv[i * 2], km.Uv[i * 2 + 1]);
                 col[i] = new Color(km.Col[i * 3], km.Col[i * 3 + 1], km.Col[i * 3 + 2], 1);
-                hr[i] = new Vector2(km.Hold[i], km.Root[i]);
+                hrk[i] = new Vector3(km.Hold[i], km.Root[i], km.Kind != null ? km.Kind[i] : KitMesh.Plain);
                 core[i] = new Vector4(km.Core[i * 4], km.Core[i * 4 + 1], km.Core[i * 4 + 2], -km.Core[i * 4 + 3]);
             }
             var idx = new int[km.Idx.Length];
             for (int i = 0; i < idx.Length; i += 3) { idx[i] = km.Idx[i]; idx[i + 1] = km.Idx[i + 2]; idx[i + 2] = km.Idx[i + 1]; }
             var m = new Mesh { name = name };
-            m.SetVertices(pos); m.SetNormals(nor); m.SetUVs(0, uv); m.SetColors(col); m.SetUVs(1, hr); m.SetUVs(2, core);
+            m.SetVertices(pos); m.SetNormals(nor); m.SetUVs(0, uv); m.SetColors(col); m.SetUVs(1, hrk); m.SetUVs(2, core);
             m.SetIndices(idx, MeshTopology.Triangles, 0);
             m.bounds = new Bounds(new Vector3(0, 0.5f, 0), new Vector3(3, 1.2f, 3));
             return m;
