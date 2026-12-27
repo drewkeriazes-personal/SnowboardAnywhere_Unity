@@ -47,6 +47,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public readonly RockCharacter rock;
         /// <summary>the self bus: its shelf and the forest tail; its params are `forest.Params`</summary>
         public readonly ForestBus forest;
+        /// <summary>the board's recorded sounds and the wind; null plays the layers above alone, as TS does</summary>
+        public readonly BoardVoice board;
         /// <summary>
         /// the audio thread's own random source for what TS doesn't have (the scrapes' jumps and drift, the stone scrape),
         /// so `random` is drawn exactly as TS draws it; seeded, so a render replays
@@ -64,8 +66,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public int Faults => _faults;
 
         /// <summary>builds the buffers drawing `random` in TS's order: the noise, the fine and coarse click trains, then each scrape's start offset</summary>
-        public Synth(double sampleRate, Func<double> random)
+        public Synth(double sampleRate, Func<double> random, BoardVoice board = null)
         {
+            this.board = board;
             this.sampleRate = sampleRate;
             int n = (int)(sampleRate * 2);
             noise = new float[n];
@@ -156,6 +159,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             }
             for (int v = voices.Count - 1; v >= 0; v--)
                 if (!voices[v].Mix(self, left, right, send, n)) voices.RemoveAt(v);
+            if (board != null && board.Quantum(self, left, right, n) > 0) _faults++;
             forest.Process(self, send, left, right, n);
             if (!Finite(n)) Silence(n);
         }
@@ -176,6 +180,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Array.Clear(left, 0, n); Array.Clear(right, 0, n);
             foreach (var layer in layers) layer.Clear();
             forest.Reset();
+            board?.Clear();
             _faults++;
         }
 
@@ -273,6 +278,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>On the self bus; off it, the pan (-1 left .. 1 right) and the share sent to the tail</summary>
         public bool self = true;
         public double pan, send;
+        /// <summary>a recording to play in place of noise, through `filter` at `freq`; null for the synthesized voices</summary>
+        public Take take;
+        /// <summary>the recording's speed, 1 as recorded</summary>
+        public double rate = 1;
+        /// <summary>s: a recording's fade out at its end, and when it is cut</summary>
+        const double TakeFade = 0.02;
+        volatile bool _cut;
+
+        /// <summary>a recording as a one-shot, whole, through a lowpass at <paramref name="corner"/> Hz</summary>
+        public static Voice Of(Take take, double gain, double rate, double corner) => new Voice
+        {
+            take = take, rate = rate, gain = gain, filter = FilterType.lowpass, arg = corner, freq = corner, dur = take.Seconds / rate,
+        };
+
+        /// <summary>fade a recording out now (any thread)</summary>
+        public void Cut() => _cut = true;
 
         Biquad bq;
         float[] noise;
@@ -302,6 +323,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>add this voice into `n` samples from 0 of the self bus, or of left, right and the tail send; false once stopped</summary>
         internal bool Mix(float[] selfBus, float[] left, float[] right, float[] tailSend, int n)
         {
+            if (take != null) return MixTake(selfBus, left, right, tailSend, n);
             int len = noise.Length;
             double ls = loopStart * sr;
             for (int i = 0; i < n; i++, t++)
@@ -323,10 +345,29 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                     x = bq.Process((float)((1 - fr) * noise[k] + fr * noise[k + 1 < len ? k + 1 : (int)ls]));
                     pos += 1; if (pos >= len) pos = ls + (pos - len);
                 }
-                float y = (float)(x * g);
-                if (self) { selfBus[i] += y; continue; }
-                left[i] += y * gainL; right[i] += y * gainR;
-                tailSend[i] += (float)(y * send);
+                Add((float)(x * g), i, selfBus, left, right, tailSend);
+            }
+            return true;
+        }
+
+        void Add(float y, int i, float[] selfBus, float[] left, float[] right, float[] tailSend)
+        {
+            if (self) { selfBus[i] += y; return; }
+            left[i] += y * gainL; right[i] += y * gainR;
+            tailSend[i] += (float)(y * send);
+        }
+
+        bool MixTake(float[] selfBus, float[] left, float[] right, float[] tailSend, int n)
+        {
+            if (_cut) samples = (int)Math.Min(samples, t + TakeFade * sr);
+            _cut = false;
+            double step = take.Rate / sr * rate;
+            bq.Set((float)freq, (float)q, sr);
+            for (int i = 0; i < n; i++, t++, pos += step)
+            {
+                if (t >= samples || pos >= take.Samples.Length) return false;
+                double end = Math.Min(1, (samples - t) / (TakeFade * sr));
+                Add((float)(bq.Process(take.Read(pos)) * gain * end), i, selfBus, left, right, tailSend);
             }
             return true;
         }

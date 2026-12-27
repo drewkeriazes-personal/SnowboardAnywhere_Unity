@@ -16,6 +16,20 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public float[] Samples { get; }
         public int Channels { get; }
         public int Rate { get; }
+
+        /// <summary>its channels' mean, or null when there is nothing to play</summary>
+        public float[] Mono()
+        {
+            if (Samples == null || Channels < 1 || Rate <= 0 || Samples.Length < Channels) return null;
+            var mono = new float[Samples.Length / Channels];
+            for (int f = 0, k = 0; f < mono.Length; f++)
+            {
+                double sum = 0;
+                for (int c = 0; c < Channels; c++, k++) sum += Samples[k];
+                mono[f] = (float)(sum / Channels);
+            }
+            return mono;
+        }
     }
 
     /// <summary>
@@ -185,15 +199,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             /// <summary>null for a missing, empty or silent clip (an empty one's level is NaN)</summary>
             public static Loop From(in WindClip clip, double sampleRate, FilterType type, double cutoff, double q)
             {
-                if (clip.Samples == null || clip.Channels < 1 || clip.Rate <= 0) return null;
-                int frames = clip.Samples.Length / clip.Channels, seam = (int)Math.Min(Seam * clip.Rate, frames / 4);
-                var mono = new float[frames];
-                for (int f = 0, k = 0; f < frames; f++)
-                {
-                    double sum = 0;
-                    for (int c = 0; c < clip.Channels; c++, k++) sum += clip.Samples[k];
-                    mono[f] = (float)(sum / clip.Channels);
-                }
+                var mono = clip.Mono();
+                if (mono == null) return null;
+                int seam = (int)Math.Min(Seam * clip.Rate, mono.Length / 4);
                 var looped = Seamless(mono, seam);
                 double level = Rms(looped, type, cutoff, q, clip.Rate);
                 if (!(level > 0) || double.IsInfinity(level)) return null;

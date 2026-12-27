@@ -486,7 +486,7 @@ namespace SnowboardAnywhere.Game.Riding
             _vfx.Puffs.Ring.Clear();
             Rig?.Snap();
             _riderSounds.onLift = false; // a placement leaves the lift (RideSession.Place)
-            _sounds.Audio.Placed(_riderSounds);
+            ForgetSounds();
         }
 
         /// <summary>

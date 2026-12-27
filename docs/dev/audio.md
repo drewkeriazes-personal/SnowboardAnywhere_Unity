@@ -4,7 +4,7 @@ Ride sounds and the music jukebox. Part of the [developer guide](../developer-gu
 
 ## Ride sounds (FEAT-459, U-76)
 
-`unity/Assets/Game/Audio/` ports the TS synthesized ride sounds (`game/src/audio/Audio.ts`, GameAudio): no sample files, everything from noise and oscillators.
+`unity/Assets/Game/Audio/` ports the TS synthesized ride sounds (`game/src/audio/Audio.ts`, GameAudio): noise and oscillators, no sample files. The snow under the board, the wind of speed, take-offs, landings and the rider's voice are recordings since FEAT-873 (next section); the rest is still TS's.
 
 - `Dsp/` (`SnowboardAnywhere.Game.Audio.Dsp`, plain C#, `noEngineReferences`, built for `dotnet test` by `dotnet/SnowboardAnywhere.Audio`):
   - `WebAudio.cs`: the WebAudio building blocks as the spec defines them: `Biquad` (lowpass and highpass take Q in dB, bandpass a plain Q), the WaveShaper curve lookup, exponential ramps, and the oscillators (sawtooth and square with PolyBLEP, at the level of WebAudio's normalized band-limited tables).
@@ -22,6 +22,31 @@ Ride sounds and the music jukebox. Part of the [developer guide](../developer-gu
 - Volumes (FEAT-492, TS `GameAudio.setVolumes` and `setDuck`): `RideScene.ApplySettings` hands Settings > Audio (`Settings.SfxVolume`, `MusicVolume`, `Muted`) to `RideSounds.SetVolume` and `MusicPlayer.Apply` on start, each ride and every change, on the menu too; Mute puts both buses at the floor. Behind the pause menu (`RideScene.LateFrame` with `RideView.Paused`) `RideSounds.Paused` silences the effects and `MusicPlayer.Paused` plays the music at `PausedDuck` (0.3) of its volume, Settings opened over the pause included. On the main menu the effects bus is off too, with the music at full. Play mode test: `RideSoundsTests.VolumesMuteAndPauseDriveTheMixer`.
 - Behind a screen (`RideScene.Sounds.cs`): the ride sounds follow the rider only on a frame that moved them (`HearRider`: ridden, carried by a lift, or a replay whose clock ran). On any other frame (the map, the menu, the lift picker, a paused replay, the free camera) `RideAudio.Rest` eases every continuous layer to silence, starts nothing new and lets a one-shot already on its way finish. TS keeps sounding the held rider there. Behind the map a lift you sit on, an Outrun or yeti chase and the music stay; the forest's wind and creaks stop (`ForestFrame` gives them still air), as on the menu. `RideAudio.Placed` takes a restart or drop-in without a false landing or unload chime. Tests: `RestTests` (dotnet), and play mode `RideSoundsTests.TheMapAndTheMenuSilenceTheRide`, `AHeldRiderIsSilent`, `SeatedLiftTests`.
 - Edit mode tests (mixer buses and levels, `GameMixer.Db`, RideSounds output): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Audio.Tests -testResults <file>`.
+
+## The board's sounds and the rider's voice (FEAT-873)
+
+Beyond TS. Each sound is a **slot**: a folder under `unity/Assets/Game/Audio/Resources/RideSounds/`, holding any number of recordings under any names. **To change a sound, drop WAV, OGG or MP3 files in its folder and delete the ones there**: no code change. Any level, length (steady ones best at 5 s or more), rate, mono or stereo; they are made mono and levelled when the ride loads. Commit each file's `.meta`, and credit the source in `tools/release/asset-credits.json`.
+
+| Slot | Plays |
+| --- | --- |
+| `powder`, `groomed`, `ice` | gliding on that snow. Chop is about half powder and a third ice; slush is powder; steep crust is part ice |
+| `powder-push` | one soft push as an edge or a brake digs into powder |
+| `carve` | the slice as the edge sets, then a quieter hold; ice takes its place on ice |
+| `brake` | a rush as the board goes sideways that dies off in about a second while held |
+| `wind` | the wind of speed, from 4 m/s |
+| `land-powder`, `land-groomed`, `land-ice` | the snow's part of a landing, under a synthesized thump that carries the size |
+| `voice/breath`, `voice/grunt-small`, `voice/grunt-big`, `voice/hard-breathing`, `voice/whoa`, `voice/oof`, `voice/laugh` | the rider. No folders yet: silent until Drew's takes are in |
+
+- **The files there now are stand-ins** (CC0, credited in `tools/release/asset-credits.json`), cut by `tools/ride_sounds/make_takes.py` from Freesound's public previews. An empty board slot plays noise in its band.
+- `Dsp/SoundTakes.cs` loads the slots. A steady take is evened out (a knock in the recording is not a knock in the ride) and levelled to -14 dB RMS in its slot's band (`SnowBand`), a hit to a peak of 0.9. `TakePicker` never picks the same take twice running; a voice slot with one take sits out every other time.
+- `Dsp/BoardMix.cs` is the mix, a pure function: the ride's numbers in, each slot's level and lowpass corner out. **Tune levels here.** `SnowShares` splits any snow into powder, groomed and ice.
+- `Dsp/BoardSound.cs` (main thread) keeps what the mix needs to know about time (how new an edge, a brake or a landing is) and plays take-offs and landings. Off the lip every board sound is gone in about 30 ms. A landing's size is the sim's shock, or its time in the air when that says more (a replay has no shock).
+- `Dsp/BoardVoice.cs` and `GrainReader.cs` (audio thread) read each slot in stretches of 0.5 to 1.3 s from random spots of random takes, crossfaded, within 5 % of the recorded pitch: no loop to hear. Nothing gates them: an earlier ice was chopped 13 to 38 times a second to make it rough, and it sounded like ticking.
+- `Dsp/RiderVoice.cs`: a chance per event, at least 8 s apart, quiet. Settings > Audio > Rider voice turns it off and stops a word half said.
+- `RideAudio.Recorded` picks these or TS's layers, jump and landing; `RideAudio` built without takes (the parity tests) is TS's. Rock, rails, lifts, crashes and the forest are the same either way. `-oldsnow` (live) plays TS's for the before and after; `-groomed hush|carpet|corduroy` (live) is how groomed snow sounds; corduroy is Drew's pick and the default.
+- **Listening clips:** `python tools/ride_sounds/listen.py docs/compare/unity/audio/ride` renders one MP3 per sound through the shipped `RideAudio`, `before-*` from the TS sounds, and `test-1` to `test-8`, the same sounds shuffled, with `answers.txt`. It prints each one's level, brightness, chatter and fall, whether ice is one scrape (gaps, ticks a second, beat), and how far apart each pair is on a small speaker. Needs ffmpeg, numpy, scipy and the .NET SDK. A new take is heard this way before it is ridden.
+- **Ice to pick from:** `ice-a` (a ski's dry rasp), `ice-b` (a skate's blade, hollow and lower) and `ice-c` (the rasp over the blade), each flat and then in turns. `c` is in the game. To switch, copy the files in `tools/ride_sounds/ice/a` or `b` over the ones in the `ice` slot, keeping the `.meta` files.
+- Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter "BoardSoundTests|SoundTakesTests|RiderVoiceTests"`, and the edit mode `GameAudioTests` (`EveryBoardSlotLoadsItsRecordings`, `TheIceRecordingsAreOneScrape`). `Roughness` measures gaps, ticks and beat for both.
 
 ## The forest: bough creaks and the wind clock (FEAT-521)
 

@@ -146,7 +146,12 @@ namespace SnowboardAnywhere.Game.App
         bool IRideHost.RewindWanted(bool held, bool outrunRunning) => _replays.RewindWanted(held, outrunRunning);
         void IRideHost.StartRewind() => _replays.StartRewind();
         void IRideHost.RewindFrame(float dt) => RewindFrame(dt);
-        bool IRideHost.LandRewind() => _replays.Land();
+        bool IRideHost.LandRewind()
+        {
+            bool landed = _replays.Land();
+            if (landed) _scene.ForgetSounds(); // he is on the snow again without having landed on it
+            return landed;
+        }
 
         void IRideHost.OpenMap() => MapPressed?.Invoke();
         void IRideHost.TogglePiste() => _scene.PisteLines = !_scene.PisteLines;

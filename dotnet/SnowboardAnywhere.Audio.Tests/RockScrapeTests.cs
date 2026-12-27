@@ -230,26 +230,27 @@ namespace SnowboardAnywhere.Audio.Tests
             public bool onGround { get; set; }
             public bool onLift { get; set; }
             public bool chairPassed => false;
-            public bool tuck => false;
+            public bool tuck { get; set; }
             public double treeThump => 0;
             public double listenerCanopy { get; set; }
             public double edgeAngle { get; set; }
             public double toeSign { get; set; }
-            public double hardCarve => 0;
-            public double lateralG => 0;
+            public double hardCarve { get; set; }
+            public double lateralG { get; set; }
             public double skid { get; set; }
             public double scrape { get; set; }
-            public double landingShock => 0;
+            public double landingShock { get; set; }
             public double slopeDeg => 20;
             public double airTime => 0;
             public double vz { get; set; }
-            public double crashed => 0;
+            public double crashed { get; set; }
             public string lastHit => "";
             public SurfaceInfo surface { get; } = new SurfaceInfo();
             public SnowState snow { get; } = new SnowState();
-            public bool unstrapped => false;
-            public bool onFoot => false;
-            public double exertion => 0;
+            public bool unstrapped => Unstrapped;
+            public bool Unstrapped { get; set; }
+            public bool onFoot { get; set; }
+            public double exertion { get; set; }
             public StrapState strapState => StrapState.None;
             public SkateState skate => SkateState.None;
             public double skateUnclip => Tuning.SkateUnclip;

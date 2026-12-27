@@ -77,6 +77,8 @@ namespace SnowboardAnywhere.Game.Riding
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
             ApplyForestSound();
+            ApplyBoardSound();
+            _sounds.Audio.Board.RiderVoice.On = s.RiderVoice;
             _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
@@ -128,6 +130,8 @@ namespace SnowboardAnywhere.Game.Riding
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "noforestsound": ApplyForestSound(); break;
+                case "oldsnow":
+                case "groomed": ApplyBoardSound(); break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "farRock": TerrainRelief.SetFarRock(WinterRockMap.Parse(_options.FarRock)); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;

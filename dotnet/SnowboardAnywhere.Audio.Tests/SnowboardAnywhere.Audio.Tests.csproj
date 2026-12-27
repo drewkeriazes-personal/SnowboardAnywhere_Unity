@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../SnowboardAnywhere.Sim.Tests/TraceNames.cs" Link="TraceNames.cs" />
+    <Compile Include="../../unity/Assets/Game/Audio/Tests/Roughness.cs" Link="Roughness.cs" />
   </ItemGroup>
 </Project>

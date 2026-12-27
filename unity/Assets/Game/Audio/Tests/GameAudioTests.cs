@@ -37,6 +37,36 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             Assert.That(GameMixer.Db(2), Is.EqualTo(0), "a hand-edited volume above 1");
         }
 
+        /// <summary>
+        /// Every board slot has recordings that play, two or more where a sound is heard over and over (the wind's one is
+        /// read from random spots)
+        /// </summary>
+        [Test]
+        public void EveryBoardSlotLoadsItsRecordings()
+        {
+            var takes = RideSounds.Takes();
+            foreach (BoardSlot slot in System.Enum.GetValues(typeof(BoardSlot)))
+                Assert.That(takes.Of(slot).Length, Is.GreaterThanOrEqualTo(slot == BoardSlot.Wind ? 1 : 2), SoundTakes.FolderOf(slot));
+        }
+
+        /// <summary>the shipped ice, flat and on edge, is one scrape: knocks in a dropped-in recording would show here</summary>
+        [TestCase(0)] [TestCase(0.8)]
+        public void TheIceRecordingsAreOneScrape(double edge)
+        {
+            const int Rate = 48000;
+            var audio = new RideAudio(Rate, new Rng(1).next, RideSounds.Takes(), 7);
+            var rider = new Rider(null, null) { Speed = 14, OnGround = true, EdgeAngle = edge, Snow = { ice = 1, groomed = 0 } };
+            var sounds = new RiderSounds(rider);
+            var left = new float[Rate * 6];
+            var right = new float[left.Length];
+            for (int at = 0; at < left.Length; at += Rate / 60)
+            {
+                audio.Update(sounds, 1 / 60.0);
+                audio.synth.Render(left, right, at, Rate / 60);
+            }
+            new Roughness(left[Rate..], Rate).AssertOneScrape($"edge {edge}");
+        }
+
         [Test]
         public void RideSoundsRenderWindAndCarve()
         {
