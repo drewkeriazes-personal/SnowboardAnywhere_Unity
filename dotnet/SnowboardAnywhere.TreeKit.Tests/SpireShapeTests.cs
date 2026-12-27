@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 {
                     var ys = Enumerable.Range(0, mesh.VertexCount).Select(i => mesh.Pos[i * 3 + 1]).ToArray();
                     Assert.That(ys.Max(), Is.EqualTo(1).Within(1e-6), $"{at}: unit height");
-                    Assert.That(ys.Min(), Is.GreaterThan(-0.08), $"{at}: no bough hangs far through the snow");
+                    Assert.That(ys.Min(), Is.GreaterThan(-0.06), $"{at}: no bough hangs far through the snow");
                     Assert.That(Enumerable.Range(0, mesh.VertexCount).Max(i => Reach(mesh, i)), Is.InRange(0.65, 1.55),
                         $"{at}: crown radius");
                 }
