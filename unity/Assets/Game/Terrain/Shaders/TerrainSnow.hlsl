@@ -58,6 +58,9 @@ float3 snowTone(float3 wp, float dist, float pixM)
     return lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
 }
 
+// the blue a snow surface (the share `snow` of it) takes from the sky's fill: under a grey sky most of it goes
+float3 SkyTint(float snow) { return lerp(1.0, SHADE_TINT, snow * (1.0 - 0.6 * _TerrainFlat)); }
+
 // baked sky visibility at pxy (pack m) as a contrast curve, faded out by 5 km; 1 outside the baked rect
 float skyVisibility(float2 pxy, float dist)
 {
@@ -98,7 +101,7 @@ float3 SnowLight(SnowSurface s, Light sun, float3 v)
     if (TERM_ON(TERM_SHADOW_EDGE)) irr += (4.0 * EDGE_TINT * lit * (1.0 - lit) * wrapNL * s.snow * s.sun.y) * SSS * sun.color;
     float3 diffuse = irr * s.albedo * lerp(1.0, s.ao, AO_DIRECT) * s.sunKeep;
     float3 spec = PI * col * (nl * GGX(s.n, sun.direction, v, s.rough) + s.glint * nl);
-    float3 fill = SampleSH(s.n) * s.albedo * s.ao * lerp(1.0, SHADE_TINT, s.shade * (1.0 - 0.6 * _TerrainFlat));
+    float3 fill = SampleSH(s.n) * s.albedo * s.ao * SkyTint(s.shade);
     float glance = pow(1.0 - saturate(dot(s.n, v)), 5.0);
     float3 sheen = SampleSH(reflect(-v, s.n)) * (s.ao * s.ice * (0.04 + 0.5 * glance));
     return diffuse + spec + fill + sheen;

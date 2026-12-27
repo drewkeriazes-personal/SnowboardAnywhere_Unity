@@ -107,6 +107,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             Assert.False(sky.Overview, when);
             Assert.True(sky.Light.Storm, $"{when}: the storm's whiteout");
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainFlat"), $"{when}: flat light on the snow");
             Assert.AreEqual((float)Weather.StormFar, Camera.main.farClipPlane, $"{when}: the storm's far plane");
             Assert.Greater(vfx.Snow.Count, 0, $"{when}: the falling snow");
         }
@@ -117,6 +118,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(Cover.Storm, sky.Cover, $"{when}: the setting stays a storm");
             Assert.False(sky.Light.Storm, $"{when}: no whiteout");
             Assert.True(sky.Light.Overcast, $"{when}: drawn as overcast");
+            Assert.AreEqual(0.85f, Shader.GetGlobalFloat("_TerrainFlat"), $"{when}: overcast's flat light");
             Assert.AreEqual(EyeCamera.Far, Camera.main.farClipPlane, $"{when}: the far plane reaches the resort");
             Assert.AreEqual(0, vfx.Snow.Count, $"{when}: no flakes round the camera");
         }

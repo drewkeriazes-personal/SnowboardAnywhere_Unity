@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.Sky
         public static Cover Drawn(Cover c, bool overview) => !overview ? c
             : c == Cover.Storm || c == Cover.Flurries ? Cover.Overcast : c == Cover.SunnySnow ? Cover.Few : c;
 
-        /// <summary>U-42 hook (TS terrain.setFlatLight): how flat the snow surface reads</summary>
+        /// <summary>how flat the light leaves the snow (TS terrain.setFlatLight): 1 hides the most of its shape</summary>
         public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
 
         /// <summary>

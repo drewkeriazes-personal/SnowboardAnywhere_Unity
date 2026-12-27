@@ -170,7 +170,7 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float3 lit = i.ws + right * (sunSide * 0.97 * _Down.w - off) + float3(0.0, 0.7 * _Pipe.z - i.sheet.z, 0.0);
                 float3 litN = normalize(float3(0.0, 0.3, 0.0) - right * sunSide);
                 float seen = saturate((_Down.w - sunSide * off) / (2.0 * _Down.w)) * saturate(0.5 + 0.5 * sunSide * dot(nU, right));
-                float3 fill = SampleSH(nU) * sky * lerp(1.0, SHADE_TINT, 1.0 - 0.6 * flatL)
+                float3 fill = SampleSH(nU) * sky * SkyTint(1.0)
                     + sun.color * saturate(dot(litN, sun.direction)) * MainLightRealtimeShadow(TransformWorldToShadowCoord(lit))
                     * (BOUNCE * seen * step(0.0, under));
                 fill *= 1.0 + HOLLOW * clamp(relief, -1.5, 1.0);
