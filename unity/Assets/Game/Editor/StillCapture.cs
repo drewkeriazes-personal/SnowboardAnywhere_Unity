@@ -270,7 +270,6 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            UI.GraphicsApply.SetAo(cam, Options.Ao);
             return cam;
         }
 
@@ -280,6 +279,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
+            TerrainRelief.SetFarRock(WinterRockMap.Parse(Options.FarRock));
             new GameObject("Buildings").AddComponent<Buildings.Buildings>().Build(stream.Reader.Features, stream.Reader.Meta.Slug);
             return terrain;
         }

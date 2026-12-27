@@ -106,6 +106,16 @@ Tried and dropped: fading noise octaves to their mean once their cells are under
 
 Result, `gpu_ab.mjs vail --gpu --presets high` (GPU time, two runs that agree within 0.2 ms): start 7.74 to 7.05 ms, Born Free 11.12 to 10.18, The Slot corner 10.92 to 9.37, aerial 13.40 to 11.65 (mean 1.2 ms less). `playperf.mjs --ablate`, two rounds alternating with `main`: terrain at the start 2.8 to 3.5 ms (main 3.9 to 4.2 in the same rounds), at Born Free 1.5 to 1.7 ms (main 1.9 to 2.2).
 
+## Unity: the far mountains (FEAT-861)
+
+The columns are those of the table below.
+
+| Date | Commit | Pack, preset, size, GPU | Worst view GPU ms | Tuck frame ms (median, p95) | Draw calls | Triangles | Heap MB | What changed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | bec13d78 | vail (the four wide far-range views of `fixtures/views/vail-far-ranges.json`; 4 s holds, 3 runs each interleaved, p15 medians), medium, 1920x1080, RTX 2070 SUPER, no other Unity, two to four other busy programs | 9.36 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 634 | Before FEAT-861. Poppyfields 6.77, Sleepy Time 6.14, Gore Range 7.50 |
+| 2026-12-26 | 01aa3d0b | the same | 9.31 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 638 | FEAT-861: the relief map on the far mountains. Poppyfields 6.81, Sleepy Time 6.27, Gore Range 7.36: within the runs' own spread, since the near rock noise is no longer worked out there. Menu live 18.5 to 19.1 s, runs of 18.0 to 19.7 s on both sides |
+| 2026-12-26 | 6656ca86 | the same views, a local Vail v20 with the winter rock layer added, 3 runs each against 01aa3d0b, one or two other busy programs | 9.22 (eagles-nest-southwest; 01aa3d0b 9.34) | not held | 1099 | 2.42 M | 640 | FEAT-875: the pack's winter rock on the far mountains. Poppyfields 6.83 to 6.82, Sleepy Time 6.10 to 6.28, Gore Range 7.37 to 7.37; menu live 18.4 to 18.6 s: no change past the spread |
+
 ## Unity (FEAT-466)
 
 One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, the `perf-check` skill; `docs/dev/testing.md` > Perf budgets). GPU is the worst view's 15th percentile; frame is the tuck's median and p95.
@@ -121,3 +131,8 @@ One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, t
 | 2026-12-22 | 979450ec | the same | 12.91 (park/golden-over) | 8.83, 10.06 | 1246 | 3.07 M | 669 | FEAT-556: sprayed dye, signs, flags, rope, net and gate. GPU p15 up 0.3 to 1.1 ms (4 to 10%) at the park views, the ride within 2%; 9 draw calls and 0.07 M triangles. Parks step at load 25 to about 285 ms (1 m tiles, the painted atlas, the fence) |
 | 2026-12-22 | a50e4ade | vail (six park jump views at Golden Peak, a scratch spot; 3 s holds, 3 runs each interleaved, p15 medians), medium, 1920x1080, RTX 2070 SUPER | 9.86 (park/S-lift) | not held | 1082 | 2.84 M | not held | Before BUG-290: a jump is one mound on 1 m cells |
 | 2026-12-22 | 7539c40b | the same | 11.38 (park/S-lift) | not held | 1118 | 2.91 M | not held | BUG-290: takeoff, drop and landing on 50 cm cells near the camera. GPU p15 up 8 to 16% at the jump views, 22 to 48 draw calls. The small triangles are the cost: on 1 m cells with the same shader it measured as before, and 25 cm cells cost 20 to 33% |
+| 2026-12-25 | bec13d78 | vail (born-free, mid-vail-wildwood, sleepy-time-road, the-slot-corner; 6 s holds, 2 runs each interleaved), medium, 1920x1080, RTX 2070 SUPER | 8.95 (wildwood/north) | 8.34 | 1367 | 3.42 M | 687 | Before #441 |
+| 2026-12-25 | b0678536 | the same | 8.04 (wildwood/north) | 7.75 | 824 | 2.09 M | 682 | #441: ambient occlusion off, no prepass. GPU 0.4 to 0.9 ms less at every view, 0.6 on the ride; about 40% fewer draw calls and triangles |
+| 2026-12-25 | b3bbc032 | vail (born-free, the-slot-corner; 5 s holds), medium, scattered clouds, 1920x1080, RTX 2070 SUPER; another Unity run open | 7.80 (born-free/north) | 8.67, 9.07 | 1288 | 2.85 M | 661 | FEAT-845 baseline |
+| 2026-12-25 | b3bbc032 | the same, `--weather sunnysnow` | 8.40 (born-free/southeast) | 8.64, 9.51 | 1289 | 2.87 M | 663 | FEAT-845: 9,000 sunlit flakes in a 30 m box, and few clouds' sky. GPU p15 -1 to +11% (at most 0.8 ms) at the views, the ride's frame medians within 1%. The heap is over its 600 MB budget in both |
+| 2026-12-26 | dde3bca0 | vail (mid-vail-wildwood/north, born-free/southeast, the-slot-corner/sun-up; 3 s holds, `-time 7.6`), medium, 1920x1080, RTX 2070 SUPER | 8.74 (mid-vail-wildwood/north) | 8.56, 10.08 | 1372 | 3.42 M | not held | FEAT-532: the mountains' shade. The whole effect off and on again five times at each view, each off window against the shipped ones either side: GPU p15 -0.02, 0.01 and 0.00 ms (medians), no added draws or triangles. `-nomountainshade` in a launch of its own: 8.72 at the same view |

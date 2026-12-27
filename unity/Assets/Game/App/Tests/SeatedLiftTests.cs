@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
@@ -113,6 +114,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(Session.OnLift, "still on the lift behind the map");
             Assert.That(Session.Lift.up, Is.GreaterThan(up + 0.5), "carried on up the line");
             Assert.True(Scene.Chair.Shown, "seated in their chair behind the map");
+            Assert.That(Scene.Sounds.Audio.synth.p[Synth.LIFT], Is.GreaterThan(0.07), "and the lift still hums behind the map");
             _app.Map.Close();
             yield return null;
             _app.enabled = false;

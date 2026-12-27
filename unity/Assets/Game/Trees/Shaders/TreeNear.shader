@@ -212,15 +212,27 @@ Shader "Game/Trees/Near"
             Tags { "LightMode" = "UniversalForward" }
             AlphaToMask [_A2C]
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex LitVert
             #pragma fragment Frag
             #pragma target 4.5
             #pragma multi_compile_local _ _SHRUB
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
-            half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
+            struct LitVaryings { Varyings v; float sun : TEXCOORD9; };
+            // the mountains' shade once a vertex: it hardly changes across a tree
+            LitVaryings LitVert(Attributes v)
             {
+                LitVaryings o;
+                o.v = Vert(v);
+                o.sun = MountainSun(o.v.positionWS);
+                return o;
+            }
+
+            half4 Frag(LitVaryings lit, bool front : SV_IsFrontFace) : SV_Target
+            {
+                Varyings i = lit.v;
                 float4 tex; float sn, shed;
                 float a = Clip(i, i.positionCS.xy, _A2C < 0.5, tex, sn, shed);
                 if (_A2C > 0.5)
@@ -237,6 +249,7 @@ Shader "Game/Trees/Near"
                 // the trees cast shadows but take none, as TS's (Vegetation.ts: receiveShadow false): the cascades put a
                 // crown's far side in its own cards' shadow, leaving it the sky's fill alone, near black
                 Light sun = GetMainLight();
+                sun.color *= lit.sun;
                 float cov = 0.0, load = i.snow.z, ghost = i.snow.w;
                 if (load > 0.001)
                 {
@@ -330,29 +343,10 @@ Shader "Game/Trees/Near"
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
             HLSLPROGRAM
-            #pragma vertex NormalsVert
+            #pragma vertex Vert
             #pragma fragment NormalsFrag
             #pragma target 4.5
             #pragma multi_compile_local _ _SHRUB
-            // SSAO reads no depth or normal deeper than _TreeSsaoDepth (TreeBands.SsaoDepth), so a tree whose whole box lies
-            // deeper stays out of its prepass; eye depth is linear in position, so the box's least is every fragment's bound
-            float _TreeSsaoDepth, _TreeHalfWMax;
-            Varyings NormalsVert(Attributes v)
-            {
-            #ifndef _SHRUB
-                Tree t = UnpackTree(_Trees[_Visible[_Base + v.iid]]);
-                float3 lo, hi;
-                TreeDrawBox(t.pos, TreeDrawSize(t, _TreeHalfWMax, 1.0, 1.0), lo, hi);
-                float3 z = UNITY_MATRIX_V[2].xyz, c = 0.5 * (lo + hi), e = 0.5 * (hi - lo);
-                if (-(dot(z, c) + UNITY_MATRIX_V[2].w) - dot(abs(z), e) > _TreeSsaoDepth)
-                {
-                    Varyings o = (Varyings)0;
-                    o.positionCS = float4(0, 0, -2, 1);
-                    return o;
-                }
-            #endif
-                return Vert(v);
-            }
             half4 NormalsFrag(Varyings i) : SV_Target
             {
                 float4 tex; float sn, shed;

@@ -56,8 +56,8 @@ namespace SnowboardAnywhere.Lifts.Tests
         /// <summary>the rider unloaded at the top of `l`, as the ride frame does it, and each rule asserted on its own</summary>
         static void Unload(RideSession session, LiftRide ride, LiftNetwork network, LiftRuntime l, IReadOnlyList<BuildingFeature> buildings)
         {
-            double dx = l.top[0] - l.bottom[0], dy = l.top[1] - l.bottom[1], len = Geom2D.Length(dx, dy), d = len > 0 ? len : 1;
-            double ux = dx / d, uy = dy / d;
+            double d = Geom2D.Length(l.top[0] - l.bottom[0], l.top[1] - l.bottom[1]);
+            var (ux, uy) = l.UpAtTop;
             double nx = l.top[0] + ux * LiftLine.LOAD_OFFSET, ny = l.top[1] + uy * LiftLine.LOAD_OFFSET;
             // the ground, masks and trees round the top, as every ride frame brings them in under the rider on the lift
             session.Surround(nx, ny);

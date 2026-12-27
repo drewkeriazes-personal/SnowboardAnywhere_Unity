@@ -46,6 +46,31 @@ namespace SnowboardAnywhere.Game.EditorTests
                 Object.DestroyImmediate(all); Object.DestroyImmediate(culled);
             });
 
+        /// <summary>
+        /// as the game draws: 4x MSAA, whose samples the occlusion reads itself, and a renderer with no features, so URP runs no
+        /// depth and normals prepass (one draws every near tree twice)
+        /// </summary>
+        [Test]
+        public void HiddenTreesAreSkippedUnderMsaaWithNoPrepass()
+        {
+            var renderer = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.ScriptableRendererData>(
+                "Assets/Settings/PC_Renderer.asset");
+            Assert.That(renderer.rendererFeatures, Is.Empty, "no feature that asks for a prepass");
+            AtWildwood(78.5, 11.7, 75, (cam, trees, rt) =>
+            {
+                trees.occlusion = false;
+                var all = Shoot(cam, rt, trees, out long[] drawnAll);
+                trees.occlusion = true;
+                Object.DestroyImmediate(Shoot(cam, rt, trees, out _));
+                var culled = Shoot(cam, rt, trees, out long[] drawn);
+                long differ = Differ(all, culled);
+                Object.DestroyImmediate(all); Object.DestroyImmediate(culled);
+                TestContext.WriteLine($"LOD0 {drawnAll[0]} without the test, {drawn[0]} with it; {differ} pixels differ");
+                Assert.That(drawn[0], Is.LessThan(drawnAll[0] * 0.75), "LOD0 trees behind the front rows are skipped");
+                Assert.That(differ, Is.LessThanOrEqualTo(W * H / 1000), "at most 0.1% of the pixels");
+            }, samples: 4);
+        }
+
         /// <summary>sideways at 15 m/s and 60 fps, then one cut too far to trust the frame before</summary>
         const float Step = 0.25f, Cut = 6;
         const int Frames = 24;

@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Settings.Tests
     /// <summary>What the settings and the command line make of the ride scene (SceneLook, TS Session applySettings and applySun).</summary>
     public class SceneLookTests
     {
-        static Game.UI.Settings S() => Game.UI.Settings.Defaults();
+        static Game.UI.Settings S() => Game.UI.Settings.TsDefaults();
         static GameOptions None => new GameOptions();
         static GameOptions Args(params string[] a) => GameOptions.Parse(a);
 
@@ -102,6 +102,22 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.False(SceneLook.Of(s, Args("-nodeform"), null).Deform);
             s["snowDeform"] = false;
             Assert.False(SceneLook.Of(s, None, null).Deform);
+        }
+
+        [Test]
+        public void TheMountainsShadeWithTheShadowsSetting()
+        {
+            var s = S();
+            foreach (string quality in new[] { "medium", "high" })
+            {
+                Game.UI.Settings.ApplyQuality(s, quality);
+                Assert.True(SceneLook.Of(s, None, null).MountainShade, quality);
+            }
+            Assert.False(SceneLook.Of(s, Args("-nomountainshade"), null).MountainShade);
+            s["shadows"] = false;
+            Assert.False(SceneLook.Of(s, None, null).MountainShade, "Shadows off");
+            Game.UI.Settings.ApplyQuality(s, "low");
+            Assert.False(SceneLook.Of(s, None, null).MountainShade, "Low");
         }
 
         [Test]

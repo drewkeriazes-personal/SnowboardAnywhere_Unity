@@ -32,6 +32,7 @@ Shader "SnowboardAnywhere/Tracks"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "SnowDeform.hlsl"
             #include "SnowCut.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Snow;
             CBUFFER_END
@@ -100,6 +101,8 @@ Shader "SnowboardAnywhere/Tracks"
                     s.sunKeep = CutSun(wall.y, max(wall.x, 0.0), float2(sun2.x * side, sun2.y));
                     s.ao *= CutSky(left, right);
                 }
+                s.sun = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
                 float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws));
                 return half4(c, i.col.a);
             }

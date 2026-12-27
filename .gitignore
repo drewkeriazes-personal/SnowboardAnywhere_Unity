@@ -92,5 +92,3 @@ docs/compare/unity/forest-check/
 # the tree kit stills and the ride-in clip (TreeShot, tools/canopy_clip.mjs)
 docs/compare/unity/treeshot/
 docs/compare/unity/canopy-clip*.mp4
-# the ambient occlusion modes side by side (tools/ao_stills.mjs)
-docs/compare/unity/ao/

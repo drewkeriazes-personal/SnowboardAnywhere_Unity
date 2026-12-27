@@ -54,8 +54,11 @@ namespace SnowboardAnywhere.Game.Riding
         public void Held(double dt)
         {
             if (Detached) { Session.Hold(); return; }
+            bool carried = Session.OnLift;
             Driver.Carry(dt);
+            if (carried) HearRider(); // the frame it lets the rider off at the top too, for its chime
             DrawRider((float)dt, false, false, Driver.LiftAirborne);
+            _riderSounds.treeThump = 0; // the last ridden frame's, already heard
             _riderSounds.onLift = Session.OnLift;
             _riderSounds.chairPassed = Session.OnLift && Session.Lift.passedTower;
         }

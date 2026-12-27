@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Settings.Tests
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
             "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "treeSnow", "riderHud" };
-        /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
-        static readonly string[] Grown = { "timeOfDay" };
+        /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
+        static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Settings.Tests
         static string JsStr(JsonElement e) => e.ValueKind == JsonValueKind.True ? "true" : e.ValueKind == JsonValueKind.False ? "false" : e.ValueKind == JsonValueKind.Number ? JsonOut.num(e.GetDouble()) : e.GetString();
 
         [Test]
-        public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.Defaults().json);
+        public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.TsDefaults().json);
 
         /// <summary>the audio rows' typed view: TS's defaults, the saved fields under it, and a restart keeps them</summary>
         [Test]
@@ -169,7 +169,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [TestCase("sectionsChanged", "changed")]
         public void RowsAreTs(string sections, string settings)
         {
-            var s = settings == "defaults" ? Game.UI.Settings.Defaults() : FromJson(fx.GetProperty(settings).GetString());
+            var s = settings == "defaults" ? Game.UI.Settings.TsDefaults() : FromJson(fx.GetProperty(settings).GetString());
             var ts = fx.GetProperty(sections).EnumerateArray().ToArray();
             var own = SettingsRows.SECTIONS.Where(x => OwnSections.Contains(x.title)).SelectMany(x => x.rows).Where(r => !Added.Contains(r.id)).ToArray();
             var sectionsTs = SettingsRows.SECTIONS.Where(x => !OwnSections.Contains(x.title)).ToArray();
@@ -230,7 +230,10 @@ namespace SnowboardAnywhere.Settings.Tests
                     if (l.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String) store.setItem(k, v.GetString());
                 var s = Game.UI.Settings.Load(store);
                 s.Save(store);
-                Assert.AreEqual(l.GetProperty("saved").GetString(), store.getItem("settings"), l.GetProperty("name").GetString());
+                string name = l.GetProperty("name").GetString();
+                // with no save to read, a new player's day is Unity's own (NewDayTests)
+                string want = name == "nothing saved" || name == "not JSON" ? Game.UI.Settings.Defaults().json : l.GetProperty("saved").GetString();
+                Assert.AreEqual(want, store.getItem("settings"), name);
             }
         }
 

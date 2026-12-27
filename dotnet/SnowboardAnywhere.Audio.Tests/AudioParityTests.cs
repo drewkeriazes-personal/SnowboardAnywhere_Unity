@@ -64,6 +64,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public double exertion { get; set; }
             public StrapState strapState { get; set; }
             public SkateState skate { get; set; }
+            public double skateUnclip => Tuning.SkateUnclip;
             public Discipline discipline { get; set; }
             public bool pressing { get; set; }
             public double pressBalance { get; set; }

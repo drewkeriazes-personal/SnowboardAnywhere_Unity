@@ -6,6 +6,7 @@ using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.Vfx;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -131,6 +132,26 @@ namespace SnowboardAnywhere.Game.App.Tests
             set["clouds"] = "scattered";
             scene.ApplySettings(set, "newSnow");
 
+            // the day a new player gets: flakes lit by the sun, and the moguls hold their size as it snows
+            foreach (var k in new[] { "clouds", "newSnow", "snowDay" }) set[k] = SnowboardAnywhere.Game.UI.Settings.Defaults()[k];
+            scene.ApplySettings(set, "newSnow");
+            for (int i = 0; i < 30; i++) yield return null;
+            var vfx = Object.FindAnyObjectByType<SnowVfx>();
+            Assert.AreEqual((0.6, 0.0, 0.6, Sim.SnowDay.fresh), (scene.SnowCover, sw.storm, sw.newSnow, sw.day), "sunny snow on 6 in, no deeper");
+            Assert.AreEqual(1 - 0.6 * 0.6, scene.Terrain.Moguls.Ground.mogulScale, 1e-9, "the bumps keep 64% of their height");
+            Assert.True(scene.Sky.Light.Bluebird, "a blue sky");
+            Assert.Greater(vfx.Snow.Count, 0, "flakes falling out of it");
+            vfx.LightFlakes(cam.transform.position);
+            Assert.AreEqual(1f, vfx.FlakeSun.w, "lit by the sun");
+            set["clouds"] = "flurries";
+            scene.ApplySettings(set, "clouds");
+            yield return null;
+            vfx.LightFlakes(cam.transform.position);
+            Assert.AreEqual(Vector4.zero, vfx.FlakeSun, "light snow's flakes keep their grey");
+            set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid";
+            scene.ApplySettings(set, "newSnow");
+            yield return null;
+
             // FEAT-535: the day runs while riding, and the sun, the light and the day's snow follow the clock
             var clock = scene.Sky.Clock;
             set["dayClock"] = 60.0; // an hour a minute
@@ -150,7 +171,31 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(-RenderSettings.sun.transform.forward.y, 0.2f, "the main light is the moon, above the horizon");
             Assert.AreEqual("clear", Lenses.Resolve("auto", "scattered", Math.Sin(scene.Sky.TrueSunElevation * Math.PI / 180)),
                 "Auto still picks the night's lens from the true sun");
-            set["dayClock"] = 0.0; set["timeOfDay"] = 15.0;
+            // Golden hour: the start stands in the sun and a ridge's lee does not, and Shadows takes the shade off and gives it back
+            set["dayClock"] = 0.0; set["timeOfDay"] = SettingsRows.GoldenHour;
+            scene.ApplySettings(set, "timeOfDay");
+            yield return null;
+            for (float s = Time.realtimeSinceStartup; !(scene.Mountains.Ready && scene.Mountains.Settled(scene.Sky.Light.LightDirPack));)
+            {
+                Assert.Less(Time.realtimeSinceStartup - s, 60, "the mountains' shade is baked");
+                yield return null;
+            }
+            for (float s = Time.time; Time.time - s < 1.1f;) yield return null; // it has come in
+            Assert.Greater(scene.Mountains.Sun(meta.StartX, meta.StartY).Value, 0.9, "the start is lit");
+            Assert.Less(scene.Mountains.Sun(-360, 171).Value, 0.1, "the lower Slot is in the ridge's shade");
+            float Shade() => Shader.GetGlobalVector("_MountainLight").z;
+            Assert.AreEqual(1f, Shade(), 1e-4f, "whole under a clear sky");
+            set["shadows"] = false;
+            scene.ApplySettings(set, "shadows");
+            yield return null;
+            Assert.AreEqual(0f, Shade(), "Shadows off");
+            Assert.IsNull(scene.Mountains.Sun(-360, 171), "and the spray looks for a ridge itself");
+            set["shadows"] = true;
+            scene.ApplySettings(set, "shadows");
+            yield return null;
+            Assert.AreEqual(1f, Shade(), 1e-4f, "back at once");
+
+            set["timeOfDay"] = 15.0;
             scene.ApplySettings(set, "timeOfDay");
 
             // the props wait for the real ground, which is in round the rider by now

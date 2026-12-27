@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
     /// <summary>
     /// The board's spray on a scripted hard carve, in powder, on a groomer and on ice, each shot from the same three views:
     /// the chase camera, against the sun, and across it. The ride and the cameras do not read the spray, so two checkouts
-    /// shoot the same frames. Two more scenes: the same carve in a storm, the camera riding with him so the flakes streak, and a
-    /// bare ridge in a strong wind on a clear day. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
+    /// shoot the same frames. Three more scenes: the same carve in a storm, the camera riding with him so the flakes streak, and in
+    /// sunny snow from all three views, and a bare ridge in a strong wind on a clear day. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
     /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
     /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 40]</c>.
     /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
@@ -70,6 +70,11 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             {
                 Name = "flakes", X = -734, Y = 1728, HeadingDeg = 20, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 },
                 Cover = Cover.Storm, ChaseOnly = true,
+            },
+            new Scene
+            {
+                Name = "sunnysnow", X = -734, Y = 1728, HeadingDeg = 20, NewSnow = 0.6, Snow = new HeldSnow { Powder = 1, Depth = 0.27 },
+                Cover = Cover.SunnySnow,
             },
             new Scene
             {

@@ -176,6 +176,57 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.Less(steep.offAxis, 34 * 0.8f, "the rider still in frame");
         }
 
+        /// <summary>the close camera at speed down a plane, then look behind held 1.2 s: the run above, over the rider</summary>
+        [TestCase(15, "")]
+        [TestCase(20, "")]
+        [TestCase(25, "")]
+        [TestCase(20, "height=6")]
+        public void LookingBehindTheCloseCameraSeesTheRunAbove(double degrees, string knobs)
+        {
+            var p = new Plane(degrees);
+            var cam = new ChaseCamera(p, () => 0.5f)
+                { Mode = CameraMode.close, CloseView = Framing.Parse(knobs, ChaseCamera.Close) };
+            cam.Snap(68);
+            CameraPose pose = default;
+            for (int i = 0; i < 312; i++)
+            {
+                p.Rider.Update(Dt, new Sim.Input());
+                pose = cam.Update(Dt, new CameraInput { glance = i >= 240 }, 68);
+            }
+            var r = p.Rider;
+            var lens = pose.Position;
+            var view = (pose.Target - lens).Normalized;
+            Assert.Less(view.X * r.Vx + view.Z * r.Vy, 0, "looks back up the hill");
+            // on a plane: how high the lens is over the snow, and how fast the centre of the view closes on it
+            var (x, y, z) = WorldFrame.ToPack(lens);
+            double fall = Math.Tan(degrees * Math.PI / 180), closing = fall * Flat(view) - view.Y;
+            double reach = closing <= 0 ? double.PositiveInfinity : (z - p.Ground.groundHeight(x, y)) / closing * Flat(view);
+            var toRider = WorldFrame.Point(r.X, r.Y, r.Z + 1) - lens;
+            Assert.Greater(reach - Flat(toRider), 15, "the centre of the view on the run over 15 m above the rider");
+            double below = Math.Asin(view.Y) - Math.Asin(toRider.Normalized.Y);
+            Assert.That(Math.Tan(below) / Math.Tan(34 * Math.PI / 180), Is.InRange(0.05, 0.9), "the rider low in the frame");
+        }
+
+        [Test]
+        public void LettingGoOfLookBehindPutsTheCloseCameraBack()
+        {
+            var p = new Plane(20);
+            var glanced = new ChaseCamera(p, () => 0.5f) { Mode = CameraMode.close };
+            var ahead = new ChaseCamera(p, () => 0.5f) { Mode = CameraMode.close };
+            glanced.Snap(68);
+            ahead.Snap(68);
+            CameraPose a = default, b = default;
+            for (int i = 0; i < 552; i++)
+            {
+                p.Rider.Update(Dt, new Sim.Input());
+                a = glanced.Update(Dt, new CameraInput { glance = i >= 240 && i < 312 }, 68);
+                b = ahead.Update(Dt, default, 68);
+                if (i == 311) Assert.Greater((a.Position - b.Position).Magnitude, 4, "swung round while held");
+            }
+            Assert.Less((a.Position - b.Position).Magnitude, 0.02f, "back in its riding place 4 s after");
+            Assert.Less((a.Target - b.Target).Magnitude, 0.02f, "looking where it did");
+        }
+
         /// <summary>trunks beside the fall line, one every 5 m on alternate sides, each crossing the camera's padded line</summary>
         static Collider Glade()
         {

@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         [TestCase(Cover.Few, Cover.Few)]
         [TestCase(Cover.Scattered, Cover.Scattered)]
         [TestCase(Cover.Broken, Cover.Broken)]
+        [TestCase(Cover.SunnySnow, Cover.Few)]
         public void TheOverviewClearsTheSnowfall(Cover set, Cover drawn)
         {
             var d = Weather.Drawn(set, true);

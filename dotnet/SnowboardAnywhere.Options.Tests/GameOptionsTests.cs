@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("lowgfx")] [TestCase("bridgeguess")]
         [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
         [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
-        [TestCase("noforestsound")]
+        [TestCase("noforestsound")] [TestCase("nomountainshade")]
         public void TsFlags(string name)
         {
             var o = Url(name);
@@ -117,6 +117,15 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(o.NoForestSound, Is.True);
             Assert.That(GameOptions.Specs.Single(s => s.Name == "noforestsound").Live, Is.True,
                 "the A/B is flipped from the console mid-ride");
+        }
+
+        [Test]
+        public void FarRockIsALivePick()
+        {
+            Assert.That(Args().FarRock, Is.Null);
+            Assert.That(Args("-farRock", "winter").FarRock, Is.EqualTo("winter"));
+            Assert.That(Args("-farRock", "summer").Warnings, Is.Not.Empty);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "farRock").Live, Is.True, "compared from the console mid-ride");
         }
 
         [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
@@ -175,13 +184,8 @@ namespace SnowboardAnywhere.Options.Tests
                 Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
             Assert.That((o.Weather, o.Cover, o.ShadowType, o.People), Is.EqualTo(("clear", "off", (ShadowFilter?)ShadowFilter.Off, "sitters")));
             Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
-            Assert.That((Args().Ao, Args("-ao", "normals").Ao, Args("-ao", "off").Ao, Args("-ao", "depth").Ao), Is.EqualTo(
-                ((AmbientOcclusion?)null, (AmbientOcclusion?)AmbientOcclusion.Normals, (AmbientOcclusion?)AmbientOcclusion.Off,
-                    (AmbientOcclusion?)AmbientOcclusion.Depth)));
-            var none = Args("-ao", "none");
-            Assert.That((none.Ao, none.Warnings.Count), Is.EqualTo(((AmbientOcclusion?)null, 1)),
-                "an unknown one warns and changes nothing");
-            foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
+            foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm", "sunnysnow" })
+                Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
         }
 
         [Test]
@@ -240,7 +244,7 @@ namespace SnowboardAnywhere.Options.Tests
             var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames", "-gaugeStills", "g", "-gearStill", "gear");
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames, app.GaugeStills, app.GearStill), Is.EqualTo((0, "maps", true, "frames", "g", "gear")),
                 "the App's and the pad's own flags");
-            Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
+            Assert.That(Args("-noocclusion", "-midcards", "2000").Warnings, Is.Empty, "the tree tools' flags pass through");
             Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");
         }
 

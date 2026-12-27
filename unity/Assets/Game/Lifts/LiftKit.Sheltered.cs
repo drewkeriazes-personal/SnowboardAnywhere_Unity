@@ -43,8 +43,9 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             var s = l.feature.Stations[atB ? l.feature.Stations.Length - 1 : 0];
             int back = atB ? 1 : -1;
-            double bx = back * Math.Sin(l.yaw), by = back * Math.Cos(l.yaw);
-            double x = s[0] + l.lateral[0] * l.Middle, y = s[1] + l.lateral[1] * l.Middle;
+            int end = atB ? l.along.Length - 1 : 0;
+            double bx = back * l.along[end][0], by = back * l.along[end][1];
+            var (x, y, _) = l.Beside(end, l.Middle);
             var whole = new StationStand(x, y, s[2], bx, by, 0, 0);
             if (roof == null) return whole;
             var (length, width) = StationSize(l.Station);

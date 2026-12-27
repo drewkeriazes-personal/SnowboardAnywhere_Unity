@@ -47,12 +47,6 @@ namespace SnowboardAnywhere.Game.UI
             urp.shadowCascadeCount = (s.on("csmExperimental") || o.Csm) && !o.NoCsm ? 4 : 1;
         }
 
-        /// <summary>the camera drawn by the pipeline's renderer with this ambient occlusion (null: left as it is)</summary>
-        public static void SetAo(Camera cam, AmbientOcclusion? ao)
-        {
-            if (ao != null) cam.GetUniversalAdditionalCameraData().SetRenderer((int)ao);
-        }
-
         /// <summary>
         /// TS FEAT-237's filters on URP: off (or Shadows off) none; basic URP's hard shadows (TS BasicShadowMap, unfiltered);
         /// pcf soft at Low, URP's 4 PCF taps (TS PCFShadowMap); soft, the default, soft at the pipeline's quality

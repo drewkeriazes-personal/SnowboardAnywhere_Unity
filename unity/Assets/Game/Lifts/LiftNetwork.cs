@@ -113,9 +113,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var r = stream.Reader;
             for (int i = 0; i < lifts.Count && rebuilt < cap; i++)
             {
-                var st = lifts[i].feature.Stations;
-                double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
-                foreach (var p in st) { x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]); }
+                var (x0, y0, x1, y1) = Box(lifts[i]);
                 x0 -= 30; y0 -= 30; x1 += 30; y1 += 30;
                 if (level[i] < 1)
                 {
@@ -170,15 +168,22 @@ namespace SnowboardAnywhere.Game.Lifts
             for (int i = 0; i < lifts.Count; i++)
             {
                 if (shown[i]) continue;
-                double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
-                foreach (var p in lifts[i].curve)
-                {
-                    x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]);
-                }
+                var (x0, y0, x1, y1) = Box(lifts[i]);
                 if (!groundReady(x0, y0, x1, y1)) continue;
                 shown[i] = true;
                 Revealed(i);
             }
+        }
+
+        /// <summary>the box round a lift's whole cable, its bends too (pack x, y)</summary>
+        static (double x0, double y0, double x1, double y1) Box(LiftRuntime l)
+        {
+            double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
+            foreach (var p in l.curve)
+            {
+                x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]);
+            }
+            return (x0, y0, x1, y1);
         }
 
         /// <summary>lift i is drawn (false while the ground under it is still coming)</summary>

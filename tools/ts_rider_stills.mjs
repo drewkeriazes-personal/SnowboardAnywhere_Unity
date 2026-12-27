@@ -34,7 +34,7 @@ await page.goto(`http://localhost:${server.address().port}/index.html?pack=synth
 await page.waitForFunction(() => window.__step, null, { timeout: 120000 });
 await page.evaluate(() => window.__step(30, 1 / 60)); // let the world settle once
 
-for (const s of states) {
+for (const s of states.filter((s) => !s.skate)) { // the skating ones are Unity's own
   const shots = await page.evaluate((s) => {
     const sim = window.__sim, r = sim.rider, rv = sim.riderView, scene = sim.scene, renderer = sim.renderer;
     rv.absorb.update = () => {}; rv.absorb.reset(); // no mogul absorb: the Unity view has none yet

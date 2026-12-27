@@ -228,7 +228,7 @@ namespace SnowboardAnywhere.Audio.Tests
         {
             public double speed { get; set; }
             public bool onGround { get; set; }
-            public bool onLift => false;
+            public bool onLift { get; set; }
             public bool chairPassed => false;
             public bool tuck => false;
             public double treeThump => 0;
@@ -252,6 +252,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public double exertion => 0;
             public StrapState strapState => StrapState.None;
             public SkateState skate => SkateState.None;
+            public double skateUnclip => Tuning.SkateUnclip;
             public Discipline discipline => Discipline.Board;
             public bool pressing => false;
             public double pressBalance => 0;
