@@ -94,10 +94,11 @@ namespace SnowboardAnywhere.Game.Terrain
             if (winter != null) _winter = Array.ConvertAll(winter.Cells, share => (byte)(share * 255 + 0.5f));
         }
 
-        /// <summary>a worker: a map that fails is logged by <see cref="Workers"/> and left out</summary>
+        /// <summary>a worker: a map that fails is logged and left out, the log first so it never trails the count</summary>
         void Bake(Action make)
         {
             try { if (!_closed) make(); }
+            catch (Exception e) { Debug.LogException(e); }
             finally { Interlocked.Decrement(ref _baking); }
         }
 
