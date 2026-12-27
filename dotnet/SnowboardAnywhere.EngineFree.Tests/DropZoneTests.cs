@@ -46,6 +46,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }).ToList();
         }
 
+        /// <summary>
+        /// how far the top of a lift that bends (Riva Bahn) is from TS's, which unloads it 8 m down the straight line between its
+        /// stations and not down the lift's own, and how far the clear snow found beside it may be (m)
+        /// </summary>
+        const double BentTop = 1, BentDrop = 6;
+
+        static bool Bends(DropZone z) => z.lift != null && LiftBends.Corners(z.lift.feature).Length > 2;
+
         [Test]
         public void ZonesMatchTs()
         {
@@ -56,7 +64,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 string at = $"zone {i} {b.Name}";
                 Assert.AreEqual(b.Name, a.name, at);
                 Assert.AreEqual(b.Kind, a.kind.ToString(), at);
-                Assert.AreEqual(b.X, a.x, 1e-6, at); Assert.AreEqual(b.Y, a.y, 1e-6, at); Assert.AreEqual(b.Z, a.z, 1e-6, at);
+                double near = Bends(a) ? BentTop : 1e-6;
+                Assert.AreEqual(b.X, a.x, near, at); Assert.AreEqual(b.Y, a.y, near, at); Assert.AreEqual(b.Z, a.z, near, at);
                 CollectionAssert.AreEqual(b.Also, a.also, $"{at}: also");
                 Assert.AreEqual(b.Course, a.course?.id, at);
             }
@@ -81,7 +90,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 var s = DropZones.Spot(z, lr);
                 double d = Math.Sqrt((s[0] - b.DropX) * (s[0] - b.DropX) + (s[1] - b.DropY) * (s[1] - b.DropY));
                 double dh = Math.Abs(Math.Atan2(Math.Sin(s[2] - b.DropH), Math.Cos(s[2] - b.DropH)));
-                if (d > 0.01 || dh > 1e-3)
+                if (Bends(z)) Assert.That(d, Is.LessThan(BentDrop), $"{b.Name}: still beside its top station");
+                else if (d > 0.01 || dh > 1e-3)
                 {
                     far++;
                     worst += $"\n  {b.Kind} {b.Name}: {d:F3} m, {dh * 180 / Math.PI:F2} deg off"

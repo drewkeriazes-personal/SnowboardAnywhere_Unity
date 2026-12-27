@@ -2,13 +2,17 @@ using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
-    /// <summary>a carrier a camera needs: its grip in Unity space, which rope it is on, and the levels to draw it at</summary>
+    /// <summary>
+    /// a carrier a camera needs: its grip in Unity space, the way it travels (unit, east and north), which rope it is on, and
+    /// the levels to draw it at
+    /// </summary>
     public struct SeenCarrier
     {
-        public float X, Y, Z;
+        public float X, Y, Z, East, North;
         public int Side, Levels;
     }
 
@@ -79,7 +83,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 if (levels == 0) continue;
                 for (int side = 1; side >= -1; side -= 2)
                 {
-                    double offX = l.lateral[0] * l.RopeAt(side), offY = l.lateral[1] * l.RopeAt(side);
+                    double off = l.RopeAt(side);
                     // the stretch on this rope, as distances round the loop
                     double from = side > 0 ? s.From : loop - s.To, to = side > 0 ? s.To : loop - s.From;
                     int piece = s.Piece;
@@ -92,13 +96,16 @@ namespace SnowboardAnywhere.Game.Lifts
                         {
                             if (i == hidden) continue;
                             double at = zero + i * l.spacing;
-                            piece = At(side > 0 ? at : loop - at, piece, out double x, out double y, out double z);
-                            var p = WorldFrame.Point(x + offX, y + offY, z);
+                            piece = At(side > 0 ? at : loop - at, piece, out double x, out double y, out double z,
+                                out double alongX, out double alongY);
+                            var p = WorldFrame.Point(x + alongY * off, y - alongX * off, z);
                             int own = levels > 0 ? levels : view.Levels(p.X, p.Y, p.Z, reach);
                             if (own == 0) continue;
                             if (n == seen.Length) Array.Resize(ref seen, Math.Max(64, 2 * n));
                             ref var c = ref seen[n++];
                             (c.X, c.Y, c.Z, c.Side, c.Levels) = (p.X, p.Y, p.Z, side, own);
+                            double unit = side / Math.Max(1e-9, Geom2D.Length(alongX, alongY));
+                            (c.East, c.North) = ((float)(alongX * unit), (float)(alongY * unit));
                         }
                     }
                 }
@@ -106,8 +113,11 @@ namespace SnowboardAnywhere.Game.Lifts
             return n;
         }
 
-        /// <summary><see cref="LiftRuntime.PointAt"/>, looking from the piece of cable the last one was on; returns this one's</summary>
-        int At(double d, int piece, out double x, out double y, out double z)
+        /// <summary>
+        /// the cable d m from station a and the way it runs there, as <see cref="LiftRuntime.OnRope"/> has them, looking from
+        /// the piece of cable the last one was on; returns this one's
+        /// </summary>
+        int At(double d, int piece, out double x, out double y, out double z, out double alongX, out double alongY)
         {
             var cum = _lift.cum;
             while (piece > 0 && cum[piece] > d) piece--;
@@ -115,6 +125,8 @@ namespace SnowboardAnywhere.Game.Lifts
             double[] a = _lift.curve[piece], b = _lift.curve[piece + 1];
             double t = (d - cum[piece]) / Math.Max(1e-6, cum[piece + 1] - cum[piece]);
             x = a[0] + (b[0] - a[0]) * t; y = a[1] + (b[1] - a[1]) * t; z = a[2] + (b[2] - a[2]) * t;
+            (a, b) = (_lift.along[piece], _lift.along[piece + 1]);
+            alongX = a[0] + (b[0] - a[0]) * t; alongY = a[1] + (b[1] - a[1]) * t;
             return piece;
         }
     }

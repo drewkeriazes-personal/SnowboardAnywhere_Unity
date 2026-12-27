@@ -63,16 +63,10 @@ namespace SnowboardAnywhere.Game.UI.Map
                 double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
                 double dirX = b[0] - a[0], dirY = b[1] - a[1], dirLen = Geom2D.Length(dirX, dirY), dl = dirLen > 0 ? dirLen : 1;
                 double LineZ(double x, double y) => a[2] + (b[2] - a[2]) * Math.Max(0, Math.Min(1, ((x - a[0]) * dirX + (y - a[1]) * dirY) / (dl * dl)));
-                bool upFromA = a[2] <= b[2];
-                double[] lo = upFromA ? a : b, hi = upFromA ? b : a;
-                double ux = (hi[0] - lo[0]) / dl, uy = (hi[1] - lo[1]) / dl;
-                double bx = lo[0] + ux * LiftLine.LOAD_OFFSET, by = lo[1] + uy * LiftLine.LOAD_OFFSET;
-                double tx = hi[0] - ux * LiftLine.LOAD_OFFSET, ty = hi[1] - uy * LiftLine.LOAD_OFFSET;
-                o.Add(new MapLift
-                {
-                    feature = l, kind = KindOf(l.Type, towers), lateral = new[] { dirY / dl, -dirX / dl }, upFromA = upFromA,
-                    bottom = new[] { bx, by, LineZ(bx, by) }, top = new[] { tx, ty, LineZ(tx, ty) },
-                });
+                var line = new MapLift { feature = l, kind = KindOf(l.Type, towers) };
+                LiftBends.SetEnds(line, LiftBends.Corners(l));
+                foreach (var end in new[] { line.bottom, line.top }) end[2] = LineZ(end[0], end[1]);
+                o.Add(line);
             }
             return o;
         }
