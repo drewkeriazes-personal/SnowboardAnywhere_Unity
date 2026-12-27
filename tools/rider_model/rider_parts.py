@@ -96,13 +96,14 @@ ANKLE_FROM, ANKLE_OVER = 0.15, 0.12  # where a shin gives way to its foot, for a
 def w_pants(p):
     """
     the volume on the thigh and shin with a wide, soft falloff over the hip and the knee, the hem on the foot, the crotch on the
-    hips; behind it one cloth lies over both sides of the seat. Below the crotch each leg is its own side: a blend across x = 0 there would hang the inside of one leg on the other.
+    hips; behind it one cloth lies over both sides of the seat. Below the crotch each leg is its own side: a blend across x = 0
+    there would hang the inside of one leg on the other.
     """
     z, behind = p[:, 2], smoothstep(0, 0.06, p[:, 1])
     w = side_chain(p, ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot"], ["Hips", "RightUpLeg", "RightLeg", "RightFoot"],
                    [groin(p), 0.49, ANKLE_FROM], [0.20 + 0.10 * smoothstep(0, 0.10, p[:, 1]), 0.26, ANKLE_OVER],
                    blend=0.03 * smoothstep(0.74, 0.82, z) + 0.05 * behind * smoothstep(0.78, 0.88, z))
-    c = 0.55 * (1 - smoothstep(0.0, 0.11, np.abs(p[:, 0]))) * smoothstep(0.71 - 0.05 * behind, 0.84 + 0.04 * behind, z)
+    c = 0.80 * (1 - smoothstep(0.0, 0.11, np.abs(p[:, 0]))) * smoothstep(0.71 - 0.05 * behind, 0.84 + 0.04 * behind, z)
     hips = to_matrix(len(p), (1.0, {"Hips": np.ones(len(p))}))
     return (1 - c)[:, None] * w + c[:, None] * hips
 

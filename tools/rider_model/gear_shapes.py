@@ -189,6 +189,11 @@ def _step_parts(p):
     return smin(smin(base, side, .006), loop, .004), foot, back, np.minimum(np.minimum(hooks, hinge), catch)
 
 
+def step_regions():
+    """the parts a pant leg comes near, named as binding.regions() names its own, in the binding's frame"""
+    return {"BindingHighback": lambda q: _step_parts(q)[2], "BindingStraps": lambda q: np.minimum(_step_parts(q)[0], _step_parts(q)[3])}
+
+
 def step_in(p):
     q = B.own(p)
     return np.min(_step_parts(q), axis=0)
@@ -295,6 +300,11 @@ MINI_BED = np.array([MINI[1], MINI[2], MINI[0]])
 
 def mini_binding(p):
     return np.min(_mini_binding(B.own(p) / MINI_BED), axis=0) * MINI_BED.min()
+
+
+def mini_regions():
+    part = lambda *k: lambda q: np.min([_mini_binding(q / MINI_BED)[i] for i in k], axis=0) * MINI_BED.min()
+    return {"BindingHighback": part(1), "BindingStraps": part(2, 3)}
 
 
 def paint_mini_binding(p, n):

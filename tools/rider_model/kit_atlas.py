@@ -169,9 +169,9 @@ def tangents(v, n, f, uv):
 
 def worn(mades, instead=None, on=None):
     """
-    the light meshes a piece sits among, right sides too: `instead` (a variant's object) takes its default's place. For the jacket
-    (`on` its object) without the pants under it, which never shade its outside: its drape is kept from other pants
-    (build_rider.JACKET), and where the two cross they would bake it black
+    the light meshes a piece sits among, right sides too: `instead` (a variant's object) takes its default's place. The jacket and
+    the pants (`on` the object baked) go without the other: the hem moves over the thighs, so its shade on them, or theirs in it,
+    would lie bare as a black band. The game's own light shades the one under the other
     """
     vs, fs, base = [], [], 0
     gone = R.VARIANTS
@@ -179,8 +179,11 @@ def worn(mades, instead=None, on=None):
         ob = m.piece.ob
         if m.piece.static or (ob in gone and ob != instead) or ob == gone.get(instead):
             continue
+        z = m.lp[:, 2]
+        beside = {("pants", "Rider_Jacket"): z < C.HEM - .06, ("jacket", "Rider_Pants"): z > C.HEM + .14}.get(
+            (m.piece.name, on), np.ones(len(z), bool))
         for flip in ((1, -1) if m.piece.mirror else (1,)):
-            f = m.lf[(m.lp[m.lf][:, :, 2] < C.HEM - .06).all(1)] if m.piece.name == "pants" and on == "Rider_Jacket" else m.lf
+            f = m.lf[beside[m.lf].all(1)]
             vs.append(m.lv * [flip, 1, 1])
             fs.append((f if flip > 0 else f[:, ::-1]) + base)
             base += len(m.lv)
@@ -194,7 +197,7 @@ def bake(mades, lining, size, out, over=1, rays=40, name="RiderKit"):
     normal[:] = (.5, .5, 1)
     filled = np.zeros(big * big, bool)
     trees = {k: worn(mades, k) for k in {m.piece.ob for m in mades} & set(R.VARIANTS)}
-    trees[None], trees["Rider_Jacket"] = worn(mades), worn(mades, on="Rider_Jacket")
+    trees.update({None: worn(mades)}, **{k: worn(mades, on=k) for k in ("Rider_Jacket", "Rider_Pants")})
     for m in mades:
         t0 = time.time()
         own = ~m.lining

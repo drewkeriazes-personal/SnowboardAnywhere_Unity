@@ -150,6 +150,8 @@ class Cloth:
             if name.startswith("hip "):  # the crotch hangs on both legs: a leg's section is its own cloth, closed straight across
                 other = _past("RightUpLeg" if name[4] == "L" else "LeftUpLeg")
                 own = np.maximum(self.w[a][:, other].sum(1), self.w[b][:, other].sum(1)) < .1
+                if not own.any():
+                    continue
                 a, b = a[own], b[own]
             t = s[a] / (s[a] - s[b])
             p = self.co[a] + (self.co[b] - self.co[a]) * t[:, None]

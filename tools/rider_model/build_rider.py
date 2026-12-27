@@ -105,7 +105,11 @@ def make(cache):
         if p.name in cloths:
             pattern, quads, riding = cloths[p.name]
             if p.name == "pants":
-                riding = C.calmed(pattern, quads, riding)
+                w = spread.weights(R.limit(p.weights(pattern)))
+                bind = D.unmoved(C.calmed(pattern, quads, riding), w, m)
+                riding = D.moved(C.stood_legs(pattern, quads, bind), w, m)
+            else:
+                riding = C.calmed_hem(pattern, quads, riding)
             made = P.cloth(p, pattern, quads, riding, kit_paint.pants_relief if p.name == "pants" else None, m)
             P.turn_in(made, P.edge_pants if p.name == "pants" else P.edge_jacket, m)
         else:

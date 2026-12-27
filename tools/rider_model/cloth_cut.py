@@ -157,7 +157,7 @@ def stood_up(bind):
 
 
 LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back): roomy over the thigh, in at the knee, straight over the boot
-    (LEG_HEM - 0.05, 0.101, 0.000, 0.083, 0.078, 0.092, 0.092), (0.18, 0.101, 0.000, 0.088, 0.081, 0.095, 0.098),
+    (LEG_HEM - 0.05, 0.101, 0.000, 0.083, 0.078, 0.092, 0.102), (0.18, 0.101, 0.000, 0.088, 0.081, 0.095, 0.104),
     (0.28, 0.102, 0.002, 0.097, 0.085, 0.098, 0.109), (0.38, 0.102, 0.002, 0.099, 0.085, 0.100, 0.113),
     (0.49, 0.102, 0.000, 0.099, 0.086, 0.112, 0.099), (0.57, 0.103, 0.000, 0.108, 0.092, 0.120, 0.109),
     (0.67, 0.105, 0.001, 0.118, 0.101, 0.133, 0.128), (0.77, 0.106, 0.004, 0.115, 0.104, 0.133, 0.142),
@@ -167,7 +167,7 @@ LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back): roomy over the thig
 
 def leg_hem(p):
     """the height the pants end at: in front over the boot's top, a finger over the binding's ankle strap"""
-    return LEG_HEM + 0.010 * smoothstep(0.03, -0.09, p[:, 1])
+    return LEG_HEM + 0.016 * smoothstep(0.03, -0.09, p[:, 1])
 
 
 def pants_ease(p):
@@ -185,18 +185,44 @@ def pants_solid():
     return lambda p: smin(legs(p), seat(p), 0.05)
 
 
-def calmed(pattern, quads, v, rounds=30):
-    """the draped pants with the small crumples behind the knee and down the calf run together, so the few big folds are left"""
-    where = smoothstep(-0.05, 0.02, pattern[:, 1]) * smoothstep(0.17, 0.23, pattern[:, 2]) * smoothstep(0.70, 0.60, pattern[:, 2])
+def _smoothed(quads, v, where, rounds):
+    """points of a sheet run together with their neighbours over the share `where`, in and out by turns so it keeps its size (Taubin)"""
     e = np.concatenate([quads[:, [i, (i + 1) % 4]] for i in range(4)])
     e = np.concatenate([e, e[:, ::-1]])
     count = np.bincount(e[:, 0], minlength=len(v))[:, None]
     v = v.copy()
-    for step in (0.6, -0.62) * rounds:  # in and out by turns (Taubin), so the leg keeps its size
+    for step in (0.6, -0.62) * rounds:
         mean = np.zeros_like(v)
         np.add.at(mean, e[:, 0], v[e[:, 1]])
-        v += (0.15 + 0.85 * where)[:, None] * step * (mean / count - v)
+        v += where[:, None] * step * (mean / count - v)
     return v
+
+
+def calmed(pattern, quads, v):
+    """the draped pants with the small crumples behind the knee and down the calf run together, so the few big folds are left"""
+    where = smoothstep(-0.05, 0.02, pattern[:, 1]) * smoothstep(0.17, 0.23, pattern[:, 2]) * smoothstep(0.70, 0.60, pattern[:, 2])
+    return _smoothed(quads, v, 0.15 + 0.85 * where, 10)
+
+
+def calmed_hem(pattern, quads, v):
+    """the draped jacket with the small crumples where its hem lies on the thighs run together: a heavy shell's hem hangs flat there"""
+    where = smoothstep(0.12, 0.04, pattern[:, 1]) * smoothstep(HEM + 0.14, HEM + 0.06, pattern[:, 2])
+    return _smoothed(quads, v, where, 25)
+
+
+def stood_legs(pattern, quads, bind):
+    """
+    the pants' bind places for a rider who stands: they are draped with the legs apart and the hips bent, and closing those laps
+    the inside of one leg over the other and folds the seat over in a shelf. Each leg keeps its own side and the shelf runs out
+    """
+    x, y, z = pattern.T
+    side, low = np.where(x < 0, -1.0, 1.0), smoothstep(0.73, 0.64, z)
+    v, off = bind.copy(), bind[:, 0] * side
+    kept = np.where(off < 0.018, 0.002 + 0.016 * np.exp(np.minimum(off - 0.018, 0) / 0.016), off)
+    v[:, 0] += side * low * (kept - off)
+    behind = smoothstep(-0.02, 0.05, y) * smoothstep(0.50, 0.62, z) * smoothstep(0.98, 0.90, z)
+    inner = smoothstep(0.09, 0.05, np.abs(x)) * smoothstep(0.45, 0.55, z) * smoothstep(0.76, 0.68, z)
+    return _smoothed(quads, v, np.maximum(0.6 * behind, inner), 45)
 
 
 def rim_of(q):

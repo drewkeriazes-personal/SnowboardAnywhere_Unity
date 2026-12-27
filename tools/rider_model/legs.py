@@ -11,14 +11,20 @@ the size is a shape of, on the same garments, skinning and poses (volume.py runs
              highback and off the straps
 """
 import math
+import os
 
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 import binding
+import gear_shapes
 import rider_parts as R
+import spread
 
 B = R.B
+GEAR_BLEND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity", "Assets", "Game", "Rider", "Model", "Source~",
+                          "RiderGear.blend")
 
 
 def girth(p):
@@ -207,6 +213,27 @@ def fit(pants, boot, regions, drawn, loads):
     return worst
 
 
+class Strapless:
+    """a boot of the gear file on the rider's left foot, hung on shin and foot as RiderRigGear.HangBoots does"""
+
+    def __init__(self, me):
+        self.co = np.array([v.co for v in me.vertices]) + gear_shapes.FOOT
+        up = R.smoothstep(R.ANKLE_FROM - R.ANKLE_OVER / 2, R.ANKLE_FROM + R.ANKLE_OVER / 2, self.co[:, 2])
+        self.w = R.to_matrix(len(up), (1.0, {"LeftLeg": up, "LeftFoot": 1 - up}))
+
+    def game_weights(self):
+        return np.pad(self.w, ((0, 0), (0, len(spread.weights(self.w[:1])[0]) - self.w.shape[1])))
+
+
+def strapless():
+    """[(the board they come with, the left boot, its binding's regions as binding.regions() has them)]"""
+    names = ["Boot_L", "MiniBoot_L"]
+    with bpy.data.libraries.load(GEAR_BLEND) as (_, take):
+        take.meshes = list(names)  # Blender puts the meshes in the list it is given
+    step, mini = gear_shapes.step_regions(), gear_shapes.mini_regions()
+    return [(what, Strapless(bpy.data.meshes[n]), r) for what, n, r in zip(("step-in", "mini board"), names, (step, mini))]
+
+
 # ---------------------------------------------------------------- the limits
 
 KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still narrows to its knee
@@ -244,11 +271,11 @@ def check(cloths, cases, drawn, loads):
                 seen("hip's corner", hip_corner(c, W, p), CORNER, what)
                 for part, value in stretch(c, p).items():
                     seen(f"{part}'s stretch", value, STRETCH[part], what)
-    regions = binding.regions()
-    for what, limit in GEAR.items():
-        seen(what, 0, limit, "")
-    for what, (value, *where) in fit(pants, boots, regions, drawn, loads).items():
-        seen(what, value, GEAR[what], where)
+    for on, boot, regions in [("", boots, binding.regions()), *strapless()]:
+        for what, limit in GEAR.items():
+            seen(f"{what} {on}", 0, limit, "")
+        for what, (value, *where) in fit(pants, boot, regions, drawn, loads).items():
+            seen(f"{what} {on}", value, GEAR[what], where)
     for what, (value, limit, where) in worst.items():
         print(f"  {'over' if value > limit else 'kept':5s}{what:32s} {value:6.3f} of {limit:6.3f}  {where}")
     over = sum(value > limit for value, limit, _ in worst.values())

@@ -67,6 +67,26 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.Greater(Area(cut) / rest, least, "of the cloth's section halfway through the joint");
         }
 
+        /// <summary>a leg in loose pants is widest at the thigh, not at its knee or its boot (volume.py's legs.py measures the bends too)</summary>
+        [Test]
+        public void HisLegsAreThickestAtTheThigh([Values(1, -1)] int side)
+        {
+            var cloth = Near.SelectMany(r =>
+            {
+                var at = r.sharedMesh.vertices;
+                return r.sharedMesh.GetTriangles((int)M.Pants).Distinct().Select(i => at[i]);
+            }).ToArray();
+            float Size(float height)
+            {
+                var ring = cloth.Where(v => Mathf.Abs(v.y - height) < 0.015f && v.x * side > 0).ToArray();
+                Assert.Greater(ring.Length, 12, $"the leg at {height} m");
+                return (ring.Max(v => v.x) - ring.Min(v => v.x) + ring.Max(v => v.z) - ring.Min(v => v.z)) / 2;
+            }
+            float thigh = Size(0.68f);
+            Assert.Less(Size(0.49f) / thigh, 0.95f, "the knee");
+            Assert.Less(Size(0.36f) / thigh, 0.95f, "the calf");
+        }
+
         /// <summary>
         /// the segments the middle of `joint` cuts the clothes in: where the joint's own bone and those past it carry half of
         /// the cloth. The torso's and the limbs' meshes meet there, so a shoulder's or a hip's ring is in both

@@ -126,6 +126,7 @@ Two of its rows need a note. "Unity's LODGroup: skip" is about trees and terrain
 | Dec 23 | "the shoulders look too square" | Check the resting pose, not only the pose it was built in | #851 |
 | Dec 23 | "take a look at the real structures online to get help with modeling" | Photos of the real thing come before the first shape | #864 |
 | Dec 23 | "the model for the rider has meat and a person under the jacket" | Keep the volume when it moves | #875 |
+| Dec 25 | "bones out unrealistically ... needing meat in them. the fabric is stretched tight in some places where it shouldnt be. and the hips jaunt out wierdly" | Put a real leg under the cloth, thickest at the thigh, and judge the bend with textures off first | #917 |
 
 Written on cards in someone else's words, so the sense is his but not the wording:
 
