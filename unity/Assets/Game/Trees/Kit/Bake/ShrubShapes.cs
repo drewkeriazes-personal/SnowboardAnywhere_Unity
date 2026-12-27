@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 if (kind == YoungConifer) continue;
                 for (int v = 0; v < Kinds[kind].Variants; v++)
                 {
-                    var b = kind == Willow ? WillowMesh(v, cellMean, barkMean) : kind == Oak ? OakMesh(v, cellMean, barkMean) : MoundMesh(kind, v, cellMean);
+                    var b = kind == Willow ? WillowMesh(v, cellMean, barkMean)
+                        : kind == Oak ? OakMesh(v, cellMean, barkMean) : MoundMesh(kind, v, cellMean);
                     o[FirstMesh[kind] + v] = b.Build(Kinds[kind].Radius);
                 }
             }
@@ -38,7 +39,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static double Or(double mean) => mean != 0 ? mean : 0.5;
 
-        /// <summary>the root half of a twig cell: a shrub is small on screen, and the cell's finest twigs would run together there</summary>
+        /// <summary>the root half of a twig cell: small on screen, the cell's finest twigs would run together</summary>
         static UvRect Twig(int cell)
         {
             var c = TreeAtlas.CellRect(cell);
@@ -48,7 +49,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>a stem colour in the kind's range, over the swatch's mean so texture x colour lands on it</summary>
         static Rgb Tint(ShrubKind kind, double t, double mean) => Rgb.Hex(kind.Dark).Lerp(Rgb.Hex(kind.Light), t) * (1 / Or(mean));
 
-        /// <summary>a stem as crossed strips along a polyline (2 triangles a segment and strip); w is the half-width at each point</summary>
+        /// <summary>a stem as crossed strips along a polyline (2 triangles a segment each); w is the half-width at each point</summary>
         static void Stem(KitBuilder b, V3[] pts, double[] w, double az, UvRect uv, Rgb c, int strips = 2)
         {
             for (int k = 0; k < strips; k++)
@@ -85,8 +86,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < Stems; i++)
             {
                 // the golden angle fills the fan; the outer stems lean more and are shorter, so its top is round
-                double az = i * 2.4 + 0.4 * (r() - 0.5), out01 = Math.Sqrt((double)i / Stems), lean = 0.03 + 0.5 * out01 * (0.8 + 0.4 * r());
-                double rb = 0.05 * out01, top = i == 0 ? 1 : (1 - 0.4 * out01 * out01) * (0.75 + 0.25 * r()), reach = Math.Min(R - rb, top * Math.Tan(lean));
+                double az = i * 2.4 + 0.4 * (r() - 0.5), out01 = Math.Sqrt((double)i / Stems);
+                double lean = 0.03 + 0.5 * out01 * (0.8 + 0.4 * r());
+                double rb = 0.05 * out01, top = i == 0 ? 1 : (1 - 0.4 * out01 * out01) * (0.75 + 0.25 * r());
+                double reach = Math.Min(R - rb, top * Math.Tan(lean));
                 double dx = Math.Cos(az), dz = Math.Sin(az), bx = dx * rb, bz = dz * rb;
                 Stem(b, new[] { new V3(bx, 0, bz), new V3(bx + dx * reach, top, bz + dz * reach) }, new[] { 0.009, 0.003 },
                     r() * Math.PI, bark, Tint(k, r(), barkMean[2]), 1);
@@ -99,7 +102,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// n cards of the kind's twigs fanned round the middle from height foot, leaning from near upright to lean (rad), the
         /// more upright the taller, so the bush rounds over; long and wide are the cards' lengths and widths (heights)
         /// </summary>
-        static void Fan(KitBuilder b, Func<double> r, ShrubKind k, int n, double foot, double upright, double lean, double shortest, double longest,
+        static void Fan(KitBuilder b, Func<double> r, ShrubKind k, int n, double foot, double upright, double lean,
+            double shortest, double longest,
             double wide, Func<int, int> cell, double[] cellMean)
         {
             for (int i = 0; i < n; i++)
@@ -110,7 +114,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 len = Math.Min(len, (1 - foot) / Math.Max(0.2, Math.Cos(a)));
                 var dir = new V3(Math.Cos(az) * Math.Sin(a), Math.Cos(a), Math.Sin(az) * Math.Sin(a));
                 int c = cell(i);
-                Card(b, new V3(0, foot, 0), dir, len, len * wide, r() * Math.PI, 0, c == TreeSpecies.LimberCell ? TreeAtlas.CellRect(c) : Twig(c), Tint(k, r(), cellMean[c]),
+                Card(b, new V3(0, foot, 0), dir, len, len * wide, r() * Math.PI, 0,
+                    c == TreeSpecies.LimberCell ? TreeAtlas.CellRect(c) : Twig(c), Tint(k, r(), cellMean[c]),
                     (x, y, z, t) => 0.7 + 0.3 * t, true);
             }
         }
@@ -144,7 +149,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double turn = az + (j - 1) * 0.9 + (r() - 0.5) * 0.4;
                     var dir = new V3(Math.Cos(turn), 0.8 + 0.5 * r(), Math.Sin(turn));
                     double len = (R - Geom2D.Length(o.X, o.Z)) * 1.7;
-                    Card(b, o, dir, len, len * 0.95, Math.PI / 2 * j + (r() - 0.5) * 0.6, 0, twig, twigTint, (x, y, z, t) => 0.85, single: true);
+                    Card(b, o, dir, len, len * 0.95, Math.PI / 2 * j + (r() - 0.5) * 0.6, 0, twig, twigTint,
+                        (x, y, z, t) => 0.85, single: true);
                 }
             }
             return b;
@@ -204,7 +210,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 for (int i = 0; i < Cards; i++)
                 {
                     bool upper = i >= 7;
-                    double az = i * 2.4 + 0.5 * r(), rise = upper ? 0.5 + 0.3 * r() : 0.12 + 0.15 * r(), len = k.Radius * (upper ? 0.72 : 0.98) * (0.9 + 0.2 * r());
+                    double az = i * 2.4 + 0.5 * r(), rise = upper ? 0.5 + 0.3 * r() : 0.12 + 0.15 * r();
+                    double len = k.Radius * (upper ? 0.72 : 0.98) * (0.9 + 0.2 * r());
                     int cell = i % 2 == 0 ? TreeSpecies.SpruceA : TreeSpecies.SpruceB;
                     var dir = new V3(Math.Cos(az) * Math.Cos(rise), Math.Sin(rise), Math.Sin(az) * Math.Cos(rise));
                     Card(b, new V3(0, upper ? 0.42 : 0.24, 0), dir, len, len * 1.25, (i % 2 == 1 ? 1 : -1) * (0.45 + 0.3 * r()), 0,

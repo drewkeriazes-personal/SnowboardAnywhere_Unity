@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 var ys = Enumerable.Range(0, m.VertexCount).Select(i => (double)m.Pos[i * 3 + 1]).ToArray();
                 Assert.That(ys.Max(), Is.EqualTo(1).Within(1e-6), $"{at}: unit height");
                 Assert.That(ys.Min(), Is.GreaterThan(-0.3), $"{at}: stands on the ground");
-                Assert.That(Enumerable.Range(0, m.VertexCount).Max(i => Reach(m, i)), Is.InRange(0.9, 1.6), $"{at}: crown radius 1, the cards' corners past it");
+                Assert.That(Enumerable.Range(0, m.VertexCount).Max(i => Reach(m, i)), Is.InRange(0.9, 1.6),
+                    $"{at}: crown radius 1, the cards' corners past it");
                 Assert.That(m.Triangles, Is.LessThanOrEqualTo(TreeKitBudget.ShrubTriangles[kind]), $"{at}: triangles");
             }
         }
@@ -52,7 +53,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var dense = TreeAtlas.CellRect(TreeSpecies.Dense);
             foreach (var (kind, m, at) in All())
             {
-                int closed = Enumerable.Range(0, m.VertexCount).Count(i => m.Uv[i * 2] >= dense.U0 - 1e-6 && m.Uv[i * 2 + 1] >= dense.V0 - 1e-6
+                int closed = Enumerable.Range(0, m.VertexCount).Count(i =>
+                    m.Uv[i * 2] >= dense.U0 - 1e-6 && m.Uv[i * 2 + 1] >= dense.V0 - 1e-6
                     && m.Uv[i * 2 + 1] <= dense.V1 + 1e-6);
                 if (ShrubKit.Kinds[kind].Hump > 0) Assert.That(closed, Is.GreaterThanOrEqualTo(10), $"{at}: a dome of solid foliage");
                 else Assert.That(closed, Is.EqualTo(0), $"{at}: open twigs");

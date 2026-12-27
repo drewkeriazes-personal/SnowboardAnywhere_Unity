@@ -188,7 +188,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             { var (x, y) = At(11); DrawDense(c, x, y, 81); }
             var painted = new Dictionary<int, BarkPaint>
             {
-                [0] = BarkPaint.Spruce(), [2] = BarkPaint.Fir(), [3] = BarkPaint.Lodgepole(), [4] = BarkPaint.Douglas(), [5] = BarkPaint.Limber(),
+                [0] = BarkPaint.Spruce(), [2] = BarkPaint.Fir(), [3] = BarkPaint.Lodgepole(),
+                [4] = BarkPaint.Douglas(), [5] = BarkPaint.Limber(),
             };
             var kinds = new[] { null, "aspen", null, null, null, null, "grain", "scaly" };
             for (int i = 0; i < 8; i++)

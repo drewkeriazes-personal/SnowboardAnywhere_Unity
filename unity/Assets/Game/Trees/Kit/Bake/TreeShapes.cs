@@ -163,7 +163,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>LOD0's trunk: near enough to show snow blown on to one side of it</summary>
-        internal static void NearTrunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false)
+        internal static void NearTrunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao,
+            bool close = false)
         {
             b.Kind = KitMesh.NearTrunk;
             Trunk(b, path, sides, uv, c, ao, close);
@@ -190,11 +191,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < b.Pos.Count; i += 3) { double y = b.Pos[i + 1]; b.Pos[i] += y * tx; b.Pos[i + 2] += y * tz; }
         }
 
-        internal static double NormY(TreeForm f) => f == TreeForm.Krummholz ? 0.3 : f == TreeForm.Aspen || f == TreeForm.Lodgepole ? 0.75 : f == TreeForm.Hardwood ? 0.7 : 0.45;
+        internal static double NormY(TreeForm f) => f == TreeForm.Krummholz ? 0.3
+            : f == TreeForm.Aspen || f == TreeForm.Lodgepole ? 0.75 : f == TreeForm.Hardwood ? 0.7 : 0.45;
 
         static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean, bool chords)
         {
-            if (SpireShapes.Builds(plan.Sp.Form)) return SpireShapes.Lod0(plan.Sp, plan.R, plan.Variant, plan.Seed, cellMean, barkMean, chords);
+            if (SpireShapes.Builds(plan.Sp.Form))
+                return SpireShapes.Lod0(plan.Sp, plan.R, plan.Variant, plan.Seed, cellMean, barkMean, chords);
             var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
@@ -233,7 +236,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     }
                 b.HoldK = 0.5;
                 for (int k = 0; k < 2; k++)
-                    Card(b, new V3(0, plan.CrownTop - 0.07, 0), new V3(0, 1, 0), 0.1, R * 0.5, k * Math.PI / 2 + 0.3, 0, cell, tn.Needle, Const(1), true);
+                    Card(b, new V3(0, plan.CrownTop - 0.07, 0), new V3(0, 1, 0), 0.1, R * 0.5, k * Math.PI / 2 + 0.3, 0,
+                        cell, tn.Needle, Const(1), true);
                 (b.HoldK, b.Kind) = (1, KitMesh.Plain);
                 foreach (var st in plan.Stubs)
                     Card(b, new V3(0, st.Y, 0), new V3(Math.Cos(st.Az), -0.25, Math.Sin(st.Az)), st.Len, st.Len * 0.7, 0.4, 0.2, TreeAtlas.CellRect(TreeSpecies.Dead),
@@ -305,7 +309,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Snag)
             {
-                NearTrunk(b, TrunkPath(sp, plan.Seed, 3, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 6, bark, tn.Bark, _ => 0.85, true);
+                NearTrunk(b, TrunkPath(sp, plan.Seed, 3, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 6, bark, tn.Bark,
+                    _ => 0.85, true);
                 foreach (var st in plan.Stubs)
                 {
                     double ox = Math.Cos(st.Az) * sp.Trunk * 0.8, oz = Math.Sin(st.Az) * sp.Trunk * 0.8;

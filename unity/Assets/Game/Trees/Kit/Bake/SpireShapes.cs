@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// <summary>
     /// The grown spire conifers (spruce, fir, Douglas, hemlock) and the limber pine: one tapering crown to a single fine
     /// leader. The boughs climb a spiral, closer together as they shorten, so each lies over the next all the way up and the
-    /// trunk shows only in small gaps; the low ones droop and turn up at the tip, the high ones rise. Behind them a shaded
+    /// trunk shows only in small gaps; the low ones droop and turn up at the tip. Behind them a shaded
     /// middle hangs round the trunk from the top down, narrow above and wide below. Both LODs stand on
     /// <see cref="CrownProfile"/>, which the brushing reads. Unit height, crown radius 1.
     /// </summary>
@@ -19,23 +19,29 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             /// <summary>boughs up the tree, and how much closer they stand where the crown narrows (0: even)</summary>
             public int Boughs;
             public double Closer = 0.6;
-            /// <summary>a bough's fall (rad, + is down) at the crown's base, its middle and its top, and its tip's turn up at the base</summary>
+            /// <summary>a bough's fall (rad, + is down) at the crown's base, middle and top, and its tip's turn up at the base</summary>
             public double Low, Mid, High, TipUp;
             /// <summary>a bough's width over its reach</summary>
             public double Width = 1.15;
             /// <summary>how far a LOD1 tier's points hang (crown radii)</summary>
             public double Hang;
-            /// <summary>a LOD1 cone's reach over the boughs': a cone is solid where they are ragged, and it has to cover the same sky</summary>
+            /// <summary>a LOD1 cone's reach over the boughs': a cone is solid where they are ragged, and must cover the same sky</summary>
             public double Solid = 0.96;
         }
 
         static Habit HabitOf(TreeForm form) => form switch
         {
             TreeForm.Spruce => new Habit { Boughs = 140, Low = 0.85, Mid = 0.8, High = 0.5, TipUp = 0.35, Hang = 0.35 },
-            TreeForm.Fir => new Habit { Boughs = 165, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Hang = 0.2, Solid = 0.85 },
+            TreeForm.Fir => new Habit
+            {
+                Boughs = 165, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Hang = 0.2, Solid = 0.85,
+            },
             TreeForm.Douglas => new Habit { Boughs = 140, Low = 0.45, Mid = 0.3, High = -0.3, TipUp = 0.35, Hang = 0.2, Solid = 1.08 },
             TreeForm.Hemlock => new Habit { Boughs = 150, Low = 0.4, Mid = 0.4, High = 0.2, TipUp = -0.3, Hang = 0.3, Solid = 1.12 },
-            TreeForm.Limber => new Habit { Boughs = 90, Closer = 0.3, Low = 0.2, Mid = 0, High = -0.5, TipUp = 0.3, Width = 1.05, Hang = 0 },
+            TreeForm.Limber => new Habit
+            {
+                Boughs = 90, Closer = 0.3, Low = 0.2, Mid = 0, High = -0.5, TipUp = 0.3, Width = 1.05, Hang = 0,
+            },
             _ => null,
         };
 
@@ -107,7 +113,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var r = TreeSpecies.Rng(seed + 1);
             var tints = TreeShapes.TintsOf(sp, variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = TreeShapes.NormY(sp.Form), Chords = chords };
-            TreeShapes.NearTrunk(b, TreeShapes.TrunkPath(sp, seed, 4, 1, 0.08), 7, TreeAtlas.BarkRect(sp.BarkSwatch), tints.Bark, y => 0.4 + 0.2 * y);
+            TreeShapes.NearTrunk(b, TreeShapes.TrunkPath(sp, seed, 4, 1, 0.08), 7, TreeAtlas.BarkRect(sp.BarkSwatch), tints.Bark,
+                y => 0.4 + 0.2 * y);
             Middle(b, tree, tints.Needle);
             b.Kind = KitMesh.BranchCard;
             Boughs(b, tree, r, tints.Needle);
@@ -142,7 +149,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 var dir = new V3(Math.Cos(turn) * Math.Cos(fall), -Math.Sin(fall), Math.Sin(turn) * Math.Cos(fall));
                 Card(b, new V3(Math.Cos(turn) * stem, at, Math.Sin(turn) * stem), dir, len, reach * h.Width, roll, -up,
                     TreeAtlas.CellRect(sp.Cells[n % sp.Cells.Length]), needle,
-                    (x, yy, z, s) => (0.5 + 0.5 * Clamp01(Geom2D.Length(x, z) / reach)) * (0.78 + 0.22 * Clamp01(yy)) * (0.9 + 0.1 * s), t >= BentTo);
+                    (x, yy, z, s) => (0.5 + 0.5 * Clamp01(Geom2D.Length(x, z) / reach)) * (0.78 + 0.22 * Clamp01(yy)) * (0.9 + 0.1 * s),
+                    t >= BentTo);
             }
         }
 
@@ -160,7 +168,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 for (int j = 0; j < Sides; j++)
                 {
                     double top = tree.Top - k * step, low = Math.Max(foot, top - step * Overlap), wide = tree.Reach(low);
-                    double az = tree.Seed + k * 1.1 + j * Math.PI * 2 / Sides, hung = tree.Reach(top) * Inside * 0.5, outward = wide * Inside - hung;
+                    double az = tree.Seed + k * 1.1 + j * Math.PI * 2 / Sides;
+                    double hung = tree.Reach(top) * Inside * 0.5, outward = wide * Inside - hung;
                     var from = new V3(Math.Cos(az) * hung, top, Math.Sin(az) * hung);
                     var dir = new V3(Math.Cos(az) * outward, low - top, Math.Sin(az) * outward);
                     Card(b, from, dir, Math.Sqrt(dir.LengthSq), wide * Across, 0, 0,
@@ -180,7 +189,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             b.HoldK = 1;
         }
 
-        /// <summary>LOD1: the trunk's foot and four star-edged cones of the dense cell on the same crown, the last to the leader's tip</summary>
+        /// <summary>LOD1: the trunk's foot and four star-edged dense cones on the same crown, the last to the leader's tip</summary>
         public static KitBuilder Lod1(Species sp, double R, int variant, int seed, double[] cellMean, double[] barkMean)
         {
             const int Tiers = 4;
@@ -193,7 +202,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double thin = tree.Own.Flag * 0.5;
             for (int k = 0; k < Tiers; k++)
             {
-                double y = k == 0 ? Math.Max(0.015, tree.Base - 0.03) : Lerp(tree.Base, tree.Top, (double)k / Tiers), next = Lerp(tree.Base, tree.Top, (k + 1.0) / Tiers);
+                double y = k == 0 ? Math.Max(0.015, tree.Base - 0.03) : Lerp(tree.Base, tree.Top, (double)k / Tiers);
+                double next = Lerp(tree.Base, tree.Top, (k + 1.0) / Tiers);
                 double reach = tree.Reach(y) * tree.Habit.Solid * (1 - thin), lean = -thin * reach;
                 double top = k == Tiers - 1 ? 1 : next + 0.3 * (tree.Top - tree.Base);
                 StarCone(b, y, top, reach, 5, r() * Math.PI * 2, tree.Habit.Hang * (k == 0 ? 0.3 : 1), dense, tints.NeedleDense * 0.82, 0.6,

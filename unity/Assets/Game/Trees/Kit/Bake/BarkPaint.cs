@@ -38,10 +38,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             new BarkPaint { ScaleW = 13, ScaleH = 9, Rows = 9, Gap = 158, Lo = 164, Hi = 186, Marks = 170, Knots = 6, Lichen = 60 };
 
         /// <summary>Douglas-fir: long corky ridges over deep furrows</summary>
-        public static BarkPaint Douglas() => new BarkPaint { ScaleW = 5.5, ScaleH = 15, Rows = 13, Gap = 62, Lo = 118, Hi = 176, Fresh = 12 };
+        public static BarkPaint Douglas() =>
+            new BarkPaint { ScaleW = 5.5, ScaleH = 15, Rows = 13, Gap = 62, Lo = 118, Hi = 176, Fresh = 12 };
 
         /// <summary>limber pine: grey plates, wider than a lodgepole's flakes</summary>
-        public static BarkPaint Limber() => new BarkPaint { ScaleW = 6.5, ScaleH = 7, Rows = 14, Gap = 96, Lo = 146, Hi = 196, Fresh = 20, Lichen = 40 };
+        public static BarkPaint Limber() =>
+            new BarkPaint { ScaleW = 6.5, ScaleH = 7, Rows = 14, Gap = 96, Lo = 146, Hi = 196, Fresh = 20, Lichen = 40 };
 
         readonly List<Spot> spots = new List<Spot>();
 
