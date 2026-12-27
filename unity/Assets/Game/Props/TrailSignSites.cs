@@ -22,14 +22,17 @@ namespace SnowboardAnywhere.Game.Props
     }
 
     /// <summary>one place along the way down a sign may stand beside: a point on the line, the way riders go there, and where a
-    /// rider is when he should be reading it (pack metres, radians clockwise from north)</summary>
+    /// rider is when he should be reading it, and at the latest (pack metres, radians clockwise from north)</summary>
     public readonly struct TrailStation
     {
-        public readonly double X, Y, Heading, EyeX, EyeY;
+        public readonly double X, Y, Heading;
+        public readonly (double x, double y) Eye, LastEye;
+        /// <summary>the way he comes at it over the last metres, round a bend not the way the run goes just there</summary>
+        public double Comes => Math.Atan2(X - LastEye.x, Y - LastEye.y);
 
-        public TrailStation(double x, double y, double heading, double eyeX, double eyeY)
+        public TrailStation(double x, double y, double heading, (double x, double y) eye, (double x, double y) lastEye)
         {
-            X = x; Y = y; Heading = heading; EyeX = eyeX; EyeY = eyeY;
+            X = x; Y = y; Heading = heading; Eye = eye; LastEye = lastEye;
         }
     }
 
@@ -64,13 +67,18 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the next place to try is this much further up the hill, this many times (m)</summary>
         const double Back = 10;
         const int Backs = 4;
+        /// <summary>no place up there: then on down, but this far above the split (m). He has read it by the time he is at it</summary>
+        const double Before = 10;
         /// <summary>where he reads it from (m up the hill): arrow and colour from here, the name from half of it</summary>
         public const double ReadFrom = 40;
+        /// <summary>round a bend or in a tight place, where he must see it from at the latest (m): 2 s at 40 km/h, and a cat track
+        /// is slower</summary>
+        public const double ReadLast = 25;
         /// <summary>a run starts at a lift's top within this of it and this little above it (m)</summary>
         const double AtLift = 90, OverLift = 8;
         /// <summary>lift tops this near share a sign, splits this near do, and a run's end this near a lift's bottom reaches it
         /// (m)</summary>
-        const double LiftsShare = 60, SplitsShare = 30, Reaches = 80;
+        const double LiftsShare = 60, SplitsShare = 30, SameJunction = 60, Reaches = 80;
         /// <summary>a lift top's sign is past the unloading ramp: from this far on (m)</summary>
         const double PastLift = 22;
         const double DownFromTop = 10;
@@ -89,26 +97,33 @@ namespace SnowboardAnywhere.Game.Props
             {
                 // a lift top that already names both is the same choice
                 if (sites.Any(o => o.Reason == TrailSignReason.LiftTop && Away(o, split.Site) < AtLift && Names(o, split.Site))) continue;
-                var near = sites.FirstOrDefault(o => o.Reason == TrailSignReason.Split && Away(o, split.Site) < SplitsShare);
+                var near = sites.FirstOrDefault(o => Away(o, split.Site) < SplitsShare
+                    && (o.Reason == TrailSignReason.Split || More(o, split.Site).Count() + o.Panels.Count <= MostPanels));
                 if (near == null) sites.Add(split.Site);
-                else near.Panels.AddRange(split.Site.Panels.Where(p => near.Panels.All(q => q.Name != p.Name)));
+                else near.Panels.AddRange(More(near, split.Site).ToList());
             }
+            // two at one junction: the one that says it all is enough
+            sites.RemoveAll(s => s.Reason == TrailSignReason.Split
+                && sites.Any(o => o.Panels.Count > s.Panels.Count && Away(o, s) < SameJunction && Names(o, s)));
             foreach (var line in lines.Where(l => l.Highest))
                 if (!sites.Any(o => o.Panels.Any(p => p.Name == line.Name)
-                    && Geom2D.Length(o.X - line.Top[0], o.Y - line.Top[1]) < AtLift + PastLift)) sites.Add(RunTop(line));
+                    && Geom2D.Length(o.X - line.Top[0], o.Y - line.Top[1]) < AtLift + PastLift)) sites.Add(RunTop(lines, line));
             return Named(sites.SelectMany(Halved).ToList());
         }
 
         static double Away(TrailSignSite a, TrailSignSite b) => Geom2D.Length(a.X - b.X, a.Y - b.Y);
 
-        static bool Names(TrailSignSite sign, TrailSignSite other) =>
-            other.Panels.All(p => sign.Panels.Any(q => q.Name == p.Name));
+        /// <summary>what `other` says that `sign` does not</summary>
+        static IEnumerable<TrailPanel> More(TrailSignSite sign, TrailSignSite other) =>
+            other.Panels.Where(p => sign.Panels.All(q => q.Name != p.Name));
+
+        static bool Names(TrailSignSite sign, TrailSignSite other) => !More(sign, other).Any();
 
         /// <summary>more than a sign can hold goes on a second one, which finds its own place beside the first</summary>
         static IEnumerable<TrailSignSite> Halved(TrailSignSite s)
         {
             // left arrows at the top, as a rider's eye goes
-            var panels = s.Panels.OrderBy(p => Turn(p.Leaves - s.Stations[0].Heading)).ToList();
+            var panels = s.Panels.OrderBy(p => Turn(p.Leaves - s.Stations[0].Comes)).ToList();
             for (int i = 0; i < panels.Count; i += MostPanels)
                 yield return new TrailSignSite
                 {
@@ -153,28 +168,40 @@ namespace SnowboardAnywhere.Game.Props
             };
         }
 
-        /// <summary>places up `line` from `s` metres down it</summary>
-        static List<TrailStation> Up(RunLine line, double s)
+        /// <summary>places up `line` from `s` metres down it, then on down it to `last`</summary>
+        static List<TrailStation> Along(RunLine line, double s, double last)
         {
-            var places = new List<TrailStation>();
-            for (int i = 0; i <= Backs; i++)
-            {
-                double at = Math.Max(0, s - i * Back);
-                if (i > 0 && at <= 0) break;
-                var (x, y) = line.At(at);
-                double heading = line.Heading(at, Ahead / 2);
-                // above the run's top he comes straight at it
-                double over = Math.Max(0, ReadFrom - at);
-                var (ex, ey) = line.At(at - ReadFrom);
-                places.Add(new TrailStation(x, y, heading, ex - Math.Sin(heading) * over, ey - Math.Cos(heading) * over));
-            }
-            return places;
+            var places = new List<double> { s };
+            for (double at = s - Back; at > 0 && places.Count <= Backs; at -= Back) places.Add(at);
+            for (double at = s + Back; at <= last && at <= s + Backs * Back; at += Back) places.Add(at);
+            return places.Select(at => Station(line, at)).ToList();
         }
 
-        static TrailSignSite RunTop(RunLine line) => new TrailSignSite
+        static TrailStation Station(RunLine line, double at)
         {
-            Reason = TrailSignReason.RunTop, Stations = Up(line, Math.Min(DownFromTop, line.Length / 2)), Panels = { Panel(line, 0) },
-        };
+            var (x, y) = line.At(at);
+            double heading = line.Heading(at, Ahead / 2);
+            (double, double) From(double back)
+            {
+                // above the run's top he comes straight at it
+                double over = Math.Max(0, back - at);
+                var (ex, ey) = line.At(at - back);
+                return (ex - Math.Sin(heading) * over, ey - Math.Cos(heading) * over);
+            }
+            return new TrailStation(x, y, heading, From(ReadFrom), From(ReadLast));
+        }
+
+        /// <summary>where the run starts off another, before riders reach it there; else, or if that has no room, at its top</summary>
+        static TrailSignSite RunTop(IReadOnlyList<RunLine> lines, RunLine line)
+        {
+            var own = Along(line, Math.Min(DownFromTop, line.Length / 2), line.Length / 2);
+            var (way, down) = Feeder(lines, line, 0);
+            return new TrailSignSite
+            {
+                Reason = TrailSignReason.RunTop, Panels = { Panel(line, 0) },
+                Stations = way == line ? own : Along(way, Math.Max(0, down - Ahead), down - Before).Concat(own).ToList(),
+            };
+        }
 
         sealed class Split { public TrailSignSite Site; public double Down; }
 
@@ -183,22 +210,36 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = 0; i < lines.Count; i++)
                 for (int j = i + 1; j < lines.Count; j++)
                     if (lines[i].Name != lines[j].Name && lines[i].Near(lines[j], Shares))
-                        foreach (var (a, b) in Partings(lines[i], lines[j])) yield return At(lines[i], a, lines[j], b);
+                        foreach (var (a, b) in Partings(lines[i], lines[j])) yield return At(lines, lines[i], a, lines[j], b);
         }
 
         /// <summary>the sign above where `a` and `b` part, `sa` and `sb` metres down them</summary>
-        static Split At(RunLine a, double sa, RunLine b, double sb)
+        static Split At(IReadOnlyList<RunLine> lines, RunLine a, double sa, RunLine b, double sb)
         {
             // riders come down the one with more run above; the other is the one that leaves
             var (stem, s, leaving, from) = sa >= sb ? (a, sa, b, sb) : (b, sb, a, sa);
+            var (way, down) = s >= Ahead ? (stem, s) : Feeder(lines, stem, s);
             var site = new TrailSignSite
             {
-                Reason = TrailSignReason.Split, Stations = Up(stem, Math.Max(0, s - Ahead)),
-                    Panels = { Panel(stem, s), Panel(leaving, from) },
+                Reason = TrailSignReason.Split, Stations = Along(way, Math.Max(0, down - Ahead), down - Before),
+                Panels = { Panel(stem, s), Panel(leaving, from) },
             };
             // away from the run that leaves, so the sign is not in its mouth
             site.Side = Turn(site.Panels[1].Leaves - site.Panels[0].Leaves) > 0 ? -1 : 1;
             return new Split { Site = site, Down = s };
+        }
+
+        /// <summary>`stem` starts just above, so riders come to it on another run: the one with the most hill above, if any</summary>
+        static (RunLine way, double down) Feeder(IReadOnlyList<RunLine> lines, RunLine stem, double s)
+        {
+            var (x, y) = stem.At(s);
+            var best = (way: stem, down: s);
+            foreach (var line in lines)
+            {
+                var (away, down) = line.Nearest(x, y);
+                if (away < Parted && down > best.down) best = (line, down);
+            }
+            return best;
         }
 
         /// <summary>
@@ -247,10 +288,18 @@ namespace SnowboardAnywhere.Game.Props
                     && l.Top[2] < top[2] + OverLift).ToList();
                 if (runs.Count == 0) continue;
                 var near = signs.FirstOrDefault(s => Geom2D.Length(s.top[0] - top[0], s.top[1] - top[1]) < LiftsShare);
-                if (near.runs != null) near.runs.AddRange(runs.Except(near.runs));
+                if (near.runs != null)
+                {
+                    near.runs.AddRange(runs.Except(near.runs));
+                    near.site.Stations = near.site.Stations.Concat(Past(bottom, top)).ToList();
+                }
                 else signs.Add((top, runs, new TrailSignSite { Reason = TrailSignReason.LiftTop, Stations = Past(bottom, top) }));
             }
-            foreach (var (top, runs, site) in signs)
+            // on a crowded summit, a sign whose runs all stand on a bigger one close by only adds to the clutter
+            var kept = new List<(double[] top, List<RunLine> runs, TrailSignSite site)>();
+            foreach (var s in signs.OrderByDescending(s => s.runs.Count))
+                if (!kept.Any(o => Away(o.site, s.site) < LiftsShare && !s.runs.Except(o.runs).Any())) kept.Add(s);
+            foreach (var (top, runs, site) in kept)
             {
                 site.Panels.AddRange(runs.Select(r => Panel(r, 0)));
                 foreach (var (lift, bottom, _) in lifts)
@@ -260,7 +309,7 @@ namespace SnowboardAnywhere.Game.Props
                     site.Panels.Add(new TrailPanel { Name = lift.Name, Leaves = to.Heading(0, Shows) });
                 }
             }
-            return signs.Select(s => s.site).ToList();
+            return kept.Select(s => s.site).ToList();
         }
 
         /// <summary>places on past a lift's top, the way riders come off it</summary>
@@ -268,7 +317,7 @@ namespace SnowboardAnywhere.Game.Props
         {
             double heading = Math.Atan2(top[0] - bottom[0], top[1] - bottom[1]), ux = Math.Sin(heading), uy = Math.Cos(heading);
             return Enumerable.Range(0, Backs + 1).Select(i => PastLift + i * Back)
-                .Select(d => new TrailStation(top[0] + ux * d, top[1] + uy * d, heading, top[0], top[1])).ToList();
+                .Select(d => new TrailStation(top[0] + ux * d, top[1] + uy * d, heading, (top[0], top[1]), (top[0], top[1]))).ToList();
         }
     }
 }

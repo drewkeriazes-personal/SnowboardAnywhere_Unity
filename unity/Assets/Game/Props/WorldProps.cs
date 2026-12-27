@@ -30,18 +30,11 @@ namespace SnowboardAnywhere.Game.Props
             var boundary = Boundary.fromFeatures(pack.Features, pack.Meta.Bounds);
             if (boundary != null) rope = new BoundaryRope(boundary, ground);
             gates = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), ground);
-            this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed, KeepOut(),
+            this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed,
+                TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
                 TrailSignSwitch.Parse(trailSigns, Debug.LogWarning));
             foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root })
                 if (go != null) go.transform.SetParent(root.transform, false);
-        }
-
-        /// <summary>where a trail sign can't stand: the gateways, and the trial gates whether trials are on or not</summary>
-        IEnumerable<(double x, double y, double r)> KeepOut()
-        {
-            const double Clear = 6;
-            return landmarks.list.Select(l => (l.x, l.y, l.span / 2 + Clear))
-                .Concat(gates.clusters.SelectMany(c => c.Signs).Select(g => (g.X, g.Y, g.Width / 2 + Clear)));
         }
 
         /// <summary>

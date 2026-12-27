@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly double[] _along;
         /// <summary>the piece each point but the first ends a step of</summary>
         readonly RunFeature[] _pieces;
-        readonly double _west, _east, _south, _north;
+        readonly LineBox _box;
 
         internal RunLine(IReadOnlyList<RunPiece> pieces)
         {
@@ -34,16 +34,14 @@ namespace SnowboardAnywhere.Game.Props
                 foreach (var at in p.Points.Skip(1)) { points.Add(at); from.Add(p.Run); }
             _points = points.ToArray();
             _pieces = from.ToArray();
-            (_west, _east) = (points.Min(p => p[0]), points.Max(p => p[0]));
-            (_south, _north) = (points.Min(p => p[1]), points.Max(p => p[1]));
+            _box = new LineBox(points);
             _along = new double[_points.Length];
             for (int i = 1; i < _along.Length; i++)
                 _along[i] = _along[i - 1] + Geom2D.Length(_points[i][0] - _points[i - 1][0], _points[i][1] - _points[i - 1][1]);
         }
 
         /// <summary>could any of it be within `reach` metres of `other`? By the boxes round them</summary>
-        public bool Near(RunLine other, double reach) => _west - reach < other._east && other._west - reach < _east
-            && _south - reach < other._north && other._south - reach < _north;
+        public bool Near(RunLine other, double reach) => _box.Near(other._box, reach);
 
         /// <summary>the point `s` metres down it, held to its ends</summary>
         public (double x, double y) At(double s)

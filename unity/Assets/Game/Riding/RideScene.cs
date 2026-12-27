@@ -94,6 +94,8 @@ namespace SnowboardAnywhere.Game.Riding
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
         public Boundary Boundary => _props?.rope?.boundary;
+        /// <summary>is there room for a standing person, clear of the trail signs? null: they are not all placed there yet</summary>
+        public bool? RoomBySigns(double x, double y) => _props == null ? true : _props.trailSigns.RoomAt(x, y);
         /// <summary>the rope is drawn (TS BoundaryRope.visible: hidden, the out of bounds yeti is off with it)</summary>
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
         /// <summary>the pack's landmarks (none if the props failed to build)</summary>

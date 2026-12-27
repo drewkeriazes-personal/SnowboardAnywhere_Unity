@@ -38,28 +38,87 @@ namespace SnowboardAnywhere.Game.Props.Tests
             return signs;
         }
 
+        /// <summary>the finished corner, with every sign round it stood at once</summary>
+        static TrailSigns.Sign StandAtJunction(TrailSigns signs)
+        {
+            var sign = signs.Signs.Single(s => s.Site.Id == Junction);
+            signs.StandAll(sign.Site.X, sign.Site.Y);
+            return sign;
+        }
+
         [Test]
-        public void OnlyTheFinishedJunctionIsDrawnAndItsPostsAreSolidNearTheRider()
+        public void ASignStandsOnTheSnowAndItsPostsAreSolidNearTheRider()
         {
             var pack = Vail();
-            var feed = new ColliderFeed();
-            var signs = Make(pack, feed);
-            var sign = signs.Signs.Single();
-            Assert.That(sign.Site.Id, Is.EqualTo(Junction));
-            signs.Maintain(sign.Site.X, sign.Site.Y, sign.Site.X, sign.Site.Y);
+            var signs = Make(pack, new ColliderFeed());
+            var sign = StandAtJunction(signs);
+            var (x, y) = (sign.Site.X, sign.Site.Y);
             Assert.That(sign.Drawn, Is.Not.Null, "it stands");
+            signs.Maintain(x, y, x, y);
             Assert.That(sign.Solid);
             double low = pack.TryHeight(sign.Spot.Value.X, sign.Spot.Value.Y, 0, out double h) ? h : double.NaN;
             Assert.That(sign.Drawn.transform.position.y, Is.EqualTo(low).Within(1), "on the snow");
             var prints = sign.Drawn.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "print").ToList();
-            Assert.That(prints.Count, Is.EqualTo(3), "lettering on the near levels");
+            Assert.That(prints.Count, Is.EqualTo(2), "lettering on the near levels");
             Assert.That(prints[0].sharedMaterial.GetTexture("_Letters"), Is.Not.Null);
             Assert.That(prints[0].sharedMaterial.GetTexture("_Letters").mipmapCount, Is.GreaterThan(1));
-            signs.Maintain(sign.Site.X, sign.Site.Y, sign.Site.X + 400, sign.Site.Y);
+            signs.Maintain(x, y, x + 400, y);
             Assert.That(sign.Solid, Is.False, "the rider is gone");
-            signs.Maintain(sign.Site.X, sign.Site.Y, sign.Site.X, sign.Site.Y);
+            signs.Maintain(x, y, x, y);
             signs.Visible = false;
             Assert.That(sign.Solid, Is.False, "hidden, it lets the board through");
+        }
+
+        [Test]
+        public void TheyStandOneAFrameTheNearestFirstAndFarOnesAreFreed()
+        {
+            var signs = Make(Vail(), new ColliderFeed());
+            var sign = signs.Signs.Single(s => s.Site.Id == Junction);
+            var (x, y) = (sign.Site.X, sign.Site.Y);
+            var near = signs.Signs.Where(s => Geom2D.Length(s.Site.X - x, s.Site.Y - y) < 800).ToList();
+            Assert.That(near.Count, Is.GreaterThan(5));
+            int drawn = 0;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (drawn < near.Count && clock.Elapsed.TotalSeconds < 60)
+            {
+                signs.Maintain(x, y, x, y);
+                int now = signs.Signs.Count(s => s.Drawn != null);
+                Assert.That(now - drawn, Is.InRange(0, 1), "one a frame");
+                if (drawn == 0 && now == 1) Assert.That(sign.Drawn, Is.Not.Null, "the nearest first");
+                drawn = now;
+            }
+            Assert.That(near.All(s => s.Drawn != null), "all of them in the end");
+            Assert.That(drawn, Is.EqualTo(near.Count), "and none further off");
+            signs.Maintain(x + 9000, y, x + 9000, y);
+            Assert.That(signs.Signs.Any(s => s.Drawn != null || s.Solid), Is.False, "far ones are freed");
+            Assert.That(signs.root.transform.childCount, Is.Zero);
+        }
+
+        [Test]
+        public void ASignStandsInTheSamePlaceWhicheverWayTheRiderComes()
+        {
+            var pack = Vail();
+            var plan = Make(pack, null);
+            foreach (var s in plan.Signs) plan.StandAll(s.Site.X, s.Site.Y);
+            var other = Make(pack, null);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var s in Enumerable.Reverse(other.Signs))
+                while (!s.Done && clock.Elapsed.TotalSeconds < 120) other.Maintain(s.Site.X, s.Site.Y, s.Site.X, s.Site.Y);
+            for (int i = 0; i < plan.Signs.Count; i++)
+                Assert.That(other.Signs[i].Spot, Is.EqualTo(plan.Signs[i].Spot), plan.Signs[i].Site.Id);
+        }
+
+        [Test]
+        public void StandingPeopleKeepOffASignAndTheSnowItIsReadOver()
+        {
+            var signs = Make(Vail(), null);
+            var site = signs.Signs.Single(s => s.Site.Id == Junction).Site;
+            Assert.That(signs.RoomAt(site.X, site.Y), Is.Null, "not placed yet");
+            var at = StandAtJunction(signs).Spot.Value;
+            Assert.That(signs.RoomAt(at.X, at.Y), Is.False);
+            Assert.That(signs.RoomAt(at.X - 30 * Math.Sin(at.Heading), at.Y - 30 * Math.Cos(at.Heading)), Is.False, "in front of it");
+            Assert.That(signs.RoomAt(at.X + 20 * Math.Sin(at.Heading), at.Y + 20 * Math.Cos(at.Heading)), Is.True, "behind it");
+            Assert.That(Make(Vail(), null, "off").RoomAt(at.X, at.Y), Is.True, "no signs, no limit");
         }
 
         /// <summary>Unity refuses every level when one is out of order, and then draws the farthest from right up close</summary>
@@ -67,8 +126,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         public void ItsFarVersionsTakeOverOneAfterTheOther([Values("size=1", "size=0.67", "size=0.3")] string size)
         {
             var signs = Make(Vail(), null, size);
-            var sign = signs.Signs.Single();
-            signs.Maintain(sign.Site.X, sign.Site.Y, sign.Site.X, sign.Site.Y);
+            var sign = StandAtJunction(signs);
             var group = sign.Drawn.GetComponent<LODGroup>();
             var until = group.GetLODs().Select(l => l.screenRelativeTransitionHeight).ToList();
             for (int i = 0; i + 1 < until.Count; i++)
@@ -77,14 +135,15 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
-        public void TheSwitchDrawsAllOrNoneAndAResortWithNonePutsNothingUp()
+        public void VailHasThemAllAndAResortNotLookedAtYetNoneUntilAsked()
         {
             var pack = Vail();
+            int all = TrailSignSites.Of(pack.Features).Count;
+            Assert.That(Make(pack, null).Signs.Count, Is.EqualTo(all));
             Assert.That(Make(pack, null, "off").Signs, Is.Empty);
-            Assert.That(Make(pack, null, "all").Signs.Count, Is.EqualTo(TrailSignSites.Of(pack.Features).Count));
             Assert.That(Make(pack, null, null, "breckenridge").Signs, Is.Empty);
-            var small = Make(pack, null, "size=0.67").Signs.Single();
-            Assert.That(small.Kit.Wide, Is.LessThan(Make(pack, null).Signs.Single().Kit.Wide));
+            Assert.That(Make(pack, null, "all", "breckenridge").Signs.Count, Is.EqualTo(all));
+            Assert.That(Make(pack, null, "size=0.67").Signs[0].Kit.Wide, Is.LessThan(Make(pack, null).Signs[0].Kit.Wide));
         }
     }
 }

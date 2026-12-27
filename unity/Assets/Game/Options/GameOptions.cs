@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("debugMoguls", OptionKind.Flag, true, "the same as -debug moguls (U-43's spelling)"),
             new OptionSpec("roadsOnSnow", OptionKind.Flag, false, "the Roads and trails on snow setting on (U-54's StillCapture flag)"),
             new OptionSpec("trailSigns", OptionKind.Text, false,
-                "the trail signs: off, all (every sign the rule makes, not only the finished ones), size=0.67 (nearer a real one's size), "
+                "the trail signs: off, all (on at a resort whose signs are not up yet), size=0.67 (nearer a real one's size), "
                 + "or all,size=0.67 (Props.TrailSignSwitch)"),
             new OptionSpec("menuStill", OptionKind.Text, false, "save the main menu's screen to this PNG (U-71)"),
             new OptionSpec("menuPicker", OptionKind.Flag, false, "-menuStill shoots the menu with the resort picker open (U-74)"),

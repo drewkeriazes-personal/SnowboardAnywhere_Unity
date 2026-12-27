@@ -15,12 +15,12 @@ namespace SnowboardAnywhere.Game.Props
     }
 
     /// <summary>
-    /// The one hand file of the trail signs (Resources/TrailSigns.json): for each resort the signs drawn while the rest wait to
-    /// be looked at, and famous corners put right, by <see cref="TrailSignSite.Id"/>.
+    /// The one hand file of the trail signs (Resources/TrailSigns.json): the resorts whose signs have been looked at and are up,
+    /// and corners put right by hand, by <see cref="TrailSignSite.Id"/>.
     /// </summary>
     public sealed class TrailSignBook
     {
-        [JsonProperty("shown")] public IReadOnlyList<string> Shown { get; private set; } = Array.Empty<string>();
+        [JsonProperty("up")] public bool Up { get; private set; }
         [JsonProperty("fixes")] public IReadOnlyDictionary<string, TrailSignFix> Fixes { get; private set; } = new Dictionary<string,
             TrailSignFix>();
 
@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Props
             try
             {
                 var pages = JsonConvert.DeserializeObject<Dictionary<string, TrailSignBook>>(json ?? "{}");
-                if (pages != null && pages.TryGetValue(slug, out var page) && page?.Shown != null && page.Fixes != null) return page;
+                if (pages != null && pages.TryGetValue(slug, out var page) && page?.Fixes != null) return page;
             }
             catch (JsonException e) { warn($"TrailSigns.json can't be read, so no hand fixes: {e.Message}"); }
             return new TrailSignBook();
@@ -39,7 +39,6 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the ids this page names that the rule did not make: a run was renamed, or a typing slip</summary>
         public IEnumerable<string> Unknown(ICollection<string> ids)
         {
-            foreach (string id in Shown) if (!ids.Contains(id)) yield return id;
             foreach (string id in Fixes.Keys) if (!ids.Contains(id)) yield return id;
         }
     }
@@ -52,7 +51,7 @@ namespace SnowboardAnywhere.Game.Props
 
         TrailSignSwitch(bool all, bool off, double size) { All = all; Off = off; Size = size; }
 
-        /// <summary>all, off, size=0.67, or some of them with commas; nothing: the signs the hand file shows, as designed</summary>
+        /// <summary>all, off, size=0.67, or some of them with commas; nothing: a resort's signs where the hand file has them up</summary>
         public static TrailSignSwitch Parse(string text, Action<string> warn)
         {
             bool all = false, off = false;

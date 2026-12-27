@@ -41,8 +41,49 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(s.Side, Is.EqualTo(1), "East leaves to his left, so the sign is on his right");
             Assert.That(s.Panels.Select(p => (p.Name, p.Symbol)),
                 Is.EqualTo(new[] { ("East", TrailSymbol.Circle), ("South", TrailSymbol.Square) }), "the left arrow first");
-            Assert.That(s.Panels.Select(p => TrailSignSites.Arrow(p.Leaves, s.Stations[0].Heading)), Is.EqualTo(new[] { 6, 0 }));
-            Assert.That(s.Stations.Skip(1).Select(t => t.Y), Is.Ordered.And.All.GreaterThan(s.Y), "then further up the hill");
+            Assert.That(s.Panels.Select(p => TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes)), Is.EqualTo(new[] { 6, 0 }));
+            Assert.That(s.Stations.Skip(1).Take(4).Select(t => t.Y), Is.Ordered.And.All.GreaterThan(s.Y), "then further up the hill");
+            Assert.That(s.Stations.Skip(5).Select(t => t.Y), Is.Ordered.Descending.And.All.LessThan(s.Y).And.All.GreaterThan(-291),
+                "then on down it, still above the split");
+            Assert.That(s.Stations.Count, Is.EqualTo(7));
+        }
+
+        [Test]
+        public void TwoRunsThatStartWhereAnotherEndsAreReadOnTheWayDownThatOne()
+        {
+            var s = Splits(With(South("South", 300), Run("A", "easy", P(0, -300, 410), P(200, -500, 350)),
+                Run("B", "easy", P(0, -300, 410), P(-200, -500, 350)))).Single();
+            Assert.That(s.Id, Is.EqualTo("split A, B"));
+            Assert.That(s.X, Is.Zero.Within(1e-6), "on South");
+            Assert.That(s.Y, Is.EqualTo(-270).Within(1e-6), "30 m above");
+            Assert.That(s.Panels.Select(p => TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes)), Is.EqualTo(new[] { 7, 1 }));
+        }
+
+        [Test]
+        public void ARunNoSplitNamesThatStartsOffAnotherIsNamedBeforeItsTop()
+        {
+            var sites = TrailSignSites.Of(With(South("South", 320), Run("Off", "easy", P(0, -300, 410), P(200, -330, 380))));
+            var s = sites.Single(o => o.Id == "top Off");
+            Assert.That(s.Y, Is.EqualTo(-270).Within(1e-6), "on South, whose last 20 m are no split");
+            Assert.That(TrailSignSites.Arrow(s.Panels[0].Leaves, s.Stations[0].Comes), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void ASplitAtALiftsSignGoesOnThatSign()
+        {
+            var f = With(Run("South", "easy", P(0, -12, 498), P(0, -600, 300)),
+                Run("Tin", "easy", P(-300, 100, 520), P(0, -30, 498), P(200, -100, 470)));
+            f.Lifts.Add(new LiftFeature { Name = "Up", Stations = new[] { P(0, 900, 200), P(0, 0, 500) } });
+            Assert.That(TrailSignSites.Of(f).Select(s => s.Id), Is.EquivalentTo(new[] { "lift top South, Tin", "top Tin" }));
+        }
+
+        [Test]
+        public void TwoLiftsAtOneSummitWithTheSameRunsShareOneSign()
+        {
+            var f = With(Run("South", "easy", P(0, -5, 498), P(0, -600, 300)), Run("West", "easy", P(-10, -10, 498), P(-600, -20, 300)));
+            f.Lifts.Add(new LiftFeature { Name = "Up", Stations = new[] { P(0, 900, 200), P(0, 0, 500) } });
+            f.Lifts.Add(new LiftFeature { Name = "Back", Stations = new[] { P(0, -900, 200), P(0, -70, 497) } });
+            Assert.That(TrailSignSites.Of(f).Select(s => s.Id), Is.EqualTo(new[] { "lift top South, West" }));
         }
 
         [Test]
@@ -130,13 +171,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var top in lines.Where(l => l.Highest))
                 Assert.That(sites.Any(s => s.Panels.Any(p => p.Name == top.Name)
                     && Geom2D.Length(s.X - top.Top[0], s.Y - top.Top[1]) < 120), top.Name);
+            foreach (var s in sites.Where(s => s.Reason == TrailSignReason.Split))
+                Assert.That(sites.Any(o => o.Panels.Count > s.Panels.Count && Geom2D.Length(o.X - s.X, o.Y - s.Y) < 60
+                    && s.Panels.All(p => o.Panels.Any(q => q.Name == p.Name))), Is.False, $"{s.Id}: a bigger sign there says it all");
             Assert.That(sites.Where(s => s.Reason == TrailSignReason.RunTop).SelectMany(s => s.Panels).Select(p => p.Name), Is.Unique);
             Assert.That(sites.Select(s => s.Id), Is.Unique);
             foreach (var s in sites)
             {
                 Assert.That(s.Panels.Select(p => p.Name), Is.Unique, s.Id);
                 Assert.That(s.Panels.Count, Is.InRange(1, TrailSignSites.MostPanels), s.Id);
-                double heading = s.Stations[0].Heading;
+                double heading = s.Stations[0].Comes;
                 foreach (var p in s.Panels)
                     Assert.That(Math.Abs(TrailSignSites.Turn(heading + TrailSignSites.Arrow(p.Leaves, heading) * Math.PI / 4 - p.Leaves)),
                         Is.LessThanOrEqualTo(Math.PI / 8 + 1e-9), $"{s.Id}: {p.Name}'s arrow");
@@ -153,8 +197,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.Fail);
             var sites = TrailSignSites.Of(f);
             Assert.That(book.Unknown(sites.Select(s => s.Id).ToHashSet()), Is.Empty, "the hand file names signs the rule makes");
-            var s = sites.Single(o => book.Shown.Contains(o.Id));
-            Assert.That(s.Panels.Select(p => (p.Name, p.Symbol, p.Groomed, TrailSignSites.Arrow(p.Leaves, s.Stations[0].Heading))),
+            Assert.That(book.Up, "Vail's signs are up");
+            var s = sites.Single(o => o.Id == "split Born Free, Cub's Way");
+            Assert.That(s.Panels.Select(p => (p.Name, p.Symbol, p.Groomed, TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes))),
                 Is.EqualTo(new[]
             {
                 // Cub's Way leaves 65 degrees right of the way down, nearer half right than right

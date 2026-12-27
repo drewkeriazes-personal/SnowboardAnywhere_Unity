@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (i > 0) Assert.That(m.Tri.Count, Is.LessThanOrEqualTo(levels[i - 1].mesh.Tri.Count));
                 Assert.That(m.Pos.Max(p => p.Y), Is.EqualTo(levels[0].mesh.Pos.Max(p => p.Y)).Within(Math.Max(0.12,
                     BuiltDetail.Finest(i) / 2)));
-                Assert.That(print == null, Is.EqualTo(BuiltDetail.Finest(i) >= 0.4));
+                Assert.That(print == null, Is.EqualTo(BuiltDetail.Finest(i) >= 0.1));
             }
             var near = levels[0];
             Assert.That(near.print.Pos.All(p => p.Z < near.mesh.Pos.Where(q => q.Y > kit.Low && Math.Abs(q.X) < 0.2).Max(q => q.Z)));
@@ -107,13 +107,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var said = new List<string>();
             foreach (string bad in new[] { "{", "[]", "{\"vail\":{\"fixes\":{\"a\":{\"x\":\"east\"}}}}" })
-                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Shown, Is.Empty);
+                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Up, Is.False);
             Assert.That(said.Count, Is.EqualTo(3));
-            foreach (string none in new[] { null, "{}", "{\"aspen\":{}}", "{\"vail\":null}", "{\"vail\":{\"shown\":null}}" })
+            foreach (string none in new[] { null, "{}", "{\"aspen\":{}}", "{\"vail\":null}", "{\"vail\":{\"fixes\":null}}" })
                 Assert.That(TrailSignBook.For(none, "vail", Assert.Fail).Fixes, Is.Empty);
-            var page = TrailSignBook.For("{\"vail\":{\"shown\":[\"a\",\"b\"],\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
+            var page = TrailSignBook.For("{\"vail\":{\"up\":true,\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
                 "vail", Assert.Fail);
-            Assert.That(page.Unknown(new[] { "b" }), Is.EqualTo(new[] { "a", "c" }));
+            Assert.That(page.Unknown(new[] { "b" }), Is.EqualTo(new[] { "c" }));
+            Assert.That(page.Up);
             Assert.That(page.Fixes["b"].X, Is.EqualTo(1.5));
         }
 

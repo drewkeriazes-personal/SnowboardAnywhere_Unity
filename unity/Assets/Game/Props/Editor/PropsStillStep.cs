@@ -21,6 +21,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
         public override void Settle(StillScene scene, EyePose pose)
         {
             LoadMask(scene.Stream.Reader.Mask, pose.x, pose.y);
+            _props.trailSigns.StandAll(pose.x, pose.y);
             _props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
         }
 

@@ -41,6 +41,7 @@
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RunLines.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignFont.cs" />
@@ -48,6 +49,7 @@
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TimberKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignBook.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />

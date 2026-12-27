@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the print stands off its board (m), so neither shows through the other</summary>
         const double Off = 0.003;
         /// <summary>the print goes where its letters would be under a pixel wide, into the board's mean colour</summary>
-        const double PrintGoes = 0.4, WhiteShare = 0.3;
+        const double PrintGoes = 0.1, WhiteShare = 0.3;
 
         static readonly Coat Blue = Coat.Of(Surface.Enamel, "#1d4e9c"), Orange = Coat.Of(Surface.Enamel, "#e2701a"),
             White = Coat.Of(Surface.Enamel, "#f4f6f8");
