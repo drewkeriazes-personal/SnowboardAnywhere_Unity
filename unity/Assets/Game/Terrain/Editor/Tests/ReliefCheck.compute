@@ -1,0 +1,24 @@
+// Runs Shaders/TerrainRelief.hlsl on the GPU for TerrainReliefTests
+#pragma kernel Relief
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+static const float3 _RockTint = float3(0.135, 0.14, 0.15);
+#include "../../Shaders/TerrainNoise.hlsl"
+#include "../../Shaders/TerrainSnow.hlsl"
+#include "../../Shaders/TerrainRelief.hlsl"
+
+StructuredBuffer<float4> In0;  // the point (pack east, north), the rock drawn there before, the new snow
+StructuredBuffer<float4> In1;  // the chunk's normal (TS frame), the summer's rock
+RWStructuredBuffer<float4> Out; // two a point: the normal and the rock; the rock's colour and the known share
+
+[numthreads(64, 1, 1)]
+void Relief(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x], b = In1[id.x];
+    float4 r = ReliefAt(a.xy, 0.0, 0.0);
+    float3 alb = 1.0;
+    float rough = 1.0, bare = a.z, cover = a.z;
+    ReliefRock(ReliefRockShare(r, b.w, 0.0, 100.0), r.w, a.w, alb, rough, bare, cover);
+    Out[2 * id.x] = float4(ReliefNormal(r, b.xyz), cover);
+    Out[2 * id.x + 1] = float4(alb, r.w);
+}
