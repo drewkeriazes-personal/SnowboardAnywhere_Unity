@@ -82,7 +82,8 @@ def main(out, takes):
             raw.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-ac", "1", "-ar", str(RATE), "-f", "f32le", str(raw)],
                            check=True)
-        subprocess.run(["dotnet", "run", "-v", "q", "--project", str(HERE / "render"), "--", str(tmp / "takes"), str(tmp / "out")], check=True)
+        subprocess.run(["dotnet", "run", "-v", "q", "--project", str(HERE / "render"), "--",
+                        str(tmp / "takes"), str(tmp / "out")], check=True)
         clips = {p.stem: np.fromfile(p, np.float32) for p in sorted((tmp / "out").glob("*.f32"))}
     new = {k: v for k, v in clips.items() if not k.startswith("old-")}
     print(f"{'':24}  level dB  bright Hz  chatter  fall s   peak dB")

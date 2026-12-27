@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             }
         }
 
-        /// <summary>the sample at <paramref name="at"/> (0 up to the length), linear between samples, the end running into the start</summary>
+        /// <summary>the sample at <paramref name="at"/> (0 up to the length), linear between samples and round the end</summary>
         public float Read(double at)
         {
             int i = (int)at, j = i + 1 == Samples.Length ? 0 : i + 1;

@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var audio = _sounds.Audio;
             audio.Recorded = !_options.OldSnow;
-            audio.Board.Groomed = WireText.ParseOr(_options.Groomed, GroomedSound.Hush);
+            audio.Board.Groomed = Sim.WireText.ParseOr(_options.Groomed, GroomedSound.Hush);
         }
 
         /// <summary>this frame moved the rider: the sounds follow it</summary>
