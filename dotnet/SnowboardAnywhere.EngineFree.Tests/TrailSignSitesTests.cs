@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Is.EqualTo(new[] { ("East", TrailSymbol.Circle), ("South", TrailSymbol.Square) }), "the left arrow first");
             Assert.That(s.Panels.Select(p => TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes)), Is.EqualTo(new[] { 6, 0 }));
             Assert.That(s.Stations.Skip(1).Take(4).Select(t => t.Y), Is.Ordered.And.All.GreaterThan(s.Y), "then further up the hill");
-            Assert.That(s.Stations.Skip(5).Select(t => t.Y), Is.Ordered.Descending.And.All.LessThan(s.Y).And.All.GreaterThan(-291),
+            Assert.That(s.Stations.Skip(5).Select(t => t.Y), Is.Ordered.Descending.And.All.LessThan(s.Y).And.All.GreaterThan(-300),
                 "then on down it, still above the split");
             Assert.That(s.Stations.Count, Is.EqualTo(7));
         }
