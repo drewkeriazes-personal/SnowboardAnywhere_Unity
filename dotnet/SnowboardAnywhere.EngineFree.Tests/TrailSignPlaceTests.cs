@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void AKnollThatHidesItSendsItOn()
         {
             var first = Find(Runs(), new Hill()).Value;
-            var hill = new Hill { Bump = (x, y) => x < -8 && y > first.Y + 5 && y < first.Y + 12 ? 4 : 0 };
+            var hill = new Hill { Bump = (x, y) => x < -4 && y > first.Y + 5 && y < first.Y + 12 ? 4 : 0 };
             Assert.That(Find(Runs(), hill).Value.X, Is.GreaterThan(0));
         }
 
