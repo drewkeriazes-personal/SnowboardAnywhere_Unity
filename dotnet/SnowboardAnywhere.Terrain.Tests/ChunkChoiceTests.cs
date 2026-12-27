@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         [Test]
         public void FarGroundTooRoughForItsChunkSplitsOnceMore()
         {
-            const double Near = 2.6, PerM = 3e-3, Finest = 32;
+            const double Near = 2.6, PerM = 3.6e-3, Finest = 32;
             double x = pack.Meta.StartX, y = pack.Meta.StartY;
             Terrains.Settle(tree, x, y, 1.7);
             AssertCut(true);

@@ -56,10 +56,10 @@ namespace SnowboardAnywhere.Game.Terrain
         const double SplitK = 2.6;
         /// <summary>
         /// Past <see cref="SplitK"/> a chunk still splits, once, while its flat cells miss the pack's own heights by more than this
-        /// much per metre away (two pixels at 1080p and a 75 degree view): crags and skylines get the points, gentle ground none. One
-        /// pixel would draw twice as many chunks as the distance rule alone
+        /// much per metre away (two and a half pixels at 1080p and a 75 degree view): crags and skylines get the points, gentle
+        /// ground none. One pixel would draw twice as many chunks as the distance rule alone, and two put Vail over its triangles
         /// </summary>
-        const double RoughPerM = 3e-3;
+        const double RoughPerM = 3.6e-3;
         /// <summary>
         /// the finest spacing under a park jump (m): 1 m cells leave teeth where its sides meet the hill, and 25 cm ones cost the
         /// GPU twice as much again for little to see in the stills
