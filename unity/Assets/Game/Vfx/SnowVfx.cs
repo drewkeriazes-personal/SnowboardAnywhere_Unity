@@ -54,6 +54,8 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>snow blown off the ridges round the camera, and the trees over a place (pack x, y; 0 open to 1 closed)</summary>
         public Ridges Ridges { get; private set; }
         public Func<double, double, double> Stand;
+        /// <summary>the share of the sun the snow at pack x, y is drawn with past the mountains; null while no shade is drawn</summary>
+        public Func<double, double, double?> MountainSun;
         /// <summary>seconds, for what runs whether or not he rides or snow falls</summary>
         public float Clock { get; private set; }
         readonly ParticleLight light = new ParticleLight();
@@ -116,7 +118,7 @@ namespace SnowboardAnywhere.Game.Vfx
             LookAhead(b);
             if (Sky == null) return;
             var (x, y, z) = WorldFrame.ToPack(b.Surface);
-            var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
+            var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z, MountainSun?.Invoke(x, y));
             SprayColor = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)Sky.Light.Exposure);
             SpraySun = Rgb(Sky.Light.SunColor, Sky.Light.SunIntensity * light.Sunlit);
         }

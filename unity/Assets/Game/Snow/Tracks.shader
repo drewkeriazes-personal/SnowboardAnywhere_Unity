@@ -32,6 +32,7 @@ Shader "SnowboardAnywhere/Tracks"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "SnowDeform.hlsl"
             #include "SnowCut.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Snow;
             CBUFFER_END
@@ -74,6 +75,7 @@ Shader "SnowboardAnywhere/Tracks"
             {
                 float3 n = normalize(i.nor);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) sun.color *= MountainSun(i.ws);
                 float3 base = _Snow.rgb * i.col.rgb;
                 if (!TERM_ON(TERM_TRACK_LIGHT)) // the perf run's plain light
                     return half4(base * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n)), i.col.a);

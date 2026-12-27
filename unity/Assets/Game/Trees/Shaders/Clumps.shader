@@ -219,15 +219,28 @@ Shader "Game/Trees/Clumps"
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex LitVert
             #pragma fragment Frag
             #pragma target 5.0
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
-            half4 Frag(Varyings i, out float depth : CLUMP_DEPTH) : SV_Target
+            struct LitVaryings { Varyings v; float sun : TEXCOORD9; };
+            // the mountains' shade once a vertex: it hardly changes across a clump
+            LitVaryings LitVert(uint vid : SV_VertexID, uint iid : SV_InstanceID)
             {
+                LitVaryings o;
+                o.v = Vert(vid, iid);
+                o.sun = MountainSun(o.v.world);
+                return o;
+            }
+
+            half4 Frag(LitVaryings lit, out float depth : CLUMP_DEPTH) : SV_Target
+            {
+                Varyings i = lit.v;
                 Light sun = GetMainLight();
+                sun.color *= lit.sun;
                 Texel x = Shade(i, sun.direction);
                 float3 v = -normalize(i.world - _WorldSpaceCameraPos);
                 float3 col = x.alb * (sun.color * saturate(dot(x.ns, sun.direction)) * x.lit + SampleSH(x.ns) * lerp(1.0, TREE_SNOW_SHADE, x.scov))

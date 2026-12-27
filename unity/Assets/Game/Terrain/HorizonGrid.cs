@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Terrain
@@ -9,13 +10,37 @@ namespace SnowboardAnywhere.Game.Terrain
         public readonly double MinX, MinY, Res;
         public readonly int Width, Height;
         public readonly float[] Cells;
+        /// <summary>a horizon's cells as the texture holds them, 0 level to 65535 straight up; null for heights</summary>
+        public readonly ushort[] Texels;
 
-        public HorizonGrid(double minX, double minY, double res, int width, int height, float[] cells)
+        public HorizonGrid(double minX, double minY, double res, int width, int height, float[] cells, ushort[] texels = null)
         {
-            MinX = minX; MinY = minY; Res = res; Width = width; Height = height; Cells = cells;
+            MinX = minX; MinY = minY; Res = res; Width = width; Height = height; Cells = cells; Texels = texels;
         }
 
-        public HorizonGrid With(float[] cells) => new HorizonGrid(MinX, MinY, Res, Width, Height, cells);
+        /// <summary>the same ground's horizon, in radians, with its texels written into <paramref name="texels"/></summary>
+        public HorizonGrid Horizon(float[] cells, ushort[] texels)
+        {
+            const float scale = (float)(65535 / (Math.PI / 2));
+            for (int i = 0; i < cells.Length; i++) texels[i] = (ushort)(cells[i] * scale + 0.5f);
+            return new HorizonGrid(MinX, MinY, Res, Width, Height, cells, texels);
+        }
+
+        /// <summary>
+        /// The pack's ground, from its own copies of the tiles: the pack's sets hold only what was streamed, which the rider's
+        /// height reads go by.
+        /// </summary>
+        public static HorizonGrid Read(PackReader pack)
+        {
+            HeightSet Whole(HeightSet set, string name)
+            {
+                if (set == null) return null;
+                var copy = new HeightSet(Path.Combine(pack.Dir, name), set.Meta);
+                copy.LoadAll();
+                return copy;
+            }
+            return pack.Mid == null ? null : Ground(Whole(pack.Mid, "mid"), Whole(pack.Far, "far"));
+        }
 
         /// <summary>
         /// The ground at half the mid set's detail, its holes filled from the far set; NaN where neither has data. Null without

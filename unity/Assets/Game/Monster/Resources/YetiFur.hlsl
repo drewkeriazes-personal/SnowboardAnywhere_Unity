@@ -11,6 +11,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
 #if defined(_COAT) || defined(_LOCKS)
 #define YETI_HAIR
@@ -200,6 +201,7 @@ float4 YetiFragment(YetiVaryings i) : SV_Target
 #else
     sun = GetMainLight(TransformWorldToShadowCoord(at), at, 1);
 #endif
+    sun.color *= MountainSun(at);
     float ao = 1;
 #if defined(_SCREEN_SPACE_OCCLUSION)
     // the darker of it and his own, as URP has it, but his own is in the fill

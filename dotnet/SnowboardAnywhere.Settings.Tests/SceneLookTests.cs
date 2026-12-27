@@ -105,6 +105,22 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void TheMountainsShadeWithTheShadowsSetting()
+        {
+            var s = S();
+            foreach (string quality in new[] { "medium", "high" })
+            {
+                Game.UI.Settings.ApplyQuality(s, quality);
+                Assert.True(SceneLook.Of(s, None, null).MountainShade, quality);
+            }
+            Assert.False(SceneLook.Of(s, Args("-nomountainshade"), null).MountainShade);
+            s["shadows"] = false;
+            Assert.False(SceneLook.Of(s, None, null).MountainShade, "Shadows off");
+            Game.UI.Settings.ApplyQuality(s, "low");
+            Assert.False(SceneLook.Of(s, None, null).MountainShade, "Low");
+        }
+
+        [Test]
         public void CommandLineOverTheSettings()
         {
             var s = S();

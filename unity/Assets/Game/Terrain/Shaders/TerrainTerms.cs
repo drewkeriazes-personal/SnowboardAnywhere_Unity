@@ -48,6 +48,8 @@ namespace SnowboardAnywhere.Game.Terrain
         CorduroyRibs = 1 << 20,
         /// <summary>ice drawn where the rider's snow is ice</summary>
         SnowIce = 1 << 21,
+        /// <summary>the mountains' shade from the horizon map</summary>
+        MountainShade = 1 << 23,
     }
 
     /// <summary>

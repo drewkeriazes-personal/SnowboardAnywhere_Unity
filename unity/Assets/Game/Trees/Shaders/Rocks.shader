@@ -74,6 +74,7 @@ Shader "Game/Trees/Rocks"
             #include "Assets/Game/Terrain/Shaders/TerrainNoise.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainRock.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
             static const float3 CAP_ALB_FRESH = float3(0.97, 0.98, 1.0);
 
@@ -100,6 +101,7 @@ Shader "Game/Trees/Rocks"
                 float3 cov = coverForest(pxy, dist);
                 float aoT = skyVisibility(pxy, dist) * (1.0 - 0.28 * cov.x * cov.y);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                sun.color *= MountainSun(i.ws);
                 float3 col = sun.color * sun.shadowAttenuation, v = normalize(toCam);
                 float nlr = dot(n, sun.direction), nl = saturate(nlr), wrapNL = saturate((nlr + WRAP) / (1.0 + WRAP));
                 // the cap lit as the terrain's snow: wrap and subsurface in the sun, the cool shade tint in the sky fill

@@ -89,6 +89,7 @@ Shader "SnowboardAnywhere/Built"
             // URP then adds a flat _GlossyEnvironmentColor for the reflection, which Frag swaps for the sky
             #define _ENVIRONMENTREFLECTIONS_OFF
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             #include "Assets/Game/World/Shaders/Surface.hlsl"
 
             half4 Frag(Varyings i) : SV_Target
@@ -120,6 +121,7 @@ Shader "SnowboardAnywhere/Built"
                     UNITY_BRANCH
                     if (GetMainLightShadowFade(i.positionWS) < 1)
                         sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, half4(1, 1, 1, 1));
+                    sun.color *= MountainSun(i.positionWS);
                     c += LightingPhysicallyBased(brdf, sun, b.normal, view);
                 }
                 return half4(MixFog(c, i.fog), 1);

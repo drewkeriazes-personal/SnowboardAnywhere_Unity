@@ -103,20 +103,33 @@ Shader "Game/Trees/Far"
             Tags { "LightMode" = "UniversalForward" }
             AlphaToMask [_A2C]
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex LitVert
             #pragma fragment Frag
             #pragma target 4.5
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
-            half4 Frag(Varyings i) : SV_Target
+            struct LitVaryings { Varyings v; float sun : TEXCOORD9; };
+            // the mountains' shade once a vertex: it hardly changes across a tree
+            LitVaryings LitVert(Attributes v)
             {
+                LitVaryings o;
+                o.v = Vert(v);
+                o.sun = MountainSun(o.v.positionWS);
+                return o;
+            }
+
+            half4 Frag(LitVaryings lit) : SV_Target
+            {
+                Varyings i = lit.v;
                 float4 m;
                 float cover;
                 float4 a = Clip(i, m, cover);
                 float3 n = SAMPLE_TEXTURE2D(_TreeImpNormal, sampler_TreeImpAlbedo, i.uv).xyz * 2.0 - 1.0;
                 n = normalize(TreeRotate(n, i.lod.z));
                 Light sun = GetMainLight();
+                sun.color *= lit.sun;
                 float load = i.snow.x * (1.0 - _TreeSnow.y * saturate(dot(n.xz, sun.direction.xz) * 1.5) * (1.0 - i.snow.y));
                 float cov = load < 0.5 ? m.r * load * 2.0 : lerp(m.r, m.g, load * 2.0 - 1.0);
                 cov = a.a > 0.5 ? lerp(cov, m.b, i.snow.y) : 1.0;

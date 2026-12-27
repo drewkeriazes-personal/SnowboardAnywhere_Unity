@@ -95,6 +95,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainPark.hlsl"
             #include "Shaders/TerrainGroomed.hlsl"
             #include "Shaders/TerrainTreeShade.hlsl"
+            #include "Shaders/TerrainHorizon.hlsl"
             #include "Shaders/TerrainDetail.hlsl"
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
@@ -338,6 +339,7 @@ Shader "SnowboardAnywhere/Terrain"
                 // added to the detail normal below, and its strength k eases the wrap light and the flat-light pull, as TS
                 Light sun = GetMainLight(); // the perf run's shadow lookups off: lit everywhere
                 TERM_BRANCH if (TERM_ON(TERM_SHADOW_LOOKUPS)) sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) sun.color *= MountainSun(i.ws);
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
                 float mogK = 0.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);

@@ -308,6 +308,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #pragma target 4.5
             #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "SnowPuff.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
             #define RIBBONS 8
             #define STEPS 8
@@ -357,7 +358,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 o.pos = mul(_SA_VP, float4(p, 1.0));
                 o.flow = float4(gone, share, c.y * 2.0, wide);
                 o.self = float2(seed, open);
-                o.look = float3(a, MainLightRealtimeShadow(TransformWorldToShadowCoord(p)),
+                o.look = float3(a, MainLightRealtimeShadow(TransformWorldToShadowCoord(p)) * MountainSun(lip),
                     pow(saturate(dot(normalize(q), _SA_SunDir.xyz)), 3.0));
                 return o;
             }

@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Terrain
         volatile HorizonGrid _baked;
         volatile bool _off;
         bool _baking;
-        float[] _spare;
+        HorizonGrid _spare;
         double _lightX, _lightY;
 
         /// <summary>each cell's horizon in radians, or null; the next one reuses the cells of the one before it</summary>
@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Terrain
             var baked = _baked;
             if (baked != null)
             {
-                _spare = Horizon?.Cells;
+                _spare = Horizon;
                 Horizon = baked;
                 _baked = null;
                 _baking = false;
@@ -65,6 +65,9 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             return baked != null;
         }
+
+        /// <summary>no bake is running or due for this light</summary>
+        public bool Settled(double lightX, double lightY) => _off || !_baking && !Turned(lightX, lightY);
 
         /// <summary>No more shade; a bake still running is dropped.</summary>
         public void Close() => _off = true;
@@ -93,10 +96,10 @@ namespace SnowboardAnywhere.Game.Terrain
                 _ground ??= _readGround();
                 if (_ground == null) { _off = true; return; }
                 var g = _ground;
-                var cells = _spare ?? new float[g.Cells.Length];
+                var cells = _spare?.Cells ?? new float[g.Cells.Length];
                 HorizonSweep.Bake(g.Cells, g.Width, g.Height, g.Res, lightX, lightY, cells);
                 EaseToLevel(cells, g);
-                _baked = g.With(cells);
+                _baked = g.Horizon(cells, _spare?.Texels ?? new ushort[cells.Length]);
             }
             catch
             {

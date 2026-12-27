@@ -150,7 +150,31 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(-RenderSettings.sun.transform.forward.y, 0.2f, "the main light is the moon, above the horizon");
             Assert.AreEqual("clear", Lenses.Resolve("auto", "scattered", Math.Sin(scene.Sky.TrueSunElevation * Math.PI / 180)),
                 "Auto still picks the night's lens from the true sun");
-            set["dayClock"] = 0.0; set["timeOfDay"] = 15.0;
+            // Golden hour: the start stands in the sun and a ridge's lee does not, and Shadows takes the shade off and gives it back
+            set["dayClock"] = 0.0; set["timeOfDay"] = SettingsRows.GoldenHour;
+            scene.ApplySettings(set, "timeOfDay");
+            yield return null;
+            for (float s = Time.realtimeSinceStartup; !(scene.Mountains.Ready && scene.Mountains.Settled(scene.Sky.Light.LightDirPack));)
+            {
+                Assert.Less(Time.realtimeSinceStartup - s, 60, "the mountains' shade is baked");
+                yield return null;
+            }
+            for (float s = Time.time; Time.time - s < 1.1f;) yield return null; // it has come in
+            Assert.Greater(scene.Mountains.Sun(meta.StartX, meta.StartY).Value, 0.9, "the start is lit");
+            Assert.Less(scene.Mountains.Sun(-360, 171).Value, 0.1, "the lower Slot is in the ridge's shade");
+            float Shade() => Shader.GetGlobalVector("_MountainLight").z;
+            Assert.AreEqual(1f, Shade(), 1e-4f, "whole under a clear sky");
+            set["shadows"] = false;
+            scene.ApplySettings(set, "shadows");
+            yield return null;
+            Assert.AreEqual(0f, Shade(), "Shadows off");
+            Assert.IsNull(scene.Mountains.Sun(-360, 171), "and the spray looks for a ridge itself");
+            set["shadows"] = true;
+            scene.ApplySettings(set, "shadows");
+            yield return null;
+            Assert.AreEqual(1f, Shade(), 1e-4f, "back at once");
+
+            set["timeOfDay"] = 15.0;
             scene.ApplySettings(set, "timeOfDay");
 
             // the props wait for the real ground, which is in round the rider by now

@@ -212,15 +212,27 @@ Shader "Game/Trees/Near"
             Tags { "LightMode" = "UniversalForward" }
             AlphaToMask [_A2C]
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex LitVert
             #pragma fragment Frag
             #pragma target 4.5
             #pragma multi_compile_local _ _SHRUB
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
-            half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
+            struct LitVaryings { Varyings v; float sun : TEXCOORD9; };
+            // the mountains' shade once a vertex: it hardly changes across a tree
+            LitVaryings LitVert(Attributes v)
             {
+                LitVaryings o;
+                o.v = Vert(v);
+                o.sun = MountainSun(o.v.positionWS);
+                return o;
+            }
+
+            half4 Frag(LitVaryings lit, bool front : SV_IsFrontFace) : SV_Target
+            {
+                Varyings i = lit.v;
                 float4 tex; float sn, shed;
                 float a = Clip(i, i.positionCS.xy, _A2C < 0.5, tex, sn, shed);
                 if (_A2C > 0.5)
@@ -237,6 +249,7 @@ Shader "Game/Trees/Near"
                 // the trees cast shadows but take none, as TS's (Vegetation.ts: receiveShadow false): the cascades put a
                 // crown's far side in its own cards' shadow, leaving it the sky's fill alone, near black
                 Light sun = GetMainLight();
+                sun.color *= lit.sun;
                 float cov = 0.0, load = i.snow.z, ghost = i.snow.w;
                 if (load > 0.001)
                 {

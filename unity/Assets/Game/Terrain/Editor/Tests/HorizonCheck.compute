@@ -1,0 +1,13 @@
+// runs TerrainHorizon.hlsl's MountainSun on the GPU for MountainShadeTests
+#pragma kernel Sun
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "../../Shaders/TerrainHorizon.hlsl"
+
+StructuredBuffer<float4> At;   // world position
+RWStructuredBuffer<float> Out; // the share of the sun it gets
+
+[numthreads(64, 1, 1)]
+void Sun(uint3 id : SV_DispatchThreadID)
+{
+    Out[id.x] = MountainSun(At[id.x].xyz);
+}

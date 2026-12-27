@@ -102,6 +102,7 @@ namespace SnowboardAnywhere.Game.Options
                 "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("nomountainshade", OptionKind.Flag, true, "no shade from the mountains at a low sun, for the A/B (FEAT-532)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
@@ -418,6 +419,7 @@ namespace SnowboardAnywhere.Game.Options
         public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
+        public bool NoMountainShade => Has("nomountainshade");
         public bool NoForestSound => Has("noforestsound");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");

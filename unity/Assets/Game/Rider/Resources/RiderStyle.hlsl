@@ -19,7 +19,7 @@ void RiderStyleBefore(inout InputData d, inout SurfaceData s, half ao)
 half3 RiderStyleAfter(half3 color, InputData d, SurfaceData s, half ao)
 {
     Light sun = GetMainLight(d.shadowCoord, d.positionWS, d.shadowMask);
-    half3 lit = sun.color * (sun.shadowAttenuation * sun.distanceAttenuation);
+    half3 lit = sun.color * (sun.shadowAttenuation * sun.distanceAttenuation * MountainSun(d.positionWS));
     half nl = dot(d.normalWS, sun.direction);
     // half-Lambert (GhostBody's wrap) minus Lambert: light only round the terminator
     half band = max(0, (nl * 0.5h + 0.5h) - saturate(nl));

@@ -51,6 +51,12 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>U-42 hook (TS terrain.setFlatLight): how flat the snow surface reads</summary>
         public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
 
+        /// <summary>
+        /// how much of the direct light a mountain's shade takes away, 0 to 1: as strong as a cast shadow, and none where the
+        /// light comes from all round
+        /// </summary>
+        public static double MountainShade(SkyLight l, Cover c) => l.Shadow * (1 - FlatLight(c));
+
         /// <summary>U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them</summary>
         public static double FallingSnow(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 1 / 6.0 : 0;
 

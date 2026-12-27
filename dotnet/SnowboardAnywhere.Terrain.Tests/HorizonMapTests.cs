@@ -121,6 +121,46 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
+        public void TheTexelsAreTheHorizon()
+        {
+            var map = Baked(180);
+            var taken = map.Horizon.Texels;
+            Look(map, 90);
+            _queue.Dequeue()();
+            Assert.AreSame(taken, map.Horizon.Texels, "a bake that waits to be taken leaves the ones drawn alone");
+            for (int i = 0; i < taken.Length; i++)
+                Assert.AreEqual(map.Horizon.Cells[i], taken[i] / 65535.0 * Math.PI / 2, 2e-5, $"cell {i}");
+        }
+
+        [Test]
+        public void ItIsSettledOnlyWithNoBakeRunningOrDue()
+        {
+            var map = Map();
+            bool Settled(double azimuth) => map.Settled(Math.Sin(azimuth * Degree), Math.Cos(azimuth * Degree));
+            Assert.IsFalse(Settled(180), "none asked for yet");
+            Look(map, 180);
+            Assert.IsFalse(Settled(180), "it runs");
+            _queue.Dequeue()();
+            Assert.IsFalse(Settled(180), "it is not drawn yet");
+            Look(map, 180);
+            Assert.IsTrue(Settled(180));
+            Assert.IsFalse(Settled(170), "the light turned");
+            map.Close();
+            Assert.IsTrue(Settled(170), "no more to wait for");
+        }
+
+        [Test]
+        public void ThePacksGroundIsReadWithoutLoadingItsTiles()
+        {
+            var pack = PackReader.Load(Terrains.PackDir("synth"));
+            var ground = HorizonGrid.Read(pack);
+            Assert.AreEqual((0, 0), (pack.Mid.LoadedCount, pack.Far.LoadedCount), "the rider's heights come from what was streamed");
+            double x = ground.MinX + (ground.Width / 2 + 0.5) * ground.Res, y = ground.MinY + (ground.Height / 2 + 0.5) * ground.Res;
+            pack.Mid.LoadAll();
+            Assert.AreEqual(pack.Mid.Sample(x, y), ground.Sample(x, y), 1e-3);
+        }
+
+        [Test]
         public void OneBakeAtATimeAndTheLastLightWins()
         {
             var map = Map();
