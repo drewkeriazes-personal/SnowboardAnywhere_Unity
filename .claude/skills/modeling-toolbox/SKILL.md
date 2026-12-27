@@ -126,6 +126,8 @@ Two of its rows need a note. "Unity's LODGroup: skip" is about trees and terrain
 | Dec 23 | "the shoulders look too square" | Check the resting pose, not only the pose it was built in | #851 |
 | Dec 23 | "take a look at the real structures online to get help with modeling" | Photos of the real thing come before the first shape | #864 |
 | Dec 23 | "the model for the rider has meat and a person under the jacket" | Keep the volume when it moves | #875 |
+| Dec 26 | "it just looks so flat. we need it to blend better and not look so obviously different" | A far stand-in takes its colour, light and snow from the thing it stands in for, and its texture never drops to one flat tone | #930 |
+| Dec 26 | "this shouldnt be a custom solution for vail, but something we do everywhere" | Drive a look from data every pack has, and judge it on several resorts | #930 |
 
 Written on cards in someone else's words, so the sense is his but not the wording:
 

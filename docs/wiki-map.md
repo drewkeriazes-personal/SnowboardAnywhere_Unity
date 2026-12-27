@@ -107,6 +107,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Instance pages, the upload budget and the wait for the ground: `unity/Assets/Game/Trees/TreePages.cs#Upload`
 - Indirect draw indices (LOD, extra kit, shadow, capacity): `unity/Assets/Game/Trees/TreeDrawMap.cs#DrawCap`
 - LOD band edges for the Trees setting: `unity/Assets/Game/Trees/TreeBands.cs#Edges`
+- What the far forest past the drawn trees looks like (needle colour, snow, grain, broken treeline): `unity/Assets/Game/Terrain/Shaders/TerrainForest.hlsl`, its colour from `unity/Assets/Game/Trees/Generation/Clumps.cs#NeedleTone`, its snow from `unity/Assets/Game/Trees/Shaders/TreeSnow.hlsl`
 - Where the trees hand the far forest on (clumps or the terrain's timber, the stream's reach): `unity/Assets/Game/Trees/TreeBands.cs#Handover`
 - How leafless a pack's far forest reads (the hardwood packs' grey-brown far forest): `unity/Assets/Game/Trees/Generation/Clumps.cs#BareStand`, `unity/Assets/Game/Trees/Shaders/ForestBare.hlsl`
 - The tree kit's budgets, its stills and the ride-in clip: `unity/Assets/Game/Trees/Kit/Bake/TreeKitBudget.cs#Breaks`, `unity/Assets/Game/Trees/Editor/TreeShot.cs#Shoot`, `tools/canopy_clip.mjs`

@@ -93,6 +93,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainRock.hlsl"
             #include "Shaders/TerrainSnowpack.hlsl"
             #include "Shaders/TerrainSnow.hlsl"
+            #include "Shaders/TerrainForest.hlsl"
             #include "Shaders/TerrainRelief.hlsl"
             #include "Shaders/TerrainPark.hlsl"
             #include "Shaders/TerrainGroomed.hlsl"
@@ -103,7 +104,7 @@ Shader "SnowboardAnywhere/Terrain"
             #define FOREST_HI 0.45
             #define FOREST_DRAWN 0.7
             #define FOREST_DRAWN_FAR 0.92
-            #define CANOPY_SUN lerp(0.22, BARE_SUN, _ForestBare)
+            #define CANOPY_SUN lerp(StandSun(sun.direction.y), BARE_SUN, _ForestBare)
             #define TIMBER_MIX 0.97
             #define COVER_NEAR 300.0
             #define COVER_FULL 600.0
@@ -173,6 +174,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float pixM = length(fwidth(wp));
                 // the park's jumps: the chunks' normals leave them out, so tilt by their exact slope here (the sim's
                 // TerrainEdits.Tilt); the rock and snow-holding tests keep the natural ground's, so a kicker is never a cliff
+                FarPixel farPix = FarPixelOf(float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z));
                 float3 ngN = ngW;
                 float2 parkG, parkDir; float3 dye; float parkBuilt, parkLane;
                 ParkAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), parkG, parkBuilt, dye, parkLane, parkDir);
@@ -325,7 +327,7 @@ Shader "SnowboardAnywhere/Terrain"
                     float ledge = smoothstep(lerp(0.8, 0.72, _TerrainSnowCover), lerp(0.93, 0.85, _TerrainSnowCover), rockN.y + ledgeN);
                     rockCov *= 1.0 - 0.9 * ledge;
                 }
-                [branch] if (reliefK > 0.0) ReliefRock(ReliefRockShare(relief, summerRock, wp, pixM) * (1.0 - vForest),
+                [branch] if (reliefK > 0.0) ReliefRock(ReliefRockShare(relief, summerRock, pxy, farPix) * (1.0 - vForest),
                     1.0 - reliefOwn, _TerrainSnowCover, rockAlb, rockR, rockCov0, rockCov);
                 snow = lerp(snow, float3(0.97, 0.98, 1.0), 0.7 * saturate(rockCov0 - rockCov)); // newly buried rock is fresh snow
                 float3 screeN = ngW, screeAlb = 0.0; float screeR = 0.0, screeCov = 0.0;
@@ -373,22 +375,19 @@ Shader "SnowboardAnywhere/Terrain"
                 if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
                 float sK = min(forestK, 0.999) * lerp(1.0, BARE_OPACITY, _ForestBare);
                 float aspect = lerp(TREE_ASPECT, BARE_ASPECT, _ForestBare);
-                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
-                float fd = (1.0 - treeHere * drawnK) * seen;
-                // conifer canopy in sun is dark; crowns (about 6 m) texture it while a pixel is smaller than one
+                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), CLUMPING * (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
+                float past = 1.0 - treeHere * drawnK, fd = past * seen;
+                float2 toEye = normalize(cam.xz - wp.xz), grain = 0.0; // the perf run's timber crowns off: none
+                TERM_BRANCH if (TERM_ON(TERM_TIMBER_CROWNS) && fd > 0.001) grain = CrownGrain(pxy, float2(toEye.x, -toEye.y), farPix);
+                // the pack's own cover holds the runs, whose edges are cut lines; past it the forest thins out as it does
+                [branch] if (fd > 0.001)
+                    fd = past * lerp(BrokenCover(seen, pxy, wp.y, relief.xy, grain, farPix), seen, covW(pxy, _TerrainCovRect[2]));
                 [branch] if (fd > 0.001) // FEAT-431: none of it where the ground shows no forest
                 {
-                    float crownK = 1.0 - smoothstep(1.0, 5.0, pixM);
-                    float crown = 0.5, stand = 0.5; // the perf run's timber crowns off
-                    TERM_BRANCH if (TERM_ON(TERM_TIMBER_CROWNS))
-                    {
-                        crown = crownK > 0.0 ? vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35 : 0.5;
-                        stand = vnoise(wp * 0.007 + 5.1);
-                    }
-                    float tone = lerp(0.4, crown, crownK) * 0.75 + stand * 0.25;
-                    float3 timber = lerp(lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), tone),
-                        lerp(lerp(BARE_DARK, BARE_LIGHT, tone), snow, BARE_SNOW), _ForestBare);
-                    timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
+                    float2 tone = float2(grain.x, StandTone(wp, pxy, relief.xy, farPix));
+                    float3 timber = FarNeedles(tone, TreeSnowMean(i.ws.y));
+                    [branch] if (_ForestBare > 0.0)
+                        timber = lerp(timber, lerp(lerp(BARE_DARK, BARE_LIGHT, saturate(0.5 + tone.x + tone.y)), snow, BARE_SNOW), _ForestBare);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
                 // the park's dye lines, sprayed on the snow: under the tracks (their own meshes) and the canopy
@@ -408,7 +407,7 @@ Shader "SnowboardAnywhere/Terrain"
                         * shadeGate * (1.0 - fd) * (1.0 - flatL);
                 }
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
-                float reliefN = reliefK * (1.0 - fd); // the canopy keeps the chunks' normal
+                float reliefN = reliefK;
                 float wS = wSnow * (1.0 - 0.85 * wGroom) * (1.0 - parkBuilt) * (1.0 - reliefN); // built snow is shaped smooth
                 float3 bump = float3(0.0, 1.0, 0.0);
                 [branch] if (TERM_ON(TERM_SNOW_BUMP) && wS > 0.0)
@@ -455,6 +454,7 @@ Shader "SnowboardAnywhere/Terrain"
             #endif
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, ReliefNormal(relief, ngW), reliefN));
+                nn = normalize(nn + float3(toEye.x, 0.0, toEye.y) * (FAR_CROWN_SIDE * fd * lerp(1.0, BARE_OPACITY, _ForestBare)));
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
                 float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow
                     + rockR * rockCov + screeR * screeCov, 1.0, fd);

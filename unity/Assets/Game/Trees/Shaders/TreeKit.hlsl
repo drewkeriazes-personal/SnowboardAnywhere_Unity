@@ -120,10 +120,7 @@ bool TreeDitherOut(float2 px, float vis, float isIn)
 
 // ---------------------------------------------------------------- FEAT-157 snow on the trees
 
-float3 _TreeSnow;  // load, melt, ghost
-float2 _TreeStorm; // the storm's part of the load, and the share of it still on the trees (TreeSnowDay.Storm, Keep)
-float2 _TreeGhostZ; // the snow-ghost band (Unity y)
-static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
+#include "TreeSnow.hlsl"
 static const float3 TREE_SNOW_SHADE = float3(0.80, 0.93, 1.22);
 
 // Hash.position01 (FEAT-475, #77): the float bits of a pack x, y through Hash.avalanche twice, 0..1 in 2^-24 steps,

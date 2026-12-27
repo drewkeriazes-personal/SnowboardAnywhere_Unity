@@ -1,0 +1,9 @@
+[
+ {"label": "tram-south", "x": -3107.4, "y": -621.3, "h": 151, "pitch": -0.4, "fov": 75, "eye": 1.7},
+ {"label": "tram-down", "x": -3119.1, "y": -606.7, "h": 91, "pitch": -4, "fov": 75, "eye": 1.7},
+ {"label": "tram-north", "x": -3077.7, "y": -615.1, "h": 359.3, "pitch": 0, "fov": 57, "eye": 1.7},
+ {"label": "dakota-down", "x": -3408.5, "y": -1436.6, "h": 183.5, "pitch": -3, "fov": 75, "eye": 1.7},
+ {"label": "tram-zoom", "x": -3107.4, "y": -621.3, "h": 200, "pitch": -1, "fov": 25, "eye": 1.7},
+ {"label": "tram-photo-south", "x": -3136.6, "y": -618.2, "h": 188.3, "pitch": 0, "fov": 39.6, "eye": 1.7},
+ {"label": "tram-photo-east", "x": -3131.5, "y": -600.3, "h": 90.3, "pitch": 0, "fov": 56.9, "eye": 1.7}
+]

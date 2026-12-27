@@ -63,6 +63,35 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.That(b, Is.GreaterThan(0).And.LessThan(1));
         }
 
+        static double[] Needle(PackMeta m) => Clumps.NeedleTone(m, Contract.Species);
+
+        [Test]
+        public void TheFarNeedlesAreTheEvergreensByShare()
+        {
+            double[] spruce = Needle(Meta(new Dictionary<string, double> { ["spruce"] = 1 }, null));
+            double[] fir = Needle(Meta(new Dictionary<string, double> { ["fir"] = 1 }, null));
+            double[] both = Needle(Meta(new Dictionary<string, double> { ["spruce"] = 0.75, ["fir"] = 0.25 }, null));
+            for (int c = 0; c < 3; c++)
+            {
+                Assert.That(spruce[c], Is.InRange(0.005, 0.3), "linear light of a dark needle");
+                Assert.That(both[c], Is.EqualTo(0.75 * spruce[c] + 0.25 * fir[c]).Within(1e-9), "channel " + c);
+            }
+            Assert.That(spruce[1], Is.GreaterThan(spruce[0]), "green over red");
+        }
+
+        [Test]
+        public void AspenGrovesDoNotGreyTheFarNeedles() =>
+            Assert.That(Needle(Meta(new Dictionary<string, double> { ["spruce"] = 0.4, ["fir"] = 0.3, ["aspen"] = 0.3 }, null)),
+                Is.EqualTo(Needle(Meta(new Dictionary<string, double> { ["spruce"] = 0.4, ["fir"] = 0.3 }, null))).Within(1e-9));
+
+        [Test]
+        public void AForestWithoutEvergreensOrCountsStillHasANeedle()
+        {
+            double[] west = Needle(Meta(null, null));
+            Assert.That(Needle(Meta(new Dictionary<string, double> { ["hardwood"] = 1 }, null, "east", -81.5)), Is.EqualTo(west).Within(1e-9), "all hardwood");
+            Assert.That(Needle(new PackMeta { LonLat = new[] { -106.0, 40.0 } }), Is.EqualTo(west).Within(1e-9), "no vegetation block");
+        }
+
         [Test]
         public void OnlyLeaflessFormsAreLeafOff()
         {

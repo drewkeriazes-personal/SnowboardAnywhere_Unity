@@ -1,8 +1,8 @@
 // The mountains past the resort, finer than the chunks drawn there (128 m a vertex past 11 km): which way the ground faces
 // and how much of it is steep rock, from the pack's own heights (ReliefMap.cs, bound by TerrainRelief.cs). A cell's values
 // are multiplied by its known share, so mips and filtering average them right, mid lies over far as over + (1 - known) *
-// under, and where neither knows the chunks' own look is left. Pack metres; needs TerrainNoise.hlsl and
-// TerrainSnow.hlsl.
+// under, and where neither knows the chunks' own look is left. Pack metres; needs TerrainNoise.hlsl,
+// TerrainSnow.hlsl and TerrainForest.hlsl.
 #ifndef SBA_TERRAIN_RELIEF
 #define SBA_TERRAIN_RELIEF
 
@@ -56,15 +56,15 @@ float3 ReliefNormal(float4 r, float3 n)
 
 // The bare rock's share, 0..1, before new snow: steep ground, helped by the summer's bare rock where the slope is past what a
 // winter's snow stays deep on (gentler scree and tundra lie under it). The pack's cells blur a rib's edge, so the share is
-// drawn sharper while a cell is over a pixel, its edge broken into streaks down the face (gone before they are finer than a
-// pixel), and as it is once the mips average many. wp: TS frame; pix: metres a pixel.
-float ReliefRockShare(float4 r, float summer, float3 wp, float pix)
+// drawn sharper while a cell is over a pixel, broken into ribs and the gullies between them down the face (each gone before
+// it is finer than a pixel), and as it is once the mips average many. p: pack metres.
+float ReliefRockShare(float4 r, float summer, float2 p, FarPixel px)
 {
     float known = max(r.w, 1e-3), slope = atan(length(r.xy) / known);
     float rock = RELIEF_STEEP * r.z / known + 0.35 * smoothstep(0.2, 0.8, summer) * smoothstep(0.35, 0.6, slope);
-    [branch] if (pix < 20.0 && rock > 0.0)
-        rock += (vnoise(wp * float3(0.03, 0.011, 0.03)) - 0.5) * 0.5 * (1.0 - smoothstep(10.0, 20.0, pix));
-    float far = smoothstep(30.0, 200.0, pix);
+    [branch] if (rock > 0.02)
+        rock += 0.55 * FallNoise(p, r.xy, float2(420.0, 75.0), px) + 0.45 * FallNoise(p, r.xy, float2(150.0, 26.0), px);
+    float far = smoothstep(30.0, 200.0, px.mean);
     return saturate((rock - lerp(0.42, 0.5, far)) / lerp(0.35, 1.0, far) + 0.5);
 }
 

@@ -16,6 +16,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal int season; // the TerrainMoguls.Season its last build started with
         internal bool covered; // the cover levels were in when its last build started (chunks without the mask read them)
         internal double dist;
+        internal float missed; // ChunkMesh.Output.Missed of its last build, m
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
         // the perimeter and skirt vertices as uploaded (stitched); the grid heights in gridH are the chunk's own
         internal TerrainVertex[] ring;

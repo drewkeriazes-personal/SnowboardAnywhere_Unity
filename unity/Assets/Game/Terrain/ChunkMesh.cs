@@ -108,6 +108,8 @@ namespace SnowboardAnywhere.Game.Terrain
             public TerrainVertex[] Verts;
             public float[] Grid; // GridSide * GridSide, row j north
             public float MinY, MaxY;
+            /// <summary>how far (m) the sets' ground is from the middle of the chunk's flat cells at worst; 0 under <see cref="MissedFrom"/></summary>
+            public float Missed;
         }
 
         static readonly ConcurrentBag<TerrainVertex[]> pool = new ConcurrentBag<TerrainVertex[]>();
@@ -211,8 +213,25 @@ namespace SnowboardAnywhere.Game.Terrain
                 s.Lod.Z = 1;
                 v[Ring + k] = s;
             }
+            o.Missed = res < MissedFrom ? 0 : Missed(grid, sets, zMin, minX, minY, res);
             o.MinY = lo - skirt;
             o.MaxY = hi;
+        }
+
+        /// <summary>m a vertex: the finest chunk measured, so the finest that splits for its ground gets the far relief's own 32 m cells</summary>
+        internal const double MissedFrom = 64;
+
+        static float Missed(float[] grid, HeightSet[] sets, double zMin, double minX, double minY, double res)
+        {
+            double worst = 0;
+            for (int j = 0; j < N; j++)
+                for (int i = 0; i < N; i++)
+                {
+                    int k = j * GridSide + i; // the cell's diagonal runs from its south-west corner
+                    double drawn = (grid[k] + grid[k + GridSide + 1]) / 2.0;
+                    worst = Math.Max(worst, Math.Abs(Height(sets, zMin, minX + (i + 0.5) * res, minY + (j + 0.5) * res) - drawn));
+                }
+            return (float)worst;
         }
 
         /// <summary>
