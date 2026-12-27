@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
         static MountainShade _last;
         MountainShade _shade;
 
-        public override int Order => 300;
+        public override int Order => 250;
 
         public override void Setup(StillScene scene)
         {

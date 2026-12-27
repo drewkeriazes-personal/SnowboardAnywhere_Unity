@@ -13,8 +13,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             var steps = StillCapture.Steps();
             Assert.That(steps.Select(s => s.GetType().Name), Is.EqualTo(new[]
             {
-                "MogulsStillStep", "TreesStillStep", "RoadsStillStep", "LiftsStillStep", "ParkStillStep", "PropsStillStep",
-                "RiderStillStep",
+                "MogulsStillStep", "TreesStillStep", "MountainShadeStillStep", "RoadsStillStep", "LiftsStillStep", "ParkStillStep",
+                "PropsStillStep", "RiderStillStep",
             }));
             Assert.That(steps.Select(s => s.Order), Is.Unique.And.Ordered);
         }
