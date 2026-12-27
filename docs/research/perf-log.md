@@ -106,6 +106,15 @@ Tried and dropped: fading noise octaves to their mean once their cells are under
 
 Result, `gpu_ab.mjs vail --gpu --presets high` (GPU time, two runs that agree within 0.2 ms): start 7.74 to 7.05 ms, Born Free 11.12 to 10.18, The Slot corner 10.92 to 9.37, aerial 13.40 to 11.65 (mean 1.2 ms less). `playperf.mjs --ablate`, two rounds alternating with `main`: terrain at the start 2.8 to 3.5 ms (main 3.9 to 4.2 in the same rounds), at Born Free 1.5 to 1.7 ms (main 1.9 to 2.2).
 
+## Unity: the far mountains (FEAT-861)
+
+The columns are those of the table below.
+
+| Date | Commit | Pack, preset, size, GPU | Worst view GPU ms | Tuck frame ms (median, p95) | Draw calls | Triangles | Heap MB | What changed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | bec13d78 | vail (the four wide far-range views of `fixtures/views/vail-far-ranges.json`; 4 s holds, 3 runs each interleaved, p15 medians), medium, 1920x1080, RTX 2070 SUPER, no other Unity, two to four other busy programs | 9.36 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 634 | Before FEAT-861. Poppyfields 6.77, Sleepy Time 6.14, Gore Range 7.50 |
+| 2026-12-26 | 01aa3d0b | the same | 9.31 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 638 | FEAT-861: the relief map on the far mountains. Poppyfields 6.81, Sleepy Time 6.27, Gore Range 7.36: within the runs' own spread, since the near rock noise is no longer worked out there. Menu live 18.5 to 19.1 s, runs of 18.0 to 19.7 s on both sides |
+
 ## Unity (FEAT-466)
 
 One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, the `perf-check` skill; `docs/dev/testing.md` > Perf budgets). GPU is the worst view's 15th percentile; frame is the tuck's median and p95.

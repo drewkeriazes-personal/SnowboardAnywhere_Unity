@@ -1,0 +1,71 @@
+// The mountains past the resort, finer than the chunks drawn there (128 m a vertex past 11 km): which way the ground faces
+// and how much of it is steep rock, from the pack's own heights (ReliefMap.cs, bound by TerrainRelief.cs). A cell's values
+// are multiplied by its known share, so mips and filtering average them right, mid lies over far as over + (1 - known) *
+// under, and where neither knows the chunks' own look is left. Pack metres; needs TerrainNoise.hlsl and
+// TerrainSnow.hlsl.
+#ifndef SBA_TERRAIN_RELIEF
+#define SBA_TERRAIN_RELIEF
+
+TEXTURE2D(_TerrainReliefMid); TEXTURE2D(_TerrainReliefFar); SAMPLER(sampler_TerrainReliefMid);
+// west, south, and one over the width and the height (m); 0 with no such map
+float4 _TerrainReliefMidAt, _TerrainReliefFarAt;
+float _TerrainReliefOn; // 0 with no map
+
+// it comes in over the distance where the chunks get coarser than its 32 m cells
+#define RELIEF_FROM 2700.0
+#define RELIEF_FULL 5300.0
+// the share of the far rock a powder day hides
+#define RELIEF_BURIED 0.5
+// a cliff's tone from far off: rockSurfaceG's mean, darkened by the ledges and cracks that shade each other
+#define RELIEF_ROCK (_RockTint * 0.55)
+#define RELIEF_ROUGH 0.85
+
+// 0..1: how far the relief map decides here; never on the resort's own ground (the finest cover level)
+float ReliefShare(float2 p, float dist)
+{
+    return _TerrainReliefOn * smoothstep(RELIEF_FROM, RELIEF_FULL, dist) * (1.0 - covW(p, _TerrainCovRect[2]));
+}
+
+// the rise per metre east and north, the rock share, the known share
+float4 ReliefAt(float2 p, float2 dx, float2 dy)
+{
+    float4 m = _TerrainReliefMidAt, f = _TerrainReliefFarAt;
+    float4 mid = SAMPLE_TEXTURE2D_GRAD(_TerrainReliefMid, sampler_TerrainReliefMid, (p - m.xy) * m.zw, dx * m.zw, dy * m.zw) * (m.z > 0.0);
+    float4 rest = SAMPLE_TEXTURE2D_GRAD(_TerrainReliefFar, sampler_TerrainReliefMid, (p - f.xy) * f.zw, dx * f.zw, dy * f.zw) * (f.z > 0.0);
+    return mid + (1.0 - mid.w) * rest;
+}
+
+// TS frame, the chunk's own slope where the map knows nothing
+float3 ReliefNormal(float4 r, float3 n)
+{
+    float2 rise = r.xy + (1.0 - r.w) * float2(-n.x, n.z) / max(n.y, 0.1);
+    return normalize(float3(-rise.x, 1.0, rise.y));
+}
+
+// The bare rock's share, 0..1, before new snow: steep ground, helped by the summer's bare rock where the slope is past what a
+// winter's snow stays deep on (gentler scree and tundra lie under it). The pack's cells blur a rib's edge, so the share is
+// drawn sharper while a cell is over a pixel, its edge broken into streaks down the face (gone before they are finer than a
+// pixel), and as it is once the mips average many. wp: TS frame; pix: metres a pixel.
+float ReliefRockShare(float4 r, float summer, float3 wp, float pix)
+{
+    float known = max(r.w, 1e-3), slope = atan(length(r.xy) / known);
+    float rock = 0.75 * r.z / known + 0.35 * smoothstep(0.2, 0.8, summer) * smoothstep(0.35, 0.6, slope);
+    [branch] if (pix < 20.0 && rock > 0.0)
+        rock += (vnoise(wp * float3(0.03, 0.011, 0.03)) - 0.5) * 0.5 * (1.0 - smoothstep(10.0, 20.0, pix));
+    float far = smoothstep(30.0, 200.0, pix);
+    return saturate((rock - lerp(0.42, 0.5, far)) / lerp(0.35, 1.0, far) + 0.5);
+}
+
+// Takes the place of the near rock by k (how far the map decides): painted as the share it is, with none of the noise that
+// is finer than a pixel out there. newSnow: _TerrainSnowCover
+void ReliefRock(float rock, float k, float newSnow, inout float3 alb, inout float rough, inout float bare, inout float cover)
+{
+    float shown = rock * (1.0 - RELIEF_BURIED * newSnow) * k, own = cover * (1.0 - k);
+    cover = own + shown;
+    float share = shown / max(cover, 1e-4);
+    alb = lerp(alb, RELIEF_ROCK, share);
+    rough = lerp(rough, RELIEF_ROUGH, share);
+    bare = lerp(bare, rock, k);
+}
+
+#endif

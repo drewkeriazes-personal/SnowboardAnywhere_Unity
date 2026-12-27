@@ -1,0 +1,9 @@
+[
+ {"label":"poppyfields-south", "note":"docs/compare/vail/china-bowl-poppyfields, view south", "x":1583.2, "y":-30.3, "h":173.6, "pitch":-2.5, "fov":75},
+ {"label":"holy-cross", "note":"from Poppyfields, 20 km; the photo's right edge", "x":1583.2, "y":-30.3, "h":219, "pitch":2, "fov":16},
+ {"label":"near-forever", "note":"where Drew saw the smooth shapes", "x":-685.7, "y":437.3, "h":141, "pitch":0, "fov":60},
+ {"label":"jacque-peak", "note":"from Near Forever, 21 km, the Tenmile Range behind", "x":-685.7, "y":437.3, "h":141.3, "pitch":1, "fov":16},
+ {"label":"sleepy-time-southwest", "note":"docs/compare/vail/sleepy-time-road, view southwest", "x":29.8, "y":352.9, "h":213.3, "pitch":-4.1, "fov":75},
+ {"label":"gore-range", "note":"from the top of Born Free by Eagle's Nest, 13 to 18 km", "x":-3245.3, "y":2220.8, "h":28, "pitch":0, "fov":30, "eye":12},
+ {"label":"eagles-nest-southwest", "note":"docs/compare/vail/eagles-nest-deck, view southwest: the low sun one, -time 16", "x":-3316.6, "y":1982.6, "h":209.1, "pitch":3, "fov":75}
+]
