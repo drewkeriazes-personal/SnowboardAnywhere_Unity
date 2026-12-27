@@ -105,6 +105,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             LogAssert.Expect(LogType.Exception, new Regex("."));
             _relief = new TerrainRelief(PackReader.Load(_dir));
             Settle(_relief);
+            Thread.Sleep(100); // the worker logs the failure just after it counts the bake as done
             Assert.AreEqual(1, On);
             Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector("_TerrainReliefMidAt"));
             Assert.AreNotEqual(Vector4.zero, Shader.GetGlobalVector("_TerrainReliefFarAt"));
