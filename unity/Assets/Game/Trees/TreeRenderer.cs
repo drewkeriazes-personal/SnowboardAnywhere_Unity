@@ -345,7 +345,7 @@ namespace SnowboardAnywhere.Game.Trees
             buckets = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Draws, 8);
             buckets.SetData(bucketData);
             visible = new GraphicsBuffer(GraphicsBuffer.Target.Structured, (int)slot, 4) { name = "trees visible" };
-            args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, Draws, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+            args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, Draws, GraphicsBuffer.IndirectDrawIndexedArgs.size);
             props = new MaterialPropertyBlock[Draws];
             for (int d = 0; d < Draws; d++)
             {

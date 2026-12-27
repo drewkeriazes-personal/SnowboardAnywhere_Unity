@@ -21,7 +21,9 @@ StructuredBuffer<TreeGpu> _Trees;
 StructuredBuffer<uint2> _Pages;   // per page in view: first tree, count
 StructuredBuffer<uint2> _Buckets; // per draw: first slot in _Visible, capacity
 RWStructuredBuffer<uint> _Visible;
-RWByteAddressBuffer _Args;        // per draw IndirectDrawIndexedArgs (5 uints): instanceCount at +4
+// per draw IndirectDrawIndexedArgs (5 uints): instanceCount is the second. A typed buffer, not a raw one: D3D11 drops Raw
+// from an indirect argument buffer, and a raw view then writes nothing, so no tree, rock or shrub draws
+RWBuffer<uint> _Args;
 uint _Draws;
 float4 _Planes[6];
 float _HalfWMax, _TreeShadowDist;
@@ -80,7 +82,7 @@ bool Hidden(float3 lo, float3 hi, int fine)
 void Append(uint b, uint i)
 {
     uint slot;
-    _Args.InterlockedAdd(b * 20 + 4, 1, slot);
+    InterlockedAdd(_Args[b * 5 + 1], 1, slot);
     uint2 bucket = _Buckets[b];
     if (slot < bucket.y) _Visible[bucket.x + slot] = i;
 }
@@ -160,8 +162,8 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
 void Clamp(uint3 id : SV_DispatchThreadID)
 {
     if (id.x >= _Draws) return;
-    uint n = _Args.Load(id.x * 20 + 4);
-    _Args.Store(id.x * 20 + 4, min(n, _Buckets[id.x].y));
+    uint n = _Args[id.x * 5 + 1];
+    _Args[id.x * 5 + 1] = min(n, _Buckets[id.x].y);
 }
 
 // growing the instance buffer: the old trees into the new one
