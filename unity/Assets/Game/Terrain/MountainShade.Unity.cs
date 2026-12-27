@@ -32,6 +32,7 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             _map = map;
             Shader.SetGlobalVector(LightId, Vector4.zero);
+            Shader.SetGlobalTexture(MapId, Texture2D.blackTexture); // a compute shader does not run with a texture unset
         }
 
         /// <summary>
@@ -74,6 +75,7 @@ namespace SnowboardAnywhere.Game.Terrain
             _map.Close();
             Shader.SetGlobalVector(LightId, Vector4.zero);
             if (_texture == null) return;
+            if (Shader.GetGlobalTexture(MapId) == _texture) Shader.SetGlobalTexture(MapId, Texture2D.blackTexture); // not the next resort's
             if (Application.isPlaying) UnityEngine.Object.Destroy(_texture); else UnityEngine.Object.DestroyImmediate(_texture);
         }
     }
