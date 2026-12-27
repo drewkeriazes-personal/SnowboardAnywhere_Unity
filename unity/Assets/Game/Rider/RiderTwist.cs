@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // the spin's wind-up shows as the shoulders coiled the other way, as the charge's crouch shows the pop's
             if (free && r.OnGround) t.torso.y += COIL_TWIST * (float)r.SpinCharge;
             FirstPersonArms(t);
-            Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : PoseEase, dt);
+            Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : r.SkateFoot > 0 && !r.Skating ? StrapEase : PoseEase, dt);
             pressRoll += (roll - pressRoll) * Ease(10, dt);
         }
 

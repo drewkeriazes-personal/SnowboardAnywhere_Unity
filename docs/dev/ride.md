@@ -64,10 +64,11 @@ The ride scenes, the ride driver, cameras, the DualSense and what rides beside y
 
 - **What he is asked:** `Input.Ahead`, 0 to 1, from `RideMapping`: the stick's forward travel, W or both triggers. `Skater.Look` reads the raw input before each step, since one-footed the riding input holds only a weak steer. Any other input, the air, a pipe, a rail or lining up for one ends it.
 - **What he needs:** ten times a second `NeedAhead` walks back from `ahead` m out along his heading and finds the least speed that never falls under `low` on the way (`JumpGlide.Up` with the drag of the snow under him). A stretch that pulls harder than the snow drags by `pull` needs none.
-- **Foot out** under `from`, when the hill does not carry him and he is `Slack` short of the speed he needs. **Push** to that speed or `top`, **glide** to `again` with the boot held off the snow (`Rider.SkateGliding`, `SkatePhase` waits at 0.72). **Foot in** once he has been carried for `settle`; then not out again for `rest`, unless the player lets go and pushes again.
+- **Foot out** under `from`, when the hill does not carry him and he is `Slack` short of the speed he needs. **Push** to that speed or `top`, **glide** to `again` with the boot resting on the board (`Rider.SkateGliding`, `SkatePhase` waits at 0.72). **Foot in** once he has been carried for `settle`; then not out again for `rest`, unless the player lets go and pushes again. `rest` and `unclip` add up to 2 s, so his feet never flicker.
 - **Up or down:** within `up` degrees of straight up a hill under `climb` he goes on up it, and `Downhill` does not turn him. `RoundMore` and `SteepMore` keep him from changing his mind on the way.
 - **The small push under 3 m/s** (`Ride.Glide`) is only for where the hill then has him.
 - **Drawing:** `Skate`, `SkateT`, `SkateFoot`, `SkatePhase` (0 to 0.45 the push), `SkateStroked` (each plant) and `SkateGliding`. `RideMapping` drops the tuck while the foot is out. A replay does not record skating and shows both feet in.
+- **How long it takes:** out in `unclip` (0.5 s; TS and Arcade 0.3), in within `clip` (0.4). Letting go part way out he goes back in by the share he had got, so the longer way out is never a longer wait for the player.
 - **Knobs:** `-autoSkate` ([command-line.md](command-line.md)). **Tests:** `AutoSkateTests`; `HeClimbsUpToNineDegreesAndNoSteeper` prints how fast he climbs.
 
 ## Landing across your travel

@@ -280,6 +280,27 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(r.R.OnGround, Is.False, "and pops");
         }
 
+        /// <summary>the longer way out never costs the player: from any moment both feet are in as soon as with TS's 0.3 s</summary>
+        [Test]
+        public void WhateverHeAsksBothFeetAreInAsSoonAsWithTheQuickUnclip([Values(Does.LetsGo, Does.Brakes, Does.Jumps)] Does what)
+        {
+            double In(string knobs, double at)
+            {
+                var r = new Run(Flat);
+                r.R.SkateTune = SkateTune.Parse(knobs, JumpMode.Real);
+                r.Forward().Ride(at);
+                if (what == Does.LetsGo) r.Forward(false);
+                r.Now.Brake = what == Does.Brakes ? 1 : 0;
+                r.Now.Jump = what == Does.Jumps ? 1 : 0;
+                double from = r.T;
+                r.Ride(2, until: q => q.R.Skate == SkateState.None);
+                Assert.That(r.R.Skate, Is.EqualTo(SkateState.None));
+                return r.T - from;
+            }
+            for (double at = DT; at < 1.2; at += DT)
+                Assert.That(In(null, at), Is.LessThanOrEqualTo(In("unclip=0.3,rest=1", at) + 1e-9), $"asked at {at:F3} s");
+        }
+
         [Test]
         public void AWobblingThumbKeepsTheFootOut()
         {

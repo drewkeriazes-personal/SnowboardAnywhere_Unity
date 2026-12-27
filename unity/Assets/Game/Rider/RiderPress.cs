@@ -185,7 +185,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// FEAT-125 / FEAT-140: how far along the board (three.js z) the hips sit: over the loaded end ahead of the bend
         /// (BUG-056), on toward the end the press balance runs to, on over a tipped board's loaded end, and skating over the
-        /// front foot (the leading end: three.js -z drawn the normal way round).
+        /// strapped foot (three.js -z is the rig's nose).
         /// </summary>
         float HipsAlong(SimRider r, float dt, bool free)
         {
@@ -196,7 +196,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Grind.Weight(r, out _, out double railAlong);
             balF.To(free ? Facing * (float)((r.Pressing ? r.PressBalance : 0) + railAlong) : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP
-                - Facing * SKATE_HIP * Smooth(0.5f, 1, (float)r.SkateFoot); // BUG-054: skating, the weight over the front foot
+                + SkateHips(r);
         }
 
         /// <summary>BUG-047 / FEAT-140: the least hip height over the deck at `hipZ`, on the bend and up a tipped board</summary>

@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim
     {
         public static readonly SkateTune Off = new SkateTune(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Tuning.SkateUnclip, Tuning.SkateClip);
         public static readonly SkateTune Real =
-            new SkateTune(true, 2.5, 4.2, 3, 2, 60, 9, 45, 0.3, 0.5, 1, Tuning.SkateUnclip, Tuning.SkateClip);
+            new SkateTune(true, 2.5, 4.2, 3, 2, 60, 9, 45, 0.3, 0.5, 1.5, 0.5, Tuning.SkateClip);
 
         static readonly string[] Names = { "from", "top", "again", "low", "ahead", "climb", "up", "pull", "settle", "rest", "unclip", "clip" };
 

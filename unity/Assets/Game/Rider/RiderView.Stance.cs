@@ -171,6 +171,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             for (int s = 0; s < 2; s++)
             {
+                if (s == _freeFoot) continue; // out of its binding it leans as it likes
                 var anchor = s == 0 ? Rig.ankleL : Rig.ankleR;
                 var hip = Rig[RiderIK.UpLeg[s]].position + by;
                 if (RiderIK.OverBoot(Rig, hip, anchor.position, anchor.rotation, s == 0 ? leftPole : rightPole, Boot).lean > Boot.forward)
