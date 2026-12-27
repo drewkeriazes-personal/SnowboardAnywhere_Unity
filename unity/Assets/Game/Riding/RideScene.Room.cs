@@ -15,8 +15,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void RoomFrame(float dt)
         {
-            if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
-            _sounds.Paused = _music.Paused = true;
+            SoundFrame(RideView.Room, dt);
             _vfx.PuffsHeld = true;
             Sky.Sun.enabled = false;
         }
