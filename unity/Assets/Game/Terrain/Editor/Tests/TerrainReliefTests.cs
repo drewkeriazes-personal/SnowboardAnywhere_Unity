@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         }
 
         void WriteMeta(string more) => File.WriteAllText(Path.Combine(_dir, "meta.json"),
-            "{" + more + "\"slug\":\"relief\",\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
+            "{" + more + "\"slug\":\"relief\",\"zRange\":[0,40000],\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
 
         [TearDown]
         public void Clean()
