@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             public Vector2[] uv, cloth;
             public Vector4[] tan;
             public BoneWeight[] w;
+            /// <summary>the jacket's vertices: what they hang on a thigh hangs on its lap (RiderRigSpread), and is the torso's</summary>
+            public bool[] jacket;
             public (int slot, int[] tris)[] subs;
             public (string name, Vector3[] d, Vector3[] n)[] shapes;
         }
@@ -124,6 +126,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             var mats = r.sharedMaterials;
             s.subs = new (int, int[])[mesh.subMeshCount];
             for (int i = 0; i < s.subs.Length; i++) s.subs[i] = (Slot(mats[i].name, $"{model.name}/{r.name}"), mesh.GetTriangles(i));
+            s.jacket = new bool[mesh.vertexCount];
+            for (int i = 0; i < s.subs.Length; i++)
+                if (mats[i].name == "Jacket") foreach (int v in s.subs[i].tris) s.jacket[v] = true;
             s.shapes = new (string, Vector3[], Vector3[])[mesh.blendShapeCount];
             for (int k = 0; k < s.shapes.Length; k++)
             {
@@ -298,7 +303,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var g = RegionOf(s.col[i]);
             bool hem = g >= Region.HemFront && g <= Region.HemRight;
             var chain = regionChain[(int)(hem ? Region.HemFront : g)];
-            var ws = SpreadOver(s.w[i]);
+            var ws = SpreadOver(s.w[i], s.jacket[i]);
             if (u <= 0 || g == Region.None || chain == null) return RigMesh.Weights(ws.ToArray());
             int seg = s.cloth[i].y < 0.5f ? 0 : 1;
             for (int k = 0; k < ws.Count; k++) ws[k] = (ws[k].bone, ws[k].w * (1 - u));
@@ -320,14 +325,16 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (int i in new[] { a, b, c })
             {
                 var w = s.w[i];
-                sum[(int)PartOf(w.boneIndex0)] += w.weight0; sum[(int)PartOf(w.boneIndex1)] += w.weight1;
-                sum[(int)PartOf(w.boneIndex2)] += w.weight2; sum[(int)PartOf(w.boneIndex3)] += w.weight3;
+                bool coat = s.jacket[i];
+                sum[(int)PartOf(w.boneIndex0, coat)] += w.weight0; sum[(int)PartOf(w.boneIndex1, coat)] += w.weight1;
+                sum[(int)PartOf(w.boneIndex2, coat)] += w.weight2; sum[(int)PartOf(w.boneIndex3, coat)] += w.weight3;
             }
             return sum[0] >= sum[1] && sum[0] >= sum[2] ? Part.Head : sum[1] >= sum[2] ? Part.Core : Part.Limbs;
         }
 
-        static Part PartOf(int bone) => (B)bone switch
+        static Part PartOf(int bone, bool jacket) => (B)bone switch
         {
+            B.LeftUpLeg or B.RightUpLeg when jacket => Part.Core,
             B.Neck or B.Head => Part.Head,
             B.Hips or B.Spine or B.Spine1 or B.Spine2 => Part.Core,
             _ => Part.Limbs,

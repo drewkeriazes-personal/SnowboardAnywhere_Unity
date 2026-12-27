@@ -1,10 +1,11 @@
 """
-The jacket's hem over the pants: it hangs on what the pants under it hang on, so a raised thigh takes it along, and it stands off
-them in every pose here, so no fold of the one comes through the other.
+The jacket's hem over the pants: its front hangs on the laps' bones (spread.py), so a raised thigh takes it along without crumpling
+it, and it stands off the pants in every pose here, so no fold of the one comes through the other.
 """
 import numpy as np
 
 import cloth_cut as C
+import legs
 import rider_parts as R
 import spread
 import volume as V
@@ -14,18 +15,9 @@ from sdf import smoothstep
 UPRIGHT = ("relaxed", "neutral")
 FOLDED = ("carveToeDeep", "carveHeelDeep", "tuck", "squat", "land", "grab", "tuckGrab", "skiTuck", "skiSquat", "boardSeated")
 GAP, NEAR = .008, .09  # m off the pants, and how near two points were at rest to be the hem and the cloth under it
-SPOTS = np.array([(a, b, 2 - a - b) for a in range(3) for b in range(3 - a)]) / 2  # over a triangle
-
-
-def spots(x, f):
-    return np.einsum("kc,ncj->nkj", SPOTS, x[f]).reshape(-1, x.shape[1])
-
-
-def nearest(p, q, chunk=256):
-    """for each point `p` the index of the nearest of `q`"""
-    p, q = p.astype(np.float32), q.astype(np.float32)
-    qq = (q * q).sum(1)
-    return np.concatenate([(qq - 2 * p[i:i + chunk] @ q.T).argmin(1) for i in range(0, len(p), chunk)])
+OFF = .04  # the furthest a fold's poses may stand the hem off where it hangs (m)
+MIDDLE = .09  # m either side of the zip where the hem hangs on both laps
+FRONT, FOLD = (.10, -.02), (1.12, .99)  # m: the pattern's y and z the hem's hang on the laps grows over
 
 
 def normals(x, f):
@@ -33,18 +25,6 @@ def normals(x, f):
     for k in range(3):
         np.add.at(n, f[:, k], each)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-
-
-def around(f, n, x, rounds, keep=0.0):
-    """values on a mesh's vertices averaged with their neighbours', `keep` of their own held each round"""
-    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    e = np.concatenate([e, e[:, ::-1]])
-    count = np.maximum(np.bincount(e[:, 0], minlength=n), 1)[:, None]
-    for _ in range(rounds):
-        s = np.zeros_like(x)
-        np.add.at(s, e[:, 0], x[e[:, 1]])
-        x = keep * x + (1 - keep) * s / count
-    return x
 
 
 def eased(p, move, over):
@@ -56,31 +36,30 @@ def eased(p, move, over):
     return out
 
 
-def over_thighs(p):
-    """0..1 of the jacket's pattern: the hem in front and at the sides, where a thigh comes up under it"""
-    return smoothstep(.09, .03, p[:, 1]) * smoothstep(C.HEM + .15, C.HEM + .05, p[:, 2])
+def over_laps(p):
+    """0..1 of the jacket's pattern: how far its front goes with the thighs under it, none over the fold at the hips or behind"""
+    return smoothstep(FRONT[0], FRONT[1], p[:, 1]) * smoothstep(FOLD[0], FOLD[1], p[:, 2])
 
 
-def ride(jacket, pants, on):
-    """the hem's weights those of the pants a little under it, less what its chains already hang on the hips. `on`: 0..1 a vertex"""
-    own = pants.lf[~pants.lining]
-    # a bent hip slides the pants up under the hem and pushes the crotch out, so it goes with cloth 2.5 cm below it, 6.5 in the middle
-    lower = .025 + .04 * smoothstep(.14, .05, np.abs(jacket.bind[:, 0]))
-    under = spots(pants.w, own)[nearest(jacket.bind - lower[:, None] * (0, 0, 1), spots(pants.bind, own))]
-    under = around(jacket.lf, len(under), under, 4, .5)
-    under[:, R.B["Hips"]] = np.maximum(under[:, R.B["Hips"]] - jacket.share, 0)
-    w = (1 - on)[:, None] * jacket.w + on[:, None] * under / np.maximum(under.sum(1, keepdims=True), 1e-9)
-    jacket.w = R.limit(w, np.where(jacket.share > 0, 2, 4))
+def ride(jacket, on):
+    """the hem's front hung on the laps' bones (spread.py), each side on its own and the middle on both, the rest on the trunk"""
+    left = smoothstep(-MIDDLE, MIDDLE, jacket.bind[:, 0])
+    w = jacket.w.copy()
+    w[:, [R.B[b] for b in spread.LAPS]] = 0
+    w *= (1 - on)[:, None] / w.sum(1, keepdims=True)
+    for bone, share in zip(spread.LAPS, (left, 1 - left)):
+        w[:, R.B[bone]] = on * share
+    jacket.w = R.limit(w)
 
 
 def stand_off(jacket, pants, band, poses, reach, rounds=10):
     """moves the vertices `band` of the jacket, in the bind pose, off the pants near them in each of `poses`, no further than `reach` m"""
-    jw = spread.chained(jacket.w[band], jacket.share[band], "Hips")
+    jw = spread.chained(jacket.w[band], jacket.share[band], "Hips", True)
     own = pants.lf[~pants.lining]
     own = own[(pants.bind[own][:, :, 2] > .62).all(1)]
-    pw, rest = spread.weights(pants.w), spots(pants.bind, own)
+    pw, rest = spread.weights(pants.w), legs.surface(pants.bind, own)
     lining = np.isin(band, jacket.lf[jacket.lining])
-    posed = [V.posed(name) for name in poses]
+    posed = [V.posed(name, V.LEAN.get(name, 0)) for name in poses]
     high = jacket.lp[band, 2] - C.HEM
     # over that the thigh and the belly do press on each other; between the thighs nothing does
     top = np.where(np.abs(jacket.lp[band, 0]) < .12, .12, .06)
@@ -92,8 +71,8 @@ def stand_off(jacket, pants, band, poses, reach, rounds=10):
             jm, pm = np.einsum("vb,bij->vij", jw, m), np.einsum("vb,bij->vij", pw, m)
             at = np.einsum("vij,vj->vi", jm[:, :3, :3], jacket.bind[band]) + jm[:, :3, 3]
             cloth = np.einsum("vij,vj->vi", pm[:, :3, :3], pants.bind) + pm[:, :3, 3]
-            q, n = spots(cloth, own), spots(normals(cloth, pants.lf[~pants.lining]), own)
-            k = nearest(at, q)
+            q, n = legs.surface(cloth, own), legs.surface(normals(cloth, pants.lf[~pants.lining]), own)
+            k = legs.nearest(at, q)
             short = GAP - .0045 * lining - ((at - q[k]) * n[k]).sum(1)
             short *= np.linalg.norm(jacket.bind[band] - rest[k], axis=1) < NEAR
             short *= high < top
@@ -112,10 +91,10 @@ def stand_off(jacket, pants, band, poses, reach, rounds=10):
 def lay_over(jacket, pants, trunk):
     """`trunk`: 1 on the jacket's body, 0 on its sleeves, a vertex"""
     body = trunk > .5
-    on = over_thighs(jacket.lp) * body
-    ride(jacket, pants, on)
+    on = over_laps(jacket.lp) * body
+    ride(jacket, on)
     jacket.eased = np.maximum(jacket.eased, on)  # a shape of its own at rest, so its own normals
     band = np.nonzero(body & (jacket.lp[:, 2] < C.HEM + .18))[0]
     # a deep fold presses the thigh into the belly, where nobody sees it: standing the hem clear of that would flare it at rest
-    stand_off(jacket, pants, band, FOLDED, .03)
+    stand_off(jacket, pants, band, FOLDED, OFF)
     stand_off(jacket, pants, band, UPRIGHT, .03)

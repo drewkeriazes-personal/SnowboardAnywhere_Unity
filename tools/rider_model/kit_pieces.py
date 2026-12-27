@@ -354,8 +354,9 @@ def pieces():
 
 
 def edge_jacket(p):
+    """the cuffs, and the trunk to the ribs: a raised thigh lifts the hem, and one looks up under it at the back's inside"""
     along = C.on_arm(C.left(p))[:, 0]
-    return np.where(trunk(p) > .5, p[:, 2] < C.HEM + .07, along > C.CUFF_AT - .035)
+    return np.where(trunk(p) > .5, p[:, 2] < 1.20, along > C.CUFF_AT - .035)
 
 
 def edge_pants(p):

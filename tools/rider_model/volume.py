@@ -36,6 +36,7 @@ CRASH = (.50, .80), (.28, .70)
 B, DOWN = R.B, Vector((0, 0, -1))
 
 
+LEAN = {"handDrag": 62, "carveToeDeep": 62}  # degrees into the turn
 LIMBS = [(-1, "R"), (1, "L")]
 # the bone each cloth region's chain hangs from (rider_parts.CLOTH_GROUPS, after "none"), as RiderRigModel.BuildChains has them
 CHAIN_FROM = ["Hips", "Hips", "Hips", "Hips", "Hips", "LeftLeg", "RightLeg", "Spine2"]
@@ -98,6 +99,9 @@ class Cloth:
         self.tris = self._triangles(me)
         self.rings = [r for r in (self._ring(*c) for c in cuts) if r]
         self._read_cloth(me)
+        self.jacket = np.zeros(len(self.co), bool)
+        for p in me.polygons:
+            self.jacket[list(p.vertices)] |= me.materials[p.material_index].name.startswith("Jacket")
 
     def _triangles(self, me):
         me.calc_loop_triangles()
@@ -119,10 +123,14 @@ class Cloth:
         np.add.at(self.normal, vi, np.array([c.vector for c in me.corner_normals]))
         self.normal /= np.maximum(np.linalg.norm(self.normal, axis=1, keepdims=True), 1e-9)
 
+    def outside(self):
+        """the faces of its outer side, without the lining"""
+        return self.tris[(facing(self) >= 0)[self.tris].all(1)]
+
     def game_weights(self):
         """on the bones, the joints' spread ones and, for the free cloth, the bone its chain hangs from"""
         if not hasattr(self, "_game"):
-            self._game = spread.chained(self.w, self.share, np.array([B[b] for b in CHAIN_FROM])[self.region])
+            self._game = spread.chained(self.w, self.share, np.array([B[b] for b in CHAIN_FROM])[self.region], self.jacket)
         return self._game
 
     def _ring(self, name, at, x):
@@ -252,7 +260,7 @@ def posed(name, lean=0, **change):
 def cases():
     """(what, turns, places, the cloth's load, the wind) at the game's extremes"""
     for name in [*poses.BOARD, *poses.STANDING, *poses.ARM_CHECKS]:
-        yield (name, *posed(name, 62 if name in ("handDrag", "carveToeDeep") else 0), None, None)
+        yield (name, *posed(name, LEAN.get(name, 0)), None, None)
     for hips in (.3, .24, .2):  # a squat as deep as the deck lets the hips go, and a landing's knees taking all of it
         yield (f"squat, hips at {hips}", *posed("squat", hipsY=hips), None, None)
     # RiderTwist.BodyLayer: the table's 35 to 50 degrees, the slip's 60, the leads' 29 and the wind-up's 29

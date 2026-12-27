@@ -51,7 +51,7 @@ def riding_pose():
 
 
 def skins(turns):
-    """(48, 4, 4): the way of each of the 18 bones, then of the joints' spread ones, from the bind pose into a pose of local turns"""
+    """(50, 4, 4): each of the 18 bones' way, then the spread ones' and the laps', from the bind pose into a pose of local turns"""
     world, at, out = {}, {}, np.zeros((len(R.BONES), 4, 4))
     for i, b in enumerate(R.BONES):
         t = turns.get(b, np.eye(3))

@@ -6,7 +6,8 @@ the size is a shape of, on the same garments, skinning and poses (volume.py runs
     knee     no cap: a bent knee stands well inside the reach of the thigh and the shin either side of it
     hip      no corner between the jacket's hem and the thigh
     stretch  the cloth over the knees and the seat has slack for a squat in it
-    hem      the jacket's lies on the thighs or stands off them: none of it under the pants, none of the pants through it
+    hem      the jacket's lies on the thighs or stands off them: none of it under the pants, none of the pants through it, and in
+             front it bends and is not crumpled, and looking up under it meets a lining
     gear     at every lean a boot lets a shin have, the cuff swung and blown: the boot inside the pants, the pants inside the
              highback and off the straps
 """
@@ -16,6 +17,7 @@ import os
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import binding
 import gear_shapes
@@ -52,7 +54,7 @@ def knee_cap(cloth, W, P, p, side):
     up, low, at = np.array(W[side + "UpLeg"]), np.array(W[side + "Leg"]), np.array(P[side + "Leg"])
     mine = cloth.co[:, 0] * (1 if side == "Left" else -1) > .01
     past, z, q = cloth.w[:, [B[side + "Leg"], B[side + "Foot"]]].sum(1), cloth.co[:, 2], p - at
-    knee, thigh = mine & (past > .1) & (past < .9), mine & (cloth.w[:, B[side + "UpLeg"]] > .9)
+    knee, thigh = mine & (past > .1) & (past < .9), mine & (cloth.w[:, B[side + "UpLeg"]] > .9) & ~cloth.jacket
     shin = mine & (z > .28) & (z < .36)
     ahead = -(up[:, 1] + low[:, 1])
     ahead /= np.linalg.norm(ahead)
@@ -116,29 +118,81 @@ def hip_corner(cloth, W, p, over=.06):
     return float(turn)
 
 
+def nearest(p, q, chunk=256):
+    """for each point `p` the index of the nearest of `q`"""
+    p, q = p.astype(np.float32), q.astype(np.float32)
+    qq = (q * q).sum(1)
+    return np.concatenate([(qq - 2 * p[i:i + chunk] @ q.T).argmin(1) for i in range(0, len(p), chunk)])
+
+
 def hem_crossed(jacket, pants, pj, pp):
     """
     the share of the jacket's hem over the thighs that stands more than 3 mm under the pants it lay over at rest, and of its middle
-    that stands under any: there the crotch comes out over it in a squat
+    that stands under any: there the crotch comes out over it in a squat. Last, the share of the front over the hem that a thigh has
+    come up through
     """
-    x, y, z = np.abs(jacket.co[:, 0]), jacket.co[:, 1], jacket.co[:, 2]
+    coat, x, y, z = jacket.outside(), np.abs(jacket.co[:, 0]), jacket.co[:, 1], jacket.co[:, 2]
     thighs, middle = (z < .91) & (x < .27) & (y < .08), (z < .95) & (x < .12) & (y < 0)
-    legs = pants.tris[((pants.co[:, 2] > .62) & (pants.co[:, 2] < .97))[pants.tris].all(1)]
+    over = (z > .90) & (z < 1.03) & (x < .27) & (y < .06)
+    legs = pants.tris[((pants.co[:, 2] > .62) & (pants.co[:, 2] < 1.03))[pants.tris].all(1)]
     n = np.cross(pp[legs[:, 1]] - pp[legs[:, 0]], pp[legs[:, 2]] - pp[legs[:, 0]])
     n = np.tile(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), (len(SPOTS), 1))
     cloth, under, out = surface(pp, legs), surface(pants.co, legs), []
-    for part, reach in ((thighs, .10), (middle, 9)):
-        hem = jacket.tris[part[jacket.tris].all(1)]
-        at, was, crossed = surface(pj, hem), surface(jacket.co, hem), 0
-        for i in range(0, len(at), 256):
-            k = np.linalg.norm(at[i:i + 256, None] - cloth[None], axis=2).argmin(1)
-            deep = -((at[i:i + 256] - cloth[k]) * n[k]).sum(1)
-            crossed += ((deep > .003) & (np.linalg.norm(was[i:i + 256] - under[k], axis=1) < reach)).sum()
-        out.append(float(crossed / len(at)))
+    for part, reach in ((thighs, .10), (middle, 9), (over, .25)):
+        hem = coat[part[coat].all(1)]
+        at, was = surface(pj, hem), surface(jacket.co, hem)
+        k = nearest(at, cloth)
+        deep = -((at - cloth[k]) * n[k]).sum(1)
+        out.append(float(((deep > .003) & (np.linalg.norm(was - under[k], axis=1) < reach)).mean()))
     return out
 
 
-HEM_POSES = ("relaxed", "neutral", "carveToeDeep", "tuck", "squat", "land", "skiTuck", "boardSeated")
+def hem_front(jacket):
+    """the pairs of the jacket's faces that share an edge over the front of the hem, a hand high"""
+    x, y, z = np.abs(jacket.co[:, 0]), jacket.co[:, 1], jacket.co[:, 2]
+    coat, arms = jacket.outside(), jacket.w[:, [B["LeftArm"], B["RightArm"]]].sum(1)
+    mine = coat[((z < 1.0) & (x < .27) & (y < .02) & (arms < .3))[coat].all(1)]
+    e = np.sort(np.stack([mine[:, [0, 1]], mine[:, [1, 2]], mine[:, [2, 0]]], axis=1), axis=2).reshape(-1, 2)
+    order = np.lexsort(e.T)
+    same = (e[order[1:]] == e[order[:-1]]).all(1)
+    return mine[np.stack([order[:-1][same], order[1:][same]], axis=1) // 3]
+
+
+def hem_crumpled(jacket, pj, bend=50):
+    """the share of the front hem's edges the cloth is folded over by more than `bend` degrees past how it hangs in a stand"""
+    pairs = hem_front(jacket)
+
+    def fold(p):
+        t = p[pairs]
+        n = np.cross(t[:, :, 1] - t[:, :, 0], t[:, :, 2] - t[:, :, 0])
+        n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-12)
+        return np.degrees(np.arccos(np.clip((n[:, 0] * n[:, 1]).sum(1), -1, 1)))
+    return float((fold(pj) - fold(jacket.co) > bend).mean())
+
+
+def holes(cloths, ps, W, hips):
+    """the share of rays from in front, past the hem, that leave him through the undrawn inside of his clothes: the game culls it"""
+    tris, k = [], 0
+    for c in cloths:
+        tris.append(c.tris + k)
+        k += len(c.co)
+    p, tris = np.concatenate(ps), np.concatenate(tris)
+    n = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
+    tree, h, out = BVHTree.FromPolygons(p.tolist(), tris.tolist()), np.array(W["Hips"]), []
+    for side, high in ((-1.5, -.5), (0, -.5), (1.5, -.5), (-1, .4), (0, .4), (1, .4)):
+        eye = np.array(hips) + h @ (side, -3, 0) + (0, 0, high)
+        for x in np.linspace(-.24, .24, 33):
+            for z in np.linspace(-.12, .16, 36):
+                way = Vector(np.array(hips) + h @ (x, -.1, z) - eye).normalized()
+                at, inside = Vector(eye), False
+                while (hit := tree.ray_cast(at, way))[0] is not None and n[hit[2]] @ way >= 0:
+                    inside = True
+                    at = hit[0] + way * 1e-4
+                out.append(inside and hit[0] is None)
+    return float(np.mean(out))
+
+
+HEM_POSES = ("relaxed", "neutral", "carveToeDeep", "tuck", "squat", "land", "grab", "carveHeelDeep", "skiTuck", "boardSeated")
 
 # ---------------------------------------------------------------- the boot, the pant leg and the binding
 
@@ -247,6 +301,9 @@ KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still nar
 CAP, DENT, CORNER = -.02, .08, 62  # m, m, degrees: a knee this far inside the leg's own reach has caved in
 STRETCH = {"knee": 2.0, "seat": 4.3}
 HEM = .03  # of the hem: a few of its folds
+BURST = .12  # of the front over the hem, down in the fold at the hips: from .14 it showed as patches of pants on the belly
+CRUMPLED = .06  # of the front hem's edges: a jacket that hangs from the hips alone has .05 in a squat, where its belly bends
+HOLES = .01  # of the rays that look under the hem: a few slip past its corners in any coat
 GEAR = {"boot": .012, "highback": .008, "straps": .003}  # m: the cloth's own thickness, and the reach's coarse angles on a boot
 
 
@@ -267,8 +324,11 @@ def check(cloths, cases, drawn, loads):
     for what, W, P in cases:
         if what in HEM_POSES:
             on, under = (drawn(c, W, P, None, None) for c in (jacket, pants))
-            for part, share in zip(("crossed", "middle under"), hem_crossed(jacket, pants, on, under)):
-                seen(f"hem {part}, {what}", share, HEM, what)
+            for part, share in zip(("crossed", "middle under", "burst"), hem_crossed(jacket, pants, on, under)):
+                if part != "burst" or what != "skiTuck":  # folded that far his belly lies on his thighs, where nobody sees it
+                    seen(f"hem {part}, {what}", share, BURST if part == "burst" else HEM, what)
+            seen(f"hem crumpled, {what}", hem_crumpled(jacket, on), CRUMPLED, what)
+            seen("seen through the hem", holes((jacket, pants), (on, under), W, P["Hips"]), HOLES, what)
         for c in (pants, far):
             p = drawn(c, W, P, None, None)
             bent = [s for s in ("Left", "Right") if (np.array(W[s + "UpLeg"])[:, 2] @ np.array(W[s + "Leg"])[:, 2]) < .87]

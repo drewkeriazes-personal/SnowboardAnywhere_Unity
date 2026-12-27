@@ -30,6 +30,15 @@ def limit(name, parent, cur):
     return parent @ q @ Quaternion((0, 0, 1), math.radians(min(max(twist, -most), most) - twist))
 
 
+def _places(W, hips):
+    """where the bones are drawn: the hips on their particle, the rest rigid from them, as RiderRagdoll.Update leaves them"""
+    P = {}
+    for i, b in enumerate(R.BONES):
+        up = R.PARENT[i]
+        P[b] = Vector(hips) if up is None else P[R.BONES[up]] + W[R.BONES[up]] @ Vector(R.J[i] - R.J[up])
+    return P
+
+
 def _falls(speed, seed, pose, turn_limb):
     rng = np.random.default_rng(seed)
     hips, L, _ = poses.solve(pose)
@@ -63,7 +72,8 @@ def _falls(speed, seed, pose, turn_limb):
             old[under] = p[under] - slow * .97
         _turn(W, p, turn_limb)
         if frame % 10 == 0:
-            yield frame, {b: q.to_matrix() for b, q in W.items()}, {b: Vector(p[i]) for i, b in enumerate(R.BONES)}
+            turns = {b: q.to_matrix() for b, q in W.items()}
+            yield frame, turns, _places(turns, p[0])
 
 
 def _turn(W, p, turn_limb):
