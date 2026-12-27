@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public double Gap, Lo, Hi;
         /// <summary>spots where a scale came off, and spots of lichen</summary>
         public int Fresh, Lichen;
+        /// <summary>smooth bark's short raised marks across the trunk, and its rough knots</summary>
+        public int Marks, Knots;
 
         /// <summary>Engelmann spruce: small rough scales</summary>
         public static BarkPaint Spruce() => new BarkPaint { ScaleW = 5.5, ScaleH = 4, Rows = 20, Gap = 78, Lo = 128, Hi = 182, Fresh = 25 };
@@ -30,6 +32,16 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>lodgepole pine: thin curled flakes a few cm long, orange where one came off, a little lichen</summary>
         public static BarkPaint Lodgepole() =>
             new BarkPaint { ScaleW = 4, ScaleH = 3.8, Rows = 27, Gap = 88, Lo = 142, Hi = 198, Fresh = 150, Lichen = 50 };
+
+        /// <summary>subalpine fir: smooth pale grey, resin blisters in short marks across it, a few rough knots</summary>
+        public static BarkPaint Fir() =>
+            new BarkPaint { ScaleW = 13, ScaleH = 9, Rows = 9, Gap = 158, Lo = 164, Hi = 186, Marks = 170, Knots = 6, Lichen = 60 };
+
+        /// <summary>Douglas-fir: long corky ridges over deep furrows</summary>
+        public static BarkPaint Douglas() => new BarkPaint { ScaleW = 5.5, ScaleH = 15, Rows = 13, Gap = 62, Lo = 118, Hi = 176, Fresh = 12 };
+
+        /// <summary>limber pine: grey plates, wider than a lodgepole's flakes</summary>
+        public static BarkPaint Limber() => new BarkPaint { ScaleW = 6.5, ScaleH = 7, Rows = 14, Gap = 96, Lo = 146, Hi = 196, Fresh = 20, Lichen = 40 };
 
         readonly List<Spot> spots = new List<Spot>();
 
@@ -64,6 +76,18 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     Blob(x, y, rx, ry, g, edge);
                     Blob(x, y - ry * 0.35, rx * 0.7, ry * 0.4, Math.Min(Hi + 12, g + 18), edge);
                 }
+            for (int i = 0; i < Marks; i++)
+            {
+                double x = r() * W, y = r() * H, wide = 2.5 + 3.5 * r();
+                Blob(x, y + 0.8, wide, 1.3, Gap - 45, Edge());
+                Blob(x, y, wide, 1, Hi + 18, Edge());
+            }
+            for (int i = 0; i < Knots; i++)
+            {
+                double x = r() * W, y = r() * H, size = 4 + 3 * r();
+                Blob(x, y, size * 1.5, size, Gap - 40, Edge());
+                Blob(x, y, size, size * 0.7, Gap - 85, Edge());
+            }
             void Spots(int n, double rx, double ry, double red, double blue, double grey)
             {
                 for (int i = 0; i < n; i++)

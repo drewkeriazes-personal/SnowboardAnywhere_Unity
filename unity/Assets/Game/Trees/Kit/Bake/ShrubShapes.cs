@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 if (kind == YoungConifer) continue;
                 for (int v = 0; v < Kinds[kind].Variants; v++)
                 {
-                    var b = kind == Willow ? WillowMesh(v, barkMean) : kind == Oak ? OakMesh(v, cellMean, barkMean) : MoundMesh(kind, v, cellMean);
+                    var b = kind == Willow ? WillowMesh(v, cellMean, barkMean) : kind == Oak ? OakMesh(v, cellMean, barkMean) : MoundMesh(kind, v, cellMean);
                     o[FirstMesh[kind] + v] = b.Build(Kinds[kind].Radius);
                 }
             }
@@ -64,30 +64,51 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>
-        /// willow: 10 to 12 straight thin stems from one tight root, opening a little toward the top like a vase (a winter
-        /// willow is a dense mass of upright red stems)
+        /// willow: a few straight thin stems from one tight root, and round them a fan of fine twigs that opens toward the top
+        /// (a winter willow is a dense mass of upright red stems, rounded over)
         /// </summary>
-        static KitBuilder WillowMesh(int v, double[] barkMean)
+        static KitBuilder WillowMesh(int v, double[] cellMean, double[] barkMean)
         {
+            const int Stems = 5, Twigs = 20;
             var k = Kinds[Willow];
             double R = k.Radius;
             var r = TreeSpecies.Rng(4100 + v * 37);
-            var b = new KitBuilder { NormR = R, NormY = 0.6 };
+            var b = new KitBuilder { NormR = R, NormY = 0.6, HoldK = StemHold };
             var bark = TreeAtlas.BarkRect(2);
-            int n = 10 + v;
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < Stems; i++)
             {
-                double az = (double)i / n * Math.PI * 2 + (r() - 0.5) * 0.7;
+                double az = (double)i / Stems * Math.PI * 2 + (r() - 0.5) * 0.7;
                 double rb = 0.01 + 0.05 * Math.Sqrt(r()), lean = 0.04 + 0.2 * r(), top = i == 0 ? 1 : 0.55 + 0.42 * r();
                 double dx = Math.Cos(az), dz = Math.Sin(az), bx = dx * rb, bz = dz * rb;
                 double reach = Math.Min(R - rb, top * Math.Tan(lean));
-                double roll = az + Math.PI / 4 + r();
-                Stem(b, new[] { new V3(bx, 0, bz), new V3(bx + dx * reach, top, bz + dz * reach) }, new[] { 0.008, 0.003 }, roll, bark, Tint(k, r(), barkMean[2]));
+                Stem(b, new[] { new V3(bx, 0, bz), new V3(bx + dx * reach, top, bz + dz * reach) }, new[] { 0.008, 0.003 },
+                    az + Math.PI / 4 + r(), bark, Tint(k, r(), barkMean[2]));
             }
+            Fan(b, r, k, Twigs, 0.02, 0.05, 0.62, 0.62, 0.92, 0.75, i => i % 2 == 0 ? TreeSpecies.AspenA : TreeSpecies.AspenB, cellMean);
             return b;
         }
 
-        /// <summary>Gambel oak: 3 or 4 crooked grey stems, each with a twig spray reaching out and up from near its top</summary>
+        /// <summary>
+        /// n cards of the kind's twigs fanned round the middle from height foot, leaning from near upright to lean (rad), the
+        /// more upright the taller, so the bush rounds over; long and wide are the cards' lengths and widths (heights)
+        /// </summary>
+        static void Fan(KitBuilder b, Func<double> r, ShrubKind k, int n, double foot, double upright, double lean, double shortest, double longest,
+            double wide, Func<int, int> cell, double[] cellMean)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                double az = i * 2.4 + 0.5 * r(), out01 = Math.Sqrt((i + 0.5) / n), a = Lerp(upright, lean, out01) + 0.12 * (r() - 0.5);
+                double len = Lerp(longest, shortest, out01) * (0.88 + 0.2 * r());
+                len = Math.Min(len, k.Radius * 1.05 / Math.Max(0.2, Math.Sin(a)));
+                len = Math.Min(len, (1 - foot) / Math.Max(0.2, Math.Cos(a)));
+                var dir = new V3(Math.Cos(az) * Math.Sin(a), Math.Cos(a), Math.Sin(az) * Math.Sin(a));
+                int c = cell(i);
+                Card(b, new V3(0, foot, 0), dir, len, len * wide, r() * Math.PI, 0, TreeAtlas.CellRect(c), Tint(k, r(), cellMean[c]),
+                    (x, y, z, t) => 0.7 + 0.3 * t, true);
+            }
+        }
+
+        /// <summary>Gambel oak: 3 or 4 crooked grey stems, each with three sprays of twigs reaching out and up</summary>
         static KitBuilder OakMesh(int v, double[] cellMean, double[] barkMean)
         {
             var k = Kinds[Oak];
@@ -109,11 +130,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 var mid = new V3(bx + dx * reach * 0.45 + kx, top * 0.55, bz + dz * reach * 0.45 + kz);
                 var tip = new V3(bx + dx * reach, top, bz + dz * reach);
                 Stem(b, new[] { new V3(bx, 0, bz), mid, tip }, new[] { 0.022, 0.014, 0.006 }, az + Math.PI / 2, bark, Tint(k, r(), barkMean[6]));
-                // the spray: out from two thirds of the way up, rising, rolled so it is seen from the side
-                var o = mid + (tip + mid * -1) * 0.4;
-                var dir = new V3(dx, 0.7 + 0.4 * r(), dz);
-                double roll = Math.PI / 2 + (r() - 0.5) * 0.6;
-                Card(b, o, dir, (R - Geom2D.Length(o.X, o.Z)) * 1.25, R * 0.75, roll, -0.15, twig, twigTint, (x, y, z, t) => 0.85, single: true);
+                // its twigs: sprays out from the middle up, rising, turned a third round from each other
+                for (int j = 0; j < 3; j++)
+                {
+                    var o = mid + (tip + mid * -1) * (0.1 + 0.35 * j);
+                    double turn = az + (j - 1) * 0.9 + (r() - 0.5) * 0.4;
+                    var dir = new V3(Math.Cos(turn), 0.8 + 0.5 * r(), Math.Sin(turn));
+                    double len = (R - Geom2D.Length(o.X, o.Z)) * 1.7;
+                    Card(b, o, dir, len, len * 0.95, Math.PI / 2 * j + (r() - 0.5) * 0.6, 0, twig, twigTint, (x, y, z, t) => 0.85, single: true);
+                }
             }
             return b;
         }
@@ -152,16 +177,37 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
-        /// <summary>juniper (a wide low mat) and sagebrush (a round bush): one dome of the dense foliage cell</summary>
+        /// <summary>
+        /// juniper (a wide low mat of drooping boughs, thick with snow) and sagebrush (a ragged round tuft): the boughs or
+        /// twigs over a small dark dome, which keeps the middle closed and shows as the hump once snow has buried the rest
+        /// </summary>
         static KitBuilder MoundMesh(int kind, int v, double[] cellMean)
         {
+            const int Sides = 4, Cards = 12;
             var k = Kinds[kind];
             var r = TreeSpecies.Rng(5300 + kind * 101 + v * 43);
             bool juniper = kind == Juniper;
             var b = new KitBuilder { NormR = k.Radius, NormY = juniper ? 0.3 : 0.5 };
             var c = Tint(k, 0.3 + 0.5 * r(), cellMean[TreeSpecies.Dense]);
-            if (juniper) Dome(b, 0.32, k.Radius, 0.68, 0.32, 9, 0.18, TreeAtlas.CellRect(TreeSpecies.Dense), c, r);
-            else Dome(b, 0.48, k.Radius, 0.52, 0.48, 9, 0.12, TreeAtlas.CellRect(TreeSpecies.Dense), c, r);
+            var dense = TreeAtlas.CellRect(TreeSpecies.Dense);
+            if (juniper)
+            {
+                Dome(b, 0.28, k.Radius * 0.74, 0.46, 0.28, Sides, 0.18, dense, c * 0.7, r);
+                b.Kind = KitMesh.BranchCard;
+                for (int i = 0; i < Cards; i++)
+                {
+                    bool upper = i >= 7;
+                    double az = i * 2.4 + 0.5 * r(), rise = upper ? 0.5 + 0.3 * r() : 0.12 + 0.15 * r(), len = k.Radius * (upper ? 0.72 : 0.98) * (0.9 + 0.2 * r());
+                    int cell = i % 2 == 0 ? TreeSpecies.SpruceA : TreeSpecies.SpruceB;
+                    var dir = new V3(Math.Cos(az) * Math.Cos(rise), Math.Sin(rise), Math.Sin(az) * Math.Cos(rise));
+                    Card(b, new V3(0, upper ? 0.42 : 0.24, 0), dir, len, len * 1.25, (i % 2 == 1 ? 1 : -1) * (0.45 + 0.3 * r()), 0,
+                        TreeAtlas.CellRect(cell), Tint(k, r(), cellMean[cell]), (x, y, z, t) => 0.65 + 0.35 * t, true);
+                }
+                return b;
+            }
+            Dome(b, 0.34, k.Radius * 0.42, 0.34, 0.34, Sides, 0.2, dense, c * 0.75, r);
+            b.HoldK = 0.5;
+            Fan(b, r, k, Cards, 0.06, 0.1, 1, 0.66, 0.92, 0.8, i => i % 2 == 1 ? TreeSpecies.AspenA : TreeSpecies.LimberCell, cellMean);
             return b;
         }
     }

@@ -47,6 +47,30 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             NeedleLen = 6.5, NeedleWidth = 1.3, Density = 0.5, SpreadFrom = 0.3, SpreadTo = 0.7, Core = 0.6, Taper = 0.6,
         };
 
+        /// <summary>subalpine fir: a stiff level spray, flat blunt needles packed along every shoot</summary>
+        public static ShootPaint Fir(double droop, int twigs) => new ShootPaint
+        {
+            Droop = droop, TwigDroop = -0.05, Twigs = twigs, TwigAngle = 0.92, ShootGap = 11, ShootLen = 22,
+            Outline = u => 0.55 + 0.5 * Math.Sin(Math.PI * Math.Min(1, u * 0.85 + 0.1)),
+            NeedleLen = 7.5, NeedleWidth = 1.7, Density = 0.55, SpreadFrom = 0.55, SpreadTo = 1, Core = 0.42, Taper = 0.25,
+        };
+
+        /// <summary>Douglas-fir and hemlock: a soft spray whose twigs hang, fine needles all round the shoots</summary>
+        public static ShootPaint Douglas(double droop, double hang) => new ShootPaint
+        {
+            Droop = droop, TwigDroop = hang, Twigs = 10, TwigAngle = 0.85, ShootGap = 9, ShootLen = 33,
+            Outline = u => 0.5 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.85 + 0.1)),
+            NeedleLen = 8, NeedleWidth = 1.2, Density = 0.55, SpreadFrom = 0.4, SpreadTo = 0.9, Core = 0.5, Taper = 0.5,
+        };
+
+        /// <summary>limber pine: bare bending branches that turn up, each ending in a tuft of needles in fives</summary>
+        public static ShootPaint Limber() => new ShootPaint
+        {
+            Droop = -0.15, TwigDroop = -0.3, Twigs = 6, TwigFrom = 0.1, TwigTo = 0.84, TwigAngle = 0.8, Outline = u => 1.05 - 0.25 * u,
+            NeedleLen = 24, NeedleWidth = 1.5, Density = 0.75, SpreadFrom = 0, SpreadTo = 0.9, Core = 0.3, Taper = 0.15,
+            BareStem = 0.42, BareTwig = 0.24, Pairs = true,
+        };
+
         /// <summary>
         /// lodgepole pine: a few bare grey twigs, each ending in a thick brush of long paired needles. The stem's own brush
         /// stands clear of the others (<see cref="Brush"/>), for the young pine's branches

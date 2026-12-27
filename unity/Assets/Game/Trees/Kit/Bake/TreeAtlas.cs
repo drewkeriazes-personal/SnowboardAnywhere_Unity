@@ -61,104 +61,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < 8; i++) yield return new Region { Cell = i, Bark = true, X0 = i * BARK_W, Y0 = 0, W = BARK_W, H = BARK_H };
         }
 
-        sealed class Spray
-        {
-            public double Droop, Twigs, TwigAngle, TwigLen, TwigDroop, NeedleLen, NeedleW, Density, Spread, Lo, Hi, Stem, Tuft;
-            public Func<double, double> Outline;
-            public Spray With(Action<Spray> f) { var s = (Spray)MemberwiseClone(); f(s); return s; }
-        }
-
-        static (double x, double y, double a) Curve(double x0, double y0, double cx, double cy, double x1, double y1, double t)
-        {
-            double it = 1 - t;
-            double x = it * it * x0 + 2 * it * t * cx + t * t * x1, y = it * it * y0 + 2 * it * t * cy + t * t * y1;
-            double dx = 2 * it * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * it * (cy - y0) + 2 * t * (y1 - cy);
-            return (x, y, Math.Atan2(dy, dx));
-        }
-
-        static void NeedleMass(GreyCanvas c, Strokes s, Func<double> r, Spray st, double x0, double y0, double cx, double cy, double x1, double y1, double from, double scale)
-        {
-            const int steps = 10;
-            var left = new List<double>(); var right = new List<(double, double)>();
-            for (int i = 0; i <= steps; i++)
-            {
-                double t = from + (1 - from) * i / steps;
-                var (x, y, a) = Curve(x0, y0, cx, cy, x1, y1, t);
-                double taper = st.Tuft > 0 ? 0.55 + 0.45 * Math.Sin(Math.PI * Math.Min(1, (double)i / steps * 0.85 + 0.15)) : 0.45 + 0.55 * Math.Sin(Math.PI * Math.Min(1, t * 0.95 + 0.05));
-                double w = st.NeedleLen * scale * taper * 0.75, nx = -Math.Sin(a), ny = Math.Cos(a);
-                double lx = x + nx * w * (0.7 + 0.5 * r()), ly = y + ny * w * (0.7 + 0.5 * r());
-                left.Add(lx); left.Add(ly);
-                double rx = x - nx * w * (0.7 + 0.5 * r()), ry = y - ny * w * (0.7 + 0.5 * r());
-                right.Add((rx, ry));
-            }
-            double g = Math.Floor(st.Lo - 25 + 15 * r() + 0.5);
-            // moveTo(left[0]), then lineTo every left point (left[0] again), the right ones back, closePath
-            var poly = new List<double>(left);
-            for (int i = right.Count - 1; i >= 0; i--) { poly.Add(right[i].Item1); poly.Add(right[i].Item2); }
-            c.Fill(poly, g);
-            double len = Geom2D.Length(x1 - x0, y1 - y0) * (1 - from);
-            int n = (int)Math.Max(3, Math.Floor(len * st.Density + 0.5));
-            for (int i = 0; i < n; i++)
-            {
-                double t = from + (1 - from) * (i + r()) / n;
-                var (x, y, a) = Curve(x0, y0, cx, cy, x1, y1, t);
-                double taper = 0.55 + 0.45 * Math.Sin(Math.PI * Math.Min(1, t * 1.05));
-                foreach (int side in new[] { -1, 1 })
-                {
-                    double na = a + side * st.Spread * (0.7 + 0.5 * r());
-                    double nl = st.NeedleLen * scale * taper * (0.75 + 0.6 * r());
-                    s.Line(x, y, x + Math.Cos(na) * nl, y + Math.Sin(na) * nl, st.Lo + (st.Hi - st.Lo) * r(), st.NeedleW * (0.8 + 0.5 * r()));
-                }
-            }
-        }
-
-        static List<SnowStem> DrawSpray(GreyCanvas c, int ox, int oy, Spray st, int seed)
-        {
-            var r = TreeSpecies.Rng(seed);
-            var s = new Strokes(); var stems = new Strokes();
-            const int W = CELL_PX, H = CELL_PX, m = 6;
-            c.Clip(ox + 2, oy + 2, W - 4, H - 4);
-            double x0 = ox + m, y0 = oy + H / 2.0, x1 = ox + W - m - st.NeedleLen * 0.5, y1 = oy + H / 2.0 + st.Droop * H * 0.3;
-            double cx = ox + W * 0.55, cy = oy + H / 2.0 + st.Droop * H * 0.08;
-            for (int i = 0; i < 16; i++)
-            {
-                var (ax, ay, _) = Curve(x0, y0, cx, cy, x1, y1, i / 16.0); var (bx, by, _) = Curve(x0, y0, cx, cy, x1, y1, (i + 1) / 16.0);
-                stems.Line(ax, ay, bx, by, st.Stem, 4 - 2.5 * (i / 16.0));
-            }
-            SnowStem Snow(double sx, double sy, double qx, double qy, double ex, double ey) => new SnowStem(t =>
-            {
-                var (x, y, _) = Curve(sx, sy, qx, qy, ex, ey, t);
-                return (x - ox, y - oy);
-            });
-            var snow = new List<SnowStem> { Snow(x0, y0, cx, cy, x1, y1) };
-            var twigs = new List<double[]>();
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < st.Twigs; i++)
-                {
-                    double t = 0.06 + 0.86 * (i + (side > 0 ? 0.5 : 0) + 0.2 * r()) / st.Twigs;
-                    var (bx, by, a) = Curve(x0, y0, cx, cy, x1, y1, t);
-                    double half = st.Outline(t) * (H * 0.5 - 4) - st.NeedleLen * 0.5;
-                    if (half < 4) continue;
-                    double rel = st.TwigAngle * (0.85 + 0.3 * r()), ang = a + side * rel;
-                    double L = Math.Min(W * 0.55, half / Math.Max(0.35, Math.Sin(rel))) * st.TwigLen * (0.85 + 0.25 * r());
-                    double ex = bx + Math.Cos(ang) * L, ey = by + Math.Sin(ang) * L + st.TwigDroop * L * 0.4;
-                    double qx = (bx + ex) / 2 + Math.Cos(a) * L * 0.12, qy = (by + ey) / 2;
-                    twigs.Add(new[] { bx, by, qx, qy, ex, ey });
-                    snow.Add(Snow(bx, by, qx, qy, ex, ey));
-                    for (int k = 0; k < 4; k++)
-                    {
-                        var (px, py, _) = Curve(bx, by, qx, qy, ex, ey, k / 4.0); var (px2, py2, _) = Curve(bx, by, qx, qy, ex, ey, (k + 1) / 4.0);
-                        stems.Line(px, py, px2, py2, st.Stem + 10, 2 - 1.2 * (k / 4.0));
-                    }
-                }
-            stems.Flush(c);
-            foreach (var w in twigs) NeedleMass(c, s, r, st, w[0], w[1], w[2], w[3], w[4], w[5], st.Tuft, 0.9);
-            NeedleMass(c, s, r, st, x0, y0, cx, cy, x1, y1, st.Tuft > 0 ? 1 - st.Tuft : 0.05, 1.05);
-            s.Flush(c);
-            c.Unclip();
-            return snow;
-        }
-
         static void DrawTwigs(GreyCanvas c, int ox, int oy, int seed, int depth, double spread, double grey, double width)
         {
             var r = TreeSpecies.Rng(seed);
@@ -206,7 +108,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             int ox = i * BARK_W, oy = 3 * CELL_PX;
             const int W = BARK_W, H = BARK_H;
             c.Clip(ox, oy, W, H);
-            double bas = kind == "aspen" ? 225 : kind == "smooth" ? 190 : kind == "grain" ? 185 : 150;
+            double bas = kind == "aspen" ? 225 : kind == "grain" ? 185 : 150;
             c.Rect(ox, oy, W, H, bas);
             void Wrap(Action<double, double> f) { foreach (int dx in new[] { -W, 0, W }) foreach (int dy in new[] { -H, 0, H }) f(dx, dy); }
             void Blob(double x, double y, double rx, double ry, double g) =>
@@ -219,15 +121,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 for (int k = 0; k < n; k++) { double x = r() * W, y = r() * H, rx = sz * (0.6 + 0.8 * r()), ry = sz * (0.4 + 0.5 * r()); Blob(x, y, rx, ry, bas - 50 + 90 * r()); }
                 for (int k = 0; k < n / 2; k++) { double x = r() * W, y = r() * H; double ex = x + (r() - 0.5) * 8, ey = y + 3 + 6 * r(); Line(x, y, ex, ey, 60 + 30 * r(), 1.2); }
             }
-            else if (kind == "furrows")
-            {
-                for (int k = 0; k < 9; k++)
-                {
-                    double x = (k + r() * 0.5) * W / 9, w = 4 + 4 * r();
-                    for (int y = 0; y < H; y += 8) { double nx = x + (r() - 0.5) * 6; Line(x, y, nx, y + 8, 40 + 25 * r(), w); x = nx; }
-                }
-                for (int k = 0; k < 220; k++) { double x = r() * W, y = r() * H; double ex = x + (r() - 0.5) * 3, ey = y + 5 + 10 * r(); Line(x, y, ex, ey, 175 + 50 * r(), 1.5); }
-            }
             else if (kind == "aspen")
             {
                 for (int k = 0; k < 60; k++) { double x = r() * W, y = r() * H; double ey = y + 10 + 30 * r(), g = 205 + 30 * r(); Line(x, y, x, ey, g, 2 + 3 * r()); }
@@ -237,11 +130,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double x = r() * W, y = r() * H, w = 9 + 8 * r();
                     Blob(x, y, w, w * 0.45, 45); Blob(x, y - w * 0.18, w * 0.75, w * 0.2, 70);
                 }
-            }
-            else if (kind == "smooth")
-            {
-                for (int k = 0; k < 90; k++) { double x = r() * W, y = r() * H; double ex = x + 3 + 6 * r(); Line(x, y, ex, y, 150 + 40 * r(), 1.5); }
-                for (int k = 0; k < 30; k++) { double x = r() * W, y = r() * H, rx = 2 + 2 * r(), ry = 1.5 + r(); Blob(x, y, rx, ry, 160); }
             }
             else
             {
@@ -281,31 +169,29 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             var c = new GreyCanvas(Size);
             (int, int) At(int cell) => ((cell % CELLS_X) * CELL_PX, cell / CELLS_X * CELL_PX);
-            var fir = new Spray { Droop = 0.04, Twigs = 10, TwigAngle = 1.15, TwigLen = 1, TwigDroop = -0.05, NeedleLen = 11, NeedleW = 2.4, Density = 0.22, Spread = 1.05, Outline = u => 0.45 + 0.45 * Math.Min(1, u * 2.5) * (1 - 0.35 * u), Lo = 140, Hi = 235, Stem = 100 };
-            var douglas = new Spray { Droop = -0.05, Twigs = 8, TwigAngle = 0.85, TwigLen = 1.05, TwigDroop = 0.25, NeedleLen = 14, NeedleW = 2.3, Density = 0.2, Spread = 0.95, Outline = u => 0.4 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.85 + 0.1)), Lo = 150, Hi = 245, Stem = 100 };
-            var limber = new Spray { Droop = -0.15, Twigs = 7, TwigAngle = 0.8, TwigLen = 1, TwigDroop = -0.35, NeedleLen = 24, NeedleW = 2.2, Density = 0.45, Spread = 0.7, Outline = u => 0.35 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.8 + 0.2)), Lo = 150, Hi = 245, Stem = 105, Tuft = 0.5 };
             var stems = new List<SnowStem>[CardMaps.NeedleCells];
-            void Sp(int cell, Spray st, int seed) { var (x, y) = At(cell); stems[cell] = DrawSpray(c, x, y, st, seed); }
             void Shoots(int cell, ShootPaint p, int seed) { var (x, y) = At(cell); stems[cell] = p.Draw(c, x, y, seed); }
             Shoots(TreeSpecies.SpruceA, ShootPaint.Spruce(0.22, 10), 11);
             Shoots(TreeSpecies.SpruceB, ShootPaint.Spruce(0.32, 9), 12);
-            Sp(2, fir, 21);
-            Sp(3, fir.With(s => { s.Twigs = 9; s.Droop = 0; s.TwigDroop = -0.15; }), 22);
-            Sp(4, douglas, 31);
-            Sp(5, douglas.With(s => { s.TwigDroop = 0.4; s.Droop = 0.05; }), 32);
+            Shoots(TreeSpecies.FirA, ShootPaint.Fir(0.04, 7), 21);
+            Shoots(TreeSpecies.FirB, ShootPaint.Fir(0.16, 6), 22);
+            Shoots(TreeSpecies.DouglasA, ShootPaint.Douglas(-0.05, 0.3), 31);
+            Shoots(TreeSpecies.DouglasB, ShootPaint.Douglas(0.12, 0.5), 32);
             Shoots(TreeSpecies.LodgepoleCell, ShootPaint.Lodgepole(), 41);
-            Sp(7, limber, 51);
+            Shoots(TreeSpecies.LimberCell, ShootPaint.Limber(), 51);
             { var (x, y) = At(8); DrawTwigs(c, x, y, 61, 5, 0.42, 190, 3.2); }
             { var (x, y) = At(9); DrawTwigs(c, x, y, 62, 5, 0.55, 190, 2.8); }
             { var (x, y) = At(10); DrawTwigs(c, x, y, 71, 2, 0.6, 200, 5); }
             { var (x, y) = At(11); DrawDense(c, x, y, 81); }
-            // swatches 0 and 3, spruce's and lodgepole's, are the flaky ones
-            var flaky = new Dictionary<int, BarkPaint> { [0] = BarkPaint.Spruce(), [3] = BarkPaint.Lodgepole() };
-            var kinds = new[] { null, "aspen", "smooth", null, "furrows", "smooth", "grain", "scaly" };
+            var painted = new Dictionary<int, BarkPaint>
+            {
+                [0] = BarkPaint.Spruce(), [2] = BarkPaint.Fir(), [3] = BarkPaint.Lodgepole(), [4] = BarkPaint.Douglas(), [5] = BarkPaint.Limber(),
+            };
+            var kinds = new[] { null, "aspen", null, null, null, null, "grain", "scaly" };
             for (int i = 0; i < 8; i++)
-                if (flaky.TryGetValue(i, out var paint)) paint.Draw(c, i * BARK_W, 3 * CELL_PX, 91 + i);
+                if (painted.TryGetValue(i, out var paint)) paint.Draw(c, i * BARK_W, 3 * CELL_PX, 91 + i);
                 else DrawBark(c, i, kinds[i], 91 + i);
-            var atlas = Finish(c.Read(), flaky);
+            var atlas = Finish(c.Read(), painted);
             atlas.Stems = stems;
             return atlas;
         }

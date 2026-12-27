@@ -56,9 +56,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         public static readonly ShrubKind[] Kinds =
         {
-            new ShrubKind { Name = "willow", Variants = 3, Radius = 0.42, Dark = 0x8a2f1c, Light = 0xb8862e, Hump = 0, Mound = 0, Drift = 0.04, Brush = 0.8 },
+            new ShrubKind { Name = "willow", Variants = 3, Radius = 0.42, Dark = 0x74301f, Light = 0xa06e3a, Hump = 0, Mound = 0, Drift = 0.04, Brush = 0.8 },
             new ShrubKind { Name = "juniper", Variants = 2, Radius = 1.4, Dark = 0x2a3c2d, Light = 0x354b37, Hump = 0.3, Mound = 1, Drift = 0.25, Brush = 0.5 },
-            new ShrubKind { Name = "sagebrush", Variants = 2, Radius = 0.6, Dark = 0x707a66, Light = 0x89927d, Hump = 0.25, Mound = 0.8, Drift = 0.2, Brush = 0.6 },
+            new ShrubKind { Name = "sagebrush", Variants = 2, Radius = 0.6, Dark = 0x6a6852, Light = 0x8a8268, Hump = 0.25, Mound = 0.8, Drift = 0.2, Brush = 0.6 },
             new ShrubKind { Name = "young conifer", Variants = 4, Radius = 0, Hump = 0.4, Mound = 0.9, Drift = 0.2, Brush = 1 },
             new ShrubKind { Name = "gambel oak", Variants = 2, Radius = 0.5, Dark = 0x4f4339, Light = 0x6e6157, Hump = 0, Mound = 0, Drift = 0.06, Brush = 1 },
         };
