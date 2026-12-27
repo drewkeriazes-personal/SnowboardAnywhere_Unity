@@ -250,7 +250,8 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             if (rail > 0) f = OntoRail(r, f, rail, ref dist, ref height);
             // looking behind, come down near the rider's height
-            height = (float)(height + ((double)UnityMath.Min(height, GlanceHeight) - height) * g);
+            float low = Mode == CameraMode.close ? CloseGlanceHeight : GlanceHeight;
+            height = (float)(height + ((double)UnityMath.Min(height, low) - height) * g);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
             var back = _subject.TurnAboutUp(orbitDeg, PipeForward(_fwd));
             _desired = riderPos - back * (dist * cp) + Float3.Up * (float)((double)height - (tuck ? f.TuckDrop : 0) + (double)dist * sp);

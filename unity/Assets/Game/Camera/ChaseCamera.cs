@@ -29,6 +29,11 @@ namespace SnowboardAnywhere.Game.Cameras
         const float FpGlanceUp = 0.09f;
         const float GlancePitch = -0.05f, GlanceHeight = 2.0f, GlanceAimBack = 25, GlanceAimUp = 2;
         const float GlanceLow = 0.2f, GlanceHigh = 0.72f;
+        /// <summary>
+        /// the close camera's height cap looking behind: so near the rider, from GlanceHeight the view that keeps them in
+        /// frame meets the snow just behind them, not the run above
+        /// </summary>
+        const float CloseGlanceHeight = 1.3f;
         /// <summary>first-person head steadying time (s) and the slope pitch easing (s)</summary>
         const float FpSteady = 0.12f, FpPitchTau = 0.4f;
         /// <summary>rate (1/s) the first person view rights itself once a flip is back on the snow (the fp roll's rate)</summary>

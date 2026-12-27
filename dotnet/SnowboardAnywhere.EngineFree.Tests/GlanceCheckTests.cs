@@ -100,11 +100,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (bool speedFov in new[] { false, true })
                 foreach (var mode in new[]
                     { CameraMode.fp, CameraMode.helmet, CameraMode.chase, CameraMode.close, CameraMode.far, CameraMode.cine })
-                {
-                    var c = new TestCaseData(mode, speedFov).SetName($"Look behind in {mode}{(speedFov ? " (widen with speed)" : "")}");
-                    // the close framing's higher clear keeps the camera over the rider, so it aims at the snow 12 m back
-                    yield return mode == CameraMode.close && !speedFov ? c.Ignore("BUG-282 (#750)") : c;
-                }
+                    yield return new TestCaseData(mode, speedFov)
+                        .SetName($"Look behind in {mode}{(speedFov ? " (widen with speed)" : "")}");
         }
 
         [TestCaseSource(nameof(Cameras))]
