@@ -54,7 +54,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-farRock` | steepness, winter, both | live | in a pack with the winter rock layer, what draws the far mountains' rock ([Terrain look](world.md)): `steepness` the slope rule every pack has, `winter` the layer alone, `both` (none given) the layer, and steepness where it does not know |
 | `-noforestsound` | flag | live | no forest in the sound: no high shelf and no tail on the rider's sounds in the trees, and no ear wind, bough sough or creaks (`ForestSounds` is dropped, not built), for the A/B by ear and the audio thread's cost; the wind clock still runs for the falling flakes |
 | `-oldsnow` | flag | live | the browser game's synthesized snow, speed wind, jump and landing sounds instead of the recorded ones, for the A/B (FEAT-873) |
-| `-groomed <hush\|carpet\|corduroy>` | text | live | how groomed snow sounds, to pick one by ear; none: hush |
+| `-groomed <corduroy\|carpet\|hush>` | text | live | how groomed snow sounds, to pick one by ear; none: corduroy |
 | `-valleyfog` | flag | live | force valley fog on |
 | `-csm` | flag | boot | force cascaded shadows on |
 | `-nocsm` | flag | boot | force cascaded shadows off |

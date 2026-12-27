@@ -4,7 +4,7 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Audio.Dsp
 {
     /// <summary>How groomed snow sounds, for picking one by ear (-groomed)</summary>
-    public enum GroomedSound { Hush, Carpet, Corduroy }
+    public enum GroomedSound { Corduroy, Carpet, Hush }
 
     /// <summary>
     /// What is under the board, as the shares of the three snows the ear can tell apart; they sum to 1. Chop is broken snow,
@@ -87,10 +87,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public const double WindFrom = 4, WindCap = 0.45;
 
         /// <summary>
-        /// Writes each steady slot's level and corner (Hz) at its <see cref="BoardSlot"/>, and returns the ice's chatter
-        /// (catches a second).
+        /// Writes each steady slot's level and corner (Hz) at its <see cref="BoardSlot"/>. Ice is one scrape, never clicks: it
+        /// only gets louder and brighter with speed and with the edge.
         /// </summary>
-        public static double Of(in BoardFrame f, float[] gain, float[] high)
+        public static void Of(in BoardFrame f, float[] gain, float[] high)
         {
             double v = Math.Pow(SnowShares.Unit(f.Speed / FullSpeed), 1.2), moving = SnowShares.Unit(f.Speed / 3);
             double left = f.OnSnow ? SnowShares.Unit(f.SnowLeft) * moving : 0;
@@ -113,14 +113,13 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Put(BoardSlot.Carve, left * firm * (1 - 0.9 * ice) * slice,
                 (2500 + 500 * f.Edge + 700 * f.Drive) * (f.Toe ? 1.12 : 0.88));
             double grate = Math.Max(carve, SnowShares.Unit(f.Scrub));
-            Put(BoardSlot.Ice, left * ice * (0.1 + 0.2 * v + 0.22 * grate) * away, 9000 + 100 * f.Speed);
+            Put(BoardSlot.Ice, left * ice * (0.1 + 0.2 * v + 0.22 * grate) * away, 4200 + 140 * f.Speed + 3000 * grate);
             double rush = 1.3 * f.FreshScrub + 0.12 * f.Scrub;
             Put(BoardSlot.Brake, left * (1 - 0.9 * powder) * rush * (0.35 + 0.65 * v), 1100 + 3800 * f.FreshScrub + 1200 * ice);
 
             double air = f.OnLift ? 0.25 : f.OnSnow ? 1 - 0.45 * SnowShares.Unit(f.Rock) : 1;
             double wind = Math.Min(WindCap, 0.0011 * Math.Pow(Math.Max(0, f.Speed - WindFrom), 1.8)) * (f.Tuck ? 1.4 : 1) * air;
             Put(BoardSlot.Wind, wind, 280 + 22 * f.Speed);
-            return 13 + 16 * v + 9 * grate;
         }
     }
 }

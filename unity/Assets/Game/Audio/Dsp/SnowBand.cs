@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             BoardSlot.PowderPush => new SnowBand(260, 1300, 0.6),
             BoardSlot.Groomed => new SnowBand(110, 520, 0.9),
             BoardSlot.Carve => new SnowBand(1700, 3200, 0.85),
-            BoardSlot.Ice => new SnowBand(3800, 11000, 0.95),
+            BoardSlot.Ice => new SnowBand(1000, 7500, 0.95),
             BoardSlot.Brake => new SnowBand(200, 6000, 0.7),
             BoardSlot.Wind => new SnowBand(40, 420, 0.2),
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),

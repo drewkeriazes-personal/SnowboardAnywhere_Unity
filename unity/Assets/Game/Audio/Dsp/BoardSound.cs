@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 Rock = r.surface.Rock + 0.5 * r.surface.Scree,
                 Groomed = Groomed,
             };
-            _params[BoardVoice.Chatter] = (float)BoardMix.Of(frame, _gain, _high);
+            BoardMix.Of(frame, _gain, _high);
             for (int i = 0; i < SoundTakes.Steady; i++)
             {
                 _params[BoardVoice.High + i] = _high[i];

@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.RideSounds
             r.lateralG = 1.4 * r.edgeAngle;
         }
 
-        static Clip Glide(string name, string snow, GroomedSound groomed = GroomedSound.Hush) => new Clip
+        static Clip Glide(string name, string snow, GroomedSound groomed = GroomedSound.Corduroy) => new Clip
         {
             Name = name, Seconds = 5, Groomed = groomed,
             Ride = (r, t) => { Snow(r, snow); r.speed = Cruise; },
@@ -74,9 +74,9 @@ namespace SnowboardAnywhere.RideSounds
         {
             Glide("powder", "powder"),
             Turning("powder-turns", "powder", 6.4),
-            Glide("groomed-a-hush", "groomed"),
+            Glide("groomed-a-hush", "groomed", GroomedSound.Hush),
             Glide("groomed-b-carpet", "groomed", GroomedSound.Carpet),
-            Glide("groomed-c-corduroy", "groomed", GroomedSound.Corduroy),
+            Glide("groomed-c-corduroy", "groomed"),
             Turning("carve", "groomed", 6.4),
             Glide("ice", "ice"),
             Turning("ice-turns", "ice", 6.4),

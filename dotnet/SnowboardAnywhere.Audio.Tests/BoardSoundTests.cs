@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Dsp;
+using SnowboardAnywhere.Game.Audio.Tests;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Audio.Tests
@@ -64,8 +65,9 @@ namespace SnowboardAnywhere.Audio.Tests
             }
             float[] powder = Glide(BoardSlot.Powder), groomed = Glide(BoardSlot.Groomed), ice = Glide(BoardSlot.Ice);
             Assert.That(Rms(powder), Is.LessThan(0.6 * Rms(groomed)));
-            Assert.That(Above(groomed, 1500), Is.LessThan(0.05), "a groomer is low");
-            Assert.That(Above(ice, 3000), Is.GreaterThan(0.5), "ice is high");
+            Assert.That(Above(powder, 1500), Is.LessThan(0.02), "powder is low");
+            Assert.That(Above(groomed, 2500), Is.LessThan(0.15), "a groomer is in the middle");
+            Assert.That(Above(ice, 2500), Is.GreaterThan(0.4), "ice is high");
         }
 
         [Test]
@@ -119,30 +121,47 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
-        public void IceChattersInTheCarvesPlace()
+        public void IceScrapesInTheCarvesPlace()
         {
             var audio = Audio();
             var r = On(BoardSlot.Ice);
             r.edgeAngle = 0.8;
             Ride(audio, r, 1);
             Assert.That(Level(audio, BoardSlot.Carve), Is.LessThan(0.2f * Level(audio, BoardSlot.Ice)));
+        }
 
-            double Swing(BoardSlot snow)
+        /// <summary>on stand-in noise, so whatever gaps or beat there are, the synth put there</summary>
+        [TestCase(1, 0, 0), TestCase(1, 0.8, 0), TestCase(1, 0, 0.6), TestCase(0, 0, 0)]
+        public void IceIsOneScrapeAndNeverTicks(double ice, double edge, double scrape)
+        {
+            var audio = Audio();
+            var r = On(BoardSlot.Ice);
+            r.snow.ice = ice;
+            r.snow.chop = 1 - ice; // broken snow has ice in it
+            r.edgeAngle = edge;
+            r.scrape = scrape;
+            Ride(audio, r, 4); // past the slice or the rush at its start
+            new Roughness(Ride(audio, r, 4), SR).AssertOneScrape($"ice {ice}, edge {edge}, scrape {scrape}");
+        }
+
+        [Test]
+        public void IceRisesAndBrightensWithSpeedAndTheEdge()
+        {
+            (float level, float corner) Ice(double speed, double edge)
             {
-                var a = Audio();
-                Ride(a, On(snow), 0.5);
-                var x = Ride(a, On(snow), 2);
-                if (snow == BoardSlot.Ice)
-                {
-                    var high = new Biquad(FilterType.highpass); // without the wind under it
-                    high.Set(2500, -3, SR);
-                    x = Array.ConvertAll(x, high.Process);
-                }
-                var levels = Enumerable.Range(0, x.Length / 480).Select(i => Rms(x.Skip(i * 480).Take(480))).ToArray();
-                double mean = levels.Average();
-                return Math.Sqrt(levels.Average(l => (l - mean) * (l - mean))) / mean;
+                var audio = Audio();
+                var r = On(BoardSlot.Ice, speed);
+                r.edgeAngle = edge;
+                Ride(audio, r, 1);
+                return (Level(audio, BoardSlot.Ice), audio.synth.board.Params[BoardVoice.High + (int)BoardSlot.Ice]);
             }
-            Assert.That(Swing(BoardSlot.Ice), Is.GreaterThan(1.4 * Swing(BoardSlot.Groomed)));
+            var slow = Ice(6, 0);
+            var fast = Ice(20, 0);
+            var edged = Ice(20, 0.8);
+            Assert.That(fast.level, Is.GreaterThan(1.3f * slow.level));
+            Assert.That(edged.level, Is.GreaterThan(1.3f * fast.level));
+            Assert.That(fast.corner, Is.GreaterThan(slow.corner + 1000));
+            Assert.That(edged.corner, Is.GreaterThan(fast.corner + 1000));
         }
 
         [Test]
