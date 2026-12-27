@@ -120,6 +120,16 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void TheSnowSoundsAreComparedLive()
+        {
+            Assert.That((Args().OldSnow, Args().Groomed), Is.EqualTo((false, (string)null)));
+            Assert.That(Args("-oldsnow").OldSnow, Is.True);
+            Assert.That(Args("-groomed", "carpet").Groomed, Is.EqualTo("carpet"));
+            Assert.That(Args("-groomed", "velvet").Warnings, Is.Not.Empty);
+            Assert.That(GameOptions.Specs.Where(s => s.Name == "oldsnow" || s.Name == "groomed").Select(s => s.Live), Is.EqualTo(new[] { true, true }));
+        }
+
+        [Test]
         public void FarRockIsALivePick()
         {
             Assert.That(Args().FarRock, Is.Null);

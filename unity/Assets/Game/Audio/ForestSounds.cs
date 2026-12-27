@@ -56,13 +56,14 @@ namespace SnowboardAnywhere.Game.Audio
             Wind.Set(ForestMix.Of(stand, windSpeed, load));
         }
 
+        static WindClip Load(string name) => Copy(Resources.Load<AudioClip>(name));
+
         /// <summary>
         /// a clip's samples, copied here on the main thread so the audio thread never touches the AudioClip; an empty clip
         /// when it is missing or its data will not load
         /// </summary>
-        static WindClip Load(string name)
+        internal static WindClip Copy(AudioClip clip)
         {
-            var clip = Resources.Load<AudioClip>(name);
             if (clip == null || (clip.loadState != AudioDataLoadState.Loaded && !clip.LoadAudioData())) return default;
             var data = new float[clip.samples * clip.channels];
             var samples = clip.GetData(data, 0) ? new WindClip(data, clip.channels, clip.frequency) : default;

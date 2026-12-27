@@ -37,6 +37,18 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             Assert.That(GameMixer.Db(2), Is.EqualTo(0), "a hand-edited volume above 1");
         }
 
+        /// <summary>
+        /// Every board slot has recordings that play, two or more where a sound is heard over and over (the wind's one is
+        /// read from random spots)
+        /// </summary>
+        [Test]
+        public void EveryBoardSlotLoadsItsRecordings()
+        {
+            var takes = RideSounds.Takes();
+            foreach (BoardSlot slot in System.Enum.GetValues(typeof(BoardSlot)))
+                Assert.That(takes.Of(slot).Length, Is.GreaterThanOrEqualTo(slot == BoardSlot.Wind ? 1 : 2), SoundTakes.FolderOf(slot));
+        }
+
         [Test]
         public void RideSoundsRenderWindAndCarve()
         {

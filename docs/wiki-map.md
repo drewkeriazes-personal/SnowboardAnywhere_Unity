@@ -96,6 +96,10 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The Outrun monsters drawn, their snow puffs and the eat sequence: `unity/Assets/Game/Monster/Monsters.cs#Monsters`, `unity/Assets/Game/Monster/MonsterEat.cs#MonsterEat`, its engine-free timeline `unity/Assets/Game/Monster/EatTimeline.cs#EatTimeline`, the bursts `unity/Assets/Game/Vfx/PuffRing.cs#PuffRing` and `unity/Assets/Game/Vfx/Puffs.cs#Puffs`
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
+## Sound
+- The board's sounds and the rider's voice (a folder of recordings a slot): the slots `unity/Assets/Game/Audio/Dsp/SoundTakes.cs#FolderOf`, the levels `unity/Assets/Game/Audio/Dsp/BoardMix.cs#Of`, landings `unity/Assets/Game/Audio/Dsp/BoardSound.cs#Lands`, what the rider says `unity/Assets/Game/Audio/Dsp/RiderVoice.cs#Maybe`
+- Hearing them outside the game: `tools/ride_sounds/listen.py#measure`, the clips in `docs/compare/unity/audio/ride/`
+
 ## Build it (the maintainer's resort search and builds)
 - The companion service's routes and gate: `dotnet/SnowboardAnywhere.BuildIt/ResortService.cs#ResortService`
 - A build's state from gh's JSON: `dotnet/SnowboardAnywhere.BuildIt/BuildProgress.cs#RunState`

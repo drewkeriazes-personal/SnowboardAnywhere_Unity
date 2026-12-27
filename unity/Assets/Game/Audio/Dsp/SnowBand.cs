@@ -1,0 +1,78 @@
+using System;
+
+namespace SnowboardAnywhere.Game.Audio.Dsp
+{
+    /// <summary>
+    /// The band a steady board sound keeps of its recording: a highpass at <see cref="Low"/> Hz and a steep lowpass whose
+    /// corner the ride moves. Keeping the bands apart is what keeps the snows apart, whatever recording is dropped in.
+    /// </summary>
+    public readonly struct SnowBand
+    {
+        /// <summary>Butterworth, in WebAudio's dB</summary>
+        const float Q = -3.01f;
+
+        SnowBand(float low, float high, double even)
+        {
+            Low = low;
+            High = high;
+            Even = even;
+        }
+
+        public float Low { get; }
+        /// <summary>Hz: the lowpass corner the recordings are levelled at</summary>
+        public float High { get; }
+        /// <summary>
+        /// how far a recording's own ups and downs are flattened, 0..1: a glide must be steady, whatever knocks the
+        /// recording has in it, where a brake keeps its roughness
+        /// </summary>
+        public double Even { get; }
+
+        /// <summary>a steady slot's band</summary>
+        public static SnowBand Of(BoardSlot slot) => slot switch
+        {
+            BoardSlot.Powder => new SnowBand(90, 380, 0.85),
+            BoardSlot.PowderPush => new SnowBand(260, 1300, 0.6),
+            BoardSlot.Groomed => new SnowBand(110, 520, 0.9),
+            BoardSlot.Carve => new SnowBand(1700, 3200, 0.85),
+            BoardSlot.Ice => new SnowBand(3800, 11000, 0.95),
+            BoardSlot.Brake => new SnowBand(200, 6000, 0.7),
+            BoardSlot.Wind => new SnowBand(40, 420, 0.2),
+            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
+        };
+
+        /// <summary>a loop as it sounds in this band, its last stretch run first to settle the filters</summary>
+        public float[] Keep(float[] loop, double rate)
+        {
+            var filter = new Filter(this);
+            filter.Set(High, rate);
+            for (int i = Math.Max(0, loop.Length - (int)(rate / 10)); i < loop.Length; i++) filter.Next(loop[i]);
+            return Array.ConvertAll(loop, filter.Next);
+        }
+
+        /// <summary>one read through the band</summary>
+        public sealed class Filter
+        {
+            readonly SnowBand _band;
+            readonly Biquad _low = new Biquad(FilterType.highpass);
+            readonly Biquad _high = new Biquad(FilterType.lowpass), _steeper = new Biquad(FilterType.lowpass);
+
+            public Filter(SnowBand band) { _band = band; }
+
+            public void Set(float high, double rate)
+            {
+                _low.Set(_band.Low, Q, rate);
+                _high.Set(high, Q, rate);
+                _steeper.Set(high, Q, rate);
+            }
+
+            public float Next(float x) => _steeper.Process(_high.Process(_low.Process(x)));
+
+            public void Clear()
+            {
+                _low.Clear();
+                _high.Clear();
+                _steeper.Clear();
+            }
+        }
+    }
+}

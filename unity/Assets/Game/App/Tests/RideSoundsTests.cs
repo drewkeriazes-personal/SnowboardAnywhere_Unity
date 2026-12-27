@@ -80,7 +80,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             var p = _sounds.Audio.synth.p;
             return p.Take(Synth.LAYERS).Concat(p.Skip(Synth.SGAIN).Take(Synth.SCRAPES)).Append(p[Synth.RUMBLE]).Append(p[Synth.LIFT])
-                .Append(_sounds.Audio.synth.stone.Params[StoneScrape.Gain]).Max();
+                .Append(_sounds.Audio.synth.stone.Params[StoneScrape.Gain])
+                .Concat(_sounds.Audio.synth.board.Params.Skip(BoardVoice.Gain).Take(SoundTakes.Steady)).Max();
         }
 
         void AssertHeard(string when) => Assert.That(Loudest(), Is.GreaterThan(0.02f), $"{when}: the ride is heard");

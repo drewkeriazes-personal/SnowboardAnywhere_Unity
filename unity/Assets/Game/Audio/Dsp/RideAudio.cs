@@ -45,11 +45,33 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>the rider's 1 m canopy, eased, and the snow's soft and hard shares, eased (the forest's inputs)</summary>
         double riderCanopy, soft, hard;
 
-        public RideAudio(double sampleRate, Func<double> random)
+        /// <summary>the board's recorded sounds and the rider's voice; null without recordings</summary>
+        public BoardSound Board { get; }
+
+        /// <param name="takes">the recordings; without them the snow is TS's synthesized layers</param>
+        /// <param name="seed">the board's own draws, apart from <paramref name="random"/>'s</param>
+        public RideAudio(double sampleRate, Func<double> random, SoundTakes takes = null, uint seed = 1)
         {
             this.random = random;
-            synth = new Synth(sampleRate, random);
+            var voice = takes == null ? null : new BoardVoice(sampleRate, takes, seed);
+            synth = new Synth(sampleRate, random, voice);
             p = synth.p;
+            if (voice == null) return;
+            Board = new BoardSound(voice, takes, seed + 1, PlayBoard);
+            Recorded = true;
+        }
+
+        /// <summary>
+        /// The recorded board and wind play in place of TS's snow and wind layers, its jump and its landing. Off (-oldsnow),
+        /// those play as TS has them, for the before and after.
+        /// </summary>
+        public bool Recorded { get => _recorded; set => _recorded = value && Board != null; }
+        bool _recorded;
+
+        void PlayBoard(Voice v)
+        {
+            v.frame = frame;
+            Emit(v);
         }
 
         // ---------------------------------------------------------------- one-shots
@@ -355,6 +377,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Lerp(Synth.LIFT, 0, k);
             var st = synth.stone.Params;
             st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], 0, dt);
+            Board?.Rest(dt);
         }
 
         /// <summary>the rider was put somewhere else: a move is not a landing, a step off a lift or a binding closing</summary>
@@ -365,6 +388,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             wasGrind = r.grind != null;
             wasStrap = r.strapState;
             wasSkate = r.skate;
+            Board?.Forget();
         }
 
         /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>
@@ -380,34 +404,35 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double groomed = sn.groomed, powder = Math.Min(1, sn.powder + 0.8 * sn.slush);
             double crust = Math.Min(1, sn.chop + Math.Max(0, 1 - groomed - hard) * Math.Min(1, Math.Max(0, (r.slopeDeg - 25) / 15)) * (s.Canopy < 0.3 ? 1 : 0.3));
             double v = Math.Min(1, spd / 25);
+            bool layers = onSnow && !Recorded;
             // flow layers
-            Lerp(G(Synth.L.flowGroom), onSnow ? (0.05 + 0.3 * v * groomed) * snowLeft : 0, k);
+            Lerp(G(Synth.L.flowGroom), layers ? (0.05 + 0.3 * v * groomed) * snowLeft : 0, k);
             Freq(Synth.L.flowGroom, 1800 + 60 * spd);
-            Lerp(G(Synth.L.flowPow), onSnow ? (0.05 + 0.35 * v * powder) * snowLeft : 0, k);
+            Lerp(G(Synth.L.flowPow), layers ? (0.05 + 0.35 * v * powder) * snowLeft : 0, k);
             Freq(Synth.L.flowPow, 250 + 20 * spd + 350 * sn.slush);
-            Lerp(Synth.RUMBLE, onSnow ? 0.08 * v * powder * snowLeft : 0, k);
+            Lerp(Synth.RUMBLE, layers ? 0.08 * v * powder * snowLeft : 0, k);
             p[Synth.RUMBLE_F] = (float)(38 + spd * 0.6);
-            Lerp(G(Synth.L.flowHard), onSnow ? (0.04 + 0.3 * v * hard) * snowLeft : 0, k);
+            Lerp(G(Synth.L.flowHard), layers ? (0.04 + 0.3 * v * hard) * snowLeft : 0, k);
             Freq(Synth.L.flowHard, 3000 + 120 * spd);
             // crust: crackle by gating the layer with random pops
             crackleT -= dt;
-            if (onSnow && crust > 0.1 && crackleT <= 0) { crackleT = 0.03 + random() * 0.12 / Math.Max(0.2, crust * v); p[G(Synth.L.flowCrust)] = (float)(0.12 * crust * v * snowLeft); }
+            if (layers && crust > 0.1 && crackleT <= 0) { crackleT = 0.03 + random() * 0.12 / Math.Max(0.2, crust * v); p[G(Synth.L.flowCrust)] = (float)(0.12 * crust * v * snowLeft); }
             else Lerp(G(Synth.L.flowCrust), 0, k);
             // carve: toe vs heel by edge sign; skid chatter
             double edge = Math.Abs(r.edgeAngle);
             double hiss = onSnow ? r.hardCarve * Math.Min(1, Math.Abs(r.lateralG) / 2.5) : 0;
-            double carveG = onSnow ? Math.Min(0.5 + 0.2 * hiss, (0.03 + 0.5 * edge * v) * (0.5 + 0.5 * groomed + 0.6 * hard) * (1 + 0.6 * hiss)) * snowLeft : 0;
+            double carveG = layers ? Math.Min(0.5 + 0.2 * hiss, (0.03 + 0.5 * edge * v) * (0.5 + 0.5 * groomed + 0.6 * hard) * (1 + 0.6 * hiss)) * snowLeft : 0;
             double toe = r.edgeAngle * r.toeSign;
             Lerp(G(Synth.L.carveToe), toe > 0 ? carveG : 0, k);
             Lerp(G(Synth.L.carveHeel), toe < 0 ? carveG : 0, k);
             Freq(Synth.L.carveToe, 2600 + 1200 * edge + 30 * spd + 1500 * hiss);
             Freq(Synth.L.carveHeel, 1700 + 900 * edge + 30 * spd + 1200 * hiss);
             double scrub = Math.Max(r.skid, r.scrape);
-            Lerp(G(Synth.L.skidL), onSnow ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
+            Lerp(G(Synth.L.skidL), layers ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
             if (r.grind is JibType jib) Grind(jib, spd, r.scrape, r.tipping, dt); else RockScrape(r, onSnow, dt);
             // wind
-            double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
+            double windV = Recorded ? 0 : (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
             Freq(Synth.L.windLo, 200 + 25 * spd);
             Lerp(G(Synth.L.windHi), Math.Min(0.12, Math.Max(0, spd - 20) * 0.012) * windV * (onSnow ? snowLeft : 1), k);
@@ -427,10 +452,15 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             // one-shots
             if (wasOnGround && !r.onGround && r.airTime < 0.05 && r.lastHit != "ramp")
             {
-                if (r.onFoot) Burst(FilterType.lowpass, 600, 0.1, 0.15); else Jump(Math.Min(1, r.vz / 7));
+                if (r.onFoot) Burst(FilterType.lowpass, 600, 0.1, 0.15);
+                else if (Recorded) Board.Leaves(r.vz / 7);
+                else Jump(Math.Min(1, r.vz / 7));
             }
             if (r.grind is JibType onto && !wasGrind) Clank(onto, r.landingShock);
-            else if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            else if (!wasOnGround && r.onGround && !r.onFoot)
+            {
+                if (Recorded) Board.Lands(r); else Landing(r.landingShock, powder);
+            }
             wasGrind = r.grind != null;
             if (r.crashed > 1.15) Crash();
             if (r.lastHit == "ramp") Ramp();
@@ -448,6 +478,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (riding && !wasRiding) { Chime(); BullWheel(); }
             if (!riding && wasRiding) { UnloadChime(); BullWheel(); }
             if (r.chairPassed) TowerClunk();
+            if (Recorded) Board.Step(r, onSnow, snowLeft, dt); else Board?.Rest(dt); // after Lands, which reads the time in the air
             wasOnGround = r.onGround;
             wasRiding = riding;
             if (r.treeThump > 0) TreePuff(r.treeThump); // TS RideFrame calls treePuff after audio.update

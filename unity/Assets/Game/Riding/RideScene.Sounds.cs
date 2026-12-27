@@ -33,6 +33,17 @@ namespace SnowboardAnywhere.Game.Riding
             BuildForest();
         }
 
+        /// <summary>the rider is somewhere else (a start, a rewind let go): the sounds start from there, with no landing on the way</summary>
+        public void ForgetSounds() => _sounds.Audio.Placed(_riderSounds);
+
+        /// <summary>-oldsnow and -groomed, live: the browser game's snow for the before and after, and which groomed snow plays</summary>
+        void ApplyBoardSound()
+        {
+            var audio = _sounds.Audio;
+            audio.Recorded = !_options.OldSnow;
+            audio.Board.Groomed = WireText.ParseOr(_options.Groomed, GroomedSound.Hush);
+        }
+
         /// <summary>this frame moved the rider: the sounds follow it</summary>
         void HearRider() => _movedFrame = Time.frameCount;
 

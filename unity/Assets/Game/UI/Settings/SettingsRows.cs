@@ -425,6 +425,8 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("sfx", "Effects", 0, 1, 0.05, Pct, "Snow, wind, lifts and the Outrun monster."),
                 Slider("music", "Music", 0, 1, 0.05, Pct, "The music volume."),
                 Toggle("mute", "Mute", "Silences everything."),
+                Toggle("riderVoice", "Rider voice", "Your rider now and then: a grunt on a hard landing, a breath, a laugh. Quiet, and never often.")
+                    .With(r => r.get = s => s.RiderVoice),
             } },
             new Section { cat = "audio", title = "Music", rows = new[] {
                 Pick("musicSource", "Music source", O(("files", "Playlist"), ("builtin", "Built-in jukebox"), ("off", "Off")), "Playlist plays the stations' tracks once the music is downloaded (the built-in jukebox until then, and where a playlist has none). The jukebox makes procedural music in each playlist's style."),

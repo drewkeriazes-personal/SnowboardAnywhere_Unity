@@ -1,3 +1,4 @@
+using System.Linq;
 using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Sim;
@@ -38,7 +39,7 @@ namespace SnowboardAnywhere.Game.Audio
             if (audio != null) return;
             int sr = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
             sampleRate = sr;
-            audio = new RideAudio(sr, new Rng(Rng.freshSeed()).next);
+            audio = new RideAudio(sr, new Rng(Rng.freshSeed()).next, Takes(), Rng.freshSeed());
             AudioSettings.GetDSPBufferSize(out int dsp, out _);
             Buffers(System.Math.Max(dsp, 1024)); // sized once here, so the audio thread doesn't allocate
             var src = GetComponent<AudioSource>();
@@ -49,6 +50,10 @@ namespace SnowboardAnywhere.Game.Audio
             src.loop = true;
             src.Play();
         }
+
+        /// <summary>the recordings under Resources/RideSounds, a folder a slot (credited in tools/release/asset-credits.json)</summary>
+        public static SoundTakes Takes() =>
+            new SoundTakes(folder => Resources.LoadAll<AudioClip>(folder).OrderBy(c => c.name).Select(ForestSounds.Copy));
 
         /// <summary>
         /// A host steps the sounds (the production ride scene, so they hear a hit before it is cleared); the component stays

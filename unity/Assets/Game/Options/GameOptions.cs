@@ -99,6 +99,10 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nomountainshade", OptionKind.Flag, true, "no shade from the mountains at a low sun, for the A/B (FEAT-532)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
+            new OptionSpec("oldsnow", OptionKind.Flag, true,
+                "the browser game's synthesized snow, wind, jump and landing sounds instead of the recorded ones, for the A/B"),
+            new OptionSpec("groomed", OptionKind.Text, true, "how groomed snow sounds, to pick one by ear; none: hush",
+                new[] { "hush", "carpet", "corduroy" }),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("farRock", OptionKind.Text, true, "the far mountains' rock in a pack with the winter rock layer",
                 new[] { "steepness", "winter", "both" }),
@@ -415,6 +419,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoDeform => Has("nodeform");
         public bool NoMountainShade => Has("nomountainshade");
         public bool NoForestSound => Has("noforestsound");
+        public bool OldSnow => Has("oldsnow");
+        public string Groomed => Text("groomed");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
