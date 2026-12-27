@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Vfx
             RiderId = Shader.PropertyToID("_SA_Rider"),
             RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion"),
             DriftId = Shader.PropertyToID("_SA_Drift"), CrestsId = Shader.PropertyToID("_SA_Crests"),
-            RidgeId = Shader.PropertyToID("_SA_Ridge");
+            RidgeId = Shader.PropertyToID("_SA_Ridge"), FlakeId = Shader.PropertyToID("_SA_Flake");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
@@ -61,7 +61,10 @@ namespace SnowboardAnywhere.Game.Vfx
             SetSpray(fwd);
             Set(snowProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Snow.Time), fwd, view, vfx.SnowColor, vfx.Snow.Wind);
             snowProps.SetBuffer(FlakesId, vfx.Snow.Seeds);
-            snowProps.SetVector(DriftId, vfx.Snow.Drifted);
+            var flake = vfx.Snow.Look;
+            snowProps.SetVector(DriftId, new Vector4(vfx.Snow.Drifted.x, vfx.Snow.Drifted.y, (float)flake.Box, 0));
+            snowProps.SetVector(FlakeId, new Vector4((float)flake.Least, (float)flake.Spread, (float)flake.Fall, (float)flake.FallSpread));
+            SetLight(snowProps, vfx.FlakeSun);
             Vector4 motion = vfx.Motion.Of(cam);
             motion.w = vfx.ReduceMotion ? 0 : 1;
             SetMotion(sprayProps, cam, motion);
@@ -85,7 +88,8 @@ namespace SnowboardAnywhere.Game.Vfx
                 data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN; data.ridgeN = ridgeN;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
-                if (res.mainShadowsTexture.IsValid()) b.UseTexture(res.mainShadowsTexture); // the spray stands in the sun's shadows
+                // the spray and the sunlit flakes stand in the sun's shadows
+                if (res.mainShadowsTexture.IsValid()) b.UseTexture(res.mainShadowsTexture);
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
                     if (d.ridgeN > 0) // the farthest, so first

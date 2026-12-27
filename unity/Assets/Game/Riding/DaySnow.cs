@@ -15,23 +15,34 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the share of a groomer skied out by mid-afternoon, by Snow conditions (TS SKIED_BASE)</summary>
         static double SkiedBase(SnowDay day) => day == SnowDay.fresh ? 0.15 : day == SnowDay.spring ? 0.7 : 0.9;
 
-        /// <summary>how hard it is snowing now, 0..1: a storm 1, flurries 0.3</summary>
+        /// <summary>
+        /// how hard it is snowing now, 0..1: a storm 1, flurries 0.3. None in sunny snow: this also hides that much of the sun
+        /// from the snow (SnowConditions), and it rides as its new snow says
+        /// </summary>
         public static double Storm(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 0.3 : 0;
 
         /// <summary>
         /// The new snow (0..1) after dt s more of this weather: a storm adds 1 per 10 minutes, flurries a fifth of that,
-        /// up to 1; it never melts in a session (TS RideFrame.snowDay and Session's sky.snowCover)
+        /// up to 1; it never melts in a session (TS RideFrame.snowDay and Session's sky.snowCover). Sunny snow adds as flurries
+        /// do, but only up to <see cref="SunnySnowDepth"/>.
         /// </summary>
-        public static double Grow(double snowCover, Cover c, double dt) =>
-            c == Cover.Storm ? Math.Min(1, snowCover + dt / 600) : c == Cover.Flurries ? Math.Min(1, snowCover + dt / 3000) : snowCover;
+        public static double Grow(double snowCover, Cover c, double dt)
+        {
+            double most = c == Cover.SunnySnow ? SunnySnowDepth : 1, rate = c == Cover.Storm ? 600 : 3000;
+            bool grows = Weather.FallingSnow(c) > 0 && snowCover < most;
+            return grows ? Math.Min(most, snowCover + dt / rate) : snowCover;
+        }
+
+        /// <summary>the new snow (0..1) sunny snow stops at, New snow's 6 in: more would fill the moguls in on a long ride</summary>
+        public const double SunnySnowDepth = 0.6;
 
         /// <summary>how much sun gets through this weather, 0..1, for the sun-side melt on the trees (TS RideFrame CLEAR)</summary>
         public static double Clear(Cover c) => ClearBy[(int)c];
-        /// <summary>by <see cref="Cover"/>: off, cirrus, few, scattered, broken, overcast, flurries, storm</summary>
-        static readonly double[] ClearBy = { 1, 1, 0.9, 0.7, 0.4, 0.1, 0.05, 0 };
+        /// <summary>by <see cref="Cover"/>: off, cirrus, few, scattered, broken, overcast, flurries, storm, sunny snow</summary>
+        static readonly double[] ClearBy = { 1, 1, 0.9, 0.7, 0.4, 0.1, 0.05, 0, 0.9 };
 
         /// <summary>how many times faster tracks and boot prints fill in while it snows (TS FILL_RATE)</summary>
-        public static float TrackFillRate(Cover c) => c == Cover.Storm ? 5 : c == Cover.Flurries ? 2 : 1;
+        public static float TrackFillRate(Cover c) => c == Cover.Storm ? 5 : Weather.FallingSnow(c) > 0 ? 2 : 1;
 
         /// <summary>
         /// 0 fresh corduroy .. 1 tracked out: fresh first thing, skied out by mid-afternoon (8:30 to 15:00 on a smoothstep,

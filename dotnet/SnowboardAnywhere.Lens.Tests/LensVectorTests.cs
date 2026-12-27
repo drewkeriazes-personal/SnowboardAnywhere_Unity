@@ -91,5 +91,13 @@ namespace SnowboardAnywhere.Game.Lens.Tests
             Assert.That(n, Is.GreaterThan(800));
             Assert.That(Lenses.Settings.Skip(1), Is.EquivalentTo(Lenses.Specs.Keys));
         }
+
+        /// <summary>snow out of a blue sky is as bright as the sky it falls from: no storm yellow</summary>
+        [Test]
+        public void SunnySnowWearsTheLensOfFewClouds()
+        {
+            foreach (double sunY in new[] { -0.5, 0.1, 0.5, 0.9 })
+                Assert.That(Lenses.Auto("sunnysnow", sunY), Is.EqualTo(Lenses.Auto("few", sunY)), $"{sunY}");
+        }
     }
 }

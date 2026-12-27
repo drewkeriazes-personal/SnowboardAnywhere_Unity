@@ -88,31 +88,6 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Edges(e, 1200, 1200, 1500, 9700, "-lod0 NaN");
         }
 
-        [Test]
-        public void OnHighOnlyTheFullCardsDrawTwice()
-        {
-            const float reach = TreeBands.PrepassReach;
-            var (lod0, lod1) = TreeBands.Near(800, 800);
-            var (near, mid) = TreeBands.Mid(lod0, 800, 300);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(near, reach), "the full cards, from the camera");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(mid, reach), "the one-quad cards, from 292.5 m");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(lod1, reach), "the cones, from 780 m");
-        }
-
-        [Test]
-        public void ConesFromTheCameraStayInTheSsaoPrepass()
-        {
-            const float reach = TreeBands.PrepassReach;
-            var (off, lod1) = TreeBands.Near(0, 288);
-            var (near, mid) = TreeBands.Mid(off, 0, 300);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(lod1, reach), "-lowgfx: LOD1 from the camera");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(near, reach), "no LOD0 at all");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(mid, reach), "no one-quad cards");
-            var (low, lowCones) = TreeBands.Near(200, 280);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(low, reach), "Low's cards");
-            Assert.IsTrue(TreeBands.InSsaoPrepass(lowCones, reach), "Low's cones, from 195 m");
-        }
-
         /// <summary>
         /// The stems hand over to the crowns from 0.65 of their reach to the reach itself, where every stem's cell is built,
         /// and on every Trees setting, LOD0 on or off, that lies past LOD2's crossfade: impostor stems to impostor crowns

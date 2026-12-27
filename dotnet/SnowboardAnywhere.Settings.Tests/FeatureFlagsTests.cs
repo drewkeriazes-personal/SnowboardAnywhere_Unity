@@ -221,9 +221,13 @@ namespace SnowboardAnywhere.Settings.Tests
         public void TreeSnowSaysWhenThereIsNoneToFall()
         {
             var e = Editor();
-            Assert.IsNotNull(e.Overridden(R("treeSnow"), Options()), "the default day has no new snow");
-            e.Live["clouds"] = "storm";
-            Assert.IsNull(e.Overridden(R("treeSnow"), Options()), "a storm brings it");
+            Assert.IsNull(e.Overridden(R("treeSnow"), Options()), "the default day has new snow");
+            e.Live["newSnow"] = "none";
+            foreach (var (weather, snows) in new[] { ("scattered", false), ("few", false), ("sunnysnow", true), ("flurries", true), ("storm", true) })
+            {
+                e.Live["clouds"] = weather;
+                Assert.AreEqual(snows, e.Overridden(R("treeSnow"), Options()) == null, weather + ": none lying, so only what falls");
+            }
         }
     }
 }
