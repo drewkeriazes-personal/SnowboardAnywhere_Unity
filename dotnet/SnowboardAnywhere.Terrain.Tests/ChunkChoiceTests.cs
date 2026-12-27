@@ -107,7 +107,8 @@ namespace SnowboardAnywhere.Terrain.Tests
                 double own = Away(c.MinX, c.MinY, c.Size);
                 if (c.Res > Finest && own < 2 * Near * c.Size)
                 {
-                    Assert.LessOrEqual(Missed(c.MinX, c.MinY, c.Res), PerM * own * 1.001, $"{c.Res} m chunk {own:F0} m away follows its ground");
+                    Assert.LessOrEqual(Missed(c.MinX, c.MinY, c.Res), PerM * own * 1.001,
+                        $"{c.Res} m chunk {own:F0} m away follows its ground");
                     kept++;
                 }
                 if (c.Level == 0) continue;

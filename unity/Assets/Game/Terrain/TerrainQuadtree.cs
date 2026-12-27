@@ -288,7 +288,7 @@ namespace SnowboardAnywhere.Game.Terrain
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
             bool fine = size / N <= MinRes(minX + size / 2, minY + size / 2);
-            if (level < MaxLevel && (dist < size * SplitK || TooRough(level, x, y, dist)) && (!fine || UnderJump(size, minX, minY)))
+            if (level < MaxLevel && (!fine || UnderJump(size, minX, minY)) && (dist < size * SplitK || TooRough(level, x, y, dist)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;

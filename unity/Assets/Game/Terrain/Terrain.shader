@@ -375,7 +375,8 @@ Shader "SnowboardAnywhere/Terrain"
                 if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
                 float sK = min(forestK, 0.999) * lerp(1.0, BARE_OPACITY, _ForestBare);
                 float aspect = lerp(TREE_ASPECT, BARE_ASPECT, _ForestBare);
-                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), CLUMPING * (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
+                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6),
+                    CLUMPING * (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
                 float past = 1.0 - treeHere * drawnK, fd = past * seen;
                 float2 toEye = normalize(cam.xz - wp.xz), grain = 0.0; // the perf run's timber crowns off: none
                 TERM_BRANCH if (TERM_ON(TERM_TIMBER_CROWNS) && fd > 0.001) grain = CrownGrain(pxy, float2(toEye.x, -toEye.y), farPix);
@@ -387,7 +388,8 @@ Shader "SnowboardAnywhere/Terrain"
                     float2 tone = float2(grain.x, StandTone(wp, pxy, relief.xy, farPix));
                     float3 timber = FarNeedles(tone, TreeSnowMean(i.ws.y));
                     [branch] if (_ForestBare > 0.0)
-                        timber = lerp(timber, lerp(lerp(BARE_DARK, BARE_LIGHT, saturate(0.5 + tone.x + tone.y)), snow, BARE_SNOW), _ForestBare);
+                        timber = lerp(timber, lerp(lerp(BARE_DARK, BARE_LIGHT, saturate(0.5 + tone.x + tone.y)), snow, BARE_SNOW),
+                            _ForestBare);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
                 // the park's dye lines, sprayed on the snow: under the tracks (their own meshes) and the canopy

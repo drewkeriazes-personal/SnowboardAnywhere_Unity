@@ -88,7 +88,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void AForestWithoutEvergreensOrCountsStillHasANeedle()
         {
             double[] west = Needle(Meta(null, null));
-            Assert.That(Needle(Meta(new Dictionary<string, double> { ["hardwood"] = 1 }, null, "east", -81.5)), Is.EqualTo(west).Within(1e-9), "all hardwood");
+            Assert.That(Needle(Meta(new Dictionary<string, double> { ["hardwood"] = 1 }, null, "east", -81.5)),
+                Is.EqualTo(west).Within(1e-9), "all hardwood");
             Assert.That(Needle(new PackMeta { LonLat = new[] { -106.0, 40.0 } }), Is.EqualTo(west).Within(1e-9), "no vegetation block");
         }
 

@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Terrain
             public TerrainVertex[] Verts;
             public float[] Grid; // GridSide * GridSide, row j north
             public float MinY, MaxY;
-            /// <summary>how far (m) the sets' ground is from the middle of the chunk's flat cells at worst; 0 under <see cref="MissedFrom"/></summary>
+            /// <summary>how far (m) the ground is from the middle of the chunk's flat cells at worst; 0 under <see cref="MissedFrom"/></summary>
             public float Missed;
         }
 
@@ -218,7 +218,7 @@ namespace SnowboardAnywhere.Game.Terrain
             o.MaxY = hi;
         }
 
-        /// <summary>m a vertex: the finest chunk measured, so the finest that splits for its ground gets the far relief's own 32 m cells</summary>
+        /// <summary>m a vertex, the finest chunk measured: split for its ground, it gets the far relief's own 32 m cells</summary>
         internal const double MissedFrom = 64;
 
         static float Missed(float[] grid, HeightSet[] sets, double zMin, double minX, double minY, double res)

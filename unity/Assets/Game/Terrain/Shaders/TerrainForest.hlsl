@@ -50,6 +50,9 @@ FarPixel FarPixelOf(float2 dx, float2 dy)
     return o;
 }
 
+// how far the pixel reaches along a unit axis (m)
+float Reach(FarPixel px, float2 axis) { return abs(dot(px.dx, axis)) + abs(dot(px.dy, axis)); }
+
 // Streaks down the fall line, about 0: size.x m long and size.y m wide, gone on flat ground and once finer than the pixel is
 // across or along them. rise: the ground's rise per metre along p's axes. Laid along fixed directions and blended between
 // the two nearest, so a slope that turns neither smears nor shears it.
@@ -57,8 +60,7 @@ float FallNoise(float2 p, float2 rise, float2 size, FarPixel px)
 {
     float steep = length(rise);
     float2 down = rise / max(steep, 1e-4), across = float2(-down.y, down.x);
-    float k = smoothstep(0.08, 0.3, steep) * Resolved(size.y, abs(dot(px.dx, across)) + abs(dot(px.dy, across)))
-        * Resolved(size.x, abs(dot(px.dx, down)) + abs(dot(px.dy, down)));
+    float k = smoothstep(0.08, 0.3, steep) * Resolved(size.y, Reach(px, across)) * Resolved(size.x, Reach(px, down));
     [branch] if (k <= 0.0) return 0.0;
     float a = frac(atan2(rise.y, rise.x) / PI + 1.0) * FALL_DIRS, i = floor(a), f = smoothstep(0.0, 1.0, a - i);
     float n = lerp(FallStreaks(p, i, size), FallStreaks(p, fmod(i + 1.0, FALL_DIRS), size), f);
@@ -67,13 +69,15 @@ float FallNoise(float2 p, float2 rise, float2 size, FarPixel px)
 
 // Crowns standing in front of each other, about 0: x the grain, y how much of it is left. They stand up, so a slanted look sees
 // a few pixels of crown where the ground under one pixel is long: the grain runs four times as long away from the eye (look,
-// along p's axes) as it is wide. It is never finer than a pixel and a half, from the one crown (6 m) up to groups of them, which show less.
+// along p's axes) as it is wide. It is never finer than a pixel and a half, from
+// the one crown (6 m) up to groups of them, which show less.
 float2 CrownGrain(float2 p, float2 look, FarPixel px)
 {
     look = normalize(look + 1e-4);
     float2 side = float2(-look.y, look.x);
-    float size = max(6.0, max(1.6 * (abs(dot(px.dx, side)) + abs(dot(px.dy, side))), 0.6 * (abs(dot(px.dx, look)) + abs(dot(px.dy, look)))));
-    float a = frac(atan2(look.y, look.x) / PI + 1.0) * FALL_DIRS, i = floor(a), f = smoothstep(0.0, 1.0, a - i), j = fmod(i + 1.0, FALL_DIRS);
+    float size = max(6.0, max(1.6 * Reach(px, side), 0.6 * Reach(px, look)));
+    float a = frac(atan2(look.y, look.x) / PI + 1.0) * FALL_DIRS;
+    float i = floor(a), f = smoothstep(0.0, 1.0, a - i), j = fmod(i + 1.0, FALL_DIRS);
     float l = log2(size), g = smoothstep(0.0, 1.0, frac(l));
     float2 s0 = exp2(floor(l)) * float2(4.0, 1.0), s1 = 2.0 * s0;
     float n = lerp(lerp(FallStreaks(p, i, s0), FallStreaks(p, j, s0), f), lerp(FallStreaks(p, i, s1), FallStreaks(p, j, s1), f), g);
@@ -82,7 +86,8 @@ float2 CrownGrain(float2 p, float2 look, FarPixel px)
 }
 
 // The share of a pixel under crowns where the cover says `share`: stands, then clumps, then trees, each there or not while
-// a pixel can show it, and the plain share once none can. The mean over ground stays the share, within a tenth. p: pack metres; up: height.
+// a pixel can show it, and the plain share once none can. The mean over ground stays the share, within a tenth.
+// p: pack metres; up: height.
 float BrokenCover(float share, float2 p, float up, float2 rise, float2 grain, FarPixel px)
 {
     float closed = smoothstep(0.7, 1.0, share), least = CLOSED_GAP * closed;
