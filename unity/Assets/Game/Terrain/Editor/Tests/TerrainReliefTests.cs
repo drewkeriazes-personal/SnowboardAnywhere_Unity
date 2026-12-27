@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             WriteTiles("mid", 16, 4, MidRise);
             WriteTiles("far", 128, 2, FarRise);
             File.WriteAllText(Path.Combine(_dir, "meta.json"),
-                "{\"slug\":\"relief\",\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
+                "{\"slug\":\"relief\",\"zRange\":[0,40000],\"terrain\":{" + Grid("mid", 16, 4) + "," + Grid("far", 128, 2) + "}}");
         }
 
         [TearDown]
