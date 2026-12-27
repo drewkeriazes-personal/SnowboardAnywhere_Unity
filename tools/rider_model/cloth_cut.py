@@ -8,7 +8,7 @@ import numpy as np
 
 import rider_parts as R
 import sdf
-from sdf import Loft, both_sides, capsule, smin, smoothstep
+from sdf import Loft, both_sides, capsule, ellipsoid, smin, smoothstep
 
 SHOULDER, ELBOW, WRIST = (R.J[R.B[n]] for n in ("LeftArm", "LeftForeArm", "LeftHand"))
 _A = np.radians(50.0)
@@ -17,7 +17,7 @@ ARM_ACROSS = np.array([np.cos(_A), 0, np.sin(_A)])  # off the arm's outer side
 ARM_LEN = SHOULDER[2] - WRIST[2]
 
 HEM, CUFF_AT = 0.865, ARM_LEN - 0.012  # the jacket's hem, and the sleeve's end down the arm from the shoulder
-LEG_HEM, WAIST = 0.125, 1.03
+LEG_HEM, WAIST = 0.122, 1.03
 JACKET_CELL, PANTS_CELL = 0.0104, 0.0108
 
 
@@ -65,20 +65,38 @@ def neck_cut(p):
     return np.maximum(np.minimum(p[:, 2] - 1.49, 0.090 - r), np.minimum(p[:, 2] - 1.525, 0.105 - r))
 
 
+# the left leg under the pants: (z, cx, cy, out, in, front, back). The thigh is full in front and to the outside, the knee
+# narrower than either end, the calf high on the shin and all behind it
+THIGH_KEYS = [(0.44, 0.100, 0.000, 0.051, 0.051, 0.059, 0.049), (0.49, 0.100, 0.000, 0.060, 0.059, 0.069, 0.059),
+              (0.56, 0.100, 0.000, 0.069, 0.064, 0.080, 0.067), (0.66, 0.101, 0.000, 0.087, 0.077, 0.105, 0.096),
+              (0.76, 0.103, 0.002, 0.096, 0.086, 0.111, 0.113), (0.86, 0.103, 0.006, 0.093, 0.084, 0.099, 0.111),
+              (0.96, 0.100, 0.008, 0.070, 0.078, 0.080, 0.090)]
+SHIN_KEYS = [(0.05, 0.100, 0.000, 0.040, 0.040, 0.044, 0.046), (0.18, 0.100, 0.000, 0.047, 0.045, 0.045, 0.056),
+             (0.28, 0.100, 0.002, 0.058, 0.055, 0.052, 0.077), (0.37, 0.100, 0.004, 0.065, 0.061, 0.055, 0.087),
+             (0.44, 0.100, 0.002, 0.061, 0.059, 0.062, 0.069), (0.49, 0.100, 0.000, 0.059, 0.058, 0.068, 0.057),
+             (0.53, 0.100, 0.000, 0.051, 0.051, 0.057, 0.051)]
+
+
 def manikin():
     """[(shape, box lo, box hi, {bone: share}, or None for the spine's chain)]: a clothed body in separate limbs, to drape on"""
     j = lambda n: R.J[R.B[n]]
-    torso = Loft([(0.84, 0, 0.012, 0.150, 0.150, 0.105, 0.118), (0.92, 0, 0.012, 0.172, 0.172, 0.116, 0.130),
+    trunk = Loft([(0.84, 0, 0.012, 0.140, 0.140, 0.100, 0.110), (0.92, 0, 0.012, 0.168, 0.168, 0.116, 0.126),
                   (1.02, 0, 0.006, 0.166, 0.166, 0.116, 0.116), (1.14, 0, 0.002, 0.166, 0.166, 0.118, 0.112),
                   (1.28, 0, 0.000, 0.178, 0.178, 0.124, 0.120), (1.40, 0, 0.004, 0.172, 0.172, 0.112, 0.116),
                   (1.47, 0, 0.008, 0.130, 0.130, 0.090, 0.098), (1.52, 0, 0.008, 0.080, 0.080, 0.076, 0.080)], n=2.4, round_r=0.03)
-    out = [(torso, (-0.2, -0.16, 0.82), (0.2, 0.16, 1.54), None)]
-    for side in ("Left", "Right"):
-        for a, b, r0, r1 in (("Arm", "ForeArm", 0.066, 0.052), ("ForeArm", "Hand", 0.052, 0.042),
-                             ("UpLeg", "Leg", 0.096, 0.070), ("Leg", "Foot", 0.070, 0.062)):
+    # round, and filled between the two sides: the cloth of loose pants hangs across from one to the other
+    seat = both_sides(lambda p: ellipsoid(p, (0.062, 0.046, 0.870), (0.092, 0.070, 0.115)), 0.09)
+    out = [(lambda p: smin(trunk(p), seat(p), 0.04), (-0.2, -0.16, 0.74), (0.2, 0.18, 1.54), None)]
+    for side, s in (("Left", 1), ("Right", -1)):
+        for a, b, r0, r1 in (("Arm", "ForeArm", 0.066, 0.052), ("ForeArm", "Hand", 0.052, 0.042)):
             p0, p1 = j(side + a), j(side + b)
             lo, hi = np.minimum(p0, p1) - r0 - 0.02, np.maximum(p0, p1) + r0 + 0.02
             out.append((lambda p, p0=p0, p1=p1, r0=r0, r1=r1: capsule(p, p0, p1, r0, r1), lo, hi, {side + a: 1.0}))
+        for bone, keys in (("UpLeg", THIGH_KEYS), ("Leg", SHIN_KEYS)):
+            limb = Loft(keys, n=2.0, round_r=0.04)
+            near, far = sorted((-0.01 * s, 0.22 * s))
+            out.append((lambda p, limb=limb, s=s: limb(p * (s, 1, 1)), (near, -0.13, keys[0][0] - 0.02), (far, 0.14, keys[-1][0] + 0.02),
+                        {side + bone: 1.0}))
     return out
 
 
@@ -93,6 +111,15 @@ def manikin_mesh(cell=0.014):
                                                                       x in bones.items()}))))
         base += len(v)
     return np.concatenate(vs), np.concatenate(qs), np.concatenate(ws)
+
+
+def inside(v, m):
+    """how deep the deepest of the points `v` is in the manikin, in the pose `m` (m)"""
+    deep = 0
+    for shape, _, _, bones in manikin():
+        way = m[R.B["Hips" if bones is None else next(iter(bones))]]
+        deep = max(deep, -shape((v - way[:3, 3]) @ way[:3, :3]).min())
+    return deep
 
 
 def shoulders(p):
@@ -129,20 +156,73 @@ def stood_up(bind):
     return q
 
 
-LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back)
-    (LEG_HEM - 0.05, 0.103, -0.002, 0.098, 0.082, 0.102, 0.112), (0.18, 0.104, -0.003, 0.104, 0.086, 0.110, 0.118),
-    (0.28, 0.106, -0.004, 0.112, 0.089, 0.118, 0.124), (0.40, 0.109, -0.004, 0.116, 0.093, 0.122, 0.126),
-    (0.52, 0.111, -0.004, 0.118, 0.097, 0.124, 0.126), (0.64, 0.112, 0.000, 0.118, 0.101, 0.126, 0.131),
-    (0.76, 0.110, 0.006, 0.112, 0.102, 0.126, 0.138), (0.86, 0.106, 0.010, 0.102, 0.10, 0.120, 0.136),
-    (0.96, 0.10, 0.010, 0.09, 0.10, 0.112, 0.126), (1.08, 0.095, 0.008, 0.08, 0.10, 0.105, 0.115)]
+LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back): roomy over the thigh, in at the knee, straight over the boot
+    (LEG_HEM - 0.05, 0.101, 0.000, 0.083, 0.078, 0.092, 0.102), (0.18, 0.101, 0.000, 0.088, 0.081, 0.095, 0.104),
+    (0.28, 0.102, 0.002, 0.097, 0.085, 0.098, 0.109), (0.38, 0.102, 0.002, 0.099, 0.085, 0.100, 0.113),
+    (0.49, 0.102, 0.000, 0.099, 0.086, 0.112, 0.099), (0.57, 0.103, 0.000, 0.108, 0.092, 0.120, 0.109),
+    (0.67, 0.105, 0.001, 0.118, 0.101, 0.133, 0.128), (0.77, 0.106, 0.004, 0.115, 0.104, 0.133, 0.142),
+    (0.86, 0.104, 0.008, 0.101, 0.100, 0.118, 0.138), (0.96, 0.10, 0.010, 0.090, 0.100, 0.112, 0.126),
+    (1.08, 0.095, 0.008, 0.080, 0.100, 0.105, 0.115)]
+
+
+def leg_hem(p):
+    """the height the pants end at: in front over the boot's top, a finger over the binding's ankle strap"""
+    return LEG_HEM + 0.019 * smoothstep(0.03, -0.09, p[:, 1])
+
+
+def pants_ease(p):
+    """how much longer the pants' cloth is than their pattern: slack everywhere, and the room a bend takes over the seat and the knee"""
+    seat = smoothstep(0, 0.05, p[:, 1]) * smoothstep(0.70, 0.80, p[:, 2]) * smoothstep(1.0, 0.94, p[:, 2])
+    knee = smoothstep(0, -0.04, p[:, 1]) * smoothstep(0.14, 0.05, np.abs(p[:, 2] - 0.49))
+    return 0.02 + 0.16 * seat + 0.12 * knee
 
 
 def pants_solid():
-    legs = both_sides(Loft(LEG_KEYS, n=2.2, cap=(False, True), round_r=0.03))
-    seat = Loft([(0.70, 0, 0.012, 0.06, 0.06, 0.075, 0.08), (0.75, 0, 0.012, 0.15, 0.15, 0.112, 0.124),
-                 (0.83, 0, 0.012, 0.196, 0.196, 0.132, 0.150), (0.92, 0, 0.010, 0.186, 0.186, 0.128, 0.142),
-                 (1.00, 0, 0.006, 0.172, 0.172, 0.118, 0.126), (1.08, 0, 0.006, 0.168, 0.168, 0.114, 0.122)], n=2.3, round_r=0.04)
-    return lambda p: smin(legs(p), seat(p), 0.045)
+    legs = both_sides(Loft(LEG_KEYS, n=2.15, cap=(False, True), round_r=0.03))
+    seat = Loft([(0.735, 0, 0.012, 0.04, 0.04, 0.060, 0.065), (0.785, 0, 0.012, 0.12, 0.12, 0.106, 0.116),
+                 (0.85, 0, 0.014, 0.176, 0.176, 0.128, 0.154), (0.92, 0, 0.012, 0.182, 0.182, 0.126, 0.150),
+                 (1.00, 0, 0.006, 0.174, 0.174, 0.118, 0.126), (1.08, 0, 0.006, 0.168, 0.168, 0.114, 0.122)], n=2.15, round_r=0.04)
+    return lambda p: smin(legs(p), seat(p), 0.05)
+
+
+def _smoothed(quads, v, where, rounds):
+    """points of a sheet run together with their neighbours over the share `where`, in and out by turns so it keeps its size (Taubin)"""
+    e = np.concatenate([quads[:, [i, (i + 1) % 4]] for i in range(4)])
+    e = np.concatenate([e, e[:, ::-1]])
+    count = np.bincount(e[:, 0], minlength=len(v))[:, None]
+    v = v.copy()
+    for step in (0.6, -0.62) * rounds:
+        mean = np.zeros_like(v)
+        np.add.at(mean, e[:, 0], v[e[:, 1]])
+        v += where[:, None] * step * (mean / count - v)
+    return v
+
+
+def calmed(pattern, quads, v):
+    """the draped pants with the small crumples behind the knee and down the calf run together, so the few big folds are left"""
+    where = smoothstep(-0.05, 0.02, pattern[:, 1]) * smoothstep(0.17, 0.23, pattern[:, 2]) * smoothstep(0.70, 0.60, pattern[:, 2])
+    return _smoothed(quads, v, 0.15 + 0.85 * where, 10)
+
+
+def calmed_hem(pattern, quads, v):
+    """the draped jacket with the small crumples where its hem lies on the thighs run together: a heavy shell's hem hangs flat there"""
+    where = smoothstep(0.12, 0.04, pattern[:, 1]) * smoothstep(HEM + 0.22, HEM + 0.12, pattern[:, 2])
+    return _smoothed(quads, v, where, 25)
+
+
+def stood_legs(pattern, quads, bind):
+    """
+    the pants' bind places for a rider who stands: they are draped with the legs apart and the hips bent, and closing those laps
+    the inside of one leg over the other and folds the seat over in a shelf. Each leg keeps its own side and the shelf runs out
+    """
+    x, y, z = pattern.T
+    side, low = np.where(x < 0, -1.0, 1.0), smoothstep(0.73, 0.64, z)
+    v, off = bind.copy(), bind[:, 0] * side
+    kept = np.where(off < 0.018, 0.002 + 0.016 * np.exp(np.minimum(off - 0.018, 0) / 0.016), off)
+    v[:, 0] += side * low * (kept - off)
+    behind = smoothstep(-0.02, 0.05, y) * smoothstep(0.50, 0.62, z) * smoothstep(0.98, 0.90, z)
+    inner = smoothstep(0.09, 0.05, np.abs(x)) * smoothstep(0.45, 0.55, z) * smoothstep(0.76, 0.68, z)
+    return _smoothed(quads, v, np.maximum(0.6 * behind, inner), 45)
 
 
 def rim_of(q):
@@ -178,7 +258,7 @@ def jacket_sheet(cell=JACKET_CELL):
 
 def pants_sheet(cell=PANTS_CELL):
     return _sheet(pants_solid(), (-0.30, -0.2, LEG_HEM - 0.03), (0.30, 0.22, 1.06), cell,
-                  [lambda p: LEG_HEM - p[:, 2], lambda p: p[:, 2] - WAIST])
+                  [lambda p: leg_hem(p) - p[:, 2], lambda p: p[:, 2] - WAIST])
 
 
 # ---------------------------------------------------------------- weights, in the pattern pose

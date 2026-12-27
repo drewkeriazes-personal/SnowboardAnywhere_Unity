@@ -1,7 +1,8 @@
 """
 Does the rider keep a person's volume under the clothes? Rings of cloth round the chest, waist, hips, shoulders, arms and
 legs, followed from the bind pose through the game's poses and every cloth input at its limits; a ring that keeps less than
-its limit of its area or of its thinnest width (RIDING, CRASH) is a flattened body, and fails.
+its limit of its area or of its thinnest width (RIDING, CRASH) is a flattened body, and fails. The legs' shape and their
+room in the boots and the bindings follow (legs.py).
 
     blender --background <Rider_v4.blend> --python tools/rider_model/volume.py -- [--no-spread] [--all]
 
@@ -20,6 +21,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import legs  # noqa: E402
 import poses  # noqa: E402
 import rider_parts as R  # noqa: E402
 import spread  # noqa: E402
@@ -34,7 +36,10 @@ CRASH = (.50, .80), (.28, .70)
 B, DOWN = R.B, Vector((0, 0, -1))
 
 
+LEAN = {"handDrag": 62, "carveToeDeep": 62}  # degrees into the turn
 LIMBS = [(-1, "R"), (1, "L")]
+# the bone each cloth region's chain hangs from (rider_parts.CLOTH_GROUPS, after "none"), as RiderRigModel.BuildChains has them
+CHAIN_FROM = ["Hips", "Hips", "Hips", "Hips", "Hips", "LeftLeg", "RightLeg", "Spine2"]
 LEVELS = (.25, .5, .75)  # a joint's rings: where the bones past it carry this much of the cloth, so one ring turns as one
 ACROSS = {"trunk": (-.05, .05), "L": (.05, .6), "R": (-.6, -.05)}  # a ring's middle in x (Blender's frame)
 
@@ -94,6 +99,9 @@ class Cloth:
         self.tris = self._triangles(me)
         self.rings = [r for r in (self._ring(*c) for c in cuts) if r]
         self._read_cloth(me)
+        self.jacket = np.zeros(len(self.co), bool)
+        for p in me.polygons:
+            self.jacket[list(p.vertices)] |= me.materials[p.material_index].name.startswith("Jacket")
 
     def _triangles(self, me):
         me.calc_loop_triangles()
@@ -114,6 +122,16 @@ class Cloth:
         self.normal = np.zeros((n, 3))
         np.add.at(self.normal, vi, np.array([c.vector for c in me.corner_normals]))
         self.normal /= np.maximum(np.linalg.norm(self.normal, axis=1, keepdims=True), 1e-9)
+
+    def outside(self):
+        """the faces of its outer side, without the lining"""
+        return self.tris[(facing(self) >= 0)[self.tris].all(1)]
+
+    def game_weights(self):
+        """on the bones, the joints' spread ones and, for the free cloth, the bone its chain hangs from"""
+        if not hasattr(self, "_game"):
+            self._game = spread.chained(self.w, self.share, np.array([B[b] for b in CHAIN_FROM])[self.region], self.jacket)
+        return self._game
 
     def _ring(self, name, at, x):
         """the biggest closed loop of the cut with its middle in `x`: (name, edge starts, ends, how far along)"""
@@ -140,6 +158,8 @@ class Cloth:
             if name.startswith("hip "):  # the crotch hangs on both legs: a leg's section is its own cloth, closed straight across
                 other = _past("RightUpLeg" if name[4] == "L" else "LeftUpLeg")
                 own = np.maximum(self.w[a][:, other].sum(1), self.w[b][:, other].sum(1)) < .1
+                if not own.any():
+                    continue
                 a, b = a[own], b[own]
             t = s[a] / (s[a] - s[b])
             p = self.co[a] + (self.co[b] - self.co[a]) * t[:, None]
@@ -169,7 +189,7 @@ def drawn(cloth, W, P, spreading, load=None, wind=None):
     """the garment's vertices in the world for the bones' turns `W` and places `P`"""
     w, m = cloth.w, bone_matrices(W, P)
     if spreading:
-        w, m = spread.weights(w), np.concatenate([m, spread.matrices(W, P)])
+        w, m = cloth.game_weights(), np.concatenate([m, spread.matrices(W, P)])
     skin = np.einsum("nb,bij->nij", w, m)
     out = np.einsum("nij,nj->ni", skin[:, :3, :3], cloth.co) + skin[:, :3, 3]
     if load is not None:
@@ -240,7 +260,7 @@ def posed(name, lean=0, **change):
 def cases():
     """(what, turns, places, the cloth's load, the wind) at the game's extremes"""
     for name in [*poses.BOARD, *poses.STANDING, *poses.ARM_CHECKS]:
-        yield (name, *posed(name, 62 if name in ("handDrag", "carveToeDeep") else 0), None, None)
+        yield (name, *posed(name, LEAN.get(name, 0)), None, None)
     for hips in (.3, .24, .2):  # a squat as deep as the deck lets the hips go, and a landing's knees taking all of it
         yield (f"squat, hips at {hips}", *posed("squat", hipsY=hips), None, None)
     # RiderTwist.BodyLayer: the table's 35 to 50 degrees, the slip's 60, the leads' 29 and the wind-up's 29
@@ -284,6 +304,11 @@ def check(spreading, show_all=False):
         for (ob, ring), (area, width, what) in sorted(rings.items(), key=lambda e: e[1][0])[:16]:
             print(f"  {ob[6:]:7s} {ring:14s} {area:.2f} {width:.2f}  {what}")
     print(f"VOLUME {'FAILED in ' + str(failed) + ' cases' if failed else 'kept'}")
+    swung = [np.array([math.cos(a), math.sin(a), 0]) * math.hypot(TURN_LOAD, DRAG_LOAD) for a in np.arange(8) * math.pi / 4]
+    riding = [(what, W, P) for what, W, P, load, wind in cases() if load is None and wind is None and not what.startswith("crash")]
+    failed += legs.check(cloths + [Cloth(bpy.data.objects["Rider_Boots"], [])], riding,
+                         lambda c, W, P, load, wind: drawn(c, W, P, spreading, load, wind),
+                         [(None, None), *((d, None) for d in swung)])
     return failed
 
 

@@ -69,8 +69,8 @@ def highback():
         ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.13, 0)  # the axis it curves round, leaned above the heel
         rho = np.hypot(x - ax, z)
         ang = np.abs(np.arctan2(z, -(x - ax)))  # 0 straight behind the heel
-        half = np.radians(98) - np.radians(38) * smoothstep(0.05, HIGHBACK_TOP, y)  # wraps the heel, tapers up
-        flare = 0.118 + 0.035 * smoothstep(0.12, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
+        half = np.radians(98) - np.radians(52) * smoothstep(0.06, 0.20, y)  # wraps the heel; a calf leans past its top's sides
+        flare = 0.120 + 0.045 * smoothstep(0.10, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
         shell = np.abs(rho - flare) - 0.005  # 1 cm thick
         d = smax(shell, (ang - half) * 0.1, 0.006)
         top = HIGHBACK_TOP - 0.045 * np.clip(ang / np.radians(50), 0, 1)  # the top cut at an angle toward the sides

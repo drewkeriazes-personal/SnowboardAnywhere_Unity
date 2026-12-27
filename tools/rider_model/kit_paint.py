@@ -306,10 +306,11 @@ def pants(p, n):
     for z0, bow in ((.590, .5), (.395, -.4)):
         c.seam(z - z0 - bow * (ax - .11) ** 2 * 6, ax, front * (y < -.05), stitch=2)
     knee = front * (y < -.05) * smoothstep(.590, .585, z - .5 * (ax - .11) ** 2 * 6) * smoothstep(.395, .400, z + .4 * (ax - .11) ** 2 * 6)
-    c.shade(knee, .84)
+    c.shade(knee, .93)  # hardly darker than the leg: a dark patch reads as a knee cap
     c.fill(knee, None, None, .18)
     for zd in (.455, .495, .535):
         c.seam(z - zd, y, (outer + inner) * smoothstep(.030, .018, np.abs(y + .058)) * (y < -.02), stitch=0)
+    c.seam(np.abs(x) + 1.3 * np.abs(y - .01) - .062, x + y, (z < .80) * (z > .70) * (np.abs(x) < .09), stitch=1)  # the crotch's gusset
     # the seat's panel and its pockets
     seat = z - (.755 + .8 * (ax - .1) ** 2)
     c.seam(seat, x, back * (y > .04), stitch=2)
@@ -343,8 +344,8 @@ def pants(p, n):
     label = box(s - .058, d + .060, .013, .0085, .001)
     k = c.patch(label, .8 * MM, outer)
     c.fill(k, None, None, .4, .4, accent=1)
-    c.seam(z - (C.LEG_HEM + .026), x + y, stitch=2)
-    c.stitches(z - (C.LEG_HEM + .004), x + y)
+    c.seam(z - (C.leg_hem(p) + .026), x + y, stitch=2)
+    c.stitches(z - (C.leg_hem(p) + .004), x + y)
     return c
 
 

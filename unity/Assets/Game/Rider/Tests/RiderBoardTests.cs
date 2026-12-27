@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
 using M = SnowboardAnywhere.Game.RiderBody.RiderRig.M;
 using Object = UnityEngine.Object;
 
@@ -185,10 +186,43 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     .Sum(s => s.sharedMesh.subMeshCount > (int)M.Boots ? s.sharedMesh.GetTriangles((int)M.Boots).Length : 0);
                 Assert.Greater(Boots(standard), 0, $"{model}");
                 Assert.AreEqual(0, Boots(own), $"{model}: none of the old ones under them");
-                Assert.AreEqual(2, own.body.GetComponentsInChildren<MeshFilter>().Count(f => f.name.StartsWith("Boot_")), $"{model}");
+                Assert.AreEqual(2, Strapless(own).Length, $"{model}");
                 Assert.AreEqual("StepIn", own.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.name, $"{model}");
                 var ski = Rig(Look(model, boots: BootPick.Strapless), d: Discipline.Ski);
-                Assert.AreEqual(0, ski.body.GetComponentsInChildren<MeshFilter>().Count(f => f.name.StartsWith("Boot_")), $"{model}: skis take ski boots");
+                Assert.AreEqual(0, Strapless(ski).Length, $"{model}: skis take ski boots");
+            }
+        }
+
+        static SkinnedMeshRenderer[] Strapless(RiderRig r) =>
+            r.body.GetComponentsInChildren<SkinnedMeshRenderer>().Where(s => s.name.StartsWith("Boot_")).ToArray();
+
+        [Test]
+        public void AStraplessBootBendsWithTheShin()
+        {
+            var rig = Rig(Look(RiderModel.V4, boots: BootPick.Strapless));
+            var boot = Strapless(rig).Single(s => s.name == "Boot_L");
+            Vector3[] Drawn()
+            {
+                var m = new Mesh();
+                boot.BakeMesh(m);
+                var v = m.vertices;
+                Object.DestroyImmediate(m);
+                return v;
+            }
+            var rest = Drawn();
+            // the shin leaned 34 degrees over the toes, the foot flat where it was
+            var foot = rig[B.LeftFoot];
+            var (place, turn) = (foot.position, foot.rotation);
+            var lean = Quaternion.AngleAxis(34, rig.body.right);
+            rig[B.LeftLeg].rotation = lean * rig[B.LeftLeg].rotation;
+            rig[B.LeftLeg].position += place - foot.position;
+            foot.rotation = turn;
+            var bent = Drawn();
+            for (int i = 0; i < rest.Length; i++)
+            {
+                if (rest[i].y < 0.08f) Assert.Less((bent[i] - rest[i]).magnitude, 1e-4f, "the sole stays in the binding");
+                if (rest[i].y > 0.22f)
+                    Assert.Less((bent[i] - (place + lean * (rest[i] - place))).magnitude, 1e-3f, "the shaft goes with the shin");
             }
         }
     }
