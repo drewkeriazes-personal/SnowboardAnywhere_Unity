@@ -66,7 +66,6 @@ Shader "SnowboardAnywhere/Bootprints"
             {
                 float3 n = normalize(i.nor);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) sun.color *= MountainSun(i.ws);
                 float3 base = _Snow.rgb * i.col.rgb;
                 if (!TERM_ON(TERM_TRACK_LIGHT)) // the perf run's plain light
                     return half4(base * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n)), i.col.a);
@@ -84,6 +83,8 @@ Shader "SnowboardAnywhere/Bootprints"
                     float reach = C < 0.0 ? (sqrt(B * B - A * C) - B) / A : 0.0;
                     s.sunKeep = CutSun(-i.local.y, reach, float2(length(i.sun.xz), i.sun.y));
                 }
+                s.sun = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
                 float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws));
                 return half4(c, i.col.a);
             }

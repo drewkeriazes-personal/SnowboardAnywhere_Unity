@@ -157,11 +157,13 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float sky = skyVisibility(float2(wp.x, -wp.z), dist) * (1.0 - 0.15 * hidden * smoothstep(-0.2, 0.6, under));
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                sun.color *= MountainSun(i.ws);
+                float2 share = MountainSnow(i.ws);
+                float3 open = sun.color * (sun.shadowAttenuation * share.y);
+                sun.color *= share.x;
                 float3 nU = float3(n.x, n.y, -n.z), v = normalize(_WorldSpaceCameraPos - i.ws);
                 float3 col = sun.color * sun.shadowAttenuation;
                 float nlr = dot(nU, sun.direction), nl = saturate(nlr), wrapNL = saturate((nlr + WRAP) / (1.0 + WRAP));
-                float3 irr = nl * col + max(wrapNL - nl, 0.0) * SSS * col;
+                float3 irr = nl * col + max(wrapNL - nl, 0.0) * SSS * open;
                 // the wall that faces the sun lights the one across from it, with the sun's own colour and shadow
                 float3 downU = normalize(_Down.xyz), right = normalize(cross(float3(0.0, 1.0, 0.0), downU));
                 float sunSide = dot(sun.direction, right) < 0.0 ? 1.0 : -1.0, off = dot(i.ws - TransformObjectToWorld(0.0), right);

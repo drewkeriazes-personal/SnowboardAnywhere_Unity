@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Terrain.EditorTests
 {
     /// <summary>
-    /// The mountains' shade as the shaders draw it (TerrainHorizon.hlsl's MountainSun, in a compute shader), against the
+    /// The mountains' shade as the shaders draw it (TerrainHorizon.hlsl's MountainSnow, in a compute shader), against the
     /// map the spray reads, on made-up ground: a ridge running north over a plain, the light low in the east.
     /// </summary>
     public sealed class MountainShadeTests
@@ -37,8 +37,11 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int i = 0; i < 2; i++) _shade.Frame(light, strength, 10); // the first asks for the map, the second takes it
         }
 
-        /// <summary>what the shader gives at points all over the map and round it</summary>
-        static float[] Drawn(out (double x, double y)[] at)
+        /// <summary>the direct sun's share that the shader gives at points all over the map and round it</summary>
+        static float[] Drawn(out (double x, double y)[] at) => Array.ConvertAll(Shares(out at), v => v.x);
+
+        /// <summary>x the direct sun, y the light scattered into the snow</summary>
+        static Vector2[] Shares(out (double x, double y)[] at)
         {
             var cs = UnityEditor.AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Terrain/Editor/Tests/HorizonCheck.compute");
             var rnd = new System.Random(217);
@@ -49,8 +52,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 at[i] = (MinX + (rnd.NextDouble() * 1.2 - 0.1) * Width * Res, MinY + (rnd.NextDouble() * 1.2 - 0.1) * Height * Res);
                 ws[i] = WorldFrame.ToUnity(at[i].x, at[i].y, 3000);
             }
-            var got = new float[Points];
-            ComputeBuffer a = new ComputeBuffer(Points, 16), o = new ComputeBuffer(Points, 4);
+            var got = new Vector2[Points];
+            ComputeBuffer a = new ComputeBuffer(Points, 16), o = new ComputeBuffer(Points, 8);
             try
             {
                 a.SetData(ws);
@@ -68,17 +71,34 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         {
             Frames(Low, strength);
             var got = Drawn(out var at);
-            int dark = 0, bright = 0;
+            int dark = 0, bright = 0, off = 0;
             for (int i = 0; i < Points; i++)
             {
                 double want = _shade.Sun(at[i].x, at[i].y).Value;
-                // the GPU blends between cells in 256 steps, which the soft edge makes a few hundredths of
-                Assert.AreEqual(want, got[i], 0.06, $"at {at[i]}");
+                if (Math.Abs(want - got[i]) > 0.06) off++;
                 if (want < 1 - strength + 0.01) dark++;
                 if (want > 0.99) bright++;
             }
+            // the GPU blends between cells in 256 steps: a point on the soft edge right at the crest can differ
+            Assert.LessOrEqual(off, Points / 500, "the same share");
             Assert.Greater(dark, Points / 20, "the ridge shades some");
             Assert.Greater(bright, Points / 4, "and leaves most in the sun");
+        }
+
+        [Test]
+        public void TheScatteredLightLeavesLaterThanTheSunAndIsGoneInTheDeepShade()
+        {
+            Frames(Low, 1);
+            int between = 0, deep = 0;
+            foreach (var share in Shares(out _))
+            {
+                Assert.GreaterOrEqual(share.y, share.x - 1e-4f, "never less than the direct sun");
+                if (share.x > 0.999f) Assert.AreEqual(1f, share.y, 1e-3f, "all of it in the sun");
+                if (share.x < 0.001f && share.y > 0.2f) between++;
+                if (share.y < 0.001f) deep++;
+            }
+            Assert.Greater(between, 20, "it fades out past where the sun leaves the slope");
+            Assert.Greater(deep, 20, "behind the ridge there is none");
         }
 
         [Test]

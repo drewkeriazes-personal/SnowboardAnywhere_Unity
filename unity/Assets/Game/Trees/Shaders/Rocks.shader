@@ -101,11 +101,11 @@ Shader "Game/Trees/Rocks"
                 float3 cov = coverForest(pxy, dist);
                 float aoT = skyVisibility(pxy, dist) * (1.0 - 0.28 * cov.x * cov.y);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                sun.color *= MountainSun(i.ws);
-                float3 col = sun.color * sun.shadowAttenuation, v = normalize(toCam);
+                float2 share = MountainSnow(i.ws);
+                float3 open = sun.color * sun.shadowAttenuation, col = open * share.x, v = normalize(toCam);
                 float nlr = dot(n, sun.direction), nl = saturate(nlr), wrapNL = saturate((nlr + WRAP) / (1.0 + WRAP));
                 // the cap lit as the terrain's snow: wrap and subsurface in the sun, the cool shade tint in the sky fill
-                float3 irr = nl * col + max(wrapNL - nl, 0.0) * cap * SSS * col;
+                float3 irr = nl * col + max(wrapNL - nl, 0.0) * cap * SSS * open * share.y;
                 float3 fill = SampleSH(n) * aoT * lerp(1.0, SHADE_TINT, cap * (1.0 - 0.6 * _TerrainFlat));
                 float3 c = alb * (irr * lerp(1.0, aoT, AO_DIRECT) + fill) + PI * col * nl * GGX(n, sun.direction, v, rough);
                 return half4(c, 1); // linear light, no fog or haze: the atmosphere pass adds those, as for the terrain

@@ -81,8 +81,8 @@ float GGX(float3 n, float3 l, float3 v, float rough)
 
 // a snow surface to light (Unity frame): the shares of it that are snow for the sun (snow) and for the sky fill's cool
 // tint (shade), the sky it sees (ao), how much of the direct sun reaches it past the shadow map (sunKeep), and the crystal
-// glints' strength; ice shows the sky at a glancing angle
-struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKeep, glint, ice; };
+// glints' strength; ice shows the sky at a glancing angle; sun is what the mountains leave it (MountainSnow)
+struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKeep, glint, ice; float2 sun; };
 
 // the light that crosses a cast shadow's soft edge inside the snow comes out blue, as at the sun's own terminator
 #define EDGE_TINT 0.35
@@ -91,11 +91,11 @@ struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKe
 float3 SnowLight(SnowSurface s, Light sun, float3 v)
 {
     float lit = sun.shadowAttenuation;
-    float3 col = sun.color * lit;
+    float3 open = sun.color * lit, col = open * s.sun.x;
     float nlr = dot(s.n, sun.direction), nl = saturate(nlr);
     float wrapNL = saturate((nlr + s.wrap) / (1.0 + s.wrap));
-    float3 irr = nl * col + max(wrapNL - nl, 0.0) * s.snow * SSS * col;
-    if (TERM_ON(TERM_SHADOW_EDGE)) irr += (4.0 * EDGE_TINT * lit * (1.0 - lit) * wrapNL * s.snow) * SSS * sun.color;
+    float3 irr = nl * col + max(wrapNL - nl, 0.0) * s.snow * SSS * open * s.sun.y;
+    if (TERM_ON(TERM_SHADOW_EDGE)) irr += (4.0 * EDGE_TINT * lit * (1.0 - lit) * wrapNL * s.snow * s.sun.y) * SSS * sun.color;
     float3 diffuse = irr * s.albedo * lerp(1.0, s.ao, AO_DIRECT) * s.sunKeep;
     float3 spec = PI * col * (nl * GGX(s.n, sun.direction, v, s.rough) + s.glint * nl);
     float3 fill = SampleSH(s.n) * s.albedo * s.ao * lerp(1.0, SHADE_TINT, s.shade * (1.0 - 0.6 * _TerrainFlat));

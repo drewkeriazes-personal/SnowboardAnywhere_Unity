@@ -45,8 +45,7 @@ namespace SnowboardAnywhere.Game.Terrain
             _elevation = Math.Asin(Math.Max(-1, Math.Min(1, light[2])));
             if (Ready) _in = Mathf.MoveTowards(_in, 1, dt / ComeIn);
             _strength = On && Ready ? _in * (float)strength : 0;
-            Shader.SetGlobalVector(LightId,
-                new Vector4((float)_elevation, (float)(0.5 / HorizonMap.LightRadius), _strength));
+            Shader.SetGlobalVector(LightId, new Vector4((float)_elevation, (float)HorizonMap.LightRadius, _strength));
         }
 
         /// <summary>what is drawn is this light's shade: no bake is running or due (a still waits for it)</summary>
