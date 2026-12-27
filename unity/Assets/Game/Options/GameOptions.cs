@@ -122,6 +122,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
+            new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
@@ -144,6 +145,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("packs", OptionKind.Text, false, "the folder holding the packs; default SBA_PACKS, else packs/ beside the checkout"),
             new OptionSpec("debugMoguls", OptionKind.Flag, true, "the same as -debug moguls (U-43's spelling)"),
             new OptionSpec("roadsOnSnow", OptionKind.Flag, false, "the Roads and trails on snow setting on (U-54's StillCapture flag)"),
+            new OptionSpec("trailSigns", OptionKind.Text, false,
+                "the trail signs: off, all (on at a resort whose signs are not up yet), size=0.67 (nearer a real one's size), "
+                + "or all,size=0.67 (Props.TrailSignSwitch)"),
             new OptionSpec("menuStill", OptionKind.Text, false, "save the main menu's screen to this PNG (U-71)"),
             new OptionSpec("menuPicker", OptionKind.Flag, false, "-menuStill shoots the menu with the resort picker open (U-74)"),
             new OptionSpec("menuStillAt", OptionKind.Number, false, "seconds the menu is live before -menuStill saves; default 8 (U-71)", min: 0),
@@ -432,6 +436,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
         public bool NoBurial => Has("noburial");
+        public bool NoSnowPads => Has("nosnowpads");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
         /// <summary>m/s the wind over the trees is held at, null for the weather's</summary>
@@ -463,6 +468,7 @@ namespace SnowboardAnywhere.Game.Options
         public double? Y => Num("y");
         public double? H => Num("h");
         public string Packs => Text("packs");
+        public string TrailSigns => Text("trailSigns");
         public bool RoadsOnSnow => Has("roadsOnSnow");
         public string MenuStill => Text("menuStill");
         public string LoadFrames => Text("loadFrames");

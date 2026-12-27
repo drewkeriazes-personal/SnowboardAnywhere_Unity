@@ -208,12 +208,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.IsTrue(kit.Atlas.isDataSRGB, "the atlas is sRGB");
             Assert.IsFalse(kit.Detail.isDataSRGB, "the detail map is linear");
             Assert.AreEqual(11, kit.Atlas.mipmapCount, "the atlas keeps its own mips");
-            // young spruce (shrub meshes 7..10) draw spruce's LOD1 (0..3), young fir (11..14) fir's (12..15)
+            // young fir (shrub meshes 11..14) draw fir's LOD1 (12..15); every other shrub, young spruce and pine too, has its own
             for (int m = 0; m < ShrubKit.MeshCount; m++)
             {
-                int lod1 = m >= 7 && m <= 10 ? m - 7 : m >= 11 && m <= 14 ? m + 1 : -1;
+                int lod1 = m >= 11 && m <= 14 ? m + 1 : -1;
                 if (lod1 < 0) Assert.IsFalse(kit.Lod1.Contains(kit.Shrubs[m]), $"shrub {m}");
-                else Assert.AreSame(kit.Lod1[lod1], kit.Shrubs[m], $"young conifer {m}");
+                else Assert.AreSame(kit.Lod1[lod1], kit.Shrubs[m], $"young fir {m}");
             }
             Assert.That(kit.MeanThrough, Is.InRange(0.3f, 1f));
             Assert.IsTrue(kit.BuiltFor(ShippedContract.Value.Species));

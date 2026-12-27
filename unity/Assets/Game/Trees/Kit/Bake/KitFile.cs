@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public sealed class KitFile
     {
         public const uint Magic = 0x4B544153; // "SATK"
-        public const int Version = 1;
+        public const int Version = 2;
 
         /// <summary>an RGBA32 image and its mip chain, level 0 first, row 0 at the bottom</summary>
         public sealed class Image
@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             w.Write(m != null);
             if (m == null) return;
-            foreach (var a in new[] { m.Pos, m.Nor, m.Uv, m.Col, m.Hold, m.Core, m.Root })
+            foreach (var a in new[] { m.Pos, m.Nor, m.Uv, m.Col, m.Hold, m.Core, m.Root, m.Kind ?? new float[m.VertexCount] })
             {
                 w.Write(a.Length);
                 foreach (float f in a) w.Write(f);
@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 if (!r.ReadBoolean()) continue;
                 float[] F() { var a = new float[r.ReadInt32()]; for (int i = 0; i < a.Length; i++) a[i] = r.ReadSingle(); return a; }
-                var m = new KitMesh { Pos = F(), Nor = F(), Uv = F(), Col = F(), Hold = F(), Core = F(), Root = F() };
+                var m = new KitMesh { Pos = F(), Nor = F(), Uv = F(), Col = F(), Hold = F(), Core = F(), Root = F(), Kind = F() };
                 m.Idx = new int[r.ReadInt32()];
                 for (int i = 0; i < m.Idx.Length; i++) m.Idx[i] = r.ReadInt32();
                 m.CastCount = r.ReadInt32();

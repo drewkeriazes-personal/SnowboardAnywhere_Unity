@@ -1,0 +1,36 @@
+// Runs the near trees' snow (TreeKit.hlsl TreeNearSnow) and the brushed boughs' swing (TreeNudge.hlsl) on the GPU for
+// TreeSnowCheckTests and TreeNudgeTests
+#pragma kernel Snow
+#pragma kernel Nudge
+
+#include "../Shaders/TreeKit.hlsl"
+#include "../Shaders/TreeNudge.hlsl"
+
+struct Case { float up, hold, y, n, load, ghost, k, kind, map; float2 normal; };
+StructuredBuffer<Case> Cases;
+RWStructuredBuffer<float4> SnowOut; // snow, its light, today's snow (TreeSnowCov), the led noise at the case's kind
+
+[numthreads(64, 1, 1)]
+void Snow(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    Cases.GetDimensions(count, stride);
+    if (id.x >= count) return;
+    Case c = Cases[id.x];
+    float light, cov = TreeNearSnow(c.up, c.hold, c.y, c.n, c.load, c.ghost, c.k, c.kind, c.map, c.normal, light);
+    SnowOut[id.x] = float4(cov, light, TreeSnowCov(c.up, c.hold, c.y, c.n, c.load, c.ghost, c.k),
+        TreePadNoise(c.n, c.map, TREE_PAD_K * saturate(c.kind)));
+}
+
+StructuredBuffer<float4> Boughs; // a point (Unity) and its lever
+RWStructuredBuffer<float4> NudgeOut; // how it moves (m), and whether a 2 m crown there is near the trail
+
+[numthreads(64, 1, 1)]
+void Nudge(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    Boughs.GetDimensions(count, stride);
+    if (id.x >= count) return;
+    float4 b = Boughs[id.x];
+    NudgeOut[id.x] = float4(TreeNudge(b.xyz, b.w), TreeNudgeNear(b.xyz, 2.0) ? 1 : 0);
+}

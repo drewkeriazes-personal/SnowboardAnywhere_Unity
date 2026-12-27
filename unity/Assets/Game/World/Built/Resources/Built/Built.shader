@@ -86,11 +86,9 @@ Shader "SnowboardAnywhere/Built"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            // URP then adds a flat _GlossyEnvironmentColor for the reflection, which Frag swaps for the sky
-            #define _ENVIRONMENTREFLECTIONS_OFF
+            #define _ENVIRONMENTREFLECTIONS_OFF // BuiltLit.hlsl
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
-            #include "Assets/Game/World/Shaders/Surface.hlsl"
+            #include "Assets/Game/World/Shaders/BuiltLit.hlsl"
 
             half4 Frag(Varyings i) : SV_Target
             {
@@ -103,28 +101,7 @@ Shader "SnowboardAnywhere/Built"
                 float2 pixel = fwidth(i.uv);
                 if (i.grid.x > 0)
                     BuiltWall(b, i.color, i.grid, i.uv, pixel, normal, view, _MainLightPosition.xyz);
-                SurfaceData s = (SurfaceData)0;
-                s.albedo = b.albedo;
-                s.metallic = b.metallic;
-                s.smoothness = 1 - b.roughness;
-                s.occlusion = 1;
-                s.alpha = 1;
-                BRDFData brdf;
-                InitializeBRDFData(s, brdf);
-                half rim = Pow4(1 - saturate(dot(b.normal, view)));
-                half3 c = EnvironmentBRDF(brdf, SampleSH(b.normal), Mirrored(reflect(-view, b.normal), b.roughness), rim) + b.glow;
-                // UniversalFragmentPBR's sum, but the shadow map's soft filter only runs where the sun can reach
-                Light sun = GetMainLight();
-                UNITY_BRANCH
-                if (dot(b.normal, sun.direction) > 0)
-                {
-                    UNITY_BRANCH
-                    if (GetMainLightShadowFade(i.positionWS) < 1)
-                        sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS), i.positionWS, half4(1, 1, 1, 1));
-                    sun.color *= MountainSun(i.positionWS);
-                    c += LightingPhysicallyBased(brdf, sun, b.normal, view);
-                }
-                return half4(MixFog(c, i.fog), 1);
+                return half4(MixFog(BuiltLit(b, i.positionWS, view), i.fog), 1);
             }
             ENDHLSL
         }

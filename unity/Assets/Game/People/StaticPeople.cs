@@ -53,6 +53,8 @@ namespace SnowboardAnywhere.Game.People
 
         /// <summary>is the terrain drawn over (minX, minY, maxX, maxY) pack metres real? null builds at once</summary>
         public Func<double, double, double, double, bool> GroundReady;
+        /// <summary>is there room for someone at (x, y) pack metres, clear of what else stands there? null: not known yet</summary>
+        public Func<double, double, bool?> RoomAt;
         public readonly List<Spot> spots = new List<Spot>();
         readonly PackReader pack;
         readonly DemGround ground;
@@ -164,7 +166,9 @@ namespace SnowboardAnywhere.Game.People
             foreach (double o in offs)
             {
                 double x = p.x + nx * o, y = p.y + ny * o;
-                if (Ok(s, x, y)) { s.x = x; s.y = y; s.state = State.placed; Seat(s); return true; }
+                bool? room = RoomAt == null ? true : RoomAt(x, y);
+                if (room == null) return false;
+                if (room == true && Ok(s, x, y)) { s.x = x; s.y = y; s.state = State.placed; Seat(s); return true; }
             }
             s.state = State.dropped;
             return true;

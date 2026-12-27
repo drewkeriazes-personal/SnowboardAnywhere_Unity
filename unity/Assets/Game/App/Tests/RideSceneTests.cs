@@ -110,6 +110,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(new Vector4((float)sp.@base, (float)sp.fresh, (float)sp.sun, over), Shader.GetGlobalVector("_TerrainSnowpack"), "the far plants show through the snowpack the shrubs sink into");
             Assert.AreEqual(Sim.Snowpack.snowpackState(2, Sim.SnowDay.spring, 1).fresh, sp.fresh, "the day's new snow on it");
             Assert.AreEqual(5f, scene.TrackFillRate, "tracks fill in five times faster in a storm");
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainFlat"), "a storm's flat light");
             set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid"; set["timeOfDay"] = 15.0;
             scene.ApplySettings(set, "newSnow");
             yield return null;
@@ -117,6 +118,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(0.9f, Shader.GetGlobalFloat("_TerrainSkied"), 1e-6f, "skied out by mid-afternoon");
             Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSpring"), "no spring snow mid-winter");
             Assert.AreEqual(1f, scene.TrackFillRate);
+            Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainFlat"), "and none under scattered cloud");
             Assert.AreEqual(0.35f, scene.Trees.snowLoad, 1e-6f, "a mid-winter February load on the trees (TS treeSnowState)");
 
             // a storm piles up new snow as you ride (1 per 10 minutes), and the bumps under the board soften with it

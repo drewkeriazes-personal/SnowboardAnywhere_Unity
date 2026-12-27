@@ -134,14 +134,15 @@ def paint_boot(p, n):
 # ---------------------------------------------------------------- the step-in binding
 
 BACK_TOP = .245
+TIP = -32  # degrees its sides draw in toward the top, where a leaned calf goes past them
 
 
-def _back(p, top, wide, windows):
-    """a highback: a leaned shell round the calf, its top cut level, with the holes `windows`(angle, height)"""
+def _back(p, top, wide, windows, tip=10):
+    """a highback: a leaned shell round the calf, its top cut level, `tip` degrees wider there, with the holes `windows`(angle, height)"""
     x, y, z = p.T
     ax = B.ANKLE[0] + np.tan(B.LEAN) * np.maximum(y - .13, 0)
     rho, ang = np.hypot(x - ax, z), np.arctan2(z, -(x - ax))
-    half = np.radians(wide) - np.radians(14) * smoothstep(.09, .13, y) + np.radians(10) * smoothstep(.13, top, y)
+    half = np.radians(wide) - np.radians(14) * smoothstep(.09, .13, y) + np.radians(tip) * smoothstep(.13, top, y)
     d = smax(np.abs(rho - (.118 + .035 * smoothstep(.12, .27, y))) - .0045, (np.abs(ang) - half) * .11, .006)
     d = smax(d, np.maximum(y - top - .010 * ang ** 2, .055 - y), .007)
     return smax(d, -windows(ang, y), .004), ang
@@ -160,11 +161,11 @@ def _corner(a, y, points):
 
 
 def _two_windows(a, y):
-    return _corner(np.abs(a), y, ((.030, .222), (.098, .212), (.082, .135)))
+    return _corner(np.abs(a), y, ((.026, .220), (.055, .210), (.090, .135)))
 
 
 def _v_windows(a, y):
-    return np.minimum(_corner(np.abs(a), y, ((.036, .238), (.090, .232), (.074, .125))), _corner(np.abs(a), y, ((-.022, .228), (.022, .228), (0, .150))))
+    return np.minimum(_corner(np.abs(a), y, ((.036, .206), (.090, .200), (.074, .105))), _corner(np.abs(a), y, ((-.022, .198), (.022, .198), (0, .128))))
 
 
 def _bed(p):
@@ -184,8 +185,13 @@ def _step_parts(p):
     q = np.stack([x, y, np.abs(z)], axis=1)
     hooks = smin(rbox(q, (.082, .030, .074), (.024, .026, .0055), .004), capsule(q, (.070, .054, .073), (.098, .046, .069), .0065), .004)
     catch = rbox(p, (-.128, .055, 0), (.012, .020, .013), .003)
-    back, _ = _back(p, BACK_TOP, 78, _two_windows)
+    back, _ = _back(p, BACK_TOP, 74, _two_windows, TIP)
     return smin(smin(base, side, .006), loop, .004), foot, back, np.minimum(np.minimum(hooks, hinge), catch)
+
+
+def step_regions():
+    """the parts a pant leg comes near, named as binding.regions() names its own, in the binding's frame"""
+    return {"BindingHighback": lambda q: _step_parts(q)[2], "BindingStraps": lambda q: np.minimum(_step_parts(q)[0], _step_parts(q)[3])}
 
 
 def step_in(p):
@@ -285,7 +291,7 @@ def paint_mini_boot(p, n):
 def _mini_binding(q):
     boot, (x, y, z) = B._boot()(q), q.T
     base = B.plate(B._boot())(q)
-    back, _ = _back(q, .262, 62, _v_windows)
+    back, _ = _back(q, .230, 62, _v_windows, 4)  # its top ends under the pants' hem, which would swing through a higher one
     return base, back, np.minimum(B.straps(B._boot())(q), smax(np.abs(boot - .0105) - .004, np.maximum(np.abs(y - .050) - .018, x + .02), .003)), B.ratchets(q)
 
 
@@ -294,6 +300,11 @@ MINI_BED = np.array([MINI[1], MINI[2], MINI[0]])
 
 def mini_binding(p):
     return np.min(_mini_binding(B.own(p) / MINI_BED), axis=0) * MINI_BED.min()
+
+
+def mini_regions():
+    part = lambda *k: lambda q: np.min([_mini_binding(q / MINI_BED)[i] for i in k], axis=0) * MINI_BED.min()
+    return {"BindingHighback": part(1), "BindingStraps": part(2, 3)}
 
 
 def paint_mini_binding(p, n):

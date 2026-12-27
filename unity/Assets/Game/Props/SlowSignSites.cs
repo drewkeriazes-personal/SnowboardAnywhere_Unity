@@ -45,7 +45,8 @@ namespace SnowboardAnywhere.Game.Props
         const double MIN_LENGTH = 80;
         const double PAIR = 0.35, SPACING = 150;
         public const double OFFSET = 12;
-        const double LIFT_LINE_CLEAR = 15, CHAIR_BOTTOM_CLEAR = 45, STATION_CLEAR = 20;
+        public const double LIFT_LINE_CLEAR = 15;
+        const double CHAIR_BOTTOM_CLEAR = 45, STATION_CLEAR = 20;
         static readonly double MAX_GRADE = Math.Tan(22 * Math.PI / 180);
 
         static double Keep(string reason) => reason == "base" ? 0.5 : 0.25;
@@ -88,13 +89,19 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>where a sign may stand: clear of lift lines, chair mazes, stations and building footprints</summary>
         public static Func<double, double, bool> SignClear(Features f)
         {
-            var lifts = LiftEnds(f);
+            var lifts = LiftClear(f, LIFT_LINE_CLEAR);
             var footprints = f.Buildings.Where(b => b.Points != null && b.Points.Length >= 3).Select(b => b.Points).ToList();
+            return (x, y) => lifts(x, y) && footprints.All(p => !Inside(x, y, p));
+        }
+
+        /// <summary>clear of lift lines (by `line` m), chair mazes and stations</summary>
+        public static Func<double, double, bool> LiftClear(Features f, double line)
+        {
+            var lifts = LiftEnds(f);
             return (x, y) =>
-                lifts.All(l => LineDist(x, y, l.line) >= LIFT_LINE_CLEAR
+                lifts.All(l => LineDist(x, y, l.line) >= line
                     && DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y) >= (l.chair ? CHAIR_BOTTOM_CLEAR : STATION_CLEAR)
-                    && l.line.All(s => DetMath.hypot(s[0] - x, s[1] - y) >= STATION_CLEAR))
-                && footprints.All(p => !Inside(x, y, p));
+                    && l.line.All(s => DetMath.hypot(s[0] - x, s[1] - y) >= STATION_CLEAR));
         }
 
         sealed class Way { public int i; public string key; public double[][] pts; public double len; public double[] top, bot; }

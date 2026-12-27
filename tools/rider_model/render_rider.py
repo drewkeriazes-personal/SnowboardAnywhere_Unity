@@ -300,7 +300,7 @@ def main():
     scene.collection.children.link(coll)
     snow, sun = stage(scene, coll)
     rig = bpy.data.objects["Rider"]
-    spread.build(rig, [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig])
+    spread.build(rig, [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig and o.name != "Body"])
     slots = {s: dress(bpy.data.materials[s], scene["detail_tiles"]) for s in R.SLOTS + B.SLOTS}
     board = stand_in.board(coll, flat_material)
     os.makedirs(OUT, exist_ok=True)

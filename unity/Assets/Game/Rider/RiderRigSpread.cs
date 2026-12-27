@@ -45,6 +45,47 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>one vertex's shares while they are worked out: a body has 30,000</summary>
         float[] shares;
 
+        /// <summary>
+        /// the bones the front of a modelled jacket's hem hangs on, one a thigh: turned with the thigh, but about a line on the
+        /// coat's own front. About the hip joint, 12 cm behind it, a raised thigh would carry the hem up past the cloth over it
+        /// and crumple it into points
+        /// </summary>
+        static readonly B[] Laps = { B.LeftUpLeg, B.RightUpLeg };
+        /// <summary>where a lap's bone turns, from the hip joint (m), and how far over the thigh's bone the hem lies (m)</summary>
+        static readonly Vector3 LapAt = new Vector3(0, 0.025f, 0.12f);
+        const float LapReach = 0.145f;
+        /// <summary>the share of the thigh's turn the hem takes, so it falls onto a raised thigh</summary>
+        const float LapTurn = 0.75f;
+        /// <summary>
+        /// past level a thigh would push the hem back through the belly: the share of that taken out, and of the way over the
+        /// thigh it loses by it made up straight up, no more than so many times what was taken out
+        /// </summary>
+        const float LapBelly = 0.8f, LapLift = 0.5f, LapSteep = 2;
+
+        /// <summary>the laps' bones and the first one's index in the skin's list</summary>
+        readonly Transform[] laps = new Transform[Laps.Length];
+        int firstLap;
+
+        /// <summary>the laps' bones on the hips, turned and pushed off the thighs for the pose drawn now</summary>
+        void TurnLaps()
+        {
+            for (int i = 0; i < laps.Length; i++)
+            {
+                var thigh = this[Laps[i]];
+                var turn = thigh.localRotation;
+                var front = turn * Vector3.forward;
+                float behind = Mathf.Max(0, -front.y); // how far the thigh is behind him, where it leaves the hem to hang
+                front.y += behind;
+                front.Normalize();
+                var push = front * Mathf.Max(0, LapReach - Vector3.Dot(LapAt, front));
+                float belly = LapBelly * Mathf.Max(0, -push.z);
+                push.z += belly - (LapReach - LapAt.z); // so there is no push in a stand
+                push.y += belly * LapLift * Mathf.Min(LapSteep, Mathf.Max(0, -front.z) / Mathf.Max(front.y, 0.1f));
+                laps[i].localRotation = Quaternion.Slerp(Quaternion.identity, turn, LapTurn * Mathf.Max(0, 1 - 2 * behind));
+                laps[i].localPosition = thigh.localPosition + LapAt + push;
+            }
+        }
+
         /// <summary>the bones between, each a child of the joint's own bone, so a half that folds a limb away takes them with it</summary>
         void SpreadJoints()
         {
@@ -54,11 +95,18 @@ namespace SnowboardAnywhere.Game.RiderBody
                 for (int k = 0; k < j.between.Length; k++) addedBones.Add(j.between[k] = New($"{bone} {k + 1}", this[bone]));
                 joints.Add(j);
             }
+            firstLap = bones.Length + addedBones.Count;
+            for (int i = 0; i < laps.Length; i++)
+            {
+                addedBones.Add(laps[i] = New($"{Laps[i]} lap", this[B.Hips]));
+                laps[i].localPosition = this[Laps[i]].localPosition + LapAt;
+            }
         }
 
         /// <summary>the bones between turned to where they stand for the pose drawn now</summary>
         void TurnJoints()
         {
+            if (joints.Count > 0) TurnLaps();
             foreach (var j in joints)
             {
                 var back = Quaternion.Inverse(this[j.bone].localRotation);
@@ -75,14 +123,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
         }
 
-        /// <summary>a vertex's share of each of the 18 bones, passed on to the bones between them</summary>
-        List<(int bone, float w)> SpreadOver(BoneWeight w)
+        /// <summary>a vertex's shares of the 18 bones, passed on to the bones between them; a `jacket`'s of a thigh, to its lap</summary>
+        List<(int bone, float w)> SpreadOver(BoneWeight w, bool jacket)
         {
             shares ??= new float[bones.Length + addedBones.Count];
             var share = shares;
             Array.Clear(share, 0, share.Length);
             share[w.boneIndex0] += w.weight0; share[w.boneIndex1] += w.weight1;
             share[w.boneIndex2] += w.weight2; share[w.boneIndex3] += w.weight3;
+            for (int i = 0; jacket && i < Laps.Length; i++) (share[firstLap + i], share[(int)Laps[i]]) = (share[(int)Laps[i]], 0);
             foreach (var j in joints)
             {
                 int child = (int)j.bone, steps = j.between.Length + 1;

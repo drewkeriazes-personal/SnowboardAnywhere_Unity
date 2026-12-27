@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -8,18 +10,19 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// U-55: a pack's props, as TS session/World.ts builds them and states/RideFrame.ts maintains them: the landmarks,
-    /// the SLOW signs, the boundary rope (on the sim's Boundary.fromFeatures, the rope the out of bounds dice read) and
-    /// the time trial gates (on Courses.buildCourses). Posts go into `feed` (null: drawn, not solid).
+    /// the SLOW signs, the trail signs (Unity's own), the boundary rope (on the sim's Boundary.fromFeatures, the rope the out of
+    /// bounds dice read) and the time trial gates (on Courses.buildCourses). Posts go into `feed` (null: drawn, not solid).
     /// </summary>
     public sealed class WorldProps
     {
         public readonly GameObject root = new GameObject("props");
         public readonly Landmarks landmarks;
         public readonly SlowSigns slowSigns;
+        public readonly TrailSigns trailSigns;
         public readonly BoundaryRope rope;
         public readonly TrialGates gates;
 
-        public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null)
+        public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null, string trailSigns = null)
         {
             ground = ground ?? new PackGround(pack);
             landmarks = new Landmarks(pack.Meta, ground, feed);
@@ -27,7 +30,11 @@ namespace SnowboardAnywhere.Game.Props
             var boundary = Boundary.fromFeatures(pack.Features, pack.Meta.Bounds);
             if (boundary != null) rope = new BoundaryRope(boundary, ground);
             gates = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), ground);
-            foreach (var go in new[] { landmarks.root, slowSigns.root, rope?.root, gates.root }) if (go != null) go.transform.SetParent(root.transform, false);
+            this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed,
+                TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
+                TrailSignSwitch.Parse(trailSigns, Debug.LogWarning));
+            foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root })
+                if (go != null) go.transform.SetParent(root.transform, false);
         }
 
         /// <summary>
@@ -40,6 +47,7 @@ namespace SnowboardAnywhere.Game.Props
             rope?.Update(dt, fx, fy);
             var passed = landmarks.Maintain(rx, ry, riding);
             slowSigns.Maintain(fx, fy, rx, ry);
+            trailSigns.Maintain(fx, fy, rx, ry);
             gates.UpdateGates(rx, ry);
             return passed;
         }

@@ -1,0 +1,9 @@
+{
+  "vail": {
+    "up": true,
+    "fixes": {
+      "split Fall Line, Golden Peak Race": { "x": -474.7, "y": 3285.6, "heading": -71 },
+      "top Compromise": { "x": -1360, "y": 2421.2, "heading": 84 }
+    }
+  }
+}

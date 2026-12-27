@@ -41,8 +41,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             public int Seed;
         }
 
-        static bool IsConifer(TreeForm f) => f == TreeForm.Spruce || f == TreeForm.Fir || f == TreeForm.Douglas || f == TreeForm.Lodgepole || f == TreeForm.Hemlock || f == TreeForm.Limber;
-
         static void HardwoodPlan(Plan plan, Func<double> r)
         {
             var sp = plan.Sp; double R = plan.R; int v = plan.Variant;
@@ -87,31 +85,25 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var r = TreeSpecies.Rng(seed);
             var plan = new Plan { Sp = sp, R = R, Variant = variant, Seed = seed };
             plan.Lean = r() * 4 * Math.PI / 180; plan.LeanAz = r() * Math.PI * 2;
+            if (sp.Form == TreeForm.Limber) plan.Lean *= 2.2;
             var form = sp.Form;
-            if (IsConifer(form))
+            if (form == TreeForm.Lodgepole)
             {
-                plan.Top = form == TreeForm.Limber ? "none" : "leader";
-                if (form == TreeForm.Limber) plan.Lean *= 2.2;
-                if (variant == 3 && (form == TreeForm.Spruce || form == TreeForm.Fir)) plan.Top = r() < 0.5 ? "double" : "broken";
-                if (plan.Top == "broken") { plan.CrownTop = 0.86; plan.TrunkTop = 0.9; }
                 int n = (int)Math.Floor(Lerp(sp.Whorls[0], sp.Whorls[1], (variant + r()) / 4) + 0.5);
-                double y0 = sp.CrownBase + (form == TreeForm.Lodgepole ? (r() - 0.5) * 0.06 : 0), y1 = plan.CrownTop - (plan.Top == "broken" ? 0 : 0.03);
+                double y0 = sp.CrownBase + (r() - 0.5) * 0.06, y1 = plan.CrownTop - 0.03;
                 for (int i = 0; i < n; i++)
                 {
-                    if (i > 1 && i < n - 2 && r() < 0.08 + 0.04 * variant + (form == TreeForm.Limber ? 0.16 : 0)) continue;
+                    if (i > 1 && i < n - 2 && r() < 0.08 + 0.04 * variant) continue;
                     double t = (i + 0.3 + (r() - 0.5) * 0.5) / n;
-                    double y = Lerp(y0, y1, t);
-                    double rr = R * CrownProfile.At(form, Clamp01(t)) * (form == TreeForm.Limber ? 0.7 + 0.6 * r() : 0.88 + 0.24 * r());
-                    double rot = r() * Math.PI * 2;
+                    double y = Lerp(y0, y1, t), rr = R * CrownProfile.At(form, Clamp01(t)) * (0.88 + 0.24 * r()), rot = r() * Math.PI * 2;
                     int cards = (int)Math.Floor(Lerp(sp.Cards[0], sp.Cards[1], r()) + 0.5);
                     plan.Whorls.Add(new Whorl { Y = y, R = Math.Max(R * 0.12, rr), Rot = rot, Cards = cards });
                 }
-                if (form == TreeForm.Lodgepole)
-                    for (int i = 0, k = 2 + (int)Math.Floor(r() * 3); i < k; i++)
-                    {
-                        double y = Lerp(0.25, sp.CrownBase - 0.04, r()), az = r() * Math.PI * 2, len = R * (0.3 + 0.3 * r());
-                        plan.Stubs.Add(new Stub { Y = y, Az = az, Len = len });
-                    }
+                for (int i = 0, k = 2 + (int)Math.Floor(r() * 3); i < k; i++)
+                {
+                    double y = Lerp(0.25, sp.CrownBase - 0.04, r()), az = r() * Math.PI * 2, len = R * (0.3 + 0.3 * r());
+                    plan.Stubs.Add(new Stub { Y = y, Az = az, Len = len });
+                }
             }
             else if (form == TreeForm.Krummholz)
             {
@@ -151,9 +143,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return plan;
         }
 
-        struct Tints { public Rgb Needle, NeedleDense, Bark; }
+        internal struct Tints { public Rgb Needle, NeedleDense, Bark; }
 
-        static Tints TintsOf(Species sp, int variant, double[] cellMean, double[] barkMean, Func<double> r)
+        internal static Tints TintsOf(Species sp, int variant, double[] cellMean, double[] barkMean, Func<double> r)
         {
             var needle = Rgb.Hex(sp.Needles[0]).Lerp(Rgb.Hex(sp.Needles[1]), Clamp01(variant / 3.0 * 0.8 + r() * 0.2));
             needle = needle * (1 + (r() - 0.5) * 0.08);
@@ -163,17 +155,25 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static double Or(double v) => v == 0 || double.IsNaN(v) ? 0.5 : v;
 
-        static void Trunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false)
+        internal static void Trunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false)
         {
             if (b.Chords) sides = Math.Min(sides, 4);
             for (int i = 0, v0 = b.Count; i <= sides; i++) b.RootV.Add(v0 + i);
             Tube(b, path, sides, uv, c, ao, close);
         }
 
-        static List<Pt> TrunkPath(Plan plan, int segs, double top, double taperTo = 0.15)
+        /// <summary>LOD0's trunk: near enough to show snow blown on to one side of it</summary>
+        internal static void NearTrunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao,
+            bool close = false)
         {
-            var sp = plan.Sp;
-            var r = TreeSpecies.Rng(plan.Seed + 99);
+            b.Kind = KitMesh.NearTrunk;
+            Trunk(b, path, sides, uv, c, ao, close);
+            b.Kind = KitMesh.Plain;
+        }
+
+        internal static List<Pt> TrunkPath(Species sp, int seed, int segs, double top, double taperTo = 0.15)
+        {
+            var r = TreeSpecies.Rng(seed + 99);
             var pts = new List<Pt>();
             for (int i = 0; i <= segs; i++)
             {
@@ -191,10 +191,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < b.Pos.Count; i += 3) { double y = b.Pos[i + 1]; b.Pos[i] += y * tx; b.Pos[i + 2] += y * tz; }
         }
 
-        static double NormY(TreeForm f) => f == TreeForm.Krummholz ? 0.3 : f == TreeForm.Aspen || f == TreeForm.Lodgepole ? 0.75 : f == TreeForm.Hardwood ? 0.7 : 0.45;
+        internal static double NormY(TreeForm f) => f == TreeForm.Krummholz ? 0.3
+            : f == TreeForm.Aspen || f == TreeForm.Lodgepole ? 0.75 : f == TreeForm.Hardwood ? 0.7 : 0.45;
 
         static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean, bool chords)
         {
+            if (SpireShapes.Builds(plan.Sp.Form))
+                return SpireShapes.Lod0(plan.Sp, plan.R, plan.Variant, plan.Seed, cellMean, barkMean, chords);
             var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
@@ -205,69 +208,37 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 (0.5 + 0.5 * Clamp01(Sim.Geom2D.Length(x, z) / Math.Max(1e-3, rLocal))) * (0.78 + 0.22 * Clamp01(y)) * (0.9 + 0.1 * t);
             CardAo Const(double k) => (x, y, z, t) => k;
 
-            if (IsConifer(form))
+            if (form == TreeForm.Lodgepole)
             {
-                Trunk(b, TrunkPath(plan, 4, plan.TrunkTop), 7, bark, tn.Bark, trunkAo);
-                for (int wi = 0; wi < plan.Whorls.Count; wi++)
-                {
-                    var w = plan.Whorls[wi];
-                    double t = Clamp01((w.Y - sp.CrownBase) / Math.Max(0.1, plan.CrownTop - sp.CrownBase));
-                    var cell = TreeAtlas.CellRect(sp.Cells[wi % sp.Cells.Length]);
+                NearTrunk(b, TrunkPath(sp, plan.Seed, 4, plan.TrunkTop), 7, bark, tn.Bark, trunkAo);
+                b.Kind = KitMesh.BranchCard;
+                var cell = TreeAtlas.CellRect(sp.Cells[0]);
+                foreach (var w in plan.Whorls)
                     for (int j = 0; j < w.Cards; j++)
                     {
                         double az = w.Rot + (double)j / w.Cards * Math.PI * 2 + (r() - 0.5) * 0.5;
-                        double pitch = sp.Pitch * (0.8 + 0.4 * r()), bend = sp.Droop * (0.7 + 0.6 * r());
-                        if (form == TreeForm.Spruce) { pitch += 0.3 * (1 - t); bend += 0.2 * (1 - t); }
-                        if (form == TreeForm.Fir && t > 0.75) { pitch = -0.35 * (t - 0.6) * 2.5; bend = -0.2; }
-                        if (form == TreeForm.Douglas) bend -= 0.1 * t;
-                        if (form == TreeForm.Hemlock) { pitch -= 0.08 * t; bend += 0.28 * (1 - 0.5 * t); }
-                        if (form == TreeForm.Limber) pitch -= 0.25 * t;
-                        double len = w.R * (0.9 + 0.2 * r());
+                        double pitch = sp.Pitch * (0.8 + 0.4 * r()), bend = sp.Droop * (0.7 + 0.6 * r()), len = w.R * (0.9 + 0.2 * r());
                         double trunkR = sp.Trunk * (1 - w.Y * 0.85);
                         var dir = new V3(Math.Cos(az) * Math.Cos(pitch), -Math.Sin(pitch), Math.Sin(az) * Math.Cos(pitch));
                         var o = new V3(Math.Cos(az) * trunkR, w.Y + (r() - 0.5) * 0.01, Math.Sin(az) * trunkR);
                         double roll = (j % 2 == 1 ? 1 : -1) * (0.35 + 0.5 * r());
-                        double width = len * (form == TreeForm.Lodgepole ? 1.35 : 1.2);
-                        Card(b, o, dir, len, width, roll, bend, cell, tn.Needle, CardAoFor(w.R));
+                        Card(b, o, dir, len, len * 1.35, roll, bend, cell, tn.Needle, CardAoFor(w.R));
                     }
-                }
-                var fillCell = TreeAtlas.CellRect(sp.Cells[0]);
-                double yb = form == TreeForm.Lodgepole ? sp.CrownBase + 0.04 : 0.06, fillH = (plan.CrownTop - yb) / 2.2;
+                double yb = sp.CrownBase + 0.04, fillH = (plan.CrownTop - yb) / 2.2;
+                b.HoldK = 0.35;
                 for (int k = 0; k < 3; k++)
                     for (int j = 0; j < 2; j++)
                     {
-                        double az = plan.Seed + k * 1.1 + j * Math.PI / 2;
-                        double yy = yb + k * fillH * 0.62;
+                        double az = plan.Seed + k * 1.1 + j * Math.PI / 2, yy = yb + k * fillH * 0.62;
                         double ct = Clamp01((yy + fillH * 0.5 - sp.CrownBase) / (plan.CrownTop - sp.CrownBase));
                         double rr = R * CrownProfile.At(form, ct) * 0.9;
-                        b.HoldK = 0.35;
-                        Card(b, new V3(0, yy, 0), new V3(0, 1, 0), fillH * 1.1, rr * 1.6, az, 0, fillCell, tn.Needle, Const(0.55), true);
-                        b.HoldK = 1;
+                        Card(b, new V3(0, yy, 0), new V3(0, 1, 0), fillH * 1.1, rr * 1.6, az, 0, cell, tn.Needle, Const(0.55), true);
                     }
-                var leaderCell = TreeAtlas.CellRect(sp.Cells[0]);
-                if (form == TreeForm.Hemlock)
-                    for (int k = 0; k < 2; k++)
-                    {
-                        b.HoldK = 0.5;
-                        Card(b, new V3(0, plan.CrownTop - 0.08, 0), new V3(0.15, 1, 0.05), 0.08, R * 0.35, k * Math.PI / 2 + 0.3, 1.1, leaderCell, tn.Needle, Const(1));
-                        b.HoldK = 1;
-                    }
-                else if (plan.Top == "leader" || plan.Top == "double")
-                {
-                    var tops = plan.Top == "double" ? new[] { -1, 1 } : new[] { 0 };
-                    foreach (int s in tops)
-                    {
-                        double lx = s * R * 0.12, lean = s * 0.25;
-                        for (int k = 0; k < 2; k++)
-                        {
-                            b.HoldK = 0.5;
-                            Card(b, new V3(lx, plan.CrownTop - 0.07, 0), new V3(Math.Sin(lean), 1, 0), 0.1, R * 0.5, k * Math.PI / 2 + 0.3, 0, leaderCell, tn.Needle, Const(1), true);
-                            b.HoldK = 1;
-                        }
-                    }
-                }
-                else if (plan.Top == "broken")
-                    Tube(b, new[] { new Pt(0, plan.CrownTop - 0.02, 0, sp.Trunk * 0.3), new Pt(0.004, plan.TrunkTop, 0, sp.Trunk * 0.18) }, 4, bark, tn.Bark, _ => 0.9);
+                b.HoldK = 0.5;
+                for (int k = 0; k < 2; k++)
+                    Card(b, new V3(0, plan.CrownTop - 0.07, 0), new V3(0, 1, 0), 0.1, R * 0.5, k * Math.PI / 2 + 0.3, 0,
+                        cell, tn.Needle, Const(1), true);
+                (b.HoldK, b.Kind) = (1, KitMesh.Plain);
                 foreach (var st in plan.Stubs)
                     Card(b, new V3(0, st.Y, 0), new V3(Math.Cos(st.Az), -0.25, Math.Sin(st.Az)), st.Len, st.Len * 0.7, 0.4, 0.2, TreeAtlas.CellRect(TreeSpecies.Dead),
                         Rgb.Hex(0x8a837b) * (1 / Or(cellMean[TreeSpecies.Dead])), Const(0.8), true);
@@ -276,6 +247,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 Tube(b, new[] { new Pt(-0.2 * R, 0, 0, sp.Trunk), new Pt(0, 0.35, 0.02, sp.Trunk * 0.6) }, 5, bark, tn.Bark, _ => 0.5);
                 var cells = new[] { TreeAtlas.CellRect(sp.Cells[0]), TreeAtlas.CellRect(sp.Cells[1]) };
+                b.Kind = KitMesh.BranchCard;
                 for (int ci = 0; ci < plan.Clumps.Count; ci++)
                 {
                     var c = plan.Clumps[ci];
@@ -294,7 +266,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Aspen)
             {
-                Trunk(b, TrunkPath(plan, 4, plan.TrunkTop, 0.25), 7, bark, tn.Bark, trunkAo);
+                NearTrunk(b, TrunkPath(sp, plan.Seed, 4, plan.TrunkTop, 0.25), 7, bark, tn.Bark, trunkAo);
                 var twig = new[] { TreeAtlas.CellRect(sp.Cells[0]), TreeAtlas.CellRect(sp.Cells[1]) };
                 foreach (var w in plan.Whorls)
                     for (int j = 0; j < w.Cards; j++)
@@ -316,7 +288,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Hardwood)
             {
-                Trunk(b, TrunkPath(plan, 3, plan.Fork + 0.03, 0.6), 7, bark, tn.Bark, trunkAo);
+                NearTrunk(b, TrunkPath(sp, plan.Seed, 3, plan.Fork + 0.03, 0.6), 7, bark, tn.Bark, trunkAo);
                 foreach (var l in plan.Limbs)
                 {
                     bool main = l.Pts.Count == 3;
@@ -337,7 +309,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Snag)
             {
-                Trunk(b, TrunkPath(plan, 3, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 6, bark, tn.Bark, _ => 0.85, true);
+                NearTrunk(b, TrunkPath(sp, plan.Seed, 3, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 6, bark, tn.Bark,
+                    _ => 0.85, true);
                 foreach (var st in plan.Stubs)
                 {
                     double ox = Math.Cos(st.Az) * sp.Trunk * 0.8, oz = Math.Sin(st.Az) * sp.Trunk * 0.8;
@@ -350,35 +323,28 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                         Card(b, new V3(0, y, 0), new V3(Math.Cos(az), -0.1, Math.Sin(az)), 0.12, 0.09, 0.8, 0.1, TreeAtlas.CellRect(TreeSpecies.Dead), tn.Needle, Const(0.85), true);
                     }
             }
-            ApplyLean(b, plan);
             return b;
         }
 
         static KitBuilder Lod1(Plan plan, double[] cellMean, double[] barkMean)
         {
+            if (SpireShapes.Builds(plan.Sp.Form)) return SpireShapes.Lod1(plan.Sp, plan.R, plan.Variant, plan.Seed, cellMean, barkMean);
             var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
             UvRect bark = TreeAtlas.BarkRect(sp.BarkSwatch), dense = TreeAtlas.CellRect(TreeSpecies.Dense);
             var c = tn.NeedleDense * 0.82;
-            if (IsConifer(form))
+            if (form == TreeForm.Lodgepole)
             {
-                bool lodge = form == TreeForm.Lodgepole;
-                Trunk(b, TrunkPath(plan, 1, lodge ? sp.CrownBase + 0.1 : 0.3, 0.6), 5, bark, tn.Bark, _ => 0.7);
-                int tiers = lodge ? 2 : 4;
-                double y0 = sp.CrownBase, y1 = plan.CrownTop;
-                for (int k = 0; k < tiers; k++)
+                Trunk(b, TrunkPath(sp, plan.Seed, 1, sp.CrownBase + 0.1, 0.6), 5, bark, tn.Bark, _ => 0.7);
+                double middle = Lerp(sp.CrownBase, plan.CrownTop, 0.5);
+                for (int k = 0; k < 2; k++)
                 {
-                    double ta = (double)k / tiers, tb = (double)(k + 1) / tiers;
-                    double ya = Lerp(y0, y1, ta), yb = Lerp(y0, y1, tb);
-                    double rr = 0;
+                    double ya = k == 0 ? sp.CrownBase : middle, yb = k == 0 ? middle : plan.CrownTop, rr = 0;
                     foreach (var w in plan.Whorls) if (w.Y >= ya - 0.02 && w.Y < yb + 0.02) rr = Math.Max(rr, w.R);
-                    if (rr == 0) rr = R * CrownProfile.At(form, ta);
-                    double top = k == tiers - 1 ? (plan.Top == "broken" ? y1 : form == TreeForm.Limber ? y1 : 1) : Lerp(y0, y1, Math.Min(1, tb + 0.18));
-                    double droop = form == TreeForm.Spruce ? 0.35 : form == TreeForm.Fir ? 0.12 : lodge ? 0 : form == TreeForm.Hemlock ? 0.3 : form == TreeForm.Limber ? -0.05 : 0.15;
-                    if (form == TreeForm.Limber && k == tiers - 1) Blob(b, 0, ya, 0, rr, (top - ya) * 0.6, 0.03, 5, r() * 6.28, dense, c);
-                    else StarCone(b, ya - (form == TreeForm.Spruce ? 0.03 : 0.015), top, rr * (lodge ? 0.9 : 0.86), 5, r() * 6.28, droop, dense, c, 0.6, 0, 0, lodge && k == 0 ? 0.1 : 0.25);
+                    double top = k == 1 ? 1 : Lerp(sp.CrownBase, plan.CrownTop, 0.68);
+                    StarCone(b, ya - 0.015, top, rr * 0.9, 5, r() * 6.28, 0, dense, c, 0.6, 0, 0, k == 0 ? 0.1 : 0.25);
                 }
             }
             else if (form == TreeForm.Krummholz)
@@ -391,14 +357,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Aspen)
             {
-                Trunk(b, TrunkPath(plan, 2, plan.TrunkTop, 0.3), 5, bark, tn.Bark, _ => 0.9);
+                Trunk(b, TrunkPath(sp, plan.Seed, 2, plan.TrunkTop, 0.3), 5, bark, tn.Bark, _ => 0.9);
                 var twig = TreeAtlas.CellRect(sp.Cells[0]);
                 for (int k = 0; k < 3; k++)
                     Card(b, new V3(0, sp.CrownBase - 0.02, 0), new V3(0, 1, 0), 1 - sp.CrownBase, R * 2.0, k * Math.PI / 3 + 0.2, 0, twig, tn.Needle, (x, y, z, t) => 0.9, true, true);
             }
             else if (form == TreeForm.Hardwood)
             {
-                Trunk(b, TrunkPath(plan, 1, plan.Fork + 0.03, 0.6), 5, bark, tn.Bark, _ => 0.85);
+                Trunk(b, TrunkPath(sp, plan.Seed, 1, plan.Fork + 0.03, 0.6), 5, bark, tn.Bark, _ => 0.85);
                 foreach (var l in plan.Limbs) if (l.Pts.Count == 3) Tube(b, new[] { l.Pts[0], l.Pts[2] }, 4, bark, tn.Bark, _ => 0.85, false, t => 0.7 - 0.4 * t);
                 var twig = TreeAtlas.CellRect(sp.Cells[0]);
                 double bas = plan.Fork - 0.04;
@@ -411,14 +377,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
             else if (form == TreeForm.Snag)
             {
-                Trunk(b, TrunkPath(plan, 2, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 5, bark, tn.Bark, _ => 0.85, true);
+                Trunk(b, TrunkPath(sp, plan.Seed, 2, plan.TrunkTop, plan.Top == "broken" ? 0.5 : 0.05), 5, bark, tn.Bark, _ => 0.85, true);
                 for (int i = 0; i < Math.Min(3, plan.Stubs.Count); i++)
                 {
                     var st = plan.Stubs[i];
                     Tube(b, new[] { new Pt(0, st.Y, 0, sp.Trunk * 0.35), new Pt(Math.Cos(st.Az) * st.Len, st.Y - st.Len * 0.2, Math.Sin(st.Az) * st.Len, sp.Trunk * 0.05) }, 3, bark, tn.Bark, _ => 0.8);
                 }
             }
-            ApplyLean(b, plan);
             return b;
         }
 
@@ -444,6 +409,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 {
                     var plan = MakePlan(sp, R, v);
                     var b = lod(plan);
+                    ApplyLean(b, plan);
                     if (sp.Form != TreeForm.Krummholz && sp.Form != TreeForm.Snag)
                     {
                         double lx = Math.Tan(plan.Lean) * Math.Cos(plan.LeanAz), lz = Math.Tan(plan.Lean) * Math.Sin(plan.LeanAz);

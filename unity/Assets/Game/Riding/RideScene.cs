@@ -94,6 +94,8 @@ namespace SnowboardAnywhere.Game.Riding
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
         public Boundary Boundary => _props?.rope?.boundary;
+        /// <summary>is there room for a standing person, clear of the trail signs? null: they are not all placed there yet</summary>
+        public bool? RoomBySigns(double x, double y) => _props == null ? true : _props.trailSigns.RoomAt(x, y);
         /// <summary>the rope is drawn (TS BoundaryRope.visible: hidden, the out of bounds yeti is off with it)</summary>
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
         /// <summary>the pack's landmarks (none if the props failed to build)</summary>
@@ -269,7 +271,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.knobs = new ForestKnobs // TS World.ts and Game.ts: read once, when the world is built
             {
                 TreeLines = !_options.NoTreeLines, StemClumps = !_options.EvenStems, Trim = !_options.NoTrim,
-                SnowBurial = !_options.NoBurial,
+                SnowBurial = !_options.NoBurial, SnowPads = !_options.NoSnowPads,
                 Impostors = !_options.NoImpostors, Clumps = !_options.NoClumps, ClumpFar = _options.ClumpFar ?? Clumps.FarMin,
                 Lod0Reach = _options.Lod0,
             };
@@ -329,10 +331,10 @@ namespace SnowboardAnywhere.Game.Riding
             _buildings.Build(pack.Features, pack.Meta.Slug, Session.Colliders);
         }
 
-        /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
+        /// <summary>SLOW signs, trail signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
         void BuildProps(SnowboardAnywhere.Pack.PackReader pack)
         {
-            _props = new WorldProps(pack, Session.Colliders);
+            _props = new WorldProps(pack, Session.Colliders, trailSigns: _options.TrailSigns);
             _props.root.transform.SetParent(transform, false);
         }
 

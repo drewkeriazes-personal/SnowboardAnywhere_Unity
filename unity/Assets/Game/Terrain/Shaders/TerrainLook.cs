@@ -25,11 +25,11 @@ namespace SnowboardAnywhere.Game.Terrain
     /// forest there reads as open snow); past them the ground darkens. With no trees at all the ground's own forest would
     /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
     /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0,
-    /// TS's clear day; the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and
-    /// <see cref="SetSkied"/>. The season's snowpack (_TerrainSnowpack, the plants far off show through a thin one) starts at
-    /// TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>. _ForestBare is how leafless the
-    /// pack's far forest reads (<see cref="Clumps.BareStand"/>, 0 evergreen .. 1 a winter hardwood forest) and _ForestNeedle its
-    /// evergreens' needle colour (<see cref="Clumps.NeedleTone"/>), set once per pack.
+    /// TS's clear day; the sky sets the flat light with its weather, the ride scene the new snow and the skied groomers through
+    /// <see cref="SetSnowCover"/> and <see cref="SetSkied"/>. The season's snowpack (_TerrainSnowpack, the plants far off
+    /// show through a thin one) starts at TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>.
+    /// _ForestBare is how leafless the pack's far forest reads (<see cref="Clumps.BareStand"/>, 0 evergreen .. 1 a winter hardwood
+    /// forest) and _ForestNeedle its evergreens' needle colour (<see cref="Clumps.NeedleTone"/>), set once per pack.
     /// </summary>
     public sealed class TerrainLook
     {

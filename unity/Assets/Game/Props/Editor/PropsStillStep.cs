@@ -5,7 +5,7 @@ using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
-    /// <summary>SLOW signs, the boundary rope and landmarks in the stills (U-55); trial gates stay off, as in TS.</summary>
+    /// <summary>SLOW signs, trail signs, the boundary rope and landmarks in the stills (U-55); trial gates stay off, as in TS.</summary>
     sealed class PropsStillStep : StillStep
     {
         /// <summary>how far round the eye the surface mask is loaded before the props are placed, in metres</summary>
@@ -15,15 +15,17 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
 
         public override int Order => 500;
 
-        public override void Setup(StillScene scene) => _props = new WorldProps(scene.Stream.Reader, null);
+        public override void Setup(StillScene scene) => _props = new WorldProps(scene.Stream.Reader, null,
+            trailSigns: scene.Options.TrailSigns);
 
         public override void Settle(StillScene scene, EyePose pose)
         {
             LoadMask(scene.Stream.Reader.Mask, pose.x, pose.y);
+            _props.trailSigns.StandAll(pose.x, pose.y);
             _props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
         }
 
-        /// <summary>the surface mask tiles round the eye, now (the SLOW signs move to the groomed edge once it is in)</summary>
+        /// <summary>the surface mask tiles round the eye, now (signs find the groomed edge once it is in)</summary>
         static void LoadMask(MaskSet mask, double x, double y)
         {
             if (mask == null) return;
