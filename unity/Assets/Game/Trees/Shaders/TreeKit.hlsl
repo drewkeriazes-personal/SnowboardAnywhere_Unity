@@ -179,7 +179,7 @@ float TreeSnowCov(float up, float hold, float y, float n, float load, float ghos
 
 float _TreeSnowPads; // 1: in pads along the branches and down one side of the trunks; 0 (unset): round patches everywhere
 // the snow map's weight in the noise (SnowCatch.MapShare)
-static const float TREE_PAD_K = 0.85;
+static const float TREE_PAD_K = 0.75;
 // the side of a trunk the snow sticks to: into the calm wind the flakes fall on (FallingSnow.CalmWind), Unity x, z
 static const float2 TREE_WINDWARD = float2(-0.8944272, 0.4472136);
 // from here to there (m from the camera) the pads and the trunks' side turn into the round patches the far trees wear
@@ -203,7 +203,7 @@ float TreeNearSnow(float up, float hold, float y, float n, float load, float gho
     float near = (1.0 - ghost) * _TreeSnowPads, pad = saturate(kind) * near, lie = TreePadNoise(n, map, TREE_PAD_K * pad);
     float cov = TreeSnowCov(up, hold, y, lie, n, load, ghost, k);
     cov *= lerp(1.0, saturate(20.0 * load), pad); // a shaken bough is bare to the stem, where the map is highest
-    light = lerp(0.88 + 0.12 * n, 0.62 + 0.38 * smoothstep(0.1, 0.6, lie), pad);
+    light = lerp(0.88 + 0.12 * n, 0.66 + 0.34 * smoothstep(0.2, 0.85, lie), pad);
     return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load), saturate(-kind) * near);
 }
 float TreeSnowAlpha(float a, float n, float ghost) { return saturate(a * (1.0 + 2.0 * ghost) + 0.3 * ghost * n); }

@@ -9,7 +9,7 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.TreeKit.Tests
 {
     /// <summary>
-    /// The snow map in the detail map's alpha (SnowCatch): snow lies along the stems first, and at every amount and mip a
+    /// The snow map in the detail map's alpha (SnowCatch): snow lies in pads round the main stem, and at every amount and mip a
     /// needle card carries as much as today's round noise gives it. The kinds (KitMesh.Kind) say which parts of a tree take it.
     /// </summary>
     public class SnowCatchTests
@@ -57,25 +57,29 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 }
         }
 
+        /// <summary>a pad is thickest on the main stem, bridges the gaps between twigs, and leaves the outer needles dark</summary>
         [Test]
-        public void SnowSitsOnTheStemFirst()
+        public void SnowLiesInPadsRoundTheStem()
         {
             for (int cell = 0; cell < CardMaps.NeedleCells; cell++)
             {
                 var r = Cell(cell);
                 var main = atlas.Stems[cell][0];
-                var on = new List<int>(); var off = new List<int>();
+                var on = new List<int>(); var between = new List<int>(); var outer = new List<int>();
                 for (int y = 0; y < r.H; y++)
                     for (int x = 0; x < r.W; x++)
                     {
                         int i = ((r.Y0 + y) * TreeAtlas.Size + r.X0 + x) * 4;
                         if (atlas.Mips[0][i + 3] < 128) continue;
                         double near = atlas.Stems[cell].Min(s => s.Nearest(x + 0.5, r.H - y - 0.5).distance);
-                        if (main.Nearest(x + 0.5, r.H - y - 0.5).distance < 1.5) on.Add(detail[0][i + 3]);
-                        else if (near > 6) off.Add(detail[0][i + 3]);
+                        var (side, along) = main.Nearest(x + 0.5, r.H - y - 0.5);
+                        if (side < 1.5) on.Add(detail[0][i + 3]);
+                        if (side < 40 && along < 0.5 && near > 4) between.Add(detail[0][i + 3]);
+                        if (side > 70) outer.Add(detail[0][i + 3]);
                     }
                 Assert.That(on.Average(), Is.GreaterThan(170), $"cell {cell}: along the main stem");
-                Assert.That(off.Average(), Is.LessThan(100), $"cell {cell}: out at the needles' ends");
+                Assert.That(between.Average(), Is.GreaterThan(140), $"cell {cell}: over the gaps between twigs, near the trunk");
+                Assert.That(outer.Average(), Is.LessThan(100), $"cell {cell}: out at the needles' ends");
             }
         }
 

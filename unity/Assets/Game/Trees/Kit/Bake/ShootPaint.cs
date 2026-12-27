@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         /// <summary>how the stem and the twigs hang (shares of the cell and of a twig's length, + is down)</summary>
         public double Droop, TwigDroop;
+        /// <summary>the stretch of the stem the twigs leave from (shares of its length)</summary>
+        public double TwigFrom = 0.05, TwigTo = 0.93;
         /// <summary>twigs a side, their angle off the stem (rad), and the branch's half-width over the cell's along the stem</summary>
         public int Twigs;
         public double TwigAngle;
@@ -28,6 +30,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public double Core;
         /// <summary>the share of the stem and of a twig that is bare wood before the needles start</summary>
         public double BareStem, BareTwig;
+        /// <summary>how much of its width a shoot has lost at its tip: near 1 it ends in a point, near 0 it is a brush</summary>
+        public double Taper;
         /// <summary>needles leave in pairs, as a pine's do</summary>
         public bool Pairs;
         /// <summary>how much shorter a twig stays for its height over the stem, near the tip</summary>
@@ -38,17 +42,27 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>Engelmann spruce: a drooping flat spray, short stiff needles on a herringbone of side shoots</summary>
         public static ShootPaint Spruce(double droop, int twigs) => new ShootPaint
         {
-            Droop = droop, TwigDroop = 0.35, Twigs = twigs, TwigAngle = 0.95, ShootGap = 11, ShootLen = 18,
-            Outline = u => 0.42 + 0.62 * Math.Sin(Math.PI * Math.Min(1, u * 0.9 + 0.08)),
-            NeedleLen = 6, NeedleWidth = 1.3, Density = 0.5, SpreadFrom = 0.35, SpreadTo = 0.8, Core = 0.6,
+            Droop = droop, TwigDroop = 0.35, Twigs = twigs, TwigAngle = 0.95, ShootGap = 8, ShootLen = 30,
+            Outline = u => 0.52 + 0.6 * Math.Sin(Math.PI * Math.Min(1, u * 0.9 + 0.08)),
+            NeedleLen = 6.5, NeedleWidth = 1.3, Density = 0.5, SpreadFrom = 0.3, SpreadTo = 0.7, Core = 0.6, Taper = 0.6,
         };
 
-        /// <summary>lodgepole pine: bare grey twigs turning up, long paired needles in a brush at each end</summary>
+        /// <summary>
+        /// lodgepole pine: a few bare grey twigs, each ending in a thick brush of long paired needles. The stem's own brush
+        /// stands clear of the others (<see cref="Brush"/>), for the young pine's branches
+        /// </summary>
         public static ShootPaint Lodgepole() => new ShootPaint
         {
-            Droop = -0.1, TwigDroop = -0.3, Twigs = 6, TwigAngle = 0.7, Outline = u => 0.5 + 0.5 * u,
-            NeedleLen = 21, NeedleWidth = 1.4, Density = 0.55, SpreadFrom = 0.25, SpreadTo = 0.95, Core = 0.3,
-            BareStem = 0.6, BareTwig = 0.38, Pairs = true,
+            Droop = 0, TwigDroop = 0, Twigs = 3, TwigFrom = 0.1, TwigTo = 0.58, TwigAngle = 0.85, Outline = u => 1.05 - 0.3 * u,
+            NeedleLen = 26, NeedleWidth = 1.7, Density = 0.56, SpreadFrom = 0, SpreadTo = 0.85, Core = 0.22, Taper = 0.1,
+            BareStem = 0.58, BareTwig = 0.38, Pairs = true,
+        };
+
+        /// <summary>the part of the lodgepole cell with the stem's own brush alone, some bare stem at its root</summary>
+        public static UvRect Brush(UvRect cell) => new UvRect
+        {
+            U0 = KitParts.Lerp(cell.U0, cell.U1, 0.46), V0 = KitParts.Lerp(cell.V0, cell.V1, 0.4),
+            U1 = cell.U1, V1 = KitParts.Lerp(cell.V0, cell.V1, 0.6),
         };
 
         /// <summary>a quadratic curve in cell pixels</summary>
@@ -84,14 +98,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             c.Clip(x + 2, y + 2, Cell - 4, Cell - 4);
             const double mid = Cell / 2.0;
             var stem = new Curve(6, mid, Cell * 0.55, mid + Droop * Cell * 0.08, Cell - Reach, mid + Droop * Cell * 0.3);
-            snow.Add(new SnowStem(stem.At, SnowStem.Main, SnowStem.MainTip));
+            snow.Add(new SnowStem(stem.At));
             Bare(stem, 4, 1.5);
             // from the trunk out, so each twig lies over the one behind it
             for (int i = 0; i < Twigs * 2; i++)
             {
-                var twig = Twig(stem, 0.05 + 0.88 * (i + 0.4 * r()) / (Twigs * 2), i % 2 == 0 ? -1 : 1);
+                var twig = Twig(stem, KitParts.Lerp(TwigFrom, TwigTo, (i + 0.4 * r()) / (Twigs * 2)), i % 2 == 0 ? -1 : 1);
                 if (twig == null) continue;
-                snow.Add(new SnowStem(twig.At, SnowStem.Twig, SnowStem.TwigTip));
+                snow.Add(new SnowStem(twig.At));
                 Bare(twig, 2, 0.8);
                 if (ShootGap > 0) SideShoots(twig);
                 Needles(twig, BareTwig);
@@ -142,8 +156,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < n; i++)
                 foreach (int side in new[] { -1, 1 })
                 {
-                    double t = 0.12 + 0.8 * (i + 0.5 * r() + (side > 0 ? 0.5 : 0)) / n, a = twig.AngleAt(t) + side * (0.65 + 0.3 * r());
-                    double len = ShootLen * (1 - 0.6 * t) * (0.7 + 0.5 * r());
+                    double t = 0.03 + 0.89 * (i + 0.5 * r() + (side > 0 ? 0.5 : 0)) / n, a = twig.AngleAt(t) + side * (0.65 + 0.3 * r());
+                    double len = ShootLen * (1 - 0.9 * t) * (0.7 + 0.5 * r());
                     var (x, y) = twig.At(t);
                     double ex = Inside(x + Math.Cos(a) * len), ey = Inside(y + Math.Sin(a) * len);
                     Needles(new Curve(x, y, (x + ex) / 2, (y + ey) / 2, ex, ey), 0);
@@ -159,7 +173,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double grey = 122 + 12 * r(), lit = 0.1 + 0.55 * r();
             for (int i = 0; i < steps; i++)
             {
-                double at = (double)i / steps, full = Math.Sin(Math.PI * Math.Min(1, at + 0.15));
+                double at = (double)i / steps, full = Math.Sin(Math.PI * Math.Min(1, at + 0.15)) * (1 - Taper * at);
                 Line(core, k.At(KitParts.Lerp(bare, 1, at)), k.At(KitParts.Lerp(bare, 1, at + 1.0 / steps)), grey,
                     Core * NeedleLen * (0.75 + 0.4 * full));
             }
@@ -168,14 +182,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             int n = (int)Math.Max(2, k.Length * (1 - bare) * Density + 0.5);
             for (int i = 0; i < n; i++)
             {
-                double t = bare + (1 - bare) * (i + r()) / n, a = k.AngleAt(t);
+                // a pine's bundles leave all round the shoot in no order: in order, they would paint a leaf's ribs
+                double at = Pairs ? r() : (i + r()) / n, t = KitParts.Lerp(bare, 1, at), a = k.AngleAt(t);
                 var from = k.At(t);
                 foreach (int side in new[] { -1, 1 })
                 {
-                    double lean = side * KitParts.Lerp(SpreadFrom, SpreadTo, r()), l = NeedleLen * (0.65 + 0.35 * r());
-                    for (int p = 0; p < (Pairs ? 2 : 1); p++, lean += side * 0.16)
+                    double lean = side * KitParts.Lerp(SpreadFrom, SpreadTo, r()), l = NeedleLen * (0.65 + 0.35 * r()) * (1 - Taper * at);
+                    for (int p = 0; p < (Pairs ? 2 : 1); p++, lean += side * 0.2)
                         Line(s, from, (from.x + Math.Cos(a + lean) * l, from.y + Math.Sin(a + lean) * l),
-                            KitParts.Lerp(Lo, Hi, lit + 0.45 * (r() - 0.4)), NeedleWidth * (0.8 + 0.4 * r()));
+                            KitParts.Lerp(Lo, Hi, lit + (Pairs ? 0.8 : 0.45) * (r() - 0.4)), NeedleWidth * (0.8 + 0.4 * r()));
                 }
             }
             s.Flush(canvas);

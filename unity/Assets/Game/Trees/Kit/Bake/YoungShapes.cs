@@ -6,8 +6,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// <summary>
     /// The young spruce and pine of the shrub layer (<see cref="ShrubKit"/>), a sapling to a few metres high, built from
     /// branch cards as the grown trees are. A spruce is a full skirt of boughs, level at the ground and rising to a bare
-    /// leader; a lodgepole is a few clear rings of upturned branches with trunk between them, one ring a year. Each stays
-    /// within the triangles of the cone it stands in for (<see cref="TreeKitBudget"/>). Unit height, crown radius 1.
+    /// leader; a lodgepole is a few clear rings of bare branches sweeping up, each ending in a thick brush of needles, one
+    /// ring a year. Each stays within the triangles of the cone it stands in for (<see cref="TreeKitBudget"/>). Unit
+    /// height, crown radius 1.
     /// </summary>
     static class YoungShapes
     {
@@ -31,25 +32,29 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static readonly Ring[] SpruceRings =
         {
             new Ring(0.08, 1, 5, 0, 0.15), new Ring(0.2, 0.92, 4, 0.05, 0.15), new Ring(0.32, 0.8, 4, 0.12, 0.15),
-            new Ring(0.43, 0.68, 4, 0.25, 0, true), new Ring(0.54, 0.55, 4, 0.35, 0, true), new Ring(0.65, 0.42, 3, 0.45, 0, true),
-            new Ring(0.75, 0.3, 2, 0.6, 0, true), new Ring(0.83, 0.2, 2, 0.75, 0, true),
+            new Ring(0.43, 0.74, 4, 0.15, 0, true), new Ring(0.54, 0.62, 4, 0.22, 0, true), new Ring(0.65, 0.48, 3, 0.3, 0, true),
+            new Ring(0.75, 0.35, 2, 0.45, 0, true), new Ring(0.83, 0.2, 2, 0.6, 0, true),
         };
 
         static readonly Ring[] PineRings =
         {
-            new Ring(0.1, 0.9, 4, 0.2, 0.35), new Ring(0.28, 1, 4, 0.3, 0.4), new Ring(0.46, 0.85, 4, 0.4, 0.4),
-            new Ring(0.63, 0.64, 4, 0.5, 0.4), new Ring(0.79, 0.42, 4, 0.65, 0.35),
+            new Ring(0.06, 0.95, 5, 0.62, 0, true), new Ring(0.2, 1, 5, 0.76, 0, true), new Ring(0.36, 0.8, 4, 0.9, 0, true),
+            new Ring(0.52, 0.56, 4, 1.02, 0, true), new Ring(0.66, 0.34, 3, 1.1, 0, true),
         };
+
+        /// <summary>a young lodgepole's needles against a grown one's: a deeper, bluer green</summary>
+        static readonly Rgb Fresh = new Rgb(0.4, 0.6, 0.55);
 
         public static KitMesh Spruce(int variant, double[] cellMean, double[] barkMean)
         {
             var (b, r, tints) = Start(TreeSpecies.All[0], variant, cellMean, barkMean);
-            Trunk(b, 0.9, 0.012, 3, 0, tints.Bark);
+            // the boughs hide the stem above its foot, and the middle cards carry their own
+            Trunk(b, 0.12, 0.012, 3, 0, tints.Bark);
             b.Kind = KitMesh.BranchCard;
             // hung from the top, a spray is a cone: narrow at the leader, its twigs falling outward
-            Middle(b, 0.92, -0.88, 2.1, TreeSpecies.SpruceA, tints.Needle);
+            Middle(b, 0.92, -0.88, 1.5, TreeSpecies.SpruceA, tints.Needle);
             Rings(b, r, SpruceRings, new[] { TreeSpecies.SpruceA, TreeSpecies.SpruceB }, 1.3, tints.Needle);
-            Leader(b, 0.82, 0.18, 0.2, TreeSpecies.SpruceB, tints.Needle);
+            Leader(b, 0.82, 0.18, 0.2, TreeAtlas.CellRect(TreeSpecies.SpruceB), tints.Needle);
             return b.Build(Radius);
         }
 
@@ -59,9 +64,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var (b, r, tints) = Start(TreeSpecies.All[Lodgepole], variant, cellMean, barkMean);
             Trunk(b, 0.95, 0.014, 4, 3, tints.Bark);
             b.Kind = KitMesh.BranchCard;
-            Middle(b, 0.15, 0.75, 1.7, TreeSpecies.LodgepoleCell, tints.Needle);
-            Rings(b, r, PineRings, new[] { TreeSpecies.LodgepoleCell }, 1.5, tints.Needle);
-            Leader(b, 0.72, 0.28, 0.6, TreeSpecies.LodgepoleCell, tints.Needle);
+            var needle = new Rgb(tints.Needle.R * Fresh.R, tints.Needle.G * Fresh.G, tints.Needle.B * Fresh.B);
+            Brushes(b, r, PineRings, needle);
+            Leader(b, 0.7, 0.3, 0.5, ShootPaint.Brush(TreeAtlas.CellRect(TreeSpecies.LodgepoleCell)), needle);
             return b.Build(Radius);
         }
 
@@ -90,7 +95,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double az = turn + (j + 0.35 * (r() - 0.5)) * Math.PI * 2 / ring.Cards, rise = ring.Rise + 0.16 * (r() - 0.5);
                     double len = Radius * ring.Reach * (0.88 + 0.2 * r()) / Math.Cos(rise + ring.Bend / 2), reach = Radius * ring.Reach;
                     var dir = new V3(Math.Cos(az) * Math.Cos(rise), Math.Sin(rise), Math.Sin(az) * Math.Cos(rise));
-                    double roll = (j % 2 == 1 ? 1 : -1) * (0.45 + 0.4 * r());
+                    double roll = (j % 2 == 1 ? 1 : -1) * (0.2 + 0.35 * r());
                     Card(b, new V3(0, ring.Y + 0.02 * (r() - 0.5), 0), dir, len, len * width, roll, -ring.Bend,
                         TreeAtlas.CellRect(cells[i % cells.Length]),
                         needle, (x, y, z, t) => (0.6 + 0.4 * Clamp01(Sim.Geom2D.Length(x, z) / reach)) * (0.85 + 0.15 * y), ring.Single);
@@ -98,23 +103,45 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
+        /// <summary>a pine's rings: a branch is two crossed cards of the one brush, so it is as thick from every side</summary>
+        static void Brushes(KitBuilder b, Func<double> r, Ring[] rings, Rgb needle)
+        {
+            b.HoldK = SnowHold;
+            var uv = ShootPaint.Brush(TreeAtlas.CellRect(TreeSpecies.LodgepoleCell));
+            double turn = 0;
+            foreach (var ring in rings)
+            {
+                turn += 2.4;
+                for (int j = 0; j < ring.Cards; j++)
+                {
+                    double az = turn + (j + 0.4 * (r() - 0.5)) * Math.PI * 2 / ring.Cards, rise = ring.Rise + 0.2 * (r() - 0.5);
+                    double len = Radius * ring.Reach * (0.85 + 0.2 * r()) / Math.Cos(rise), y = ring.Y + 0.03 * (r() - 0.5);
+                    var dir = new V3(Math.Cos(az) * Math.Cos(rise), Math.Sin(rise), Math.Sin(az) * Math.Cos(rise));
+                    for (int k = 0; k < 2; k++)
+                        Card(b, new V3(0, y, 0), dir, len, Radius * 0.7, k * Math.PI / 2 + 0.4, 0, uv, needle,
+                            (x, yy, z, t) => 0.65 + 0.35 * t, true);
+                }
+            }
+        }
+
         /// <summary>the shaded middle of the crown, so no sky shows between the boughs: two crossed cards from y up (or down)</summary>
         static void Middle(KitBuilder b, double y, double height, double width, int cell, Rgb needle)
         {
-            b.HoldK = SnowHold * 0.35;
+            // upright and behind the boughs: snow on it would run down the tree as a stripe, so it takes next to none
+            (b.HoldK, b.Kind) = (0, KitMesh.Plain);
             for (int k = 0; k < 2; k++)
                 Card(b, new V3(0, y, 0), new V3(0, Math.Sign(height), 0), Math.Abs(height), Radius * width, k * Math.PI / 2 + 0.8, 0,
                     TreeAtlas.CellRect(cell), needle, (x, yy, z, t) => 0.6, true);
+            b.Kind = KitMesh.BranchCard;
         }
 
         /// <summary>the year's leader: two crossed upright cards at the top</summary>
-        static void Leader(KitBuilder b, double y, double height, double width, int cell, Rgb needle)
+        static void Leader(KitBuilder b, double y, double height, double width, UvRect uv, Rgb needle)
         {
-            b.HoldK = SnowHold * 0.5;
+            b.HoldK = SnowHold * 0.3;
             for (int k = 0; k < 2; k++)
                 Card(b, new V3(0, y, 0), new V3(0, 1, 0), height, Radius * width, k * Math.PI / 2 + 0.3, 0,
-                    TreeAtlas.CellRect(cell), needle,
-                    (x, yy, z, t) => 1, true);
+                    uv, needle, (x, yy, z, t) => 1, true);
         }
     }
 }

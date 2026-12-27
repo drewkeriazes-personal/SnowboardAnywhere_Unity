@@ -125,12 +125,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 var (ax, ay, _) = Curve(x0, y0, cx, cy, x1, y1, i / 16.0); var (bx, by, _) = Curve(x0, y0, cx, cy, x1, y1, (i + 1) / 16.0);
                 stems.Line(ax, ay, bx, by, st.Stem, 4 - 2.5 * (i / 16.0));
             }
-            SnowStem Snow(double sx, double sy, double qx, double qy, double ex, double ey, double root, double tip) => new SnowStem(t =>
+            SnowStem Snow(double sx, double sy, double qx, double qy, double ex, double ey) => new SnowStem(t =>
             {
                 var (x, y, _) = Curve(sx, sy, qx, qy, ex, ey, t);
                 return (x - ox, y - oy);
-            }, root, tip);
-            var snow = new List<SnowStem> { Snow(x0, y0, cx, cy, x1, y1, SnowStem.Main, SnowStem.MainTip) };
+            });
+            var snow = new List<SnowStem> { Snow(x0, y0, cx, cy, x1, y1) };
             var twigs = new List<double[]>();
             for (int side = -1; side <= 1; side += 2)
                 for (int i = 0; i < st.Twigs; i++)
@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double ex = bx + Math.Cos(ang) * L, ey = by + Math.Sin(ang) * L + st.TwigDroop * L * 0.4;
                     double qx = (bx + ex) / 2 + Math.Cos(a) * L * 0.12, qy = (by + ey) / 2;
                     twigs.Add(new[] { bx, by, qx, qy, ex, ey });
-                    snow.Add(Snow(bx, by, qx, qy, ex, ey, SnowStem.Twig, SnowStem.TwigTip));
+                    snow.Add(Snow(bx, by, qx, qy, ex, ey));
                     for (int k = 0; k < 4; k++)
                     {
                         var (px, py, _) = Curve(bx, by, qx, qy, ex, ey, k / 4.0); var (px2, py2, _) = Curve(bx, by, qx, qy, ex, ey, (k + 1) / 4.0);
@@ -287,8 +287,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var stems = new List<SnowStem>[CardMaps.NeedleCells];
             void Sp(int cell, Spray st, int seed) { var (x, y) = At(cell); stems[cell] = DrawSpray(c, x, y, st, seed); }
             void Shoots(int cell, ShootPaint p, int seed) { var (x, y) = At(cell); stems[cell] = p.Draw(c, x, y, seed); }
-            Shoots(TreeSpecies.SpruceA, ShootPaint.Spruce(0.22, 13), 11);
-            Shoots(TreeSpecies.SpruceB, ShootPaint.Spruce(0.32, 12), 12);
+            Shoots(TreeSpecies.SpruceA, ShootPaint.Spruce(0.22, 10), 11);
+            Shoots(TreeSpecies.SpruceB, ShootPaint.Spruce(0.32, 9), 12);
             Sp(2, fir, 21);
             Sp(3, fir.With(s => { s.Twigs = 9; s.Droop = 0; s.TwigDroop = -0.15; }), 22);
             Sp(4, douglas, 31);

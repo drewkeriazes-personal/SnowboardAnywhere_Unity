@@ -81,16 +81,17 @@ namespace SnowboardAnywhere.TreeKit.Tests
             }
         }
 
-        /// <summary>a young pine reads as rings of branches with bare trunk between them</summary>
+        /// <summary>a young pine's branches leave its trunk in rings, bare trunk between them</summary>
         [TestCase(9)]
         [TestCase(10)]
         public void APineIsRingsWithTrunkBetween(int mesh)
         {
             var m = Shrubs[mesh];
-            // the height each branch leaves the trunk at: only a ring card's first two corners hold the full snow
-            var roots = Enumerable.Range(0, m.VertexCount).Where(v => m.Hold[v] > 0.84f)
-                .Select(v => (double)m.Pos[v * 3 + 1]).OrderBy(y => y).ToArray();
-            int gaps = roots.Zip(roots.Skip(1), (a, b) => b - a).Count(g => g > 0.07);
+            // the height each branch leaves the trunk at, midway between its card's first two corners, which alone hold the full snow
+            var corners = Enumerable.Range(0, m.VertexCount).Where(v => m.Hold[v] > 0.84f).Select(v => (double)m.Pos[v * 3 + 1]).ToArray();
+            var roots = Enumerable.Range(0, corners.Length / 2).Select(i => (corners[2 * i] + corners[2 * i + 1]) / 2)
+                .OrderBy(y => y).ToArray();
+            int gaps = roots.Zip(roots.Skip(1), (a, b) => b - a).Count(g => g > 0.1);
             Assert.That(gaps, Is.GreaterThanOrEqualTo(4), "five rings, clear of each other");
         }
     }

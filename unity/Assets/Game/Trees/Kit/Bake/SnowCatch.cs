@@ -5,8 +5,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 {
     /// <summary>
     /// Where snow catches on a needle card, laid into the detail map's alpha (<see cref="CardMaps"/>): highest along the main
-    /// stem, falling out along the side twigs, lowest at the needle ends. The near shader (TreeKit.hlsl TreeNearSnow) puts it
-    /// in place of most of its round noise, so snow lies in pads along the branch.
+    /// stem and at the trunk's end, falling off to the twig tips, in lumps wider than the gaps between twigs. The near shader
+    /// (TreeKit.hlsl TreeNearSnow) leads its round noise with it, so snow lies in soft pads that bridge the twigs, and the
+    /// noise left in makes each bough's pads its own.
     /// Snow is a cut-off on that noise, so the map keeps the amount of snow only if its values are spread as the noise's
     /// are: each cell's solid texels are ranked and take the noise's value of the same rank, again at every mip. Empty texels
     /// copy the nearest solid one, so no edge blends toward a false value; outside the needle cells the map is neutral.
@@ -14,11 +15,19 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public static class SnowCatch
     {
         /// <summary>the map's weight in the noise (TreeKit.hlsl TREE_PAD_K); the round noise left breaks up the pads' edges</summary>
-        public const double MapShare = 0.85;
+        public const double MapShare = 0.75;
         /// <summary>the map off the needle cards, which nothing reads: BC7 keeps 255 exactly, and 128 a step off</summary>
         public const byte Neutral = 255;
-        /// <summary>how much of the catch a texel loses per texel of distance from its stem</summary>
-        const double Fall = 0.06;
+        /// <summary>the catch lost from the trunk's end to the tip, and from the stem to half a cell away from it</summary>
+        const double TipLoss = 1.1, SideLoss = 1.7;
+        /// <summary>
+        /// the lumps' size (px) and depth, the finer noise that frays a pad's edge into the needles, and the little more a
+        /// twig holds than the gap beside it, within a few px
+        /// </summary>
+        const double LumpSize = 34, Lump = 0.8, FraySize = 7, Fray = 0.45, TwigHold = 0.25, TwigReach = 6;
+        /// <summary>the catch lost where the card is all gaps (a bare twig, a needle tip), and the reach (px) that is judged over</summary>
+        const double Thin = 1.6;
+        const int ThinReach = 6;
         /// <summary>the lift in contrast past level 0: the sampler blends two mips, which flattens the map</summary>
         const double MipContrast = 1.1;
         const byte Cut = 128;
@@ -38,7 +47,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static void LayCell(List<byte[]> detail, TreeAtlas atlas, TreeAtlas.Region r)
         {
             int w = r.W;
-            var score = Scores(atlas.Stems[r.Cell], w);
+            var score = Scores(atlas.Stems[r.Cell], w, r.Cell);
+            Thinned(score, atlas, r);
             for (int m = 0; w >= 1; m++, w >>= 1)
             {
                 int size = TreeAtlas.Size >> m, x0 = r.X0 >> m, y0 = r.Y0 >> m;
@@ -55,19 +65,44 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
-        /// <summary>level 0's catch per texel, row 0 at the bottom: the best stem's own catch less the distance to it</summary>
-        static double[] Scores(List<SnowStem> stems, int w)
+        /// <summary>level 0's catch per texel, row 0 at the bottom; the first stem is the branch's own, the rest its twigs</summary>
+        static double[] Scores(List<SnowStem> stems, int w, int cell)
         {
             var score = new double[w * w];
             for (int y = 0; y < w; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    double best = double.MinValue;
                     // the stems are drawn on the canvas, y down
-                    foreach (var s in stems) best = Math.Max(best, s.CatchAt(x + 0.5, w - y - 0.5, Fall));
-                    score[y * w + x] = best;
+                    double px = x + 0.5, py = w - y - 0.5, near = double.MaxValue;
+                    var (side, along) = stems[0].Nearest(px, py);
+                    foreach (var s in stems) near = Math.Min(near, s.Nearest(px, py).distance);
+                    score[y * w + x] = -TipLoss * along - SideLoss * side / (w / 2.0)
+                        + Lump * (Noise(px / LumpSize, py / LumpSize, cell * 7.3) - 0.5)
+                        + Fray * (Noise(px / FraySize, py / FraySize, cell * 7.3 + 40) - 0.5) + TwigHold * Math.Exp(-near / TwigReach);
                 }
             return score;
+        }
+
+        /// <summary>snow falls through a thin part of a card: less catch with fewer solid texels round it, under half of them</summary>
+        static void Thinned(double[] score, TreeAtlas atlas, TreeAtlas.Region r)
+        {
+            int w = r.W;
+            // sum[x, y]: the solid texels left of x and under y
+            var sum = new int[w + 1, w + 1];
+            for (int y = 0; y < w; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int solid = atlas.Mips[0][((r.Y0 + y) * TreeAtlas.Size + r.X0 + x) * 4 + 3] >= Cut ? 1 : 0;
+                    sum[x + 1, y + 1] = sum[x, y + 1] + sum[x + 1, y] - sum[x, y] + solid;
+                }
+            for (int y = 0; y < w; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int x0 = Math.Max(0, x - ThinReach), x1 = Math.Min(w, x + ThinReach + 1);
+                    int y0 = Math.Max(0, y - ThinReach), y1 = Math.Min(w, y + ThinReach + 1);
+                    double full = (sum[x1, y1] - sum[x0, y1] - sum[x1, y0] + sum[x0, y0]) / (double)((x1 - x0) * (y1 - y0));
+                    score[y * w + x] -= Thin * KitParts.Clamp01(1 - 2 * full);
+                }
         }
 
         /// <summary>each solid texel's score turned into the noise's value of the same rank; the empty ones NaN</summary>
@@ -141,21 +176,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
     }
 
-    /// <summary>
-    /// A drawn stem or twig of a needle cell as snow finds it: its curve in pixels from the cell's top left (y down), and how
-    /// well it catches at its root and its tip (1: the main stem's root)
-    /// </summary>
+    /// <summary>a drawn stem or twig of a needle cell as snow finds it: its curve in pixels from the cell's top left (y down)</summary>
     public sealed class SnowStem
     {
-        /// <summary>how well the main stem catches at its root and tip, and a side twig</summary>
-        public const double Main = 1, MainTip = 0.8, Twig = 0.6, TwigTip = 0.25;
         const int Steps = 12;
         readonly double[] x = new double[Steps + 1], y = new double[Steps + 1];
-        readonly double root, tip;
 
-        public SnowStem(Func<double, (double x, double y)> curve, double root, double tip)
+        public SnowStem(Func<double, (double x, double y)> curve)
         {
-            this.root = root; this.tip = tip;
             for (int i = 0; i <= Steps; i++) (x[i], y[i]) = curve((double)i / Steps);
         }
 
@@ -171,13 +199,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 if (d2 < best) { best = d2; at = (i + t) / Steps; }
             }
             return (Math.Sqrt(best), at);
-        }
-
-        /// <summary>how well snow catches at (px, py) by this stem, losing <paramref name="fall"/> a pixel away from it</summary>
-        public double CatchAt(double px, double py, double fall)
-        {
-            var (d, along) = Nearest(px, py);
-            return KitParts.Lerp(root, tip, along) - fall * d;
         }
     }
 }
