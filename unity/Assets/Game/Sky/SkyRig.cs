@@ -59,6 +59,9 @@ namespace SnowboardAnywhere.Game.Sky
         bool overview;
         /// <summary>the worker fault last logged, so each light's first failed build is logged once</summary>
         Exception loggedFault;
+        /// <summary>the camera on a ride (null for a still), and the light's way the last time it was turned</summary>
+        Vector3? eye;
+        Vector3 lightAhead;
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
@@ -110,11 +113,13 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>
         /// Once a frame: the sun put where the clock says when it has moved <see cref="FollowStep"/> (a running day, the
         /// live clock), with the sky-view table from the worker; a finished table is taken either way. The one writer of
-        /// the sun while the game runs.
+        /// the sun while the game runs. <paramref name="eye"/> is the camera (null: where it was), where the shadows are held still
+        /// (<see cref="SunShadowGrid"/>).
         /// </summary>
-        public void Follow()
+        public void Follow(Vector3? eye = null)
         {
             if (Clock == null || Light == null) return;
+            this.eye = eye ?? this.eye;
             var (az, el) = Clock.TrueSunAt(DateTime.UtcNow);
             bool moved = Math.Abs(Math.IEEERemainder(az - Light.Azimuth, 360)) >= FollowStep
                 || Math.Abs(el - TrueSunElevation) >= FollowStep;
@@ -151,7 +156,13 @@ namespace SnowboardAnywhere.Game.Sky
         public void Apply()
         {
             var L = Light;
-            Sun.transform.rotation = Quaternion.LookRotation(-WorldFrame.Dir(L.LightDirPack)); // the moon at night
+            var ahead = -WorldFrame.Dir(L.LightDirPack); // the moon at night
+            if (ahead != lightAhead)
+            {
+                var to = Quaternion.LookRotation(ahead);
+                Sun.transform.rotation = eye is Vector3 at ? SunShadowGrid.Turn(Sun.transform.rotation, to, at) : to;
+                lightAhead = ahead;
+            }
             Sun.color = Lin(L.SunColor).gamma;
             Sun.intensity = (float)(L.SunIntensity / Math.PI);
             Sun.shadowStrength = (float)L.Shadow;
