@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
     /// U-45: the C# tree kit against the TS game's. Geometry: fixtures/trees/kit.json (tools/trees/kit_vectors.mjs, TS
     /// generate.ts in Node for fixed stand-in atlas means): every species x variant x LOD has the same vertex, index and
     /// shadow-cast counts and index sum, each attribute the same sum and every 25th vertex the same values, to float32
-    /// rounding, but for two bark colours (<see cref="TsBark"/>). The atlas needs a canvas in TS, so it is checked for its layout and alpha coverage through the mips.
+    /// rounding, but for two bark colours (<see cref="TsBark"/>). The atlas needs a canvas in TS, so it is
+    /// checked for its layout and alpha coverage through the mips.
     /// </summary>
     public class TreeKitTests
     {
@@ -50,7 +51,11 @@ namespace SnowboardAnywhere.TreeKit.Tests
             double barkTop = TreeAtlas.BarkRect(0, 0).V1;
             for (int i = 0; i < m.VertexCount; i++)
                 if (m.Uv[i * 2 + 1] <= barkTop) for (int c = 0; c < 3; c++) col[i * 3 + c] = (float)(col[i * 3 + c] * k[c]);
-            return new KitMesh { Pos = m.Pos, Nor = m.Nor, Uv = m.Uv, Col = col, Hold = m.Hold, Core = m.Core, Root = m.Root, Idx = m.Idx, CastCount = m.CastCount };
+            return new KitMesh
+            {
+                Pos = m.Pos, Nor = m.Nor, Uv = m.Uv, Col = col, Hold = m.Hold,
+                Core = m.Core, Root = m.Root, Idx = m.Idx, CastCount = m.CastCount,
+            };
         }
 
         [Test]

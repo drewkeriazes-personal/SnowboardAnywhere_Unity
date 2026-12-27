@@ -91,7 +91,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 {
                     int i = ((r.Y0 + y) * TreeAtlas.Size + r.X0 + x) * 4;
                     if (a[i + 3] >= 128) continue;
-                    var solid = new[] { i - 4, i + 4, i - TreeAtlas.Size * 4, i + TreeAtlas.Size * 4 }.Where(j => a[j + 3] >= 128).ToArray();
+                    int row = TreeAtlas.Size * 4;
+                    var solid = new[] { i - 4, i + 4, i - row, i + row }.Where(j => a[j + 3] >= 128).ToArray();
                     if (solid.Length == 0) continue;
                     Assert.That(solid.Select(j => d[j + 3]), Does.Contain(d[i + 3]), $"texel {x}, {y}");
                     compared++;

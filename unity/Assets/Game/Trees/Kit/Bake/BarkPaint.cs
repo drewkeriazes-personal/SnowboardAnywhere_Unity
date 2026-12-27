@@ -5,14 +5,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 {
     /// <summary>
     /// The flaky bark swatches painted from photos: small loose scales in upright rows over dark gaps, each a little darker
-    /// under its curled lower edge. They wrap round and up the trunk. A swatch covers a grown trunk about twice
-    /// as tall as it is wide, so the scales are painted squat. It is grey, tinted by the species' bark (Species.Bark); <see cref="Colour"/> then gives the spots where a scale has come off their own hue.
+    /// under its curled lower edge. They wrap round and up the trunk. A swatch covers a grown trunk
+    /// about twice as tall as it is wide, so the scales are painted squat. It is grey, tinted by the species' bark
+    /// (Species.Bark); <see cref="Colour"/> then gives the spots where a scale has come off their own hue.
     /// </summary>
     sealed class BarkPaint
     {
         const int W = TreeAtlas.BarkW, H = TreeAtlas.BarkH;
 
-        /// <summary>an upright spot of fresh or lichened bark: its middle and half-axes (px), and red and blue over green (linear)</summary>
+        /// <summary>a spot of fresh or lichened bark: its middle and half-axes (px), and red and blue over green (linear)</summary>
         struct Spot { public double X, Y, Rx, Ry, Red, Blue; }
 
         /// <summary>a scale's half-width and half-height (px), and the rows of them round the trunk</summary>
@@ -67,7 +68,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 for (int i = 0; i < n; i++)
                 {
-                    var s = new Spot { X = r() * W, Y = r() * H, Rx = rx * (0.7 + 0.6 * r()), Ry = ry * (0.6 + 0.8 * r()), Red = red, Blue = blue };
+                    var s = new Spot
+                    {
+                        X = r() * W, Y = r() * H, Rx = rx * (0.7 + 0.6 * r()), Ry = ry * (0.6 + 0.8 * r()), Red = red, Blue = blue,
+                    };
                     spots.Add(s);
                     Blob(s.X, s.Y, s.Rx, s.Ry, grey + 20 * (r() - 0.5), Edge());
                 }

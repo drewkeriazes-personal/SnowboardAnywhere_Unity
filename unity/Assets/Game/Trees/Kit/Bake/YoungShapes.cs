@@ -11,12 +11,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// </summary>
     static class YoungShapes
     {
-        /// <summary>the crown radius over the height they are shaped at: the middle of Vail's young conifers as drawn (ShrubKit.Look)</summary>
+        /// <summary>crown radius over height as shaped: the middle of Vail's young conifers as drawn (ShrubKit.Look)</summary>
         const double Radius = 0.26;
         /// <summary>young boughs are short and springy: they hold a little less snow than a grown tree's</summary>
         const double SnowHold = 0.85;
 
-        /// <summary>a ring of branches: its height, reach (crown radii), cards, rise and outer bend (rad, up is +), one quad a card</summary>
+        /// <summary>a ring of branches: height, reach (crown radii), cards, rise and outer bend (rad, up is +), one quad a card</summary>
         readonly struct Ring
         {
             public readonly double Y, Reach, Rise, Bend;
@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         static void Trunk(KitBuilder b, double top, double radius, int sides, int swatch, Rgb bark) =>
-            Tube(b, new[] { new Pt(0, 0, 0, radius), new Pt(0, top, 0, radius * 0.3) }, sides, TreeAtlas.BarkRect(swatch), bark, y => 0.65 + 0.25 * y);
+            Tube(b, new[] { new Pt(0, 0, 0, radius), new Pt(0, top, 0, radius * 0.3) }, sides, TreeAtlas.BarkRect(swatch),
+                bark, y => 0.65 + 0.25 * y);
 
         static void Rings(KitBuilder b, Func<double> r, Ring[] rings, int[] cells, double width, Rgb needle)
         {
@@ -90,13 +91,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double len = Radius * ring.Reach * (0.88 + 0.2 * r()) / Math.Cos(rise + ring.Bend / 2), reach = Radius * ring.Reach;
                     var dir = new V3(Math.Cos(az) * Math.Cos(rise), Math.Sin(rise), Math.Sin(az) * Math.Cos(rise));
                     double roll = (j % 2 == 1 ? 1 : -1) * (0.45 + 0.4 * r());
-                    Card(b, new V3(0, ring.Y + 0.02 * (r() - 0.5), 0), dir, len, len * width, roll, -ring.Bend, TreeAtlas.CellRect(cells[i % cells.Length]),
+                    Card(b, new V3(0, ring.Y + 0.02 * (r() - 0.5), 0), dir, len, len * width, roll, -ring.Bend,
+                        TreeAtlas.CellRect(cells[i % cells.Length]),
                         needle, (x, y, z, t) => (0.6 + 0.4 * Clamp01(Sim.Geom2D.Length(x, z) / reach)) * (0.85 + 0.15 * y), ring.Single);
                 }
             }
         }
 
-        /// <summary>the shaded middle of the crown, so the sky does not show between the boughs: two crossed cards from y up (or down)</summary>
+        /// <summary>the shaded middle of the crown, so no sky shows between the boughs: two crossed cards from y up (or down)</summary>
         static void Middle(KitBuilder b, double y, double height, double width, int cell, Rgb needle)
         {
             b.HoldK = SnowHold * 0.35;
@@ -110,7 +112,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             b.HoldK = SnowHold * 0.5;
             for (int k = 0; k < 2; k++)
-                Card(b, new V3(0, y, 0), new V3(0, 1, 0), height, Radius * width, k * Math.PI / 2 + 0.3, 0, TreeAtlas.CellRect(cell), needle,
+                Card(b, new V3(0, y, 0), new V3(0, 1, 0), height, Radius * width, k * Math.PI / 2 + 0.3, 0,
+                    TreeAtlas.CellRect(cell), needle,
                     (x, yy, z, t) => 1, true);
         }
     }

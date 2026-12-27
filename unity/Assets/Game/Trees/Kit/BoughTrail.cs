@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>a move over this (m), and over 3 times what the speed explains, is a restart or a jump in a replay</summary>
         const double Jump = 3;
 
-        /// <summary>a point of the trail: pack metres, its age (s), the way the rider was going there (unit, or 0 when still) and the push 0..1</summary>
+        /// <summary>a point of the trail: pack metres, age (s), the way the rider went (unit, or 0 when still), the push 0..1</summary>
         public struct Point { public double X, Y, Z, Age, DirX, DirY, Push; }
 
         readonly Point[] points = new Point[Max];
@@ -42,7 +42,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
             // a NaN in the sim never reaches the vertices
             if (!active || !double.IsFinite(r.X + r.Y + r.Z + speed)) { riding = false; return; }
-            var body = new Point { X = r.X, Y = r.Y, Z = r.Z + Middle, Push = StillPush + (1 - StillPush) * Math.Min(1, speed / FullSpeed) };
+            double push = StillPush + (1 - StillPush) * Math.Min(1, speed / FullSpeed);
+            var body = new Point { X = r.X, Y = r.Y, Z = r.Z + Middle, Push = push };
             double flat = Geom2D.Length(r.Vx, r.Vy);
             if (flat > 0.1) (body.DirX, body.DirY) = (r.Vx / flat, r.Vy / flat);
             if (Count > 0)

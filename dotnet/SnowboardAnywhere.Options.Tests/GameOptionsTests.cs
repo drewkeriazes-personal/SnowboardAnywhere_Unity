@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.ShadowType, o.People }, Has.All.Null);
             Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
             Assert.That(new[] { o.LowGfx, o.TimeNow, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
-                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.NoBurial, o.EvenStems, o.NoClumps }, Has.All.False);
+                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.NoBurial, o.EvenStems, o.NoClumps, o.NoSnowPads }, Has.All.False);
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(o.ToString(), Is.EqualTo(""));
         }
@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("lowgfx")] [TestCase("bridgeguess")]
         [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
         [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
-        [TestCase("noforestsound")] [TestCase("nomountainshade")]
+        [TestCase("nosnowpads")] [TestCase("noforestsound")] [TestCase("nomountainshade")]
         public void TsFlags(string name)
         {
             var o = Url(name);

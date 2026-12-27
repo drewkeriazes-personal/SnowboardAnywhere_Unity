@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             for (int i = 0; i < 300; i++) trail.Step(At(3, 4, 0), 1 / 60.0, true);
             Assert.That(trail[0].Push, Is.EqualTo(0.35).Within(1e-9));
             Assert.That((trail[0].DirX, trail[0].DirY), Is.EqualTo((0.0, 0.0)), "aside, not along");
-            Assert.That(Ride(1, 1 / 60.0)[0].Push, Is.EqualTo(1), "the full push at speed");
+            Assert.That(Ride(1, 1 / 60.0)[0].Push, Is.EqualTo(1).Within(1e-9), "the full push at speed");
         }
     }
 }

@@ -285,7 +285,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             return Shrubs.Stage(WorldFrame.Point(s.X + east, s.Y, s.Z + bury.Visible - h), h, look, bury);
         }
 
-        /// <summary>a tree to look at up close: a kit species, or a shrub mesh when Shrub is set; the camera's distances from its trunk (m)</summary>
+        /// <summary>a tree to look at up close: a kit species, or a shrub mesh when Shrub is set; the camera's distances (m)</summary>
         sealed class CloseUp
         {
             public string Name;
@@ -346,7 +346,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 var trail = new BoughTrail();
                 for (int f = 0; since[k] >= 0 && f <= 90; f++)
-                    trail.Step(new BrushRider { X = s.X - 1.7, Y = s.Y + 12 * (f / 60.0 - 1.5 + since[k]), Z = s.Z, Vy = 12 }, 1 / 60.0, true);
+                    {
+                    double t = f / 60.0 - 1.5 + since[k];
+                    trail.Step(new BrushRider { X = s.X - 1.7, Y = s.Y + 12 * t, Z = s.Z, Vy = 12 }, 1 / 60.0, true);
+                }
                 TreeSnowShed.Show(trail);
                 Paste(o, Render(s, Px, Px), k * Px, 0);
             }

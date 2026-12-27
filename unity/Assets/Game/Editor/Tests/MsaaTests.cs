@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.EditorTests
 
         /// <summary>
         /// Every tree LOD and the shrubs take alpha to coverage from the camera's target each Draw (the only writer; the
-        /// shaders' default is the alpha test); the young conifers always alpha test, as TS Shrubs.ts. On the GPU, needs packs/vail.
+        /// shaders' default is the alpha test); the young firs always alpha test, as TS Shrubs.ts. On the GPU, needs packs/vail.
         /// </summary>
         [Test]
         public void EveryTreeLodFollowsTheMsaaRule()

@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>how far inside the cell a shoot's tip stays, for its needles to end at the margin</summary>
         double Reach => Margin + NeedleLen;
 
-        /// <summary>a side twig from the stem at t, as long as the outline lets it be and the margin holds; null: too short to draw</summary>
+        /// <summary>a side twig from the stem at t, as long as the outline and the margin let it be; null: too short to draw</summary>
         Curve Twig(Curve stem, double t, int side)
         {
             var (bx, by) = stem.At(t);
@@ -126,7 +126,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             const int steps = 12;
             var s = new Strokes();
-            for (int i = 0; i < steps; i++) Line(s, k.At((double)i / steps), k.At((i + 1.0) / steps), Wood, KitParts.Lerp(from, to, (double)i / steps));
+            for (int i = 0; i < steps; i++)
+                Line(s, k.At((double)i / steps), k.At((i + 1.0) / steps), Wood, KitParts.Lerp(from, to, (double)i / steps));
             s.Flush(canvas);
         }
 
@@ -173,8 +174,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 {
                     double lean = side * KitParts.Lerp(SpreadFrom, SpreadTo, r()), l = NeedleLen * (0.65 + 0.35 * r());
                     for (int p = 0; p < (Pairs ? 2 : 1); p++, lean += side * 0.16)
-                        Line(s, from, (from.x + Math.Cos(a + lean) * l, from.y + Math.Sin(a + lean) * l), KitParts.Lerp(Lo, Hi, lit + 0.45 * (r() - 0.4)),
-                            NeedleWidth * (0.8 + 0.4 * r()));
+                        Line(s, from, (from.x + Math.Cos(a + lean) * l, from.y + Math.Sin(a + lean) * l),
+                            KitParts.Lerp(Lo, Hi, lit + 0.45 * (r() - 0.4)), NeedleWidth * (0.8 + 0.4 * r()));
                 }
             }
             s.Flush(canvas);

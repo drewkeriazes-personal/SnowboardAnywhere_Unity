@@ -8,7 +8,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// the atlas's size, linear, row 0 at the bottom. R and G are the tangent normal's x (along u) and y (along v) as
     /// 128 + 127 n, read from the grey as a height; B is how much sunlight the texel lets through: needles are thin, more
     /// so where few others surround them, the needle mass is thicker, and stems, bare twigs and bark let none through.
-    /// A is 255 here; the bake lays <see cref="SnowCatch"/> into it. Transparent texels carry the flat normal and their cell's mean translucency, so the mips do not fringe.
+    /// A is 255 here; the bake lays <see cref="SnowCatch"/> into it. Transparent texels carry the
+    /// flat normal and their cell's mean translucency, so the mips do not fringe.
     /// </summary>
     public static class CardMaps
     {

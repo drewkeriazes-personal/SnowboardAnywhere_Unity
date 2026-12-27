@@ -13,10 +13,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// </summary>
     public static class SnowCatch
     {
-        /// <summary>the map's weight in the blended noise (TreeKit.hlsl TREE_PAD_K); the round noise left breaks up the pads' edges</summary>
+        /// <summary>the map's weight in the noise (TreeKit.hlsl TREE_PAD_K); the round noise left breaks up the pads' edges</summary>
         public const double MapShare = 0.85;
-        /// <summary>the alpha of everything that is no needle card</summary>
-        public const byte Neutral = 128;
+        /// <summary>the map off the needle cards, which nothing reads: BC7 keeps 255 exactly, and 128 a step off</summary>
+        public const byte Neutral = 255;
         /// <summary>how much of the catch a texel loses per texel of distance from its stem</summary>
         const double Fall = 0.06;
         /// <summary>the lift in contrast past level 0: the sampler blends two mips, which flattens the map</summary>

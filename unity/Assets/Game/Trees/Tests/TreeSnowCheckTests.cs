@@ -108,7 +108,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             float F() => (float)r.NextDouble();
             var cases = new Case[256];
             for (int i = 0; i < cases.Length; i++)
-                cases[i] = new Case { Up = F() * 2 - 1, Hold = F(), Y = F(), N = F(), Load = F(), Ghost = ghost, K = 1, Kind = kind, Map = F(), Normal = new Vector2(F() - 0.5f, F() - 0.5f).normalized };
+                cases[i] = new Case
+                {
+                    Up = F() * 2 - 1, Hold = F(), Y = F(), N = F(), Load = F(), Ghost = ghost, K = 1, Kind = kind, Map = F(),
+                    Normal = new Vector2(F() - 0.5f, F() - 0.5f).normalized,
+                };
             return cases;
         }
 

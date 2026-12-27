@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>the snow a stem or twig holds (near vertical: a little on the upper side)</summary>
         const double StemHold = 0.15;
 
-        /// <summary>every built mesh, indexed as <see cref="ShrubLook.Mesh"/>; the young firs' slots (11..14) are null: the kit's LOD1</summary>
+        /// <summary>every built mesh, indexed as <see cref="ShrubLook.Mesh"/>; the young firs (11..14) are null: the kit's LOD1</summary>
         public static KitMesh[] Build(double[] cellMean, double[] barkMean)
         {
             var o = new KitMesh[MeshCount];

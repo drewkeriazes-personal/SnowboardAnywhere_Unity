@@ -266,7 +266,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return (byte)Math.Floor((c <= 0.0031308 ? c * 12.92 : 1.055 * Math.Pow(c, 1 / 2.4) - 0.055) * 255 + 0.5);
         }
 
-        internal static double SrgbToLin(int v) { double c = v / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        internal static double SrgbToLin(int v)
+        {
+            double c = v / 255.0;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
 
         static IEnumerable<(int x, int y, int w, int h)> Regions()
         {
@@ -319,7 +323,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 for (int y = yTop; y < yTop + h; y++)
                 {
                     int row = (A - 1 - y) * A;
-                    for (int x = x0; x < x0 + w; x++) { int o = (row + x) * 4; if (bas[o + 3] >= 128) { sum += bas[o + 1]; sumLin += SrgbToLin(bas[o + 1]); n++; } }
+                    for (int x = x0; x < x0 + w; x++) 
+                    {
+                        int o = (row + x) * 4;
+                        if (bas[o + 3] >= 128) { sum += bas[o + 1]; sumLin += SrgbToLin(bas[o + 1]); n++; }
+                    }
                 }
                 double g = n > 0 ? Math.Floor(sum / n + 0.5) : 128;
                 if (fill)

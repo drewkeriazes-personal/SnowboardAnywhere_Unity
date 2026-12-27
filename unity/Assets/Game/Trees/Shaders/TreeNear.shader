@@ -166,11 +166,12 @@ Shader "Game/Trees/Near"
             float3 rel = TreeRotate(p * float3(t.r, t.h, t.r), t.yaw);
             // the snow reads its place on the bough at rest, so it swings with it
             o.snowRel = rel;
-            // a brushed bough swings by the square of its reach from the trunk, as a beam bends
-            if (v.holdRootKind.z > 0.5 && TreeNudgeNear(t.pos, t.r))
+            // a brushed bough, twig or shrub swings by the square of its reach from the trunk, as a beam bends, less in a crown
+            // under 1 m in radius; the trunk stands still
+            if (v.holdRootKind.z > -0.5 && TreeNudgeNear(t.pos, t.r))
             {
                 float reach = saturate(length(p.xz - P.y * v.core.zw));
-                rel += TreeNudge(t.pos + rel, reach * reach);
+                rel += TreeNudge(t.pos + rel, reach * reach * saturate(t.r));
             }
             o.positionWS = t.pos + rel;
             o.normalWS = TreeRotate(normalize(v.normalOS / float3(t.r, t.h, t.r)), t.yaw);
@@ -268,7 +269,8 @@ Shader "Game/Trees/Near"
                     float l2 = load * (1.0 - _TreeSnow.y * saturate(dot(bent.xz, sun.direction.xz) * 1.5) * (1.0 - ghost)) * (1.0 - shed);
                     float ghostK = ghost * (1.0 - shed);
                     float light;
-                    cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghostK, _SnowK, i.color.a, det.a, bent.xz, light);
+                    cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghostK, _SnowK,
+                        i.color.a, det.a, bent.xz, light);
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }
