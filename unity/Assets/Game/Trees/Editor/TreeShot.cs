@@ -22,9 +22,11 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     ///   distance.png            a row from 20 m to 2 km through the real bands
     ///   lineup-snow-&lt;l&gt;.png     the lineup at snow load 0.5, 1 and as snow ghosts
     ///   shrubs.png              every shrub mesh under 0, 0.5 and 1.5 m of snow
+    ///   close-&lt;subject&gt;.png    one tree as a rider passes it, near and a little farther (columns), at snow load 0, 0.35, 0.7
+    ///                           and 1 (rows), at the game's pixels a degree
     /// Batchmode on the GPU, the project closed in the Editor:
     ///   Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Trees.EditorTools.TreeShot.Run
-    ///     [-pack vail] [-out docs/compare/unity/treeshot] [-only lineup,lods,distance,snow,shrubs] -logFile -
+    ///     [-pack vail] [-out docs/compare/unity/treeshot] [-only lineup,lods,distance,snow,shrubs,close] -logFile -
     /// </summary>
     public static class TreeShot
     {
@@ -33,7 +35,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         /// <summary>a height per shrub kind (m): willow, juniper, sagebrush, young conifer, Gambel oak</summary>
         static readonly double[] ShrubHeight = { 1.6, 0.8, 0.9, 2, 2.2 };
         const int W = 1600;
-        const string AllShots = "lineup,lods,distance,snow,shrubs";
+        const string AllShots = "lineup,lods,distance,snow,shrubs,close";
 
         static CommandArgs Args => CommandArgs.Current;
 
@@ -88,6 +90,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 Write(s, "lineup-snow-ghost.png", Lineup(s, 1, true));
             }
             if (only.Contains("shrubs")) Write(s, "shrubs.png", ShrubRows(s));
+            if (only.Contains("close"))
+                foreach (var c in CloseUps) Write(s, $"close-{c.Name}.png", Close(s, c));
 
             var kit = KitFile.Read(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
             Debug.Log("TreeShot: " + TreeKitBudget.Table(kit));
@@ -246,27 +250,78 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             double[] depths = { 0, 0.5, 1.5 };
             const int StripH = 300;
             var o = new Texture2D(W, StripH * depths.Length, TextureFormat.RGB24, false);
-            var species = ShippedContract.Value.Species;
-            // the shrubs' band is a live Shrubs' to set (Shrubs.ShowBand); here every shrub is in it
-            Shader.SetGlobalVector("_ShrubBand", new Vector4(-2, -1, 1e8f, 1e8f + 1));
+            ShowEveryShrub();
             for (int k = 0; k < depths.Length; k++)
             {
                 var row = new List<TreeGpu>();
                 for (int m = 0; m < ShrubKit.MeshCount; m++)
                 {
-                    int kind = Array.FindLastIndex(ShrubKit.FirstMesh, f => f <= m);
-                    double h = ShrubHeight[kind], east = (m - (ShrubKit.MeshCount - 1) / 2.0) * 3;
-                    int young = ShrubKit.YoungMesh(m);
-                    double crown = young >= 0 ? species.CrownRatio[ShrubKit.YoungSpecies[young / TreeSpecies.Variants]] * h * 1.35
-                        : kind == ShrubKit.Willow ? Math.Min(ShrubKit.Kinds[kind].Radius * h, 0.35 * h) : ShrubKit.Kinds[kind].Radius * h;
-                    var look = new ShrubLook { Kind = kind, Mesh = m, Crown = crown, Tint = 1, Jitter = 1 };
-                    var bury = ShrubKit.Bury(kind, h, depths[k]);
-                    if (bury.Visible < Shrubs.MinShow) continue;
-                    row.Add(Shrubs.Stage(WorldFrame.Point(s.X + east, s.Y, s.Z + bury.Visible - h), h, look, bury));
+                    if (Shrub(s, m, (m - (ShrubKit.MeshCount - 1) / 2.0) * 3, depths[k]) is TreeGpu shrub) row.Add(shrub);
                 }
                 Place(s, InstanceLayer.Shrub, row.ToArray());
                 Aim(s, new Vector3(0, 2.5f, -30), new Vector3(0, 0.8f, 0), 22);
                 Paste(o, Render(s, W, StripH), 0, o.height - StripH * (k + 1));
+            }
+            return o;
+        }
+
+        /// <summary>the shrubs' band is a live Shrubs' to set (Shrubs.ShowBand); here every shrub is in it</summary>
+        static void ShowEveryShrub() => Shader.SetGlobalVector("_ShrubBand", new Vector4(-2, -1, 1e8f, 1e8f + 1));
+
+        /// <summary>shrub mesh m at its kind's height, east m from the origin, under depth m of snow; null: nothing shows</summary>
+        static TreeGpu? Shrub(Scene s, int m, double east, double depth)
+        {
+            int kind = Array.FindLastIndex(ShrubKit.FirstMesh, f => f <= m), young = ShrubKit.YoungMesh(m);
+            double h = ShrubHeight[kind], crown = young >= 0
+                ? ShippedContract.Value.Species.CrownRatio[ShrubKit.YoungSpecies[young / TreeSpecies.Variants]] * h * 1.35
+                : kind == ShrubKit.Willow ? Math.Min(ShrubKit.Kinds[kind].Radius * h, 0.35 * h) : ShrubKit.Kinds[kind].Radius * h;
+            var look = new ShrubLook { Kind = kind, Mesh = m, Crown = crown, Tint = 1, Jitter = 1 };
+            var bury = ShrubKit.Bury(kind, h, depth);
+            if (bury.Visible < Shrubs.MinShow) return null;
+            return Shrubs.Stage(WorldFrame.Point(s.X + east, s.Y, s.Z + bury.Visible - h), h, look, bury);
+        }
+
+        /// <summary>a tree to look at up close: a kit species, or a shrub mesh when Shrub is set; the camera's distances from its trunk (m)</summary>
+        sealed class CloseUp
+        {
+            public string Name;
+            public int Species, Shrub = -1;
+            /// <summary>the height the camera looks at (m)</summary>
+            public float At = 2.4f;
+            public float[] From;
+        }
+
+        static readonly CloseUp[] CloseUps =
+        {
+            new CloseUp { Name = "spruce", Species = 0, From = new[] { 5f, 9f } },
+            new CloseUp { Name = "lodgepole", Species = 4, From = new[] { 3f, 8f } },
+            new CloseUp { Name = "aspen", Species = 1, From = new[] { 3f, 8f } },
+            new CloseUp { Name = "fir", Species = 3, From = new[] { 5f, 9f } },
+            new CloseUp { Name = "young-spruce", Shrub = 7, At = 1, From = new[] { 3f, 6f } },
+            new CloseUp { Name = "young-pine", Shrub = 9, At = 1, From = new[] { 3f, 6f } },
+        };
+
+        /// <summary>
+        /// one tree from a rider's eye, from the south-west: lit by the noon sun, the side the calm wind blows on to its left.
+        /// 800 px over 32 degrees is what a 1080p screen gives at the ride's field of view
+        /// </summary>
+        static Texture2D Close(Scene s, CloseUp c)
+        {
+            const int Px = 800;
+            float[] loads = { 0, 0.35f, 0.7f, 1 };
+            var o = new Texture2D(Px * c.From.Length, Px * loads.Length, TextureFormat.RGB24, false);
+            ShowEveryShrub();
+            s.Grid.SetActive(false); s.Rider.SetActive(false); // both stand where the tree does
+            if (c.Shrub < 0) Place(s, InstanceLayer.Tree, new[] { Tree(s, c.Species, 0, 0, 0, s.Z, Height[c.Species]) });
+            else if (Shrub(s, c.Shrub, 0, 0) is TreeGpu shrub) Place(s, InstanceLayer.Shrub, new[] { shrub });
+            for (int l = 0; l < loads.Length; l++)
+            {
+                (s.Trees.snowLoad, s.Trees.snowMelt, s.Trees.snowGhost) = (loads[l], 0, 0);
+                for (int d = 0; d < c.From.Length; d++)
+                {
+                    Aim(s, new Vector3(-0.6f * c.From[d], 1.7f, -0.8f * c.From[d]), new Vector3(0, c.At, 0), 32);
+                    Paste(o, Render(s, Px, Px), d * Px, o.height - Px * (l + 1));
+                }
             }
             return o;
         }
