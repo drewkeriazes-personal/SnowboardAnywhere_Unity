@@ -198,9 +198,9 @@ Shader "SnowboardAnywhere/Terrain"
                 float vForest = fine ? i.mask.a : cov.x * cov.y;
                 // past the resort the relief map says how steep it is, from heights finer than the chunks', and once it decides
                 // alone the near rock and scree, whose noise is finer than a pixel there, are not worked out
-                float reliefK = 0.0; float4 relief = 0.0;
+                float reliefK = 0.0, summerRock = cov.z * cov.y; float4 relief = 0.0;
                 TERM_BRANCH if (TERM_ON(TERM_FAR_RELIEF)) reliefK = ReliefShare(pxy, dist);
-                [branch] if (reliefK > 0.0) relief = ReliefAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z));
+                [branch] if (reliefK > 0.0) relief = ReliefAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), summerRock);
                 float reliefOwn = 1.0 - reliefK * relief.w; // the share the chunk's own rock and scree keep
                 float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest)) * (reliefOwn > 0.0);
                 float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV) * (reliefOwn > 0.0);
@@ -324,7 +324,7 @@ Shader "SnowboardAnywhere/Terrain"
                     float ledge = smoothstep(lerp(0.8, 0.72, _TerrainSnowCover), lerp(0.93, 0.85, _TerrainSnowCover), rockN.y + ledgeN);
                     rockCov *= 1.0 - 0.9 * ledge;
                 }
-                [branch] if (reliefK > 0.0) ReliefRock(ReliefRockShare(relief, cov.z * cov.y, wp, pixM) * (1.0 - vForest),
+                [branch] if (reliefK > 0.0) ReliefRock(ReliefRockShare(relief, summerRock, wp, pixM) * (1.0 - vForest),
                     1.0 - reliefOwn, _TerrainSnowCover, rockAlb, rockR, rockCov0, rockCov);
                 snow = lerp(snow, float3(0.97, 0.98, 1.0), 0.7 * saturate(rockCov0 - rockCov)); // newly buried rock is fresh snow
                 float3 screeN = ngW, screeAlb = 0.0; float screeR = 0.0, screeCov = 0.0;

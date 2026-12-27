@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         const int Tile = 64;
 
         /// <summary>a square height set from the height at each sample's centre, its south-west corner at (min, min)</summary>
-        static HeightSet Set(double res, int tiles, double min, Func<double, double, double> z)
+        internal static HeightSet Set(double res, int tiles, double min, Func<double, double, double> z)
         {
             double max = min + res * Tile * tiles;
             var set = new HeightSet("none", new GridMeta

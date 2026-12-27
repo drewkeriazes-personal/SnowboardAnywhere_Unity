@@ -137,6 +137,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("stands")] public StandsMeta Stands;
         [JsonProperty("cover")] public CoverMeta Cover;
         [JsonProperty("canopy")] public CanopyMeta Canopy;
+        /// <summary>null in a pack without the layer</summary>
+        [JsonProperty("winterRock")] public WinterRockMeta WinterRock;
         [JsonProperty("treeLines")] public TreeLinesMeta TreeLines;
         [JsonProperty("bounds")] public Box Bounds;
         /// <summary>the kit species version of the records' ids; <see cref="HasTreeSpecies"/> is false in older packs (TS: undefined)</summary>

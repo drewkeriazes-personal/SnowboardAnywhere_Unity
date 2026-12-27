@@ -15,10 +15,11 @@ RWStructuredBuffer<float4> Out; // two a point: the normal and the rock; the roc
 void Relief(uint3 id : SV_DispatchThreadID)
 {
     float4 a = In0[id.x], b = In1[id.x];
-    float4 r = ReliefAt(a.xy, 0.0, 0.0);
+    float summer = b.w;
+    float4 r = ReliefAt(a.xy, 0.0, 0.0, summer);
     float3 alb = 1.0;
     float rough = 1.0, bare = a.z, cover = a.z;
-    ReliefRock(ReliefRockShare(r, b.w, 0.0, 100.0), r.w, a.w, alb, rough, bare, cover);
+    ReliefRock(ReliefRockShare(r, summer, 0.0, 100.0), r.w, a.w, alb, rough, bare, cover);
     Out[2 * id.x] = float4(ReliefNormal(r, b.xyz), cover);
     Out[2 * id.x + 1] = float4(alb, r.w);
 }

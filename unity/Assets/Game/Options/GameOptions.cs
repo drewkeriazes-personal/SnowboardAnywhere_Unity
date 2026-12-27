@@ -99,6 +99,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
+            new OptionSpec("farRock", OptionKind.Text, true, "the far mountains' rock in a pack with the winter rock layer",
+                new[] { "steepness", "winter", "both" }),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
             new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
@@ -382,6 +384,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool DebugMoguls => DebugHud && Debug == "moguls";
         public string Rider => Text("rider");
         public string Lens => Text("lens");
+        public string FarRock => Text("farRock");
         public string Stance => Text("stance");
         public bool LowGfx => Has("lowgfx");
         public CamOption? Cam => Text("cam") switch { "eye" => CamOption.Eye, "fp" => CamOption.FirstPerson, _ => (CamOption?)null };
