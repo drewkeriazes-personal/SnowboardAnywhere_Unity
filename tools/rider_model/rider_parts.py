@@ -101,9 +101,9 @@ def w_pants(p):
     """
     z, behind = p[:, 2], smoothstep(0, 0.06, p[:, 1])
     w = side_chain(p, ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot"], ["Hips", "RightUpLeg", "RightLeg", "RightFoot"],
-                   [groin(p), 0.49, ANKLE_FROM], [0.20 + 0.10 * smoothstep(0, 0.10, p[:, 1]), 0.26, ANKLE_OVER],
+                   [groin(p), 0.49, ANKLE_FROM], [0.20 + 0.25 * smoothstep(0, 0.10, p[:, 1]), 0.26, ANKLE_OVER],
                    blend=0.03 * smoothstep(0.74, 0.82, z) + 0.05 * behind * smoothstep(0.78, 0.88, z))
-    c = 0.80 * (1 - smoothstep(0.0, 0.11, np.abs(p[:, 0]))) * smoothstep(0.71 - 0.05 * behind, 0.84 + 0.04 * behind, z)
+    c = (0.80 - 0.15 * behind) * (1 - smoothstep(0.0, 0.11, np.abs(p[:, 0]))) * smoothstep(0.71 - 0.15 * behind, 0.84 + 0.04 * behind, z)
     hips = to_matrix(len(p), (1.0, {"Hips": np.ones(len(p))}))
     return (1 - c)[:, None] * w + c[:, None] * hips
 
@@ -145,7 +145,7 @@ HEM_PIVOT_Z = J[0][2] + 0.04
 CUFF_PIVOT_Z = J[B["LeftLeg"]][2] - 0.09
 CUFF_FREE_Z = 0.17  # the cuff swings most over the boot's top and least at the hem, close inside the binding
 HOOD_PIVOT_Z, HOOD_FREE_Z = 1.60, 1.38
-THIGH_HEM_SHARE = 0.15  # in front and at the sides the hem lies on the thighs and goes with them
+THIGH_HEM_SHARE = 0.06  # in front and at the sides the hem lies on the thighs and goes with them
 HEM_SHARE, CUFF_SHARE, HEM_OF_CUFF_SHARE, HOOD_SHARE = 0.6, 0.62, 0.18, 0.6
 
 

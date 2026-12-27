@@ -167,7 +167,7 @@ LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back): roomy over the thig
 
 def leg_hem(p):
     """the height the pants end at: in front over the boot's top, a finger over the binding's ankle strap"""
-    return LEG_HEM + 0.016 * smoothstep(0.03, -0.09, p[:, 1])
+    return LEG_HEM + 0.019 * smoothstep(0.03, -0.09, p[:, 1])
 
 
 def pants_ease(p):
@@ -206,7 +206,7 @@ def calmed(pattern, quads, v):
 
 def calmed_hem(pattern, quads, v):
     """the draped jacket with the small crumples where its hem lies on the thighs run together: a heavy shell's hem hangs flat there"""
-    where = smoothstep(0.12, 0.04, pattern[:, 1]) * smoothstep(HEM + 0.14, HEM + 0.06, pattern[:, 2])
+    where = smoothstep(0.12, 0.04, pattern[:, 1]) * smoothstep(HEM + 0.22, HEM + 0.12, pattern[:, 2])
     return _smoothed(quads, v, where, 25)
 
 

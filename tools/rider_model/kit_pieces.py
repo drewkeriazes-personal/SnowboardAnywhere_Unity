@@ -98,14 +98,15 @@ def nearest_on(v, f, attr, p):
 def hem_drop(pattern, bind, share=.7):
     """
     how far the jacket's hem hangs higher than cut once a crouch's drape is stood up straight, as a function of the
-    pattern: most of it is taken out, fading up the coat, so the hem runs level on a rider who stands
+    pattern: most of it is taken out, and in front, where it would arch between the thighs, all, fading up the coat, so the hem
+    runs level on a rider who stands
     """
     turn = lambda p: np.arctan2(p[:, 0], -p[:, 1])
     rim = np.abs(pattern[:, 2] - C.HEM) < .012
     at, up = turn(pattern[rim]), bind[rim, 2] - pattern[rim, 2]
     grid = np.linspace(-np.pi, np.pi, 49)
     near = np.exp(-((np.angle(np.exp(1j * (grid[:, None] - at)))) / .16) ** 2)
-    lift = share * (near @ up) / near.sum(1)
+    lift = (share + (1 - share) * smoothstep(2.0, 1.3, np.abs(grid))) * (near @ up) / near.sum(1)
     return lambda p: np.interp(turn(p), grid, lift) * smoothstep(C.HEM + .20, C.HEM + .02, p[:, 2])
 
 

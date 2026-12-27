@@ -13,7 +13,8 @@ from sdf import smoothstep
 # the poses the hem is fitted in: the stand, and those that raise a thigh or fold the hips the most
 UPRIGHT = ("relaxed", "neutral")
 FOLDED = ("carveToeDeep", "carveHeelDeep", "tuck", "squat", "land", "grab", "tuckGrab", "skiTuck", "skiSquat", "boardSeated")
-GAP, NEAR = .008, .06  # m off the pants, and how near two points were at rest to be the hem and the cloth under it
+GAP, NEAR = .008, .09  # m off the pants, and how near two points were at rest to be the hem and the cloth under it
+LOWER = .03  # m: a bent hip slides the pants up under the hem, so it goes with the cloth this far below it
 SPOTS = np.array([(a, b, 2 - a - b) for a in range(3) for b in range(3 - a)]) / 2  # over a triangle
 
 
@@ -62,9 +63,9 @@ def over_thighs(p):
 
 
 def ride(jacket, pants, on):
-    """the hem's weights those of the pants under it, less what its chains already hang on the hips. `on`: 0..1 a vertex"""
+    """the hem's weights those of the pants a little under it, less what its chains already hang on the hips. `on`: 0..1 a vertex"""
     own = pants.lf[~pants.lining]
-    under = spots(pants.w, own)[nearest(jacket.bind, spots(pants.bind, own))]
+    under = spots(pants.w, own)[nearest(jacket.bind - (0, 0, LOWER), spots(pants.bind, own))]
     under = around(jacket.lf, len(under), under, 4, .5)
     under[:, R.B["Hips"]] = np.maximum(under[:, R.B["Hips"]] - jacket.share, 0)
     w = (1 - on)[:, None] * jacket.w + on[:, None] * under / np.maximum(under.sum(1, keepdims=True), 1e-9)
@@ -113,5 +114,5 @@ def lay_over(jacket, pants, trunk):
     jacket.eased = np.maximum(jacket.eased, on)  # a shape of its own at rest, so its own normals
     band = np.nonzero(body & (jacket.lp[:, 2] < C.HEM + .18))[0]
     # a deep fold presses the thigh into the belly, where nobody sees it: standing the hem clear of that would flare it at rest
-    stand_off(jacket, pants, band, FOLDED, .012)
+    stand_off(jacket, pants, band, FOLDED, .022)
     stand_off(jacket, pants, band, UPRIGHT, .03)

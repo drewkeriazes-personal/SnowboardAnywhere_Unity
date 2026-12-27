@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     {
         const string GearFolder = "Gear/";
         /// <summary>how often the kit's weave repeats over the gear's textures: 5 cm a time, from build_gear.py's texels a metre</summary>
-        const float GearTiles = 2048 / 1913f / 0.05f;
+        const float GearTiles = 2048 / 1936f / 0.05f;
 
         /// <summary>the board's mesh in the file; null for the Original rider's plain strip and for skis</summary>
         readonly string boardMesh;
