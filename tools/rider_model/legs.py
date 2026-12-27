@@ -117,21 +117,28 @@ def hip_corner(cloth, W, p, over=.06):
 
 
 def hem_crossed(jacket, pants, pj, pp):
-    """the share of the jacket's hem, over the thighs, that stands more than 3 mm under the pants it lay over at rest"""
-    hem = jacket.tris[((jacket.co[:, 2] < .91) & (np.abs(jacket.co[:, 0]) < .27) & (jacket.co[:, 1] < .08))[jacket.tris].all(1)]
-    legs = pants.tris[((pants.co[:, 2] > .68) & (pants.co[:, 2] < .97))[pants.tris].all(1)]
+    """
+    the share of the jacket's hem over the thighs that stands more than 3 mm under the pants it lay over at rest, and of its middle
+    that stands under any: there the crotch comes out over it in a squat
+    """
+    x, y, z = np.abs(jacket.co[:, 0]), jacket.co[:, 1], jacket.co[:, 2]
+    thighs, middle = (z < .91) & (x < .27) & (y < .08), (z < .95) & (x < .12) & (y < 0)
+    legs = pants.tris[((pants.co[:, 2] > .62) & (pants.co[:, 2] < .97))[pants.tris].all(1)]
     n = np.cross(pp[legs[:, 1]] - pp[legs[:, 0]], pp[legs[:, 2]] - pp[legs[:, 0]])
     n = np.tile(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), (len(SPOTS), 1))
-    at, cloth, was, under = surface(pj, hem), surface(pp, legs), surface(jacket.co, hem), surface(pants.co, legs)
-    crossed = 0
-    for i in range(0, len(at), 256):
-        k = np.linalg.norm(at[i:i + 256, None] - cloth[None], axis=2).argmin(1)
-        deep = -((at[i:i + 256] - cloth[k]) * n[k]).sum(1)
-        crossed += ((deep > .003) & (np.linalg.norm(was[i:i + 256] - under[k], axis=1) < .10)).sum()
-    return float(crossed / len(at))
+    cloth, under, out = surface(pp, legs), surface(pants.co, legs), []
+    for part, reach in ((thighs, .10), (middle, 9)):
+        hem = jacket.tris[part[jacket.tris].all(1)]
+        at, was, crossed = surface(pj, hem), surface(jacket.co, hem), 0
+        for i in range(0, len(at), 256):
+            k = np.linalg.norm(at[i:i + 256, None] - cloth[None], axis=2).argmin(1)
+            deep = -((at[i:i + 256] - cloth[k]) * n[k]).sum(1)
+            crossed += ((deep > .003) & (np.linalg.norm(was[i:i + 256] - under[k], axis=1) < reach)).sum()
+        out.append(float(crossed / len(at)))
+    return out
 
 
-HEM_POSES = ("relaxed", "neutral", "carveToeDeep", "tuck", "squat", "skiTuck", "boardSeated")
+HEM_POSES = ("relaxed", "neutral", "carveToeDeep", "tuck", "squat", "land", "skiTuck", "boardSeated")
 
 # ---------------------------------------------------------------- the boot, the pant leg and the binding
 
@@ -259,7 +266,9 @@ def check(cloths, cases, drawn, loads):
         seen(f"{c.name[6:]} calf's share of the thigh", calf / thigh, CALF_SHARE, "standing")
     for what, W, P in cases:
         if what in HEM_POSES:
-            seen(f"hem crossed, {what}", hem_crossed(jacket, pants, drawn(jacket, W, P, None, None), drawn(pants, W, P, None, None)), HEM, what)
+            on, under = (drawn(c, W, P, None, None) for c in (jacket, pants))
+            for part, share in zip(("crossed", "middle under"), hem_crossed(jacket, pants, on, under)):
+                seen(f"hem {part}, {what}", share, HEM, what)
         for c in (pants, far):
             p = drawn(c, W, P, None, None)
             bent = [s for s in ("Left", "Right") if (np.array(W[s + "UpLeg"])[:, 2] @ np.array(W[s + "Leg"])[:, 2]) < .87]
