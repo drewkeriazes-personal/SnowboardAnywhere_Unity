@@ -44,6 +44,16 @@ def weights(w):
     return out
 
 
+def chained(w, share, parent):
+    """
+    weights() as RiderRigModel.Clothed hangs them: `share` of each vertex on its cloth chain, which at rest goes with the bone
+    `parent` (one name, or an index a vertex), the rest on the body's bones, and the four largest kept
+    """
+    out = weights(w) * (1 - share)[:, None]
+    out[np.arange(len(w)), R.B[parent] if isinstance(parent, str) else parent] += share
+    return R.limit(out, floor=0)
+
+
 def matrices(W, P):
     """the spread bones' skin matrices for the bones' world turns `W` (mathutils 3x3) and places `P`"""
     out = []
@@ -63,6 +73,7 @@ def matrices(W, P):
 def build(rig, objects):
     """the spread bones in a Blender rig and the garments' weights on them, for the previews (the file in the game has neither)"""
     import bpy
+    from volume import Cloth
     names = [f"{name} {k}" for name, steps in JOINTS.items() for k in range(1, steps)]
     if names[0] in rig.data.bones:
         return
@@ -74,13 +85,7 @@ def build(rig, objects):
         b.head, b.tail = at, at + np.array([0, 0, .05])
     bpy.ops.object.mode_set(mode="OBJECT")
     for ob in objects:
-        w = np.zeros((len(ob.data.vertices), len(R.BONES)))
-        for v in ob.data.vertices:
-            for g in v.groups:
-                name = ob.vertex_groups[g.group].name
-                if name in R.B:
-                    w[v.index, R.B[name]] = g.weight
-        w = weights(w)
+        w = Cloth(ob, []).game_weights()
         for j, name in enumerate([*R.BONES, *names]):
             group = ob.vertex_groups.get(name) or ob.vertex_groups.new(name=name)
             group.remove(range(len(w)))

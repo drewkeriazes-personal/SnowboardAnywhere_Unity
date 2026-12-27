@@ -37,6 +37,8 @@ B, DOWN = R.B, Vector((0, 0, -1))
 
 
 LIMBS = [(-1, "R"), (1, "L")]
+# the bone each cloth region's chain hangs from (rider_parts.CLOTH_GROUPS, after "none"), as RiderRigModel.BuildChains has them
+CHAIN_FROM = ["Hips", "Hips", "Hips", "Hips", "Hips", "LeftLeg", "RightLeg", "Spine2"]
 LEVELS = (.25, .5, .75)  # a joint's rings: where the bones past it carry this much of the cloth, so one ring turns as one
 ACROSS = {"trunk": (-.05, .05), "L": (.05, .6), "R": (-.6, -.05)}  # a ring's middle in x (Blender's frame)
 
@@ -117,6 +119,12 @@ class Cloth:
         np.add.at(self.normal, vi, np.array([c.vector for c in me.corner_normals]))
         self.normal /= np.maximum(np.linalg.norm(self.normal, axis=1, keepdims=True), 1e-9)
 
+    def game_weights(self):
+        """on the bones, the joints' spread ones and, for the free cloth, the bone its chain hangs from"""
+        if not hasattr(self, "_game"):
+            self._game = spread.chained(self.w, self.share, np.array([B[b] for b in CHAIN_FROM])[self.region])
+        return self._game
+
     def _ring(self, name, at, x):
         """the biggest closed loop of the cut with its middle in `x`: (name, edge starts, ends, how far along)"""
         s = self.co[:, 2] - at if isinstance(at, float) else self.w[:, _past(at[0])].sum(1) - at[1]
@@ -171,7 +179,7 @@ def drawn(cloth, W, P, spreading, load=None, wind=None):
     """the garment's vertices in the world for the bones' turns `W` and places `P`"""
     w, m = cloth.w, bone_matrices(W, P)
     if spreading:
-        w, m = spread.weights(w), np.concatenate([m, spread.matrices(W, P)])
+        w, m = cloth.game_weights(), np.concatenate([m, spread.matrices(W, P)])
     skin = np.einsum("nb,bij->nij", w, m)
     out = np.einsum("nij,nj->ni", skin[:, :3, :3], cloth.co) + skin[:, :3, 3]
     if load is not None:

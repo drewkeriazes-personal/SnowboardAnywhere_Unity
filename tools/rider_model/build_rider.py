@@ -40,6 +40,7 @@ sys.path.insert(0, HERE)
 import binding as B  # noqa: E402
 import cloth_cut as C  # noqa: E402
 import grip  # noqa: E402
+import hem  # noqa: E402
 import drape as D  # noqa: E402
 import kit_atlas  # noqa: E402
 import kit_bake as T  # noqa: E402
@@ -78,7 +79,7 @@ def drapes(cache):
     pv, pq = C.pants_sheet()
     pw = spread.weights(R.limit(R.w_pants(pv)))
     pin = np.maximum(R.smoothstep(0.98, 1.01, pv[:, 2]), 0.5 * (pv[:, 2] < C.leg_hem(pv) + 0.012))
-    pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots], grow=C.pants_ease(pv), sewn=D.sewn_pose(), weight=0.3)
+    pants, pr = D.drape("pants", pv, pq, pw, pin, [body, boots], grow=C.pants_ease(pv), sewn=D.sewn_pose(), weight=0.3, bend=34.0)
     through = C.inside(pr, D.skins(D.riding_pose()))
     assert through < .01, f"the body stands {through * 100:.0f} cm through the pants: they need more ease there"
     jv, jq = C.jacket_sheet()
@@ -102,21 +103,25 @@ def make(cache):
     for p in P.pieces():
         t = time.time()
         if p.name in cloths:
-            made = P.cloth(p, *cloths[p.name], kit_paint.pants_relief if p.name == "pants" else None, m)
+            pattern, quads, riding = cloths[p.name]
+            if p.name == "pants":
+                riding = C.calmed(pattern, quads, riding)
+            made = P.cloth(p, pattern, quads, riding, kit_paint.pants_relief if p.name == "pants" else None, m)
             P.turn_in(made, P.edge_pants if p.name == "pants" else P.edge_jacket, m)
         else:
             made = P.solid(p, m)
         made.rest_normals(m)
         print(f"  {p.name}: {len(made.hf)} fine, {len(made.lf)} light ({time.time() - t:.0f}s)", flush=True)
         out.append(made)
-    lay_hem(out)
+    lay_hem(out, m)
     return out
 
 
-def lay_hem(mades):
+def lay_hem(mades, m):
     by = {x.piece.name: x for x in mades}
     P.tuck_under(by["pants"])
-    P.lay_over(by["jacket"], by["pants"], C.HEM + .16)
+    hem.lay_over(by["jacket"], by["pants"], P.trunk(by["jacket"].lp))
+    by["jacket"].rest_normals(m)
     return mades
 
 
@@ -335,7 +340,7 @@ def main():
     meshes = [build_object(n, [m for m in skinned if m.piece.ob == n], rig, rider_coll, mats) for n in names]
     default = [o for o in meshes if o.name not in R.VARIANTS]
     m = D.skins(D.riding_pose())
-    lod = build_object("Rider_LOD1", lay_hem([P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS]), rig, rider_coll, mats)
+    lod = build_object("Rider_LOD1", lay_hem([P.far(x, m) for x in skinned if x.piece.ob not in R.VARIANTS], m), rig, rider_coll, mats)
     grip.add_keys([o for o in meshes if o.name in ("Rider_Gloves", "Rider_Mitts")])
     build_body(ref_coll, rig, mats)
     binding = build_binding(rider_coll, next(m for m in mades if m.piece.static))

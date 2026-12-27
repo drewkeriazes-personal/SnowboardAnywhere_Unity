@@ -109,6 +109,18 @@ def hem_drop(pattern, bind, share=.7):
     return lambda p: np.interp(turn(p), grid, lift) * smoothstep(C.HEM + .20, C.HEM + .02, p[:, 2])
 
 
+def cuff_drop(pattern, bind):
+    """how far the pants' hems hang off the line they are cut to, as a function of the pattern: all of it is taken out at the edge"""
+    turn = lambda p: np.arctan2(np.abs(p[:, 0]) - .101, -p[:, 1])
+    grid, rows = np.linspace(-np.pi, np.pi, 97), []
+    for side in (-1, 1):
+        rim = (np.abs(pattern[:, 2] - C.leg_hem(pattern)) < .004) & (pattern[:, 0] * side > 0)
+        near = np.exp(-(np.angle(np.exp(1j * (grid[:, None] - turn(pattern[rim])))) / .10) ** 2)
+        rows.append((near @ (bind[rim, 2] - C.leg_hem(pattern[rim]))) / near.sum(1))
+    return lambda p: np.where(p[:, 0] < 0, np.interp(turn(p), grid, rows[0]), np.interp(turn(p), grid, rows[1])) * smoothstep(
+        .16, .01, p[:, 2] - C.leg_hem(p))
+
+
 class Made:
     """a piece as built: fine and light meshes in the riding pose, each vertex's place on the pattern, and the light one's bind"""
 
@@ -120,10 +132,11 @@ class Made:
         self.share = sum(groups.values()) if groups else np.zeros(len(lp))
         self.w = R.limit(piece.weights(lp), np.where(self.share > 0, 2, 4)) if piece.weights else None
         self.bind = D.unmoved(lv, self.hung(), m) if self.w is not None else lv.copy()
-        self.drop = hem_drop(lp, self.bind) if piece.name == "jacket" else None
+        self.drop = {"jacket": hem_drop, "pants": cuff_drop}[piece.name](lp, self.bind) if piece.name in ("jacket", "pants") else None
         self.eased, self.stood = np.zeros(len(lp)), np.zeros_like(lv)
         if self.drop:
             self.bind[:, 2] -= self.drop(lp)
+        if piece.name == "jacket":
             hung, self.bind = self.bind, C.stood_up(self.bind)
             self.stood = self.bind - hung
             self.eased = smoothstep(.001, .008, np.linalg.norm(self.stood, axis=1))
@@ -225,26 +238,6 @@ def tuck_under(pants, by=.024):
     pants.bind = pants.bind - by * s * T.unit(pants.bind * (1, 1, 0) + (0, -.005, 0))
 
 
-def lay_over(made, inner, top, gap=.007):
-    """the jacket's hem (the pattern under `top`) moved off the pants it hangs over, at rest, by at least `gap`"""
-    bvh = T.tree(inner.bind, inner.lf[~inner.lining])
-    push, inside = np.zeros_like(made.bind), np.isin(np.arange(len(made.bind)), made.lf[made.lining])
-    for i in np.nonzero((made.lp[:, 2] < top) & (trunk(made.lp) > .5))[0]:
-        at, normal, _, _ = bvh.find_nearest(made.bind[i])
-        short = (gap - .0045 * inside[i]) - (made.bind[i] - np.array(at)) @ np.array(normal)
-        if short > 0:
-            push[i] = np.array(normal) * min(short, .04)
-    e = np.concatenate([made.lf[:, [0, 1]], made.lf[:, [1, 2]], made.lf[:, [2, 0]]])
-    e = np.concatenate([e, e[:, ::-1]])
-    count = np.maximum(np.bincount(e[:, 0], minlength=len(push)), 1)[:, None]
-    for _ in range(8):  # spread, so one pushed vertex does not stand out as a spike
-        around = np.zeros_like(push)
-        np.add.at(around, e[:, 0], push[e[:, 1]])
-        around /= count
-        push = np.where((np.linalg.norm(around, axis=1) > np.linalg.norm(push, axis=1))[:, None], around, push)
-    made.bind = made.bind + push
-
-
 def turn_in(made, near_edge, m, depth=.0045):
     """the cloth's inside at its openings: the faces with every corner in `near_edge` (of the pattern), again, a little in"""
     lp, lf = made.lp, made.lf
@@ -309,7 +302,7 @@ def cloth_jacket(p):
     """the hem's four quadrant chains, each vertex split between its two nearest by cos^2 and sin^2 (as RigMesh.Flap does)"""
     x, y = p[:, 0], p[:, 1] - .005
     along = np.clip((R.HEM_PIVOT_Z - p[:, 2]) / (R.HEM_PIVOT_Z - C.HEM), 0, 1) * (trunk(p) > .5)
-    share, r2 = R.HEM_SHARE * along, np.maximum(x * x + y * y, 1e-9)
+    share, r2 = along * (R.THIGH_HEM_SHARE + (R.HEM_SHARE - R.THIGH_HEM_SHARE) * smoothstep(.02, .10, p[:, 1])), np.maximum(x * x + y * y, 1e-9)
     return {"HemLeft": share * (x > 0) * x * x / r2, "HemRight": share * (x < 0) * x * x / r2,
             "HemFront": share * (y < 0) * y * y / r2, "HemBack": share * (y > 0) * y * y / r2}, along
 

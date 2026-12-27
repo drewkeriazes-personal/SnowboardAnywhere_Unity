@@ -9,6 +9,7 @@ import time
 import bpy
 import numpy as np
 
+import cloth_cut as C
 import kit_bake as T
 import kit_paint
 import kit_pieces as P
@@ -166,8 +167,12 @@ def tangents(v, n, f, uv):
     return out
 
 
-def worn(mades, instead=None):
-    """the light meshes a piece sits among, right sides too: `instead` (a variant's object) takes its default's place"""
+def worn(mades, instead=None, on=None):
+    """
+    the light meshes a piece sits among, right sides too: `instead` (a variant's object) takes its default's place. For the jacket
+    (`on` its object) without the pants under it, which never shade its outside: its drape is kept from other pants
+    (build_rider.JACKET), and where the two cross they would bake it black
+    """
     vs, fs, base = [], [], 0
     gone = R.VARIANTS
     for m in mades:
@@ -175,8 +180,9 @@ def worn(mades, instead=None):
         if m.piece.static or (ob in gone and ob != instead) or ob == gone.get(instead):
             continue
         for flip in ((1, -1) if m.piece.mirror else (1,)):
+            f = m.lf[(m.lp[m.lf][:, :, 2] < C.HEM - .06).all(1)] if m.piece.name == "pants" and on == "Rider_Jacket" else m.lf
             vs.append(m.lv * [flip, 1, 1])
-            fs.append((m.lf if flip > 0 else m.lf[:, ::-1]) + base)
+            fs.append((f if flip > 0 else f[:, ::-1]) + base)
             base += len(m.lv)
     return T.tree(np.concatenate(vs), np.concatenate(fs)) if vs else None  # a set of single pieces has none
 
@@ -188,7 +194,7 @@ def bake(mades, lining, size, out, over=1, rays=40, name="RiderKit"):
     normal[:] = (.5, .5, 1)
     filled = np.zeros(big * big, bool)
     trees = {k: worn(mades, k) for k in {m.piece.ob for m in mades} & set(R.VARIANTS)}
-    trees[None] = worn(mades)
+    trees[None], trees["Rider_Jacket"] = worn(mades), worn(mades, on="Rider_Jacket")
     for m in mades:
         t0 = time.time()
         own = ~m.lining
@@ -226,6 +232,9 @@ def bake(mades, lining, size, out, over=1, rays=40, name="RiderKit"):
         miss = ~np.isfinite(ao)
         ao[miss] = np.nanmean(ao)
         ao = np.clip(1.06 - 1.12 * (1 - ao), .12, 1)
+        if m.piece.name == "jacket":
+            dark = (ao[(near[:, 2] < C.HEM + .12) & (near[:, 1] > .03)] < .35).mean()
+            assert dark < .02, f"{dark:.0%} of the jacket's back hem bakes black: something lies over it"
         crease = np.clip(1 + (c.h - blurred(c.h, index, big, 3 * over)) * 260, .55, 1)
         colour[index, :3], colour[index, 3] = c.own, np.clip(c.dye, 0, 1)
         normal[index] = local * .5 + .5

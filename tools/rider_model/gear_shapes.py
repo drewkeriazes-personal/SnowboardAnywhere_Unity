@@ -134,14 +134,15 @@ def paint_boot(p, n):
 # ---------------------------------------------------------------- the step-in binding
 
 BACK_TOP = .245
+TIP = -22  # degrees its sides draw in toward the top, where a leaned calf goes past them
 
 
-def _back(p, top, wide, windows):
-    """a highback: a leaned shell round the calf, its top cut level, with the holes `windows`(angle, height)"""
+def _back(p, top, wide, windows, tip=10):
+    """a highback: a leaned shell round the calf, its top cut level, `tip` degrees wider there, with the holes `windows`(angle, height)"""
     x, y, z = p.T
     ax = B.ANKLE[0] + np.tan(B.LEAN) * np.maximum(y - .13, 0)
     rho, ang = np.hypot(x - ax, z), np.arctan2(z, -(x - ax))
-    half = np.radians(wide) - np.radians(14) * smoothstep(.09, .13, y) + np.radians(10) * smoothstep(.13, top, y)
+    half = np.radians(wide) - np.radians(14) * smoothstep(.09, .13, y) + np.radians(tip) * smoothstep(.13, top, y)
     d = smax(np.abs(rho - (.118 + .035 * smoothstep(.12, .27, y))) - .0045, (np.abs(ang) - half) * .11, .006)
     d = smax(d, np.maximum(y - top - .010 * ang ** 2, .055 - y), .007)
     return smax(d, -windows(ang, y), .004), ang
@@ -184,7 +185,7 @@ def _step_parts(p):
     q = np.stack([x, y, np.abs(z)], axis=1)
     hooks = smin(rbox(q, (.082, .030, .074), (.024, .026, .0055), .004), capsule(q, (.070, .054, .073), (.098, .046, .069), .0065), .004)
     catch = rbox(p, (-.128, .055, 0), (.012, .020, .013), .003)
-    back, _ = _back(p, BACK_TOP, 78, _two_windows)
+    back, _ = _back(p, BACK_TOP, 78, _two_windows, TIP)
     return smin(smin(base, side, .006), loop, .004), foot, back, np.minimum(np.minimum(hooks, hinge), catch)
 
 

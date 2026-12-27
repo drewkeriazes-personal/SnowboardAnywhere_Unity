@@ -6,6 +6,7 @@ the size is a shape of, on the same garments, skinning and poses (volume.py runs
     knee     no cap: a bent knee stands well inside the reach of the thigh and the shin either side of it
     hip      no corner between the jacket's hem and the thigh
     stretch  the cloth over the knees and the seat has slack for a squat in it
+    hem      the jacket's lies on the thighs or stands off them: none of it under the pants, none of the pants through it
     gear     at every lean a boot lets a shin have, the cuff swung and blown: the boot inside the pants, the pants inside the
              highback and off the straps
 """
@@ -109,6 +110,23 @@ def hip_corner(cloth, W, p, over=.06):
     return float(turn)
 
 
+def hem_crossed(jacket, pants, pj, pp):
+    """the share of the jacket's hem, over the thighs, that stands more than 3 mm under the pants it lay over at rest"""
+    hem = jacket.tris[((jacket.co[:, 2] < .91) & (np.abs(jacket.co[:, 0]) < .27) & (jacket.co[:, 1] < .08))[jacket.tris].all(1)]
+    legs = pants.tris[((pants.co[:, 2] > .68) & (pants.co[:, 2] < .97))[pants.tris].all(1)]
+    n = np.cross(pp[legs[:, 1]] - pp[legs[:, 0]], pp[legs[:, 2]] - pp[legs[:, 0]])
+    n = np.tile(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12), (len(SPOTS), 1))
+    at, cloth, was, under = surface(pj, hem), surface(pp, legs), surface(jacket.co, hem), surface(pants.co, legs)
+    crossed = 0
+    for i in range(0, len(at), 256):
+        k = np.linalg.norm(at[i:i + 256, None] - cloth[None], axis=2).argmin(1)
+        deep = -((at[i:i + 256] - cloth[k]) * n[k]).sum(1)
+        crossed += ((deep > .003) & (np.linalg.norm(was[i:i + 256] - under[k], axis=1) < .10)).sum()
+    return float(crossed / len(at))
+
+
+HEM_POSES = ("relaxed", "neutral", "carveToeDeep", "tuck", "squat", "skiTuck", "boardSeated")
+
 # ---------------------------------------------------------------- the boot, the pant leg and the binding
 
 # (toward the toes, to the side): the riding poses' own
@@ -194,6 +212,7 @@ def fit(pants, boot, regions, drawn, loads):
 KNEE_SHARE, CALF_SHARE = .93, .93  # of the thigh's girth: a baggy leg still narrows to its knee
 CAP, DENT, CORNER = -.02, .08, 62  # m, m, degrees: a knee this far inside the leg's own reach has caved in
 STRETCH = {"knee": 2.0, "seat": 4.3}
+HEM = .03  # of the hem: a few of its folds
 GEAR = {"boot": .012, "highback": .008, "straps": .003}  # m: the cloth's own thickness, and the reach's coarse angles on a boot
 
 
@@ -201,6 +220,7 @@ def check(cloths, cases, drawn, loads):
     """prints the worst of each measure of the legs and returns how many are past their limits"""
     worst, by = {}, {c.name: c for c in cloths}
     pants, boots, far = by["Rider_Pants"], by["Rider_Boots"], by["Rider_LOD1"]
+    jacket = by["Rider_Jacket"]
 
     def seen(what, value, limit, where):
         if what not in worst or value > worst[what][0]:
@@ -211,6 +231,8 @@ def check(cloths, cases, drawn, loads):
         seen(f"{c.name[6:]} knee's share of the thigh", knee / thigh, KNEE_SHARE, "standing")
         seen(f"{c.name[6:]} calf's share of the thigh", calf / thigh, CALF_SHARE, "standing")
     for what, W, P in cases:
+        if what in HEM_POSES:
+            seen(f"hem crossed, {what}", hem_crossed(jacket, pants, drawn(jacket, W, P, None, None), drawn(pants, W, P, None, None)), HEM, what)
         for c in (pants, far):
             p = drawn(c, W, P, None, None)
             bent = [s for s in ("Left", "Right") if (np.array(W[s + "UpLeg"])[:, 2] @ np.array(W[s + "Leg"])[:, 2]) < .87]
