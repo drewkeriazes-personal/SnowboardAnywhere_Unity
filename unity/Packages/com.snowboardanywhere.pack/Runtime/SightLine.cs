@@ -4,7 +4,7 @@ namespace SnowboardAnywhere.Pack
 {
     /// <summary>
     /// Whether the pack's far ground hides a point from an eye, for the labels drawn over the 3D view (the horizon's
-    /// peaks and towns, the mountain view's marks). Port of sightClear in game/src/ui/Labels.ts.
+    /// peaks and towns, the mountain view's marks), and whether nearer ground hides a sign. Port of sightClear in game/src/ui/Labels.ts.
     /// </summary>
     public static class SightLine
     {
@@ -26,11 +26,19 @@ namespace SnowboardAnywhere.Pack
         public static bool Clear(Func<double, double, double> height, double cx, double cy, double cz, double x, double y, double z)
         {
             double dx = x - cx, dy = y - cy, d = Math.Sqrt(dx * dx + dy * dy);
-            int n = (int)Math.Min(40, Math.Max(6, Math.Floor(d / 1500)));
+            return Clear(height, cx, cy, cz, x, y, z, Margin, d / Math.Min(40, Math.Max(6, Math.Floor(d / 1500))));
+        }
+
+        /// <summary>the same for something near: a sample every `step` m, blocked by ground `margin` m over the line</summary>
+        public static bool Clear(Func<double, double, double> height, double cx, double cy, double cz, double x, double y, double z,
+            double margin, double step)
+        {
+            double dx = x - cx, dy = y - cy;
+            int n = (int)Math.Round(Math.Sqrt(dx * dx + dy * dy) / step);
             for (int i = 1; i < n; i++)
             {
                 double t = (double)i / n, h = height(cx + dx * t, cy + dy * t);
-                if (h > cz + (z - cz) * t + Margin) return false; // a NaN sample (no data) never blocks
+                if (h > cz + (z - cz) * t + margin) return false; // a NaN sample (no data) never blocks
             }
             return true;
         }

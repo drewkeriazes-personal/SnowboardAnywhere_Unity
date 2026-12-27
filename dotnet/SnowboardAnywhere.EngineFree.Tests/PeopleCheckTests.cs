@@ -139,6 +139,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 "Destroy hides everyone and takes their posts out");
         }
 
+        /// <summary>a person waits while the signs near are not placed yet, and gives up a spot where there is no room by one</summary>
+        [Test]
+        public void APersonKeepsClearOfTheSigns()
+        {
+            var people = People(out var pack, new ColliderFeed());
+            bool? room = null;
+            var asked = new List<(double x, double y)>();
+            people.RoomAt = (x, y) => { asked.Add((x, y)); return room; };
+            var spot = people.spots[0];
+            PeoplePlanTests.LoadTiles(pack, spot.plan.x, spot.plan.y, 160);
+            Assert.That((people.Settle(spot), spot.state), Is.EqualTo((false, StaticPeople.State.planned)), "not known yet: asks again");
+            room = false;
+            Assert.That((people.Settle(spot), spot.state), Is.EqualTo((true, StaticPeople.State.dropped)), "no room at any of its places");
+            Assert.That(asked.Count, Is.GreaterThan(1), "every place is asked about");
+        }
+
         /// <summary>a shown person stays out to DROP_R (650 m) and is dropped past it, and re-seats when finer terrain arrives</summary>
         [Test]
         public void APersonIsDroppedPastDropRange()

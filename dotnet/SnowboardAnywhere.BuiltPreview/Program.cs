@@ -21,8 +21,10 @@ namespace SnowboardAnywhere.BuiltPreview
     {
         static int Main(string[] args)
         {
-            if (args.Length < 2) { Console.Error.WriteLine("usage: BuiltPreview <packs folder> <out folder> [--cost]"); return 2; }
+            if (args.Length < 2) { Console.Error.WriteLine("usage: BuiltPreview <packs folder> <out folder> [--cost | --signs <slug>]"); return 2; }
             Directory.CreateDirectory(args[1]);
+            int signs = Array.IndexOf(args, "--signs");
+            if (signs > 0) { Signs.List(args[0], args[signs + 1], args[1]); return 0; }
             Features Pack(string slug) => Features.Parse(File.ReadAllText(Path.Combine(args[0], slug, "features.json")));
             var features = Pack("vail");
             foreach (var (name, mesh) in Places.All(Pack)) Write(args[1], name, mesh);

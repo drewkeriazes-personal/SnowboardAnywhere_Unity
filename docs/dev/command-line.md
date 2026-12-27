@@ -84,6 +84,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-packs` | a path | boot | the folder holding the packs; default `SBA_PACKS`, else `packs/` beside the checkout |
 | `-debugMoguls` | flag | live | the same as `-debug moguls` (U-43's spelling) |
 | `-roadsOnSnow` | flag | boot | the Roads and trails on snow setting on (U-54's StillCapture flag) |
+| `-trailSigns` | `off`, `all`, `size=<n>`, or `all,size=<n>` | boot | the trail signs: none; on at a resort whose signs are not up yet (`TrailSigns.json`: all but Vail); or another size (1 is as designed, 0.67 nearer a real one) |
 | `-menuStill` | a path | boot | save the main menu's screen to this PNG (U-71) |
 | `-menuPicker` | flag | boot | -menuStill shoots the menu with the resort picker open (U-74) |
 | `-menuStillAt` | number >= 0 | boot | seconds the menu is live before `-menuStill` saves; default 8 (U-71) |

@@ -187,6 +187,7 @@ namespace SnowboardAnywhere.Game.App
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
             {
                 GroundReady = _scene.Terrain.GroundReady,
+                RoomAt = _scene.RoomBySigns,
                 Model = RiderModelSetting,
             };
             Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted, Density = CrowdDensitySetting };

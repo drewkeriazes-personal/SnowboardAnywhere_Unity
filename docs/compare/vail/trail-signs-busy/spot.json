@@ -1,0 +1,31 @@
+{
+  "name": "Trail signs where most are in view at once: along the ridge above Windows Road, and four close by at Eagle's Nest",
+  "proposed": "the busiest views for the signs' frame cost, found from the placed signs; no photo",
+  "game": {
+    "x": -1571,
+    "y": 618
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "ridge",
+      "heading": -74.0,
+      "pitch": -3.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": -1571.0,
+      "y": 618.0,
+      "h": -74.0
+    },
+    {
+      "id": "eagles-nest",
+      "heading": -158.0,
+      "pitch": -3.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": -3187.0,
+      "y": 2059.0,
+      "h": -158.0
+    }
+  ]
+}

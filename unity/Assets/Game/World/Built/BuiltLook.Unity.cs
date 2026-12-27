@@ -132,7 +132,7 @@ namespace SnowboardAnywhere.Game.World.Built
                 // the quality level's bias would move the switch off its pixel, so it is taken back out
                 float until = i + 1 < lods.Length ? (float)BuiltDetail.Share(i + 1, group.size) * QualitySettings.lodBias : 0;
                 // a big piece can want its switch while it fills more than the picture; Unity takes steps under 1, each lower
-                until = Mathf.Min(until, over - 0.01f);
+                until = Mathf.Min(until, over * 0.99f);
                 // Unity gives the fade as a share of the level's own stretch of sizes
                 float fade = until * (float)(BuiltDetail.Fade - 1) / (over - until);
                 lods[i] = new LOD(until, new Renderer[] { drawn[i] }) { fadeTransitionWidth = Mathf.Clamp01(fade) };
