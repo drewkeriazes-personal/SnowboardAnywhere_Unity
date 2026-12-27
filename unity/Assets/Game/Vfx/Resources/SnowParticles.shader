@@ -3,7 +3,8 @@
 // the size of TS's points (gl_PointSize, with its pixel clamps). Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // The spray is lit: its puffs carry the light they let through from six sides (tools/vfx/snow_puffs.py), so a flat sprite
-// shades as a lump for any sun, and glows when the sun is behind it. The flakes and the bursts are flat, as TS's are.
+// shades as a lump for any sun, and glows when the sun is behind it. The bursts are flat, as TS's are,
+// and so are the flakes under a grey sky.
 // TS's particles are unfogged and tone mapped by three.js (ACES filmic at the exposure, then sRGB), so this does
 // that too and writes the display value back as linear, as SkyAtmosphere.shader does. No depth write (they are soft
 // transparents, and nothing should see them in the depth or normals textures).
@@ -198,38 +199,56 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             Name "Snowfall"
             HLSLPROGRAM
             #pragma vertex Vert
-            #pragma fragment Frag
+            #pragma fragment Flake
             #pragma target 4.5
-            #define BOX 60.0
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "SnowPuff.hlsl"
             #define SHUTTER 0.02          // s of motion a flake smears over: a camera's 1/50
             #define LONGEST 0.05          // the longest streak, a share of the picture's height: longer ones read as rain
             StructuredBuffer<float4> _SA_Flakes; // xyz start in the box (0..1), w the flake's variation
-            float4 _SA_Drift;                    // xy how far the wind has carried them (m)
+            float4 _SA_Drift;                    // xy how far the wind has carried them (m), z the side of their box (m)
+            float4 _SA_Flake;                    // x the smallest (m), y the biggest over it, z the slowest fall (m/s), w the fastest over
 
             struct F2F
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 nointerpolation float2 look : TEXCOORD1; // opacity, length in widths
+                nointerpolation float3 light : TEXCOORD2;
             };
+
+            // under a blue sky a flake is the snow's own white in the sun, blue in a shadow. Thin, so it glows with the sun
+            // behind it, and as it tumbles it flashes: seldom and slowly, or a sky full of them shimmers
+            float3 FlakeLight(float3 p, float4 s, float t)
+            {
+                if (_SA_Sun.w < 0.5) return _SA_Color.rgb;
+                float glow = pow(saturate(dot(normalize(p - _SA_CamPos.xyz), _SA_SunDir.xyz)), 3.0);
+                float flash = pow(saturate(sin(t * (2.0 + 3.0 * s.w) + s.y * 60.0)), 40.0) * _SA_Motion.w;
+                float lit = 1.0 + 0.9 * glow + (1.0 + 2.0 * glow) * flash;
+                // in a tree's shadow it still takes what the sunlit snow all round throws back, or it reads as pepper
+                float sun = MainLightRealtimeShadow(TransformWorldToShadowCoord(p));
+                return SNOW * (_SA_Sun.rgb * lerp(0.5, lit, sun) + _SA_Sky.rgb * SHADE_TINT * 1.1);
+            }
 
             F2F Vert(uint id : SV_VertexID)
             {
                 F2F o;
                 float4 s = _SA_Flakes[id / 6];
-                float t = _SA_CamPos.w, fall = 1.1 + s.w * 0.9; // m/s
-                float3 p = s.xyz * BOX + float3(_SA_Drift.x, -fall * t, _SA_Drift.y);
+                float t = _SA_CamPos.w, fall = _SA_Flake.z + s.w * _SA_Flake.w;
+                float box = _SA_Drift.z;
+                float3 p = s.xyz * box + float3(_SA_Drift.x, -fall * t, _SA_Drift.y);
                 float2 rate = float2(0.8, 0.7) + s.w, turn = t * rate + float2(s.w * 40.0, s.x * 30.0);
                 p.xz += float2(sin(turn.x), cos(turn.y)) * 0.6; // flutter
                 float3 v = float3(_SA_Wind.x + cos(turn.x) * rate.x * 0.6, -fall, _SA_Wind.y - sin(turn.y) * rate.y * 0.6);
                 // wrap into the cube centred on the camera
-                float3 corner = _SA_CamPos.xyz - BOX * 0.5, q = p - corner;
-                p = corner + q - BOX * floor(q / BOX);
+                float3 corner = _SA_CamPos.xyz - box * 0.5, q = p - corner;
+                p = corner + q - box * floor(q / box);
                 float d = dot(p - _SA_CamPos.xyz, _SA_CamFwd.xyz);
-                if (d < 0.4) { o.pos = float4(2, 2, 2, 1); o.uv = o.look = 0; return o; }
+                if (d < 0.4) { o.pos = float4(2, 2, 2, 1); o.uv = o.look = 0; o.light = 0; return o; }
 
                 float px = _SA_View.y * 0.5 * _SA_View.z / d;                          // pixels a metre
-                float size = clamp((0.035 + s.w * s.w * 0.07) * px, 1.5, 14.0) / px;   // mostly small, a few big ones
+                float width = (_SA_Flake.x + s.w * s.w * _SA_Flake.y) * px;            // mostly small, a few big ones
+                float size = clamp(width, 1.5, 14.0) / px;
                 float3 up = _SA_CamUp.xyz, right = normalize(cross(up, _SA_CamFwd.xyz));
                 float2 along;
                 float reach = min(Smear(p - _SA_CamPos.xyz, v, right, up, along) * SHUTTER, LONGEST * _SA_View.y / px);
@@ -239,12 +258,14 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 o.pos = mul(_SA_VP, float4(p + right * at.x + up * at.y, 1.0));
                 o.uv = c;
                 // fade near the camera (no giant blobs) and at the box edge (no popping); a streak is the same snow spread thin
-                float a = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(BOX * 0.35, BOX * 0.5, d));
+                float a = smoothstep(0.4, 2.0, d) * (1.0 - smoothstep(box * 0.35, box * 0.5, d));
+                if (_SA_Sun.w > 0.5) a *= saturate(width / 1.5);                       // fine ones dim past a pixel, or they shimmer
                 o.look = float2(a / (1.0 + 0.12 * reach / thin), 1.0 + reach / thin);
+                o.light = FlakeLight(p, s, t);
                 return o;
             }
 
-            float4 Frag(F2F i) : SV_Target
+            float4 Flake(F2F i) : SV_Target
             {
                 // round at both ends however long it is, and fainter toward them
                 float2 q = abs(i.uv) * float2(i.look.y, 1.0);
@@ -252,7 +273,7 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 q.x = max(q.x - 0.5 * (i.look.y - 1.0), 0.0);
                 float a = smoothstep(0.5, 0.05, length(q)) * taper * i.look.x;
                 clip(a - 0.01);
-                return float4(Display(_SA_Color.rgb), a);
+                return float4(Display(i.light), a);
             }
             ENDHLSL
         }

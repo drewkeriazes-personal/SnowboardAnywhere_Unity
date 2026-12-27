@@ -329,6 +329,11 @@ class MarkTests(unittest.TestCase):
         self.assertIn("-perfMarks", call("playerArgs", {**base, "marks": True}))
         self.assertNotIn("-perfMarks", call("playerArgs", base))
 
+    def test_a_weather_replaces_the_clear_sky(self):
+        base = {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": [], "size": "1920x1080", "hold": 3, "ride": 3, "log": "l.log"}
+        args = call("playerArgs", {**base, "weather": "sunnysnow"})
+        self.assertEqual((args.count("-weather"), args[args.index("-weather") + 1]), (1, "sunnysnow"))
+
 
 if __name__ == "__main__":
     unittest.main()
