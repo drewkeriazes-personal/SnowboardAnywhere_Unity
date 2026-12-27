@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Props
     /// </summary>
     public sealed class SlowSigns
     {
-        const double EdgeIn = 1.5, OffsetMin = 5, OffsetMax = 30, GroomedMin = 0.35, CanopyMax = 0.5;
+        const double EdgeIn = 1.5, OffsetMin = 5, OffsetMax = 30;
         const double Near = 500, PostNear = 200, PostR = 0.05;
         /// <summary>the mesh's foot and top over the snow, the poles' top, and how deep they go in (m)</summary>
         const float Foot = 0.25f, Top = 1.35f, PoleTop = 1.65f, Sink = 1.2f, PoleR = 0.022f;
@@ -158,14 +158,8 @@ namespace SnowboardAnywhere.Game.Props
             if (!_ground.HasMask) return true;
             var (fx, fy) = row.At.Out(OffsetMax);
             if (!_ground.MaskHas(row.At.X, row.At.Y) || !_ground.MaskHas(fx, fy)) return false;
-            double d = OffsetMin;
-            for (; d <= OffsetMax; d += 1)
-            {
-                var (x, y) = row.At.Out(d);
-                var v = _ground.MaskSample(x, y, _px);
-                if (v[2] <= GroomedMin || v[3] >= CanopyMax) break;
-            }
-            if (d <= OffsetMax) row.Edge = Math.Max(OffsetMin, d - EdgeIn);
+            if (GroomedEdge.Find(_ground, row.At.X, row.At.Y, row.At.SideX, row.At.SideY, OffsetMin, OffsetMax, _px) is double d)
+                row.Edge = Math.Max(OffsetMin, d - EdgeIn);
             return true;
         }
 
