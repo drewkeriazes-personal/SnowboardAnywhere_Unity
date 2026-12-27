@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (float t1 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t1 < 3;)
             {
                 app.Rides.Step(Time.deltaTime, new Sim.Input { Tuck = true });
+                app.Scene.LateFrame(Time.deltaTime, RideView.Riding); // brings the effects back from the menu's silence
                 yield return null;
             }
         }
