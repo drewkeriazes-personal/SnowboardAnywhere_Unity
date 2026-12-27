@@ -31,6 +31,7 @@ Shader "SnowboardAnywhere/Bootprints"
             #include "SnowDeform.hlsl"
             #include "Bootprints.hlsl"
             #include "SnowCut.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Snow;
             CBUFFER_END
@@ -82,6 +83,8 @@ Shader "SnowboardAnywhere/Bootprints"
                     float reach = C < 0.0 ? (sqrt(B * B - A * C) - B) / A : 0.0;
                     s.sunKeep = CutSun(-i.local.y, reach, float2(length(i.sun.xz), i.sun.y));
                 }
+                s.sun = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
                 float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws));
                 return half4(c, i.col.a);
             }

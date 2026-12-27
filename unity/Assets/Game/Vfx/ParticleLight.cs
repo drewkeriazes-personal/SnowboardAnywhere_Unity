@@ -20,12 +20,15 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>
         /// The colour (linear, TS units, before tone mapping). <paramref name="ground"/> is the terrain height in pack
         /// metres (NaN where nothing is loaded); x, y, z the rider in pack metres; <paramref name="dt"/> 0 snaps the shade.
+        /// <paramref name="mountainSun"/> is the share of the sun the snow under him is drawn with; null (no shade is drawn)
+        /// looks for a ridge over the loaded ground instead.
         /// The array is reused: the next call overwrites it.
         /// </summary>
-        public double[] Update(double dt, SkyLight L, Func<double, double, double> ground, double x, double y, double z)
+        public double[] Update(double dt, SkyLight L, Func<double, double, double> ground, double x, double y, double z,
+            double? mountainSun = null)
         {
             var d = L.LightDirPack; // the sun, or the moon at night
-            double target = InSun(d, ground, x, y, z) ? 1 : 0;
+            double target = mountainSun ?? (InSun(d, ground, x, y, z) ? 1 : 0);
             sunlit = dt <= 0 ? target : sunlit + (target - sunlit) * Math.Min(1, dt / ShadeEase);
             double nDotL = Math.Max(0, d[2]); // flat snow, normal straight up
             for (int i = 0; i < 3; i++)

@@ -25,6 +25,7 @@ Shader "SnowboardAnywhere/Roads"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
             struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 col : COLOR; };
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 col : COLOR; };
@@ -44,6 +45,7 @@ Shader "SnowboardAnywhere/Roads"
                 float3 n = normalize(i.nor);
                 n = front ? n : -n; // a ribbon seen from below (double sided, as TS)
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                sun.color *= MountainSun(i.ws);
                 half3 c = i.col.rgb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n));
                 return half4(c, 1);
             }

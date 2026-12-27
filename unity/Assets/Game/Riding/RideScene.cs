@@ -196,6 +196,7 @@ namespace SnowboardAnywhere.Game.Riding
             _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
             Optional("props", () => BuildProps(pack));
             Step("snow", () => BuildSnow(assets));
+            Step("mountain shade", () => BuildMountainShade(pack));
             Step("tree snow", BuildTreeSnow);
             Step("rider", BuildRider);
             Optional("rider chair", BuildChair);
@@ -560,6 +561,7 @@ namespace SnowboardAnywhere.Game.Riding
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
+            MountainFrame(dt);
             if (view == RideView.Paused) return;
             _elapsed += dt;
             ForestFrame(dt);
@@ -631,6 +633,7 @@ namespace SnowboardAnywhere.Game.Riding
             _prints?.Dispose();
             _deform?.Dispose();
             _lifts?.Dispose();
+            Mountains?.Dispose();
             _chair?.Dispose();
             TreeFade.Off();
         }

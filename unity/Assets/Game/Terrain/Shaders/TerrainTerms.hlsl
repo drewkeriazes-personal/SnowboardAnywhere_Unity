@@ -26,6 +26,7 @@
 #define TERM_CORDUROY_RIBS (1 << 20)
 #define TERM_SNOW_ICE (1 << 21)
 #define TERM_FAR_RELIEF (1 << 22)
+#define TERM_MOUNTAIN_SHADE (1 << 23)
 #if defined(_TERRAIN_TERMS)
     int _TerrainTermsOff;
     #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)

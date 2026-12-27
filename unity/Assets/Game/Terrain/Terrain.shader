@@ -97,6 +97,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainPark.hlsl"
             #include "Shaders/TerrainGroomed.hlsl"
             #include "Shaders/TerrainTreeShade.hlsl"
+            #include "Shaders/TerrainHorizon.hlsl"
             #include "Shaders/TerrainDetail.hlsl"
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
@@ -482,6 +483,8 @@ Shader "SnowboardAnywhere/Terrain"
                 s.sunKeep = lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
                 s.glint = glintW * glint * 9.0;
                 s.ice = iceK * snowW;
+                s.sun = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
                 float3 c = SnowLight(s, sun, v);
 
                 if (_LevelTint > 0.5)

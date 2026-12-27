@@ -19,6 +19,7 @@ Shader "SnowboardAnywhere/ParkNet"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             // the mesh's cell and its cord (m), the hem's width at the top and the foot
             #define CELL 0.06
             #define CORD 0.007
@@ -59,6 +60,7 @@ Shader "SnowboardAnywhere/ParkNet"
                 float edge = min(m.y, i.uv.z - m.y), pe = max(fwidth(m.y), 1e-5);
                 cover = max(cover, (1.0 - smoothstep(HEM - 0.5 * pe, HEM + 0.5 * pe, edge)) * saturate(HEM / pe));
                 Light sun = GetMainLight();
+                sun.color *= MountainSun(i.positionWS);
                 half3 light = SampleSH(half3(0, 1, 0)) + sun.color * (0.5 * saturate(sun.direction.y + 0.2));
                 return half4(_Color.rgb * light, cover * (1.0 - smoothstep(FADE_FROM, FADE_TO, dist)));
             }

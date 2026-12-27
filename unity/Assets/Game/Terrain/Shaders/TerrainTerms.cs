@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.Terrain
         SnowIce = 1 << 21,
         /// <summary>the relief map's slopes and rock on the mountains past the resort</summary>
         FarRelief = 1 << 22,
+        /// <summary>the mountains' shade from the horizon map</summary>
+        MountainShade = 1 << 23,
     }
 
     /// <summary>

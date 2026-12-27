@@ -87,6 +87,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "RiderSnowCover.hlsl"
             #include "RiderWind.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             #include "RiderStyle.hlsl"
             #include "RiderKit.hlsl"
 
@@ -161,6 +162,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 InitializeBakedGIData(input, inputData);
                 RiderStyleBefore(inputData, surfaceData, ao);
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
+                color.rgb = MountainShaded(color.rgb, inputData, surfaceData);
                 color.rgb = RiderStyleAfter(color.rgb, inputData, surfaceData, ao);
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));

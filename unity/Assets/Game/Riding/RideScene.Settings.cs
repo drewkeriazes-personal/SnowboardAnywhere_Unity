@@ -57,6 +57,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.density = look.TreeDensity;
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
+            Mountains.On = look.MountainShade;
             _deform.enabled = look.Deform;
             Sky.Glare = look.SnowGlare;
             BuiltLook.Plain = !look.BuiltDetail;
@@ -125,6 +126,7 @@ namespace SnowboardAnywhere.Game.Riding
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
+                case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "farRock": TerrainRelief.SetFarRock(WinterRockMap.Parse(_options.FarRock)); break;
