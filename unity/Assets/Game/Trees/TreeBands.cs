@@ -57,28 +57,13 @@ namespace SnowboardAnywhere.Game.Trees
     }
 
     /// <summary>
-    /// The trees' LOD bands that TreeRenderer sets each tick, and which of them draw into SSAO's prepass.
+    /// The trees' LOD bands that TreeRenderer sets each tick.
     /// </summary>
     public static class TreeBands
     {
-        /// <summary>
-        /// m: URP's SSAO shades nothing deeper than its Falloff plus its Radius (100.3 m in PC_Renderer), and a tree 270 m off
-        /// is deeper than that up to 68 degrees off the view axis (the 90 degree compare views reach 64 in their corners)
-        /// </summary>
-        public const float PrepassReach = 270, PrepassMaxAngle = 68;
-
-        /// <summary>
-        /// m of linear eye depth: no depth or normal deeper than this moves URP's SSAO (Falloff 100 plus Radius 0.3, and a
-        /// metre for its half-precision depths, which round by 0.0625 m there), so a tree wholly deeper leaves its prepass
-        /// </summary>
-        public const float SsaoDepth = 101.3f;
-
         // Mathf.Min and Max's argument order: a NaN first argument gives the second (Math's give NaN), as for -lod0 NaN
         static float Min(float a, float b) => a < b ? a : b;
         static float Max(float a, float b) => a > b ? a : b;
-
-        /// <summary>whether a draw whose band is <paramref name="band"/> goes into the SSAO (DepthNormals) prepass</summary>
-        public static bool InSsaoPrepass(TreeBand band, float reach) => band.FadeInStart < reach;
 
         internal static float FadeWidth(float e) => Max(10, e * 0.05f);
         internal static float FarFadeWidth(float e) => Max(60, e * 0.2f);

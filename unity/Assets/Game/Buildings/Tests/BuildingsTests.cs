@@ -85,7 +85,6 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 Assert.AreEqual(mesh.vertexCount, mesh.uv2.Length);
                 Assert.IsTrue(mesh.uv2.Any(w => w.x > 2 && w.y > 2), "its windows' grid");
                 Assert.IsTrue(mesh.normals.All(n => Mathf.Abs(n.magnitude - 1) < 0.02f));
-                Assert.IsFalse(r.sharedMaterial.GetShaderPassEnabled("DepthNormals"), "no draw for ambient occlusion");
                 Assert.AreEqual(ShadowCastingMode.On, r.shadowCastingMode);
             }
             finally { End(b); }
@@ -139,7 +138,6 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 mesh.GetUVs(1, walls);
                 Assert.IsTrue(boards.All(i => (int)walls[i].z % 16 == (int)FacadeKind.Railing), "only railings");
                 Assert.IsFalse(r.sharedMaterials[1].IsKeywordEnabled("_BUILT_WHOLE"));
-                Assert.IsFalse(r.sharedMaterials[1].GetShaderPassEnabled("DepthNormals"));
                 b.Follow(Beside + new Vector3(2000, 0, 0));
                 Closed("far off");
             }
