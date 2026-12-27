@@ -53,6 +53,15 @@ namespace SnowboardAnywhere.Terrain.Tests
             return (x, y) => 2000 + rise * (x * ux + y * uy) + 8 * Math.Cos(2 * Math.PI * (x * uy - y * ux) / 160);
         }
 
+        // the copy, for a set with tiles still on disk, is in TerrainReliefTests (edit mode), which has a pack to read
+        [Test]
+        public void ASetWithNothingLeftToReadIsUsedAsItIs()
+        {
+            var loaded = Set(16, 1, 0, (x, y) => 0);
+            Assert.AreSame(loaded, ReliefMap.Whole(loaded));
+            Assert.IsNull(ReliefMap.Whole(null));
+        }
+
         [Test]
         public void SlopesFallAwayFromAnOffCentreTop()
         {

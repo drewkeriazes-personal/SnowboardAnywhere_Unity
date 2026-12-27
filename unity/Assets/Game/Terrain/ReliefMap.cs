@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -45,6 +46,24 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>The far set round the resort, a cell per sample; null without heights.</summary>
         public static ReliefMap Far(HeightSet far) => far == null ? null : Bake(far, 1, FarCells);
+
+        /// <summary>
+        /// The set with every tile it has a file for: itself where the ride loaded them, else its own copy, since what a set
+        /// holds is what the ground's height reads go by.
+        /// </summary>
+        public static HeightSet Whole(HeightSet set)
+        {
+            if (set == null) return null;
+            for (int ty = 0; ty < set.Meta.TilesY; ty++)
+                for (int tx = 0; tx < set.Meta.TilesX; tx++)
+                {
+                    if (set.IsLoaded(tx, ty) || !File.Exists(set.TilePath(tx, ty))) continue;
+                    var copy = new HeightSet(Path.GetDirectoryName(set.TilePath(0, 0)), set.Meta);
+                    copy.LoadAll();
+                    return copy;
+                }
+            return set;
+        }
 
         static ReliefMap Bake(HeightSet set, int perCell, int maxCells)
         {
