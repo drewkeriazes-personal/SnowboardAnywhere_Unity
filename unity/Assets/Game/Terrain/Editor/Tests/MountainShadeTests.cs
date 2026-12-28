@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         public void SetUp()
         {
             if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            Shader.SetGlobalVector("_CloudShadeAt", Vector4.zero); // no clouds, whatever drew before
+            Shader.SetGlobalTexture("_CloudShade", Texture2D.whiteTexture);
             var z = new float[Width * Height];
             for (int i = 0; i < z.Length; i++) z[i] = (float)Math.Max(0, Ridge - 0.7 * Math.Abs(i % Width - 90) * Res);
             _shade = new MountainShade(new HorizonMap(() => new HorizonGrid(MinX, MinY, Res, Width, Height, z), work => work()));

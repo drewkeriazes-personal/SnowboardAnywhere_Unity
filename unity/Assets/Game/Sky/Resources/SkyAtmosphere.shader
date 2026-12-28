@@ -43,6 +43,9 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 _SA_NightHorizon;
             float4 _SA_Moon;         // xyz toward the moon (Unity world), w the night
 
+            float4 _SA_Glow;         // rgb the haze's colour toward the sun (display), w the most of it
+            float4 _SA_GlowShape;    // x how soon it comes with depth, y the lobe's g, z m: the haze is thin nearer than this
+
             // TS Atmosphere.ts cHash / cNoise / cFbm
             float CHash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
             float CNoise(float2 p)
@@ -82,6 +85,24 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 return lerp(_SA_Atmo[2 + i].rgb, _SA_Atmo[3 + i].rgb, a - (float)i);
             }
 
+            #define SKY_FAR 200000.0 // m: out of the haze, or as deep in it as a ridge can be
+
+            float HazeDepth(float y0, float y1, float t)
+            {
+                return AtmoLayer(_SA_Atmo[0].x, _SA_Atmo[0].y, _SA_Atmo[0].z, y0, y1, t) * (t / max(t + _SA_GlowShape.z, 1e-3)) + AtmoLayer(_SA_Atmo[8].x, _SA_Atmo[8].y, _SA_Atmo[8].z, y0, y1, t);
+            }
+
+            // the sun scattered on through the haze (Henyey-Greenstein, 1 at the sun and 0 from square to it): warm, and
+            // never darker than what is there
+            float3 HazeGlow(float3 d, float3 rd, float depth)
+            {
+                float c = dot(rd, _SA_Atmo[1].xyz), g = _SA_GlowShape.y;
+                if (_SA_Glow.w <= 0.0 || c <= 0.0) return d;
+                float a = (1.0 - g) * (1.0 - g), b = 1.0 + g * g;
+                float square = pow(abs(a / b), 1.5), lobe = (pow(abs(a / (b - 2.0 * g * c)), 1.5) - square) / (1.0 - square);
+                return lerp(d, max(d, _SA_Glow.rgb), _SA_Glow.w * (1.0 - exp(-_SA_GlowShape.x * lobe * depth)));
+            }
+
             float3 AtmoApply(float3 col, float3 ray, float y0)
             {
                 float t = length(ray);
@@ -89,12 +110,12 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float3 rd = ray / t;
                 float y1 = y0 + ray.y;
                 float3 odA = _SA_Atmo[7].rgb * (_SA_Atmo[0].w * AtmoLayer(1.0, _SA_Atmo[7].w, 0.0, y0, y1, t));
-                float odH = AtmoLayer(_SA_Atmo[0].x, _SA_Atmo[0].y, _SA_Atmo[0].z, y0, y1, t) + AtmoLayer(_SA_Atmo[8].x, _SA_Atmo[8].y, _SA_Atmo[8].z, y0, y1, t);
+                float odH = HazeDepth(y0, y1, t);
                 float3 T = exp(-(odA + odH));
                 float wH = odH / (odH + dot(odA, 0.3333) + 1e-6);
                 float3 sky = AtmoHorizon(rd);
                 float3 inscat = lerp(sky, lerp(sky, _SA_Atmo[9].rgb, _SA_Atmo[9].w), wH);
-                return col * T + inscat * (1.0 - T);
+                return HazeGlow(col * T + inscat * (1.0 - T), rd, odH);
             }
 
             // stars: one in about 30 cells of a 0.4 deg grid on the dome, most faint, a soft dot a pixel or two across;
@@ -166,6 +187,9 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                     float sunGlow = pow(max(dot(rd, s), 0.0), 8.0);
                     d = lerp(d, float3(0.97, 0.98, 1.0) + float3(0.25, 0.2, 0.1) * sunGlow, a);
                 }
+                // the haze in front of the sky glows as it does in front of a far ridge
+                float eyeZ = _WorldSpaceCameraPos.y + _SA_AtmoParams.x;
+                d = HazeGlow(d, rd, HazeDepth(eyeZ, eyeZ + max(rd.y, 0.0) * SKY_FAR, SKY_FAR));
                 return d + (frac(sin(dot(pixel, float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
             }
 
@@ -175,7 +199,11 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float3 d = Sky(normalize(dir), pixel);
                 if (_SA_Weather.z > 0.5)
                 {
-                    float4 c = SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv, 0);
+                    // four reads over 3 x 3 of its half-size pixels: the march's jitter evens out over that many
+                    float2 size; _SA_Clouds.GetDimensions(size.x, size.y);
+                    float2 px = 0.5 / size, qx = float2(px.x, -px.y);
+                    float4 c = 0.25 * (SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv + px, 0) + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv - px, 0)
+                        + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv + qx, 0) + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv - qx, 0));
                     if (c.a >= 0.004) d = lerp(d, AtmoDisplay(c.rgb / c.a), c.a);
                 }
                 return d;

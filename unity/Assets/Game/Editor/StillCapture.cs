@@ -120,6 +120,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             sky.CloudTime = Args.Number("-cloudtime", 0);
+            sky.CloudShadows = !Options.NoCloudShade;
             foreach (var asked in poses)
             {
                 scene.View = asked;
@@ -150,10 +151,11 @@ namespace SnowboardAnywhere.Game.EditorTools
             return code;
         }
 
-        /// <summary>the sun's shadows as Settings > Shadows sets them and the day's new snow, for a -quality and -newsnow pairing</summary>
+        /// <summary>the sun's shadows as Settings > Shadows and Detail set them and the day's new snow, for a -quality and -newsnow pairing</summary>
         public static void ApplyConditions(SkyRig sky, StillConditions conditions)
         {
             sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
+            UI.GraphicsApply.ShadowMaps(conditions.Quality);
             DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
             BuiltLook.Plain = !conditions.Look.BuiltDetail;
             Object.FindFirstObjectByType<Buildings.Buildings>().Detailed = conditions.Look.BuiltDetail;

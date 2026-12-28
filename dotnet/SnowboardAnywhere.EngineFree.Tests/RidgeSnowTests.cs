@@ -84,9 +84,48 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void AStormLiftsItAndACalmDayDoesNot()
         {
-            Assert.AreEqual(0, RidgeSnow.Lift(new WindClock().Speed(Cover.Off)));
-            Assert.Greater(RidgeSnow.Lift(WindClock.MeanSpeed(Cover.Storm)), 0.4);
-            Assert.AreEqual(1, RidgeSnow.Lift(8));
+            var wind = new WindClock();
+            for (; wind.Time < 300; wind.Advance(0.5))
+            {
+                foreach (var calm in new[] { Cover.Off, Cover.Cirrus, Cover.Few, Cover.Scattered, Cover.Broken, Cover.Overcast })
+                    Assert.AreEqual(0, RidgeSnow.Lift(wind.RidgeSpeed(calm)), $"{calm} at {wind.Time} s");
+            }
+            Assert.Greater(RidgeSnow.Lift(WindClock.RidgeShare * WindClock.MeanSpeed(Cover.Storm)), 0.4);
+            Assert.AreEqual(1, RidgeSnow.Lift(new WindClock { ForcedSpeed = 8 }.RidgeSpeed(Cover.Off)));
+        }
+
+        /// <summary>a new player's weather: snow off the ridges in pulses with long lulls between,
+        /// and the look starts before each</summary>
+        [Test]
+        public void SunnySnowLiftsItInPulsesThatAreSeenComing()
+        {
+            var wind = new WindClock();
+            const double Dt = 0.1;
+            int pulses = 0, lifting = 0, strong = 0, n = 0;
+            double calmSince = -100;
+            for (; wind.Time < 600; wind.Advance(Dt), n++)
+            {
+                double lift = RidgeSnow.Lift(wind.RidgeSpeed(Cover.SunnySnow));
+                if (lift > 0.6) strong++;
+                if (lift <= 0)
+                {
+                    if (calmSince < 0) calmSince = wind.Time;
+                    continue;
+                }
+                lifting++;
+                if (calmSince >= 0)
+                {
+                    if (pulses++ > 0) Assert.Greater(wind.Time - calmSince, 15, "a lull between gusts");
+                }
+                calmSince = -100;
+            }
+            Assert.That(pulses, Is.InRange(10, 14), "one about every 48 s");
+            Assert.That((double)lifting / n, Is.InRange(0.2, 0.45));
+            Assert.Greater(strong, n / 20, "strong enough to see");
+
+            var later = new WindClock();
+            for (int i = 0; i < 80; i++) later.Advance(Dt);
+            Assert.AreEqual(later.RidgeSpeed(Cover.SunnySnow), new WindClock().RidgeSpeed(Cover.SunnySnow, 8), 1e-9, "8 s on");
         }
     }
 }

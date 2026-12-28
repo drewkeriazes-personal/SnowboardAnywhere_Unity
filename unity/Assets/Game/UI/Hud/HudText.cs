@@ -66,6 +66,8 @@ namespace SnowboardAnywhere.Game.UI
         public int crowdTarget, crowdLive, crowdDrawn;
         /// <summary>-debug (not on a release build): two more rows, the edge model's and the snow's numbers</summary>
         public bool debug;
+        /// <summary>the quiet HUD: no frame rate, position or crowd rows unless `debug`</summary>
+        public bool quiet;
     }
 
     /// <summary>one run card row: the label, the value, a new personal best</summary>
@@ -119,7 +121,7 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// TS hudLine without its speed, which <see cref="SpeedReadout"/> shows: height, slope and the snow (the
-        /// conditions readout with its hold, `now` in seconds), the run so far, then the frame rate and
+        /// conditions readout with its hold, `now` in seconds), the run so far, then (not on the quiet HUD) the frame rate and
         /// position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
         /// </summary>
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
@@ -141,6 +143,7 @@ namespace SnowboardAnywhere.Game.UI
             if (stats.active)
                 s.Append('\n').Append(Dim((stats.current != "" ? Raw(stats.current) + Dot : "") +
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
+            if (st.quiet && !st.debug) return s.ToString();
             s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
                 $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
             // its own row: the stats row already runs past a narrow screen's edge

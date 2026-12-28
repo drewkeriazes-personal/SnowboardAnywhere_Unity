@@ -5,6 +5,9 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>the words round the screen's edge: all of them all the time, or only when they have news</summary>
+    public enum HudWords { Full, Quiet }
+
     /// <summary>
     /// FEAT-455 (U-72): the player settings, TS game/src/ui/Settings.ts. One JSON object under the save key `settings`
     /// (through U-28's ISaveStore), the same fields, defaults and migrations as TS, so a TS `settings` value loads here
@@ -31,6 +34,9 @@ namespace SnowboardAnywhere.Game.UI
 
         public bool metric => str("units") == "metric";
         public bool inputView => on("inputView");
+        /// <summary>Quiet unless the player picked Full; TS's defaults have no word saved, which is the full one</summary>
+        public HudWords Words => WireText.ParseOr(str("hud"), HudWords.Full);
+        public bool QuietHud => Words == HudWords.Quiet;
         /// <summary>Settings > Audio > Effects, 0..1 (the saved field `sfx`)</summary>
         public double SfxVolume { get => num("sfx"); set => this["sfx"] = value; }
         /// <summary>Settings > Audio > Music, 0..1 (the saved field `music`)</summary>
@@ -98,7 +104,7 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
         {
-            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "original",
+            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "v4",
             ["face"] = "bare", ["faceColor"] = "#ef4444", ["boardArt"] = "plain", ["boots"] = "standard",
         };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
@@ -173,12 +179,14 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// a fresh copy of what a new player starts on: TS's defaults with a bluebird winter day in place of its plain one, light
-        /// snow falling in the sun on 6 in of new snow and fresh corduroy
+        /// snow falling in the sun on 6 in of new snow and fresh corduroy, under a mid-morning sun with long shadows, and the quiet HUD
         /// </summary>
         public static Settings Defaults()
         {
             var s = TsDefaults();
             s["month"] = 2.0; s["clouds"] = "sunnysnow"; s["newSnow"] = "6in"; s["snowDay"] = "fresh";
+            s["timeOfDay"] = 9.5; s["hud"] = WireText.Of(HudWords.Quiet);
+            s[RiderModelDefault] = 2.0;
             return s;
         }
 
@@ -276,6 +284,7 @@ namespace SnowboardAnywhere.Game.UI
                 o["padKeys"] = padKeys;
                 o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
                 MigrateForest(s.obj("outfit"));
+                MigrateLook(s);
                 o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
                 return s;
             }
@@ -290,7 +299,26 @@ namespace SnowboardAnywhere.Game.UI
                 if (ad.TryGetValue("music", out var mu) && mu is double) d["music"] = mu;
             }
             if (gfx == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
+            MigrateLook(d);
             return d;
+        }
+
+        /// <summary>
+        /// set once a save has moved to the modelled rider, the second default: a save from before it can't tell a picked Original
+        /// from an untouched one, so it moves once, and a pick after that stays. Not in TS's defaults, which are compared with TS's
+        /// </summary>
+        const string RiderModelDefault = "riderModelDefault";
+
+        /// <summary>
+        /// a save from before the quiet HUD or the modelled rider gets both; it never chose the full HUD, so it has no pick to keep
+        /// </summary>
+        static void MigrateLook(Settings s)
+        {
+            s.v.TryAdd("hud", WireText.Of(HudWords.Quiet));
+            if (s[RiderModelDefault] is double d && d == 2) return;
+            var outfit = s.obj("outfit");
+            if (outfit.TryGetValue("model", out var m) && m as string == "original") outfit["model"] = OUTFIT_LOOK["model"];
+            s[RiderModelDefault] = 2.0;
         }
 
         static Dictionary<string, object> Merge(Dictionary<string, object> defaults, Dictionary<string, object> raw, string k)

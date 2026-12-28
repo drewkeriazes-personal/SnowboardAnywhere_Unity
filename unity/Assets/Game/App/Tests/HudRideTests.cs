@@ -89,6 +89,33 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(Meter.Visible, "not in free fly");
         }
 
+        /// <summary>the clocks are QuietHudTests'; here, that the words on the screen follow them, the setting and the clean view</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheQuietHudFadesTheLineAndTheHints()
+        {
+            yield return Boot();
+            VisualElement line = _app.Hud.el.Q("hud"), hints = _app.Hud.el.Q("help");
+            _app.Settings["hud"] = "full";
+            Frame();
+            yield return null;
+            Assert.AreEqual((1f, 1f), (line.resolvedStyle.opacity, hints.resolvedStyle.opacity), "Full: all up");
+            _app.Settings["hud"] = "quiet";
+            // off the snow at speed: no stop and no news, so the line's 4 s run out
+            var r = Session.Rider;
+            for (int i = 0; i < 6 * 60; i++) { r.OnGround = false; r.IsOnFoot = false; r.Speed = 12; _app.Rides.HudFrame(Dt); }
+            yield return null;
+            Assert.AreEqual(Visibility.Hidden, line.resolvedStyle.visibility, "Quiet: the line gone");
+            Assert.AreEqual(Visibility.Visible, hints.resolvedStyle.visibility, "the keys still up in the first minute");
+            _app.Hud.el.AddToClassList("clean");
+            yield return null;
+            Assert.AreEqual(Visibility.Hidden, hints.resolvedStyle.visibility, "the replay viewer's clean view still hides them");
+            _app.Hud.el.RemoveFromClassList("clean");
+            _app.Settings["hud"] = "full";
+            _app.Rides.HudFrame(Dt);
+            yield return null;
+            Assert.AreEqual(Visibility.Visible, line.resolvedStyle.visibility, "Full again");
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator LabelsFollowTheSetting()
         {

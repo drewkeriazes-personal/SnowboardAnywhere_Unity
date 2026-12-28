@@ -134,13 +134,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public int? FaceTint { get; }
 
         /// <summary>
-        /// the default rider: helmet and gloves, a shell top with its flared hem over baggy pants (Drew's default, Dec 14,
-        /// #281; TS's rider is a shell over shell pants)
+        /// the default rider: the modelled body in helmet and gloves. Its one fit is the shell top over baggy pants that is also
+        /// Original's default (TS's rider is a shell over shell pants)
         /// </summary>
         public static readonly RiderLook Default = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves);
 
         public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false,
-            RiderModel model = RiderModel.Original, FacePiece face = FacePiece.Bare, int faceColour = DefaultFaceColour,
+            RiderModel model = RiderModel.V4, FacePiece face = FacePiece.Bare, int faceColour = DefaultFaceColour,
             BoardArt board = BoardArt.Plain, BootPick boots = BootPick.Standard)
         {
             Board = board;

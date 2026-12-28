@@ -33,9 +33,10 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// One frame: off when not <paramref name="visible"/> (Settings > Peak names, not in a storm, not over the map),
-        /// else the pick every 4th frame and the labels placed for <paramref name="cam"/> on a HUD of <paramref name="size"/> px.
+        /// else the pick every 4th frame, at most <paramref name="maxPeaks"/> peaks, and the labels placed for
+        /// <paramref name="cam"/> on a HUD of <paramref name="size"/> px.
         /// </summary>
-        public void Frame(Camera cam, bool visible, bool metric, Vector2 size)
+        public void Frame(Camera cam, bool visible, bool metric, Vector2 size, int maxPeaks = HorizonPick.FullPeaks)
         {
             if (!visible || cam == null || !(size.x > 0 && size.y > 0)) // off, or the HUD not laid out yet
             {
@@ -55,7 +56,7 @@ namespace SnowboardAnywhere.Game.UI
             {
                 var (cx, cy, cz) = WorldFrame.ToPack(cam.transform.position);
                 _placed = HorizonPick.Pick(_items, cx, cy, cz, View, size.x, size.y,
-                    it => SightLine.Clear(_pack, cx, cy, cz, it.X, it.Y, it.Z), metric);
+                    it => SightLine.Clear(_pack, cx, cy, cz, it.X, it.Y, it.Z), metric, maxPeaks);
             }
             int shown = 0;
             foreach (var p in _placed)

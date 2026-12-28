@@ -200,8 +200,13 @@ namespace SnowboardAnywhere.Game.Monster
         /// <summary>0 near, 1 chase, 2 far: which of the model's distances is drawn</summary>
         public int Distance => yeti.Distance;
 
-        /// <summary>every mesh of every distance drawn, for <see cref="YetiWarmUp"/>; a pose ends it</summary>
-        internal void ShowAll() => yeti.ShowAll();
+        /// <summary>every mesh of every distance drawn at `size`, for <see cref="YetiWarmUp"/>; a pose ends it</summary>
+        internal void ShowAllAsSpeck(float size)
+        {
+            yeti.ShowAll();
+            YetiHair.Speck(yeti);
+            root.localScale = Vector3.one * size;
+        }
 
         /// <summary>he was not drawn this frame, so his hair hangs still when he next is</summary>
         public void Unseen() => hair.Rest();

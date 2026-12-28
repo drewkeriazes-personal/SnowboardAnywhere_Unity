@@ -60,6 +60,7 @@ namespace SnowboardAnywhere.Game.Riding
             Mountains.On = look.MountainShade;
             _deform.enabled = look.Deform;
             Sky.Glare = look.SnowGlare;
+            Sky.CloudShadows = look.CloudShade;
             BuiltLook.Plain = !look.BuiltDetail;
             if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
@@ -130,6 +131,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
+                case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "oldsnow":
                 case "groomed": ApplyBoardSound(); break;
@@ -188,6 +190,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.Weather = Weather.Names[(int)_cover];
             _tracks.fillRate = DaySnow.TrackFillRate(_cover);
             _day = look.Day;
+            _vfx.Dry = DaySnow.Dry(_day, _cover);
             ApplySnowpack(); // every input of it may have changed
             ApplyDaySnow(); // the first frame has it too
         }

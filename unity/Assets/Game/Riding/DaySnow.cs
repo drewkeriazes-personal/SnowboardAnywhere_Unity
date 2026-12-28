@@ -71,6 +71,12 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>how much spring snow the terrain draws: all of it on a spring day, else none</summary>
         public static double Spring(SnowDay day) => day == SnowDay.spring ? 1 : 0;
 
+        /// <summary>
+        /// 0..1: how much of the snow on the ground a wind drags along. None on a spring day with the sun through, which wets it; a
+        /// storm's own comes down dry
+        /// </summary>
+        public static double Dry(SnowDay day, Cover c) => day == SnowDay.spring ? 1 - Geom2D.SmoothStep(Clear(c), 0, 0.7) : 1;
+
         /// <summary>the top of the resort (m): the highest lift's unloading point, else the top of the pack's range</summary>
         public static double ResortTop(IEnumerable<double> liftTops, double zMax)
         {

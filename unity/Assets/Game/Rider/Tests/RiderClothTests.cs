@@ -26,12 +26,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             made.Clear();
         }
 
+        /// <summary>the code-built body unless told: its hem, cuffs and hood are what the chains are counted on</summary>
         RiderView View(RiderLook look = null)
         {
             var root = new GameObject("cloth check");
             made.Add(root);
             var view = new RiderView(root.transform);
-            if (look != null) view.SetLook(look);
+            view.SetLook(look ?? RiderLook.Default.WithModel(RiderModel.Original));
             return view;
         }
 
@@ -95,7 +96,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var core = view.Rig.core;
             Assert.AreEqual(20 + 12, core.bones.Length, "the cloth bones after the 20 in the skinned bone list");
             Assert.AreEqual(core.bones.Length, core.sharedMesh.bindposes.Length, "a bind pose each");
-            var hoodie = View(new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Hoodie, BottomFit.Baggy));
+            var hoodie = View(new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Hoodie, BottomFit.Baggy,
+                model: RiderModel.Original));
             Assert.AreEqual(7, hoodie.Rig.Flaps.Count, "the hoodie's hood hangs on one more");
             Assert.AreEqual(1, hoodie.Rig.Flaps.Count(f => f.Parent == hoodie.Rig[B.Spine2]), "from the chest");
         }
@@ -161,7 +163,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var view = View();
             Run(view, r, 0.5f);
             Assert.True(Hem(view).Any(f => !AtRest(f)), "swinging before");
-            view.SetLook(new RiderLook(HeadPiece.Beanie, HandPiece.Mitts));
+            view.SetLook(new RiderLook(HeadPiece.Beanie, HandPiece.Mitts, model: RiderModel.Original));
             Assert.True(view.Rig.Flaps.All(AtRest), "a new rig's chains at rest");
             view.Update(r, Dt, false, false);
             Assert.True(view.Rig.Flaps.All(AtRest), "and its first frame starts them there");

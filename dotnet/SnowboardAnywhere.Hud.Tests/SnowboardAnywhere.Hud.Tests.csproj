@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- U-73: the HUD's plain C# (unity/Assets/Game/UI/Hud/HudText.cs, KeyHints.cs, RideHints.cs, BalanceMeterState.cs, HorizonPick.cs, SpeedLines.cs, RideGaugeState.cs, RideReading.cs, ReplayBarText.cs, ContextPrompt.cs, LiftSignLook.cs and Game/Ride/RestartHold.cs, no UnityEngine) against the TS HUD -->
+  <!-- U-73: the HUD's plain C# (unity/Assets/Game/UI/Hud/HudText.cs, KeyHints.cs, RideHints.cs, QuietHud.cs, BalanceMeterState.cs, HorizonPick.cs, SpeedLines.cs, RideGaugeState.cs, RideReading.cs, ReplayBarText.cs, ContextPrompt.cs, LiftSignLook.cs and Game/Ride/RestartHold.cs, no UnityEngine) against the TS HUD -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -9,6 +9,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/KeyHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideHints.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/QuietHud.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/BalanceMeterState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedReadoutState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideGaugeState.cs" />

@@ -158,6 +158,22 @@ namespace SnowboardAnywhere.Game.UI
 
         public string hintsText => help.text;
 
+        /// <summary>
+        /// how much of the bottom-left line and of the key hints shows (0..1, <see cref="QuietHud"/>'s; 1 and 1 on the full HUD)
+        /// </summary>
+        public void Quiet(double lineShare, double hintsShare)
+        {
+            Fade(line, lineShare);
+            Fade(help, hintsShare);
+        }
+
+        /// <summary>gone is not drawn at all; else the style sheet has the visibility, which the viewer's clean view takes away</summary>
+        static void Fade(VisualElement e, double share)
+        {
+            e.style.opacity = (float)share;
+            e.style.visibility = share > 0 ? new StyleEnum<Visibility>(StyleKeyword.Null) : Visibility.Hidden;
+        }
+
         /// <summary>the replay viewer's clean view: the HUD's text and panels hidden, as TS's eye mode</summary>
         public void Clean(bool on) => el.EnableInClassList("clean", on);
         /// <summary>the trial panel's lower lines as drawn (rich text)</summary>
@@ -193,7 +209,8 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>the horizon labels for this frame (see <see cref="HorizonLabels.Frame"/>), on the HUD's size</summary>
-        public void Labels(Camera cam, bool visible, bool metric) => horizon?.Frame(cam, visible, metric, el.layout.size);
+        public void Labels(Camera cam, bool visible, bool metric, int maxPeaks = HorizonPick.FullPeaks) =>
+            horizon?.Frame(cam, visible, metric, el.layout.size, maxPeaks);
 
         /// <summary>the lift signs for this frame (see <see cref="LiftSigns.Frame"/>), on the HUD's size</summary>
         public void Signs(double dt, Camera cam, bool visible, double riderX, double riderY, LiftLine boardable) =>
