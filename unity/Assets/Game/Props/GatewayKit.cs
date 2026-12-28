@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the print stands off its board (m); it goes where its letters would be under a pixel wide</summary>
         const double Off = 0.003, PrintGoes = 0.1, WhiteShare = 0.22;
 
-        static readonly Coat Wood = Coat.Of(Surface.Timber, "#2e2621"), Black = Coat.Of(Surface.Enamel, "#121418", true),
+        static readonly Coat Wood = TimberKit.Dark, Black = Coat.Of(Surface.Enamel, "#121418", true),
             White = Coat.Of(Surface.Enamel, "#f2f0ea", true);
         static readonly (float, float, float) Paint = (White.R, White.G, White.B);
 
