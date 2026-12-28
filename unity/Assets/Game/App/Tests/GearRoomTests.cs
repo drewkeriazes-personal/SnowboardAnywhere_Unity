@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
