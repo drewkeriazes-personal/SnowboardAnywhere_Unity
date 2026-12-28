@@ -212,7 +212,8 @@ namespace SnowboardAnywhere.Terrain.Tests
         [Test]
         public void ATrackGoesOnAcrossAGroomerOrIsLostOnIt()
         {
-            var ground = Ground(null, null, (x, y) => Math.Abs(y) < 15);
+            // a road cut into the hill, 1 in 10 across
+            var ground = Ground(null, (x, y) => Face(x, y) - 0.3 * Math.Clamp(y, -15, 15), (x, y) => Math.Abs(y) < 15);
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
             var above = lines.Where(l => !l.Traverse && l.Points[0].Y > 30 && l.Points[^1].Y < 14).ToList();
@@ -221,6 +222,18 @@ namespace SnowboardAnywhere.Terrain.Tests
             int across = above.Count(l => l.Points[^1].Y < -30);
             Assert.That(across, Is.InRange(above.Count / 3, above.Count - 1), "most carry on under it, some stay on it");
             Assert.That(above.Count(l => l.To == SkiLineMeets.Groomer), Is.Positive);
+        }
+
+        [Test]
+        public void NobodyIsLostOnAGroomedRunDownTheFace()
+        {
+            var ground = Ground(null, null, (x, y) => y > -200 && y < 200); // too wide to call a road
+            var lines = Ride(ground);
+            BothEndsTouch(ground, lines);
+            var down = lines.Where(l => !l.Traverse).ToList();
+            Assert.That(down.Count(l => l.Points[0].Y > 200 && l.Points[^1].Y < -200), Is.GreaterThan(5), "tracks go on over it");
+            Assert.That(down.Where(l => Math.Abs(l.Points[^1].Y) < 200).All(l => l.To == SkiLineMeets.Line));
+            Assert.That(down.Where(l => Math.Abs(l.Points[0].Y) < 200).All(l => l.From == SkiLineMeets.Line));
         }
 
         [Test]

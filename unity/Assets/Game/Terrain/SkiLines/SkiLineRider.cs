@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// Back Bowls signs look out on; a change to what is drawn from the random, or when, moves them all.
         /// </summary>
         public const int Seed = 890;
-        /// <summary>riders a day who set out on each square km of open face; over half of them leave a line</summary>
+        /// <summary>riders a day who set out on each square km of open face; about two in five get somewhere and leave a line</summary>
         const double LinesPerKm2 = 200;
         /// <summary>m: a step, and the shortest line worth one and the longest</summary>
         const double Step = 1, Shortest = 48, Longest = 5000;
@@ -39,11 +39,13 @@ namespace SnowboardAnywhere.Game.Terrain
         const double SharedTraverse = 30;
         /// <summary>the share of groups that go where the last one went</summary>
         const double Following = 0.5;
-        /// <summary>the share of riders who stay on a groomer they come to, and how far over one the rest still go (m)</summary>
+        /// <summary>the share of riders who stay on a road they come to, and how far over groomed snow the rest still go (m)</summary>
         const double StayOn = 0.2, Groomer = 150;
         /// <summary>m up a groomer after which its slope says what it is, and the least of a run down the face: less is a road</summary>
         const double Road = 20, RoadSlope = 0.25;
-        /// <summary>m along a groomer over which the track of one who stays is lost in the others</summary>
+        /// <summary>m in from its side, where the slope is a groomer's own and not the bank's</summary>
+        const double OnRoad = 6;
+        /// <summary>m along a road over which the track of one who stays is lost in the others</summary>
         const double OntoGroomer = 24;
         /// <summary>m: riders in someone's track this long stay in it, and how far off they turn in to it</summary>
         const double Followed = 45, JoinFrom = 10, JoinWithin = 32;
@@ -211,14 +213,10 @@ namespace SnowboardAnywhere.Game.Terrain
                     groomed = 4;
                     steep = 0;
                 }
-                else if ((groomed += 4) >= Road)
+                else if ((groomed += 4) >= Road && steep / (groomed - 4) < RoadSlope)
                 {
-                    if (steep / (groomed - 4) < RoadSlope)
-                    {
-                        (x, y, down) = edge;
-                        return SkiLineMeets.Groomer;
-                    }
-                    if (groomed >= Groomer) return null;
+                    (x, y, down) = edge;
+                    return SkiLineMeets.Groomer;
                 }
             }
             return null;
@@ -319,7 +317,7 @@ namespace SnowboardAnywhere.Game.Terrain
             // his own turns: how long a pair is and how far across the hill he takes it, a little different each time
             double pair = Between(22, 60), swing = Between(0.55, 1.05), phase = _random.NextDouble() < 0.5 ? 0 : Math.PI;
             double thisPair = pair, thisSwing = swing;
-            double followed = 0, groomed = 0, level = 0;
+            double followed = 0, groomed = 0, fall = 0, level = 0;
             bool onFace = false, stays = false, open = false;
             for (double gone = 0; gone < Longest; gone += Step)
             {
@@ -351,7 +349,8 @@ namespace SnowboardAnywhere.Game.Terrain
                     trace.Add(x, y);
                     trace.OnToAPoint();
                     // a wood too thin to be gone in is no end
-                    return _ground.InWood((float)trace[trace.Last].X, (float)trace[trace.Last].Y) ? SkiLineMeets.Trees : (SkiLineMeets?)null;
+                    var (ex, ey) = trace[trace.Last];
+                    return _ground.InWood((float)ex, (float)ey) ? SkiLineMeets.Trees : (SkiLineMeets?)null;
                 }
                 trace.Add(x, y);
                 if (_ground.Open(x, y))
@@ -363,9 +362,13 @@ namespace SnowboardAnywhere.Game.Terrain
                     if (followed > Followed) return null;
                     continue;
                 }
-                if (open && groomed == 0) stays = _random.NextDouble() < StayOn;
+                if (groomed == 0) fall = 0;
                 groomed += Step;
-                if (groomed >= (stays ? OntoGroomer : Groomer)) return open ? SkiLineMeets.Groomer : (SkiLineMeets?)null;
+                fall += s * Step;
+                if (groomed == OnRoad) stays = open && s < RoadSlope && _random.NextDouble() < StayOn;
+                // a road takes him away; down a groomed run he rides on, and his track with him
+                if (groomed >= (stays ? OntoGroomer : Groomer) && fall / groomed < RoadSlope)
+                    return open ? SkiLineMeets.Groomer : (SkiLineMeets?)null;
             }
             return null;
         }
