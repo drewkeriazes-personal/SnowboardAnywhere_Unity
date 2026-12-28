@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.People
     /// rider's own rig (U-61's RiderRig: the same skinned body, and for a skier its skis and poles) and baked into one
     /// plain mesh, so a pair of skiers or a sitting snowboarder is one renderer and nothing is animated. TS bakes the
     /// outfit into vertex colours under one material; here the mesh has a submesh per
-    /// colour over a shared palette of URP Lit materials (roughness 0.8, as TS), since URP Lit reads no vertex colour.
+    /// colour over a shared palette of RiderLit.mat copies (roughness 0.8, as TS), since its shader reads no vertex colour.
     /// Frames (three.js, as TS, mirrored through RigMath): a skier's origin is the snow under the middle of the skis,
     /// facing -z (the tips); a sitter's is the snow under the seat, facing +x (downhill), the board along z below it.
     /// </summary>

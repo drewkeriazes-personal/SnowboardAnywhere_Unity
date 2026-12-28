@@ -367,7 +367,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public const string SNOW_TEMPLATE = "RiderSnow", SNOW_SHADER = "SnowboardAnywhere/RiderSnow";
 
         /// <summary>
-        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
+        /// everyone else's, and his indoors and in the menu (RiderLit.mat, RiderGhost.mat): URP Lit with the mountains' shade
+        /// (World/Shaders/OutdoorLit.shader)
+        /// </summary>
+        public const string PLAIN_SHADER = "SnowboardAnywhere/OutdoorLit";
+
+        /// <summary>
+        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as lit materials, in M order, copied from
         /// Resources/RiderLit.mat (or another template there, such as <see cref="SNOW_TEMPLATE"/>). That asset is what puts
         /// its shader in a player build (Shader.Find alone would find nothing there), with only the variants a plain opaque
         /// material needs, instanced ones included: its GPU Instancing is on so a build keeps those for the crowd's

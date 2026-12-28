@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// the kit over a rig's materials, or those themselves for a body drawn in a look of its own (a ghost, the menu's
-        /// riders). Plain Lit ones are a rider indoors, who takes none of the ride's wind and snow
+        /// riders). Plain ones are a rider indoors or in the menu, who takes none of the ride's wind and snow
         /// </summary>
         public static Material[] Over(Material[] mats)
         {
@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             string shader = mats[0].shader.name;
             outdoors = shader == RiderRig.SNOW_SHADER;
-            return outdoors || shader == "Universal Render Pipeline/Lit";
+            return outdoors || shader == RiderRig.PLAIN_SHADER;
         }
 
         /// <summary>

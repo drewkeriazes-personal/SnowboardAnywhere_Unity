@@ -154,6 +154,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                 r.gameObject.layer).Distinct().Single(),
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
 
+            var room = GameObject.Find(RoomObject).GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                .Where(m => m.name.StartsWith("gear room ")).ToList();
+            Assert.Greater(room.Count, 6);
+            Assert.That(room.All(m => m.GetFloat("_ClearCoatMask") == 1), "the fire and the window glow whatever the light outside");
+
             string lens = Game.UI.Settings.OUTFIT_LENS[GearRows.Value(_app.Settings, "outfit.preset")];
             Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room");
 

@@ -1,0 +1,22 @@
+{
+  "name": "SLOW banners under a ridge: in the mountain's shade at -time 8 with the low sun behind the camera, in the sun at noon (BUG-322)",
+  "proposed": "BUG-322 (#945): what stands in the shade must be as dark as the snow round it; no Street View photo",
+  "game": {
+    "x": 1982,
+    "y": -2459
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "down",
+      "heading": 284.0,
+      "pitch": -6.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": 1982.0,
+      "y": -2459.0,
+      "h": 284.0,
+      "note": "shoot with -withpeople for other riders ahead"
+    }
+  ]
+}

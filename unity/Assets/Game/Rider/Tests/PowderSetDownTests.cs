@@ -258,8 +258,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.That(mat.shader.name, Is.EqualTo("SnowboardAnywhere/RiderSnow"));
             Assert.That(UnityEditor.ShaderUtil.ShaderHasError(mat.shader), Is.False, "the shader compiles");
             Assert.That(mat.shader.passCount, Is.GreaterThanOrEqualTo(4), "Lit's forward, shadow, depth and depth-normals passes");
-            Assert.That(Resources.Load<Material>("RiderLit").shader.name, Is.EqualTo("Universal Render Pipeline/Lit"),
-                "the people and the monster stay on Lit");
+            Assert.That(Resources.Load<Material>("RiderLit").shader.name, Is.EqualTo(RiderRig.PLAIN_SHADER),
+                "the people and the monster's prints take none of his snow and wind");
         }
     }
 }
