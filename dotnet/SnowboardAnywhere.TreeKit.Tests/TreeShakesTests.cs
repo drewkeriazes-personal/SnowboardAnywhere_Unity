@@ -153,6 +153,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         {
             var ride = new Ride(0.6, Tree(0, 1.2));
             Assert.That(ride.Go(-1, 10, 1, active: false), Is.Zero, "a lift through a crown starts nothing");
+            ride.Step(At(0, 6, "wall", 6), active: false);
+            Assert.That(ride.Shakes.Count, Is.Zero, "nor does a trunk");
             ride.Go(-3, 10, 0.4);
             double amp = ride.Shakes[0].Amp;
             ride.Go(0, 10, 0.5, active: false);
