@@ -188,6 +188,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.Weather = Weather.Names[(int)_cover];
             _tracks.fillRate = DaySnow.TrackFillRate(_cover);
             _day = look.Day;
+            _vfx.Dry = DaySnow.Dry(_day, _cover);
             ApplySnowpack(); // every input of it may have changed
             ApplyDaySnow(); // the first frame has it too
         }

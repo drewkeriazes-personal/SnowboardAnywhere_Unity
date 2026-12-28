@@ -54,6 +54,12 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>snow blown off the ridges round the camera, and the trees over a place (pack x, y; 0 open to 1 closed)</summary>
         public Ridges Ridges { get; private set; }
         public Func<double, double, double> Stand;
+        /// <summary>how much of the ground at pack x, y is rock (0..1): no gust drags snow along it</summary>
+        public Func<double, double, double> Rock;
+        /// <summary>how loose and dry the snow on the ground is (0..1)</summary>
+        public double Dry = 1;
+        /// <summary>how far the wind on the open ridges has blown</summary>
+        public WindRun Blown { get; } = new WindRun();
         /// <summary>the share of the sun the snow at pack x, y is drawn with past the mountains; null while no shade is drawn</summary>
         public Func<double, double, double?> MountainSun;
         /// <summary>seconds, for what runs whether or not he rides or snow falls</summary>
@@ -77,13 +83,22 @@ namespace SnowboardAnywhere.Game.Vfx
             return v;
         }
 
+        /// <summary>the rock the rider grips and the terrain draws; a sampler of its own, as the rider's keeps the cell he is on</summary>
+        public static Func<double, double, double> RockOf(Sim.DemGround ground)
+        {
+            var exposure = new Sim.ExposureSampler(ground);
+            var weights = new double[2];
+            return (x, y) => exposure.at(x, y, weights)[0];
+        }
+
         void Init(int seed)
         {
             if (Spray != null) return;
             Spray = new Spray(seed);
             Puffs = new Puffs(seed);
             Snow = new FallingSnow(seed);
-            Ridges = new Ridges((x, y) => Ground?.Invoke(x, y) ?? double.NaN, (x, y) => Stand?.Invoke(x, y) ?? 0);
+            Ridges = new Ridges((x, y) => Ground?.Invoke(x, y) ?? double.NaN, (x, y) => Stand?.Invoke(x, y) ?? 0,
+                (x, y) => Rock?.Invoke(x, y) ?? 0);
             Material = new Material(Resources.Load<Shader>("SnowParticles")) { hideFlags = HideFlags.DontSave };
             Material.SetTexture("_SA_PuffsA", Resources.Load<Texture2D>("SnowPuffsA"));
             Material.SetTexture("_SA_PuffsB", Resources.Load<Texture2D>("SnowPuffsB"));
@@ -144,6 +159,8 @@ namespace SnowboardAnywhere.Game.Vfx
             Snow.Set(Sky.Drawn, Flakes);
             Snow.Update(dt);
             Clock = Mathf.Repeat(Clock + dt, 3600); // a float's step stays under a millisecond
+            var blows = Snow.Wind.normalized * (float)RidgeWind();
+            Blown.Step(dt, blows.x, blows.y);
             var L = Sky.Light;
             OpenSun = Rgb(L.SunColor, L.SunIntensity);
             SpraySky = Rgb(L.HemiColor, L.HemiIntensity);
@@ -199,9 +216,12 @@ namespace SnowboardAnywhere.Game.Vfx
         public void LookAtRidges(Camera cam, bool all = false)
         {
             if (Sky == null) return;
-            double wind = Snow.Clock?.Speed(Sky.Drawn) ?? WindClock.MeanSpeed(Sky.Drawn);
-            Ridges.Look(cam.transform.position, Snow.Wind, wind, Sky.Light, all);
+            Ridges.Look(cam.transform.position, Snow.Wind, RidgeWind(), RidgeWind(Ridges.Ahead), Dry, Sky.Light, all);
         }
+
+        /// <summary>m/s on an open ridge now, or that many seconds on; with no clock the day's mean, with none of its gusts</summary>
+        double RidgeWind(double ahead = 0) =>
+            Snow.Clock?.RidgeSpeed(Sky.Drawn, ahead) ?? WindClock.RidgeShare * WindClock.MeanSpeed(Sky.Drawn);
 
         /// <summary>a light over pi, as URP's lights are</summary>
         static Vector4 Rgb(double[] color, double intensity) => new Vector4((float)(color[0] * intensity / Math.PI),
