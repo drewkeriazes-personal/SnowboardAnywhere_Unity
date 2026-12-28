@@ -28,6 +28,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public void ShadowSizes()
         {
             Assert.That((GraphicsApply.ShadowMapSize(null, "high"), GraphicsApply.ShadowMapSize(null, "medium")), Is.EqualTo((4096, 2048)), "Detail's");
+            Assert.That((GraphicsApply.ShadowMapSize(null, "high", 2), GraphicsApply.ShadowMapSize(null, "medium", 2)), Is.EqualTo((8192, 4096)),
+                "two maps side by side, each of Detail's size");
+            Assert.That((GraphicsApply.ShadowMapSize(null, "high", 4), GraphicsApply.ShadowMapSize(1024, "high", 2)), Is.EqualTo((4096, 1024)),
+                "four share Detail's; -shadowsize is the whole of it");
             Assert.That(GraphicsApply.ShadowMapSize(2048, "high"), Is.EqualTo(2048), "-shadowsize over Detail");
             Assert.That(GraphicsApply.ShadowMapSize(3000, "low"), Is.EqualTo(2048), "the nearest power of two");
             Assert.That((GraphicsApply.ShadowMapSize(1, "low"), GraphicsApply.ShadowMapSize(1e12, "low")), Is.EqualTo((256, 8192)), "URP's 256 to 8192");
@@ -55,6 +59,11 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 s["csmExperimental"] = false;
                 GraphicsApply.Apply(s, sun, new ShadowOptions { Csm = true });
                 Assert.That(urp.shadowCascadeCount, Is.EqualTo(4), "-csm over the setting");
+                GraphicsApply.Apply(s, sun);
+                Assert.That((urp.mainLightShadowmapResolution, urp.shadowCascadeCount), Is.EqualTo((4096, 2)), "Medium: a near map and a far one");
+                s["quality"] = "low";
+                GraphicsApply.Apply(s, sun);
+                Assert.That((urp.mainLightShadowmapResolution, urp.shadowCascadeCount), Is.EqualTo((2048, 1)), "Low: one");
             }
             finally
             {

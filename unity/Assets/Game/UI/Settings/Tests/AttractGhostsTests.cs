@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -88,7 +87,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             return Meshes(v).SelectMany(r => r.sharedMaterials).Any(m =>
             {
                 var c = m.GetColor("_BaseColor");
-                return Near(c, want) || Near(c, want.linear);
+                return Near(c, want) || Near(c, want.linear) || Near(c, RiderKit.Worn(want)); // the last on the modelled rider's cloth
             });
         }
 
@@ -127,19 +126,41 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(Drawn(g.View(1), "ski left") && Wears(g.View(1), "#d6ff00"), "in its own gear and outfit");
         }
 
-        [Test]
-        public void FadesWhereItsWindowStartsInFrame()
+        /// <summary>every material the ghost wears is at the take's alpha, and it casts no shadow</summary>
+        static void Fading(AttractGhosts g, double alpha, string when)
         {
-            var g = Ghosts(Take("board", "regular", "Classic red"));
+            Assert.AreEqual(alpha, g.Alpha(0), 1e-6, when);
+            foreach (var r in Meshes(g.View(0)))
+            {
+                Assert.AreEqual(ShadowCastingMode.Off, r.shadowCastingMode, $"{when}: {r.name}'s shadow");
+                foreach (var m in r.sharedMaterials)
+                    Assert.AreEqual(alpha, m.GetColor("_BaseColor").a, 1e-5, $"{when}: {m.name} on {r.name}");
+            }
+        }
+
+        /// <summary>on both bodies, in the gear the rig starts with and in gear the first pose rebuilds it for</summary>
+        [UnityTest]
+        public IEnumerator FadesWhereItsWindowStartsInFrame([Values] RiderModel model,
+            [Values("board regular", "board goofy", "ski regular")] string gear)
+        {
+            var g = Ghosts(Take(gear.Split(' ')[0], gear.Split(' ')[1], "Classic red"));
+            g.View(0).SetLook(RiderLook.Default.WithModel(model));
             g.Restart(Cam(-30));
             Assert.AreEqual(0, g.Alpha(0), 1e-6, "starting in frame, it fades in from nothing");
             g.Update(0.25);
-            Assert.AreEqual(0.5, g.Alpha(0), 1e-6, "half way through the 0.5 s fade");
-            var materials = Meshes(g.View(0)).SelectMany(r => r.sharedMaterials);
-            Assert.True(materials.All(m => Math.Abs(m.GetColor("_BaseColor").a - 0.5f) < 1e-6), "on every material");
-            Assert.True(Meshes(g.View(0)).All(r => r.shadowCastingMode == ShadowCastingMode.Off), "no shadow while it fades");
+            yield return null; // a rig it replaced goes at the end of the frame
+            Fading(g, 0.5, "half way through the 0.5 s fade");
+            // the body picked in Settings while it fades
+            var other = Settings.Defaults();
+            other.obj("outfit")["model"] = model == RiderModel.V4 ? "original" : "v4";
+            g.Dress(other);
+            g.Update(0.125);
+            yield return null;
+            Fading(g, 0.75, "on the other body");
             g.Update(0.5);
             Assert.AreEqual(1, g.Alpha(0), 1e-6, "then solid");
+            var worn = Meshes(g.View(0)).SelectMany(r => r.sharedMaterials);
+            Assert.True(worn.All(m => m.GetColor("_BaseColor").a == 1), "on every material");
             Assert.True(Meshes(g.View(0)).Any(r => r.shadowCastingMode == ShadowCastingMode.On), "with its shadow");
         }
 
@@ -147,6 +168,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public void DrawsFewerMeshesFarOut()
         {
             var g = Ghosts(Take("board", "regular", "Classic red"));
+            g.View(0).SetLook(RiderLook.Default.WithModel(RiderModel.Original)); // the modelled one has a far body instead
             foreach (var (y, head, binding) in new[] { (-20.0, true, true), (-150.0, true, false), (-400.0, false, false) })
             {
                 g.Restart(Cam(y, 20));

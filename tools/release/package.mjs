@@ -1,11 +1,12 @@
 // The release zips, on Drew's PC (D7: Unity never builds in CI). From the repo root, Editor closed:
-//   node tools/release/package.mjs [--version X.Y.Z] [--skip-build] [--allow-dirty]
+//   node tools/release/package.mjs [--version X.Y.Z] [--menu-stills <dir>] [--skip-build] [--allow-dirty]
 // Runs Build.Release in batchmode (Windows x64 and the Apple Silicon .app, Mono, unsigned), then writes
 // release/SnowboardAnywhere-Unity-<version>-win.zip, the same with -mac, and release/SHA256SUMS.txt (release/ is
 // gitignored), each zip one folder of the zip's name holding the player, README.txt (tools/release/README-player.txt)
 // and THIRD-PARTY-NOTICES.txt (tools/release/notices.mjs). "Unity" and the version are in both names so a download
 // never unpacks into the folder of the browser game or of another version. --version is the release's version, built
-// into the players in place of bundleVersion in unity/ProjectSettings/ProjectSettings.asset (the default). It uploads
+// into the players in place of bundleVersion in unity/ProjectSettings/ProjectSettings.asset (the default). --menu-stills
+// is an attract/ folder tools/menu_stills.mjs shot at this commit, put over the project's own. It uploads
 // nothing: .github/workflows/release-build.yml runs it, checks the zips and publishes them.
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -36,6 +37,8 @@ const commit = git('rev-parse', 'HEAD');
 // before the build: Unity itself rewrites packages-lock.json and the like
 const dirty = git('status', '--porcelain');
 if (dirty && !flag('--allow-dirty')) throw new Error(`uncommitted changes; commit them or pass --allow-dirty:\n${dirty}`);
+const stills = process.argv.indexOf('--menu-stills');
+if (stills > 0) fs.cpSync(process.argv[stills + 1], path.join(ROOT, 'unity', 'Assets', 'StreamingAssets', 'attract'), { recursive: true });
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
 // an asset with no licence or credit stops here, before the build clears the player folders; the package half waits

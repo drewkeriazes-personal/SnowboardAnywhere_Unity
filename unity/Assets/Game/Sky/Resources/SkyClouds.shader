@@ -20,7 +20,7 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
             #include "Assets/Game/Sky/Shaders/CloudDensity.hlsl"
 
             #define SIGMA 0.09
-            #define CLEAR 4
+            #define CLEAR 2
             #define BELLY 0.5   // the light from the snow and the sky that a thick cloud's underside gives back
             #define THROUGH 0.05 // and the sun's that comes down through a thin one, its color kept
             #define PALE 0.45    // and what it adds in the sky's color, scattered on the way
@@ -55,7 +55,7 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                 int steps = (int)_SA_CloudParams.z;
                 // long strides through the clear, short ones from just before a cloud: a stride can be 300 m, and jittered by
                 // that much an edge combs into streaks
-                float stride = (t1 - t0) / steps, fine = clamp(stride / 5.0, min(25.0, stride), stride);
+                float stride = (t1 - t0) / steps, fine = clamp(stride / 2.5, min(25.0, stride), stride);
                 float t = t0 + stride * Ign(i.positionCS.xy);
                 int clear = CLEAR; // short strides since the last cloud; CLEAR and over: long ones
                 float3 s3 = _SA_CloudSunDir.xyz;
@@ -63,6 +63,8 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                 float T = 1.0;
                 float3 L = 0;
                 float tHit = -1.0;
+                float od = 0.0; // optical depth toward the sun, looked up at every other short stride: it changes slowly
+                bool look = true;
                 static const float lens[6] = { 70.0, 110.0, 170.0, 260.0, 400.0, 620.0 };
                 [loop] for (int k = 0; k < steps + 40 && t < t1; k++)
                 {
@@ -70,15 +72,19 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                     float d = Density(p, false);
                     if (d > 0.0)
                     {
-                        if (clear >= CLEAR) { clear = 0; t = max(t0, t - stride + fine); continue; }
+                        if (clear >= CLEAR) { clear = 0; look = true; t = max(t0, t - stride + fine); continue; }
                         clear = 0;
                         d = Density(p, true);
                         if (d > 0.001)
                         {
                             if (tHit < 0.0) tHit = t;
-                            // optical depth toward the sun
-                            float od = 0.0, s = 0.0;
-                            [unroll] for (int j = 0; j < 6; j++) { s += lens[j]; od += Density(p + s3 * (s - lens[j] * 0.5), j < 3) * lens[j]; }
+                            [branch] if (look)
+                            {
+                                float s = 0.0;
+                                od = 0.0;
+                                [unroll] for (int j = 0; j < 6; j++) { s += lens[j]; od += Density(p + s3 * (s - lens[j] * 0.5), j < 3) * lens[j]; }
+                            }
+                            look = !look;
                             float h = saturate((p.y - BASE) / (TOP - BASE));
                             // two-octave multiple scattering approximation
                             float3 sun = 0;

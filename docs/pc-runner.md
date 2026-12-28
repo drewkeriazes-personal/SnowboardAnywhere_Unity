@@ -1,7 +1,7 @@
 # Unity jobs on Drew's PC (FEAT-512)
 
 CI has no Unity license (D7, `docs/dev/testing.md` > Unity tests and the CI license), so Unity builds, Unity
-tests and GPU stills run on Drew's PC. Four workflows run them there from the Actions tab, on a self-hosted runner
+tests and GPU stills run on Drew's PC. Five workflows run them there from the Actions tab, on a self-hosted runner
 named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `docs/pc-runner.md`):
 
 | Workflow | Input | What it does |
@@ -9,7 +9,8 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`, then the player smoke test (below); `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots`, `round` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>`. With `round` on, the GPU round instead (below) |
-| `release-build.yml` (Release) | `version`, `notes`, `dry_run`, `fresh_install` | The whole release (`docs/dev/releases.md`). Its `build` job runs here: checks the version is new (`tools/release/new_version.sh`), runs `node tools/release/package.mjs --version <version>`, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down) and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
+| `menu-stills.yml` (Menu stills) | none | `node tools/menu_stills.mjs --latest`: the menu pictures the game ships with, shot from `main` on the newest published packs; the pictures and their `index.json` are the artifact `menu-stills`. Every release runs it first |
+| `release-build.yml` (Release) | `version`, `notes`, `dry_run`, `fresh_install` | The whole release (`docs/dev/releases.md`). After a hosted job has checked the version is new (`tools/release/new_version.sh`), it runs Menu stills here, then its `build` job: `node tools/release/package.mjs --version <version>` with those pictures, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down) and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
 
 Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
 `unity license status` must show an active license, and an open Editor (a `Unity.exe` from the Hub's Editor folder
@@ -55,6 +56,7 @@ gh workflow run unity-verify.yml -f pr=175
 gh workflow run player-build.yml
 gh workflow run unity-stills.yml -f pack=vail -f spots="prima-browns-face"
 gh workflow run unity-stills.yml -f round=true
+gh workflow run menu-stills.yml
 gh workflow run release-build.yml -f version=0.2.2
 ```
 
@@ -98,14 +100,14 @@ Drew's GPU checks of merged PRs (stills against TS, perf runs, rides) run as one
    `add-to-project.yml`). A PR whose every line has a verdict gets a comment and loses `gpu: pending`; the issue closes
    when every line has one. A line with a verdict is never redone, so a rerun files no second card.
 
-The round's PC job is a mode of `unity-stills.yml` rather than a fifth workflow because the job-started hook names
-the four workflows it lets through (Safety, below), and a new one would mean reinstalling the hook.
+The round's PC job is a mode of `unity-stills.yml` rather than its own workflow because the job-started hook names
+the workflows it lets through (Safety, below), and a new one would mean reinstalling the hook.
 
 ## The workspaces
 
 Each workflow checks out `main` into its own folder under
 `C:\actions-runner-unity\_work\SnowboardAnywhere_Unity\SnowboardAnywhere_Unity\`: `verify\` (unity-verify, which
-then merges the PR), `stills\` (unity-stills) and `trusted\` (player-build and release-build). Each job checks out
+then merges the PR), `stills\` (unity-stills and menu-stills) and `trusted\` (player-build and release-build). Each job checks out
 with `clean: false` and then `git clean -ffd`, so tracked and untracked files are reset but the gitignored
 `unity/Library` stays between runs (the first job in a folder imports the whole project, many minutes; later ones
 reuse it). To start one over, stop the runner and delete its folder.
@@ -124,7 +126,7 @@ Stills from unity-verify go to the job's temp folder (`SBA_STILLS`).
 ## Safety: a public repo and a runner on Drew's PC
 
 GitHub advises against self-hosted runners on public repositories: anyone can open a pull request, and a PR can
-edit a workflow file to ask for the runner's label. The runner therefore takes only the four workflows above, from
+edit a workflow file to ask for the runner's label. The runner therefore takes only the five workflows above, from
 `main`, dispatched by a maintainer, behind three locks, as `sba-pc` does:
 
 1. **The workflows:** `workflow_dispatch` only (no `pull_request` or `push` trigger), and each job's `if:` requires
@@ -134,7 +136,7 @@ edit a workflow file to ask for the runner's label. The runner therefore takes o
    against `main`'s `.github/maintainers.txt`.
 2. **The runner's job-started hook** (`tools/pc-runner/job_started.ps1`, installed to `C:\sba-runner-hook-unity\`
    with its own copy of `maintainers.txt`, outside every checkout so no PR or branch can change it). The runner
-   runs it before every job; it fails any job that is not one of the four workflows at `@refs/heads/main`, a
+   runs it before every job; it fails any job that is not one of the five workflows at `@refs/heads/main`, a
    `workflow_dispatch`, with no head ref, started (or re-run) by a maintainer. Lock 1 lives in workflow files a PR
    can edit, so this is the one that stops a PR that edits a workflow.
 3. **Repo settings:** the runner is registered on this repository only (no org runner group), and fork PR

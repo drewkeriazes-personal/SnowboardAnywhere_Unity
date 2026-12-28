@@ -70,12 +70,17 @@ namespace SnowboardAnywhere.Game.Terrain
         public bool Busy => Tree != null && Tree.Busy;
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way, the cover levels and the far relief in</summary>
         public bool Settled => Tree != null && Tree.Settled && Look.Ready && Relief.Ready;
+        /// <summary>and the ski lines, some seconds behind: a still or a measured run waits for them, a player does not</summary>
+        public bool SettledWithLines => Settled && Lines.Ready;
 
         /// <summary>FEAT-431 (U-42): the per-pixel pack data the terrain shader reads (cover levels, ao)</summary>
         public TerrainLook Look { get; private set; }
 
         /// <summary>the finer slopes and rock of the mountains past the resort</summary>
         public TerrainRelief Relief { get; private set; }
+
+        /// <summary>the day's ski lines down the open faces</summary>
+        public SkiLineMap Lines { get; private set; }
 
         /// <summary>
         /// stream the given pack, else open packsDir / slug; <paramref name="treeLines"/> off (-notreelines): no worn lines
@@ -86,6 +91,7 @@ namespace SnowboardAnywhere.Game.Terrain
             var tiles = stream ?? PackStream.Open(slug, packsDir);
             Look = TerrainLook.Begin(tiles.Reader);
             Relief = new TerrainRelief(tiles.Reader);
+            Lines = new SkiLineMap(tiles.Reader);
             Tree = new TerrainQuadtree(tiles, this, treeLines, mogulShape);
             Tree.ChunkBuilt += c => ChunkBuilt?.Invoke(c);
             SetMoguls(Moguls.Scale, Moguls.Creep);
@@ -113,6 +119,7 @@ namespace SnowboardAnywhere.Game.Terrain
             PackPark(fx, fy);
             if (!Look.Ready && Look.Poll()) Tree.CoverArrived();
             Relief.Frame(); // after the first chunks are asked for, so they come first
+            if (Lines.Ready || Settled) Lines.Frame(Time.deltaTime); // and these last of all
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }
@@ -276,6 +283,7 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             Tree?.Close();
             Relief?.Dispose();
+            Lines?.Dispose();
             while (pool.Count > 0) Free(pool.Pop());
         }
 
