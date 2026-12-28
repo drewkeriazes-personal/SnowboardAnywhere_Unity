@@ -238,25 +238,30 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void ThroughACrash()
         {
-            var r = On();
-            var view = View(RiderModel.V4);
-            r.Vy = 15;
-            var input = new Sim.Input();
-            r.Crash(1.3);
-            int down = 0;
             float most = 0;
-            for (int i = 0; i < 600 && (down == 0 || view.Tumble.active); i++)
+            foreach (double speed in new[] { 8.0, 15, 25 }) // not every fall throws his arms up
             {
-                r.Update(Dt, input);
-                view.Update(r, Dt, false, false);
-                if (!view.Tumble.active) continue;
-                down++;
-                WithTheArms(view, $"{down} frames into the tumble");
-                foreach (var b in Shoulder) most = Mathf.Max(most, Quaternion.Angle(Quaternion.identity, view.Rig[b].localRotation));
+                var r = On();
+                var view = View(RiderModel.V4);
+                r.Vy = speed;
+                var input = new Sim.Input();
+                r.Crash(1.3);
+                int down = 0;
+                float fall = 0;
+                for (int i = 0; i < 600 && (down == 0 || view.Tumble.active); i++)
+                {
+                    r.Update(Dt, input);
+                    view.Update(r, Dt, false, false);
+                    if (!view.Tumble.active) continue;
+                    down++;
+                    WithTheArms(view, $"at {speed} m/s, {down} frames into the tumble");
+                    foreach (var b in Shoulder) fall = Mathf.Max(fall, Quaternion.Angle(Quaternion.identity, view.Rig[b].localRotation));
+                }
+                TestContext.WriteLine($"{speed} m/s: {down} frames down, a shoulder up to {fall:F0} deg from rest");
+                Assert.Greater(down, 20, "he tumbled");
+                most = Mathf.Max(most, fall);
             }
-            TestContext.WriteLine($"{down} frames down, a shoulder up to {most:F0} deg from rest");
-            Assert.Greater(down, 20, "he tumbled");
-            Assert.Greater(most, 5, "and his arms took the shoulders with them");
+            Assert.Greater(most, 5, "his arms took the shoulders with them");
         }
     }
 }
