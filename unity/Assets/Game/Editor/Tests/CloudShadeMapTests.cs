@@ -108,6 +108,28 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         [Test]
+        public void ItIsDrawnAgainOnlyOnceItIsOld()
+        {
+            using var pass = new CloudShadePass(new Material(Resources.Load<Shader>("CloudShade")));
+            double[] sun = { 0.6, 0, 0.8 };
+            Vector3 eye = Eye;
+            bool Drawn(double time, double cover = 0.31, double strength = 0.75) => pass.Aim(eye, sun, time, cover, strength);
+            Assert.That(Drawn(100), "the first");
+            Assert.That(Drawn(100), Is.False, "a second camera, the same frame");
+            Assert.That(Drawn(104.9), Is.False, "under 5 s of wind");
+            Assert.That(Drawn(105.1), "over 5 s");
+            Assert.That(Drawn(105), "the wind set back");
+            eye.x += 120;
+            Assert.That(Drawn(105), Is.False, "120 m on");
+            eye.x += 180;
+            Assert.That(Drawn(105), "300 m on");
+            Assert.That(Drawn(105, cover: 0.42), "more cloud");
+            Assert.That(Drawn(105, 0.42, 0.6), "a weaker shade");
+            sun = new[] { 0.61, 0, 0.7924 };
+            Assert.That(Drawn(105, 0.42, 0.6), "the sun moved");
+        }
+
+        [Test]
         public void PastTheMapItIsAllSun()
         {
             _cam.Render();
