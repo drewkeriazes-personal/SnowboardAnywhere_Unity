@@ -110,12 +110,13 @@ namespace SnowboardAnywhere.Lifts.Tests
                     heard.AddRange(_hits.Skip(was).Where(h => Geom2D.Length(h.at.x - tower[0], h.at.y - tower[1]) < Near)
                         .Select(h => _clock + LiftSounds.Scatter / 2));
                 }
-                var seen = Passings(lift, tower, frames + (int)(1 / Dt)).Where(t => t > 1 && t < frames * Dt).ToList();
+                var passed = Passings(lift, tower, frames + (int)(1 / Dt)); // with those just off the ends of the time looked at
+                var seen = passed.Where(t => t > 1 && t < frames * Dt).ToList();
                 heard = heard.Where(t => t > 1 && t < frames * Dt).ToList();
                 Assert.That(seen, Is.Not.Empty);
                 Assert.That(heard.Count, Is.EqualTo(seen.Count).Within(1), "one each, but for one on the edge of the time looked at");
                 foreach (double t in heard)
-                    Assert.That(seen.Min(s => Math.Abs(s - t)), Is.LessThan(0.5), $"at {t:F1} s a carrier is there");
+                    Assert.That(passed.Min(s => Math.Abs(s - t)), Is.LessThan(0.5), $"at {t:F1} s a carrier is there");
             }
         }
 
