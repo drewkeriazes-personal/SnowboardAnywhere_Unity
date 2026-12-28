@@ -163,6 +163,9 @@ namespace SnowboardAnywhere.Audio.Tests
             double peak = left.Max(x => Math.Abs(x)), steepest = left.Zip(left.Skip(1), (a, b) => Math.Abs(b - a)).Max();
             Assert.That(peak, Is.GreaterThan(0.01));
             Assert.That(steepest, Is.LessThan(1.5 * peak * 2 * Math.PI * Hz / SR), "no faster than the tone itself moves");
+            double[] loud = Enumerable.Range(39, 20).Select(f => Rms(left[(f * Frame)..((f + 1) * Frame)])).ToArray();
+            Assert.That(loud[2], Is.GreaterThan(0.3 * loud[0]), "still going, a moment after the change");
+            Assert.That(loud.Min(), Is.LessThan(0.2 * loud[0]), "gone before the other comes in");
         }
 
         /// <summary>a screen came up: what was playing fades, and then there is nothing at all</summary>
