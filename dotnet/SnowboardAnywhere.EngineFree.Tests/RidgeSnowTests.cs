@@ -94,7 +94,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual(1, RidgeSnow.Lift(new WindClock { ForcedSpeed = 8 }.RidgeSpeed(Cover.Off)));
         }
 
-        /// <summary>a new player's weather: snow off the ridges in pulses with long lulls between, and the look starts before each</summary>
+        /// <summary>a new player's weather: snow off the ridges in pulses with long lulls between,
+        /// and the look starts before each</summary>
         [Test]
         public void SunnySnowLiftsItInPulsesThatAreSeenComing()
         {

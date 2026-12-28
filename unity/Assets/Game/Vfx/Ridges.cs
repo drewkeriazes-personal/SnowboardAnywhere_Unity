@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>looked for this long before a gust lifts snow (s), so a sweep of the grid is done when it does</summary>
         public const double Ahead = 8;
         /// <summary>vertices a wisp draws (the shader's STRANDS of LowSnow.Steps quads)</summary>
-        public const int LowVertices = 3 * LowSnow.Steps * 6;
+        public const int LowVertices = 6 * LowSnow.Steps * 6;
         /// <summary>wisps looked at a frame: all of them in under a second</summary>
         const int WispsAFrame = 16;
 

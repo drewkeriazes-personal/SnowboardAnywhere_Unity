@@ -32,6 +32,17 @@ float3 LiftedSnow(float sun, float glow)
     return SNOW * (_SA_Sun.rgb * sun * (0.6 + 1.6 * glow + SCATTERED * SSS) + _SA_Sky.rgb * SkyTint(1.0));
 }
 
+#define HEADROOM 2.5          // how many times over the display's white sunlit snow in the air is
+
+// thin snow in the air for Blend One OneMinusSrcAlpha. Tone mapped first and faded after, it lost what the tone map had
+// clipped, so a thin veil only greyed the sky. A share a of it is still HEADROOM times as bright as that, up to white, and
+// hides less than it adds, though not so little that many layers of it burn out. thin: its tint where thinnest
+float4 Veil(float3 light, float a, float3 thin)
+{
+    float bright = 1.0 - pow(1.0 - saturate(a), HEADROOM);
+    return float4(Display(light) * lerp(thin, 1.0, bright) * bright, lerp(a, bright, 0.5));
+}
+
 // a ribbon's middle turned to the eye about the wind: across it (unit), how side on it is seen, how far off, the sun's glow
 struct Turned { float3 across; float square, dist, glow; };
 Turned TurnToEye(float3 p, float2 way)

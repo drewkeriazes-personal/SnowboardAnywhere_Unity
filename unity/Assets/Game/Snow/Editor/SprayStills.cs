@@ -87,7 +87,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             {
                 Name = "ridge", X = -4020, Y = -3460, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 }, Wind = 8, Ridge = true,
             },
-            // the first gust lifts snow from about 5 s to 19 s, at its top at 12; at 46 the lull still holds and the next gust's snow is being looked for
+            // the first gust lifts snow from about 5 s to 19 s, at its top at 12;
+            // at 46 the lull still holds and the next gust's snow is being looked for
             new Scene
             {
                 Name = "gust", X = 800, Y = -600, Hour = 9.5, NewSnow = 0.6, Snow = new HeldSnow { Powder = 1, Depth = 0.27 },
@@ -187,7 +188,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     Object.DestroyImmediate(still);
                     int live = Live(vfx.Spray);
                     bool windy = s.Ridge && RidgeSnow.Lift(vfx.Snow.Clock.RidgeSpeed(sky.Drawn)) > 0;
-                    ok &= s.Ridge ? vfx.Ridges.Count > 0 == windy && (s.Times == null || vfx.Ridges.LowCount > 0 == windy) : live > 0;
+                    ok &= s.Ridge ? vfx.Ridges.Count > 0 == windy && (windy || vfx.Ridges.LowCount == 0) : live > 0;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
                         "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, "
                         + "{10} crests, {11} wisps, sun {7:F0} deg up, crashed {8}; wrote {9}",

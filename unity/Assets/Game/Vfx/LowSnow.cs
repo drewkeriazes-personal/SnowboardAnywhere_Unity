@@ -25,11 +25,11 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>how high a ribbon's middle runs over the snow at most, and how wide it is at most (m)</summary>
         public const float Height = 0.18f, Width = 0.8f;
         /// <summary>how far it winds to either side (m)</summary>
-        public const float Sway = 0.5f;
+        public const float Sway = 1.1f;
         /// <summary>its share of the ridge wind: air this close to the snow is slowed by it</summary>
         public const float Pace = 0.5f;
         /// <summary>it comes in over these distances from the camera, and goes out over these (m)</summary>
-        public const float NearFrom = 2.5f, NearFull = 7, FarFrom = 35, FarGone = 65;
+        public const float NearFrom = 2.5f, NearFull = 7, FarFrom = 30, FarGone = 65;
 
         /// <summary>the ground this far up the wind says how sheltered a place is (m), by the steepest rise to any of it</summary>
         static readonly double[] Upwind = { 15, 40, 100 };
@@ -77,7 +77,8 @@ namespace SnowboardAnywhere.Game.Vfx
             if (!(w > 0)) return;
             for (; cells > 0; cells--)
             {
-                _cells[_next] = Find(CellGrid.Near(x, _next % Side, Side, Cell), CellGrid.Near(y, _next / Side, Side, Cell), east / w, north / w);
+                _cells[_next] = Find(CellGrid.Near(x, _next % Side, Side, Cell), CellGrid.Near(y, _next / Side, Side, Cell),
+                    east / w, north / w);
                 _next = (_next + 1) % _cells.Length;
             }
             Live.Clear();
@@ -107,7 +108,8 @@ namespace SnowboardAnywhere.Game.Vfx
             return float.IsNaN(wisp.Up0 + wisp.Up1 + wisp.Up2 + wisp.Up3 + wisp.Up4 + wisp.Up5 + wisp.Tilt) ? default : wisp;
         }
 
-        /// <summary>0..1: how freely the wind reaches (x, y): it stands proud of the ground round it, with nothing up the wind to hide behind</summary>
+        /// <summary>0..1: how freely the wind reaches (x, y): it stands proud of the ground round it,
+        /// with nothing up the wind to hide behind</summary>
         double Open(double x, double y, double z, double e, double n)
         {
             double round = (_ground(x + Round, y) + _ground(x - Round, y) + _ground(x, y + Round) + _ground(x, y - Round)) / 4;
