@@ -60,9 +60,12 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(RiderModel.Original, RiderLook.FromOutfit(s.obj("outfit")).Model);
         }
 
-        /// <summary>Map and world > HUD: a new player's is Quiet; TS's defaults, and a save from before it, keep the full one</summary>
+        /// <summary>
+        /// Map and world > HUD: Quiet for a new player and for a save from before the setting, which never chose; Full for a
+        /// player who picked it, and for TS's defaults (tests, stills, the perf runs)
+        /// </summary>
         [Test]
-        public void TheHudIsQuietForANewPlayerOnly()
+        public void TheHudIsQuietUntilFullIsPicked()
         {
             var row = SettingsRows.ById("hud");
             Assert.AreEqual(new[] { "quiet", "full" }, row.opts(Game.UI.Settings.Defaults()).Select(o => (string)o.v).ToArray());
@@ -70,7 +73,12 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(("quiet", true), (row.get(s), s.QuietHud));
             Assert.AreEqual(("full", false), (row.get(Game.UI.Settings.TsDefaults()), Game.UI.Settings.TsDefaults().QuietHud));
             var old = FromJson("{\"v\":1,\"fov\":70}");
-            Assert.AreEqual(("full", false), (row.get(old), old.QuietHud), "an old save");
+            Assert.AreEqual(("quiet", true), (row.get(old), old.QuietHud), "an old save");
+            row.set(old, "full");
+            Assert.IsFalse(FromJson(old.json).QuietHud, "where Full is picked");
+            var older = new MemorySaveStore();
+            older.setItem("gfx", "low");
+            Assert.IsTrue(Game.UI.Settings.Load(older).QuietHud, "a save from before the settings were one object");
             row.set(s, "full");
             Assert.IsFalse(FromJson(s.json).QuietHud, "a pick is kept");
             s["hud"] = "loud";

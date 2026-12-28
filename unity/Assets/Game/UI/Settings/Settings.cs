@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.UI
 
         public bool metric => str("units") == "metric";
         public bool inputView => on("inputView");
-        /// <summary>the new player's HUD; a save with none, and TS's defaults, have the full one</summary>
+        /// <summary>Quiet unless the player picked Full; TS's defaults have no word saved, which is the full one</summary>
         public HudWords Words => WireText.ParseOr(str("hud"), HudWords.Full);
         public bool QuietHud => Words == HudWords.Quiet;
         /// <summary>Settings > Audio > Effects, 0..1 (the saved field `sfx`)</summary>
@@ -284,7 +284,7 @@ namespace SnowboardAnywhere.Game.UI
                 o["padKeys"] = padKeys;
                 o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
                 MigrateForest(s.obj("outfit"));
-                MigrateRider(s);
+                MigrateLook(s);
                 o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
                 return s;
             }
@@ -299,7 +299,7 @@ namespace SnowboardAnywhere.Game.UI
                 if (ad.TryGetValue("music", out var mu) && mu is double) d["music"] = mu;
             }
             if (gfx == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
-            MigrateRider(d);
+            MigrateLook(d);
             return d;
         }
 
@@ -309,8 +309,12 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         const string RiderModelDefault = "riderModelDefault";
 
-        static void MigrateRider(Settings s)
+        /// <summary>
+        /// a save from before the quiet HUD or the modelled rider gets both; it never chose the full HUD, so it has no pick to keep
+        /// </summary>
+        static void MigrateLook(Settings s)
         {
+            s.v.TryAdd("hud", WireText.Of(HudWords.Quiet));
             if (s[RiderModelDefault] is double d && d == 2) return;
             var outfit = s.obj("outfit");
             if (outfit.TryGetValue("model", out var m) && m as string == "original") outfit["model"] = OUTFIT_LOOK["model"];

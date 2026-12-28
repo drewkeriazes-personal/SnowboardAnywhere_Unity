@@ -249,7 +249,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }
 
-        const string Moved = ",\"riderModelDefault\":2";
+        /// <summary>what a save gets on loading that TS does not know: moved to the new rider, and on the quiet HUD</summary>
+        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"hud\":\"quiet\"" };
 
         /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
         [Test]
@@ -265,9 +266,13 @@ namespace SnowboardAnywhere.Settings.Tests
                 string name = l.GetProperty("name").GetString();
                 // with no save to read, a new player's day is Unity's own (NewDayTests)
                 string want = name == "nothing saved" || name == "not JSON" ? Game.UI.Settings.Defaults().json : l.GetProperty("saved").GetString();
-                // every save that is read also notes that its rider has moved to v4
-                Assert.AreEqual(want.Replace(Moved, ""), store.getItem("settings").Replace(Moved, ""), name);
-                StringAssert.Contains(Moved, store.getItem("settings"), name);
+                string saved = store.getItem("settings");
+                foreach (string moved in Moved)
+                {
+                    StringAssert.Contains(moved, saved, name);
+                    (want, saved) = (want.Replace(moved, ""), saved.Replace(moved, ""));
+                }
+                Assert.AreEqual(want, saved, name);
             }
         }
 
@@ -293,7 +298,8 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         static string[] Offered(string row, Game.UI.Settings s) => SettingsRows.ById(row).opts(s).Select(o => (string)o.v).ToArray();
-        static object Model(Game.UI.Settings s) => s.obj("outfit")["model"];
+        /// <summary>the model saved in the outfit, null when there is none, as in TS's defaults</summary>
+        static object Model(Game.UI.Settings s) => s.obj("outfit").TryGetValue("model", out var m) ? m : null;
 
         /// <summary>Original and v4 only, and each piece row lists only what the body can wear</summary>
         [Test]

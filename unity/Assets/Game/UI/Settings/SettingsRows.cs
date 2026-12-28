@@ -228,7 +228,7 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// A piece row offering only what the picked body can wear (<see cref="RiderPieces"/>). A saved piece the body
-        /// cannot wear shows as the one the rig falls back to, and stays saved for a body that can.
+        /// cannot wear shows as the one the rig falls back to, and stays saved for a body that can. With one choice the row is off.
         /// </summary>
         static Row Worn<T>(string k, string label, (T piece, string label)[] all, Func<RiderPieces, IReadOnlyList<T>> offered,
             Func<RiderLook, T> worn, string desc) where T : struct, Enum
@@ -249,6 +249,7 @@ namespace SnowboardAnywhere.Game.UI
                     return RiderLook.Key(can.Contains(p) ? p : can[0]);
                 },
                 set = (s, v) => s.obj("outfit")[k] = v,
+                off = s => Can(s).Count > 1 ? null : "One choice on this rider: pick Original under Rider model for the others.",
             };
         }
 
