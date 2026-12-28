@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a stiff dark sleeve round a big post's foot, `high` m of it over the snow at `snow`, from radius `foot` to
-        /// `top`, with the snow that lies on its rim and drifts against it</summary>
+        /// `top`, with the snow that lies on its rim</summary>
         public static void Sleeve(BuiltMesh m, Float3 snow, double high, double foot, double top)
         {
             const double Sunk = 0.5, Lip = 0.03;
@@ -117,10 +117,6 @@ namespace SnowboardAnywhere.Game.Props
                 new[] { (top, 0.0), (top + 0.012, 0.012), (top + 0.012, 0.045), (top, 0.057) }, 24, Strap);
             m.Turned(snow + Float3.Up * (float)high, Float3.Up,
                 new[] { (top * 0.97, 0.0), (top * 0.9, 0.035), (top * 0.7, 0.055), (0, 0.06) }, 16, Snow);
-            m.Turned(snow - Float3.Up * 0.15f, Float3.Up, new[]
-            {
-                (foot + 0.75, 0.0), (foot + 0.5, 0.115), (foot + 0.3, 0.18), (foot + 0.12, 0.235), (foot - 0.02, 0.265),
-            }, 20, Snow);
         }
 
         /// <summary>a bolt's head, `r` m round</summary>
