@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Game.App
         };
 
         /// <summary>the live command-line options the two ApplyTo read</summary>
-        static readonly HashSet<string> Read = new HashSet<string> { "lineAssist", "jumpHold", "airTrick", "autoSkate", "grind", "yetiodds" };
+        static readonly HashSet<string> Read = new HashSet<string>
+            { "lineAssist", "jumpHold", "airTrick", "autoSkate", "pump", "grind", "yetiodds" };
         /// <summary>the option changed mid-game is one the ride reads, so it wants the settings applied again</summary>
         public static bool Reads(string option) => Read.Contains(option);
 
@@ -89,6 +90,7 @@ namespace SnowboardAnywhere.Game.App
             r.HoldKnobs = Tune("jumpHold", "", o.JumpHold, JumpHoldTune.Parse, warn);
             r.AirKnobs = Tune("airTrick", "", o.AirTrick, AirTune.Parse, warn);
             r.SkateTune = Tune("autoSkate", "", o.AutoSkate, SkateTune.Parse, warn);
+            r.PumpTune = Tune("pump", "", o.Pump, PumpTune.Parse, warn);
             string slow = GrindSlow > 0 && JumpMode == JumpMode.Real
                 ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);

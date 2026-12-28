@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     t = N("t") - t0, x = N("x"), y = N("y"), z = N("z"), h = N("h"), lg = N("lg"), e = N("e"), f = (int)N("f"),
                     hd = N("hd"), vx = N("vx"), vy = N("vy"), vz = N("vz"), ln = N("ln"), fl = N("fl"), sq = N("sq"), jc = N("jc"),
-                    on = N("on"), hc = N("hc"), cf = N("cf"), cs = N("cs"),
+                    on = N("on"), hc = N("hc"), cf = N("cf"), cs = N("cs"), ph = N("ph"),
                 });
             }
             return take;
@@ -80,11 +80,20 @@ namespace SnowboardAnywhere.Sim
             };
             if (delay.HasValue) fields.Add(("delay", Num(delay.Value)));
             if (every.HasValue) fields.Add(("every", Num(every.Value)));
-            fields.Add(("samples", JsonOut.arr(replay.samples.Select(s => JsonOut.obj(
+            fields.Add(("samples", JsonOut.arr(replay.samples.Select(Json))));
+            return JsonOut.obj(fields.ToArray());
+        }
+
+        static string Json(ReplaySample s)
+        {
+            var fields = new List<(string k, string v)>
+            {
                 ("t", Num(s.t)), ("x", Num(s.x)), ("y", Num(s.y)), ("z", Num(s.z)), ("h", Num(s.h)), ("lg", Num(s.lg)),
                 ("e", Num(s.e)), ("f", Num(s.f)), ("hd", Num(s.hd)), ("vx", Num(s.vx)), ("vy", Num(s.vy)), ("vz", Num(s.vz)),
                 ("ln", Num(s.ln)), ("fl", Num(s.fl)), ("sq", Num(s.sq)), ("jc", Num(s.jc)), ("on", Num(s.on)), ("hc", Num(s.hc)),
-                ("cf", Num(s.cf)), ("cs", Num(s.cs)))))));
+                ("cf", Num(s.cf)), ("cs", Num(s.cs)),
+            };
+            if (s.ph != 0) fields.Add(("ph", Num(s.ph)));
             return JsonOut.obj(fields.ToArray());
         }
 

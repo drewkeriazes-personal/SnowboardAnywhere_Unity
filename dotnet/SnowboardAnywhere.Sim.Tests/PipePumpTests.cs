@@ -94,10 +94,11 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>a line carried wall to wall from 15 m/s, how high each air goes (m), squatting on the flat and high on the way down</summary>
-        static List<double> Hits(double line, bool pump)
+        static List<double> Hits(double line, bool pump, PumpTune tune = null)
         {
             var run = new PipeRun().Put(2, 0, line * D, 15);
             var r = run.R;
+            r.PumpTune = tune ?? PumpTune.Unset;
             var pilot = new PipePilot(line);
             var input = new Input();
             var tops = new List<double>();
@@ -116,7 +117,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (input.Squat) input.Steer = Math.Clamp(input.Steer, -Tuning.HardSteer, Tuning.HardSteer);
                 return r.Crashed > 0 || !r.InPipe && r.Pipe.Air == null;
             });
-            Say($"{line} deg, {(pump ? "pumped" : "no pump")}: {string.Join(" ", tops.Select(t => f(t, 1)))} m; falls {run.Falls} {run.Why}");
+            Say($"{line} deg, {(pump ? "pumped" : "no pump")}, his own {r.PumpTune.Auto} m: "
+                + $"{string.Join(" ", tops.Select(t => f(t, 1)))} m; falls {run.Falls} {run.Why}");
             Assert.That(run.Falls, Is.EqualTo(0));
             Assert.That(tops, Has.Count.GreaterThanOrEqualTo(4));
             return tops;
@@ -129,6 +131,46 @@ namespace SnowboardAnywhere.Sim.Tests
             var without = Hits(line, false);
             Assert.That(with.Average(), Is.GreaterThan(without.Average() + 0.3));
             Assert.That(with.Max(), Is.LessThan(Record), "believable");
+        }
+
+        [Test]
+        public void HisOwnPumpGoesALittleHigherAndTimedStillStaysUnderTheRecord([Values(75, 80)] double line)
+        {
+            double none = Hits(line, false).Average(), own = Hits(line, false, PumpTune.Real).Average();
+            var both = Hits(line, true, PumpTune.Real);
+            Say($"{line} deg: {f(none)} m with no pump, {f(own)} with his own, {f(both.Average())} timed too");
+            Assert.That(own, Is.GreaterThan(none + 0.05));
+            Assert.That(both.Average(), Is.GreaterThan(own));
+            Assert.That(both.Max(), Is.LessThan(Record), "believable");
+        }
+
+        [Test]
+        public void PumpOffIsTheSquatsPumpOffToo()
+        {
+            var run = new PipeRun().Put(20, -1.6, Up, 13);
+            var bare = new PipeRun("pump=0").Put(20, -1.6, Up, 13);
+            run.R.PumpTune = bare.R.PumpTune = PumpTune.Off;
+            run.R.Squat = bare.R.Squat = 1;
+            run.Ride(1);
+            bare.Ride(1);
+            Assert.That((run.R.X, run.R.Z, run.True), Is.EqualTo((bare.R.X, bare.R.Z, bare.True)));
+            Assert.That(run.R.Legs.Hips, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void HisLegsStandIntoTheWall()
+        {
+            var run = new PipeRun().Put(20, -1.6, Up, 13);
+            run.R.PumpTune = PumpTune.Real;
+            double flat = double.NaN, wall = 0;
+            run.Ride(1, null, () =>
+            {
+                if (OnFlat(run)) flat = run.R.Legs.Hips;
+                else wall = Math.Max(wall, run.R.Legs.Hips);
+                return run.Wall > 60;
+            });
+            Say($"hips {f(flat)} m on the flat, {f(wall)} m up the wall");
+            Assert.That(wall, Is.GreaterThan(flat + 0.1));
         }
 
         [Test]

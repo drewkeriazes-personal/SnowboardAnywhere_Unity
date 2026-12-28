@@ -90,6 +90,12 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pipeStills", OptionKind.Text, false,
                 "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
                 + "row per frame into this folder, and quit"),
+            new OptionSpec("pumpTest", OptionKind.FlagOrText, false,
+                "lay a row of rollers down a gentle stretch of this run and start the ride above them, to pump; bare: the longest run with "
+                + "room"),
+            new OptionSpec("pumpStills", OptionKind.Text, false,
+                "with -pumpTest: ride the rollers by script in the chase camera and in first person, by himself and with the squat timed, "
+                + "save the ride over them and a row per frame into this folder, and quit"),
             new OptionSpec("gaugeStills", OptionKind.Text, false,
                 "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
             new OptionSpec("yetiStills", OptionKind.Text, false,
@@ -184,6 +190,9 @@ namespace SnowboardAnywhere.Game.Options
                 + "down to), low (m/s at the slowest spot ahead), ahead (m looked over), climb (degrees he skates up), up (degrees off straight up that still mean up), pull (m/s^2 of hill "
                 + "that carries him), settle and rest (s before he clips in, and before he unclips again), unclip and clip (s each takes), "
                 + "e.g. from=3,top=4.5 (Sim.SkateTune)"),
+            new OptionSpec("pump", OptionKind.Text, true,
+                "pumping rollers, side hits and the pipe for speed in Realistic: off, or knobs strength (times all of it), auto (m his own "
+                + "legs work), timed (m the squat works), pipe (the squat's share in a pipe), e.g. strength=1.5 or auto=0 (Sim.PumpTune)"),
             new OptionSpec("grind", OptionKind.Text, true,
                 "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
                 + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch, end (what "
@@ -417,6 +426,9 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
         public string PipeTest => Text("pipeTest");
         public string PipeStills => Text("pipeStills");
+        /// <summary>the run the test rollers go down: "" when bare (the longest with room), null when absent</summary>
+        public string PumpTest => Text("pumpTest");
+        public string PumpStills => Text("pumpStills");
         public string GaugeStills => Text("gaugeStills");
         public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
@@ -466,6 +478,8 @@ namespace SnowboardAnywhere.Game.Options
         public string JumpHold => Text("jumpHold");
         /// <summary>as given; Sim.AirTune.Parse reads it</summary>
         public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.PumpTune.Parse reads it</summary>
+        public string Pump => Text("pump");
         /// <summary>as given; Sim.SkateTune.Parse reads it</summary>
         public string AutoSkate => Text("autoSkate");
         /// <summary>as given; Sim.GrindTune.Parse reads it</summary>

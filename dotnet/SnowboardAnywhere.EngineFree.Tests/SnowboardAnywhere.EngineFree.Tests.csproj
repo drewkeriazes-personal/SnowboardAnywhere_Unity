@@ -71,6 +71,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/ParkProblem.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ParkTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PipeTestLine.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PumpTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />

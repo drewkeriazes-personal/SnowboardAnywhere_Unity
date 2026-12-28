@@ -30,6 +30,45 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Laid(JumpSize.Medium, 14, above, above.EndS + JumpShape.MaxJoin - 5).FlowSpeed, Is.GreaterThan(alone + 1));
         }
 
+        /// <summary>two rollers on the way from the drop-in, natural ground: what he pumps there is in what the jump is built for</summary>
+        [Test]
+        public void ARunInWithRollersIsBuiltForThePumpHeGetsThere()
+        {
+            const double hill = 12;
+            var rollers = new RollerShape(0, -34, 0, count: 2, height: 0.8);
+            double fall = Math.Tan(hill * Plane.D);
+            var g = new ParkPlane((x, y) => -fall * y + rollers.Offset(x, y, out _, out _),
+                (x, y) => { rollers.Offset(x, y, out double gx, out double gy); return (gx, gy - fall); });
+            var j = JumpLine.At(g, 0, 0, 0, JumpSize.Small, out _);
+            g.Edits = new TerrainEdits();
+            g.Edits.Add(j);
+            double Lip(PumpTune tune, bool timed)
+            {
+                var pilot = new PumpPilot();
+                var r = new Rider(g, null) { PressMode = PressMode.Off, FallLine = 0, PumpTune = tune };
+                r.Surface.Groomed = 1;
+                r.Reset(0, -JumpLine.DropIn(JumpSize.Small), 0);
+                r.Z = g.groundHeight(r.X, r.Y);
+                double lip = double.NaN;
+                for (int i = 0; i < 40 * 120 && r.OnGround; i++)
+                {
+                    lip = r.Speed;
+                    r.Update(Tuning.Step, new Input { Squat = timed && r.Y < 0 && pilot.Squat(r, Tuning.Step) });
+                }
+                Assert.That(r.Y, Is.GreaterThan(j.LipS - 0.5), "off the lip");
+                return lip;
+            }
+            double none = Lip(PumpTune.Off, false), own = Lip(PumpTune.Real, false), timed = Lip(PumpTune.Real, true);
+            TestContext.WriteLine($"at the lip: no pump {none:F2}, his own {own:F2} (built for {j.FlowSpeed:F2}), "
+                + $"timed {timed:F2} (says {j.TimedSpeed:F2})");
+            Assert.That(own, Is.GreaterThan(none + 0.02));
+            Assert.That(j.TimedSpeed, Is.GreaterThan(j.FlowSpeed));
+            Assert.That(own, Is.EqualTo(j.FlowSpeed).Within(0.04 * own));
+            Assert.That(timed, Is.EqualTo(j.TimedSpeed).Within(0.05 * timed));
+            foreach (double v in new[] { none, own, timed })
+                Assert.That(v, Is.InRange(j.LipSpeedTo(j.LandingS), j.LipSpeedTo(j.RunOutS)), "all three land");
+        }
+
         [Test]
         public void AJumpKeepsToItsRoom()
         {

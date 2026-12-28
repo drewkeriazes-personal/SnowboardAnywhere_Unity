@@ -53,6 +53,7 @@ namespace SnowboardAnywhere.Sim
             EdgeModel.Grip(r, c, dt);
             if (r.Crashed <= 0) r.TrackTurn(dt, spd, c.Skidding);
             Drag(r, c, dt, input);
+            Pump.Step(r, c, dt, input);
             Glide(r, c, dt, input);
             RailAim.Step(r, dt, input);
             if (Jumps.Jump(r, dt, input, n, ground)) return;

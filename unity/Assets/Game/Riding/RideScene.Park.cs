@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Riding
         public IReadOnlyList<JumpShape> ParkJumps { get; private set; } = System.Array.Empty<JumpShape>();
         ParkFurniture _furniture;
 
-        /// <summary>the drop-in above what -parkTest or -pipeTest names (pack x, y, heading in radians), or null without them</summary>
+        /// <summary>the drop-in above what -parkTest, -pipeTest or -pumpTest names (pack x, y, heading in radians), or null</summary>
         public double[] ParkDropIn { get; private set; }
 
         /// <summary>

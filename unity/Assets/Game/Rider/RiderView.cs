@@ -550,6 +550,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (Board) BalanceShift(p, r, dt, free);
             RestArms(p, r, dt, free, tuck, grab);
             if (Board) { BalanceArms(r, dt, free); BalanceReach(p); SkateArms(p); }
+            // the pump is part of the pose, so the squat, the boots and the lift off the snow go by it; a mogul field has its own
+            if (free) p.hipsY += (float)(r.Legs.Hips * (1 - Absorb.Weight));
             if (Board && !seated)
             {
                 // BUG-047: the hips sit over the loaded end and never below the deck under them

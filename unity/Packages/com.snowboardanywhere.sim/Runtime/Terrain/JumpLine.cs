@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Sim
         {
             var jump = Meant(ground, x, y, heading, size, out hillDeg);
             if (jump == null) return null;
-            double flow = Arrival(ground, x, y, heading, above, DropIn(size)), top = ground.groundHeight(x, y);
+            double flow = Arrival(ground, x, y, heading, above, DropIn(size), false), top = ground.groundHeight(x, y);
             double ux = Math.Sin(heading), uy = Math.Cos(heading);
             for (int pass = 0; pass < 3; pass++) // the grade over the last one's length
             {
@@ -116,28 +116,35 @@ namespace SnowboardAnywhere.Sim
                 if (jump == null) return null;
             }
             jump.MeetGround(ground);
-            jump.Flow(flow);
+            jump.Flow(flow, Arrival(ground, x, y, heading, above, DropIn(size), true));
             return double.IsNaN(jump.ClearSpeed) ? null : jump;
         }
 
         /// <summary>
-        /// The speed over the map (m/s) at (x, y) of a rider who points it: off the end of `above` as he rode it pointed, or, with
-        /// none within <see cref="JumpShape.MaxJoin"/>, from `stand` m up the hill
+        /// The speed over the map (m/s) at (x, y) of a rider who points it, pumping as he does by himself or, `timed`, as well as he
+        /// can: off the end of `above` as he rode it so, or, with none within <see cref="JumpShape.MaxJoin"/>, from `stand` m up
+        /// the hill
         /// </summary>
-        static double Arrival(IGround ground, double x, double y, double heading, JumpShape above, double stand)
+        static double Arrival(IGround ground, double x, double y, double heading, JumpShape above, double stand,
+            bool timed)
         {
             double sx = x - Math.Sin(heading) * stand, sy = y - Math.Cos(heading) * stand, v2 = 0;
             if (above != null)
             {
                 above.LaneEnd(out double ex, out double ey);
-                if (Geom2D.Length(x - ex, y - ey) <= JumpShape.MaxJoin) { sx = ex; sy = ey; v2 = above.EndSpeed * above.EndSpeed; }
+                if (Geom2D.Length(x - ex, y - ey) <= JumpShape.MaxJoin) { sx = ex; sy = ey; v2 = above.EndSquare(timed); }
             }
             int n = Math.Max(1, (int)Math.Round(Geom2D.Length(x - sx, y - sy)));
+            double ux = (x - sx) / n, uy = (y - sy) / n; // about a metre
+            var pump = new PumpGlide();
+            pump.Start(0, n, PumpTune.Real, timed);
+            for (int i = 0; i < pump.Count; i++)
+                pump[i] = ground.groundHeight(sx + ux * pump.Along(i), sy + uy * pump.Along(i));
             double z = ground.groundHeight(sx, sy);
             for (int i = 1; i <= n; i++)
             {
-                double below = ground.groundHeight(sx + (x - sx) * i / n, sy + (y - sy) * i / n);
-                v2 = JumpGlide.Down(v2, z - below);
+                double below = ground.groundHeight(sx + ux * i, sy + uy * i);
+                v2 = pump.Over(JumpGlide.Down(v2, z - below), i - 1, 1);
                 z = below;
             }
             return Math.Sqrt(v2);

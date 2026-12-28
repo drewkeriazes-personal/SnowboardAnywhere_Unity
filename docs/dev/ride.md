@@ -71,6 +71,19 @@ The ride scenes, the ride driver, cameras, the DualSense and what rides beside y
 - **How long it takes:** out in `unclip` (0.5 s; TS and Arcade 0.3), in within `clip` (0.4). Letting go part way out he goes back in by the share he had got, so the longer way out is never a longer wait for the player.
 - **Knobs:** `-autoSkate` ([command-line.md](command-line.md)). **Tests:** `AutoSkateTests`; `HeClimbsUpToNineDegreesAndNoSteeper` prints how fast he climbs.
 
+## Pumping
+
+`Rider/Pump.cs` gives speed for work against the snow's shape, on the whole mountain: a roller, a side hit, a mogul, the pipe. Realistic only. `Rider.PumpTune` is unset in the sim (only the squat in a pipe pumps), so the traces ride as before; `RideSettings.ApplyTo` sets it. No TS twin.
+
+- **The rule:** where the snow curves up at him it pushes, `curve * v^2`; legs that stand against that push put it into his speed, and legs that fold there lose it. Over a crest it is the other way round, up to his own weight. Where the snow is straight the push is exactly nothing, so squats and turns on flat or even snow earn nothing.
+- **The shape** (`Terrain/BodyShape.cs`): seven heights a metre apart along the way he is heading, fitted with a parabola. A curve gentler than a 33 m radius does not count. An edge that drops away by more than 0.35 of slope in a metre (a kicker's lip) ends the shape, so he does not fold at it.
+- **By himself** (`Rider.Legs`, `PumpLegs`): one number from folded to long follows how far the snow has turned in the last 8 m or so. It moves his speed by `auto` metres of leg and his drawn hips by up to 0.35 m, so what you see is what he gets. A squat, a held jump, a board across his travel, a press and a crawl under 2 m/s fade it out; off the snow it comes to rest.
+- **Timed:** the squat adds `timed` metres. Down as you come over the top, up as the dip pushes back. Backwards costs, and holding it down earns nothing. `PumpPilot` has these hands, for tests and stills.
+- **In the pipe** the same legs work on the pipe's own curve, and the squat keeps the pipe's 0.2 m ([park.md](park.md)).
+- **Drawing:** `PumpLegs.Hips` goes into the pose's hip height before the stance is solved (`RiderView.Settle`). On a mogul field `BumpAbsorb` has the knees instead. A replay records it.
+- **Jumps** count what he pumps on the way in ([park.md](park.md)).
+- **Knobs:** `-pump` ([command-line.md](command-line.md)); `-pump off` for a before and after. **Try it:** `-pack synth -pumpTest`. **Tests:** `PumpTests` prints what five rollers are worth with no pump, his own, timed and backwards; `PipePumpTests`, `PumpTestLineTests`, `PumpPoseTests` (Unity).
+
 ## Landing across your travel
 
 A landing counts as clean with the board up to 53 degrees off the way he is going (`Tricks.Touch`). A rider who lands short of his spin [keeps the leading edge up so it can't catch](https://snowboardaddiction.com/blogs/training-education/how-to-frontside-180-on-park-jumps) and [slides the board round](https://www.outdoor.ch/en/faq/what-is-a-slide-out-or-revert-in-snowboarding). The sim read the steer back to the travel as the leading edge going in, and caught it 0.04 s after the touchdown.

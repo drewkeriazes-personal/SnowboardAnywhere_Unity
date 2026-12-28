@@ -77,10 +77,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
         IGround _snow;
         RideSession _session;
         ICollider _solid;
+        /// <summary>how he pumps on the way: his own, as Realistic rides, unless a test sets it; with `_timed` the squat too</summary>
+        PumpTune _pump = PumpTune.Real;
+        bool _timed;
         readonly List<(string Name, List<JumpShape> Jumps)> _lines = new List<(string, List<JumpShape>)>();
 
         void Open(string slug, bool groomed)
         {
+            _pump = PumpTune.Real; _timed = false;
             var pack = PackReader.Load(Repo.PackDir(slug));
             if (pack.Features.Parks == null) Assert.Ignore($"the {slug} pack has no parks in it");
             var session = _session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
@@ -163,6 +167,30 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     {
                         double flow = jumps[i].FlowSpeed;
                         Assert.That(Ride(jumps, i, Point).Lip, Is.EqualTo(flow).Within(0.08 * flow), $"{name}, {i + 1}");
+                    }
+            });
+        }
+
+        /// <summary>pointed from the drop-in with no pump and with every one timed, each line lands as it does with his own</summary>
+        [Test]
+        public void ALineLandsWithNoPumpAndWithEveryOneTimed([Values("vail", "breckenridge", "park-city-mountain")] string slug,
+            [Values] bool timed)
+        {
+            Open(slug, false);
+            _pump = timed ? PumpTune.Real : PumpTune.Off;
+            _timed = timed;
+            Assert.Multiple(() =>
+            {
+                foreach (var (name, jumps) in _lines)
+                    for (int i = 0; i < jumps.Count; i++)
+                    {
+                        var j = jumps[i];
+                        var run = Ride(jumps, i, Point);
+                        string what = $"{name}, {j.Size} {i + 1}: {run.Text(j)}; "
+                            + $"built for {j.FlowSpeed * Mph:F1} mph, timed {j.TimedSpeed * Mph:F1}";
+                        TestContext.Out.WriteLine(what);
+                        Assert.That(run.Down, Is.InRange(j.LandingS, j.RunOutS), what);
+                        Assert.That(run.Quality, Is.EqualTo(LandingQuality.Clean), what);
                     }
             });
         }
@@ -321,7 +349,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>a rider on the snow among everything built, `speed` m/s down `heading`</summary>
         Rider Rider(double x, double y, double heading, double speed)
         {
-            var r = new Rider(_snow, _solid) { PressMode = PressMode.Off, Pipes = _parks.Pipes };
+            var r = new Rider(_snow, _solid) { PressMode = PressMode.Off, Pipes = _parks.Pipes, PumpTune = _pump };
             r.Reset(x, y, heading);
             var n = _ground.groundNormal(x, y);
             r.Vx = Math.Sin(heading) * speed; r.Vy = Math.Cos(heading) * speed;
@@ -345,6 +373,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             r.Landed += l => { run.Quality = l.Quality; run.Impact = l.Impact; };
             double along = 0, braking = 0, wait = 0;
             int k = 0, checks = 0;
+            var pilot = _timed ? new PumpPilot() : null;
             for (double t = 0; t < 60 && r.Crashed <= 0; t += Tuning.Step)
             {
                 var j = jumps[k];
@@ -354,6 +383,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 double travel = r.Speed > 1 ? Math.Atan2(r.Vx, r.Vy) : r.Heading;
                 double off = Math.IEEERemainder(Math.Atan2(ax - r.X, ay - r.Y) - travel, 2 * Math.PI);
                 var input = new Input { Steer = r.OnGround ? Math.Clamp(4 * off, -1, 1) : 0 };
+                input.Squat = s < 0 && pilot != null && pilot.Squat(r, Tuning.Step); // soft knees at a lip take air out
                 if (k == to && r.OnGround && s < 0 && s > -35)
                 {
                     if (braking <= 0 && checks < style.Checks && wait <= 0 && s > -32) { braking = style.Seconds; checks++; wait = 0.5; }

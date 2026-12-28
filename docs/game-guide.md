@@ -93,6 +93,10 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small round level sho
 
 A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign up the line from it, where you still set your speed: the line's jumps in order (S, M, L) with this one lit, and the speeds that land it. As you ride at a jump, the gauge round your speed shows what you will have at the lip if you glide on: SHORT, GOOD or LONG. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Each jump is built for its place in the line: drop in at the top, point it or carve between jumps, and you land on the landing with no brake, one after the other. Come in much too fast from far above and you fly past it; one speed check fixes that. A pop flies further, a squat held over the lip shorter. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
 
+### Pumping for speed
+
+In Realistic he pumps rollers, side hits and any bump big enough for a body, anywhere on the mountain: his knees fold over the top and stand into the dip after it, and he comes out a little faster. Help him and it is worth more: squat (Shift, or □ / X) as you come over the top, and let go as the snow curves up at you. The wrong way round costs speed, and holding the squat earns nothing.
+
 ### The halfpipe
 
 A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
