@@ -101,7 +101,6 @@ namespace SnowboardAnywhere.Audio.Tests
         [Test]
         public void ALongFrameIsNotABurst()
         {
-            Assert.That(Calls(1000, dt: 1000 * Hour).Count, Is.LessThanOrEqualTo(1));
             var world = new WorldSound(48000, new WorldTakes(_ => new[] { SoundTakesTests.Noise(0.2) }), 1);
             var log = world.Log = new List<(WorldSlot slot, V3 at, double delay)>();
             var birds = new Birds((x, y) => 1, Treeline, Vail, new Rng(9).next);
@@ -109,6 +108,10 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(log, Is.Empty);
             for (int i = 0; i < Hour; i++) birds.Step(1, Noon, 0, world);
             Assert.That(log, Is.Not.Empty, "and the clock still runs");
+            log.Clear();
+            birds.Step(1000 * Hour, Noon, 0, world);
+            for (int i = 0; i < 7 * 60; i++) birds.Step(1 / 60.0, Noon, 0, world); // seven seconds, under the least gap
+            Assert.That(log, Has.Count.LessThanOrEqualTo(1));
         }
     }
 }
