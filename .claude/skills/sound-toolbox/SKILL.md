@@ -112,6 +112,7 @@ Used on the rock scrape (#505, PR #509: the one sound Drew asked to change, then
 | Dec 24 | "you do the same action, you hear the same sound. It feels very recycled." | The same action must not always make the same sound: several takes, never the same one twice running, small changes in pitch and level. Goes for the rider's voice too | #907 |
 | Dec 27 | "ice sounds kinda wierd like tick tack tick tack kinda sound. its still a board scraping, it doesnt make sense." | Ice is one continuous scrape, louder and brighter with speed and edge. Never chop a sound's level to make it rough: roughness comes from the recording. Measure gaps, ticks a second and beat (`tools/ride_sounds/listen.py`) | #910, PR #934 |
 | Dec 27 | "the current board sounds feel a little hollow and echoy" | Keep the snows apart by where most of their sound sits, not by cutting everything else away: a narrow band sounds like a tube. He picked the fuller version | `SnowBand`, `BoardMix` |
+| Dec 28 | "clunk b knock is better. a feels like it doesnt fit" (a chair over a tower) | A lift tower is a short metal knock, not the long roll of the wheels | `WorldSounds/lift-clunk` |
 
 Written in someone else's words, so the sense is his but not the wording:
 
