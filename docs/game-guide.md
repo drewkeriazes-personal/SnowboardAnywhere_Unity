@@ -201,7 +201,7 @@ E (Triangle / Y) rides a lift from inside its gold ring (about 28 m round the ba
 
 C (D-pad up) cycles chase, close, far, cinematic, first person, helmet cam and free fly.
 
-1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast.
+1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast; on a controller the sticks, L2 / R2 down / up, L3 fast.
 2. G (R3) looks behind, in every camera. Alt, the right mouse button or the right stick look around. A click in first person or free fly locks the mouse to look.
 3. Settings > Camera holds the start camera, Field of view and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
 4. Camera shake, speed lines, Widen view with speed and first person shake start off, and the goggle frame barely shows (the lens tint stays); turn them on under Camera.
@@ -247,12 +247,14 @@ K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the l
 | --- | --- |
 | Space | play / pause |
 | arrows | scrub, change the speed (0.25x to 2x) |
-| C | follow, trackside or free camera |
+| C | follow (your own riding camera), trackside or free camera |
 | H | hide the HUD |
 | - / = | zoom |
 | , / . | move the sun |
 | P | save a shot of the view without the HUD to `shots` in your user folder |
 | K or Esc | close |
+
+On a controller: Cross plays and pauses, D-pad left / right scrub, L1 / R1 change the speed, Triangle changes the camera, Square hides the HUD and Circle closes. In the free camera the left stick moves (push it a little for small moves), the right stick looks, L2 / R2 go down / up and L3 held goes fast.
 
 Holding Backspace rewinds along the ride; let go and you carry on from the last moment you were on the snow (not mid-air or crashed). Either one stops a time trial run, and a replayed pass shakes the trees without taking their snow.
 
