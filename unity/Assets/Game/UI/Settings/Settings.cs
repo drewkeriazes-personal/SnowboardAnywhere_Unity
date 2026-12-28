@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.UI
         public double MusicVolume { get => num("music"); set => this["music"] = value; }
         /// <summary>Settings > Audio > Mute: both volumes count as 0 (the saved field `mute`)</summary>
         public bool Muted { get => on("mute"); set => this["mute"] = value; }
+        /// <summary>Settings > Audio > Ambience, 0..1 under the effects: full until moved, and not in the saved settings until then</summary>
+        public double AmbienceVolume => this["ambience"] is double d ? Math.Max(0, Math.Min(1, d)) : 1;
         /// <summary>Settings > Audio > Rider voice: on until switched off, and not in the saved settings until then</summary>
         public bool RiderVoice => !(this["riderVoice"] is false);
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>

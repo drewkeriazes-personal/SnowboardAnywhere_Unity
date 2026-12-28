@@ -104,8 +104,11 @@ namespace SnowboardAnywhere.Game.Lifts
             return best;
         }
 
+        /// <summary>how far along the cable from station a a tower is (m), on the length the carriers run on</summary>
+        public double AlongCable(double[] tower) => cum[Nearest(tower)];
+
         /// <summary>how far up the cable from the bottom station a tower is (m)</summary>
-        double AlongFromBottom(double[] tower) => upFromA ? cum[Nearest(tower)] : length - cum[Nearest(tower)];
+        double AlongFromBottom(double[] tower) => upFromA ? AlongCable(tower) : length - AlongCable(tower);
 
         /// <summary>where a tower is drawn: under the middle of the ropes (pack x, y, its ground), square to the line there</summary>
         public (double x, double y, double z, double heading) Stand(double[] tower)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Chase;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Audio.Tests
@@ -96,11 +97,11 @@ namespace SnowboardAnywhere.Audio.Tests
             var north = new V3(0, 1, 0);
             var up = new V3(0, 0, 1);
             // facing north: east is right, west is left, ahead and behind are centred
-            Assert.That(ChasePanner.Azimuth(new V3(10, 0, 0), north, up), Is.EqualTo(90).Within(1e-9));
-            Assert.That(ChasePanner.Azimuth(new V3(-10, 0, 0), north, up), Is.EqualTo(-90).Within(1e-9));
-            Assert.That(ChasePanner.Azimuth(new V3(0, 10, 0), north, up), Is.EqualTo(0).Within(1e-9));
-            Assert.That(Math.Abs(ChasePanner.Azimuth(new V3(0, -10, 0), north, up)), Is.EqualTo(180).Within(1e-9));
-            Assert.That(ChasePanner.Azimuth(new V3(0, 0, 10), north, up), Is.EqualTo(0), "straight above");
+            Assert.That(Ear.Azimuth(new V3(10, 0, 0), north, up), Is.EqualTo(90).Within(1e-9));
+            Assert.That(Ear.Azimuth(new V3(-10, 0, 0), north, up), Is.EqualTo(-90).Within(1e-9));
+            Assert.That(Ear.Azimuth(new V3(0, 10, 0), north, up), Is.EqualTo(0).Within(1e-9));
+            Assert.That(Math.Abs(Ear.Azimuth(new V3(0, -10, 0), north, up)), Is.EqualTo(180).Within(1e-9));
+            Assert.That(Ear.Azimuth(new V3(0, 0, 10), north, up), Is.EqualTo(0), "straight above");
             var (l, r) = ChasePanner.Gains(at, north, up, at);
             Assert.That((l, r), Is.EqualTo((Math.Sqrt(0.5), Math.Sqrt(0.5))).Within(1e-12), "at the listener: centred, full gain");
             (l, r) = ChasePanner.Gains(at, north, up, new V3(100, 190, 50));

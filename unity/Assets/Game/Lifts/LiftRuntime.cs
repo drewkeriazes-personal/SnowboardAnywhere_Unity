@@ -267,6 +267,9 @@ namespace SnowboardAnywhere.Game.Lifts
             return o;
         }
 
+        /// <summary>how far every carrier has moved round the loop from its slot at `time` s (m), unwrapped</summary>
+        public double Travel(double time) => time * speed + offset + shift;
+
         /// <summary>
         /// Carrier i's grip on the rope at `time` s (pack x, y, z, into o), and which rope: +1 the one from station a to b,
         /// -1 the one back (TS Lifts.placeCarriers). The carrier hangs below this point (its mesh's origin is the grip).

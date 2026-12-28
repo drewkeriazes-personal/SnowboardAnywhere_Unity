@@ -24,9 +24,7 @@ namespace SnowboardAnywhere.Game.Audio
         RideAudio audio;
         RiderSounds fromDriver;
         float[] left = new float[0], right = new float[0];
-        readonly System.Diagnostics.Stopwatch busy = new System.Diagnostics.Stopwatch();
-        long busyWindowTicks, busyWindowSamples;
-        int sampleRate;
+        BusyMeter busy;
         /// <summary>the Effects volume as set (TS sfxVolume, 0.8 until the settings apply)</summary>
         double _volume = 0.8;
         bool _paused;
@@ -38,7 +36,7 @@ namespace SnowboardAnywhere.Game.Audio
         {
             if (audio != null) return;
             int sr = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
-            sampleRate = sr;
+            busy = new BusyMeter(sr);
             audio = new RideAudio(sr, new Rng(Rng.freshSeed()).next, Takes(), Rng.freshSeed());
             AudioSettings.GetDSPBufferSize(out int dsp, out _);
             Buffers(System.Math.Max(dsp, 1024)); // sized once here, so the audio thread doesn't allocate
@@ -97,9 +95,9 @@ namespace SnowboardAnywhere.Game.Audio
         void Update()
         {
             if (!HostDriven) Step(Time.deltaTime);
-            if (Time.unscaledTime < nextBusyLog || _busyShare <= 0) return;
+            if (Time.unscaledTime < nextBusyLog || busy.Share <= 0) return;
             nextBusyLog = Time.unscaledTime + BusyLogSeconds;
-            Debug.Log($"[audio] ride sounds {_busyShare * 100:F2} % of a core, forest sound {(audio.Forest ? "on" : "off")}");
+            Debug.Log($"[audio] ride sounds {busy.Share * 100:F2} % of a core, forest sound {(audio.Forest ? "on" : "off")}");
             if (audio.synth.Faults > 0) Debug.LogWarning($"[audio] ride sounds not finite in {audio.synth.Faults} render quanta");
         }
 
@@ -149,7 +147,7 @@ namespace SnowboardAnywhere.Game.Audio
         /// </summary>
         public void Fill(float[] data, int channels)
         {
-            busy.Restart();
+            busy.Begin();
             int n = data.Length / channels;
             if (left.Length < n) Buffers(n); // only a buffer larger than the DSP size Unity reported
             audio.synth.Render(left, right, 0, n);
@@ -160,8 +158,7 @@ namespace SnowboardAnywhere.Game.Audio
                 data[k++] = l; data[k++] = r;
                 for (int c = 2; c < channels; c++) data[k++] = mid;
             }
-            busy.Stop();
-            Busy(busy.ElapsedTicks, n);
+            busy.End(n);
         }
 
         void Buffers(int n) { left = new float[n]; right = new float[n]; }
@@ -170,18 +167,7 @@ namespace SnowboardAnywhere.Game.Audio
         /// the share of real time the audio thread spent rendering the ride sounds over the last second of audio (0.01
         /// is 1 % of a core): the forest tail's cost, read with -noforestsound off and on (docs/dev/audio.md)
         /// </summary>
-        public float BusyShare => _busyShare;
-        volatile float _busyShare;
-
-        void Busy(long ticks, int samples)
-        {
-            busyWindowTicks += ticks; busyWindowSamples += samples;
-            if (busyWindowSamples < sampleRate) return;
-            double rendered = (double)busyWindowTicks / System.Diagnostics.Stopwatch.Frequency;
-            double heard = (double)busyWindowSamples / sampleRate;
-            _busyShare = (float)(rendered / heard);
-            busyWindowTicks = busyWindowSamples = 0;
-        }
+        public float BusyShare => busy?.Share ?? 0;
     }
 
     /// <summary>
