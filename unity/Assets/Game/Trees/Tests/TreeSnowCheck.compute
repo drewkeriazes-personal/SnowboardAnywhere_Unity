@@ -4,6 +4,7 @@
 #pragma kernel Nudge
 #pragma kernel Shake
 #pragma kernel Light
+#pragma kernel Slope
 
 #include "../Shaders/TreeKit.hlsl"
 #include "../Shaders/TreeNudge.hlsl"
@@ -65,4 +66,19 @@ void Light(uint3 id : SV_DispatchThreadID)
     if (id.x >= count) return;
     Lit c = Lits[id.x];
     LightOut[id.x] = float4(TreeShadePoint(float3(0, 0, 0), c.h, c.r, c.y, c.sun), TreeSnowBounce(c.normal, c.sun));
+}
+
+StructuredBuffer<float4> At;
+RWStructuredBuffer<float4> SlopeOut; // two a point: the noise with its worked slope, then with its slope across 0.02
+
+[numthreads(64, 1, 1)]
+void Slope(uint3 id : SV_DispatchThreadID)
+{
+    float3 x = At[id.x].xyz;
+    float2 e = float2(0.01, 0.0);
+    SlopeOut[2 * id.x] = TreeSnowNoiseSlope(x);
+    SlopeOut[2 * id.x + 1] = float4(TreeSnowNoise(x), float3(
+        TreeSnowNoise(x + e.xyy) - TreeSnowNoise(x - e.xyy),
+        TreeSnowNoise(x + e.yxy) - TreeSnowNoise(x - e.yxy),
+        TreeSnowNoise(x + e.yyx) - TreeSnowNoise(x - e.yyx)) / (2.0 * e.x));
 }

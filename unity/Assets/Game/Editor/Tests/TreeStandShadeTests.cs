@@ -36,7 +36,8 @@ namespace SnowboardAnywhere.Game.EditorTests
                 EyeCamera.Place(cam, pose, terrain.GroundNow);
                 StillCapture.SettleTrees(trees, cam);
                 var toSun = -sky.Sun.transform.forward;
-                wall.transform.SetPositionAndRotation(cam.transform.position + cam.transform.forward * 60 + toSun * 150, Quaternion.LookRotation(toSun));
+                wall.transform.SetPositionAndRotation(cam.transform.position + cam.transform.forward * 60 + toSun * 150,
+                    Quaternion.LookRotation(toSun));
                 wall.transform.localScale = new Vector3(300, 300, 1);
                 wall.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
 
@@ -62,7 +63,8 @@ namespace SnowboardAnywhere.Game.EditorTests
                     lit += open[i].g; dark += shaded[i].g; off += low[i].g; offOpen += lowOpen[i].g;
                     n++;
                 }
-                TestContext.WriteLine($"{n} tree pixels, mean green {lit / n:F1} in the open, {dark / n:F1} behind the wall; no shadows: {offOpen / n:F1}, {off / n:F1}");
+                TestContext.WriteLine($"{n} tree pixels, mean green {lit / n:F1} in the open, {dark / n:F1} behind the wall; "
+                    + $"no shadows: {offOpen / n:F1}, {off / n:F1}");
                 Assert.That(n, Is.GreaterThan(5000), "the trees are in view");
                 Assert.That(dark, Is.LessThan(0.85 * lit), "shaded behind the wall");
                 Assert.That(off, Is.EqualTo(offOpen).Within(0.005 * offOpen), "no sun shadows, no shade");

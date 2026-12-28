@@ -127,7 +127,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 {
                     Vector3 at = LightOf(y, sun), way = at - new Vector3(0, y, 0);
                     Assert.That(float.IsNaN(at.x + at.y + at.z) || float.IsInfinity(at.sqrMagnitude), Is.False, $"{y} m up, sun {sun}");
-                    Assert.That(new Vector2(at.x, at.z).magnitude > 2.5f || at.y > 12, $"{y} m up, sun {sun}: clear of the crown, got {at}");
+                    Assert.That(new Vector2(at.x, at.z).magnitude > 2.5f || at.y > 12,
+                        $"{y} m up, sun {sun}: clear of the crown, got {at}");
                     Assert.That(Vector3.Angle(way, sun), Is.LessThan(0.1f), "on the way to the sun");
                 }
         }
@@ -141,6 +142,28 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.That(side, Is.EqualTo(under / 2).Within(1e-5f));
             Assert.That(LightOf(4, sun, Vector3.up).w, Is.Zero, "nothing from above");
             Assert.That(LightOf(4, new Vector3(1, -0.1f, 0), Vector3.down).w, Is.Zero, "and none with the sun down");
+        }
+
+        /// <summary>the lumps' shading comes from the noise's worked slope: it is the noise the snow is cut with, and its slope</summary>
+        [Test]
+        public void TheLumpsSlopeIsTheNoises()
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
+            var r = new System.Random(3);
+            var at = new Vector4[64];
+            for (int i = 0; i < at.Length; i++)
+                at[i] = new Vector4((float)r.NextDouble() * 9, (float)r.NextDouble() * 9, (float)r.NextDouble() * 9);
+            using var bi = new ComputeBuffer(at.Length, 16);
+            using var bo = new ComputeBuffer(at.Length * 2, 16);
+            bi.SetData(at);
+            int k = cs.FindKernel("Slope");
+            cs.SetBuffer(k, "At", bi);
+            cs.SetBuffer(k, "SlopeOut", bo);
+            cs.Dispatch(k, 1, 1, 1);
+            var got = new Vector4[at.Length * 2];
+            bo.GetData(got);
+            for (int i = 0; i < at.Length; i++)
+                Assert.That(Vector4.Distance(got[2 * i], got[2 * i + 1]), Is.LessThan(0.03f), $"at {at[i]}: {got[2 * i]}, {got[2 * i + 1]}");
         }
 
         /// <summary>the edge cut fine up close lies where the wide one does, so a near tree wears as much snow as a far one</summary>

@@ -4,7 +4,8 @@
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light
-// (shaded by what stands between the tree and the sun, never by the tree itself: StandSun) and ambient. Back faces keep the bent normal.
+// (shaded by what stands between the tree and the sun, never by the tree itself: StandSun) and ambient. Back faces keep the
+// bent normal.
 // The atlas's detail map bends that normal by the needles' relief, weights the sun through them by their translucency and
 // leads the snow along the branches. The rider sweeps boughs aside and shakes the tree (TreeNudge.hlsl).
 // _SHRUB (TS treeMaterial's shrub program): the shrub and young conifer meshes and fir's LOD1 in the shrub band (_Lod 4), with
@@ -278,9 +279,8 @@ Shader "Game/Trees/Near"
                 float load = i.snow.z, ghost = i.snow.w, ghostK = ghost * (1.0 - shed), pad = TreePadOf(i.color.a, ghostK);
                 float4 soft = SAMPLE_TEXTURE2D_BIAS(_TreeAtlas, sampler_TreeAtlas, i.uv, 3.0);
                 float needles = (tex.g - soft.g) * close, lump = pad * close;
-                float px = length(fwidth(i.snowRel));
                 float4 mound = float4(0.5, 0.0, 0.0, 0.0);
-                UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, px);
+                UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, length(fwidth(i.snowRel)));
                 float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound.x, PAD_LUMP * lump) - LUMP_GAP * lump * load;
                 float lie = lumps - PAD_FRAY * pad * needles;
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);
@@ -313,7 +313,8 @@ Shader "Game/Trees/Near"
                     float light;
                     cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, lie, l2, ghostK, _SnowK,
                         i.color.a, edge, bent.xz, light);
-                    light *= 1.0 - lump * (LUMP_SHADE * (1.0 - smoothstep(0.2, 0.6, mound.x)) + PAD_EDGE * (1.0 - saturate(over / PAD_ROUND)));
+                    light *= 1.0 - lump * (LUMP_SHADE * (1.0 - smoothstep(0.2, 0.6, mound.x))
+                        + PAD_EDGE * (1.0 - saturate(over / PAD_ROUND)));
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }

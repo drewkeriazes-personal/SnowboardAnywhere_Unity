@@ -23,8 +23,10 @@ static const float TREE_WAX = 0.04;
 float4 TreeSnowNoiseSlope(float3 x)
 {
     float3 i = floor(x), f = frac(x), u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
-    float4 near = float4(TreeSnowHash(i), TreeSnowHash(i + float3(1, 0, 0)), TreeSnowHash(i + float3(0, 1, 0)), TreeSnowHash(i + float3(1, 1, 0)));
-    float4 far = float4(TreeSnowHash(i + float3(0, 0, 1)), TreeSnowHash(i + float3(1, 0, 1)), TreeSnowHash(i + float3(0, 1, 1)), TreeSnowHash(i + float3(1, 1, 1)));
+    float4 near = float4(TreeSnowHash(i), TreeSnowHash(i + float3(1, 0, 0)),
+        TreeSnowHash(i + float3(0, 1, 0)), TreeSnowHash(i + float3(1, 1, 0)));
+    float4 far = float4(TreeSnowHash(i + float3(0, 0, 1)), TreeSnowHash(i + float3(1, 0, 1)),
+        TreeSnowHash(i + float3(0, 1, 1)), TreeSnowHash(i + float3(1, 1, 1)));
     float4 c = lerp(near, far, u.z), z = far - near;
     float2 r = lerp(c.xz, c.yw, u.x), rz = lerp(z.xz, z.yw, u.x);
     return float4(lerp(r.x, r.y, u.y), du * float3(lerp(c.y - c.x, c.w - c.z, u.y), r.y - r.x, lerp(rz.x, rz.y, u.y)));

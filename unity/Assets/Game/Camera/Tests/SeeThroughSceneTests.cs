@@ -122,7 +122,8 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         [Test]
         public void ABoughOnTheChaseLensIsGoneAndOneAtThreeMetresIsWhole()
         {
-            var got = Kept(1, (0, 0.2f, 9, false), (0, 1.5f, 9, false), (0, 2.25f, 9, false), (0, 3, 9, false), (1, 9, 9, false), (1, 1, 9, false));
+            var got = Kept(1, (0, 0.2f, 9, false), (0, 1.5f, 9, false), (0, 2.25f, 9, false), (0, 3, 9, false),
+                (1, 9, 9, false), (1, 1, 9, false));
             Assert.That(got[0], Is.Zero);
             Assert.That(got[1], Is.Zero, "gone at 1.5 m");
             Assert.That(got[2], Is.InRange(0.3f, 0.7f), "on its way at 2.25 m");
