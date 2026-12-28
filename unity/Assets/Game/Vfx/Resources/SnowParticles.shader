@@ -1,6 +1,6 @@
 // The board's spray (pass 0), falling snow (pass 1, TS world/Snow.ts), the Outrun puffs (pass 2, TS world/Puffs.ts) and the
-// ridges' blown snow (pass 3), drawn by SnowVfxPass as camera-facing quads after the atmosphere pass. The Outrun puffs are
-// the size of TS's points (gl_PointSize, with its pixel clamps). Every
+// ridges' blown snow (pass 3) and low drifting snow (pass 4), drawn by SnowVfxPass as camera-facing quads after the
+// atmosphere pass. The Outrun puffs are the size of TS's points (gl_PointSize, with its pixel clamps). Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // The spray is lit: its puffs carry the light they let through from six sides (tools/vfx/snow_puffs.py), so a flat sprite
 // shades as a lump for any sun, and glows when the sun is behind it. The bursts are flat, as TS's are,
@@ -336,7 +336,6 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
             #define HALF_CELL 10.0        // m of crest either way (RidgeSnow.Cell)
             struct Crest { float3 at; float power; float2 toLeft; float2 toRight; float lee; float seed; };
             StructuredBuffer<Crest> _SA_Crests;
-            float4 _SA_Ridge;             // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
 
             struct R2F
             {
@@ -366,27 +365,25 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 // off the lip level, then down with the lee it hugs, not as steep
                 p.y += crest.y + 0.2 * wide - min(r.lee, 0.7) * gone * 0.6 * share * (2.0 - share);
 
-                float3 q = p - _SA_CamPos.xyz, blows = float3(way.x, 0.0, way.y), turned = cross(blows, normalize(q));
-                float dist = length(q), square = length(turned);    // 0 looking straight along it
+                Turned eye = TurnToEye(p, way);
+                float dist = eye.dist, square = eye.square;         // 0 looking straight along it
                 float a = 0.8 * r.power * _SA_Ridge.z * smoothstep(0.1, 0.45, square);
                 a *= smoothstep(15.0, 45.0, dist) * (1.0 - smoothstep(330.0, 450.0, dist)) * exp(-_SA_Ridge.w * dist);
                 // it comes in gusts
-                float ridge = dot(r.at.xy, left) + aside * HALF_CELL, run = gone - length(_SA_Ridge.xy) * _SA_CamPos.w;
-                a *= 0.15 + 0.85 * smoothstep(0.25, 0.7, vnoise(float3(run / 28.0, ridge / 14.0, 0.5)));
+                a *= 0.15 + 0.85 * Gusting(r.at.xy + left * aside * HALF_CELL + way * gone, _SA_Blown.xy);
                 float open = smoothstep(0.3, 0.9, square);
                 wide *= lerp(2.6, 1.0, open);                        // end on they overlap into one veil
-                p += turned / max(square, 1e-3) * c.y * wide;
+                p += eye.across * c.y * wide;
                 o.pos = mul(_SA_VP, float4(p, 1.0));
                 o.flow = float4(gone, share, c.y * 2.0, wide);
                 o.self = float2(seed, open);
-                o.look = float3(a, MainLightRealtimeShadow(TransformWorldToShadowCoord(p)) * MountainSun(lip),
-                    pow(saturate(dot(normalize(q), _SA_SunDir.xyz)), 3.0));
+                o.look = float3(a, MainLightRealtimeShadow(TransformWorldToShadowCoord(p)) * MountainSun(lip), eye.glow);
                 return o;
             }
 
             float4 Sheet(R2F i) : SV_Target
             {
-                float run = i.flow.x - length(_SA_Ridge.xy) * _SA_CamPos.w, across = i.flow.z * i.flow.w, share = i.flow.y;
+                float run = i.flow.x - _SA_Blown.z, across = i.flow.z * i.flow.w, share = i.flow.y;
                 float edge = 1.0 - i.flow.z * i.flow.z;             // no rim of its own: it goes out level
                 float a = i.look.x * edge * edge * smoothstep(0.0, 0.04, share) * exp(-2.4 * share) * (1.0 - share * share);
                 clip(a - 0.008);
@@ -395,8 +392,86 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 // a veil at the lip, torn to streaks as it goes; end on the streaks lie behind one another and close up again
                 float torn = lerp(smoothstep(0.1, 0.8, streak), smoothstep(0.4, 0.85, streak), saturate(share * 2.0));
                 a *= lerp(0.3 + 0.2 * torn, torn, i.self.y);
-                float3 sun = _SA_Sun.rgb * i.look.y * (0.6 + 1.6 * i.look.z + SCATTERED * SSS);
-                return float4(Display(SNOW * (sun + _SA_Sky.rgb * SkyTint(1.0))), a);
+                return float4(Display(LiftedSnow(i.look.y, i.look.z)), a);
+            }
+            ENDHLSL
+        }
+
+        // loose snow a gust drags over open ground (LowSnow.cs, which holds how strong and how high it is): each wisp is STRANDS
+        // narrow ribbons down the wind, just over the drawn snow and winding a little, that stay where they are while the
+        // streaks run down them. Turned to the eye they lie flat from above and stand up from the side
+        Pass
+        {
+            Name "Low"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Drift
+            #pragma target 4.5
+            #pragma multi_compile_vertex _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #include "SnowPuff.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
+
+            #define STRANDS 3             // Ridges.LowVertices
+            #define STEPS 5               // LowSnow.Steps
+            #define APART 1.6             // m from one strand to the next
+            struct Wisp { float3 at; float power; float up[STEPS + 1]; float tilt; float seed; };
+            StructuredBuffer<Wisp> _SA_Wisps;
+            float4 _SA_Low;               // x opacity, y the most its middle is over the snow (m), z the widest (m), w how far it winds (m)
+            float4 _SA_LowReach;          // m from the camera: x, y it comes in over; z, w it goes out over
+            float4 _SA_LowPace;           // x its share of the wind, y a wisp's length (m)
+
+            struct L2F
+            {
+                float4 pos : SV_POSITION;
+                float4 flow : TEXCOORD0;                  // m down the strand, share of it, across it -1..1, its width (m)
+                float4 look : TEXCOORD1;                  // opacity, m over the snow, the sun past what shades it, the glow
+                float2 self : TEXCOORD2;                  // its seed, 1 near to 0 far
+            };
+
+            L2F Vert(uint id : SV_VertexID)
+            {
+                L2F o = (L2F)0;
+                o.pos = float4(2, 2, 2, 1);
+                uint vert = id % (STEPS * 6), n = id / (STEPS * 6), k = n % STRANDS;
+                Wisp r = _SA_Wisps[n / STRANDS];
+                float3 at = float3(r.at.x, r.at.z, r.at.y) - float3(_TerrainPackOrigin.x, _TerrainPackOrigin.z, _TerrainPackOrigin.y);
+                float3 off = at - _SA_CamPos.xyz;
+                if (length(off) > _SA_LowReach.w + _SA_LowPace.y || dot(off, _SA_CamFwd.xyz) < -_SA_LowPace.y) return o;   // whole wisps
+                float seed = frac(sin(k * 78.23 + r.seed * 311.7) * 43758.5), other = frac(seed * 57.0), third = frac(seed * 131.0);
+                float2 way = _SA_Ridge.xy / max(length(_SA_Ridge.xy), 1e-3), left = float2(-way.y, way.x), c = Corners[vert % 6];
+                float node = vert / 6 + c.x + 0.5, share = node / STEPS, gone = _SA_LowPace.y * share, blown = _SA_Blown.z * _SA_LowPace.x;
+                float winds = vnoise(float3((gone - blown) / 5.0, seed * 60.0, 0.5)) * 2.0 - 1.0;
+                float aside = (k + other - 0.5 * STRANDS) * APART + winds * _SA_Low.w;
+                float2 along = way * (gone - 0.5 * _SA_LowPace.y);
+                float over = _SA_Low.y * lerp(0.3, 1.0, third), wide = _SA_Low.z * lerp(0.4, 1.0, other);
+                float3 p = at;
+                p.xz += along + left * aside;
+                p.y += r.up[(uint)(node + 0.5)] + r.tilt * aside + over;
+
+                Turned eye = TurnToEye(p, way);
+                float a = _SA_Low.x * r.power * _SA_Ridge.z * smoothstep(0.02, 0.12, eye.square) * exp(-_SA_Ridge.w * eye.dist);
+                a *= smoothstep(_SA_LowReach.x, _SA_LowReach.y, eye.dist) * (1.0 - smoothstep(_SA_LowReach.z, _SA_LowReach.w, eye.dist));
+                a *= Gusting(r.at.xy + along + left * aside, _SA_Blown.xy * _SA_LowPace.x);
+                float3 side = eye.across * c.y * wide;
+                p += side;
+                o.pos = mul(_SA_VP, float4(p, 1.0));
+                o.flow = float4(gone, share, c.y * 2.0, wide);
+                o.look = float4(a, over + side.y - r.tilt * dot(side.xz, left),
+                    MainLightRealtimeShadow(TransformWorldToShadowCoord(p)) * MountainSun(at), eye.glow);
+                o.self = float2(seed, 1.0 - smoothstep(20.0, 50.0, eye.dist));
+                return o;
+            }
+
+            float4 Drift(L2F i) : SV_Target
+            {
+                float edge = 1.0 - i.flow.z * i.flow.z;             // no rim of its own
+                float a = i.look.x * edge * edge * sin(PI * i.flow.y) * smoothstep(0.0, 0.05, i.look.y);
+                clip(a - 0.008);
+                float run = i.flow.x - _SA_Blown.z * _SA_LowPace.x, across = i.flow.z * i.flow.w;
+                float streak = 0.6 * vnoise(float3(run / 2.4, across / 0.2, i.self.x * 60.0))
+                    + 0.4 * vnoise(float3(run / 0.8, across / 0.09, i.self.x * 90.0));
+                a *= lerp(0.45, smoothstep(0.35, 0.75, streak), i.self.y);     // far off the streaks are finer than a pixel: their mean
+                return float4(Display(LiftedSnow(i.look.z, i.look.w)), a);
             }
             ENDHLSL
         }

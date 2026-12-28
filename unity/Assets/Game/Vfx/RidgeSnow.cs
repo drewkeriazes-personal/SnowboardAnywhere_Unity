@@ -19,9 +19,10 @@ namespace SnowboardAnywhere.Game.Vfx
         const double Walk = 12, Stride = 2;
         /// <summary>the ground this far before and behind a crest says how sharp it is (m)</summary>
         const double Beside = 40;
-        /// <summary>wind over open ridges against the wind over the canopy: they stand in faster air</summary>
-        const double RidgeWind = 2;
-        /// <summary>ridge wind (m/s) that starts to lift settled snow, and that has all of it going</summary>
+        /// <summary>
+        /// wind on an open ridge (m/s) that starts to lift settled dry snow (7.7 on average, Li and Pomeroy 1997), and that has all
+        /// of it going
+        /// </summary>
         const double LiftFrom = 8, LiftFull = 15;
 
         /// <summary>one crest as the shader reads it (pack metres: x east, y north, z up)</summary>
@@ -54,11 +55,8 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>the crests that give snow</summary>
         public List<Crest> Live { get; } = new List<Crest>();
 
-        /// <summary>the wind on an open ridge (m/s) for the wind over the canopy</summary>
-        public static double Speed(double wind) => wind * RidgeWind;
-
-        /// <summary>0..1: how much snow that wind lifts</summary>
-        public static double Lift(double wind) => Geom2D.SmoothStep(Speed(wind), LiftFrom, LiftFull);
+        /// <summary>0..1: how much snow a wind of <paramref name="speed"/> m/s on an open ridge (WindClock.RidgeSpeed) lifts</summary>
+        public static double Lift(double speed) => Geom2D.SmoothStep(speed, LiftFrom, LiftFull);
 
         /// <summary>the next <paramref name="cells"/> cells looked at, round (x, y), for a wind toward (east, north)</summary>
         public void Look(double x, double y, double east, double north, int cells)
@@ -68,17 +66,10 @@ namespace SnowboardAnywhere.Game.Vfx
             for (; cells > 0; cells--)
             {
                 int i = _next % Side, j = _next / Side;
-                _cells[_next] = Find(Near(x, i), Near(y, j), east / w, north / w);
+                _cells[_next] = Find(CellGrid.Near(x, i, Side, Cell), CellGrid.Near(y, j, Side, Cell), east / w, north / w);
                 _next = (_next + 1) % _cells.Length;
                 if (_next == 0) Gather();
             }
-        }
-
-        /// <summary>the cell of column (or row) i nearest the camera: the table wraps, so a cell keeps its slot as he rides</summary>
-        static long Near(double at, int i)
-        {
-            long low = (long)Math.Floor(at / Cell) - Side / 2;
-            return low + ((i - low) % Side + Side) % Side;
         }
 
         void Gather()
@@ -105,7 +96,7 @@ namespace SnowboardAnywhere.Game.Vfx
             {
                 X = (float)x, Y = (float)y, Z = (float)top, Power = (float)power,
                 LeftAlong = (float)left, LeftUp = Up(leftTop, top), RightAlong = (float)right, RightUp = Up(rightTop, top),
-                Lee = (float)(behind / Beside), Seed = Hash(ci, cj),
+                Lee = (float)(behind / Beside), Seed = CellGrid.Hash(ci, cj),
             };
         }
 
@@ -122,12 +113,5 @@ namespace SnowboardAnywhere.Game.Vfx
         }
 
         static float Up(double there, double here) => double.IsInfinity(there) ? 0 : (float)(there - here);
-
-        static float Hash(long i, long j)
-        {
-            uint h = unchecked((uint)(i * 73856093) ^ (uint)(j * 19349663));
-            h = unchecked((h ^ (h >> 13)) * 1274126177u);
-            return (h >> 8) / 16777216f;
-        }
     }
 }

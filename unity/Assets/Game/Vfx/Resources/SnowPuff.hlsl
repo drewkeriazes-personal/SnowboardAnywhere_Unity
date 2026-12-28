@@ -13,6 +13,8 @@ float4 _TerrainPackOrigin; // xy pack metres of Unity's x and z 0
 float4 _SA_Sun;       // rgb the sun's light, over pi as URP's main light is; w 1 when it lights the falling flakes
 float4 _SA_SunDir;    // xyz toward the sun
 float4 _SA_Sky;       // rgb the sky's light, over pi
+float4 _SA_Ridge;     // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
+float4 _SA_Blown;     // xy how far that wind has blown (m east, north), z in all
 
 #define CLUMP 0
 #define CLOUD 1
@@ -20,6 +22,29 @@ float4 _SA_Sky;       // rgb the sky's light, over pi
 #define CHIP 3
 #define SCATTERED 0.45        // sun that reaches a puff through the rest of the wall, a share of the sun
 #define SKY_KEEP 0.55         // of the sky the snow under it misses, what the air just over it has back
+
+// 0..1: the settled snow a gust lifts at pack xy, in patches the wind carries on (blown: m east and north so far)
+float Gusting(float2 at, float2 blown) { return smoothstep(0.25, 0.7, vnoise(float3((at - blown) / 18.0, 0.5))); }
+
+// that snow in the light: sun 0..1 past what shades it, glow with the sun behind it
+float3 LiftedSnow(float sun, float glow)
+{
+    return SNOW * (_SA_Sun.rgb * sun * (0.6 + 1.6 * glow + SCATTERED * SSS) + _SA_Sky.rgb * SkyTint(1.0));
+}
+
+// a ribbon's middle turned to the eye about the wind: across it (unit), how side on it is seen, how far off, the sun's glow
+struct Turned { float3 across; float square, dist, glow; };
+Turned TurnToEye(float3 p, float2 way)
+{
+    Turned o;
+    float3 q = p - _SA_CamPos.xyz, across;
+    o.dist = length(q);
+    across = cross(float3(way.x, 0.0, way.y), q / max(o.dist, 1e-3));
+    o.square = length(across);
+    o.across = across / max(o.square, 1e-3);
+    o.glow = pow(saturate(dot(q / max(o.dist, 1e-3), _SA_SunDir.xyz)), 3.0);
+    return o;
+}
 
 struct S2F
 {
