@@ -20,19 +20,23 @@ namespace SnowboardAnywhere.Game.RiderBody
         static readonly System.Collections.Generic.HashSet<RiderModel> MissingWarned = new System.Collections.Generic.HashSet<RiderModel>();
 
         public enum B { Hips, Spine, Spine1, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand,
-            LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot }
+            LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot, LeftShoulder, RightShoulder }
 
-        static readonly B?[] Parent = { null, B.Hips, B.Spine, B.Spine1, B.Spine2, B.Neck, B.Spine2, B.LeftArm, B.LeftForeArm,
-            B.Spine2, B.RightArm, B.RightForeArm, B.Hips, B.LeftUpLeg, B.LeftLeg, B.Hips, B.RightUpLeg, B.RightLeg };
+        /// <summary>the bones, from the first, with a particle in the crash (RagdollBody): all but the collar bones, which go with the arms</summary>
+        public const int Jointed = 18;
+
+        static readonly B?[] Parent = { null, B.Hips, B.Spine, B.Spine1, B.Spine2, B.Neck, B.LeftShoulder, B.LeftArm, B.LeftForeArm,
+            B.RightShoulder, B.RightArm, B.RightForeArm, B.Hips, B.LeftUpLeg, B.LeftLeg, B.Hips, B.RightUpLeg, B.RightLeg, B.Spine2, B.Spine2 };
 
         /// <summary>offsets from the parent in the bind pose (m, three.js frame): pelvis to ankle 0.93 m, head top about 1.84 m</summary>
         static readonly Vector3[] Offset =
         {
             new Vector3(0, 1.0f, 0), new Vector3(0, 0.1f, 0), new Vector3(0, 0.13f, 0), new Vector3(0, 0.13f, 0), new Vector3(0, 0.17f, 0), new Vector3(0, 0.08f, 0),
-            new Vector3(-0.19f, 0.13f, 0), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
-            new Vector3(0.19f, 0.13f, 0), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
+            new Vector3(-0.16f, 0.015f, 0.03f), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
+            new Vector3(0.16f, 0.015f, 0.03f), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
             new Vector3(-0.1f, -0.07f, 0), new Vector3(0, -0.44f, 0), new Vector3(0, -0.42f, 0),
             new Vector3(0.1f, -0.07f, 0), new Vector3(0, -0.44f, 0), new Vector3(0, -0.42f, 0),
+            new Vector3(-0.03f, 0.115f, -0.03f), new Vector3(0.03f, 0.115f, -0.03f), // where the collar bones meet the breastbone
         };
 
         /// <summary>ankle above the boot sole (m)</summary>
@@ -47,7 +51,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>child of the lean group: the bones and the skinned body</summary>
         public readonly Transform body;
-        public readonly Transform[] bones = new Transform[18];
+        public readonly Transform[] bones = new Transform[Parent.Length];
         public readonly Discipline discipline;
         /// <summary>the board (or skis) group, child of the lean group; the snowboard's deck carries the bindings (null on skis)</summary>
         public readonly Transform board, deck;
@@ -86,10 +90,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             Look = look ?? RiderLook.Default;
             ownBoots = !farOnly && discipline == Discipline.Board && Look.Boots == BootPick.Strapless && GearFile != null;
             body = New("rider body", lean);
+            for (int i = 0; i < bones.Length; i++) bones[i] = New(((B)i).ToString(), body);
             for (int i = 0; i < bones.Length; i++)
             {
-                var p = Parent[i];
-                bones[i] = New(((B)i).ToString(), p.HasValue ? bones[(int)p.Value] : body);
+                if (Parent[i] is B p) bones[i].SetParent(bones[(int)p], false);
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
             model = RiderModels.Get(Look.Model);

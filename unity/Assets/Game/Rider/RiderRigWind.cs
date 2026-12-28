@@ -195,7 +195,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var mainOf = new int[skin.Length];
             var arm = new float[skin.Length];
             static bool OnArm(B b) => b >= B.LeftArm && b <= B.RightHand;
-            float Of(B b) => (float)(OnArm(b) ? t.Sleeve : b >= B.LeftUpLeg ? t.Legs : t.Torso);
+            float Of(B b) => (float)(OnArm(b) ? t.Sleeve : b >= B.LeftUpLeg && b <= B.RightFoot ? t.Legs : t.Torso);
             for (int i = 0; i < skin.Length; i++)
             {
                 var (near, far, at) = Between(skin[i]);

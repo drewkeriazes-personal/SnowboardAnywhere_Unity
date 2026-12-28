@@ -48,8 +48,6 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>a hand on its way behind the back keeps this far round the spine (m): the jacket's half size plus a fist</summary>
         const float BODY_HALF_W = 0.25f + 0.05f, BODY_HALF_D = 0.17f + 0.05f;
-        /// <summary>an elbow keeps at least this far out on that section (the sleeve round the joint is about 7 cm)</summary>
-        const float ELBOW_OUT = 1;
         /// <summary>the least elbow bend (deg) with the hands behind the back: taste call, the relaxed clasp in the references</summary>
         const float ELBOW_BENT = 70;
         /// <summary>
@@ -235,19 +233,15 @@ namespace SnowboardAnywhere.Game.RiderBody
                 var bent = (lo.position - (up.position + hand.position) / 2).normalized; // FK's elbow
                 var back = spine.TransformDirection(new Vector3(side * BACK_POLE.x, BACK_POLE.y, BACK_POLE.z)).normalized;
                 var target = spine.TransformPoint(RoundTheBody(from, goal, w));
-                RiderIK.TwoBoneArm(up, lo, hand, target, Vector3.Slerp(bent, back, w));
-                // an elbow the solve put in the body's side (a twisted chest brings a shoulder forward) goes again, aimed
-                // straight out of the body where it was
-                var e = spine.InverseTransformPoint(lo.position);
-                if (Section(e) < ELBOW_OUT)
-                    RiderIK.TwoBoneArm(up, lo, hand, target, spine.TransformDirection(new Vector3(e.x + side * 0.05f, 0, e.z)).normalized);
+                Rig.ReachArm(a, target, Vector3.Slerp(bent, back, w));
                 RiderIK.EaseShoulder(up, lo, w);
             }
         }
 
         /// <summary>
         /// the hand's place moved up the back until the shoulder reaches it with the elbow bent ELBOW_BENT: a nearly straight
-        /// arm cannot swing its elbow out of the body's side (a tuck's twisted chest brings a shoulder forward and far from it).
+        /// arm cannot swing its elbow out of the body's side, even from a shoulder drawn back (a tuck's
+        /// twisted chest brings a shoulder forward and far from it).
         /// `a` and `b` are the upper arm's and forearm's lengths (m)
         /// </summary>
         static Vector3 Bent(Vector3 goal, Vector3 shoulder, float a, float b)

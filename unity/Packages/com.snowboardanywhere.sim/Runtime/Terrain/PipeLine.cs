@@ -61,7 +61,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how far a grade is from the best (degrees)</summary>
         public static double OffBest(double hill) => Math.Abs(hill - BestHill);
 
-        static bool Clear(IGround ground, JumpLine.Path path, double from, double length, double x, double y, double heading)
+        /// <summary>whether the run from `from` m down it keeps to the straight line from (x, y), with no moguls</summary>
+        internal static bool Clear(IGround ground, JumpLine.Path path, double from, double length, double x, double y, double heading)
         {
             var line = new double[1];
             for (double d = 0; d <= length; d += JumpLine.Step)

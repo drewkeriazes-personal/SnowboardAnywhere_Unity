@@ -82,8 +82,11 @@ namespace SnowboardAnywhere.ParkCheck
         public double Length, Room, Landing, LipHeight;
         /// <summary>the glide's start above the run-in that gives the sign's speed; null: none</summary>
         public double SpeedMark;
-        /// <summary>ridden at the speed on its sign, and at the speed a rider who points it down the line brings</summary>
-        public RunRow Sign, Pointed;
+        /// <summary>
+        /// ridden at the speed on its sign, at the speed a rider who points it down the line brings, and at the one he brings with every
+        /// pump on the way well timed
+        /// </summary>
+        public RunRow Sign, Pointed, Timed;
     }
 
     public sealed class RunRow

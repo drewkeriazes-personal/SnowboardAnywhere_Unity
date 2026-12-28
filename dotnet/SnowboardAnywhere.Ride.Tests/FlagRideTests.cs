@@ -77,6 +77,31 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.IsFalse(r.SkateTune.On, "Arcade skates on the button");
         }
 
+        // ---------------------------------------------------------------- pumping
+
+        [Test]
+        public void HePumpsInRealisticAndTheKnobsReachHim()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Apply(r);
+            Assert.AreEqual(PumpTune.Real.ToString(), r.PumpTune.ToString());
+            _options = Parsed("-pump", "strength=2,pipe=1");
+            Apply(r);
+            Assert.AreEqual((2 * PumpTune.Real.Auto, 2 * PumpTune.Real.Timed), (r.PumpTune.Auto, r.PumpTune.Timed));
+            _options = Parsed("-pump", "off");
+            Apply(r);
+            Assert.AreEqual((0.0, 0.0, 0.0), (r.PumpTune.Auto, r.PumpTune.Timed, r.PumpTune.Pipe));
+            Assert.That(_warned, Is.Empty);
+            _options = Parsed("-pump", "harder");
+            Apply(r);
+            Assert.AreEqual((PumpTune.Real.ToString(), 1), (r.PumpTune.ToString(), _warned.Count), "Realistic's numbers, and a warning");
+            Assert.IsTrue(RideSettings.Reads("pump"), "from the console mid-ride too");
+            Set("jumpMode", "arcade");
+            _options = Parsed();
+            Apply(r);
+            Assert.AreEqual(0, r.PumpTune.Auto, "Arcade never pumps");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, 0.25 s into a rail</summary>

@@ -31,7 +31,8 @@ import tumble  # noqa: E402
 RIDING = (.75, .85), (.65, .80)  # .75 is .87 of its size across: a centimetre in on a limb, the cloth's own ease over it
 # the ragdoll folds joints past a body's range, where cloth creases: the width reads as flat. A fall is chaotic, so the areas are
 # a little under the least of 48 others (5 to 28 m/s: .52 near, .29 far)
-CRASH = (.50, .80), (.28, .70)
+# and a raised shoulder in a tumble is .79 wide for a frame or two
+CRASH = (.50, .78), (.28, .70)
 # the far body's rings have a few corners each, and from 17 m on, where it is drawn, a sleeve is some 7 pixels across
 B, DOWN = R.B, Vector((0, 0, -1))
 
@@ -60,8 +61,8 @@ def cuts():
 def _past(bone):
     """the bones a joint carries: itself and those under it"""
     out = {B[bone]}
-    for i, up in enumerate(R.PARENT):
-        if up in out:
+    for i in R.ORDER:
+        if R.PARENT[i] in out:
             out.add(i)
     return sorted(out)
 
@@ -84,7 +85,7 @@ def section(p):
 
 
 class Cloth:
-    """one garment as the game draws it: its vertices, weights on the 18 bones, cloth chains, wind and rings"""
+    """one garment as the game draws it: its vertices, weights on the bones, cloth chains, wind and rings"""
 
     def __init__(self, ob, cuts):
         me = ob.data

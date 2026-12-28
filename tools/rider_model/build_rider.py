@@ -1,14 +1,14 @@
 """
 Build the modelled rider from nothing: the clothes cut and draped (cloth_cut.py, drape.py), the hard kit modelled
 (kit_shapes.py), each piece's fine mesh baked onto a light one in a single texture set (kit_atlas.py), all of it skinned
-to RiderRig's 18 bones with its cloth chain shares, the hands' keys and a far copy, then saved and exported for Unity.
+to RiderRig's 20 bones with its cloth chain shares, the hands' keys and a far copy, then saved and exported for Unity.
 
     blender --background --factory-startup --python tools/rider_model/build_rider.py [-- --quick] [--drape file.npz]
 
 `--quick` bakes coarser and leaves the FBX alone; `--drape` keeps the draped cloth in a file (the drape takes minutes).
 
 Outputs (paths from the repo root):
-    unity/Assets/Game/Rider/Model/Rider_v4.fbx         the rider for Unity: armature `Rider` (the 18 bones); one mesh per
+    unity/Assets/Game/Rider/Model/Rider_v4.fbx         the rider for Unity: armature `Rider` (the 20 bones); one mesh per
                                                        garment (Rider_Skin, _Helmet, _Goggles, _Jacket, _Gloves, _Pants,
                                                        _Boots), the variants (Rider_Beanie for the helmet, Rider_Mitts for
                                                        the gloves) and Rider_LOD1, the whole default rider in one mesh;
@@ -23,7 +23,7 @@ Per vertex, for the game:
               the share between the two nearest quadrant chains by cos^2 and sin^2 of the angle round the hips, as
               RigMesh.Flap does), 5 CuffLeft, 6 CuffRight, 7 Hood
     UV0 "UVMap": the texture set. UV1 "Cloth": u = the share of weight for the chain (scale the bone weights by 1 - u),
-              v = how far along the chain (0 the pivot, 1 the free edge). Chain vertices carry at most two of the 18
+              v = how far along the chain (0 the pivot, 1 the free edge). Chain vertices carry at most two of the 20
               bones, so two are left for the chain's segments.
 """
 import json
@@ -144,8 +144,9 @@ def build_armature(coll):
     ob.select_set(True)
     with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
         assert bpy.ops.object.mode_set(mode="EDIT") == {"FINISHED"}
-        ebs = []
-        for i, name in enumerate(R.BONES):
+        ebs = {}
+        for i in R.ORDER:
+            name = R.BONES[i]
             eb = arm.edit_bones.new(name)
             eb.head = Vector(R.J[i])
             eb.tail = Vector(R.J[i] + bone_tail(i))
@@ -153,7 +154,7 @@ def build_armature(coll):
             if R.PARENT[i] is not None:
                 eb.parent = ebs[R.PARENT[i]]
             eb.use_connect = False
-            ebs.append(eb)
+            ebs[i] = eb
         bpy.ops.object.mode_set(mode="OBJECT")
     return ob
 
@@ -161,7 +162,7 @@ def build_armature(coll):
 def bone_tail(i):
     """each bone points at its child joint (the spine, limbs), the head up, the hands down, the feet to the toes"""
     name = R.BONES[i]
-    child = {"Hips": "Spine", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Neck", "Neck": "Head",
+    child = {"Hips": "Spine", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Neck", "Neck": "Head", "LeftShoulder": "LeftArm", "RightShoulder": "RightArm",
              "LeftArm": "LeftForeArm", "LeftForeArm": "LeftHand", "RightArm": "RightForeArm",
              "RightForeArm": "RightHand", "LeftUpLeg": "LeftLeg", "LeftLeg": "LeftFoot", "RightUpLeg": "RightLeg",
              "RightLeg": "RightFoot"}.get(name)

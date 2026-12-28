@@ -12,10 +12,13 @@ namespace SnowboardAnywhere.Sim
         static readonly double Snow = new SnowState().drag0, Air = Tuning.FeelBoard.Aero;
 
         /// <summary>the squared speed a metre further down, after a fall of `drop` m over it; 0: he stops</summary>
-        public static double Down(double v2, double drop) => Down(v2, drop, Snow);
+        public static double Down(double v2, double drop) => Over(v2, drop, 1);
+
+        /// <summary>as above over `length` m</summary>
+        public static double Over(double v2, double drop, double length) => Down(v2, drop, Snow, length);
 
         /// <summary>as above on snow of another drag, over `length` m that fall `drop` m each</summary>
-        public static double Down(double v2, double drop, double snow, double length = 1) =>
+        public static double Down(double v2, double drop, double snow, double length) =>
             Math.Max(0, v2 * Math.Exp(-2 * Air * length) + 2 * length * (G * drop / (1 + drop * drop) - snow));
 
         /// <summary>the squared speed a metre back up, before a fall of `drop` m; 0 or less: from a standstill within that metre</summary>

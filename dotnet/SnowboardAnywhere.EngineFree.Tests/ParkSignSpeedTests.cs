@@ -24,11 +24,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
             _ride.Build(_ride.Parks.Jumps);
         }
 
-        [TestCase("vail")]
-        [TestCase("breckenridge")]
-        public void EveryJumpLandsOnItsStraightAtItsSignsSpeed(string slug)
+        /// <summary>with no pump, his own, and every one timed: the lip speed is the sign's, so only the ride to it differs</summary>
+        [Test]
+        public void EveryJumpLandsOnItsStraightAtItsSignsSpeed([Values("vail", "breckenridge")] string slug,
+            [Values("off", "own", "timed")] string pump)
         {
             Open(slug);
+            _ride.Pump = pump == "off" ? PumpTune.Off : PumpTune.Real;
+            _ride.Timed = pump == "timed";
             Assert.Multiple(() =>
             {
                 foreach (var j in _ride.Parks.Jumps)

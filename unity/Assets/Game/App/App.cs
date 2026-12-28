@@ -281,6 +281,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
                 if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
+                if (_args.PumpStills is { } pump) StartCoroutine(pump.Run(this));
                 if (_args.GaugeStills is { } gauge) StartCoroutine(gauge.Run(this));
                 if (_args.GearStill is { } gear) StartCoroutine(gear.Run(this));
                 if (_args.YetiStills is { } yeti) StartCoroutine(yeti.Run(this));

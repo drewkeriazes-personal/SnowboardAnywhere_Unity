@@ -23,6 +23,7 @@ After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_g
 | The atlas: charts, packing, and the fine mesh and the paint baked onto the light one | `kit_atlas.py`, `kit_bake.py` |
 | The bones, the vertex colours, the shape keys, the FBX | `build_rider.py`, `rider_parts.py`, `grip.py` |
 | The joints spread over a few bones and the bones the hem lies on the thighs by, as the game builds them (previews and the check only) | `spread.py`, `tumble.py` (the ragdoll's falls) |
+| The collar bones, turned by the arms as the game turns them (`RiderRigShoulders.cs`: change both) | `shoulder.py` |
 | The check that he keeps his volume in every pose: `blender --background <Rider_v4.blend> --python volume.py`, exit 1 when a ring of cloth flattens; `--no-spread` shows what it catches. It also holds the legs: the thigh over the knee, no cap on a bent knee, no corner at the hips, slack at the knee and seat, the hem over the pants, not crumpled and not open to look through him, and the boot, pant leg and binding clear of each other at every lean a boot allows | `volume.py`, `legs.py` |
 
 It writes `Rider_v4.fbx` and `RiderKit_{Color,Normal,Mask,Detail}.png` to `unity/Assets/Game/Rider/Model/` and the `.blend`

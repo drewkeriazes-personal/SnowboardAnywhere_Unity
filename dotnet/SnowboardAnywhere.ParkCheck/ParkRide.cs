@@ -31,6 +31,9 @@ namespace SnowboardAnywhere.ParkCheck
         readonly RideSession _session;
         public DemGround Ground => _session.Ground;
         public PackParks Parks { get; }
+        /// <summary>how he pumps on the way: Realistic's own; `Timed`: and every pump squatted for at the best moment</summary>
+        public PumpTune Pump = PumpTune.Real;
+        public bool Timed;
 
         /// <param name="features">whose parks to lay: the pack's own, or another block for its ground</param>
         /// <param name="logError">hears a tile that does not read, on a worker thread</param>
@@ -65,7 +68,7 @@ namespace SnowboardAnywhere.ParkCheck
         /// <summary>a rider `from` m along the line, at `speed` over the map down it, on groomed snow</summary>
         public Rider Start(JumpShape j, double from, double speed)
         {
-            var r = new Rider(Ground, null) { PressMode = PressMode.Off };
+            var r = new Rider(Ground, null) { PressMode = PressMode.Off, PumpTune = Pump };
             r.Surface.Groomed = 1;
             j.PointAt(from, out double x, out double y);
             r.Reset(x, y, j.Heading);
@@ -76,8 +79,8 @@ namespace SnowboardAnywhere.ParkCheck
         }
 
         /// <summary>
-        /// Down the line from `from` at `speed`, no input, groomed, to the first landing past the lip. On the snow he is kept on
-        /// the line, as a rider's edge keeps him where the hill falls away to a side.
+        /// Down the line from `from` at `speed`, no input but a timed pump's squat, groomed, to the first landing past the lip. On the
+        /// snow he is kept on the line, as a rider's edge keeps him where the hill falls away to a side.
         /// </summary>
         public JumpRun Ride(JumpShape j, double from, double speed)
         {
@@ -86,12 +89,16 @@ namespace SnowboardAnywhere.ParkCheck
             LandingQuality? quality = null;
             double lip = double.NaN;
             r.Landed += l => quality = l.Quality;
-            var idle = new Input();
+            var input = new Input();
+            double at = from;
+            var pilot = Timed ? new PumpPilot() : null;
             for (double t = 0; t < 90; t += Tuning.Step)
             {
                 bool was = r.OnGround;
-                r.Update(Tuning.Step, idle);
+                input.Squat = at < 0 && pilot != null && pilot.Squat(r, Tuning.Step); // soft knees at a lip take air out
+                r.Update(Tuning.Step, input);
                 j.Local(r.X, r.Y, out double s, out double across);
+                at = s;
                 if (s > j.LipS && !was && r.OnGround) return new JumpRun(lip, s, quality);
                 if (s > j.EndS + 2) break;
                 if (!r.OnGround || s >= j.LipS) continue;

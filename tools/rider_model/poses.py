@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 
 import grip
 import rider_parts as R
+import shoulder
 import stance
 
 M3 = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))
@@ -100,18 +101,16 @@ def _fk_locals(p):
 
 
 def _world(hips, L):
-    """each bone's world rotation (rest frames taken as identity, as the game's are) and joint position"""
-    W, P = {}, {}
-    for i, b in enumerate(R.BONES):
-        par = R.PARENT[i]
-        if par is None:
-            W[b] = L[b]
-            P[b] = hips.copy()
-        else:
-            pb = R.BONES[par]
-            W[b] = W[pb] @ L[b]
-            P[b] = P[pb] + W[pb] @ Vector(R.J[i] - R.J[par])
-    return W, P
+    """
+    each bone's world rotation (rest frames taken as identity, as the game's are) and joint position, the collar bones where the
+    arms have them
+    """
+    W = {}
+    for i in R.ORDER:
+        b, par = R.BONES[i], R.PARENT[i]
+        W[b] = L[b] if par is None else W[R.BONES[par]] @ L[b]
+    shoulder.carry(W)
+    return W, shoulder.places(W, hips)
 
 
 def _frame(d, bend):
@@ -164,7 +163,7 @@ SHOULDER_TWIST = 35.0  # RiderIK.EaseTwist: the most a shoulder turns about its 
 
 def ease_twist(W, side):
     """the upper arm turned back about its own length to SHOULDER_TWIST, the joints and the forearm where they were"""
-    q = (W["Spine2"].transposed() @ W[side + "Arm"]).to_quaternion()
+    q = (W[side + "Shoulder"].transposed() @ W[side + "Arm"]).to_quaternion()
     twist = _twist(q)
     over = twist - min(max(twist, -SHOULDER_TWIST), SHOULDER_TWIST)
     W[side + "Arm"] = W[side + "Arm"] @ Matrix.Rotation(math.radians(-over), 3, "Z")
@@ -172,8 +171,11 @@ def ease_twist(W, side):
 
 def reach(W, P, side, target, pole):
     """one arm put on `target` (world), its elbow toward `pole`"""
-    wa, wf = two_bone(P[side + "Arm"], target, 0.28, 0.26, pole.normalized(), ELBOW_POINT)
-    W[side + "Arm"], W[side + "ForeArm"], W[side + "Hand"] = wa, wf, wf
+    for _ in range(3):  # the shoulder goes with the arm, so the arm is solved again from where that puts it
+        wa, wf = two_bone(P[side + "Arm"], target, 0.28, 0.26, pole.normalized(), ELBOW_POINT)
+        W[side + "Arm"], W[side + "ForeArm"], W[side + "Hand"] = wa, wf, wf
+        shoulder.carry(W)
+        P[side + "Arm"] = shoulder.places(W, P["Hips"])[side + "Arm"]
 
 
 def lean_about_toe_edge(lean_deg):
@@ -356,6 +358,7 @@ def carried(name):
 def apply(rig, name, lean_deg=0.0):
     """pose the armature object `rig`; returns True when the pose stands on the board (False: standing on the snow)"""
     at, L, on_board = solve(name, lean_deg)
+    L = _locals(_world(at, L)[0])
     for pb in (rig.pose.bones[b] for b in R.BONES):
         rest = pb.bone.matrix_local.to_3x3()
         pb.rotation_mode = "QUATERNION"

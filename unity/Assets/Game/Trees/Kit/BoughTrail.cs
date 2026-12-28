@@ -4,16 +4,16 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Trees.Kit
 {
     /// <summary>
-    /// Where the rider's body went in the last second, for the boughs it brushed to swing back from (TreeNudge.hlsl): the
+    /// Where the rider's body went in the last two seconds, for the boughs it brushed to swing back from (TreeNudge.hlsl): the
     /// body now, then points behind it, newest first, each with its age and how hard it pushes. A trail rather than the
     /// rider's position and velocity alone: at 15 m/s a bough settles 15 m behind, round a turn the velocity does not know of.
     /// </summary>
     public sealed class BoughTrail
     {
         /// <summary>the points the shader reads, the body's own among them (TreeNudge.hlsl TREE_NUDGE_MAX)</summary>
-        public const int Max = 8;
+        public const int Max = 10;
         /// <summary>s between the points kept, and the age past which a bough has settled</summary>
-        public const double Every = 0.17, Settled = 1.2;
+        public const double Every = 0.2, Settled = 1.8;
         /// <summary>the body's middle over the board (m)</summary>
         const double Middle = 0.9;
         /// <summary>the push of a rider standing in the boughs, and the speed (m/s) of the full push</summary>

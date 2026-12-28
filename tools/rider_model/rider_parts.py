@@ -11,12 +11,15 @@ import numpy as np
 from sdf import smoothstep
 
 BONES = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm",
-         "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]
-PARENT = [None, 0, 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 0, 12, 13, 0, 15, 16]
+         "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+         "LeftShoulder", "RightShoulder"]
+PARENT = [None, 0, 1, 2, 3, 4, 18, 6, 7, 19, 9, 10, 0, 12, 13, 0, 15, 16, 3, 3]
+ORDER = [0, 1, 2, 3, 18, 19, *range(4, 18)]  # each bone after its parent
 # RiderRig.Offset in Unity's frame (x right, y up, z forward)
 OFFSET_UNITY = [(0, 1.0, 0), (0, 0.1, 0), (0, 0.13, 0), (0, 0.13, 0), (0, 0.17, 0), (0, 0.08, 0),
-                (-0.19, 0.13, 0), (0, -0.28, 0), (0, -0.26, 0), (0.19, 0.13, 0), (0, -0.28, 0), (0, -0.26, 0),
-                (-0.1, -0.07, 0), (0, -0.44, 0), (0, -0.42, 0), (0.1, -0.07, 0), (0, -0.44, 0), (0, -0.42, 0)]
+                (-0.16, 0.015, -0.03), (0, -0.28, 0), (0, -0.26, 0), (0.16, 0.015, -0.03), (0, -0.28, 0), (0, -0.26, 0),
+                (-0.1, -0.07, 0), (0, -0.44, 0), (0, -0.42, 0), (0.1, -0.07, 0), (0, -0.44, 0), (0, -0.42, 0),
+                (-0.03, 0.115, 0.03), (0.03, 0.115, 0.03)]
 ANKLE_H = 0.1  # RiderRig.ANKLE_H: the ankle above the boot sole
 
 
@@ -26,11 +29,10 @@ def unity_to_blender(v):
 
 def joint_positions():
     """each bone's head in the bind pose (Blender frame), from RiderRig's offsets"""
-    pos = []
-    for i, off in enumerate(OFFSET_UNITY):
-        base = pos[PARENT[i]] if PARENT[i] is not None else np.zeros(3)
-        pos.append(base + unity_to_blender(off))
-    return np.array(pos)
+    pos = np.zeros((len(BONES), 3))
+    for i in ORDER:
+        pos[i] = unity_to_blender(OFFSET_UNITY[i]) + (pos[PARENT[i]] if PARENT[i] is not None else 0)
+    return pos
 
 
 J = joint_positions()
@@ -54,7 +56,7 @@ def chain(z, bones, bounds, widths):
 
 
 def to_matrix(n, *parts):
-    """(share, {bone: weights}) pairs into an (n, 18) matrix"""
+    """(share, {bone: weights}) pairs into an (n, bones) matrix"""
     w = np.zeros((n, len(BONES)))
     for share, d in parts:
         for bone, v in d.items():

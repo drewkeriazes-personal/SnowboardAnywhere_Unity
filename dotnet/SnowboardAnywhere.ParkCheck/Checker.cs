@@ -109,7 +109,7 @@ namespace SnowboardAnywhere.ParkCheck
                 to.Jump = Ridden(j, PackParks.Room(park, f), asked == null ? j : _ride.Parks.Built(asked));
                 // the game builds the nearest shape where none fits the room or the speed
                 to.Reason = to.Jump.Length > to.Jump.Room + RoomSlack ? "noRoom"
-                    : !to.Jump.Sign.Lands || !to.Jump.Pointed.Lands ? "doesNotLand" : null;
+                    : !to.Jump.Sign.Lands || !to.Jump.Pointed.Lands || !to.Jump.Timed.Lands ? "doesNotLand" : null;
                 to.Ok = to.Reason == null;
             }
             else if (built is JibShape jib) to.HillDeg = jib.HillDeg;
@@ -139,7 +139,7 @@ namespace SnowboardAnywhere.ParkCheck
             var row = new JumpRow
             {
                 Length = j.EndS, Room = room, Landing = j.LandingLength, LipHeight = j.LipHeight, SpeedMark = j.DropMark,
-                Sign = Run(j, j.ClearSpeed), Pointed = Run(j, j.FlowSpeed),
+                Sign = Run(j, j.ClearSpeed), Pointed = Run(j, j.FlowSpeed), Timed = Run(j, j.TimedSpeed),
             };
             _ride.Ground.edits = all;
             return row;

@@ -1,5 +1,5 @@
 """
-The rider's kit as a list of pieces: what each is cut or modelled from, how it hangs on the 18 bones, which of its cloth
+The rider's kit as a list of pieces: what each is cut or modelled from, how it hangs on the 20 bones, which of its cloth
 swings, and how the light mesh and the fine one are made of it (build_rider.py joins them; kit_bake.py bakes them).
 """
 import bpy

@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how far past an end the speed goes before the word changes (m/s), so it does not flicker on the edge</summary>
         const double Hold = 0.3;
 
+        readonly PumpGlide _pump = new PumpGlide();
+
         /// <summary>the jump ahead, or null</summary>
         public JumpShape Jump { get; private set; }
         /// <summary>the speed (m/s) at its lip if he glides on; 0 when he would stop short of it</summary>
@@ -60,7 +62,8 @@ namespace SnowboardAnywhere.Sim
             if (next == null) { Clear(); return; }
             double v2 = r.Vx * r.Vx + r.Vy * r.Vy;
             if (at >= 0) v2 += r.Vz * r.Vz;
-            Judge(next, next.GlideFrom(at, v2, ground, r.Snow.drag0 + r.Snow.drag1 * r.Speed));
+            _pump.Start(at, 0, r.JumpMode == JumpMode.Arcade ? PumpTune.Off : r.PumpTune, legs: r.Legs);
+            Judge(next, next.GlideFrom(at, v2, ground, r.Snow.drag0 + r.Snow.drag1 * r.Speed, _pump));
         }
 
         /// <summary>`next` is ahead, and he will have `atLip` (m/s) at its lip</summary>

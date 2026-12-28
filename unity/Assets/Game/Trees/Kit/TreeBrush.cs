@@ -176,6 +176,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         readonly TreeSnowDay day;
         readonly Func<double> random;
         readonly CrownHit hit = new CrownHit(), slamHit = new CrownHit();
+        /// <summary>the needled crown the rider was in at the last update, with snow on it or not; null when none</summary>
+        public CrownHit Touched { get; private set; }
         /// <summary>the tree in contact last frame (NaN none)</summary>
         double cur = double.NaN;
         /// <summary>per tree, in the order last touched (TS Map: re-inserted on each touch, the oldest dropped first)</summary>
@@ -321,7 +323,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         double Brush(in BrushRider r, double dt, bool active, Memory mem)
         {
             var h = hit;
-            if (!active || !trees.CrownContact(r.X, r.Y, r.Z, h)) { cur = double.NaN; acc = 0; return 0; }
+            Touched = active && trees.CrownContact(r.X, r.Y, r.Z, h) ? h : null;
+            if (Touched == null) { cur = double.NaN; acc = 0; return 0; }
             double id = TreeId(h.X, h.Y);
             bool entry = id != cur;
             cur = id;

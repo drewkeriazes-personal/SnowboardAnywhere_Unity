@@ -109,8 +109,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(1, rig.Flaps.Count(f => f.Parent == rig[B.RightLeg]), "the right cuff");
             Assert.AreEqual(1, rig.Flaps.Count(f => f.Parent == rig[B.Spine2]), "the hood");
             Assert.IsTrue(rig.Flaps.All(f => f.Chain.Joints == 2));
-            Assert.Greater(rig.core.bones.Length, 18, "the cloth bones after the 18");
-            Assert.IsTrue(rig.core.sharedMesh.boneWeights.Any(w => Mathf.Max(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3) >= 18),
+            Assert.Greater(rig.core.bones.Length, 20, "the cloth bones after the 20");
+            Assert.IsTrue(rig.core.sharedMesh.boneWeights.Any(w => Mathf.Max(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3) >= 20),
                 "the hem hangs on its chains");
             var lod = rig.body.GetComponent<LODGroup>();
             Assert.IsNotNull(lod, "far riders take LOD1");
