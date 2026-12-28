@@ -23,8 +23,7 @@ namespace SnowboardAnywhere.Game.Monster
                 view.visible = false;
                 return;
             }
-            view.ShowAll();
-            view.root.localScale = Vector3.one * Speck;
+            view.ShowAllAsSpeck(Speck);
             view.root.gameObject.AddComponent<YetiWarmUp>().view = view;
         }
 
