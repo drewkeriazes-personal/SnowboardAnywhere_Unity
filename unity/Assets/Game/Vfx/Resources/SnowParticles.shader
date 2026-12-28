@@ -388,11 +388,12 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float edge = saturate(1.0 - i.flow.z * i.flow.z);   // no rim of its own; past 1 at an MSAA edge
                 float a = i.look.x * edge * edge * smoothstep(0.0, 0.04, share) * exp(-2.4 * share) * pow(1.0 - share * share, 2.0);
                 clip(a - 0.003);
-                float streak = 0.62 * vnoise(float3(run / 8.0, across / 0.9, i.self.x * 60.0))
-                    + 0.38 * vnoise(float3(run / 2.6, across / 0.35, i.self.x * 90.0));
+                float2 own = i.self.x * float2(97.0, 61.0);
+                float streak = 0.62 * Streak(float2(run / 8.0, across / 0.9) + own) + 0.38 * Streak(float2(run / 2.6, across / 0.35) - own);
                 // a veil at the lip, torn to streaks as it goes; end on the streaks lie behind one another and close up again
                 float torn = lerp(smoothstep(0.2, 0.75, streak), smoothstep(0.35, 0.8, streak), saturate(share * 2.0));
                 a *= lerp(0.3 + 0.2 * torn, torn, i.self.y);
+                clip(a - 0.003);                                    // the gaps cost no blending
                 // against the sky, thin snow takes the blue all round it, which the warm sun drowns in thick
                 return Veil(LiftedSnow(i.look.y, i.look.z), a, float3(0.86, 0.96, 1.08));
             }
@@ -484,9 +485,10 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float a = i.look.x * edge * edge * sin(PI * saturate(i.flow.y)) * smoothstep(0.0, 0.05, i.look.y);
                 clip(a - 0.003);
                 float run = i.flow.x - _SA_Blown.z * _SA_LowPace.x, across = i.flow.z * i.flow.w;
-                float streak = 0.6 * vnoise(float3(run / 2.4, across / 0.2, i.self.x * 60.0))
-                    + 0.4 * vnoise(float3(run / 0.8, across / 0.09, i.self.x * 90.0));
+                float2 own = i.self.x * float2(97.0, 61.0);
+                float streak = 0.6 * Streak(float2(run / 2.4, across / 0.2) + own) + 0.4 * Streak(float2(run / 0.8, across / 0.09) - own);
                 a *= lerp(0.45, smoothstep(0.35, 0.65, streak), i.self.y);     // far off the streaks are finer than a pixel: their mean
+                clip(a - 0.003);
                 // a shadow takes the sun off the snow there and leaves the sky's light
                 UNITY_BRANCH if (i.self.z > 0.5)
                 {

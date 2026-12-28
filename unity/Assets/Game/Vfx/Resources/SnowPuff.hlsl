@@ -26,6 +26,15 @@ float4 _SA_Blown;     // xy how far that wind has blown (m east, north), z in al
 // 0..1: the settled snow a gust lifts at pack xy, in patches the wind carries on (blown: m east and north so far)
 float Gusting(float2 at, float2 blown) { return smoothstep(0.25, 0.7, vnoise(float3((at - blown) / 18.0, 0.5))); }
 
+// how torn a ribbon of it is at p: vnoise on a plane, for half its price. It fills more of the screen than anything else here
+float Streak(float2 p)
+{
+    float2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
+    float a = hash3(float3(i, 0.0)), b = hash3(float3(i + float2(1, 0), 0.0));
+    float c = hash3(float3(i + float2(0, 1), 0.0)), d = hash3(float3(i + 1.0, 0.0));
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
 // that snow in the light: sun 0..1 past what shades it, glow with the sun behind it
 float3 LiftedSnow(float sun, float glow)
 {
