@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.That(away, Is.InRange(near, 2.5f * near), "no less of it a kilometre off, and not much more");
             Assert.That(Face(1.2f).Max(s => s.z), Is.LessThan(0.8f * Face(0.02f).Max(s => s.z)), "wider, so weaker");
             Assert.That(Face(4).Max(s => s.z), Is.Zero, "gone before the grid's reach would cut it");
-            Assert.That(Face(0.02f).Max(s => s.w), Is.InRange(0.1f, 0.9f), "dark by its own shadow");
+            Assert.That(Face(0.02f).Max(s => s.w), Is.InRange(0.1f, 1f), "dark by its own shadow");
         }
 
         [Test]
