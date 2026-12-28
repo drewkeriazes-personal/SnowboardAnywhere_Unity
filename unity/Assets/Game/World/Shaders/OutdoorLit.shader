@@ -63,7 +63,8 @@ Shader "SnowboardAnywhere/OutdoorLit"
             #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
 
             // the light (URP units, luminance) that brings a glow out in full: a grey day's, so the open is under it only in a
-            // storm or with the sun gone. A ridge's shade by day has a third of it, moonlight a fifth
+            // storm or with the sun gone. Under it the glow falls as the square of the light: falling only as fast as the light,
+            // it still left a banner in a ridge's shade nearly twice as bright as the snow, which it is darker than in the sun
             #define FULL_LIGHT 0.7
 
             // a glow stands for light coming through the cloth or the paint: the sky's from all round and the sun's or the
@@ -71,7 +72,8 @@ Shader "SnowboardAnywhere/OutdoorLit"
             half DayLight(float3 positionWS)
             {
                 half light = Luminance(SampleSH(half3(0, 0, 0))) + Luminance(GetMainLight().color) * MountainSun(positionWS);
-                return max(saturate(light / FULL_LIGHT), _ClearCoatMask);
+                half share = saturate(light / FULL_LIGHT);
+                return max(share * share, _ClearCoatMask);
             }
 
             // Lit's LitPassFragment with the glow dimmed before the lighting and the mountains' share taken off after it

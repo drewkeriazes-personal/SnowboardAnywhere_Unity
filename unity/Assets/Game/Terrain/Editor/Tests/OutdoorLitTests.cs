@@ -187,12 +187,12 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             float whole = GlowOf(name, Open);
             Assert.Greater(whole, 0.1f, "it glows");
             float shade = GlowOf(name, Shaded);
-            Assert.That(shade / whole, Is.InRange(0.2f, 0.5f), "in the shade by day");
+            Assert.That(shade / whole, Is.InRange(0.05f, 0.15f), "in the shade by day");
             Light(0.14f, 0.36f);
-            Assert.That(GlowOf(name, Open) / whole, Is.InRange(0.6f, 0.8f), "in a storm");
+            Assert.That(GlowOf(name, Open) / whole, Is.InRange(0.4f, 0.6f), "in a storm");
             Light(MoonSun, MoonSky);
-            Assert.That(GlowOf(name, Open) / whole, Is.InRange(0.1f, 0.33f), "under the moon");
-            Assert.Less(GlowOf(name, Shaded) / whole, 0.1f, "behind a ridge at night");
+            Assert.That(GlowOf(name, Open) / whole, Is.InRange(0.02f, 0.08f), "under the moon");
+            Assert.Less(GlowOf(name, Shaded) / whole, 0.02f, "behind a ridge at night");
         }
 
         [Test]
