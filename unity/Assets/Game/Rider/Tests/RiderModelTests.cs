@@ -57,6 +57,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 
         static SkinnedMeshRenderer Part(RiderRig rig, string name) => rig.body.Find(name)?.GetComponent<SkinnedMeshRenderer>();
 
+        static readonly RiderLook Original = RiderLook.Default.WithModel(RiderModel.Original);
+
         [Test]
         public void ImportsOnTheRigsBones()
         {
@@ -217,7 +219,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             foreach (var slot in new[] { M.Jacket, M.Pants, M.Helmet }) Same("#4060a0", Worn(slot, "_SpecColor"), $"the gloves' colour as {slot}'s accent");
             view.SetLens("blue");
             Same("#2f7bff", Worn(M.Goggles, "_BaseColor"), "the lens");
-            view.SetLook(RiderLook.Default);
+            view.SetLook(Original);
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Same("#808000", Worn(M.Jacket, "_BaseColor"), "the outfit on a rebuilt rig");
         }
@@ -226,7 +228,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void TheLensStaysThroughEveryChangeOfGear()
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             string worn = "blue";
             view.SetLens(worn);
             void Lens(string after)
@@ -255,13 +257,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void EveryBodyWearsTheLens([Values] RiderModel model)
         {
-            var v = View(RiderLook.Default);
+            var v = View(Original);
             var seen = new HashSet<Color>();
             string slot = model == RiderModel.Original ? "goggles" : "goggles kit"; // the textured body's own material over it
             foreach (string lens in Lenses.Specs.Keys.Where(l => l != "off"))
             {
                 v.SetLens(lens);
-                v.SetLook(RiderLook.Default); // a new body keeps the lens worn
+                v.SetLook(Original); // a new body keeps the lens worn
                 v.SetLook(RiderLook.Default.WithModel(model));
                 var goggles = v.Group.GetComponentsInChildren<SkinnedMeshRenderer>(true).SelectMany(r => r.sharedMaterials)
                     .Where(m => m != null && m.name == slot).Distinct().Single();
@@ -277,7 +279,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void SwitchesLiveAndFirstPersonHidesHeadAndTorso()
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             view.FirstPerson = true;
             var original = view.Rig;
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
@@ -288,7 +290,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var v4 = view.Rig;
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Assert.AreSame(v4, view.Rig, "the same pick keeps the rig");
-            view.SetLook(RiderLook.Default);
+            view.SetLook(Original);
             Assert.AreEqual(RiderModel.Original, view.Rig.Look.Model);
         }
 
@@ -321,7 +323,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void SquatOpensTheKnees()
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             float Gap(bool squat)
             {
                 var r = new Rider(new PlaneGround(0), null);

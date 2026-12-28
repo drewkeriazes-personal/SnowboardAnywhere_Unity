@@ -427,6 +427,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
                 camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = RunOptions.Current.DebugHud,
+                quiet = _rideHud.Quiet,
                 crowdOn = Crowd.Enabled, crowdTarget = Crowd.Target, crowdLive = Crowd.Riders.Count, crowdDrawn = _crowdView.Drawn,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
@@ -444,7 +445,7 @@ namespace SnowboardAnywhere.Game.App
             _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current,
                 _controls.Dead, _controls.TrigDead);
             _hud.el.EnableInClassList("viewer", viewer);
-            _rideHud.Frame(dt, OutrunRunning, _modes.Eating, Replaying);
+            _rideHud.Frame(dt, RunStats, OutrunRunning, _modes.Eating, Replaying);
             _overlays.Frame(dt, _modes.Eating, Replaying);
         }
 
