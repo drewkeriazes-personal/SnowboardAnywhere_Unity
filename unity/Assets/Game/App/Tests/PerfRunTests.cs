@@ -175,8 +175,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(windows.Where((_, i) => i % 2 == 0), Is.All.EqualTo("(shipped)"), "the shipped shader before and after each term");
             var terms = windows.Where((_, i) => i % 2 == 1).ToList();
             Assert.AreEqual("all detail off (plain standard snow)", terms[0], "TS's first row first");
-            Assert.That(terms, Has.Count.EqualTo(23).And.Member("snow bump normal (3 fbm2G)").And.Member("sky visibility (baked AO)")
-                .And.Member("far relief (the mountains past the resort)").And.Member("mountain shade"));
+            Assert.That(terms, Has.Count.EqualTo(24).And.Member("snow bump normal (3 fbm2G)").And.Member("sky visibility (baked AO)")
+                .And.Member("far relief (the mountains past the resort)").And.Member("mountain shade")
+                .And.Member("ski lines"));
             Assert.That(terms, Has.None.StartsWith("shadow lookups"), "Low has no sun shadows: no lookup to time");
             Assert.AreEqual("(shipped)", windows.Last(), "the last term has its after window");
             Assert.That(Rows(json, "ride").SelectMany(r => (List<object>)r["terms"]), Is.Empty, "the ride is not timed by term");

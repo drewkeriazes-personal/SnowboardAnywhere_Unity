@@ -130,6 +130,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Options.ValleyFog);
+                SetSkiLines(sky, conditions?.SnowCover ?? 0); // a storm has none
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 scene.Ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
@@ -168,7 +169,14 @@ namespace SnowboardAnywhere.Game.EditorTools
             SetIce(sky, day, newSnow);
             TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
+            SetSkiLines(sky, newSnow);
             TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
+        }
+
+        static void SetSkiLines(SkyRig sky, double newSnow)
+        {
+            var (from, to) = new SkiLineDay().At(sky.Clock.Hour(DateTime.UtcNow), sky.Cover);
+            SkiLineMap.SetDay(from, to, newSnow);
         }
 
         /// <summary>the ice of the day, the whole mountain's height taken for the resort's (RideScene takes the top lift's)</summary>
@@ -258,6 +266,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             // start draws its first frame: the old tracks and the corduroy show as in the TS stills
             TerrainLook.SetSkied(DaySnow.Skied(sky.Clock.Hour(DateTime.UtcNow), Sim.SnowDay.mid, 0), DaySnow.Spring(Sim.SnowDay.mid));
             SetIce(sky, Sim.SnowDay.mid, 0);
+            SetSkiLines(sky, 0);
             if (Options.Lens != null) // Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
@@ -328,7 +337,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             while (true)
             {
                 terrain.Tick(cam.transform.position);
-                if (terrain.Settled) return;
+                if (terrain.SettledWithLines) return;
                 if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
                 if (terrain.Tiles.Pending > 0 || terrain.Busy) Thread.Sleep(1);
             }

@@ -183,7 +183,7 @@ namespace SnowboardAnywhere.Game.App
             for (int quiet = 0; quiet < QuietFrames && clock.Elapsed.TotalSeconds < SettleTimeoutSeconds;)
             {
                 yield return null;
-                quiet = scene.Terrain.Settled && scene.Trees.Settled ? quiet + 1 : 0;
+                quiet = scene.Terrain.SettledWithLines && scene.Trees.Settled ? quiet + 1 : 0;
                 row.settled = quiet >= QuietFrames;
             }
             row.settleMs = clock.Elapsed.TotalMilliseconds;
