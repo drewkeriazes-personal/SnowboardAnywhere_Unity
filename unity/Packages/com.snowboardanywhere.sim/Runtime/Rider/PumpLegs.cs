@@ -10,8 +10,11 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>the slope (rad) off the hill's own that has his legs most of the way folded or long</summary>
         const double Full = 0.13;
-        /// <summary>the way over which a slope becomes the hill's own, and over which he stands up out of the stance (m)</summary>
-        const double Leak = 8, StanceWay = 15;
+        /// <summary>
+        /// the way over which a slope becomes the hill's own, and over which he stands up out of the stance (m). In a pipe he
+        /// must sink again within its flat, or his legs are still long from the last wall and have nothing to stand up with
+        /// </summary>
+        const double Leak = 8, PipeLeak = 1.5, StanceWay = 15;
         /// <summary>how fast his legs follow, and come to rest with no snow to work on (s)</summary>
         const double Follow = 0.05, RestTime = 0.15;
         /// <summary>the drawn hips (m): how far they move from the middle, and how low the middle is, for room both ways</summary>
@@ -34,7 +37,7 @@ namespace SnowboardAnywhere.Sim
         internal double Ride(double curve, double way, double dt, double able, double ready)
         {
             _rode = true;
-            _slope = (_slope + curve * way) * Math.Exp(-way / Leak);
+            _slope = (_slope + curve * way) * Math.Exp(-way / (Leak + (PipeLeak - Leak) * ready));
             double was = At, follow = 1 - Math.Exp(-dt / Follow);
             At += (Math.Tanh(_slope / Full) * able - At) * follow;
             _able += (able - _able) * follow;

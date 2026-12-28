@@ -207,14 +207,16 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The pump (<see cref="Sim.Pump"/>) on the pipe's own curve: his legs stand into each wall by themselves, and the squat works
-        /// over all of <see cref="PipeSpec.Pump"/>. On the flat, or holding still, it is nothing.
+        /// over the rest of <see cref="PipeSpec.Pump"/>. On the flat, or holding still, it is nothing.
         /// </summary>
         static void Pump(Rider r, RideStep c, double dt, Input input)
         {
             if (!(c.Spd > 0.01)) return;
             var p = r.Pipe.Shape;
             double push = p.At(r.Pipe.U).Curve * r.Vx * r.Vx;
-            Sim.Pump.Work(r, c, dt, input, c.Spd, push, push / (c.Spd * c.Spd), r.PumpTune.Pipe * p.Spec.Pump, 1);
+            // his own pump is part of the reach his legs have, so the squat works over what it leaves
+            double timed = Math.Max(0, r.PumpTune.Pipe * p.Spec.Pump - r.PumpTune.Auto);
+            Sim.Pump.Work(r, c, dt, input, c.Spd, push, push / (c.Spd * c.Spd), timed, 1);
         }
 
         /// <summary>the jump off the snow into the pipe's air: up the wall just under the lip, else square off the snow</summary>

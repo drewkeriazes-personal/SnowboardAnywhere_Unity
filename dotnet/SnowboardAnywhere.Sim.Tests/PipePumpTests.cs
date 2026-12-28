@@ -160,17 +160,24 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void HisLegsStandIntoTheWall()
         {
-            var run = new PipeRun().Put(20, -1.6, Up, 13);
-            run.R.PumpTune = PumpTune.Real;
-            double flat = double.NaN, wall = 0;
-            run.Ride(1, null, () =>
+            var run = new PipeRun().Put(2, 0, 75 * D, 15);
+            var r = run.R;
+            r.PumpTune = PumpTune.Real;
+            var pilot = new PipePilot(75);
+            var input = new Input();
+            var moved = new List<double>();
+            double low = double.NaN, high = double.NegativeInfinity;
+            run.Ride(60, input, () =>
             {
-                if (OnFlat(run)) flat = run.R.Legs.Hips;
-                else wall = Math.Max(wall, run.R.Legs.Hips);
-                return run.Wall > 60;
+                input.Steer = pilot.Steer(r);
+                if (r.InPipe && OnFlat(run)) { low = double.IsNaN(low) ? r.Legs.Hips : Math.Min(low, r.Legs.Hips); high = double.NegativeInfinity; }
+                else if (r.InPipe && run.Across * r.Pipe.U > 0) high = Math.Max(high, r.Legs.Hips);
+                else if (r.Pipe.Air != null && !double.IsNaN(low)) { moved.Add(high - low); low = double.NaN; }
+                return r.Crashed > 0 || !r.InPipe && r.Pipe.Air == null;
             });
-            Say($"hips {f(flat)} m on the flat, {f(wall)} m up the wall");
-            Assert.That(wall, Is.GreaterThan(flat + 0.1));
+            Say($"his hips rise into each wall: {string.Join(" ", moved.Select(m => f(m)))} m");
+            Assert.That(moved, Has.Count.GreaterThanOrEqualTo(4));
+            Assert.That(moved.Skip(1), Has.All.GreaterThan(0.1), "after the first wall, where he starts already on the flat");
         }
 
         [Test]
