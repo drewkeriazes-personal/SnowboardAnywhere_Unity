@@ -103,7 +103,6 @@ namespace SnowboardAnywhere.Game.Sky
             var shader = Resources.Load<Shader>("SkyAtmosphere");
             if (shader == null) throw new InvalidOperationException("SkyRig: Resources/SkyAtmosphere.shader not found");
             rig.pass = new AtmospherePass(new Material(shader));
-            rig.pass.Material.SetVector(GlowShapeId, new Vector4((float)SkyLight.GlowRise, (float)SkyLight.GlowForward, 0, 0));
             var glare = Resources.Load<Shader>("SnowGlare");
             if (glare == null) throw new InvalidOperationException("SkyRig: Resources/SnowGlare.shader not found");
             rig.glare = new SnowGlarePass(new Material(glare));
@@ -201,6 +200,7 @@ namespace SnowboardAnywhere.Game.Sky
             Shader.SetGlobalVector(MirrorSunId, new Vector4(atmo[1].x, atmo[1].y, atmo[1].z, L.Storm || L.Deck[3] > 0.5 ? 0 : 1 - (float)L.Night));
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
             m.SetVector(GlowId, V(L.Glow, L.GlowMost));
+            m.SetVector(GlowShapeId, new Vector4((float)SkyLight.GlowRise, (float)SkyLight.GlowForward, (float)L.HazeFrom, 0));
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
             pass.Clouds = Weather.Coverage(Drawn) > 0 ? CloudMaterial() : null;
             m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, pass.Clouds != null ? 1 : 0, 0));

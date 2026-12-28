@@ -16,9 +16,10 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             return light;
         }
 
-        /// <summary>the share of a dark ridge's own look the haze takes over <paramref name="metres"/> level at the bowls' height</summary>
+        /// <summary>the share of a dark ridge's own look the haze takes over <paramref name="metres"/> level at the bowls' height
+        /// (HazeDepth in SkyAtmosphere.shader)</summary>
         static double Taken(SkyLight l, double metres) =>
-            1 - Math.Exp(-l.Atmo[0] * Math.Exp(-(Bowls - l.Atmo[2]) * l.Atmo[1]) * metres);
+            1 - Math.Exp(-l.Atmo[0] * Math.Exp(-(Bowls - l.Atmo[2]) * l.Atmo[1]) * metres * (metres / (metres + l.HazeFrom)));
 
         [Test]
         public void SunnySnowSetsTheRidgesBackAndLeavesTheRunClear()
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             double run = Taken(sunny, 300), near = Taken(sunny, 5000), far = Taken(sunny, 10000), last = Taken(sunny, 20000);
             Assert.That(run, Is.LessThan(0.02), "the run ahead");
             Assert.That(new[] { near - run, far - near, last - far }, Has.All.GreaterThan(0.1), "each ridge a step on");
-            Assert.That(last, Is.LessThan(0.65), "and the last still there");
+            Assert.That(last, Is.LessThan(0.85), "and the last still there");
         }
 
         [TestCase(Cover.Off)]

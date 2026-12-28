@@ -14,12 +14,12 @@ namespace SnowboardAnywhere.Game.Sky
         /// the most a cloud takes of the direct sun. A real one takes all of it and gives a quarter to a third back as light
         /// from all round; kept as sun, that share still models the bumps, so the run ahead reads in the shade
         /// </summary>
-        public const double Strength = 0.55;
+        public const double Strength = 0.75;
         /// <summary>
-        /// 1/m at full density: a seventh of the drawn clouds' (0.09), as most of what a droplet scatters goes on down.
+        /// 1/m at full density: under a third of the drawn clouds' (0.09), as most of what a droplet scatters goes on down.
         /// Lower lets more light through the thin rims, so the edges are softer
         /// </summary>
-        public const double Extinction = 0.0135;
+        public const double Extinction = 0.025;
         /// <summary>degrees of sun: no cloud shade under the first, all of it from the second. A shadow at a low sun is
         /// smeared over many km and comes from clouds past the map's edge</summary>
         const double LowSun = 4, FullSun = 11;
