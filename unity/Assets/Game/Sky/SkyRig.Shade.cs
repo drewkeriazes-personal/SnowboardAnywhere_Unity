@@ -1,0 +1,50 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace SnowboardAnywhere.Game.Sky
+{
+    /// <summary>The cumulus' shade on the mountain: the map for each camera, and the same answer for what is lit from the CPU</summary>
+    public sealed partial class SkyRig
+    {
+        /// <summary>off under -nocloudshade</summary>
+        public bool CloudShadows = true;
+
+        static CloudShade cloudShade;
+        CloudShadePass shadePass;
+
+        /// <summary>the most of the direct light a cloud takes now; none over the map's mountain view, which is read as a map</summary>
+        double CloudStrength => CloudShadows && !overview && pass?.Clouds != null ? CloudShade.StrengthOf(Light, Drawn) : 0;
+
+        /// <summary>the share of the sun, or the moon, the clouds leave at a pack point, as the snow there is drawn with</summary>
+        public double CloudSun(double x, double y, double z)
+        {
+            double strength = CloudStrength;
+            return strength > 0 ? cloudShade.Share(x, y, z, Light.LightDirPack, CloudTime, Weather.Coverage(Drawn), strength) : 1;
+        }
+
+        /// <summary>null, said once, with no shader for it</summary>
+        CloudShadePass ShadePass()
+        {
+            if (shadePass != null) return shadePass;
+            var shader = Resources.Load<Shader>("CloudShade");
+            if (shader == null)
+            {
+                Debug.LogError("SkyRig: CloudShade.shader missing, the clouds throw no shadows");
+                CloudShadows = false;
+                return null;
+            }
+            var material = new Material(shader) { hideFlags = HideFlags.DontSave };
+            material.SetTexture(CloudBaseId, cloudBase);
+            return shadePass = new CloudShadePass(material);
+        }
+
+        /// <summary>as this camera starts to draw: its map, or none</summary>
+        void ShadeFor(Camera cam)
+        {
+            double strength = CloudStrength;
+            if (strength <= 0 || !(ShadePass() is CloudShadePass shade)) return;
+            shade.Aim(cam.transform.position, Light.LightDirPack, CloudTime, Weather.Coverage(Drawn), strength);
+            cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(shade);
+        }
+    }
+}

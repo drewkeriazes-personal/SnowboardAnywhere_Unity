@@ -14,9 +14,12 @@ namespace SnowboardAnywhere.Game.Sky
     /// </summary>
     public static class Weather
     {
-        /// <summary>TS COVER: the ray-marched cumulus coverage (0: none; cirrus and overcast are drawn by the sky)</summary>
+        /// <summary>
+        /// TS COVER: the ray-marched cumulus coverage (0: none; cirrus and overcast are drawn by the sky). Sunny snow has a few
+        /// more than Few: at Few's, one of their shadows was in sight of Vail's bowls a twelfth of the time
+        /// </summary>
         public static double Coverage(Cover c) =>
-            c == Cover.Few || c == Cover.SunnySnow ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
+            c == Cover.SunnySnow ? 0.34 : c == Cover.Few ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
 
         /// <summary>full overcast: the deck is drawn by the sky, not ray marched</summary>
         public static bool IsOvercast(Cover c) => c == Cover.Overcast || c == Cover.Flurries;
@@ -40,6 +43,7 @@ namespace SnowboardAnywhere.Game.Sky
             light.Storm = storm;
             light.Overcast = overcast;
             light.Cirrus = c == Cover.Cirrus;
+            light.Snowy = c == Cover.SunnySnow;
             light.ValleyFog = valleyFog;
         }
 

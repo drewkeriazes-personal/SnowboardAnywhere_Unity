@@ -17,45 +17,22 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
-            #define BASE 4700.0
-            #define TOP 6300.0
+            #include "Assets/Game/Sky/Shaders/CloudDensity.hlsl"
+
             #define SIGMA 0.09
 
-            TEXTURE3D(_SA_CloudBase); SAMPLER(sampler_SA_CloudBase);
-            TEXTURE3D(_SA_CloudDetail); SAMPLER(sampler_SA_CloudDetail);
             float4 _SA_Frustum[3];  // Unity world: right * tan, up * tan, forward
             float4 _SA_CloudCam;    // the camera (three.js world)
-            float4 _SA_CloudParams; // x wind time (s), y coverage, z march steps
             float4 _SA_CloudSunDir; // three.js world
             float4 _SA_CloudSun, _SA_CloudSky, _SA_CloudGround, _SA_CloudHaze; // linear, three.js units
 
-            float RemapTs(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
             float Hg(float c, float g) { float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }
             float Phase(float c, float k) { return lerp(Hg(c, 0.8 * k), Hg(c, -0.3 * k), 0.25); }
 
             float Density(float3 p, bool detail)
             {
-                float h = (p.y - BASE) / (TOP - BASE);
-                if (h <= 0.0 || h >= 1.0) return 0.0;
-                float t = _SA_CloudParams.x, cover = _SA_CloudParams.y;
-                float3 w = float3(t * 7.0, 0.0, t * 2.5);
-                // weather: where clouds are (very low frequency), and how tall they get there
-                float2 q = (p.xz + w.xz * 0.5) * 0.00007;
-                float wx = SAMPLE_TEXTURE3D_LOD(_SA_CloudBase, sampler_SA_CloudBase, float3(q.x, 0.37, q.y), 0).g;
-                float cov = saturate(RemapTs(wx, 1.0 - cover - 0.08, 1.0 - cover + 0.22, 0.0, 1.0));
-                if (cov <= 0.0) return 0.0;
-                float topH = 0.45 + 0.55 * cov; // bigger towers where coverage is high
-                float grad = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(topH * 0.55, topH, h));
-                float2 b = SAMPLE_TEXTURE3D_LOD(_SA_CloudBase, sampler_SA_CloudBase, (p + w) * 0.00032, 0).rg;
-                float shape = RemapTs(b.r, b.g - 1.0, 1.0, 0.0, 1.0) * grad;
-                float c = saturate(RemapTs(shape, 1.0 - cov, 1.0, 0.0, 1.0)) * cov;
-                if (detail && c > 0.0)
-                {
-                    float dn = SAMPLE_TEXTURE3D_LOD(_SA_CloudDetail, sampler_SA_CloudDetail, (p + w * 1.6) * 0.0022, 0).r;
-                    float m = lerp(dn, 1.0 - dn, saturate(h * 4.0)); // wispy base, billowy top
-                    c = saturate(RemapTs(c, m * 0.45, 1.0, 0.0, 1.0));
-                }
-                return c;
+                float h, c = CloudForm(p, h);
+                return detail && c > 0.0 ? CloudWorn(c, h, CloudDetail(p)) : c;
             }
 
             float Ign(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
