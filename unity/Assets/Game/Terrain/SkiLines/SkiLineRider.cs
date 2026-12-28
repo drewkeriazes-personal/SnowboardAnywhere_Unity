@@ -6,15 +6,20 @@ namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
     /// Rides the day's lines down the open faces, the same ones each time for a pack: riders cross the top of a face and drop
-    /// in where they like, link turns down the fall line, go round the trees, and are done at a groomer, on the flat, or in
-    /// the track of someone before them.
+    /// in where they like, link turns down the fall line, go round the trees and over the groomers, and are done on the flat or
+    /// in the track of someone before them.
     /// </summary>
     public sealed class SkiLineRider
     {
+        /// <summary>
+        /// The same riders every time, so a line is a place to know. These ones left lines at 9:30 on all three faces Vail's
+        /// Back Bowls signs look out on.
+        /// </summary>
+        public const int Seed = 888;
         /// <summary>lines a day for each square km of open face</summary>
-        const double LinesPerKm2 = 90;
+        const double LinesPerKm2 = 110;
         /// <summary>m: a step, and the shortest line worth one and the longest</summary>
-        const double Step = 1, Shortest = 60, Longest = 3000;
+        const double Step = 1, Shortest = 48, Longest = 3000;
         const int StepsPerPoint = 4;
         /// <summary>slopes (rise over run): a face to ride, too steep for one, where a drop-in starts and where a run is out</summary>
         const double Face = 0.2, Cliff = 1.2, Top = 0.14, Flat = 0.09;
@@ -22,9 +27,11 @@ namespace SnowboardAnywhere.Game.Terrain
         const double Climb = 700;
         /// <summary>the share of groups that cross the top first, and how much a traverse drops (rise over run)</summary>
         const double Crossing = 0.6, CrossingDrop = 0.06;
-        const double CrossingWidth = 1.7;
+        const double CrossingWidth = 1.15;
         /// <summary>the share of groups that go where the last one went</summary>
         const double Following = 0.5;
+        /// <summary>the share of riders who stay on a groomer they come to, and how wide one the rest still cross (m)</summary>
+        const double StayOn = 0.35, Groomer = 80;
         /// <summary>m: riders in someone's track this long stay in it</summary>
         const double Followed = 45;
         /// <summary>m over which a groove comes in at a line's ends</summary>
@@ -58,7 +65,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>the day's lines, the first ridden first</summary>
-        public static List<SkiLine> Day(SkiLineGround ground, int seed)
+        public static List<SkiLine> Day(SkiLineGround ground, int seed = Seed)
         {
             var rider = new SkiLineRider(ground, seed);
             var drops = rider.DropIns();
@@ -163,7 +170,7 @@ namespace SnowboardAnywhere.Game.Terrain
             // his own turns: how long a pair is and how far across the hill he takes it, a little different each time
             double pair = Between(22, 60), swing = Between(0.55, 1.05), phase = _random.NextDouble() < 0.5 ? 0 : Math.PI;
             double thisPair = pair, thisSwing = swing;
-            double followed = 0;
+            double followed = 0, groomed = 0;
             int me = _lines.Count + 1;
             var line = new Tracer(d.Rank, false);
             for (double gone = 0; gone < Longest; gone += Step)
@@ -183,7 +190,16 @@ namespace SnowboardAnywhere.Game.Terrain
                 // on the flatter ground he runs straight
                 double turn = thisSwing * Math.Sin(phase) * Geom2D.SmoothStep(s, 0.1, 0.3) * Math.Min(1, gone / 15) * (tight ? 0.5 : 1);
                 x += Math.Cos(way + turn) * Step; y += Math.Sin(way + turn) * Step;
-                if (!_ground.Open(x, y)) break;
+                if (!_ground.Rideable(x, y)) break;
+                if (!_ground.Open(x, y))
+                {
+                    if (groomed == 0 && _random.NextDouble() < StayOn || groomed > Groomer) break;
+                    if (groomed == 0) Keep(line);
+                    groomed += Step;
+                    line = new Tracer(d.Rank, false);
+                    continue;
+                }
+                groomed = 0;
                 line.Add(x, y);
                 followed = Math.Max(0, followed + (Mark(x, y, me) ? Step : -Step / 2));
                 if (followed > Followed) break;
@@ -204,7 +220,7 @@ namespace SnowboardAnywhere.Game.Terrain
             foreach (double off in Ways)
                 if (Clear(x, y, way + off, 0)) { way += off; return true; }
             // nothing wide enough: straight on through what gap there is
-            return _ground.Open(x + 3 * Math.Cos(way), y + 3 * Math.Sin(way));
+            return _ground.Rideable(x + 3 * Math.Cos(way), y + 3 * Math.Sin(way));
         }
 
         bool Clear(double x, double y, double way, int me)
@@ -217,7 +233,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 for (int side = -1; side <= 1; side++)
                 {
                     double px = fx - side * wide * s, py = fy + side * wide * c;
-                    if (!_ground.Open(px, py) || me > 0 && _through[Cell(px, py)] is int by && by != 0 && by != me) return false;
+                    if (!_ground.Rideable(px, py) || me > 0 && _through[Cell(px, py)] is int by && by != 0 && by != me) return false;
                 }
             }
             return true;

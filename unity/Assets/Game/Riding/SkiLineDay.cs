@@ -12,11 +12,13 @@ namespace SnowboardAnywhere.Game.Riding
         double _filled, _last;
 
         /// <summary>
-        /// The share of the day's lines ridden by an hour, 0 to 1: none before first chair, a seventh an hour later, all by
-        /// mid-afternoon, when the groomers are skied out too; none again in the last hour of the day (DaySnow.Bumps).
+        /// The share of the day's lines ridden by an hour, 0 to 1: none before first chair, over a quarter an hour later (a
+        /// powder morning goes fast), all by mid-afternoon, when the groomers are skied out too; none again in the last hour of the day (DaySnow.Bumps).
         /// </summary>
         public static double Ridden(double hour) =>
-            hour >= 23 ? Math.Max(0, 24 - hour) : hour > 8.5 ? Math.Min(1, (hour - 8.5) / 6.5) : 0;
+            hour >= 23 ? Math.Max(0, 24 - hour) : hour > 8.5 ? 1 - Left(hour) * Left(hour) : 0;
+
+        static double Left(double hour) => Math.Max(0, (15 - hour) / 6.5);
 
         /// <summary>the shares of the day's lines between which they show</summary>
         public (double From, double To) At(double hour, Cover cover)

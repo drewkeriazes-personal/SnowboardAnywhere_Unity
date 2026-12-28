@@ -13,23 +13,26 @@ namespace SnowboardAnywhere.Terrain.Tests
     public class SkiLineTests
     {
         const int Side = 512; // cells of 4 m, round the origin
+        const double Morning = 0.284; // the share ridden by 9:30
         const double Edge = Side * SkiLineGround.Res / 2;
 
         /// <summary>down to the south: level past 600 m either way, 1 in 2.5 between</summary>
         static double Face(double x, double y) => 3000 + 0.4 * Math.Clamp(y, -600, 600);
 
-        static SkiLineGround Ground(Func<double, double, bool> open = null, Func<double, double, double> z = null)
+        static SkiLineGround Ground(Func<double, double, bool> open = null, Func<double, double, double> z = null,
+            Func<double, double, bool> groomed = null)
         {
             var ridden = new byte[Side * Side];
             for (int row = 0; row < Side; row++)
                 for (int col = 0; col < Side; col++)
-                    if (open == null || open(Centre(col), Centre(row))) ridden[row * Side + col] = 200;
+                    if (open == null || open(Centre(col), Centre(row))) 
+                        ridden[row * Side + col] = (byte)(groomed?.Invoke(Centre(col), Centre(row)) == true ? 1 : 200);
             return new SkiLineGround(ReliefMapTests.Set(16, 4, -2048, z ?? Face), -Edge, -Edge, Side, Side, ridden);
         }
 
         static double Centre(int cell) => (cell + 0.5) * SkiLineGround.Res - Edge;
 
-        static List<SkiLine> Ride(SkiLineGround ground) => SkiLineRider.Day(ground, 880);
+        static List<SkiLine> Ride(SkiLineGround ground) => SkiLineRider.Day(ground);
 
         /// <summary>every metre or so of a line, along its arcs</summary>
         static IEnumerable<(double X, double Y)> Along(SkiLine line)
@@ -68,7 +71,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             {
                 double dx = line.Points[^1].X - line.Points[0].X, dy = line.Points[^1].Y - line.Points[0].Y;
                 Assert.That(dy, line.Traverse ? Is.LessThan(5) : Is.Negative, "downhill");
-                if (line.Traverse) Assert.That(Math.Abs(dx), Is.GreaterThan(3 * -dy), "across the hill");
+                if (line.Traverse) Assert.That(Math.Abs(dx), Is.GreaterThan(2 * -dy), "across the hill");
             }
             var down = lines.Where(l => !l.Traverse && l.Points[0].Y - l.Points[^1].Y > 200).ToList();
             Assert.That(down.Count, Is.GreaterThan(lines.Count / 3), "long ones");
@@ -101,14 +104,43 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
+        public void TheyDropInHereAndThereAlongATraverse()
+        {
+            var lines = Ride(Ground());
+            var gaps = new List<int>(); // in points, 4 m apart
+            foreach (var top in lines.Where(l => l.Traverse))
+            {
+                var at = lines.Where(l => !l.Traverse).Select(l => top.Points.FindIndex(p =>
+                    Geom2D.Length(p.X - l.Points[0].X, p.Y - l.Points[0].Y) < 1.1)).Where(k => k >= 0).OrderBy(k => k).ToList();
+                gaps.AddRange(at.Zip(at.Skip(1), (a, b) => b - a));
+            }
+            Assert.That(gaps.Count(g => g <= 6), Is.GreaterThan(gaps.Count / 5), "some close behind each other");
+            Assert.That(gaps.Count(g => g >= 12), Is.GreaterThan(gaps.Count / 5), "then a gap");
+        }
+
+        [Test]
         public void TheyStayOnTheOpenSnow()
         {
-            var rnd = new Random(4);
-            var trees = Enumerable.Range(0, 250).Select(_ => (X: rnd.NextDouble() * 1800 - 900, Y: rnd.NextDouble() * 1100 - 550)).ToList();
+            // rows of trees across the hill 36 m apart, each row between the last one's: nobody gets down with his eyes shut
+            var trees = new List<(double X, double Y)>();
+            for (int row = 0; row < 10; row++)
+                for (double x = -1000 + row % 2 * 18; x < 1000; x += 36) trees.Add((x, 450 - row * 100));
             var ground = Ground((x, y) => x < 700 && !trees.Any(t => Geom2D.Length(t.X - x, t.Y - y) < 7));
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
-            Assert.That(lines.Max(l => l.Points.Count), Is.GreaterThan(80), "and still get down through the trees");
+            var down = lines.Where(l => !l.Traverse).ToList();
+            Assert.That(down.Count(l => l.Points[0].Y - l.Points[^1].Y > 350), Is.GreaterThan(down.Count / 4), "and still get down");
+        }
+
+        [Test]
+        public void TheyCrossAGroomerAndLeaveItsCorduroyAlone()
+        {
+            var ground = Ground((x, y) => true, null, (x, y) => Math.Abs(y) < 15);
+            var lines = Ride(ground);
+            NoneOffIt(ground, lines);
+            var above = lines.Where(l => !l.Traverse && l.Points[^1].Y > 0 && l.Points[^1].Y < 30).Select(l => l.Rank).ToHashSet();
+            int across = lines.Count(l => !l.Traverse && l.Points[0].Y < 0 && l.Points[0].Y > -30 && above.Contains(l.Rank));
+            Assert.That(across, Is.InRange(above.Count / 4, above.Count - 1), "some carry on under it, some stay on it");
         }
 
         [Test]
@@ -138,7 +170,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             List<SkiLine> one = Ride(Ground()), two = Ride(Ground());
             Assert.That(one.SelectMany(l => l.Points), Is.EqualTo(two.SelectMany(l => l.Points)));
             Assert.That(one.Select(l => l.Rank), Is.Ordered.And.All.InRange(0, 1));
-            Assert.That(one.Count(l => l.Rank < 1 / 6.5), Is.InRange(one.Count / 20, one.Count / 4), "a handful at 9:30");
+            Assert.That(one.Count(l => l.Rank < Morning), Is.InRange(one.Count / 12, one.Count / 3), "a handful at 9:30");
         }
 
         /// <summary>how far the nearest named arc in (x, y)'s cell is, as the shader looks for it</summary>
@@ -217,18 +249,18 @@ namespace SnowboardAnywhere.Terrain.Tests
             Assert.IsFalse(pack.Mask.Has(0, 0));
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
-            var first = lines.Where(l => l.Rank < 1 / 6.5).SelectMany(l => l.Points).Where(p => p.X > -1500 && p.X < 2700 && p.Y > -1500 && p.Y < 1000);
+            var first = lines.Where(l => l.Rank < Morning).SelectMany(l => l.Points).Where(p => p.X > -1500 && p.X < 2700 && p.Y > -1500 && p.Y < 1000);
             Assert.That(first.Count(), Is.GreaterThan(500), "2 km of lines on the bowls by 9:30");
             pack.Mask.LoadAll();
             var s = new double[4];
             foreach (var p in lines.SelectMany(l => l.Points))
             {
                 pack.Mask.Sample(p.X, p.Y, s);
-                Assert.That(Math.Max(s[0], Math.Max(s[2], s[3])), Is.LessThan(0.26), $"{p.X}, {p.Y}");
+                Assert.That(Math.Max(s[0], Math.Max(s[2], s[3] * 0.4)), Is.LessThan(0.26), $"{p.X}, {p.Y}");
             }
             // a full cell leaves out the last ridden, where four are there already: rare until noon
             var morning = SkiLineGrid.Of(lines.Where(l => l.Rank < 0.4).ToList());
-            Assert.That(morning.Dropped, Is.LessThan(morning.Cells.Count(c => c > 0) / 50));
+            Assert.That(morning.Dropped, Is.LessThan(morning.Cells.Count(c => c > 0) / 25));
         }
     }
 }

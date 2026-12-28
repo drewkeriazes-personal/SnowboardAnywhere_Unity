@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.That(At.z * At.w, Is.Positive, "cells");
             Assert.That(Shader.GetGlobalTexture("_SkiLineCells").width, Is.EqualTo((int)At.z));
             Assert.That(new Vector2(Day.x, Day.y), Is.EqualTo(new Vector2(0, 0.5f)));
-            Assert.That(Day.z, Is.InRange(0.1f, 0.3f), "a still draws them at their full depth");
+            Assert.That(Day.z, Is.InRange(0.2f, 0.4f), "a still draws them at their full depth");
             _lines.Dispose();
             Assert.That(At, Is.EqualTo(Vector4.zero));
         }
@@ -159,10 +159,10 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             _lines = Settled();
             float near = Face(0.02f).Sum(s => s.z), away = Face(1.2f).Sum(s => s.z);
             Assert.That(near, Is.GreaterThan(100), "lines on this face");
-            Assert.That(away, Is.EqualTo(near).Within(0.12f * near), "as much snow in it a kilometre off");
-            Assert.That(Face(1.2f).Max(s => s.z), Is.LessThan(0.5f * Face(0.02f).Max(s => s.z)), "wider, so weaker");
+            Assert.That(away, Is.InRange(near, 2 * near), "no less of it a kilometre off, and not much more");
+            Assert.That(Face(1.2f).Max(s => s.z), Is.LessThan(0.8f * Face(0.02f).Max(s => s.z)), "wider, so weaker");
             Assert.That(Face(4).Max(s => s.z), Is.Zero, "gone before the grid's reach would cut it");
-            Assert.That(Face(0.02f).Max(s => s.w), Is.InRange(0.1f, 0.75f), "dark by its own shadow");
+            Assert.That(Face(0.02f).Max(s => s.w), Is.InRange(0.1f, 0.9f), "dark by its own shadow");
         }
 
         [Test]

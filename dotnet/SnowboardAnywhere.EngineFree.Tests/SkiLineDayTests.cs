@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     {
         [TestCase(0, 0)]
         [TestCase(8.5, 0)]
-        [TestCase(9.5, 1 / 6.5)]
+        [TestCase(9.5, 1 - 5.5 * 5.5 / (6.5 * 6.5))]
         [TestCase(15, 1)]
         [TestCase(20, 1)]
         [TestCase(23.5, 0.5)]

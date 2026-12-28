@@ -11,12 +11,10 @@ namespace SnowboardAnywhere.Game.Terrain
     /// </summary>
     public sealed class SkiLineMap : IDisposable
     {
-        /// <summary>the same riders every time: a line is a place to know</summary>
-        const int Seed = 880;
         /// <summary>s: the lines come in over this, so they do not pop</summary>
         const float ComeIn = 1;
         /// <summary>m: a groove's depth on old snow, and what a powder day adds</summary>
-        const double OldDepth = 0.06, PowderDepth = 0.12;
+        const double OldDepth = 0.1, PowderDepth = 0.25;
         static readonly int CellsId = Shader.PropertyToID("_SkiLineCells"), PointsId = Shader.PropertyToID("_SkiLinePoints"),
             AtId = Shader.PropertyToID("_SkiLineAt"), DayId = Shader.PropertyToID("_SkiLineDay");
         /// <summary>whose lines the shader has: the next resort's terrain may be up before the last one's is gone</summary>
@@ -86,7 +84,7 @@ namespace SnowboardAnywhere.Game.Terrain
             try
             {
                 var ground = _closed ? null : SkiLineGround.Read(_pack);
-                if (ground != null && !_closed) _grid = SkiLineGrid.Of(SkiLineRider.Day(ground, Seed));
+                if (ground != null && !_closed) _grid = SkiLineGrid.Of(SkiLineRider.Day(ground));
             }
             catch (Exception e) { Debug.LogException(e); }
             finally { _baked = true; }

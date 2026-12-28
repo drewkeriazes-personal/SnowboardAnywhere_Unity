@@ -1,7 +1,7 @@
 // The day's ski lines on open snow, each a real curve (SkiLineRider.cs) measured per pixel: SkiLineGrid.cs names the
-// stretches near each cell, so a line is the same one from across the valley and underfoot. A groove is a Gaussian, and
-// widening it by the pixel's footprint across it is the exact filter: far off it is a pixel wide and that much weaker, with
-// nothing left to shimmer. It is dark by its own shadow, so by how far across the sun it runs. Pack metres.
+// stretches near each cell, so a line is the same one from across the valley and underfoot. A groove is a Gaussian
+// widened by the pixel's footprint across it: far off it is a pixel wide and weaker, smooth from pixel to pixel, so it does
+// not shimmer. It is dark by its own shadow, so by how far across the sun it runs. Pack metres.
 #ifndef SBA_TERRAIN_SKI_LINES
 #define SBA_TERRAIN_SKI_LINES
 
@@ -13,12 +13,16 @@ float4 _SkiLineDay;               // the ranks that show: from, to; a groove's d
 #define SKI_LINE_CELL 8.0
 #define SKI_LINE_WIDE 1024
 // m: half the width of a groove, as its Gaussian's deviation
-#define SKI_LINE_HALF 0.17
+#define SKI_LINE_HALF 0.3
 // a pixel this wide across a line (as a deviation, m) starts to lose it, and this wide has: inside the grid's reach of 4.5 m
-#define SKI_LINE_FADE float2(1.1, 1.9)
+#define SKI_LINE_FADE float2(1.3, 1.9)
 // the share of the snow's light a groove in full shade of itself loses, and what its walls hide of the sky
-#define SKI_LINE_SHADE 0.75
-#define SKI_LINE_SKY 0.25
+#define SKI_LINE_SHADE 0.9
+#define SKI_LINE_SKY 0.8
+// the least of it in shade, however the sun stands: the broken snow in the groove shades itself
+#define SKI_LINE_BROKEN 0.3
+// how a groove weakens as its pixel widens: 1 is its true share of the pixel, less keeps a far line for the eye to follow
+#define SKI_LINE_THIN 0.55
 
 struct SkiLineSnow
 {
@@ -81,11 +85,12 @@ SkiLineSnow SkiLinesAt(float2 p, float2 dx, float2 dy, float3 up, float3 toSun)
         shown *= (1.0 - smoothstep(SKI_LINE_FADE.x, SKI_LINE_FADE.y, pixel)) * (width > 0.0);
         if (shown <= 0.0) continue;
         float half0 = SKI_LINE_HALF * max(width, 0.05), var = half0 * half0 + pixel * pixel;
-        float g = shown * half0 / sqrt(var) * exp(-0.5 * d * d / var);
+        float g = shown * pow(half0 / sqrt(var), SKI_LINE_THIN) * exp(-0.5 * d * d / var);
         float depth = _SkiLineDay.z * min(width, 1.0);
         o.rise += n * (depth * g * d / var);
         open *= 1.0 - g;
-        lit *= 1.0 - g * SKI_LINE_SHADE * saturate(depth * abs(dot(shadow, n)) / (2.0 * half0));
+        float dark = clamp(depth * abs(dot(shadow, n)) / (2.0 * half0), SKI_LINE_BROKEN, 1.0);
+        lit *= 1.0 - g * SKI_LINE_SHADE * dark;
     }
     o.cover = 1.0 - open;
     o.shade = 1.0 - lit;
