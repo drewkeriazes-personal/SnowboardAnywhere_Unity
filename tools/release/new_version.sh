@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The release workflow's first check (.github/workflows/release-build.yml, job build), before the Unity build:
+# The release workflow's first check (.github/workflows/release-build.yml, job version), before the PC does anything:
 #   bash tools/release/new_version.sh X.Y.Z     (in a checkout, gh signed in; GH_REPO picks the repo)
 # Fails unless X.Y.Z can be published: no such tag (the TS tags 0.0.1 to 0.1.2 came with the copied history, so a tag
 # can exist with no release), no such release (a draft counts), and above every published release, since the new one

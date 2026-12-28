@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Hud.Tests
             public string K(string a) => "";
             public string K1(string a) => "";
             public string Pg(int b) => $"[{b}]";
-            public string Stick(char side) => "";
+            public string Stick(char side) => $"[{side}]";
         }
 
         [Test]
@@ -51,6 +51,8 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             Assert.AreEqual("[0] play · [14][15] scrub · [4] [5] speed · [3] camera (follow) · [2] hide · [1] close",
                 ReplayBarText.Keys(new Glyphs(), true, ReplayCamera.Follow, 12));
+            StringAssert.EndsWith("camera (free) · [2] hide · [1] close · [L] move · [R] look · [6] [7] down / up",
+                ReplayBarText.Keys(new Glyphs(), true, ReplayCamera.Free, 12));
         }
 
         [Test]

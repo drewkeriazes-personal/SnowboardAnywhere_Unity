@@ -34,7 +34,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var root = new GameObject("pose check");
             made.Add(root);
-            return new RiderView(root.transform);
+            var view = new RiderView(root.transform);
+            view.SetLook(RiderLook.Default.WithModel(RiderModel.Original)); // the clearances are of its tubes, TS's
+            return view;
         }
 
         /// <summary>a rider on the groomed plane, heading down its fall line (north) on the snow at `v` m/s, following it</summary>

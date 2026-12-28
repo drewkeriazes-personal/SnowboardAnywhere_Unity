@@ -26,6 +26,7 @@ TEXTURE2D(_Hide); SAMPLER(sampler_Hide);
 float4 _YetiLag[6];
 float _YetiSnow;
 float _YetiTime;
+float _YetiSpeck; // 1 while he is drawn as a speck (YetiWarmUp): the hair moves in metres, which his scale does not shrink
 
 // how far a lock's tip sags, and stirs in still air, as a share of its length
 static const float SAG = 0.42, STIR = 0.035, FLUTTER = 0.16;
@@ -66,7 +67,7 @@ YetiVaryings YetiVertex(YetiAttributes v)
     float3 n = TransformObjectToWorldNormal(v.normalOS);
     float3 along = 0;
 #ifdef YETI_HAIR
-    float t = v.hair.x, reach = t * t * v.hair.y;
+    float t = v.hair.x, reach = t * t * v.hair.y * (1 - _YetiSpeck);
     float3 lag = _YetiLag[clamp((int)v.lock_.y, 0, 5)].xyz;
     // the breeze and the shiver of his own speed; the phase is per lock, so neighbours do not move as one sheet
     float w = _YetiTime, own = v.lock_.x * 6.2832;
