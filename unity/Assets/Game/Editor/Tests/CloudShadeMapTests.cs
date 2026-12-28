@@ -90,6 +90,16 @@ namespace SnowboardAnywhere.Game.EditorTests
         public void TheSnowsShadeIsTheSpraysAndFollowsTheClouds()
         {
             TheMapIsTheSpraysAnswer("at once");
+            foreach (double on in new[] { 2.0, 4.9, 5.1, 7 })
+            {
+                _sky.CloudTime = on;
+                TheMapIsTheSpraysAnswer($"{on} s on");
+            }
+            _sky.CloudTime = 0;
+            TheMapIsTheSpraysAnswer("the wind set back");
+            _cam.transform.position += new Vector3(3000, 0, -2000);
+            TheMapIsTheSpraysAnswer("the camera moved");
+            _cam.transform.position = Eye;
             _sky.CloudTime = 900;
             TheMapIsTheSpraysAnswer("a quarter of an hour on");
             _sky.Clock.SetTime(false, 13);

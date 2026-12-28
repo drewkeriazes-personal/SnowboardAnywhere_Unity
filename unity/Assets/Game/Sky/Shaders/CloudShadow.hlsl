@@ -1,6 +1,7 @@
 // The share of the direct sun, or the moon at night, that the cumulus leave at a place: one read of the map
-// CloudShade.shader draws each frame. TerrainHorizon.hlsl takes it into MountainSun and MountainSnow, which everything lit
-// out of doors calls. SkyRig.Shade.cs sets it; with no sky, or none to throw it, _CloudShadeAt is 0 and nothing is read.
+// CloudShade.shader draws every few seconds, slid along with the wind between. TerrainHorizon.hlsl takes it into
+// MountainSun and MountainSnow, which everything lit out of doors calls. SkyRig.Shade.cs sets it; with no sky, or none to
+// throw it, _CloudShadeAt is 0 and nothing is read.
 #ifndef SBA_CLOUD_SHADOW
 #define SBA_CLOUD_SHADOW
 

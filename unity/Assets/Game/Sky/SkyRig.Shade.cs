@@ -43,7 +43,8 @@ namespace SnowboardAnywhere.Game.Sky
         {
             double strength = CloudStrength;
             if (strength <= 0 || !(ShadePass() is CloudShadePass shade)) return;
-            shade.Aim(cam.transform.position, Light.LightDirPack, CloudWind, Weather.Coverage(Drawn), strength);
+            bool stale = shade.Aim(cam.transform.position, Light.LightDirPack, CloudWind, Weather.Coverage(Drawn), strength);
+            if (!stale) return;
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(shade);
         }
     }
