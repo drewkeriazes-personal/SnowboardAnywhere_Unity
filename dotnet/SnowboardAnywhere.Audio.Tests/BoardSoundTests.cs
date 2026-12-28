@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Audio.Tests
             float[] powder = Glide(BoardSlot.Powder), groomed = Glide(BoardSlot.Groomed), ice = Glide(BoardSlot.Ice);
             Assert.That(Rms(powder), Is.LessThan(0.6 * Rms(groomed)));
             Assert.That(Above(powder, 1500), Is.LessThan(0.02), "powder is low");
-            Assert.That(Above(groomed, 2500), Is.LessThan(0.15), "a groomer is in the middle");
+            Assert.That(Above(groomed, 2500), Is.LessThan(0.35), "a groomer is in the middle, with some top so it is not hollow");
             Assert.That(Above(ice, 2500), Is.GreaterThan(0.4), "ice is high");
         }
 
