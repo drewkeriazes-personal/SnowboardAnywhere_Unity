@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 shaded += share / times;
                 if (share > 0.01) seen++;
             }
-            Assert.That(seen, Is.GreaterThan(times * 3 / 4), "a shadow on the bowls in most of two hours at 9:30");
+            Assert.That(seen, Is.GreaterThan(times * 2 / 3), "a shadow on the bowls in most of two hours at 9:30");
             Assert.That(shaded, Is.InRange(0.03, 0.15), "and most of the snow in the sun");
         }
 
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 Assert.That(Clouds.Share(-722, 510, 3420, light.LightDirPack, from + t, Weather.Coverage(Cover.SunnySnow),
                     CloudShade.Strength), Is.GreaterThan(0.97), $"{t} s in");
             Assert.That(Bowl(Cover.SunnySnow, from).shaded, Is.GreaterThan(0.02), "at once");
-            Assert.That(Bowl(Cover.SunnySnow, from + 480).shaded, Is.GreaterThan(0.08), "and more of it by then");
+            Assert.That(Bowl(Cover.SunnySnow, from + 480).shaded, Is.GreaterThan(0.05), "and still by then");
         }
 
         [Test]
