@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Roads;
@@ -29,6 +30,19 @@ namespace SnowboardAnywhere.BuiltPreview
                 BridgeKit.Add(m, new Deck { ay = -9, by = 9, bz = 0.6, hw = road ? 3 : 5 }, road);
                 yield return (road ? "bridge_road" : "bridge_run", new[] { m });
             }
+        }
+
+        /// <summary>Vail's gateway on level snow, and its lettering as a flat mesh over SignFont.png ("print": true)</summary>
+        public static void Gateway(string packs, string to, Action<BuiltMesh[]> write, Func<IEnumerable<float>, string> row)
+        {
+            var g = PackReader.Load(Path.Combine(packs, "vail")).Meta.Gateways[0];
+            var font = SignFont.Parse(File.ReadAllText("unity/Assets/Game/Props/Resources/SignFont.json"));
+            var kit = new GatewayKit(g.Span, g.Clearance, g.Text, g.Sub, font);
+            write(BuiltDetail.Make(f => kit.Build(0, 0, f).mesh));
+            var print = kit.Build(0, 0).print;
+            File.WriteAllText(Path.Combine(to, "gateway_print.json"), "{\"print\":true,\"pos\":" + row(print.Pos.SelectMany(p => new[] { p.X, p.Y, p.Z }))
+                + ",\"nrm\":" + row(print.Pos.SelectMany(p => new[] { 0f, 0, -1 })) + ",\"uv\":" + row(print.Uv.SelectMany(p => new[] { p.u, p.v }))
+                + ",\"col\":" + row(print.Col.SelectMany(c => new[] { c.r, c.g, c.b, 0 })) + ",\"tri\":[" + string.Join(",", print.Tri) + "]}");
         }
 
         /// <summary>a 9 m rail and a 7.3 m box of every make, near and far, and all of the pack's tagged bridges</summary>

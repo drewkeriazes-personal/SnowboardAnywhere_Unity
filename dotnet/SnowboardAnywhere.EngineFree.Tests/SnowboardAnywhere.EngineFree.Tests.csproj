@@ -55,6 +55,7 @@
     <Compile Include="../../unity/Assets/Game/Props/SignFont.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignPrint.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TimberKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/GatewayKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />

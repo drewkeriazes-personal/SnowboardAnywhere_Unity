@@ -63,7 +63,6 @@ namespace SnowboardAnywhere.Game.Props
 
         public readonly GameObject root = new GameObject("trail signs");
         readonly SignFont _font;
-        readonly Material _print;
         readonly IPropGround _ground;
         readonly ColliderFeed _feed;
         readonly TrailSignBook _book;
@@ -82,8 +81,7 @@ namespace SnowboardAnywhere.Game.Props
             _ground = ground; _feed = feed; _size = asked.Size;
             _book = TrailSignBook.For(Resources.Load<TextAsset>("TrailSigns")?.text, slug, Debug.LogWarning);
             if (asked.Off || (!asked.All && !_book.Up)) { _plan = new Plan(); return; }
-            _font = SignFont.Parse(Resources.Load<TextAsset>("SignFont").text);
-            _print = Resources.Load<Material>("SignPrint");
+            _font = SignLook.Font;
             var circles = keepOut.ToList();
             _planning = Task.Run(() => Make(features, slug, circles));
         }
@@ -264,31 +262,7 @@ namespace SnowboardAnywhere.Game.Props
             var meshes = BuiltLook.ToMeshes(levels, "trail sign");
             var drawn = BuiltLook.Show(go, meshes);
             s.Meshes.AddRange(meshes);
-            var lettering = ToMesh(prints[0]);
-            s.Meshes.Add(lettering);
-            var group = go.GetComponent<LODGroup>();
-            var lods = group.GetLODs();
-            for (int i = 0; i < lods.Length; i++)
-                if (prints[i] != null)
-                    lods[i].renderers = new Renderer[]
-                    {
-                        drawn[i], PropMaterial.Part(drawn[i].transform, "print", lettering, false, _print).GetComponent<MeshRenderer>(),
-                    };
-            group.SetLODs(lods);
-        }
-
-        static Mesh ToMesh(SignPrint print)
-        {
-            var mesh = new Mesh
-            {
-                name = "trail sign print", vertices = print.Pos.Select(p => p.ToVector3()).ToArray(),
-                normals = Enumerable.Repeat(Vector3.back, print.Pos.Count).ToArray(),
-                uv = print.Uv.Select(p => new Vector2(p.u, p.v)).ToArray(),
-                colors = print.Col.Select(c => new Color(c.r, c.g, c.b)).ToArray(),
-            };
-            mesh.SetTriangles(print.Tri, 0);
-            mesh.RecalculateBounds();
-            return mesh;
+            s.Meshes.Add(SignLook.Letter(go, drawn, prints, "trail sign print"));
         }
 
         void SetSolid(Sign s, bool solid)
