@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
@@ -33,6 +34,7 @@ namespace SnowboardAnywhere.Game.UI
     /// (`AttractEntry.find`): the game's own `StreamingAssets/attract/` (the TS game/public/attract copied in its layout,
     /// index.json keyed by slug, Vail's and Breckenridge's hand-made shots and takes) wins, else the pack's `attract/`
     /// (MapPacker gen_content.py, FEAT-175). The shots are read here (TS loadAttractShots), from the entry's shots.json.
+    /// The menu's still is the newer of the game's and the pack's.
     /// </summary>
     public sealed partial class AttractContent
     {
@@ -41,10 +43,18 @@ namespace SnowboardAnywhere.Game.UI
         public string dir;
         /// <summary>the entry's Unity still layer (`engines.unity`), or null</summary>
         Dictionary<string, object> unityStills;
+        /// <summary>the pack's own entry when the game's is the one above, or null: only its still is used</summary>
+        AttractEntry packs;
 
         /// <param name="gameAttractDir">the game's own attract folder (StreamingAssets/attract in Unity)</param>
-        public static AttractContent Load(PackReader pack, string gameAttractDir) =>
-            From(AttractEntry.find(gameAttractDir, pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir));
+        public static AttractContent Load(PackReader pack, string gameAttractDir)
+        {
+            var entry = AttractEntry.find(gameAttractDir, pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir);
+            var own = AttractEntry.ofPack(pack.Dir);
+            var a = From(entry);
+            if (own != null && own.dir != a.dir) a.packs = own;
+            return a;
+        }
 
         /// <summary>the content of `entry` (null: none, the start shot and no takes)</summary>
         public static AttractContent From(AttractEntry entry)
@@ -71,19 +81,30 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>
         /// The Unity still for `shot` (`attract/unity/&lt;id&gt;.jpg`), or null when the entry has none for it or it shows
         /// something else (TS shippedStill, on MapPacker's Unity layer): a look that records its `shot` is shown on any
-        /// pack build while that pose and those conditions are the shot's; one without needs `packBuild`.
+        /// pack build while that pose and those conditions are the shot's; one without needs `packBuild`. When the game and
+        /// the pack both have one, the later `taken` is shown; a still with no time is the older, and the game's wins a tie.
         /// </summary>
         public string StillFor(AttractShot shot, string packBuild)
         {
-            if (unityStills == null
-                || !(unityStills.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
+            string mine = Still(unityStills, dir, shot, packBuild, out var taken);
+            string theirs = Still(packs?.unity, packs?.dir, shot, packBuild, out var packTaken);
+            return theirs != null && (mine == null || packTaken > taken) && File.Exists(theirs) ? theirs : mine;
+        }
+
+        static string Still(Dictionary<string, object> layer, string dir, AttractShot shot, string packBuild, out DateTime taken)
+        {
+            taken = DateTime.MinValue;
+            if (layer == null
+                || !(layer.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
                 return null;
-            if (!(unityStills.TryGetValue("looks", out var lk) && lk is Dictionary<string, object> looks
+            if (!(layer.TryGetValue("looks", out var lk) && lk is Dictionary<string, object> looks
                 && looks.TryGetValue(shot.id, out var lo) && lo is Dictionary<string, object> look))
                 return null;
             bool shows = look.TryGetValue("shot", out var so) && so is Dictionary<string, object> made
                 ? SameShot(made, shot)
                 : look.TryGetValue("pack", out var pb) && pb is string built && built == (packBuild ?? "");
+            if (look.TryGetValue("taken", out var at) && at is string utc)
+                DateTime.TryParseExact(utc, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.None, out taken);
             return shows ? Path.Combine(dir, "unity", shot.id + ".jpg") : null;
         }
 

@@ -2,12 +2,12 @@ using System;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
-    /// <summary>One frame of camera input, in TS units: look deltas in mouse pixels (y down), the free fly keys -1, 0 or 1.</summary>
+    /// <summary>One frame of camera input, in TS units: look deltas in mouse pixels (y down), free fly -1 to 1.</summary>
     public struct CameraInput
     {
         public bool cycle, fly, glance, looking, flyFast;
         public float lookDx, lookDy;
-        public int flyForward, flySide, flyRise;
+        public float flyForward, flySide, flyRise;
     }
 
     /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse), free look held, a swipe</summary>
@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public bool CameraPressed, FlyPressed, Glance, Look;
         public bool FlyForward, FlyBack, FlyLeft, FlyRight, FlyDown, FlyUp, FlyFast;
         public float StickX, StickY, MouseDx, MouseDy;
+        /// <summary>free fly on a pad: the left stick (y up), and the triggers 0..1</summary>
+        public float FlyStickX, FlyStickY, FlyTriggerDown, FlyTriggerUp;
     }
 
     /// <summary>
@@ -52,7 +54,12 @@ namespace SnowboardAnywhere.Game.Cameras
 
         static float Axis(float v) => Math.Abs(v) > Dead ? (v - Math.Sign(v) * Dead) / (1 - Dead) : 0;
 
-        static int Keys(bool plus, bool minus) => (plus ? 1 : 0) - (minus ? 1 : 0);
+        /// <summary>a free fly axis: the keys, or the pad squared, so a small push frames a shot and a full one crosses the hill</summary>
+        static float Fly(bool plus, bool minus, float pad)
+        {
+            float v = Axis(pad);
+            return Math.Max(-1, Math.Min(1, (plus ? 1 : 0) - (minus ? 1 : 0) + v * Math.Abs(v)));
+        }
 
         /// <summary>
         /// This frame's camera input. <paramref name="pad"/> adds the DualSense's tilt to the look and its swipe to the
@@ -68,9 +75,9 @@ namespace SnowboardAnywhere.Game.Cameras
                 fly = s.FlyPressed,
                 glance = s.Glance,
                 looking = looking,
-                flyForward = Keys(s.FlyForward, s.FlyBack),
-                flySide = Keys(s.FlyRight, s.FlyLeft),
-                flyRise = Keys(s.FlyUp, s.FlyDown),
+                flyForward = Fly(s.FlyForward, s.FlyBack, s.FlyStickY),
+                flySide = Fly(s.FlyRight, s.FlyLeft, s.FlyStickX),
+                flyRise = Fly(s.FlyUp, s.FlyDown, s.FlyTriggerUp - s.FlyTriggerDown),
                 flyFast = s.FlyFast,
             };
             if (cursorLocked || looking)

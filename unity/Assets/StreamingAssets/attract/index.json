@@ -62,6 +62,7 @@
       "back-bowls": {
         "code": "dc500e77fc8fab66",
         "pack": "20261117T212451Z-9047f7",
+        "taken": "2026-12-28T14:16:21Z",
         "shot": {
           "x": -727,
           "y": 524,
@@ -128,8 +129,9 @@
         ],
         "looks": {
           "back-bowls": {
-            "code": "e66faa84a877c8ee",
-            "pack": "20261220T192835Z-467195",
+            "code": "c4dad2aa0cb58c44",
+            "pack": "20261227T141502Z-1f27ae",
+            "taken": "2026-12-28T14:16:21Z",
             "shot": {
               "x": -727,
               "y": 524,
@@ -195,6 +197,7 @@
       "top-of-imperial-bowl": {
         "code": "1559967f1062260c",
         "pack": "20261114T151850Z-9cb882",
+        "taken": "2026-12-28T14:16:21Z",
         "shot": {
           "x": -1710.9,
           "y": -222,
@@ -257,8 +260,9 @@
         ],
         "looks": {
           "top-of-imperial-bowl": {
-            "code": "e66faa84a877c8ee",
-            "pack": "20261220T185156Z-e81e55",
+            "code": "c4dad2aa0cb58c44",
+            "pack": "20261227T141104Z-97d05d",
+            "taken": "2026-12-28T14:16:21Z",
             "shot": {
               "x": -1710.9,
               "y": -222,
