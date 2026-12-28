@@ -147,7 +147,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var menu = RiderRig.DefaultMaterials("RiderGhost");
             var kit = RiderKit.Over(menu);
             made.AddRange(menu.Concat(kit));
-            Assert.That(kit.All(m => m.IsKeywordEnabled("_RIDER_KIT") && m.GetFloat("_ClearCoatMask") == 1), "the menu's riders too, indoors as well");
+            Assert.That(kit.All(m => m.IsKeywordEnabled("_RIDER_KIT") && m.GetFloat("_ClearCoatMask") == 1),
+                "the menu's riders too, indoors as well");
             var player = View(RiderLook.Default.WithModel(RiderModel.V4)).Rig;
             Assert.AreEqual(0, player.worn[0].GetFloat("_ClearCoatMask"), "the player's: outdoors");
             Assert.AreSame(Rig(RiderModel.Original).mats[0].shader, rig.mats[0].shader, "the board and the poles stay plain");

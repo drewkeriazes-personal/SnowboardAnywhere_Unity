@@ -80,9 +80,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void NoCodeMakesAMaterialFromAStockLitShader()
         {
-            var found = Files("*.cs").Where(f => Regex.IsMatch(Code(f), @"Shader\.Find\(\s*""Universal Render Pipeline/(Lit|Simple Lit|Complex Lit|Baked Lit)"""))
-                .Select(Path.GetFileName);
-            Assert.That(found, Is.Empty, "clone PropLit.mat or RiderLit.mat: a player strips a shader only code names, and it has no shade");
+            const string stock = @"Shader\.Find\(\s*""Universal Render Pipeline/(Lit|Simple Lit|Complex Lit|Baked Lit)""";
+            var found = Files("*.cs").Where(f => Regex.IsMatch(Code(f), stock)).Select(Path.GetFileName);
+            Assert.That(found, Is.Empty,
+                "clone PropLit.mat or RiderLit.mat: a player strips a shader only code names, and it has no shade");
         }
     }
 }

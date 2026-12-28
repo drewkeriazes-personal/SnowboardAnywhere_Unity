@@ -6,7 +6,8 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>
     /// three's MeshStandardMaterial as URP Lit with the mountains' shade (World/Shaders/OutdoorLit.shader), cloned from
     /// Resources/PropLit.mat, PropLitEmission.mat or PropLitClip.mat. Those assets put the shader and its emission and cut-out
-    /// variants in a player build, which strips the variants no built material uses. Colours are sRGB hex as in TS; roughness becomes smoothness 1 - r.
+    /// variants in a player build, which strips the variants no built material uses. Colours are sRGB hex as in TS; roughness
+    /// becomes smoothness 1 - r.
     /// </summary>
     static class PropMaterial
     {
