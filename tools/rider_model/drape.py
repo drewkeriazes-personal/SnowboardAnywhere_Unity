@@ -51,10 +51,10 @@ def riding_pose():
 
 
 def skins(turns):
-    """(50, 4, 4): each of the 18 bones' way, then the spread ones' and the laps', from the bind pose into a pose of local turns"""
+    """(n, 4, 4): each of the bones' way, then the spread ones' and the laps', from the bind pose into a pose of local turns"""
     world, at, out = {}, {}, np.zeros((len(R.BONES), 4, 4))
-    for i, b in enumerate(R.BONES):
-        t = turns.get(b, np.eye(3))
+    for i in R.ORDER:
+        t = turns.get(R.BONES[i], np.eye(3))
         p = R.PARENT[i]
         world[i] = t if p is None else world[p] @ t
         at[i] = R.J[i] if p is None else at[p] + world[p] @ (R.J[i] - R.J[p])
@@ -64,7 +64,7 @@ def skins(turns):
 
 
 def moved(v, w, m):
-    """points in the pose `m`: on the 18 bones, or with spread.weights as the game skins them, the joints spread"""
+    """points in the pose `m`: on the bones, or with spread.weights as the game skins them, the joints spread"""
     mm = np.einsum("vb,bij->vij", w, m[:w.shape[1]])
     return np.einsum("vij,vj->vi", mm[:, :3, :3], v) + mm[:, :3, 3]
 

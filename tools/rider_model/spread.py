@@ -17,6 +17,9 @@ JOINTS = {  # joint: the steps from its parent to it: a limb's turns far, the tr
     **{b: 2 for b in ("LeftHand", "RightHand", "Neck", "Spine2", "Spine1", "Spine")},
 }
 DRAWN_IN = {"LeftArm": .15, "RightArm": .15}  # how much of linear skinning's shrink a shoulder keeps, so a raised arm's cap is no balloon
+# a raised arm turns the outside of its sleeve up over the joint, higher than the yoke beside it: how far (m) each of the bones between
+# goes up with it to fill the step, and the raise (degrees, from the collar bone) that starts it, over the ride's hanging arms
+FILL, FILL_FROM = (.03, .03, .015), 30
 COUNT = sum(JOINTS.values()) - len(JOINTS)
 LAPS = ["LeftUpLeg", "RightUpLeg"]  # the thighs whose laps the jacket's hem lies on
 LAP_AT = np.array([0, -.12, .025])  # where its bone turns, from the hip joint (m): on the coat's front
@@ -29,7 +32,7 @@ LAP_BELLY, LAP_LIFT, LAP_STEEP = .8, .5, 2
 
 def weights(w, jacket=False):
     """
-    (n, 18) weights as (n, 18 + COUNT + 2), each joint's bones after the last one's in JOINTS' order, then the laps'. `jacket`: the
+    (n, bones) weights as (n, bones + COUNT + 2), each joint's bones after the last one's in JOINTS' order, then the laps'. `jacket`: the
     vertices whose share of a thigh is its lap's, all or one a vertex
     """
     out, first = np.concatenate([w, np.zeros((len(w), COUNT + len(LAPS)))], axis=1), len(R.BONES)
@@ -38,8 +41,10 @@ def weights(w, jacket=False):
         out[:, R.B[name]] *= ~np.broadcast_to(jacket, len(w))
     for name, steps in JOINTS.items():
         child = R.B[name]
-        # a shoulder's or a hip's cloth hangs on any of the trunk; the other joints' on the one bone over them
-        near = [R.B[b] for b in TRUNK] if name.endswith(("Arm", "UpLeg")) and "Fore" not in name else [R.PARENT[child]]
+        # a shoulder's or a hip's cloth hangs on any of the trunk, a shoulder's on its collar bone too; the others' on the one over them
+        near = [R.PARENT[child]]
+        if name.endswith(("Arm", "UpLeg")) and "Fore" not in name:
+            near = sorted({R.B[b] for b in TRUNK} | set(near))
         rest, own = out[:, near].sum(1), out[:, child]
         on = (rest > 0) & (own > 0)
         both = rest + own
@@ -77,15 +82,24 @@ def matrices(W, P):
         child = R.B[name]
         a, b = W[R.BONES[R.PARENT[child]]].to_quaternion(), W[name].to_quaternion()
         half = a.rotation_difference(b).angle / 2
+        up = _fill(W[R.BONES[R.PARENT[child]]], W[name]) if name in DRAWN_IN else np.zeros((steps - 1, 3))
         for k in range(1, steps):
             m, t = np.eye(4), k / steps
             size = 1 - DRAWN_IN.get(name, 0) * (1 - np.sqrt(1 - 4 * t * (1 - t) * np.sin(half) ** 2))
             m[:3, :3] = np.array(a.slerp(b, t).to_matrix()) * size
-            m[:3, 3] = np.array(P[name]) - m[:3, :3] @ R.J[child]
+            m[:3, 3] = np.array(P[name]) + up[k - 1] - m[:3, :3] @ R.J[child]
             out.append(m)
     for name in LAPS:
         out.append(_lap(name, W, P))
     return np.array(out)
+
+
+def _fill(collar, arm):
+    """how far the bones between a collar bone and its arm go up for the arm's raise from it"""
+    collar = np.array(collar)
+    raised = np.degrees(np.arccos(np.clip(collar[:, 2] @ np.array(arm)[:, 2], -1, 1)))
+    share = np.sin(np.radians(90 * np.clip((raised - FILL_FROM) / (90 - FILL_FROM), 0, 1)))
+    return np.array(FILL)[:, None] * share * collar[:, 2]
 
 
 def _lap(name, W, P):
@@ -106,7 +120,7 @@ def _lap(name, W, P):
 
 
 def _names():
-    """the bones weights() and matrices() have after the 18"""
+    """the bones weights() and matrices() have after R.BONES"""
     return [f"{name} {k}" for name, steps in JOINTS.items() for k in range(1, steps)] + [f"{name} lap" for name in LAPS]
 
 

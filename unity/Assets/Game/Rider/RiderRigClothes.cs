@@ -119,12 +119,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var fit = Look.Fit;
             float am = fit.Arm, el = fit.Elbow;
-            foreach (var (A, F, H) in new[] { (B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightArm, B.RightForeArm, B.RightHand) })
+            foreach (var (S, A, F, H) in new[] { (B.LeftShoulder, B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightShoulder, B.RightArm, B.RightForeArm, B.RightHand) })
             {
                 float a = BindY(A), f = BindY(F), h = BindY(H), x = BindX(A);
                 limbsM.Add((int)M.Jacket, RigMesh.Tube(Array.ConvertAll(new[] {
-                    R(a + 0.05f, 0.06f * am, 0.06f * am, x, (B.Spine2, 1)),
-                    Mark(R(a - 0.01f, 0.07f * am, 0.068f * am, x, (B.Spine2, 0.45f), (A, 0.55f)), occ: 0.3f),
+                    // rounded in toward the neck, so a shoulder that rises is no flat puck beside it
+                    R(a + 0.062f, 0.028f * am, 0.036f * am, x * 0.8f, (S, 1)),
+                    R(a + 0.04f, 0.055f * am, 0.058f * am, x * 0.93f, (S, 1)),
+                    Mark(R(a + 0.01f, 0.068f * am, 0.066f * am, x, (S, 0.75f), (A, 0.25f)), occ: 0.15f),
+                    Mark(R(a - 0.04f, 0.068f * am, 0.066f * am, x, (S, 0.25f), (A, 0.75f)), occ: 0.15f),
                     R(a - 0.1f, 0.062f * am, 0.06f * am, x, (A, 1)),
                     R(f + 0.04f, 0.055f * el, 0.055f * el, x, (A, 1)),
                     R(f, 0.053f * el, 0.053f * el, x, (A, 0.5f), (F, 0.5f)),

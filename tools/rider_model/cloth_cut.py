@@ -263,23 +263,34 @@ def pants_sheet(cell=PANTS_CELL):
 
 # ---------------------------------------------------------------- weights, in the pattern pose
 
-def arm_share(p):
-    """0 on the trunk to 1 on the arm (left side): how near the arm's line is, against the trunk's, each by its girth"""
+def arm_share(p, off=0.0):
+    """0 on the trunk to 1 on the arm (left side): how near the arm's line is, against the trunk's, each by its girth; `off` is given the trunk"""
     d_arm = capsule(p, SHOULDER, SHOULDER + ARM_DIR * ARM_LEN, 0.0)
     d_trunk = capsule(p, (0, 0, 0.9), (0, 0, 1.44), 0.0)
-    return smoothstep(-0.55, 0.60, d_trunk / 0.20 - d_arm / 0.105)
+    return smoothstep(-0.55 + off, 0.60 + off, d_trunk / 0.20 - d_arm / 0.105)
+
+
+YOKE = 0.5  # how much more of the cloth over the joint is the trunk's: on the arm it would dip beside the neck as the arm rises
+
+
+def collar_share(q):
+    """0 beside the neck and down the ribs to 1 over the shoulder joint (left side): what of the trunk's cloth goes with the collar bone"""
+    return smoothstep(0.02, 0.10, q[:, 0]) * smoothstep(1.22, 1.40, q[:, 2])
 
 
 def w_jacket(p):
     n, y, z = len(p), p[:, 1], p[:, 2]
     w = R.to_matrix(n, (1.0, R.chain(z, *R.SPINE)))
     q = left(p)
-    s = arm_share(q) * smoothstep(0.0, 0.05, q[:, 0])
+    top = smoothstep(0.0, 0.07, q[:, 2] - SHOULDER[2])
+    s = arm_share(q, YOKE * top) * smoothstep(0.0, 0.05, q[:, 0])
     down = -on_arm(q)[:, 0]  # R.chain hangs down z: the arm's own length, negated
     is_left, ones = (p[:, 0] > 0) * 1.0, np.ones(n)
     chain = lambda side: R.chain(down, [side + "Arm", side + "ForeArm", side + "Hand"],
                                  [-(SHOULDER[2] - ELBOW[2]), -(ARM_LEN + 0.03)], [0.13, 0.06])
     arm = R.to_matrix(n, (is_left, chain("Left")), (1 - is_left, chain("Right")))
+    c, side = collar_share(q)[:, None], R.to_matrix(n, (is_left, {"LeftShoulder": ones}), (1 - is_left, {"RightShoulder": ones}))
+    w = (1 - c) * w + c * side
     w = (1 - s)[:, None] * w + s[:, None] * arm
     # the hem's front quarters lean on their own thigh, so a raised leg lifts the hem instead of coming through it, and
     # its back on the lower back, so a forward bend lifts it off the waistband

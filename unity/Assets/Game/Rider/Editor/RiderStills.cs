@@ -2,10 +2,11 @@
 // heel side, to judge beside the TS stills of the same states (tools/ts_rider_stills.mjs). From the repo root, on the
 // GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
-//     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck]
-// -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states.
-// Writes unity-<state>-<toe|heel|back>.png and .jpg (back: from behind and above, the shoulders as the chase camera
-// sees them), and logs each state's worst boot-to-binding gap. No pack: the rider
+//     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck] [-farbody]
+// -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states;
+// -farbody draws the body he has from 17 m on.
+// Writes unity-<state>-<toe|heel|back|chase>.png and .jpg (back: from behind and above, as the close camera; chase: from
+// where the chase camera rides at speed), and logs each state's worst boot-to-binding gap. No pack: the rider
 // stands on a flat plane at the origin, and only the rider is drawn (the crash and skating states step the sim on a plane
 // and draw its snow).
 using System;
@@ -94,6 +95,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 var root = new GameObject("rider " + s.name).transform;
                 var view = new RiderView(root);
                 view.SetLook(look);
+                if (Args.Has("-farbody")) view.Rig.body.GetComponent<LODGroup>().ForceLOD(1);
                 Vector3 at = Vector3.zero;
                 float lookY = 0.9f;
                 GameObject slope = null;
@@ -133,14 +135,18 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     if (view.FootGap > 0.01f) code = 1;
                 }
                 // TS tools/rider.mjs's side view: 3.2 m off the toe (+1) or heel (-1) side, 0.8 m ahead, at hip height; then
-                // from 3 m behind and 1 m over the head, where the chase camera sees the back and the shoulders
-                foreach (var (side, label) in new[] { (1, "toe"), (-1, "heel"), (0, "back") })
+                // from 3 m behind and 1 m over the head, and from ChaseCamera's Chase framing.
+                // The rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
+                float toe = view.Facing * 3.2f;
+                var hip = new Vector3(0, lookY, 0);
+                foreach (var (label, from, to) in new[]
                 {
-                    // the rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
-                    cam.transform.position = at + (side == 0
-                        ? new Vector3(0, 2.6f, -3f)
-                        : new Vector3(side * view.Facing * 3.2f, 1.2f, 0.8f));
-                    cam.transform.LookAt(at + new Vector3(0, side == 0 ? 1.2f : lookY, 0));
+                    ("toe", new Vector3(toe, 1.2f, 0.8f), hip), ("heel", new Vector3(-toe, 1.2f, 0.8f), hip),
+                    ("back", new Vector3(0, 2.6f, -3), new Vector3(0, 1.2f, 0)), ("chase", new Vector3(0, 4, -4.5f), new Vector3(0, 1, 10)),
+                })
+                {
+                    cam.transform.position = at + from;
+                    cam.transform.LookAt(at + to);
                     var tex = StillCapture.Still(cam, rt);
                     string png = Path.Combine(outDir, $"unity-{s.name}-{label}.png");
                     File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -152,7 +158,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 if (slope) { Object.DestroyImmediate(slope.GetComponent<Renderer>().sharedMaterial); Object.DestroyImmediate(slope); }
             }
             rt.Release();
-            Debug.Log($"RiderStills: wrote {states.Length * 3} stills to {outDir}");
+            Debug.Log($"RiderStills: wrote {states.Length * 4} stills to {outDir}");
             return code;
         }
 

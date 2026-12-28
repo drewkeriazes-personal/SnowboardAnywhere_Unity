@@ -281,11 +281,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (w <= 0) return;
             Transform up = Rig[ARM[side]], lo = Rig[FORE_ARM[side]], end = Rig[HAND[side]];
-            Quaternion keepUp = up.localRotation, keepLo = lo.localRotation, keepEnd = end.localRotation;
-            RiderIK.TwoBoneArm(up, lo, end, wrist, Rig[B.Spine2].rotation * V(side == 1 ? 0.7f : -0.7f, -1, 0.4f));
+            Quaternion keepUp = up.rotation, keepLo = lo.localRotation, keepEnd = end.localRotation;
+            Rig.ReachArm(side, wrist, Rig[B.Spine2].rotation * V(side == 1 ? 0.7f : -0.7f, -1, 0.4f));
             if (turn.HasValue) RiderIK.TurnHand(lo, end, turn.Value);
             if (w >= 1) return;
-            up.localRotation = Quaternion.Slerp(keepUp, up.localRotation, w);
+            up.rotation = Quaternion.Slerp(keepUp, up.rotation, w);
+            Rig.CarryShoulder(side);
             lo.localRotation = Quaternion.Slerp(keepLo, lo.localRotation, w);
             end.localRotation = Quaternion.Slerp(keepEnd, end.localRotation, w);
         }

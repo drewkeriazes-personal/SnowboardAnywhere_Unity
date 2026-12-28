@@ -14,6 +14,7 @@
     { "name": "press-tail", "speed": 8, "lean": -0.9, "pressing": true, "pressBalance": -0.4 },
     { "name": "press-nose", "speed": 8, "lean": 0.9, "pressing": true, "pressBalance": 0.4 },
     { "name": "pop", "speed": 10, "lean": -0.6, "jumpCharge": 1, "popAt": 54 },
+    { "name": "arms-up", "speed": 10, "popAt": 1, "frames": 120 },
     { "name": "switch", "speed": 10, "switch": true },
     { "name": "switch-ease", "speed": 10, "switch": true, "flipAt": 54 },
     { "name": "goofy", "speed": 10, "goofy": true },

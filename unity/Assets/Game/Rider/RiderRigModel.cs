@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// The rig's body from the Blender model (<see cref="RiderModel"/>, tools/rider_model/README.md) instead of the
-    /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own 18 bones
+    /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own bones
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
     /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. It uses what
     /// the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         const float FarAt = 0.1f;
 
-        /// <summary>a model mesh in the body's frame (Unity), its weights on the 18 bones (the cloth bones added later)</summary>
+        /// <summary>a model mesh in the body's frame (Unity), its weights on the rig's bones (the cloth bones added later)</summary>
         sealed class Source
         {
             public Vector3[] pos, nrm;
@@ -318,7 +318,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             return RigMesh.Weights(ws.ToArray());
         }
 
-        /// <summary>a triangle's renderer: the group carrying most of its three vertices' weight on the 18 bones</summary>
+        /// <summary>a triangle's renderer: the group carrying most of its three vertices' weight on the rig's bones</summary>
         static Part PartOf(Source s, int a, int b, int c)
         {
             var sum = new float[3];
@@ -336,7 +336,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             B.LeftUpLeg or B.RightUpLeg when jacket => Part.Core,
             B.Neck or B.Head => Part.Head,
-            B.Hips or B.Spine or B.Spine1 or B.Spine2 => Part.Core,
+            B.Hips or B.Spine or B.Spine1 or B.Spine2 or B.LeftShoulder or B.RightShoulder => Part.Core,
             _ => Part.Limbs,
         };
 

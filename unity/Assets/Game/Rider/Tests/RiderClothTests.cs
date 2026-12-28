@@ -91,9 +91,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(2, Cuffs(view).Count(), "a cuff a leg");
             Assert.AreEqual(6, view.Rig.Flaps.Count, "no hood chain on the shell");
             Assert.True(view.Rig.Flaps.All(f => f.Chain.Joints == 2), "two joints a chain");
-            Assert.AreEqual(18, view.Rig.bones.Length, "the ragdoll's 18 are unchanged");
+            Assert.AreEqual(20, view.Rig.bones.Length, "the ragdoll's 18 and the collar bones");
             var core = view.Rig.core;
-            Assert.AreEqual(18 + 12, core.bones.Length, "the cloth bones after the 18 in the skinned bone list");
+            Assert.AreEqual(20 + 12, core.bones.Length, "the cloth bones after the 20 in the skinned bone list");
             Assert.AreEqual(core.bones.Length, core.sharedMesh.bindposes.Length, "a bind pose each");
             var hoodie = View(new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Hoodie, BottomFit.Baggy));
             Assert.AreEqual(7, hoodie.Rig.Flaps.Count, "the hoodie's hood hangs on one more");
