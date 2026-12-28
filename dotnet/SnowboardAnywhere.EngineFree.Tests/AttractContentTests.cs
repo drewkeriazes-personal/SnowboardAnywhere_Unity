@@ -92,6 +92,50 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.IsNull(StillOf(Content(Look(Pose(10, Conditions.Replace(", \"cloudTime\": 0", ""))))), "a condition the still does not record");
         }
 
+        const string Morning = "\"2026-12-28T09:00:00Z\"", Noon = "\"2026-12-28T12:00:00Z\"";
+
+        /// <summary>which picture shows, "game", "pack" or null, when each has one taken then (null: no picture; "": no time)</summary>
+        static string Shown(string game, string pack, double packX = 10, bool file = true)
+        {
+            string root = Path.Combine(Path.GetTempPath(), "sba-attract-" + Guid.NewGuid().ToString("N"));
+            string own = Path.Combine(root, "packs", "synth", "attract"), games = Path.Combine(root, "game");
+            string Entry(string taken, double x) => taken == null ? "{\"shots\": true}"
+                : Layer("{\"code\": \"c\", \"pack\": \"old\"" + (taken == "" ? "" : ", \"taken\": " + taken) + ", \"shot\": " + Pose(x) + "}");
+            Directory.CreateDirectory(Path.Combine(own, "unity"));
+            Directory.CreateDirectory(Path.Combine(games, "synth"));
+            File.WriteAllText(Path.Combine(games, "index.json"), "{\"synth\": " + Entry(game, 10) + "}");
+            File.WriteAllText(Path.Combine(games, "synth", "shots.json"), "[" + Shot + "]");
+            File.WriteAllText(Path.Combine(own, "index.json"), Entry(pack, packX));
+            if (file) File.WriteAllText(Path.Combine(own, "unity", "bowl.jpg"), "jpg");
+            File.Copy(Path.Combine(Repo.PackDir("synth"), "meta.json"), Path.Combine(root, "packs", "synth", "meta.json"));
+            var a = AttractContent.Load(PackReader.Load(Path.Combine(root, "packs", "synth")), games);
+            Assert.AreEqual(Path.Combine(games, "synth"), a.dir, "the shots and takes stay the game's");
+            string still = StillOf(a);
+            return still == null ? null : still.StartsWith(own) ? "pack" : "game";
+        }
+
+        [Test]
+        public void TheNewerOfTheGamesAndThePacksPictureShows()
+        {
+            Assert.AreEqual("pack", Shown(Morning, Noon), "a refreshed pack");
+            Assert.AreEqual("game", Shown(Noon, Morning), "a newer release");
+            Assert.AreEqual("game", Shown(Noon, Noon), "a tie");
+            Assert.AreEqual("game", Shown(Noon, null), "only the game's");
+            Assert.AreEqual("pack", Shown(null, Morning), "only the pack's");
+            Assert.IsNull(Shown(null, null), "neither");
+        }
+
+        [Test]
+        public void APackPictureThatCantBeTrustedLeavesTheGames()
+        {
+            Assert.AreEqual("game", Shown(Morning, ""), "no time: the older");
+            Assert.AreEqual("pack", Shown("", Morning), "and so is the game's");
+            Assert.AreEqual("game", Shown(Morning, "\"soon\""), "not a time");
+            Assert.AreEqual("game", Shown(Morning, "7"), "not a text");
+            Assert.AreEqual("game", Shown(Morning, Noon, packX: 11), "another view would jump into the live one");
+            Assert.AreEqual("game", Shown(Morning, Noon, file: false), "listed, not in the pack");
+        }
+
         /// <summary>the game's own shots open on their Unity still on a first launch, whatever the pack's build: the look's
         /// `shot` must stay the shot in shots.json, so editing the pose or conditions there fails here until it is reshot</summary>
         [TestCase("vail", "back-bowls")]

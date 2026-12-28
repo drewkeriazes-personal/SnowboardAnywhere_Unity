@@ -13,7 +13,7 @@ RIDE plays in the full resort: the production terrain with its moguls and tree w
 3. **SLOW banners**, yellow mesh strung between poles in staggered rows, stand across green and blue runs where they merge into another run or come into the base area (never on blacks, never up high). Slow down and weave between them: the poles are solid, the mesh is not.
 4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you (Settings > Map and world > Yeti makes it more often).
 5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
-6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
+6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm), five peaks at most on the quiet HUD.
 7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
 8. **Trail signs.** Wooden posts with a blue panel for each run: an arrow for the way it goes, its name and its symbol (green circle, blue square, black diamond), and an orange GROOMED tag. They stand before a split, in time to choose. They are up all over Vail; the other resorts follow.
 
@@ -176,7 +176,7 @@ The snow changes how the board rides.
 5. In the trees beside the black and gladed runs, riders have worn narrow lines like bobsled runs, with the scraped snow piled on the outside of the bends: side hits to bank into or pop off.
 6. High exposed ridges are wind-scoured ice, and spring mornings leave the groomers icy: the edge holds less and skids sooner.
 7. Low sunny faces turn to slush in the afternoon, heavy and slow.
-8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day; Clock) changes all of it. You start on a premium February day: Fresh corduroy, 6 in of new snow, and **Sunny snow**, light flakes falling out of a blue sky. Sunny snow never gets deeper than 6 in, so the moguls stay big on a long ride; Light snow and Snowstorm keep piling it up.
+8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day; Clock) changes all of it. You start at 9:30 am, with the sun low and the shadows long, on a premium February day: Fresh corduroy, 6 in of new snow, and **Sunny snow**, light flakes falling out of a blue sky. Sunny snow never gets deeper than 6 in, so the moguls stay big on a long ride; Light snow and Snowstorm keep piling it up.
 
 **Time of day and the clock.** Time of day puts the sun at an hour, or at a preset: First chair (8:30 am), Midday (12:30 pm), Golden hour (the evening sun 5 degrees up, from the resort's own sunset in the month) or Night (the sun 18 degrees down, full dark). Clock lets the day run while you ride: Stopped (the default), Real time, 1 hour per 5 minutes or 1 hour per minute. The sun, the shadows, the sky, the fog and the snow move with it (the groomers ski out, the trees shed their snow in the afternoon sun), and it stops while paused. At a low sun the mountains shade each other: the ground behind a ridge loses the sun, near and far (with Shadows on, so not on Low). Night is a full moon: the light turns cool and dim, the sky goes dark blue and the stars come out (not through overcast or a storm). Now (real time) always follows the real clock at the resort.
 
@@ -201,7 +201,7 @@ E (Triangle / Y) rides a lift from inside its gold ring (about 28 m round the ba
 
 C (D-pad up) cycles chase, close, far, cinematic, first person, helmet cam and free fly.
 
-1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast.
+1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast; on a controller the sticks, L2 / R2 down / up, L3 fast.
 2. G (R3) looks behind, in every camera. Alt, the right mouse button or the right stick look around. A click in first person or free fly locks the mouse to look.
 3. Settings > Camera holds the start camera, Field of view and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
 4. Camera shake, speed lines, Widen view with speed and first person shake start off, and the goggle frame barely shows (the lens tint stays); turn them on under Camera.
@@ -235,7 +235,8 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
    After a fall a line says why, when there is one reason.
 
    The HUD's text shows height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
-2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
+   Settings > Map and world > HUD: **Quiet** (the default, for a save from before it too) or **Full**, which stays once you pick it. On Quiet your speed, the arc and the minimap stay, and the rest speaks only when it has something to say: the height, snow and run name show for 4 s when the run or the snow changes, and for as long as you stand still. Full keeps every line up, with the frame rate under it.
+2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one). On the quiet HUD it fades once you have ridden for a minute, and is back when you stop, walk, or are by or on a lift.
 3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
 4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.
 
@@ -247,12 +248,14 @@ K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the l
 | --- | --- |
 | Space | play / pause |
 | arrows | scrub, change the speed (0.25x to 2x) |
-| C | follow, trackside or free camera |
+| C | follow (your own riding camera), trackside or free camera |
 | H | hide the HUD |
 | - / = | zoom |
 | , / . | move the sun |
 | P | save a shot of the view without the HUD to `shots` in your user folder |
 | K or Esc | close |
+
+On a controller: Cross plays and pauses, D-pad left / right scrub, L1 / R1 change the speed, Triangle changes the camera, Square hides the HUD and Circle closes. In the free camera the left stick moves (push it a little for small moves), the right stick looks, L2 / R2 go down / up and L3 held goes fast.
 
 Holding Backspace rewinds along the ride; let go and you carry on from the last moment you were on the snow (not mid-air or crashed). Either one stops a time trial run, and a replayed pass shakes the trees without taking their snow.
 
@@ -289,7 +292,7 @@ Settings opens full screen: categories on the left (Gameplay, Controls, Camera, 
 3. Every setting says its default under its name, and turns gold when you have changed it: click that line, or press Delete (R3), to put it back. **Changed**, beside the search, lists only what you have changed.
 4. **Graphics > Display** sets the window. **Display mode** is Windowed (move it, or drag its edges to any size), Borderless (the default: it fills the screen, and other apps are one Alt+Tab away) or Full screen (Windows only: it takes the monitor over, and goes back by itself in 10 seconds unless you press Keep). **Screen resolution** lists your monitor's sizes, 1280 x 720 and up. Both apply at once and are kept on this PC; Alt+Enter switches too. Below it, Graphics has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Render scale, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
 5. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, L2 / R2 on snow (Swing + dig, Swing or Classic, Realistic only), Ride, Grind slow motion (the first half second on a rail or box, Realistic only), Line assist (Arcade's pull along the glade lines, in Realistic), invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
-6. **Rider:** the model (Original, the built-in rider and the default; or Rider v4, the modelled snowboarder in real cloth, stitching and all, whose tabs and marks take the gloves' colour; they switch live, and the ghost and the people take it too), outfit colours (a colour wheel on each, below), My outfits, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts; Face: bare, or a black, rainbow or custom coloured balaclava, on Rider v4 only) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (Rider v4: a helmet or a beanie, gloves or mitts, in one fit).
+6. **Rider:** the model (Rider v4, the default: the modelled snowboarder in real cloth, stitching and all, whose tabs and marks take the gloves' colour; or Original, the built-in rider; they switch live, and the ghost and the people take it too. A save from when Original was the default moves to Rider v4 once; pick Original again and it stays), outfit colours (a colour wheel on each, below), My outfits, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts; Face: bare, or a black, rainbow or custom coloured balaclava, on Rider v4 only) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (Rider v4: a helmet or a beanie, gloves or mitts, in one fit, so its Top and Bottom rows are greyed and say why).
 7. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
 8. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake, speed lines and the grind camera off together, and the rider's balancing half as big).
 9. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.

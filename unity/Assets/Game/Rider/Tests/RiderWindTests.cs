@@ -89,7 +89,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void ALookChangeFlapsFromTheNextFrame()
         {
             var view = View();
-            var tight = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim);
+            var tight = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim, model: RiderModel.Original);
             Ride(view, 9, 0);
             Assert.AreEqual(Flap(RiderLook.Default, 9), -view.Wind.x, 1e-6f, "the default rider is baggy");
             view.SetLook(tight);

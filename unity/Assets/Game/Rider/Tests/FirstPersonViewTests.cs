@@ -87,11 +87,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             i.JumpHeld = held;
         }
 
-        (Ride, CameraRig) Make(CameraMode mode, Discipline discipline, bool goofy)
+        (Ride, CameraRig) Make(CameraMode mode, Discipline discipline, bool goofy, RiderModel model = RiderModel.Original)
         {
             var root = new GameObject("first person");
             made.Add(root);
             var view = new RiderView(root.transform);
+            view.SetLook(RiderLook.Default.WithModel(model));
             var ride = new Ride(view, discipline, goofy);
             var go = new GameObject("camera", typeof(Camera));
             made.Add(go);
@@ -137,6 +138,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 {
                     if (!rend.enabled || !rend.gameObject.activeInHierarchy) continue;
                     if (rend.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
+                    if (rend.name == "body far") continue; // the LODGroup draws it far out only
                     Mesh mesh;
                     BoneWeight[] weights = null;
                     Transform[] bones = null;
@@ -203,9 +205,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// Settle into the riding, then sweep free look over its range (pitch rows, yaw across each) and hold look behind,
         /// checking the near cut every frame.
         /// </summary>
-        void Sweep(CameraMode mode, Discipline discipline, bool goofy, Riding how)
+        void Sweep(CameraMode mode, Discipline discipline, bool goofy, Riding how,
+            RiderModel model = RiderModel.Original)
         {
-            var (ride, rig) = Make(mode, discipline, goofy);
+            var (ride, rig) = Make(mode, discipline, goofy, model);
             int frame = 0, air = 0;
             float worst = float.PositiveInfinity, near = 0;
             string at = "";
@@ -228,7 +231,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     Step(new CameraInput { looking = true, lookDx = 0.15f / LookGain }, $"looking pitch {pitch:F1} yaw {yaw:F2}");
             }
             for (int i = 0; i < 60; i++) { rig.glance = true; Step(new CameraInput { glance = true }, "looking behind"); }
-            TestContext.WriteLine($"{mode} {discipline}{(goofy ? " goofy" : "")} {how}: nearest drawn triangle {near * 100:F1} cm " +
+            TestContext.WriteLine($"{mode} {model} {discipline}{(goofy ? " goofy" : "")} {how}: nearest drawn triangle {near * 100:F1} cm " +
                 $"(near plane {rig.camera.nearClipPlane * 100:F1} cm) at {at}; {air} of {frame} frames in the air");
             Assert.GreaterOrEqual(worst, 0f, $"{mode} {how}: a drawn triangle {near * 100:F1} cm from the eye is cut by the near " +
                 $"plane at {rig.camera.nearClipPlane * 100:F1} cm ({at})");
@@ -241,6 +244,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void HelmetCamNeverCutsTheBody([ValueSource(nameof(AllRiding))] Riding how) =>
             Sweep(CameraMode.helmet, Discipline.Board, false, how);
+
+        /// <summary>the default rider, in the two poses that bring the most of him near the eye and the most time on the snow</summary>
+        [Test]
+        public void TheModelledRiderIsNeverCutEither([Values(Riding.Straight, Riding.Tuck)] Riding how) =>
+            Sweep(CameraMode.fp, Discipline.Board, false, how, RiderModel.V4);
 
         [TestCase(Discipline.Board, true)]
         [TestCase(Discipline.Ski, false)]

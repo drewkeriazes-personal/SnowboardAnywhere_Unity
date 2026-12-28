@@ -180,6 +180,25 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(HudText.Line(r, rs, true, new Conditions(), 0, stats), Does.Not.Contain("riders"));
         }
 
+        /// <summary>the quiet HUD: the height, the snow and the run as they were, and no stats rows unless -debug asks for them</summary>
+        [Test]
+        public void TheQuietLineHasNoStatsRowsWithoutDebug()
+        {
+            var r = new Rider(new BandGround(), null);
+            r.Reset(0, 0, 0);
+            var rs = new RunStats(runs(), new MemorySaveStore()) { active = true, current = "Upper Way" };
+            string Line(HudStats st) => Plain(HudText.Line(r, rs, true, new Conditions(), 0, st));
+            var on = stats;
+            on.crowdOn = true;
+            string full = Line(on);
+            on.quiet = true;
+            string quiet = Line(on);
+            Assert.That(quiet.Split('\n').Length, Is.EqualTo(2));
+            Assert.That(full, Does.StartWith(quiet + "\n60 fps"));
+            on.debug = true;
+            Assert.That(Line(on), Does.StartWith(full + "\n").And.Contain("edge "));
+        }
+
         // ---------------------------------------------------------------- the run card
 
         static RunSummary Summary(JsonElement j) => new RunSummary

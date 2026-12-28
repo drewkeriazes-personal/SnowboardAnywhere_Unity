@@ -5,11 +5,11 @@
 # The repo is public, so this is the lock no pull request can open: the workflows' own checks live in workflow files,
 # and a fork PR or a branch can edit a workflow file to ask for the sba-pc-unity label. This copy lives outside every
 # checkout (install_hook.ps1 copies it with main's maintainers.txt), so only Drew changes it. It lets through one
-# thing: one of the four PC workflows, from main, dispatched (or re-run) by a maintainer.
+# thing: one of the PC workflows below, from main, dispatched (or re-run) by a maintainer.
 # Copied from MapPacker's tools/pc-runner/job_started.ps1 (FEAT-344).
 
 $repo = 'drewkeriazes-personal/SnowboardAnywhere_Unity'
-$workflows = 'release-build', 'unity-verify', 'unity-stills', 'player-build' |
+$workflows = 'release-build', 'unity-verify', 'unity-stills', 'menu-stills', 'player-build' |
     ForEach-Object { "$repo/.github/workflows/$_.yml@refs/heads/main" }
 
 $here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }

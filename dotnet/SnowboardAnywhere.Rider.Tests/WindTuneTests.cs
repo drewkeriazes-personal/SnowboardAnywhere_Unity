@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void ModelledBodiesBillow()
         {
-            var slim = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim);
+            var slim = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim, model: RiderModel.Original);
             Assert.IsFalse(WindTune.Loose(slim.Fit), "the original body takes the pieces' fit");
             Assert.IsTrue(WindTune.Loose(slim.WithModel(RiderModel.V4).Fit), "the model reads as shell over baggy");
             Assert.IsTrue(WindTune.Loose(RiderLook.Default.Fit), "the default rider is baggy");
