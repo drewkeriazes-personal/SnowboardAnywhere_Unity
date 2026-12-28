@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 var (m, print) = levels[i];
                 Assert.That(m.Tri, Is.All.InRange(0, m.Pos.Count - 1));
                 Assert.That(m.Pos.All(p => !float.IsNaN(p.X + p.Y + p.Z)));
-                if (i > 0) Assert.That(m.Tri.Count, Is.LessThan(levels[i - 1].mesh.Tri.Count).Or.EqualTo(levels[3].mesh.Tri.Count));
+                if (i > 0) Assert.That(m.Tri.Count, Is.LessThan(levels[i - 1].mesh.Tri.Count));
                 Assert.That(m.Pos.Max(p => p.Y), Is.EqualTo(near.Pos.Max(p => p.Y)).Within(1e-3));
                 Assert.That(m.Pos.Where(p => p.Y > 3.6).Max(p => p.X), Is.EqualTo(4.1).Within(0.02));
                 Assert.That(print == null, Is.EqualTo(BuiltDetail.Finest(i) >= 0.1));
