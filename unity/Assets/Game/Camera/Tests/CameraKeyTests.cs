@@ -179,18 +179,34 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             Press(kb.eKey);
             Press(kb.leftShiftKey);
             var i = Read();
-            Assert.AreEqual((1, 1, 1, true), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
+            Assert.AreEqual((1f, 1f, 1f, true), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
             Release(kb.wKey); Release(kb.dKey); Release(kb.eKey); Release(kb.leftShiftKey);
             Press(kb.downArrowKey);
             Press(kb.leftArrowKey);
             Press(kb.qKey);
             i = Read();
-            Assert.AreEqual((-1, -1, -1, false), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
+            Assert.AreEqual((-1f, -1f, -1f, false), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
             Press(kb.upArrowKey);
             Press(kb.rightArrowKey);
             Press(kb.eKey);
             i = Read();
-            Assert.AreEqual((0, 0, 0), (i.flyForward, i.flySide, i.flyRise), "opposite keys cancel");
+            Assert.AreEqual((0f, 0f, 0f), (i.flyForward, i.flySide, i.flyRise), "opposite keys cancel");
+        }
+
+        [Test]
+        public void FreeFlyOnAPad()
+        {
+            Set(pad.leftStick, new Vector2(-1, 1));
+            Set(pad.rightTrigger, 1);
+            Press(pad.leftStickButton);
+            var i = Read();
+            Assert.AreEqual((true, true, 1f, true), (i.flyForward > 0.4f, i.flySide < -0.4f, i.flyRise, i.flyFast));
+            Set(pad.leftStick, Vector2.zero);
+            Set(pad.rightTrigger, 0);
+            Set(pad.leftTrigger, 1);
+            Release(pad.leftStickButton);
+            i = Read();
+            Assert.AreEqual((0f, 0f, -1f, false), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
         }
 
         /// <summary>the keys end to end: pressed on the keyboard, read, and run through a rig on a riding rider</summary>

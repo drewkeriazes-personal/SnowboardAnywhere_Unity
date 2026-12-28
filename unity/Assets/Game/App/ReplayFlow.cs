@@ -39,6 +39,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a take was written: it rides behind the menu now (TS ghosts.add)</summary>
         public event Action<AttractGhost> TakeSaved;
 
+        /// <summary>a jump of the replay's clock longer than this (s) cuts the follow camera to the rider instead of flying it there</summary>
+        const double CutAfter = 1;
+
         readonly RideScene _scene;
         readonly Hud _hud;
         readonly Settings _settings;
@@ -46,6 +49,8 @@ namespace SnowboardAnywhere.Game.App
         readonly string _slug, _shotsDir;
         readonly KeyLabels _keys;
         readonly TracksideCamera _trackside = new TracksideCamera();
+        /// <summary>recording seconds the follow camera last followed; NaN: it starts again behind the rider</summary>
+        double _followed;
 
         public ReplayFlow(RideScene scene, Hud hud, Settings settings, Camera cam, string slug, string shotsDir)
         {
@@ -79,8 +84,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Viewer.Open(Recording, _scene.Sky.Clock.FixedHour(DateTime.UtcNow)); // the day as it stands, the running clock included
             ViewerOpen = true;
-            _trackside.Reset();
-            _scene.CameraOverride = Trackside;
+            CameraPicked();
         }
 
         public void CloseViewer()
@@ -95,6 +99,7 @@ namespace SnowboardAnywhere.Game.App
             _scene.SetReplayHour(null);
             _scene.PhotoFov = 0;
             _scene.CameraOverride = null;
+            rig?.Snap(); // from the recording back to where he stands
         }
 
         /// <summary>one viewer frame with these keys: the clock, the recorded moment on the rider and the scene, then the bar</summary>
@@ -108,6 +113,11 @@ namespace SnowboardAnywhere.Game.App
             _scene.PhotoFov = (float)Viewer.PhotoFov;
             _hud.Clean(Viewer.Clean);
             Show(Recording.at(Viewer.Time), dt);
+            if (Viewer.Camera == ReplayCamera.Follow)
+            {
+                if (!(Math.Abs(Viewer.Time - _followed) <= CutAfter)) _scene.Rig?.Snap();
+                _followed = Viewer.Time;
+            }
             double start = Recording.start;
             _hud.replayBar.Draw(Viewer, Viewer.Time - start, Math.Max(0.01, Recording.end - start), start, _keys, MenuNav.lastWasPad,
                 RunOptions.Current.DebugHud);
@@ -116,6 +126,8 @@ namespace SnowboardAnywhere.Game.App
         void CameraPicked()
         {
             _trackside.Reset();
+            _followed = double.NaN;
+            _scene.CameraOverride = Viewer.Camera == ReplayCamera.Trackside ? Trackside : (Action)null;
             var rig = _scene.Rig;
             if (rig == null) return;
             if (Viewer.Camera == ReplayCamera.Free) rig.EnterFree();

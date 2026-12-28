@@ -1,5 +1,6 @@
 """Tests for tools/release/check_zips.py: each check on the release zips fails for its own fault and no other."""
 import hashlib
+import json
 import os
 import plistlib
 import struct
@@ -19,6 +20,14 @@ APP = f"SnowboardAnywhere-Unity-{VERSION}-mac/SnowboardAnywhere.app/Contents/"
 MAIN, DYLIB, DATA = APP + "MacOS/SnowboardAnywhere", APP + "Frameworks/UnityPlayer.dylib", APP + "Resources/Data/level0"
 INFO, SEALS = APP + "Info.plist", APP + "_CodeSignature/CodeResources"
 PAGE = 4096
+ATTRACT = "StreamingAssets/attract/"
+
+
+def pictures(code=COMMIT[:16]):
+    """The player's own menu picture and its record, in its data folder."""
+    looks = {"back-bowls": {"code": code}}
+    return {ATTRACT + "index.json": json.dumps({"vail": {"engines": {"unity": {"looks": looks}}}}).encode(),
+            ATTRACT + "vail/unity/back-bowls.jpg": b"jpg"}
 
 
 def signed(sealed=(), text=b"code", cpu=0x0100000C, flags=2, hash_type=2, covers=None, pages=None):
@@ -39,10 +48,11 @@ def signed(sealed=(), text=b"code", cpu=0x0100000C, flags=2, hash_type=2, covers
 def mac_app(info, main=None, **dylib):
     """The files of a signed app: a library and a data file listed in CodeResources, which the binary seals."""
     library, cdhash = signed(**dylib)
-    data = b"terrain"
+    data = {"Resources/Data/" + name: held for name, held in {"level0": b"terrain", **pictures()}.items()}
     seals = plistlib.dumps({"files2": {"Frameworks/UnityPlayer.dylib": {"cdhash": cdhash},
-                                       "Resources/Data/level0": {"hash2": sha256(data)}}})
-    return {MAIN: signed([info, None, seals], **(main or {}))[0], DYLIB: library, DATA: data, INFO: info, SEALS: seals}
+                                       **{name: {"hash2": sha256(held)} for name, held in data.items()}}})
+    return {MAIN: signed([info, None, seals], **(main or {}))[0], DYLIB: library, INFO: info, SEALS: seals,
+            **{APP + name: held for name, held in data.items()}}
 
 
 def player(platform, version=VERSION, commit=COMMIT[:7], top=None):
@@ -53,6 +63,7 @@ def player(platform, version=VERSION, commit=COMMIT[:7], top=None):
         app = {}
         settings = b"\x00" * 9 + struct.pack("<i", len(version)) + version.encode() + b"\x00" * 3
         files.update({"SnowboardAnywhere.exe": b"MZ", "UnityPlayer.dll": b"MZ", "SnowboardAnywhere_Data/globalgamemanagers": settings})
+        files.update({"SnowboardAnywhere_Data/" + name: data for name, data in pictures().items()})
     else:
         app = mac_app(plistlib.dumps({"CFBundleShortVersionString": version}))
     return {f"{top}/{name}": data for name, data in files.items()} | app
@@ -113,6 +124,16 @@ class CheckZipsTests(unittest.TestCase):
 
     def test_a_readme_of_another_commit(self):
         self.one(self.check(mac=player("mac", commit="ce6506f")), "README.txt starts")
+
+    def test_a_menu_picture_of_an_older_commit(self):
+        win = player("win")
+        win.update({f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/{n}": d for n, d in pictures("dc500e77fc8fab66").items()})
+        self.one(self.check(win=win), "vail/back-bowls was shot from dc500e77fc8fab66, not c371531")
+
+    def test_no_menu_picture(self):
+        win = player("win")
+        del win[f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/{ATTRACT}vail/unity/back-bowls.jpg"]
+        self.one(self.check(win=win), "back-bowls.jpg")
 
     def test_no_notices(self):
         win = {k: v for k, v in player("win").items() if not k.endswith("NOTICES.txt")}

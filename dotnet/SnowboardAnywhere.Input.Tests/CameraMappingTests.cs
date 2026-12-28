@@ -72,5 +72,18 @@ namespace SnowboardAnywhere.InputTests
             Assert.AreEqual(0, i.flyRise, "up and down cancel");
             Assert.IsFalse(i.looking);
         }
+
+        [Test]
+        public void APadFliesTheFreeCameraFinelyNearTheMiddle()
+        {
+            var m = new CameraMapping();
+            var i = m.Map(new CameraSnapshot { FlyStickX = -1, FlyStickY = 1, FlyTriggerDown = 1 }, Dt, false);
+            Assert.AreEqual((1f, -1f, -1f), (i.flyForward, i.flySide, i.flyRise));
+            Assert.IsFalse(i.looking, "moving is not looking");
+            Assert.AreEqual(1, m.Map(new CameraSnapshot { FlyTriggerUp = 1 }, Dt, false).flyRise);
+            Assert.AreEqual(0, m.Map(new CameraSnapshot { FlyStickY = 0.1f }, Dt, false).flyForward, "the dead zone");
+            Assert.AreEqual(0.25f, m.Map(new CameraSnapshot { FlyStickY = 0.59f }, Dt, false).flyForward, 1e-3, "half way is a quarter");
+            Assert.AreEqual(1, m.Map(new CameraSnapshot { FlyForward = true, FlyStickY = 1 }, Dt, false).flyForward, "no faster with both");
+        }
     }
 }

@@ -1,12 +1,17 @@
 # The whole release in one run: Actions > Release > Run workflow > version, or
 # `gh workflow run release-build.yml -f version=X.Y.Z` (docs/dev/releases.md). Nothing else to click.
-#   build      Drew's PC (sba-pc-unity, docs/pc-runner.md): checks the version is new, then tools/release/package.mjs
-#              builds main as that version (Build.Release: the Windows player and the Apple Silicon .app). The Windows
-#              zip is then run as a rider's first start (tools/pc-runner/player_smoke.ps1 -FreshInstall: unzipped
-#              into a clean folder with no packs, it must download a resort and bring up the menu), and the two zips
-#              and SHA256SUMS.txt become the run's artifact. No bundleVersion bump on main first.
+#   version    Ubuntu: the version is new (tools/release/new_version.sh), before anything takes the PC.
+#   menu_stills
+#              Drew's PC (sba-pc-unity, docs/pc-runner.md): menu-stills.yml shoots the game's menu pictures from the
+#              commit being released, so the menu always opens on the game as it looks now.
+#   build      Drew's PC: tools/release/package.mjs builds main with those pictures as that
+#              version (Build.Release: the Windows player and the Apple Silicon .app). The Windows zip is then run as a
+#              rider's first start (tools/pc-runner/player_smoke.ps1 -FreshInstall: unzipped into a clean folder with no
+#              packs, it must download a resort and bring up the menu), and the two zips and SHA256SUMS.txt become the
+#              run's artifact. No bundleVersion bump on main first.
 #   check      Ubuntu: tools/release/check_zips.py on the artifact (names, sums, the Unity player of this version and
-#              commit, README.txt, THIRD-PARTY-NOTICES.txt, and the Mac app's exec bit, arm64 and ad-hoc signature).
+#              commit, its menu pictures shot from it, README.txt, THIRD-PARTY-NOTICES.txt, and the Mac app's exec bit,
+#              arm64 and ad-hoc signature).
 #              No job needs a Mac: GitHub cancels a job that waits 15 minutes for one.
 #   publish    Ubuntu, only when the check passes: the release <version> at the built commit, with the artifact's
 #              files and notes from the PRs merged since the last release under Drew's own `notes`.
@@ -58,10 +63,29 @@ env:
   MAC_ZIP: SnowboardAnywhere-Unity-${{ inputs.version }}-mac.zip
 
 jobs:
+  # first: a version that can't be published must not cost the PC a shoot and a build
+  version:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: The version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/release/new_version.sh "$VER"
+
+  menu_stills:
+    needs: version
+    uses: ./.github/workflows/menu-stills.yml
+
   build:
+    needs: menu_stills
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, sba-pc-unity]
-    # the PC's jobs take turns; only this job holds the PC, so it is free again while the hosted jobs run
+    # the PC's jobs take turns, and it is free again while the hosted jobs run
     concurrency: sba-pc-unity
     environment:
       name: sba-pc-unity
@@ -85,13 +109,12 @@ jobs:
         run: tools/pc-runner/preflight.ps1
       - name: Clean the tree, keep unity/Library
         run: git clean -ffdq
-      # before the build: a version that can't be published must not cost a Unity build
-      - name: The version is new
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash tools/release/new_version.sh "$VER"
+      - uses: actions/download-artifact@v8
+        with:
+          name: menu-stills
+          path: ${{ runner.temp }}/menu-stills
       - name: package.mjs
-        run: node tools/release/package.mjs --version "$VER"
+        run: node tools/release/package.mjs --version "$VER" --menu-stills "$RUNNER_TEMP/menu-stills"
       # runs the zip's player on Drew's desktop; the download needs the network, hence the input to leave it out
       - name: First start of the Windows zip
         if: inputs.fresh_install

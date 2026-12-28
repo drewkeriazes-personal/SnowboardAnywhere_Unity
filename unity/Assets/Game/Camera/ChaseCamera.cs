@@ -176,7 +176,8 @@ namespace SnowboardAnywhere.Game.Cameras
         }
 
         /// <summary>
-        /// free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast; 1.5 m over the snow
+        /// free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast (a pad: the sticks,
+        /// L2 / R2, L3); 1.5 m over the snow
         /// </summary>
         CameraPose UpdateFree(float dt, in CameraInput i)
         {
