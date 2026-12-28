@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         MountainShade _shade;
         Camera _camera;
         Light _sun;
+        Light[] _others;
         Mesh _quad;
         RenderTexture _target;
         AmbientMode _mode;
@@ -41,6 +43,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         public void SetUp()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (batchmode -nographics?)");
+            _others = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(l => l.enabled).ToArray();
+            foreach (var light in _others) light.enabled = false; // the new scene a test run starts in has a sun of its own
             (_mode, _probe) = (RenderSettings.ambientMode, RenderSettings.ambientProbe);
             var z = new float[Width * Height];
             for (int i = 0; i < z.Length; i++) z[i] = (float)Math.Max(0, 400 - 0.7 * Math.Abs(i % Width - 90) * Res);
@@ -77,6 +81,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             if (_camera != null) _camera.targetTexture = null;
             foreach (var o in _made) if (o != null) Object.DestroyImmediate(o);
             _made.Clear();
+            foreach (var light in _others ?? Array.Empty<Light>()) if (light != null) light.enabled = true;
             (RenderSettings.ambientMode, RenderSettings.ambientProbe) = (_mode, _probe);
         }
 
@@ -104,6 +109,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var m = Made(new Material(of));
             m.shader = Shader.Find("Universal Render Pipeline/Lit");
             m.shaderKeywords = of.shaderKeywords;
+            Draw(m, Open); // the first draw after its variant compiles can have a stray glow
             return m;
         }
 
