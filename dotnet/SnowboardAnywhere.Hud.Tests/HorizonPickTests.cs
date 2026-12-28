@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Hud.Tests
 
         static HorizonItem Peak(string name, double x, double y, double z) => new HorizonItem { Name = name,
             Kind = HorizonKind.Peak, X = x, Y = y, Z = z, Rank = z };
-        static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, bool metric = true) =>
-            HorizonPick.Pick(items, 0, 0, 0, North, W, H, _ => true, metric);
+        static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, bool metric = true, int maxPeaks = HorizonPick.FullPeaks) =>
+            HorizonPick.Pick(items, 0, 0, 0, North, W, H, _ => true, metric, maxPeaks);
 
         [Test]
         public void KeepsAsTs()
@@ -70,14 +70,16 @@ namespace SnowboardAnywhere.Hud.Tests
                 new HorizonItem { Name = "FarTown", Kind = HorizonKind.Town, X = 0, Y = 61000, Rank = 3 },
             };
             CollectionAssert.AreEqual(new[] { "Ok" }, Pick(items).Select(p => p.Item.Name));
-            // twelve peaks spread across the view: the ten best only; six towns: four
-            var many = Enumerable.Range(0, 12).Select(i => Peak($"P{i}", -4000 + i * 700, 5000, 3000 + i)).ToList();
+            // twelve peaks spread across the view, their names and heights clear of each other: the ten best only; six towns: four
+            var many = Enumerable.Range(0, 12).Select(i => Peak(((char)('A' + i)).ToString(), -4730 + i * 860, 5000, 3000 + i)).ToList();
             many.AddRange(Enumerable.Range(0, 6).Select(i => new HorizonItem { Name = $"T{i}", Kind = HorizonKind.Town,
                 X = -4000 + i * 1500, Y = 5000, Z = -3000, Rank = 1 }));
             var p = Pick(many);
             Assert.AreEqual(10, p.Count(x => x.Item.Kind == HorizonKind.Peak));
             Assert.AreEqual(4, p.Count(x => x.Item.Kind == HorizonKind.Town));
-            Assert.False(p.Any(x => x.Item.Name == "P0" || x.Item.Name == "P1"), "the two lowest peaks lose");
+            Assert.False(p.Any(x => x.Item.Name == "A" || x.Item.Name == "B"), "the two lowest peaks lose");
+            var quiet = Pick(many, maxPeaks: HorizonPick.QuietPeaks).Where(x => x.Item.Kind == HorizonKind.Peak).Select(x => x.Item.Name);
+            CollectionAssert.AreEqual(new[] { "L", "K", "J", "I", "H" }, quiet, "the quiet HUD: the five best");
         }
 
         [Test]
@@ -90,6 +92,17 @@ namespace SnowboardAnywhere.Hud.Tests
             var c = Peak("Nearer", 0, 4000, 2000);
             var d = Peak("Farther", 0, 5000, 2000);
             CollectionAssert.AreEqual(new[] { "Nearer" }, Pick(new[] { d, c }).Select(p => p.Item.Name));
+        }
+
+        /// <summary>names that fit side by side, but not with the heights written after them</summary>
+        [Test]
+        public void TheHeightCountsInALabelsWidth()
+        {
+            var left = Peak("Mt Holy", -500, 5000, 3000);
+            var right = Peak("Mt Lion", 500, 5000, 3001); // 100 px apart: 69 px of name each, 118 with the height
+            CollectionAssert.AreEqual(new[] { "Mt Lion" }, Pick(new[] { left, right }).Select(p => p.Item.Name));
+            HorizonItem Town(string name, double x) => new HorizonItem { Name = name, Kind = HorizonKind.Town, X = x, Y = 5000, Rank = 1 };
+            Assert.AreEqual(2, Pick(new[] { Town("Avonton", -500), Town("Edwards", 500) }).Count, "a town has none");
         }
 
         [Test]

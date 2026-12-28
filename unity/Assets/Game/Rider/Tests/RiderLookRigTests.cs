@@ -41,15 +41,25 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return new RiderView(root.transform);
         }
 
+        /// <summary>the code-built body, which these numbers are of</summary>
+        static readonly RiderLook Original = RiderLook.Default.WithModel(RiderModel.Original);
+
+        static RiderLook Pieces(HeadPiece head, HandPiece hands) => new RiderLook(head, hands, model: RiderModel.Original);
+
         static Mesh Limbs(RiderRig rig) => rig.body.Find("body limbs").GetComponent<SkinnedMeshRenderer>().sharedMesh;
 
         [Test]
-        public void DefaultIsTodaysRig()
+        public void NoLookIsTheDefaultModel()
         {
-            RiderRig a = Rig(null), b = Rig(RiderLook.Default);
-            Assert.AreEqual(a.head.sharedMesh.vertexCount, b.head.sharedMesh.vertexCount);
-            Assert.AreEqual(Limbs(a).vertexCount, Limbs(b).vertexCount);
-            // today's head: the neck tube, the head sphere, the helmet half sphere and the goggles
+            Assert.AreEqual(RiderModel.V4, Rig(null).Look.Model);
+            Assert.AreEqual(RiderLook.Default, View().Rig.Look, "a view no look was set on");
+        }
+
+        [Test]
+        public void OriginalsPlainHead()
+        {
+            var b = Rig(Original);
+            // the neck tube, the head sphere, the helmet half sphere and the goggles
             Assert.Greater(b.head.sharedMesh.GetTriangles((int)M.Helmet).Length, 0, "the helmet");
             Assert.AreEqual(0, b.head.sharedMesh.GetTriangles((int)M.Jacket).Length, "no hood");
         }
@@ -60,7 +70,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var counts = new HashSet<int>();
             foreach (HeadPiece h in System.Enum.GetValues(typeof(HeadPiece)))
             {
-                var mesh = Rig(new RiderLook(h, HandPiece.Gloves)).head.sharedMesh;
+                var mesh = Rig(Pieces(h, HandPiece.Gloves)).head.sharedMesh;
                 counts.Add(mesh.vertexCount);
                 Assert.Greater(mesh.GetTriangles((int)M.Goggles).Length, 0, $"{h}: the goggles stay on");
                 int jacket = mesh.GetTriangles((int)M.Jacket).Length, helmet = mesh.GetTriangles((int)M.Helmet).Length, gloves = mesh.GetTriangles((int)M.Gloves).Length;
@@ -72,8 +82,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 }
             }
             Assert.AreEqual(4, counts.Count, "four different heads");
-            float gloveTips = Fingertips(Rig(RiderLook.Default));
-            float mittTips = Fingertips(Rig(new RiderLook(HeadPiece.Helmet, HandPiece.Mitts)));
+            float gloveTips = Fingertips(Rig(Original));
+            float mittTips = Fingertips(Rig(Pieces(HeadPiece.Helmet, HandPiece.Mitts)));
             Assert.Greater(mittTips, gloveTips + 0.01f, "mitts are fatter at the fingers");
         }
 

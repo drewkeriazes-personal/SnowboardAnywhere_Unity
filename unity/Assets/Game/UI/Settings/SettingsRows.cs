@@ -394,7 +394,7 @@ namespace SnowboardAnywhere.Game.UI
                         s.str("newSnow") == "none" && Weather.FallingSnow(Weather.Parse(s.str("clouds")) ?? Cover.Scattered) == 0 ? "Needs new snow on the trees: pick New snow, or a Weather that snows." : null),
             } },
             new Section { cat = "conditions", title = "Time", rows = new[] {
-                Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (8.5, "First chair, 8:30 am"), (9.0, "9 am"),
+                Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (8.5, "First chair, 8:30 am"), (9.0, "9 am"), (9.5, "9:30 am"),
                         (11.0, "11 am"), (12.5, "Midday, 12:30 pm"), (13.0, "1 pm"), (15.0, "3 pm"), (16.5, "4:30 pm"), (17.5, "5:30 pm"), (GoldenHour, "Golden hour"), (Night, "Night")),
                     "Where the sun is, or where the day starts when the clock runs. Golden hour and Night follow the resort's sunset in the month. Now uses the real clock at the resort.").With(r => r.what = "timeOfDay"),
                 Pick("dayClock", "Clock", O((0.0, "Stopped"), (1.0, "Real time"), (12.0, "1 hour per 5 min"), (60.0, "1 hour per minute")),
@@ -405,6 +405,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
+                Seg("hud", "HUD", O(("quiet", "Quiet"), ("full", "Full")), "The words round the edge of the screen; your speed has its own row below. Quiet: height, snow and run name show when the run or the snow changes and when you stop, then fade, and the key hints fade after your first minute of riding and come back when you stop, on foot and by a lift. Full keeps all of it up, with the frame rate.")
+                    .With(r => r.get = s => WireText.Of(s.Words)),
                 Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: an arc and a small board show how much of your edge's grip you use, and when it matters an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Green is good, yellow is close to failing, red has failed. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
                     .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),

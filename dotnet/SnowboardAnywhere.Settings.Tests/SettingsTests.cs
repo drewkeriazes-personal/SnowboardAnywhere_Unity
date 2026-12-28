@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -249,6 +249,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }
 
+        const string Moved = ",\"riderModelDefault\":2";
+
         /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
         [Test]
         public void TsSettingsLoad()
@@ -263,7 +265,9 @@ namespace SnowboardAnywhere.Settings.Tests
                 string name = l.GetProperty("name").GetString();
                 // with no save to read, a new player's day is Unity's own (NewDayTests)
                 string want = name == "nothing saved" || name == "not JSON" ? Game.UI.Settings.Defaults().json : l.GetProperty("saved").GetString();
-                Assert.AreEqual(want, store.getItem("settings"), name);
+                // every save that is read also notes that its rider has moved to v4
+                Assert.AreEqual(want.Replace(Moved, ""), store.getItem("settings").Replace(Moved, ""), name);
+                StringAssert.Contains(Moved, store.getItem("settings"), name);
             }
         }
 
@@ -277,6 +281,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("gloves", SettingsRows.ById("outfit.hands").get(s));
             var old = FromJson("{\"outfit\":{\"jacket\":\"#ef4444\"}}");
             Assert.AreEqual("helmet", SettingsRows.ById("outfit.head").get(old), "an old save");
+            SettingsRows.ById("outfit.model").set(s, "original"); // v4's hats and mitts come with its file
             SettingsRows.ById("outfit.head").set(s, "beanie");
             SettingsRows.ById("outfit.hands").set(s, "mitts");
             SettingsRows.ById("outfit.preset").set(s, "Neon 90s");
@@ -297,7 +302,9 @@ namespace SnowboardAnywhere.Settings.Tests
             var s = Game.UI.Settings.Defaults();
             var model = SettingsRows.ById("outfit.model");
             Assert.AreEqual(new[] { "original", "v4" }, Offered("outfit.model", s));
-            Assert.AreEqual("original", model.get(s), "the code-built rider until v4 is picked");
+            Assert.AreEqual("v4", model.get(s), "a new player's rider");
+            Assert.IsNull(Model(s), "not in TS's outfit until picked");
+            model.set(s, "original");
             Assert.AreEqual(new[] { "helmet", "beanie", "hood", "bare" }, Offered("outfit.head", s), "Original wears every piece");
             Assert.AreEqual(new[] { "shell", "puffy", "hoodie", "tallTee" }, Offered("outfit.top", s));
             Assert.AreEqual(new[] { "baggy", "shell", "slim" }, Offered("outfit.bottom", s));
