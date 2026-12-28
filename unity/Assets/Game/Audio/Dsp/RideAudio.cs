@@ -92,6 +92,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             finally { route = was; }
         }
 
+        /// <summary>how deep the rider is in a tree's boughs this frame (0..1), heard once by the next update</summary>
+        public double Boughs { get; set; }
+
         /// <summary>The forest's shelf and tail on the rider's own sounds; off, left and right are TS's mono mix</summary>
         public bool Forest
         {
@@ -171,7 +174,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             switch (Pick(3)) { case 0: Burst(FilterType.bandpass, 650, 0.2, 0.5, 1.0, 1200); break; case 1: Burst(FilterType.bandpass, 560, 0.22, 0.5, 1.0, 1100); break; default: Burst(FilterType.bandpass, 720, 0.18, 0.45, 1.0, 1300); break; }
         }
 
-        /// <summary>FEAT-159: the board through brush: a twiggy scratch and a soft swish (k 0..1)</summary>
+        /// <summary>FEAT-159: through brush or a tree's boughs: a twiggy scratch and a soft swish (k 0..1)</summary>
         void ShrubBrush(double k, double v)
         {
             double g = (0.4 + 0.6 * k) * (0.4 + 0.6 * v);
@@ -473,6 +476,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             // the board gives under him from the amber on, quicker and harder as he goes
             if (tip > 0 && creakT <= 0) { creakT = 0.5 - 0.38 * tip + random() * 0.08; Creak(1.5 * tip); }
             double shrub = onSnow && spd > 1.5 ? s.Shrub : 0;
+            if (spd > 1.5) shrub = Math.Max(shrub, Boughs); // a crown is brushed in the air too
+            Boughs = 0;
             if (shrub > 0.05 && (brushT <= 0 || wasShrub <= 0.05)) { brushT = 0.1 + random() * 0.15; ShrubBrush(shrub, Math.Min(1, spd / 15)); }
             wasShrub = shrub;
             if (riding && !wasRiding) { Chime(); BullWheel(); }

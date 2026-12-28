@@ -4,7 +4,7 @@ using SnowboardAnywhere.Game.Trees.Kit;
 
 namespace SnowboardAnywhere.TreeKit.Tests
 {
-    /// <summary>the rider's last second, for the boughs brushed to swing back from (BoughTrail; the swing: Unity TreeNudgeTests)</summary>
+    /// <summary>the rider's last two seconds, for the boughs brushed to swing back from (BoughTrail; the swing: Unity TreeNudgeTests)</summary>
     public class BoughTrailTests
     {
         static BrushRider At(double x, double y = 0, double vx = 15) => new BrushRider { X = x, Y = y, Vx = vx, LastHit = "" };
@@ -20,14 +20,14 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [TestCase(20)]
         [TestCase(60)]
         [TestCase(240)]
-        public void TheTrailSpansASecondAtAnyFrameRate(int fps)
+        public void TheTrailSpansTheSwingAtAnyFrameRate(int fps)
         {
             var trail = Ride(3, 1.0 / fps);
             Assert.That(trail.Count, Is.InRange(5, BoughTrail.Max));
             Assert.That(trail[0].Age, Is.Zero, "the body itself");
             Assert.That(trail[0].X, Is.EqualTo(45).Within(1e-9));
             Assert.That(trail[0].Z, Is.EqualTo(0.9), "the body's middle, not the board");
-            Assert.That(trail[trail.Count - 1].Age, Is.InRange(0.95, BoughTrail.Settled + 1e-9), "back to where the boughs are still");
+            Assert.That(trail[trail.Count - 1].Age, Is.InRange(1.55, BoughTrail.Settled + 1e-9), "back to where the boughs are still");
             for (int i = 0; i < trail.Count; i++)
                 Assert.That(trail[i].X, Is.EqualTo(45 - 15 * trail[i].Age).Within(1e-6), $"point {i} where the rider was at its age");
         }
@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             trail.Step(At(31), 1 / 60.0, false);
             Assert.That(trail.Count, Is.InRange(before - 1, before), "still swinging");
             Assert.That(trail[0].X, Is.EqualTo(30).Within(1e-9), "the lift adds nothing");
-            for (int i = 0; i < 80; i++) trail.Step(At(31), 1 / 60.0, false);
+            for (int i = 0; i < 110; i++) trail.Step(At(31), 1 / 60.0, false);
             Assert.That(trail.Count, Is.Zero, "settled");
         }
 

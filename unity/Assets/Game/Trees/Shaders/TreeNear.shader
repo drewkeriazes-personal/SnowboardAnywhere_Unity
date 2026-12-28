@@ -6,7 +6,7 @@
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light
 // (the trees cast shadows but take none, as TS's) and ambient. Back faces keep the bent normal.
 // The atlas's detail map bends that normal by the needles' relief, weights the sun through them by their translucency and
-// leads the snow along the branches. Boughs the rider brushes swing back (TreeNudge.hlsl).
+// leads the snow along the branches. The rider sweeps boughs aside and shakes the tree (TreeNudge.hlsl).
 // _SHRUB (TS treeMaterial's shrub program): the shrub and young conifer meshes and fir's LOD1 in the shrub band (_Lod 4), with
 // no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the
 // stems where they leave the snowpack and over a half-buried mat or sapling.
@@ -166,13 +166,15 @@ Shader "Game/Trees/Near"
             float3 rel = TreeRotate(p * float3(t.r, t.h, t.r), t.yaw);
             // the snow reads its place on the bough at rest, so it swings with it
             o.snowRel = rel;
-            // a brushed bough, twig or shrub swings by the square of its reach from the trunk, as a beam bends, less in a crown
-            // under 1 m in radius; the trunk stands still
-            if (v.holdRootKind.z > -0.5 && TreeNudgeNear(t.pos, t.r))
-            {
-                float reach = saturate(length(p.xz - P.y * v.core.zw));
-                rel += TreeNudge(t.pos + rel, reach * reach * saturate(t.r));
-            }
+        #ifdef _SHRUB
+            if (TreeNudgeNear(t.pos, t.r)) rel += TreeNudge(t.pos + rel, rel); // rooted in the ground
+        #else
+            // a bough's root is the trunk beside it; the trunk itself only sways
+            float3 arm = v.holdRootKind.z > -0.5 ? TreeRotate(float3(p.x - P.y * v.core.z, 0, p.z - P.y * v.core.w) * t.r, t.yaw) : (float3)0;
+            float3 rest = rel;
+            if (v.holdRootKind.z > -0.5 && TreeNudgeNear(t.pos, t.r)) rel += TreeNudge(t.pos + rest, arm);
+            if (_TreeShakeN > 0.5) rel += TreeShake(t.pos, t.h, rest, arm);
+        #endif
             o.positionWS = t.pos + rel;
             o.normalWS = TreeRotate(normalize(v.normalOS / float3(t.r, t.h, t.r)), t.yaw);
             o.positionCS = TransformWorldToHClip(o.positionWS);

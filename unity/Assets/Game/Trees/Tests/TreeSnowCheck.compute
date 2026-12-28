@@ -1,7 +1,8 @@
-// Runs the near trees' snow (TreeKit.hlsl TreeNearSnow) and the brushed boughs' swing (TreeNudge.hlsl) on the GPU for
+// Runs the near trees' snow (TreeKit.hlsl TreeNearSnow) and the brushed boughs and shaken trees (TreeNudge.hlsl) on the GPU for
 // TreeSnowCheckTests and TreeNudgeTests
 #pragma kernel Snow
 #pragma kernel Nudge
+#pragma kernel Shake
 
 #include "../Shaders/TreeKit.hlsl"
 #include "../Shaders/TreeNudge.hlsl"
@@ -22,7 +23,8 @@ void Snow(uint3 id : SV_DispatchThreadID)
         TreePadNoise(c.n, c.map, TREE_PAD_K * saturate(c.kind)));
 }
 
-StructuredBuffer<float4> Boughs; // a point (Unity) and its lever
+struct Bough { float3 at, arm; }; // a point (Unity) and the way to it from its root
+StructuredBuffer<Bough> Boughs;
 RWStructuredBuffer<float4> NudgeOut; // how it moves (m), and whether a 2 m crown there is near the trail
 
 [numthreads(64, 1, 1)]
@@ -31,6 +33,18 @@ void Nudge(uint3 id : SV_DispatchThreadID)
     uint count, stride;
     Boughs.GetDimensions(count, stride);
     if (id.x >= count) return;
-    float4 b = Boughs[id.x];
-    NudgeOut[id.x] = float4(TreeNudge(b.xyz, b.w), TreeNudgeNear(b.xyz, 2.0) ? 1 : 0);
+    Bough b = Boughs[id.x];
+    NudgeOut[id.x] = float4(TreeNudge(b.at, b.arm), TreeNudgeNear(b.at, 2.0) ? 1 : 0);
+}
+
+float4 ShakeTree; // a tree's base (Unity) and height
+
+[numthreads(64, 1, 1)]
+void Shake(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    Boughs.GetDimensions(count, stride);
+    if (id.x >= count) return;
+    Bough b = Boughs[id.x];
+    NudgeOut[id.x] = float4(TreeShake(ShakeTree.xyz, ShakeTree.w, b.at - ShakeTree.xyz, b.arm), 0);
 }
