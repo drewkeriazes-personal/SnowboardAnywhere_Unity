@@ -43,9 +43,9 @@ namespace SnowboardAnywhere.Game.EditorTests
         public void TearDown()
         {
             if (_target == null) return;
+            _cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(_target); // before the new scene, which destroys it too
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
-            _target.Release();
-            UnityEngine.Object.DestroyImmediate(_target);
         }
 
         /// <summary>the direct light's share the shaders give at points up to <paramref name="reach"/> m from the camera</summary>
