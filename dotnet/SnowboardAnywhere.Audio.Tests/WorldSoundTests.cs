@@ -119,13 +119,14 @@ namespace SnowboardAnywhere.Audio.Tests
         [Test]
         public void OnlyTheLoudestSteadySoundsPlay()
         {
-            double Six(int asked) // six alike in a row, further and further away; the nearest four alone sound the same
+            double Row(int asked) // alike in a row, each further away; the nearest, one to a voice, sound the same alone
             {
                 var world = At(default, Tone(500));
-                void Ask(int _) { for (int i = 0; i < asked; i++) world.Keep(i, WorldSlot.LiftMotor, new V3(0, 20 + i * 20, 0), 0.2); }
+                void Ask(int _) { for (int i = 0; i < asked; i++) world.Keep(i, WorldSlot.LiftMotor, new V3(0, 15 + i * 12, 0), 0.2); }
                 return Rms(Hear(world, 60, Ask).left);
             }
-            Assert.That(Six(6), Is.EqualTo(Six(4)).Within(1e-9));
+            Assert.That(Row(WorldSound.Voices + 2), Is.EqualTo(Row(WorldSound.Voices)).Within(1e-9));
+            Assert.That(Row(WorldSound.Voices), Is.GreaterThan(Row(WorldSound.Voices - 1)), "and the last of them is heard");
         }
 
         /// <summary>two in turn the louder by a little, for the last voice: the one playing keeps it, so it never fades</summary>
@@ -244,6 +245,93 @@ namespace SnowboardAnywhere.Audio.Tests
             world.Listen(new Ear(new V3(0, 1000, 0), North, Up));
             var (left, right) = Hear(world, 120);
             Assert.That(left.Concat(right), Is.All.Zero);
+        }
+
+        /// <summary>the map opens on a bird mid-call, with another on its way: it fades, and nothing rings on or comes later</summary>
+        [Test]
+        public void AScreenFadesAHitAlreadyPlaying()
+        {
+            var world = At(default);
+            Hear(world, 5);
+            world.Hit(WorldSlot.Jay, new V3(0, 5, 0), 1);
+            Assert.That(Rms(Hear(world, 20).left), Is.GreaterThan(1e-3), "calling");
+            world.Hit(WorldSlot.Raven, new V3(0, 5, 0), 1, delay: 1);
+            var left = new float[90 * Frame];
+            float[] l = new float[Frame], r = new float[Frame];
+            for (int f = 0; f < 90; f++)
+            {
+                world.Rest();
+                Array.Clear(l, 0, Frame);
+                world.Render(l, r, Frame);
+                l.CopyTo(left, f * Frame);
+            }
+            Assert.That(Rms(left[..Frame]), Is.GreaterThan(1e-3), "it fades, and is not cut");
+            Assert.That(left.Skip(12 * Frame), Is.All.Zero);
+            Assert.That(Hear(world, 60).left, Is.All.Zero, "nor when the ride goes on");
+            world.Hit(WorldSlot.Jay, new V3(0, 5, 0), 1);
+            Assert.That(Rms(Hear(world, 60).left), Is.GreaterThan(1e-3), "the next call is heard");
+        }
+
+        /// <summary>a take whose level climbs from start to end, so what is heard says how far into it the reader is</summary>
+        static Take Climb(float top) => new Take(Enumerable.Range(0, 2 * SR).Select(i => top * i / (2f * SR)).ToArray(), SR);
+
+        [Test]
+        public void AWholeTakePlaysFromStartToEndAndNeverTwiceRunning()
+        {
+            var reader = new GrainReader(new[] { Climb(1), Climb(-1), Climb(10) }, SR, new Rng(5), whole: true);
+            const double Round = 2 - 0.12; // s from one take's start to the next's
+            int was = 0, wasTake = 0, changes = 0;
+            for (int i = 0; i < 30 * SR; i++)
+            {
+                float x = reader.Next();
+                if (i % (SR / 10) != 0) continue;
+                int now = x < -0.1 ? 1 : x > 1.1 ? 2 : 0; // only the middle of a take tells it surely
+                double into = i / (double)SR % Round;
+                if (into < 1 || into > 1.7) continue;
+                double level = (now == 2 ? 10 : 1) * into / 2;
+                Assert.That(Math.Abs(x), Is.EqualTo(level).Within(2).Percent, $"at {i / (double)SR:F1} s, straight through");
+                int take = (int)(i / (double)SR / Round);
+                if (take != wasTake) { Assert.That(now, Is.Not.EqualTo(was), "another take"); changes++; }
+                (was, wasTake) = (now, take);
+            }
+            Assert.That(changes, Is.GreaterThan(10));
+        }
+
+        [Test]
+        public void OneWholeTakeAloneComesRoundAgain()
+        {
+            var reader = new GrainReader(new[] { Climb(1) }, SR, new Rng(5), whole: true);
+            float last = 0;
+            for (int i = 0; i < 5 * SR; i++) last = reader.Next();
+            Assert.That(last, Is.EqualTo((5 - 2 * 1.88) / 2).Within(1).Percent);
+        }
+
+        /// <summary>the lodge's tune goes on where it was, whichever voice it gets when it is heard again</summary>
+        [Test]
+        public void ATuneGoesOnInAnotherVoice()
+        {
+            // the tune rises an octave a second, so its pitch says where it is
+            double phase = 0;
+            var tune = new float[5 * SR];
+            for (int i = 0; i < tune.Length; i++) tune[i] = (float)(0.3 * Math.Sin(phase += 2 * Math.PI * 200 * Math.Pow(2, i / (double)SR) / SR));
+            var world = At(default, new WorldTakes(folder => new[] { new WindClip(tune, 1, SR) }));
+            void Music(int id) => world.Keep(id, WorldSlot.LodgeMusic, new V3(0, 5, 0), 0.2);
+            Hear(world, 60, _ => Music(1));
+            void Motor() => world.Keep(9, WorldSlot.LiftMotor, new V3(0, 150, 0), 0.1); // hardly heard
+            Hear(world, 20, _ => Motor()); // the tune fades, and the motor takes its voice
+            var heard = Hear(world, 30, _ => { Motor(); Music(2); });
+            Assert.That(Crossings(heard.left[(20 * Frame)..]) / 2, Is.InRange(400, 750), "a second and a half in, not back at 200 Hz");
+        }
+
+        [Test]
+        public void ATuneIsOnlyLevelled()
+        {
+            var clip = new WindClip(Climb(0.1f).Samples, 1, SR);
+            var x = Take.Whole(clip, SnowBand.Of(WorldSlot.LodgeMusic)).Samples;
+            Assert.That(x[SR] / x[SR / 2], Is.EqualTo(2).Within(0.1).Percent, "its loud and quiet as they were");
+            Assert.That(x[^1] / x[SR], Is.EqualTo(2).Within(0.1).Percent, "to its end");
+            foreach (var bad in new[] { default, new WindClip(new float[2 * SR], 1, SR), new WindClip(new float[100], 1, SR) })
+                Assert.That(Take.Whole(bad, SnowBand.Of(WorldSlot.LodgeMusic)), Is.Null);
         }
 
         [Test]

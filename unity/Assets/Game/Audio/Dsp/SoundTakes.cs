@@ -64,6 +64,19 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             return new Take(looped, clip.Rate);
         }
 
+        /// <summary>
+        /// one to be played from its start to its end: only levelled, as <see cref="Steady"/> levels, its loud and quiet left as
+        /// they are; null as <see cref="Hit"/>, and for one under a second
+        /// </summary>
+        public static Take Whole(in WindClip clip, SnowBand band)
+        {
+            var mono = clip.Mono();
+            if (mono == null || mono.Length < clip.Rate) return null;
+            double level = Rms(band.Keep(mono, clip.Rate));
+            if (!(level > 1e-6) || double.IsInfinity(level)) return null;
+            return new Take(Array.ConvertAll(mono, x => (float)(x * SteadyRms / level)), clip.Rate);
+        }
+
         static double Rms(float[] x)
         {
             double sum = 0;

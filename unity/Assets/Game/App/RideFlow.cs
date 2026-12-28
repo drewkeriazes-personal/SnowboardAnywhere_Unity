@@ -195,6 +195,8 @@ namespace SnowboardAnywhere.Game.App
             Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted, Density = CrowdDensitySetting };
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;
+            var passing = new CrowdSounds();
+            _scene.HearOthers = world => passing.Step(Crowd.Riders, world);
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             _ = new FallLog(r, line => UnityEngine.Debug.Log(line));

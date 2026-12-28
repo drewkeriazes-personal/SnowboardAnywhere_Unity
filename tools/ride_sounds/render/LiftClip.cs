@@ -1,6 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using SnowboardAnywhere.Game.Audio.Dsp;
@@ -12,12 +10,11 @@ namespace SnowboardAnywhere.RideSounds
 {
     /// <summary>
     /// A lift heard from the snow, through the shipped LiftSounds and WorldSound: a high-speed chair due north, 600 m long, 200 m
-    /// up. Raw float32 stereo at 48 kHz, at the default Effects volume.
+    /// up.
     /// </summary>
     static class LiftClip
     {
-        const int Rate = 48000, Fps = 60, Per = Rate / Fps;
-        const double Volume = 0.8, Head = 2.5;
+        const double Head = 2.5;
 
         static double Ground(double y) => 2900 + y / 3;
 
@@ -45,36 +42,10 @@ namespace SnowboardAnywhere.RideSounds
         static void Render(string name, double seconds, Func<double, V3> ear, WorldTakes takes, SoundTakes board, string output,
             V3? facing = null)
         {
-            var world = new WorldSound(Rate, takes, 7);
             var sounds = new LiftSounds(new Rng(11).next);
             var lift = new[] { Chair() };
-            var ride = board == null ? null : new RideAudio(Rate, new Rng(1).next, board, 7);
-            var rider = new ScriptedRide { speed = 12 };
-            rider.snow.groomed = 1;
-            float[] left = new float[Per], right = new float[Per], under = new float[Per], over = new float[Per];
-            var busy = new Stopwatch();
-            using var file = new BinaryWriter(File.Create(Path.Combine(output, name + ".f32")));
-            for (int f = -Fps; f < seconds * Fps; f++) // a second first, so the levels are up
-            {
-                var forward = facing ?? new V3(0, -1, 0);
-                world.Listen(new Ear(ear(Math.Max(0, f / (double)Fps)), forward, new V3(0, 0, 1)));
-                sounds.Step(lift, _ => true, 40 + f / (double)Fps, null, world);
-                world.Step();
-                Array.Clear(left, 0, Per);
-                Array.Clear(right, 0, Per);
-                busy.Start();
-                world.Render(left, right, Per);
-                busy.Stop();
-                ride?.Update(rider, 1.0 / Fps);
-                ride?.synth.Render(under, over, 0, Per);
-                for (int i = 0; f >= 0 && i < Per; i++)
-                {
-                    file.Write((float)((left[i] + under[i]) * Volume));
-                    file.Write((float)((right[i] + over[i]) * Volume));
-                }
-            }
-            if (world.Faults > 0) throw new InvalidOperationException($"{name}: {world.Faults} faults");
-            Console.WriteLine($"{name}: {100 * busy.Elapsed.TotalSeconds / (seconds + 1):F2} % of a core");
+            WorldClip.Render(name, seconds, ear, takes, board, output, facing ?? new V3(0, -1, 0),
+                (t, world) => sounds.Step(lift, _ => true, 40 + t, null, world));
         }
     }
 }

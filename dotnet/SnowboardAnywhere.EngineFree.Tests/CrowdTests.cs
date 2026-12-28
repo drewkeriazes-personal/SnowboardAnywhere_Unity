@@ -53,6 +53,25 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static Crowd On(Features f, uint seed = 7) => new Crowd(f, Plane, null, seed) { Enabled = true };
 
+        /// <summary>a rider keeps its id, and no other ever has it, as riders come and go (its sound is told by it)</summary>
+        [Test]
+        public void ARiderKeepsItsOwnId()
+        {
+            var crowd = On(With(Run("easy", 0, 0, 1500), Run("easy", 60, 0, 1500)));
+            var owner = new Dictionary<int, CrowdRider>();
+            for (int i = 0; i < 6000; i++)
+            {
+                if (i == 3000) { crowd.Enabled = false; crowd.Enabled = true; }
+                crowd.Step(0.1, PlayerAt(0, 200 + i * 0.15), 0, 1, false);
+                foreach (var g in crowd.Riders)
+                {
+                    if (!owner.TryGetValue(g.Id, out var was)) owner[g.Id] = g;
+                    else Assert.That(was, Is.SameAs(g));
+                }
+            }
+            Assert.That(owner.Count, Is.GreaterThan(crowd.Riders.Count), "some have come and gone");
+        }
+
         [Test]
         public void LinesRunDownhill()
         {

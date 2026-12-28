@@ -8,12 +8,16 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// The sounds with a place on the mountain, heard from the camera: a side, quieter and duller with distance, a hit as late
     /// as sound travels. Whatever makes them says so each frame (<see cref="Keep"/> for a steady one, <see cref="Hit"/> for a
     /// single one), then <see cref="Step"/> ends the frame: the loudest <see cref="Voices"/> steady ones play, and one nobody
-    /// asked for again fades out. So a frame that asks for nothing goes silent. The main thread's, but for <see cref="Render"/>.
+    /// asked for again fades out. A frame behind a screen ends with <see cref="Rest"/> instead, which fades the hits too.
+    /// The main thread's, but for <see cref="Render"/>.
     /// </summary>
     public sealed class WorldSound
     {
-        /// <summary>how many steady sounds, and how many hits, play at once; a hit past that is skipped</summary>
-        public const int Voices = 4, Hits = 6;
+        /// <summary>
+        /// how many steady sounds, and how many hits, play at once; a hit past that is skipped. Eight steady: a busy base has four
+        /// lift stations in reach, its people, its music and two riders, and with fewer each rider passing would cut the music off
+        /// </summary>
+        public const int Voices = 8, Hits = 6;
         /// <summary>m/s, in air a little below freezing</summary>
         public const double SpeedOfSound = 330;
         /// <summary>how much louder a new sound must be to take a voice from one playing, so two alike do not trade it</summary>
@@ -58,6 +62,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (ear.Finite) _ear = ear;
         }
 
+        /// <summary>where the world is heard from, pack metres</summary>
+        public V3 At => _ear.At;
+
         /// <summary>is this place near enough to hear this sound from at all?</summary>
         public bool Carries(WorldSlot slot, V3 at) => Loud(slot, at, 1) > 0;
 
@@ -88,8 +95,17 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>false for a NaN too</summary>
         static bool Heard(double loud) => loud > Silent && !double.IsInfinity(loud);
 
+        /// <summary>the frame is over, and the world is not heard in it: everything fades, a hit already playing with the rest</summary>
+        public void Rest()
+        {
+            _offers.Clear();
+            End(resting: true);
+        }
+
         /// <summary>the frame is over: what was asked for in it is what plays</summary>
-        public void Step()
+        public void Step() => End(resting: false);
+
+        void End(bool resting)
         {
             Loudest = 0;
             for (int i = 0; i < _offers.Count; i++)
@@ -108,7 +124,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 _chosen[v >= 0 ? v : Array.FindIndex(_chosen, c => c.Level <= 0)] = source;
             }
             _offers.Clear();
-            _mix.Set(_ear, _chosen, _level);
+            _mix.Set(_ear, _chosen, _level, resting);
         }
 
         bool Offered(in WorldSource playing)

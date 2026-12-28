@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public BoardSlot Landing(double rock) =>
             Ice + rock >= Named ? BoardSlot.LandIce : Powder >= Named ? BoardSlot.LandPowder : BoardSlot.LandGroomed;
 
-        internal static double Unit(double v) => v > 0 ? (v < 1 ? v : 1) : 0;
+        public static double Unit(double v) => v > 0 ? (v < 1 ? v : 1) : 0;
     }
 
     /// <summary>One frame of the ride as the board's sounds take it (<see cref="BoardMix.Of"/>); shares and pushes are 0..1</summary>
