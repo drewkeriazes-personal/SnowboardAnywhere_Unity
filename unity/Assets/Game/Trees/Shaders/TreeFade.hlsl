@@ -59,6 +59,24 @@ float TreeFade(float3 base, float h, float crown, float localY)
     return f * _TreeFadeK;
 }
 
+// m from the chase lens: a bough is gone at the first, solid past the second. A crown the lens is inside, its trunk even
+// behind the camera, would else hang across the whole picture
+static const float2 TREE_LENS = float2(1.5, 3.0);
+
+// the share of a tree faded by `fade` that is dropped, its trunk `level` m from the lens on the level: a quarter is left, so
+// the rider can tell a tree is there, but only of the trunk once the lens is in or beside the crown
+float TreeFadeDrop(float fade, float level, float crown, bool trunk)
+{
+    float beside = 1.0 - smoothstep(crown + 2.0, crown + 5.0, level);
+    return fade * (trunk ? 0.75 : lerp(0.75, 1.0, beside));
+}
+
+// the share of a fragment kept, `lens` m from the camera on a tree that drops `drop`
+float TreeFadeKept(float drop, float lens)
+{
+    return (1.0 - drop) * (1.0 - _TreeFadeK * (1.0 - smoothstep(TREE_LENS.x, TREE_LENS.y, lens)));
+}
+
 // Jimenez's interleaved gradient noise, for the faded share's discard
 float TreeIgn(float2 a) { a = floor(a); return frac(52.9829189 * frac(dot(a, float2(0.06711056, 0.00583715)))); }
 

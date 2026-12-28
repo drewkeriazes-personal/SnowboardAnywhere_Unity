@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 
@@ -16,7 +17,8 @@ namespace SnowboardAnywhere.Game.Cameras
     {
         /// <summary>3 s of frames: the slowest of the camera's eases (the chase position's, about 5 per second) has settled</summary>
         public const int Frames = 180;
-        const float Dt = 1 / 60f;
+        /// <summary>s a frame</summary>
+        public const float Dt = 1 / 60f;
 
         /// <summary>
         /// The eye pose of the chase camera behind the rider of a chase view (<see cref="EyePose.chase"/>): at x, y heading
@@ -46,26 +48,41 @@ namespace SnowboardAnywhere.Game.Cameras
         {
             var subject = new Arriving(ground);
             var r = subject.Rider;
-            double h = headingDeg * Math.PI / 180, sx = Math.Sin(h), sy = Math.Cos(h), lastZ = 0;
+            double h = headingDeg * Math.PI / 180, lastZ = double.NaN;
             var cam = new ChaseCamera(subject, () => 0.5f);
             CameraPose pose = default;
-            for (int i = 0; i <= Frames; i++)
+            foreach (var (px, py, z, vx, vy) in RunIn(ground, x, y, headingDeg, speed))
             {
-                double back = speed * (Frames - i) * Dt, px = x - sx * back, py = y - sy * back, z = ground.groundHeight(px, py);
-                if (double.IsNaN(z) || double.IsInfinity(z))
-                    throw new InvalidOperationException($"no ground at ({px:F1}, {py:F1}) on the way to ({x}, {y})");
-                if (i == 0)
+                bool first = double.IsNaN(lastZ);
+                if (first)
                 {
                     r.Reset(px, py, h);
                     lastZ = z;
                 }
                 // ridden by hand, so the camera reads a rider on the snow at speed whatever the sim would make of the slope
                 r.X = px; r.Y = py; r.Z = z; r.Heading = h; r.OnGround = true;
-                r.Vx = sx * speed; r.Vy = sy * speed; r.Vz = (z - lastZ) / Dt;
+                r.Vx = vx; r.Vy = vy; r.Vz = (z - lastZ) / Dt;
                 lastZ = z;
-                pose = i == 0 ? cam.Snap(fov) : cam.Update(Dt, default, fov);
+                pose = first ? cam.Snap(fov) : cam.Update(Dt, default, fov);
             }
             return pose;
+        }
+
+        /// <summary>
+        /// the rider's place on the snow and level velocity on each frame of the ride in to (x, y), the last one there; throws
+        /// where there is no ground on the way
+        /// </summary>
+        public static IEnumerable<(double x, double y, double z, double vx, double vy)> RunIn(IGround ground, double x, double y,
+            double headingDeg, double speed)
+        {
+            double h = headingDeg * Math.PI / 180, sx = Math.Sin(h), sy = Math.Cos(h);
+            for (int i = 0; i <= Frames; i++)
+            {
+                double back = speed * (Frames - i) * Dt, px = x - sx * back, py = y - sy * back, z = ground.groundHeight(px, py);
+                if (double.IsNaN(z) || double.IsInfinity(z))
+                    throw new InvalidOperationException($"no ground at ({px:F1}, {py:F1}) on the way to ({x}, {y})");
+                yield return (px, py, z, sx * speed, sy * speed);
+            }
         }
 
         /// <summary>the rider the camera follows, on the still's ground: no lift, no head, no bumps, no free look</summary>

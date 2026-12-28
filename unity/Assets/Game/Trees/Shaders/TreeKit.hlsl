@@ -158,18 +158,23 @@ float TreeSnowNoise(float3 x)
     return lerp(lerp(lerp(TreeSnowHash(i), TreeSnowHash(i + float3(1, 0, 0)), f.x), lerp(TreeSnowHash(i + float3(0, 1, 0)), TreeSnowHash(i + float3(1, 1, 0)), f.x), f.y),
                 lerp(lerp(TreeSnowHash(i + float3(0, 0, 1)), TreeSnowHash(i + float3(1, 0, 1)), f.x), lerp(TreeSnowHash(i + float3(0, 1, 1)), TreeSnowHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
 }
-// 0..1 snow on a fragment (TS treeSnowCov): n the noise its edge is cut with, frostN the one a snow ghost's crust takes
-float TreeSnowCov(float up, float hold, float y, float n, float frostN, float load, float ghost, float k)
+// half the width, in the noise, that the snow's edge fades over; the near trees cut it finer up close
+static const float TREE_SNOW_EDGE = 0.12;
+
+// how far the noise n stands over the snow's edge on a fragment: over 0 there is snow
+float TreeSnowOver(float hold, float y, float n, float load, float k) { return load * hold * (1.1 - 0.3 * y) * k * 1.35 - 1.0 + n; }
+
+// 0..1 snow on a fragment (TS treeSnowCov): over from TreeSnowOver, frostN the noise a snow ghost's crust takes
+float TreeSnowCovOver(float up, float over, float edge, float frostN, float load, float ghost, float k)
 {
     float drape = k >= 1.0 ? load : 0.0;
     float face = smoothstep(-0.3 * drape, 0.5 - 0.2 * drape, up);
-    float amount = load * hold * (1.1 - 0.3 * y) * k;
-    float cov = face * smoothstep(-0.12, 0.12, amount * 1.35 - 1.0 + n);
+    float cov = face * smoothstep(-edge, edge, over);
     return max(cov, ghost * load * smoothstep(-0.1, 0.25, frostN + 0.3 * up));
 }
 float TreeSnowCov(float up, float hold, float y, float n, float load, float ghost, float k)
 {
-    return TreeSnowCov(up, hold, y, n, n, load, ghost, k);
+    return TreeSnowCovOver(up, TreeSnowOver(hold, y, n, load, k), TREE_SNOW_EDGE, n, load, ghost, k);
 }
 
 // ---------------------------------------------------------------- where the snow lies on a tree up close
@@ -186,22 +191,26 @@ static const float2 TREE_PAD_FADE = float2(20.0, 70.0);
 float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0.5) + sqrt(1.0 - k * k) * (n - 0.5)); }
 
 // snow blown on to a trunk, s 1 facing the wind .. -1 behind: a thin line at first, half the trunk wide in deep snow
-float TreeTrunkSnow(float s, float n, float load)
+float TreeTrunkSnow(float s, float n, float load, float edge)
 {
-    return smoothstep(0.1, 0.5, s) * smoothstep(-0.12, 0.12, 0.5 * s + 0.6 * n - (1.0 - 0.65 * load)) * saturate(8.0 * load);
+    return smoothstep(0.1, 0.5, s) * smoothstep(-edge, edge, 0.5 * s + 0.6 * n - (1.0 - 0.65 * load)) * saturate(8.0 * load);
 }
 
 // 0..1 snow on a near tree's fragment: TreeSnowCov, with the snow where the part's kind (KitMesh.Kind, faded with distance)
 // puts it, and its light 0..1: a pad is brightest along the top of its branch and falls into blue shade between two, so
-// deep snow still reads as branches. A snow ghost keeps its crust all over
-float TreeNearSnow(float up, float hold, float y, float n, float load, float ghost, float k, float kind, float map, float2 normalXZ,
-    out float light)
+// deep snow still reads as branches. A snow ghost keeps its crust all over. lie is the noise led by the card's snow map
+// (TreePadLie), edge half the width its edge fades over
+float TreePadOf(float kind, float ghost) { return saturate(kind) * (1.0 - ghost) * _TreeSnowPads; }
+float TreePadLie(float n, float map, float pad) { return TreePadNoise(n, map, TREE_PAD_K * pad); }
+float TreeNearSnow(float up, float hold, float y, float n, float lie, float load, float ghost, float k, float kind, float edge,
+    float2 normalXZ, out float light)
 {
-    float near = (1.0 - ghost) * _TreeSnowPads, pad = saturate(kind) * near, lie = TreePadNoise(n, map, TREE_PAD_K * pad);
-    float cov = TreeSnowCov(up, hold, y, lie, n, load, ghost, k);
+    float pad = TreePadOf(kind, ghost);
+    float cov = TreeSnowCovOver(up, TreeSnowOver(hold, y, lie, load, k), edge, n, load, ghost, k);
     cov *= lerp(1.0, saturate(20.0 * load), pad); // a shaken bough is bare to the stem, where the map is highest
     light = lerp(0.88 + 0.12 * n, 0.66 + 0.34 * smoothstep(0.2, 0.85, lie), pad);
-    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load), saturate(-kind) * near);
+    float trunk = saturate(-kind) * (1.0 - ghost) * _TreeSnowPads;
+    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load, edge), trunk);
 }
 float TreeSnowAlpha(float a, float n, float ghost) { return saturate(a * (1.0 + 2.0 * ghost) + 0.3 * ghost * n); }
 
