@@ -284,6 +284,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Ride();
             var line = crowd.Lines.Lines.OrderBy(l => { l.Nearest(r.X, r.Y, out double d); return d; }).First();
+            // the nearest run people ride can be too far from the start to hear
+            line.At(line.Nearest(r.X, r.Y, out _), out double x, out double y, out double tx, out double ty);
+            r.Reset(x, y, System.Math.Atan2(tx, ty));
             double heard = 0;
             for (int i = 0; i < 120; i++)
             {
