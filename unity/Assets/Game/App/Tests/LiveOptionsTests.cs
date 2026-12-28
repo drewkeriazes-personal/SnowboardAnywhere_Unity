@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             // the rider's goggles wear it, and Auto follows the weather and the hour with no setting touched
             Material Goggles() => scene.PlayerView.Group.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
-                .First(m => m.name == "goggles");
+                .First(m => m.name == "goggles kit");
             void Wears(string worn, string when)
             {
                 int rgb = Lenses.Swatch(worn);

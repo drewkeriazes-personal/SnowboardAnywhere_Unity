@@ -151,6 +151,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             Rides.OpenReplay();
             var rig = _app.Scene.Rig;
             var cam = Camera.main;
+            double FromRider()
+            {
+                var s = Replays.Recording.at(Replays.Viewer.Time);
+                var (x, y, _) = WorldFrame.ToPack(cam.transform.position);
+                return Geom2D.Length(x - s.x, y - s.y);
+            }
+            Vector3 stood = cam.transform.position;
+            View();
+            Assert.Less(FromRider(), 12, "it opens on the follow camera, already behind the recorded rider");
+            Assert.Greater(Vector3.Distance(stood, cam.transform.position), 1, "not where the ride stopped");
+            for (int i = 0; i < 30; i++) View();
+            Assert.Less(FromRider(), 12, "and stays with the rider");
             View(new ReplayKeys { NextCamera = true });
             Assert.AreEqual(ReplayCamera.Trackside, Replays.Viewer.Camera);
             var (cx, cy, cz) = WorldFrame.ToPack(cam.transform.position);
@@ -163,6 +175,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             View(new ReplayKeys { NextCamera = true });
             Assert.AreEqual(CameraMode.free, rig.mode, "the viewer's free camera");
+            yield return AStickFliesIt(cam);
             View(new ReplayKeys { Later = true });
             var clock = _app.Scene.Sky.Clock;
             Assert.AreEqual(12.5, clock.HeldHour, "the viewer's hour held over the day");
@@ -183,12 +196,47 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(File.Exists(Replays.LastPhoto), Replays.LastPhoto);
             Assert.Greater(new FileInfo(Replays.LastPhoto).Length, 1000, "a PNG of the view");
 
+            View(new ReplayKeys { NextCamera = true });
+            Assert.AreEqual(ReplayCamera.Follow, Replays.Viewer.Camera);
+            Assert.AreEqual(rig.home, rig.mode);
+            Assert.Less(FromRider(), 12, "round again to follow: cut to the rider");
+            View(new ReplayKeys { NextCamera = true });
+            View(new ReplayKeys { NextCamera = true });
+
             Rides.CloseReplay();
             Assert.AreEqual(rig.home, rig.mode, "the free camera ends with the viewer");
             Assert.Null(clock.HeldHour, "the viewer's hour let go");
             Assert.True(clock.OnPackSun, "the setting's sun back");
             Assert.AreEqual(0, _app.Scene.PhotoFov);
             Assert.False(_app.Hud.el.ClassListContains("clean"));
+        }
+
+        /// <summary>the left stick on a virtual pad moves the viewer's free camera</summary>
+        IEnumerator AStickFliesIt(Camera cam)
+        {
+            var background = InputSystem.settings.backgroundBehavior;
+            var editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var pad = InputSystem.AddDevice<Gamepad>("ReplayTestPad");
+            try
+            {
+                View();
+                var from = cam.transform.position;
+                View();
+                Assert.AreEqual(0, Vector3.Distance(from, cam.transform.position), 1e-4, "it holds still untouched");
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.right });
+                yield return null;
+                View();
+                Assert.Greater(Vector3.Dot(cam.transform.position - from, cam.transform.right), 0.5f, "stick right: it moves right");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
+            }
         }
 
         [UnityTest, Timeout(900000)]

@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.Cameras
     /// FEAT-448 (U-59): the camera keys of the README controls table on the Input System, TS defaults (ui/Settings.ts
     /// DEFAULT_KEYS, sim/Pad.ts DEFAULT_PAD): C or D-pad up changes camera, G or R3 held looks behind, Alt or the right
     /// mouse button held (or the right stick) looks around, ` toggles free fly; in free fly W / S / A / D or the arrows,
-    /// Q / E down / up, left Shift fast (TS updateFree reads those keys directly). The actions are built here, not in an
+    /// Q / E down / up, left Shift fast (TS updateFree reads those keys directly), and on a pad, which TS has not, the left
+    /// stick, L2 / R2 down / up, L3 fast. The actions are built here, not in an
     /// .inputactions asset, so nothing else owns them. Settings > Controller's look speed and invert look Y scale the right
     /// stick; the DualSense's gyro look and touchpad swipe come from the host as a <see cref="PadLook"/>. Settings > Controls
     /// rebinds the camera, look behind, free look and free fly keys through a <see cref="CameraBindings"/>; the free fly
@@ -19,6 +20,7 @@ namespace SnowboardAnywhere.Game.Cameras
     {
         public readonly InputAction camera, glance, look, fly, click, mouseDelta, stickX, stickY;
         public readonly InputAction flyForward, flyBack, flyLeft, flyRight, flyDown, flyUp, flyFast;
+        public readonly InputAction flyStickX, flyStickY, flyTriggerDown, flyTriggerUp;
         readonly InputAction[] all;
 
         readonly CameraMapping _mapping = new CameraMapping();
@@ -47,8 +49,16 @@ namespace SnowboardAnywhere.Game.Cameras
             flyRight = Button("FlyRight", "<Keyboard>/d", "<Keyboard>/rightArrow");
             flyDown = Button("FlyDown", "<Keyboard>/q");
             flyUp = Button("FlyUp", "<Keyboard>/e");
-            flyFast = Button("FlyFast", "<Keyboard>/leftShift");
-            all = new[] { camera, glance, look, fly, click, mouseDelta, stickX, stickY, flyForward, flyBack, flyLeft, flyRight, flyDown, flyUp, flyFast };
+            flyFast = Button("FlyFast", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
+            flyStickX = new InputAction("FlyStickX", InputActionType.Value, "<Gamepad>/leftStick/x");
+            flyStickY = new InputAction("FlyStickY", InputActionType.Value, "<Gamepad>/leftStick/y");
+            flyTriggerDown = new InputAction("FlyTriggerDown", InputActionType.Value, "<Gamepad>/leftTrigger");
+            flyTriggerUp = new InputAction("FlyTriggerUp", InputActionType.Value, "<Gamepad>/rightTrigger");
+            all = new[]
+            {
+                camera, glance, look, fly, click, mouseDelta, stickX, stickY, flyForward, flyBack, flyLeft, flyRight, flyDown, flyUp,
+                flyFast, flyStickX, flyStickY, flyTriggerDown, flyTriggerUp,
+            };
             foreach (var a in all) a.Enable();
         }
 
@@ -72,6 +82,8 @@ namespace SnowboardAnywhere.Game.Cameras
                 FlyForward = flyForward.IsPressed(), FlyBack = flyBack.IsPressed(), FlyLeft = flyLeft.IsPressed(),
                 FlyRight = flyRight.IsPressed(), FlyDown = flyDown.IsPressed(), FlyUp = flyUp.IsPressed(),
                 FlyFast = flyFast.IsPressed(),
+                FlyStickX = flyStickX.ReadValue<float>(), FlyStickY = flyStickY.ReadValue<float>(),
+                FlyTriggerDown = flyTriggerDown.ReadValue<float>(), FlyTriggerUp = flyTriggerUp.ReadValue<float>(),
                 StickX = stickX.ReadValue<float>(), StickY = stickY.ReadValue<float>(), MouseDx = d.x, MouseDy = d.y,
             };
             return _mapping.Map(s, dt, cursorLocked, pad);

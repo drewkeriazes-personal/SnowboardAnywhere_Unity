@@ -4,8 +4,10 @@ Usage: python check_zips.py <folder with the two zips and SHA256SUMS.txt> <versi
 
 Prints every failed check as an Actions error and exits 1 when there is any. A zip must be named for Unity and the
 version and hold one folder of that name, so it can't unpack into the browser game's folder or another version's. The
-Mac app must also run once unpacked: its binary executable, arm64 only, and its signature intact."""
+Mac app must also run once unpacked: its binary executable, arm64 only, and its signature intact. The menu
+pictures in each must have been shot from the built commit (tools/menu_stills.mjs)."""
 import hashlib
+import json
 import os
 import plistlib
 import struct
@@ -20,6 +22,8 @@ PLAYERS = {
     "win": ["SnowboardAnywhere.exe", "UnityPlayer.dll"],
     "mac": ["SnowboardAnywhere.app/Contents/MacOS/SnowboardAnywhere", "SnowboardAnywhere.app/Contents/Frameworks/UnityPlayer.dylib"],
 }
+
+DATA = {"win": "SnowboardAnywhere_Data", "mac": "SnowboardAnywhere.app/Contents/Resources/Data"}
 
 
 def zip_name(version, platform):
@@ -66,6 +70,18 @@ def mac_app_failures(z, top):
     return fails
 
 
+def menu_failures(z, name, data, commit):
+    """The game's own menu pictures that were not shot from this commit; `data`: the player's data folder in the zip."""
+    attract = f"{data}/StreamingAssets/attract"
+    fails = []
+    for slug, entry in json.loads(z.read(f"{attract}/index.json")).items():
+        for shot, look in entry["engines"]["unity"]["looks"].items():
+            z.getinfo(f"{attract}/{slug}/unity/{shot}.jpg")
+            if not look["code"] or not commit.startswith(look["code"]):
+                fails.append(f"{name}'s menu picture {slug}/{shot} was shot from {look['code']}, not {commit[:7]}.")
+    return fails
+
+
 def zip_failures(folder, version, commit, platform):
     name = zip_name(version, platform)
     top = name[:-len(".zip")]
@@ -92,6 +108,7 @@ def zip_failures(folder, version, commit, platform):
                 fails.append(f"The player in {name} was not built as version {version}.")
             if f"{top}/{PLAYERS['mac'][0]}" in names:
                 fails += mac_app_failures(z, top)
+            fails += menu_failures(z, name, f"{top}/{DATA[platform]}", commit)
         except KeyError as e:
             fails.append(f"{name}: {e.args[0]}")
     return fails

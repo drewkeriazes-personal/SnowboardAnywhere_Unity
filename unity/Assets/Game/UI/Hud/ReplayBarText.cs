@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
     public static class ReplayBarText
     {
         // the standard mapping's buttons the viewer reads (TS sim/Pad.ts PAD)
-        const int Cross = 0, Circle = 1, Square = 2, Triangle = 3, L1 = 4, R1 = 5, Left = 14, Right = 15;
+        const int Cross = 0, Circle = 1, Square = 2, Triangle = 3, L1 = 4, R1 = 5, L2 = 6, R2 = 7, Left = 14, Right = 15;
 
         /// <summary>m:ss</summary>
         public static string Clock(double t)
@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.UI
             string c = CameraName(cam);
             if (usingPad)
                 return $"{k.Pg(Cross)} play · {k.Pg(Left)}{k.Pg(Right)} scrub · {k.Pg(L1)} {k.Pg(R1)} speed · "
-                    + $"{k.Pg(Triangle)} camera ({c}) · {k.Pg(Square)} hide · {k.Pg(Circle)} close";
+                    + $"{k.Pg(Triangle)} camera ({c}) · {k.Pg(Square)} hide · {k.Pg(Circle)} close"
+                    + (cam == ReplayCamera.Free ? $" · {k.Stick('L')} move · {k.Stick('R')} look · {k.Pg(L2)} {k.Pg(R2)} down / up" : "");
             string h = hour.ToString("0.0", CultureInfo.InvariantCulture);
             return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {h}h · "
                 + "H hide · P photo · K / Esc close";

@@ -5,6 +5,7 @@ using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
 
@@ -41,6 +42,7 @@ namespace SnowboardAnywhere.Game.Riding
             _wind.ForcedSpeed = _options.WindSpeed;
             _vfx.Snow.Clock = _wind; // the flakes drift on the gust the trees sound
             _vfx.Stand = Session.Pack.CanopyAt; // no snow blows off a ridge the trees stand on
+            _vfx.Rock = SnowVfx.RockOf(Session.Ground);
             ApplyForestSound();
         }
 
