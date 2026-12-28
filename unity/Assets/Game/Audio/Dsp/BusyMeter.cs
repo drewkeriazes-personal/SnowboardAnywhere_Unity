@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace SnowboardAnywhere.Game.Audio
+namespace SnowboardAnywhere.Game.Audio.Dsp
 {
     /// <summary>
     /// What share of real time the audio thread spends rendering one source (0.01 is 1 % of a core), over each second of audio
