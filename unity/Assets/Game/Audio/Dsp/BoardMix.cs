@@ -108,14 +108,14 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Put(BoardSlot.PowderPush, left * powder * 0.35 * f.FreshPush * (0.4 + 0.6 * v), 600 + 1000 * f.FreshPush);
             double glide = left * groomed * (0.09 + 0.2 * v) * (1 - 0.8 * carve) * (1 - 0.7 * SnowShares.Unit(f.Scrub)) * away;
             Put(BoardSlot.Groomed, glide, f.Groomed == GroomedSound.Hush ? 380 + 9 * f.Speed
-                : f.Groomed == GroomedSound.Carpet ? 800 + 16 * f.Speed : 1700 + 25 * f.Speed);
+                : f.Groomed == GroomedSound.Carpet ? 800 + 16 * f.Speed : 3200 + 40 * f.Speed);
             double slice = (0.2 + 0.3 * f.Slice + 0.08 * f.Drive) * carve * (0.4 + 0.6 * v);
             Put(BoardSlot.Carve, left * firm * (1 - 0.9 * ice) * slice,
-                (2500 + 500 * f.Edge + 700 * f.Drive) * (f.Toe ? 1.12 : 0.88));
+                (4200 + 800 * f.Edge + 1000 * f.Drive) * (f.Toe ? 1.12 : 0.88));
             double grate = Math.Max(carve, SnowShares.Unit(f.Scrub));
             Put(BoardSlot.Ice, left * ice * (0.1 + 0.2 * v + 0.22 * grate) * away, 4200 + 140 * f.Speed + 3000 * grate);
             double rush = 1.3 * f.FreshScrub + 0.12 * f.Scrub;
-            Put(BoardSlot.Brake, left * (1 - 0.9 * powder) * rush * (0.35 + 0.65 * v), 1100 + 3800 * f.FreshScrub + 1200 * ice);
+            Put(BoardSlot.Brake, left * (1 - 0.9 * powder) * rush * (0.35 + 0.65 * v), 2200 + 3800 * f.FreshScrub + 1200 * ice);
 
             double air = f.OnLift ? 0.25 : f.OnSnow ? 1 - 0.45 * SnowShares.Unit(f.Rock) : 1;
             double wind = Math.Min(WindCap, 0.0011 * Math.Pow(Math.Max(0, f.Speed - WindFrom), 1.8)) * (f.Tuck ? 1.4 : 1) * air;

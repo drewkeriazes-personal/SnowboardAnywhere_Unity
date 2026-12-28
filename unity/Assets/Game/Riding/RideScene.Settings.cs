@@ -76,6 +76,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = look.NewSnow;
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
+            World.Level = s.AmbienceVolume;
             ApplyForestSound();
             ApplyBoardSound();
             _sounds.Audio.Board.RiderVoice.On = s.RiderVoice;

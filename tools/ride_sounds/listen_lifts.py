@@ -1,0 +1,51 @@
+"""
+Renders the lifts as they are heard from the snow to MP3s for Drew's ears, and measures them.
+
+    python listen_lifts.py <output folder>
+
+Each clip is stereo, through the shipped code; -riding has the board on groomed snow at 12 m/s under it. Needs ffmpeg,
+numpy, scipy and the .NET SDK.
+"""
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+from listen import HERE, RATE, TAKES, db
+
+
+def render():
+    """every clip, left and right"""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        for ogg in TAKES.parent.glob("*Sounds/*/*.ogg"):
+            raw = tmp / "takes" / ogg.relative_to(TAKES.parent).with_suffix(".f32")
+            raw.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-ac", "1", "-ar", str(RATE), "-f", "f32le", str(raw)], check=True)
+        subprocess.run(["dotnet", "run", "-c", "Release", "-v", "q", "--project", str(HERE / "render"), "--",
+                        str(tmp / "takes"), str(tmp / "out"), "lifts"], check=True)
+        return {p.stem: np.fromfile(p, np.float32).reshape(-1, 2) for p in sorted((tmp / "out").glob("*.f32"))}
+
+
+def lufs(path):
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", out)[-1])
+
+
+def main(out):
+    out.mkdir(parents=True, exist_ok=True)
+    clips = render()
+    print(f"{'':26}   LUFS  peak dB   left and right (dB) every tenth of the clip")
+    for name, x in clips.items():
+        path = out / f"{name}.mp3"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-c:a", "libmp3lame",
+                        "-q:a", "2", str(path)], input=x.tobytes(), check=True)
+        sides = " ".join("%.0f/%.0f" % tuple(db(np.sqrt((part[:, c] ** 2).mean())) for c in (0, 1)) for part in np.array_split(x, 10))
+        print(f"{name:26} {lufs(path):6.1f} {db(np.abs(x).max()):8.1f}   {sides}")
+
+
+if __name__ == "__main__":
+    main(pathlib.Path(sys.argv[1]))

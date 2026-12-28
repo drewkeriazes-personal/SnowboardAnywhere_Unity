@@ -208,6 +208,61 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.BackToMenu();
         }
 
+        /// <summary>
+        /// Beside a station the lift is heard, louder than further off; the frames that rest the ride's sounds rest it too (no
+        /// ride step, as under the lift picker; the map), and it is back with the ride. Ambience at 0 turns it off.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator ALiftIsHeardBesideItsStationAndRestsBehindAScreen()
+        {
+            yield return RideThreeSeconds();
+            var scene = _app.Scene;
+            var world = scene.World;
+            var lift = scene.Lifts.All.First(l => l.kind == LiftKind.chair);
+            IEnumerator At(double metres, int frames = 90)
+            {
+                var (x, y) = lift.UpAtBottom;
+                _app.Rides.Session.Place(lift.bottom[0] - x * metres, lift.bottom[1] - y * metres, 0, false);
+                for (int i = 0; i < frames; i++)
+                {
+                    yield return null;
+                    _app.Rides.Step(Dt, new Sim.Input());
+                    scene.LateFrame(Dt, RideView.Riding);
+                    scene.ListenFromCamera();
+                }
+            }
+            yield return At(60);
+            double far = world.Loudest;
+            yield return At(5);
+            Assert.That(world.Loudest, Is.GreaterThan(0.04).And.GreaterThan(1.5 * far), "beside the station");
+
+            yield return null;
+            scene.LateFrame(Dt, RideView.Riding);
+            Assert.That(world.Loudest, Is.Zero, "no ride step, as under the lift picker");
+            yield return At(5);
+            Assert.That(world.Loudest, Is.GreaterThan(0.04), "riding on");
+
+            _app.enabled = true;
+            _app.OpenMap();
+            yield return Run(0.5f);
+            Assert.AreEqual(AppState.Map, _app.State);
+            Assert.That(world.Loudest, Is.Zero, "the map");
+            var hits = world.Log = new List<(WorldSlot, V3, double)>();
+            yield return Run(10);
+            Assert.IsEmpty(hits, "the map: no clunks");
+            world.Log = null;
+            _app.Map.Close();
+            _app.enabled = false;
+
+            _app.Settings["ambience"] = 0.0;
+            _app.SettingChanged("ambience");
+            Assert.AreEqual(0, world.Level, "Ambience at 0");
+            _app.Settings["ambience"] = 1.0;
+            _app.SettingChanged("ambience");
+            Assert.AreEqual(1, world.Level);
+            _app.BackToMenu();
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator RideIsNotSilent()
         {

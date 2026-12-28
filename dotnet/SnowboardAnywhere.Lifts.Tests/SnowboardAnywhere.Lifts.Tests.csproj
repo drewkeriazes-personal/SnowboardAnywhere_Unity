@@ -14,6 +14,7 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftSounds.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
@@ -26,6 +27,7 @@
     <Compile Include="../SnowboardAnywhere.EngineFree.Tests/Repo.cs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />

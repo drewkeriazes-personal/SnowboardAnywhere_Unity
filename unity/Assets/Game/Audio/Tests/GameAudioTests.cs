@@ -49,6 +49,34 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 Assert.That(takes.Of(slot).Length, Is.GreaterThanOrEqualTo(slot == BoardSlot.Wind ? 1 : 2), SoundTakes.FolderOf(slot));
         }
 
+        /// <summary>every world slot has two or more recordings, and what is asked of it reaches a stereo output on its side</summary>
+        [Test]
+        public void EveryWorldSlotLoadsAndPlays()
+        {
+            var takes = WorldSounds.Takes();
+            foreach (WorldSlot slot in System.Enum.GetValues(typeof(WorldSlot)))
+                Assert.That(takes.Of(slot).Length, Is.GreaterThanOrEqualTo(2), WorldTakes.FolderOf(slot));
+            var go = new GameObject("WorldSounds");
+            try
+            {
+                var ws = go.AddComponent<WorldSounds>();
+                ws.enabled = false; // keeps the Editor's audio thread out of the test's calls
+                ws.Init();
+                Assert.That(go.GetComponent<AudioSource>().outputAudioMixerGroup, Is.SameAs(GameMixer.Group("SFX")));
+                var buffer = new float[1600];
+                double left = 0, right = 0;
+                for (int f = 0; f < 60; f++)
+                {
+                    ws.Sound.Keep(1, WorldSlot.LiftMotor, new V3(15, 0, 0), 0.2);
+                    ws.Sound.Step();
+                    ws.Fill(buffer, 2);
+                    for (int i = 0; i < buffer.Length; i += 2) { left += Mathf.Abs(buffer[i]); right += Mathf.Abs(buffer[i + 1]); }
+                }
+                Assert.That(right, Is.GreaterThan(1).And.GreaterThan(3 * left), "to the east, facing north");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         /// <summary>the shipped ice, flat and on edge, is one scrape: knocks in a dropped-in recording would show here</summary>
         [TestCase(0)] [TestCase(0.8)]
         public void TheIceRecordingsAreOneScrape(double edge)

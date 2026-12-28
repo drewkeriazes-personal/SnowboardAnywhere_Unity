@@ -423,6 +423,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "audio", title = "Volume", rows = new[] {
                 Slider("sfx", "Effects", 0, 1, 0.05, Pct, "Snow, wind, lifts and the Outrun monster."),
+                Slider("ambience", "Ambience", 0, 1, 0.05, Pct, "The mountain around you: the lifts as you ride near them. Part of Effects.")
+                    .With(r => r.get = s => s.AmbienceVolume),
                 Slider("music", "Music", 0, 1, 0.05, Pct, "The music volume."),
                 Toggle("mute", "Mute", "Silences everything."),
                 Toggle("riderVoice", "Rider voice", "Your rider now and then: a grunt on a hard landing, a breath, a laugh. Quiet, and never often.")
