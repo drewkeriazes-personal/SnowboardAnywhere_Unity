@@ -92,7 +92,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var patio = town.Patios.Single();
             var solid = new Solids();
             patio.Solid(solid);
-            Assert.That(solid.Decks.Single(), Has.Property("Item3").EqualTo(101.5), "the rider stands on it");
+            Assert.That(solid.Decks.Single().to, Is.EqualTo(101.5), "the rider stands on it");
             Assert.That(patio.Tables, Is.Not.Empty);
             foreach (var (x, y, r, from, to) in solid.Posts)
             {

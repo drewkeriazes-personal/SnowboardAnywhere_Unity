@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Buildings
             void Ring(Coat c, params (double, double)[] line) => _m.Turned(foot, Up, line, YurtSides, c);
             Ring(_dress.Timber, (r + 0.1, _low), (r + 0.1, Platform), (r, Platform));
             Ring(Canvas, (r, Platform), (r, _height));
-            Ring(Hem, (r, _height - 0.1), (brim, _height - 0.1), (brim, _height));
+            Ring(Hem, (r, _height - 0.05), (brim, _height - 0.05), (brim, _height));
             Ring(Snow, (brim, _height), (brim - 0.12, _height + snow), (Crown, tip - 0.1), (0, tip));
             // the door, in the side the outline starts on
             var p = _p.Points[0];
