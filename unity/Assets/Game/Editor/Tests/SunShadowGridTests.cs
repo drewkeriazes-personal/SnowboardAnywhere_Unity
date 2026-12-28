@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
     /// The sun's shadow map under a running day clock (an hour a minute): its texels stay where they are over the snow by the
-    /// camera as the sun turns, 4.1 km from the world's origin as a ride is. One that slides a good part of a texel a frame
-    /// shows as shadow edges dancing. On the GPU.
+    /// camera as the sun turns, 4.1 km from the world's origin as a ride is. One that slides them a centimetre or more a
+    /// frame, about a pixel at the chase camera's distance, shows as shadow edges dancing. On the GPU.
     /// </summary>
     public sealed class SunShadowGridTests
     {
@@ -45,9 +45,10 @@ namespace SnowboardAnywhere.Game.EditorTests
             var sky = SkyRig.Create(new PackMeta { LonLat = new[] { -106.07, 39.48 }, ZMin = 2800, ZMax = 3900 }, hour: 13);
             sky.Clock.Speed = 60;
             var texels = new Vector2[cascades];
+            var size = new float[cascades];
             void Read(ScriptableRenderContext context, Camera c)
             {
-                if (c == cam) Texels(context, c, urp, post.transform.position, texels);
+                if (c == cam) Texels(context, c, urp, post.transform.position, texels, size);
             }
             RenderPipelineManager.beginCameraRendering += Read;
             try
@@ -66,15 +67,16 @@ namespace SnowboardAnywhere.Game.EditorTests
                     cam.Render();
                     for (int k = 0; k < cascades; k++)
                     {
-                        if (i > 0) worst[k] = Mathf.Max(worst[k], Mathf.Max(Slid(texels[k].x - last[k].x), Slid(texels[k].y - last[k].y)));
+                        if (i > 0) worst[k] = Mathf.Max(worst[k],
+                            100 * size[k] * Mathf.Max(Slid(texels[k].x - last[k].x), Slid(texels[k].y - last[k].y)));
                         last[k] = texels[k];
                     }
                 }
                 TestContext.WriteLine(
-                    $"texels slid a frame at most, by cascade: {string.Join(" ", worst)}; the light {off} degrees off the sun");
+                    $"texels slid a frame at most, by cascade: {string.Join(" ", worst)} cm; the light {off} degrees off the sun");
                 Assert.That(Vector3.Angle(from, sky.SunDir), Is.GreaterThan(0.3f), "the sun moves");
                 Assert.That(off, Is.LessThan(0.05f), "the light follows it");
-                foreach (float w in worst) Assert.That(w, Is.LessThan(0.1f), "the texels jump under the shadows");
+                foreach (float w in worst) Assert.That(w, Is.LessThan(1f), "cm: the texels jump under the shadows");
             }
             finally
             {
@@ -90,8 +92,9 @@ namespace SnowboardAnywhere.Game.EditorTests
         /// <summary>texels moved, whole ones aside: a map moved by whole texels draws the same edges</summary>
         static float Slid(float d) => Mathf.Abs(d - Mathf.Round(d));
 
-        /// <summary>where the point falls in each cascade's map, in texels, as URP asks Unity for it (ShadowUtils)</summary>
-        static void Texels(ScriptableRenderContext context, Camera cam, UniversalRenderPipelineAsset urp, Vector3 point, Vector2[] texels)
+        /// <summary>where the point falls in each cascade's map, in texels, and a texel's side (m), as URP asks for it (ShadowUtils)</summary>
+        static void Texels(ScriptableRenderContext context, Camera cam, UniversalRenderPipelineAsset urp, Vector3 point, Vector2[] texels,
+            float[] size)
         {
             Assert.That(cam.TryGetCullingParameters(out var p), Is.True);
             p.shadowDistance = urp.shadowDistance;
@@ -108,6 +111,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                 // doubles: at 4 km a float's own rounding is a good part of a hundredth of a texel
                 double x = (double)view.m00 * point.x + (double)view.m01 * point.y + (double)view.m02 * point.z + view.m03;
                 double y = (double)view.m10 * point.x + (double)view.m11 * point.y + (double)view.m12 * point.z + view.m13;
+                size[k] = 2 / (proj.m00 * side);
                 texels[k] = new Vector2(Part((x * proj.m00 + proj.m03) * side / 2), Part((y * proj.m11 + proj.m13) * side / 2));
             }
         }
