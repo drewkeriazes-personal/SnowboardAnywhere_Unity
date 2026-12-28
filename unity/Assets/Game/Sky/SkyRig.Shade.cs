@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.Sky
         public double CloudSun(double x, double y, double z)
         {
             double strength = CloudStrength;
-            return strength > 0 ? cloudShade.Share(x, y, z, Light.LightDirPack, CloudTime, Weather.Coverage(Drawn), strength) : 1;
+            return strength > 0 ? cloudShade.Share(x, y, z, Light.LightDirPack, CloudWind, Weather.Coverage(Drawn), strength) : 1;
         }
 
         /// <summary>null, said once, with no shader for it</summary>
@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             double strength = CloudStrength;
             if (strength <= 0 || !(ShadePass() is CloudShadePass shade)) return;
-            shade.Aim(cam.transform.position, Light.LightDirPack, CloudTime, Weather.Coverage(Drawn), strength);
+            shade.Aim(cam.transform.position, Light.LightDirPack, CloudWind, Weather.Coverage(Drawn), strength);
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(shade);
         }
     }

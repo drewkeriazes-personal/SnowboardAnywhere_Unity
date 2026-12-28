@@ -1,6 +1,7 @@
 // The mountains' shade (HorizonMap, uploaded by MountainShade.Unity.cs): how much of the direct sun, or the moon at night,
-// clears the ground between here and it, and past that the clouds' (CloudShadow.hlsl), with or without the mountains'. Every lit surface out of doors multiplies its main light's colour by it, so a
+// clears the ground between here and it. Every lit surface out of doors multiplies its main light's colour by it, so a
 // ridge takes the direct light and leaves the sky's fill. Snow takes both shares: its scattered light goes more slowly.
+// The clouds' shade (CloudShadow.hlsl) is in the same answer, whether or not the mountains' is on.
 #ifndef SBA_TERRAIN_HORIZON
 #define SBA_TERRAIN_HORIZON
 

@@ -21,6 +21,13 @@ namespace SnowboardAnywhere.Game.Sky
         public static double Coverage(Cover c) =>
             c == Cover.SunnySnow ? 0.34 : c == Cover.Few ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
 
+        /// <summary>
+        /// Seconds of wind the clouds have had when their clock is at 0. Sunny snow's are the first a new player sees: from 0,
+        /// one 3 km across stands over the start in Vail's bowls for seven minutes of a 9:30 morning. From here the start is in
+        /// the sun for ten, with the shadows coming up the bowls ahead
+        /// </summary>
+        public static double CloudsFrom(Cover c) => c == Cover.SunnySnow ? 3300 : 0;
+
         /// <summary>full overcast: the deck is drawn by the sky, not ray marched</summary>
         public static bool IsOvercast(Cover c) => c == Cover.Overcast || c == Cover.Flurries;
 

@@ -40,6 +40,7 @@ namespace SnowboardAnywhere.Game.Sky
         public Cover Drawn => Weather.Drawn(Cover, overview);
         /// <summary>seconds of wind: where the cumulus are (TS Clouds.time; advances in play mode, 0 for a still)</summary>
         public double CloudTime;
+        double CloudWind => CloudTime + Weather.CloudsFrom(Drawn);
         /// <summary>the faint glow round bright snow (<see cref="SnowGlarePass"/>), off on Low</summary>
         public bool Glare = true;
         /// <summary>cumulus march steps (TS Quality: high 64, medium 44, low 28)</summary>
@@ -294,7 +295,7 @@ namespace SnowboardAnywhere.Game.Sky
                 if (cam.farClipPlane != far) cam.farClipPlane = far;
             }
             if (pass.Clouds != null)
-                pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
+                pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudWind, (float)Weather.Coverage(Drawn), CloudSteps, 0));
             var renderer = cam.GetUniversalAdditionalCameraData().scriptableRenderer;
             ShadeFor(cam);
             renderer.EnqueuePass(pass);

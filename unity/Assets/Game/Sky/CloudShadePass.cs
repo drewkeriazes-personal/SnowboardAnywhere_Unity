@@ -55,7 +55,8 @@ namespace SnowboardAnywhere.Game.Sky
             double x = Math.Round((at.x + east * (CloudShade.Floor - at.z)) / texel) * texel;
             double y = Math.Round((at.y + north * (CloudShade.Floor - at.z)) / texel) * texel;
             _material.SetVector(MiddleId, new Vector4((float)x, (float)y, (float)CloudShade.MapSize, CloudShade.MapTexels));
-            _material.SetVector(LookId, new Vector4((float)strength, (float)CloudShade.Extinction, CloudShade.Steps, (float)CloudShade.MapEase));
+            _material.SetVector(LookId,
+                new Vector4((float)strength, (float)CloudShade.Extinction, CloudShade.Steps, (float)CloudShade.MapEase));
             _material.SetVector(SunDirId, new Vector4((float)light[0], (float)light[2], (float)-light[1], 0)); // three.js world
             _material.SetVector(ParamsId, new Vector4((float)time, (float)cover, 0, 0));
 

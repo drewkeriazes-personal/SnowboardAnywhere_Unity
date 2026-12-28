@@ -83,6 +83,18 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         }
 
         [Test]
+        public void ANewPlayerStartsInTheSunWithShadowsOnTheBowlsAhead()
+        {
+            var light = Light(Cover.SunnySnow, 24.4);
+            double from = Weather.CloudsFrom(Cover.SunnySnow);
+            for (double t = 0; t <= 480; t += 30) // the Back Bowls gateway, meta.start of the Vail pack
+                Assert.That(Clouds.Share(-722, 510, 3420, light.LightDirPack, from + t, Weather.Coverage(Cover.SunnySnow),
+                    CloudShade.Strength), Is.GreaterThan(0.97), $"{t} s in");
+            Assert.That(Bowl(Cover.SunnySnow, from).shaded, Is.GreaterThan(0.02), "at once");
+            Assert.That(Bowl(Cover.SunnySnow, from + 480).shaded, Is.GreaterThan(0.08), "and more of it by then");
+        }
+
+        [Test]
         public void BrokenCloudLeavesSunAndShadeBothOnTheGround()
         {
             var (shaded, darkest) = Bowl(Cover.Broken, 0);
