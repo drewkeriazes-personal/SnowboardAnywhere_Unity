@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Monster
         const float Most = 0.75f;
 
         static readonly int LagId = Shader.PropertyToID("_YetiLag"), SnowId = Shader.PropertyToID("_YetiSnow"),
-            TimeId = Shader.PropertyToID("_YetiTime");
+            TimeId = Shader.PropertyToID("_YetiTime"), SpeckId = Shader.PropertyToID("_YetiSpeck");
 
         readonly Transform[] parts;
         readonly Vector3[] at, weight, speed;
@@ -69,6 +69,14 @@ namespace SnowboardAnywhere.Game.Monster
                 lag[i] = Vector3.ClampMagnitude(weight[i] - to, Most);
             }
             still = false;
+        }
+
+        /// <summary>no lock hangs or swings on the meshes drawn now, until <see cref="Dress"/>: he is drawn too small for his hair</summary>
+        public static void Speck(YetiBody yeti)
+        {
+            var speck = new MaterialPropertyBlock();
+            speck.SetFloat(SpeckId, 1);
+            yeti.Set(speck);
         }
 
         /// <summary>the shader's values onto the meshes drawn now; `snow` 0..1, how far he is out on it: what his coat carries, and its light on him</summary>
