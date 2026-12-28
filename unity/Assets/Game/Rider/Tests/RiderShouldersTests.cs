@@ -205,6 +205,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var r = On(gear);
             var view = View(RiderModel.V4);
+            r.StrapState = StrapState.Off;
+            for (int i = 0; i <= 40; i++) // unstrapping, his hand on its way to the gear, not only once it holds it
+            {
+                r.StrapT = i / 40.0 * Tuning.UnstrapTime;
+                view.Update(r, Dt, false, false);
+                WithTheArms(view, $"{r.FootU:P0} out of the {gear}'s bindings");
+            }
+            r.StrapState = StrapState.None;
             r.IsOnFoot = true;
             for (int i = 0; i < 180; i++) view.Update(r, Dt, false, false);
             WithTheArms(view, $"on foot with the {gear}");
@@ -212,6 +220,19 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             r.Vy = 8; r.Speed = 8;
             for (int i = 0; i < 180; i++) view.Update(r, Dt, i > 90, false);
             WithTheArms(view, $"riding the {gear} in a tuck");
+        }
+
+        [Test]
+        public void FoldedOverTheBoard()
+        {
+            var r = On();
+            var view = View(RiderModel.V4);
+            r.Vy = 14; r.Speed = 14; r.Squat = 1;
+            for (int i = 0; i < 120; i++)
+            {
+                view.Update(r, Dt, false, false);
+                WithTheArms(view, $"{i} frames into a squat");
+            }
         }
 
         [Test]
