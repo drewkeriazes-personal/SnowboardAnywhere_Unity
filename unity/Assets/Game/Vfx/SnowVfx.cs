@@ -135,7 +135,8 @@ namespace SnowboardAnywhere.Game.Vfx
             LookAhead(b);
             if (Sky == null) return;
             var (x, y, z) = WorldFrame.ToPack(b.Surface);
-            var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z, MountainSun?.Invoke(x, y));
+            var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z,
+                MountainSun?.Invoke(x, y), Sky.CloudSun(x, y, z));
             SprayColor = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)Sky.Light.Exposure);
             SpraySun = Rgb(Sky.Light.SunColor, Sky.Light.SunIntensity * light.Sunlit);
         }
@@ -202,13 +203,14 @@ namespace SnowboardAnywhere.Game.Vfx
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
-        /// <summary>the flakes fall in a ridge's shade with the camera; w 0 leaves them their one grey</summary>
+        /// <summary>the flakes fall in a ridge's shade, or a cloud's, with the camera; w 0 leaves them their one grey</summary>
         public void LightFlakes(Vector3 eye)
         {
             FlakeSun = Vector4.zero;
             if (Sky == null || Snow.Count == 0 || !Snow.Look.Sunlit) return;
             var (x, y, z) = WorldFrame.ToPack(eye);
-            flakeLight.Update(Application.isPlaying ? Time.deltaTime : 0, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
+            flakeLight.Update(Application.isPlaying ? Time.deltaTime : 0, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z,
+                cloudSun: Sky.CloudSun(x, y, z));
             FlakeSun = Rgb(Sky.Light.SunColor, Sky.Light.SunIntensity * flakeLight.Sunlit) + new Vector4(0, 0, 0, 1);
         }
 
