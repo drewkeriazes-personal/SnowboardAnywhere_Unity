@@ -276,18 +276,20 @@ namespace SnowboardAnywhere.Audio.Tests
         public void AWholeTakePlaysFromStartToEndAndNeverTwiceRunning()
         {
             var reader = new GrainReader(new[] { Climb(1), Climb(-1), Climb(10) }, SR, new Rng(5), whole: true);
-            int was = 0, changes = 0;
+            const double Round = 2 - 0.12; // s from one take's start to the next's
+            int was = 0, wasTake = 0, changes = 0;
             for (int i = 0; i < 30 * SR; i++)
             {
                 float x = reader.Next();
                 if (i % (SR / 10) != 0) continue;
                 int now = x < -0.1 ? 1 : x > 1.1 ? 2 : 0; // only the middle of a take tells it surely
-                double into = i / (double)SR % (2 - 0.12);
+                double into = i / (double)SR % Round;
                 if (into < 1 || into > 1.7) continue;
                 double level = (now == 2 ? 10 : 1) * into / 2;
                 Assert.That(Math.Abs(x), Is.EqualTo(level).Within(2).Percent, $"at {i / (double)SR:F1} s, straight through");
-                if (into < 1.1 && i > 2 * SR) { Assert.That(now, Is.Not.EqualTo(was), "another take"); changes++; }
-                was = now;
+                int take = (int)(i / (double)SR / Round);
+                if (take != wasTake) { Assert.That(now, Is.Not.EqualTo(was), "another take"); changes++; }
+                (was, wasTake) = (now, take);
             }
             Assert.That(changes, Is.GreaterThan(10));
         }
