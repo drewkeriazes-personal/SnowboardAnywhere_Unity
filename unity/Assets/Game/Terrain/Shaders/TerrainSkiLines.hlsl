@@ -1,0 +1,95 @@
+// The day's ski lines on open snow, each a real curve (SkiLineRider.cs) measured per pixel: SkiLineGrid.cs names the
+// stretches near each cell, so a line is the same one from across the valley and underfoot. A groove is a Gaussian, and
+// widening it by the pixel's footprint across it is the exact filter: far off it is a pixel wide and that much weaker, with
+// nothing left to shimmer. It is dark by its own shadow, so by how far across the sun it runs. Pack metres.
+#ifndef SBA_TERRAIN_SKI_LINES
+#define SBA_TERRAIN_SKI_LINES
+
+Texture2D<float4> _SkiLineCells;  // up to four stretches: the first point's index x 16, plus the arcs in it; 0 is none
+Texture2D<float4> _SkiLinePoints; // x, y from the grid's corner, the bow of the arc to the next, 16 widths plus the rank
+float4 _SkiLineAt;                // the grid's corner, its cells across and up; 0 with no lines
+float4 _SkiLineDay;               // the ranks that show: from, to; a groove's depth (m)
+
+#define SKI_LINE_CELL 8.0
+#define SKI_LINE_WIDE 1024
+// m: half the width of a groove, as its Gaussian's deviation
+#define SKI_LINE_HALF 0.17
+// a pixel this wide across a line (as a deviation, m) starts to lose it, and this wide has: inside the grid's reach of 4.5 m
+#define SKI_LINE_FADE float2(1.1, 1.9)
+// the share of the snow's light a groove in full shade of itself loses, and what its walls hide of the sky
+#define SKI_LINE_SHADE 0.75
+#define SKI_LINE_SKY 0.25
+
+struct SkiLineSnow
+{
+    float2 rise;  // the groove's slope, per m east and north
+    float cover;  // how much of the pixel is groove, 0..1
+    float shade;  // the share of the direct sun it keeps off the pixel
+};
+
+// the nearest arc of a stretch: signed distance to it, the unit normal the distance grows along, its width and rank
+float SkiLineNearest(float2 p, uint run, out float2 normal, out float width, out float rank)
+{
+    uint first = run >> 4, arcs = run & 15u;
+    float best = 1e6, d = 1e3;
+    normal = float2(1.0, 0.0); width = 0.0; rank = 0.0;
+    float4 a = _SkiLinePoints.Load(int3(first % SKI_LINE_WIDE, first / SKI_LINE_WIDE, 0));
+    rank = frac(a.w);
+    [loop] for (uint k = 1; k <= arcs; k++)
+    {
+        uint i = first + k;
+        float4 b = _SkiLinePoints.Load(int3(i % SKI_LINE_WIDE, i / SKI_LINE_WIDE, 0));
+        float2 chord = b.xy - a.xy, q = p - a.xy;
+        float l = max(length(chord), 1e-3);
+        float2 along = chord / l, left = float2(-along.y, along.x);
+        float t = dot(q, along) / l, on = saturate(t), past = (t - on) * l;
+        float away = dot(q, left) - 4.0 * a.z * on * (1.0 - on); // off the arc: a parabola through the bow
+        float2 n = normalize(left - along * (4.0 * a.z * (1.0 - 2.0 * on) / l));
+        away *= dot(left, n);
+        float far = away * away + past * past;
+        if (far < best)
+        {
+            best = far;
+            d = past == 0.0 ? away : sqrt(far) * (away < 0.0 ? -1.0 : 1.0);
+            normal = n;
+            width = lerp(floor(a.w), floor(b.w), on) / 16.0;
+        }
+        a = b;
+    }
+    return d;
+}
+
+// p, dx, dy: pack xy and its change over a pixel; up: the ground's normal and toSun the light, pack axes
+SkiLineSnow SkiLinesAt(float2 p, float2 dx, float2 dy, float3 up, float3 toSun)
+{
+    SkiLineSnow o = (SkiLineSnow)0;
+    float2 at = p - _SkiLineAt.xy, cell = floor(at / SKI_LINE_CELL);
+    float4 runs = 0.0;
+    [branch] if (_SkiLineDay.y > _SkiLineDay.x && all(cell >= 0.0) && all(cell < _SkiLineAt.zw)) runs = _SkiLineCells.Load(int3(cell, 0));
+    // how far a wall a metre high throws its shadow over this slope, east and north
+    float facing = dot(up, toSun);
+    float2 shadow = (toSun - up * facing).xy / max(facing, 0.12) * (facing > 0.0);
+    float open = 1.0, lit = 1.0;
+    [loop] for (int k = 0; k < 4; k++)
+    {
+        if (runs[k] == 0.0) break;
+        float2 n; float width, rank;
+        float d = SkiLineNearest(at, (uint)runs[k], n, width, rank);
+        // the last riders' lines come in as the hour moves, and at the end of the day all are in
+        float shown = step(_SkiLineDay.x, rank) * saturate((_SkiLineDay.y * 1.02 - rank) * 60.0);
+        float pixel = 0.5 * length(float2(dot(n, dx), dot(n, dy)));
+        shown *= (1.0 - smoothstep(SKI_LINE_FADE.x, SKI_LINE_FADE.y, pixel)) * (width > 0.0);
+        if (shown <= 0.0) continue;
+        float half0 = SKI_LINE_HALF * max(width, 0.05), var = half0 * half0 + pixel * pixel;
+        float g = shown * half0 / sqrt(var) * exp(-0.5 * d * d / var);
+        float depth = _SkiLineDay.z * min(width, 1.0);
+        o.rise += n * (depth * g * d / var);
+        open *= 1.0 - g;
+        lit *= 1.0 - g * SKI_LINE_SHADE * saturate(depth * abs(dot(shadow, n)) / (2.0 * half0));
+    }
+    o.cover = 1.0 - open;
+    o.shade = 1.0 - lit;
+    return o;
+}
+
+#endif

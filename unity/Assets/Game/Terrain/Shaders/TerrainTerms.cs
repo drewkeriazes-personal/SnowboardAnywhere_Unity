@@ -52,6 +52,8 @@ namespace SnowboardAnywhere.Game.Terrain
         FarRelief = 1 << 22,
         /// <summary>the mountains' shade from the horizon map</summary>
         MountainShade = 1 << 23,
+        /// <summary>the day's ski lines on open snow</summary>
+        SkiLines = 1 << 24,
     }
 
     /// <summary>

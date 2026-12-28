@@ -157,6 +157,7 @@ namespace SnowboardAnywhere.Game.Riding
         double _snowCover;
         /// <summary>the hours the trees have shed since it last snowed in this session (none until it snows)</summary>
         readonly StormClock _sinceSnow = new StormClock();
+        readonly SkiLineDay _skiLines = new SkiLineDay();
         /// <summary>the cover the moguls, wells and snowpack were last set for</summary>
         double _snowpackCover = double.NaN;
         /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
@@ -257,6 +258,8 @@ namespace SnowboardAnywhere.Game.Riding
             TerrainLook.SetIce(Session.Rider.SnowWorld);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
+            var (from, to) = _skiLines.At(hour, _cover);
+            SkiLineMap.SetDay(from, to, _snowCover);
             // the menu's recorded riders rode smooth groomers
             bool smooth = _options.NoMoguls || HeldConditions != null;
             Terrain.SetAfternoon(smooth ? 0 : DaySnow.Bumps(hour, _snowCover, Session.Rider.JumpMode));
