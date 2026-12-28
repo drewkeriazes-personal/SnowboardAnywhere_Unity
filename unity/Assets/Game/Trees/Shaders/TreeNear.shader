@@ -239,12 +239,11 @@ Shader "Game/Trees/Near"
             #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             #include "TreeNearLight.hlsl"
 
-            // the pads up close: the share of their noise that is lumps of some 12 cm, how much the needles fray their edge, how far
-            // over it they bridge a gap (both in the noise), their height (m), and how far in from the edge they are full height
-            static const float PAD_LUMP = 0.6, PAD_FRAY = 0.5, PAD_BRIDGE = 0.1, PAD_HIGH = 0.05, PAD_ROUND = 0.35;
+            // the pads up close: the share of their noise that is lumps, how much the needles fray their edge, how far over it they
+            // bridge a gap (both in the noise), how much their edge darkens, and how far in from it they are full white
+            static const float PAD_LUMP = 0.6, PAD_FRAY = 0.5, PAD_BRIDGE = 0.1, PAD_EDGE = 0.2, PAD_ROUND = 0.3;
             // between lumps: how far the snow sinks (m) and darkens, and how much less of a deep load's snow lies there
-            static const float LUMP_HIGH = 0.1, LUMP_SHADE = 0.3, LUMP_GAP = 0.2;
-            static const float3x3 LUMP_TURN = float3x3(0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64); // a rotation
+            static const float LUMP_HIGH = 0.09, LUMP_SHADE = 0.25, LUMP_GAP = 0.2;
             // the needles up close: how much their painted light and dark is raised, and how far toward grey they go (their wax)
             static const float NEEDLE_CONTRAST = 2.5, NEEDLE_GREY = 0.3;
 
@@ -279,11 +278,10 @@ Shader "Game/Trees/Near"
                 float load = i.snow.z, ghost = i.snow.w, ghostK = ghost * (1.0 - shed), pad = TreePadOf(i.color.a, ghostK);
                 float4 soft = SAMPLE_TEXTURE2D_BIAS(_TreeAtlas, sampler_TreeAtlas, i.uv, 3.0);
                 float needles = (tex.g - soft.g) * close, lump = pad * close;
-                // two sizes of lump, turned from each other, so they fall in no rows
-                float mound = 0.5;
-                UNITY_BRANCH if (lump * load > 0.0)
-                    mound = lerp(TreeSnowNoise(i.snowRel * 6.0), TreeSnowNoise(mul(LUMP_TURN, i.snowRel) * 13.0), 0.4);
-                float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound, PAD_LUMP * lump) - LUMP_GAP * lump * load;
+                float px = length(fwidth(i.snowRel));
+                float4 mound = float4(0.5, 0.0, 0.0, 0.0);
+                UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, px);
+                float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound.x, PAD_LUMP * lump) - LUMP_GAP * lump * load;
                 float lie = lumps - PAD_FRAY * pad * needles;
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);
                 float3 gN = normalize(cross(ddx(i.snowRel), ddy(i.snowRel)));
@@ -315,7 +313,7 @@ Shader "Game/Trees/Near"
                     float light;
                     cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, lie, l2, ghostK, _SnowK,
                         i.color.a, edge, bent.xz, light);
-                    light *= 1.0 - LUMP_SHADE * lump * (1.0 - smoothstep(0.2, 0.6, mound));
+                    light *= 1.0 - lump * (LUMP_SHADE * (1.0 - smoothstep(0.2, 0.6, mound.x)) + PAD_EDGE * (1.0 - saturate(over / PAD_ROUND)));
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }
@@ -332,8 +330,7 @@ Shader "Game/Trees/Near"
                 }
             #endif
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
-                float up = saturate(over / PAD_ROUND);
-                n = normalize(lerp(n, TreeLumpNormal(n, i.positionWS, PAD_HIGH * up * (2.0 - up) + LUMP_HIGH * mound), lump * cov));
+                n = TreeLumpNormal(n, LUMP_HIGH * lump * cov * mound.yzw);
                 float3 sky = SampleSH(n), bounce = sun.color * TreeSnowBounce(n, sun.direction) * close;
                 float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) + sky * lerp(1.0, TREE_SNOW_SHADE, cov) + bounce)
                     + TREE_WAX * close * (1.0 - cov) * (sky + bounce)
