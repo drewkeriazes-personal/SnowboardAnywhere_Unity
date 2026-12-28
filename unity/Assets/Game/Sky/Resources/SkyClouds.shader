@@ -20,6 +20,10 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
             #include "Assets/Game/Sky/Shaders/CloudDensity.hlsl"
 
             #define SIGMA 0.09
+            #define CLEAR 4
+            #define BELLY 0.5   // the light from the snow and the sky that a thick cloud's underside gives back
+            #define THROUGH 0.05 // and the sun's that comes down through a thin one, its color kept
+            #define PALE 0.45    // and what it adds in the sky's color, scattered on the way
 
             float4 _SA_Frustum[3];  // Unity world: right * tan, up * tan, forward
             float4 _SA_CloudCam;    // the camera (three.js world)
@@ -49,20 +53,25 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                 if (t0 > 120000.0) return 0;
                 t1 = min(t1, t0 + 14000.0); // grazing rays: cap the path through the slab
                 int steps = (int)_SA_CloudParams.z;
-                float dt = (t1 - t0) / steps;
-                float t = t0 + dt * Ign(i.positionCS.xy);
+                // long strides through the clear, short ones from just before a cloud: a stride can be 300 m, and jittered by
+                // that much an edge combs into streaks
+                float stride = (t1 - t0) / steps, fine = clamp(stride / 5.0, min(25.0, stride), stride);
+                float t = t0 + stride * Ign(i.positionCS.xy);
+                int clear = CLEAR; // short strides since the last cloud; CLEAR and over: long ones
                 float3 s3 = _SA_CloudSunDir.xyz;
                 float cosS = dot(rd, s3);
                 float T = 1.0;
                 float3 L = 0;
                 float tHit = -1.0;
                 static const float lens[6] = { 70.0, 110.0, 170.0, 260.0, 400.0, 620.0 };
-                [loop] for (int k = 0; k < steps; k++)
+                [loop] for (int k = 0; k < steps + 40 && t < t1; k++)
                 {
                     float3 p = ro + rd * t;
                     float d = Density(p, false);
                     if (d > 0.0)
                     {
+                        if (clear >= CLEAR) { clear = 0; t = max(t0, t - stride + fine); continue; }
+                        clear = 0;
                         d = Density(p, true);
                         if (d > 0.001)
                         {
@@ -77,14 +86,19 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                             [unroll] for (int o = 0; o < 2; o++) { sun += bsc * Phase(cosS, kk) * exp(-od * SIGMA * a); a *= 0.5; bsc *= 0.5; kk *= 0.5; }
                             float powder = 1.0 - exp(-d * 2.0 * 6.0);
                             sun *= _SA_CloudSun.rgb * lerp(1.0, powder, 0.5 + 0.5 * (1.0 - cosS) * 0.5) * 9.0;
-                            float3 amb = lerp(_SA_CloudGround.rgb, _SA_CloudSky.rgb, smoothstep(0.0, 0.7, h)) * (0.5 + 0.5 * h);
-                            float tr = exp(-d * SIGMA * dt);
+                            // what comes out after many bounces: a thick cloud's belly keeps about half, a thin rim all of it, so
+                            // the underside is shaped by the cloud over it and not one flat grey
+                            float through = 1.0 / (1.0 + 0.11 * od * SIGMA);
+                            float3 amb = lerp(_SA_CloudGround.rgb, _SA_CloudSky.rgb, smoothstep(0.0, 0.7, h)) * (lerp(BELLY, 1.0, max(h, through)) + PALE * through) * (1.15 - 0.4 * d);
+                            amb += _SA_CloudSun.rgb * (THROUGH * through);
+                            float tr = exp(-d * SIGMA * fine);
                             L += T * (sun + amb) * (1.0 - tr); // energy-conserving: (S - S tr) / sig * sig
                             T *= tr;
                             if (T < 0.015) break;
                         }
                     }
-                    t += dt;
+                    else clear++;
+                    t += clear >= CLEAR ? stride : fine;
                 }
                 float alpha = 1.0 - T;
                 // aerial perspective: distant clouds take on the horizon haze

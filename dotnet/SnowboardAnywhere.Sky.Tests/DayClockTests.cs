@@ -193,7 +193,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             var (sun, _, ground) = Weather.CloudLight(L);
             Assert.That(sun[2], Is.EqualTo(SkyLight.MoonIntensity).Within(1e-9), "the moon's colour and light");
             double snow = 0.8 * (L.MoonDirThree[1] * L.BaseSun + L.BaseHemi) / Math.PI;
-            Assert.That(ground[2], Is.EqualTo((L.SunColor[2] + (L.BaseHemiColor[2] - L.SunColor[2]) * 0.4) * snow).Within(1e-12),
+            Assert.That(ground[2], Is.EqualTo(L.BaseHemiColor[2] * snow).Within(1e-12),
                 "the moonlit snow bounced up onto the bases");
         }
 

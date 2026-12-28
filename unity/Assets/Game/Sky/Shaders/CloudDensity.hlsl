@@ -38,6 +38,7 @@ float CloudForm(float3 p, out float h)
 
 float CloudWorn(float c, float h, float detail)
 {
+    detail = lerp(DETAIL_MEAN, detail, smoothstep(0.08, 0.28, c)); // carves the cloud, but leaves no specks out past its edge
     float m = lerp(detail, 1.0 - detail, saturate(h * 4.0)); // wispy base, billowy top
     return saturate(RemapTs(c, m * 0.45, 1.0, 0.0, 1.0));
 }

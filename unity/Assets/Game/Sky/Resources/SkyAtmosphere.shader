@@ -44,7 +44,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 _SA_Moon;         // xyz toward the moon (Unity world), w the night
 
             float4 _SA_Glow;         // rgb the haze's colour toward the sun (display), w the most of it
-            float4 _SA_GlowShape;    // x how soon it comes with depth, y the lobe's g
+            float4 _SA_GlowShape;    // x how soon it comes with depth, y the lobe's g, z m: the haze is thin nearer than this
 
             // TS Atmosphere.ts cHash / cNoise / cFbm
             float CHash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -89,7 +89,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
 
             float HazeDepth(float y0, float y1, float t)
             {
-                return AtmoLayer(_SA_Atmo[0].x, _SA_Atmo[0].y, _SA_Atmo[0].z, y0, y1, t) + AtmoLayer(_SA_Atmo[8].x, _SA_Atmo[8].y, _SA_Atmo[8].z, y0, y1, t);
+                return AtmoLayer(_SA_Atmo[0].x, _SA_Atmo[0].y, _SA_Atmo[0].z, y0, y1, t) * (t / max(t + _SA_GlowShape.z, 1e-3)) + AtmoLayer(_SA_Atmo[8].x, _SA_Atmo[8].y, _SA_Atmo[8].z, y0, y1, t);
             }
 
             // the sun scattered on through the haze (Henyey-Greenstein, 1 at the sun and 0 from square to it): warm, and
@@ -199,7 +199,11 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float3 d = Sky(normalize(dir), pixel);
                 if (_SA_Weather.z > 0.5)
                 {
-                    float4 c = SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv, 0);
+                    // four reads over 3 x 3 of its half-size pixels: the march's jitter evens out over that many
+                    float2 size; _SA_Clouds.GetDimensions(size.x, size.y);
+                    float2 px = 0.5 / size, qx = float2(px.x, -px.y);
+                    float4 c = 0.25 * (SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv + px, 0) + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv - px, 0)
+                        + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv + qx, 0) + SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv - qx, 0));
                     if (c.a >= 0.004) d = lerp(d, AtmoDisplay(c.rgb / c.a), c.a);
                 }
                 return d;
