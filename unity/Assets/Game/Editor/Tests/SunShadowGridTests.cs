@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.EditorTests
 
         [TestCase(1, 0f, TestName = "one cascade, at the origin")]
         [TestCase(1, 4164f, TestName = "one cascade, 4.1 km out")]
+        [TestCase(2, 0f, TestName = "two cascades, at the origin")]
+        [TestCase(2, 4164f, TestName = "two cascades, 4.1 km out")]
         [TestCase(4, 0f, TestName = "four cascades, at the origin")]
         [TestCase(4, 4164f, TestName = "four cascades, 4.1 km out")]
         public void TheShadowsHoldStillWhileTheClockRuns(int cascades, float away)
@@ -101,7 +103,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             for (int k = 0; k < n; k++)
             {
                 Assert.That(culled.ComputeDirectionalShadowMatricesAndCullingPrimitives(0, k, n,
-                    n > 1 ? urp.cascade4Split : new Vector3(1, 0, 0),
+                    n > 2 ? urp.cascade4Split : n > 1 ? new Vector3(urp.cascade2Split, 1, 0) : new Vector3(1, 0, 0),
                     side, 0.2f, out var view, out var proj, out _), Is.True);
                 // doubles: at 4 km a float's own rounding is a good part of a hundredth of a texel
                 double x = (double)view.m00 * point.x + (double)view.m01 * point.y + (double)view.m02 * point.z + view.m03;
