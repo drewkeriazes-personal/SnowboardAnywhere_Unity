@@ -18,19 +18,35 @@ namespace SnowboardAnywhere.Game.Terrain
         }
     }
 
-    /// <summary>One rider's track of the day.</summary>
+    /// <summary>What a line's first or last point stands on: the places a rider's track comes from and goes to.</summary>
+    public enum SkiLineMeets
+    {
+        /// <summary>the top of the face, with nothing above it to come down</summary>
+        Ridge,
+        Groomer,
+        Trees,
+        /// <summary>a point of another line: the traverse he drops in from, the track he runs into, a traverse's last rider</summary>
+        Line,
+        /// <summary>level snow, where a run is out</summary>
+        Flat
+    }
+
+    /// <summary>One rider's track of the day, whole: from where he came onto the face to where he left it.</summary>
     public sealed class SkiLine
     {
         /// <summary>the share of the day's lines there before this one, 0 to 1</summary>
         public readonly double Rank;
         /// <summary>a way across the top of a face, ridden by all who drop in from it</summary>
         public readonly bool Traverse;
+        public readonly SkiLineMeets From, To;
         public readonly List<SkiLinePoint> Points = new List<SkiLinePoint>();
 
-        public SkiLine(double rank, bool traverse)
+        public SkiLine(double rank, bool traverse, SkiLineMeets from, SkiLineMeets to)
         {
             Rank = rank;
             Traverse = traverse;
+            From = from;
+            To = to;
         }
     }
 }

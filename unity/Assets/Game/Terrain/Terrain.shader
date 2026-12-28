@@ -458,7 +458,7 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 float3 tc = float3(closeS.x, 0.0, closeS.y) * wSnow;
                 nn = normalize(nn - (tc - nn * dot(tc, nn)));
-                float lineK = wSnow * (1.0 - wGroom);
+                float lineK = wSnow * (1.0 - 0.4 * wGroom); // packed snow takes a shallower track, and a line goes on across it
                 float3 lt = float3(groove.rise.x, 0.0, -groove.rise.y) * lineK;
                 nn = normalize(nn - (lt - nn * dot(lt, nn)));
                 nn = normalize(nn + mogTilt);

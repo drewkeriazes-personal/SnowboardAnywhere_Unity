@@ -20,12 +20,13 @@ namespace SnowboardAnywhere.Terrain.Tests
         static double Face(double x, double y) => 3000 + 0.4 * Math.Clamp(y, -600, 600);
 
         static SkiLineGround Ground(Func<double, double, bool> open = null, Func<double, double, double> z = null,
-            Func<double, double, bool> groomed = null)
+            Func<double, double, bool> groomed = null, Func<double, double, bool> wood = null)
         {
             var ridden = new byte[Side * Side];
             for (int row = 0; row < Side; row++)
                 for (int col = 0; col < Side; col++)
-                    if (open == null || open(Centre(col), Centre(row))) 
+                    if (wood?.Invoke(Centre(col), Centre(row)) == true) ridden[row * Side + col] = 2;
+                    else if (open == null || open(Centre(col), Centre(row)))
                         ridden[row * Side + col] = (byte)(groomed?.Invoke(Centre(col), Centre(row)) == true ? 1 : 200);
             return new SkiLineGround(ReliefMapTests.Set(16, 4, -2048, z ?? Face), -Edge, -Edge, Side, Side, ridden);
         }
@@ -55,11 +56,85 @@ namespace SnowboardAnywhere.Terrain.Tests
             foreach (var line in lines)
                 foreach (var (x, y) in Along(line))
                 {
+                    if (AtAWood(line, x, y)) continue;
                     // the arc between two steps can cut the corner of a cell
                     bool open = false;
-                    for (int k = 0; k < 9; k++) open |= ground.Open(x + (k % 3 - 1) * 0.3, y + (k / 3 - 1) * 0.3);
+                    for (int k = 0; k < 9; k++) open |= ground.Rideable(x + (k % 3 - 1) * 0.3, y + (k / 3 - 1) * 0.3);
                     Assert.That(open, $"{x:F1}, {y:F1}");
                 }
+        }
+
+        /// <summary>within a few steps of an end that is in the trees</summary>
+        static bool AtAWood(SkiLine line, double x, double y) =>
+            line.From == SkiLineMeets.Trees && Far(line.Points[0], x, y) < 13 ||
+            line.To == SkiLineMeets.Trees && Far(line.Points[^1], x, y) < 6;
+
+        static double Far(SkiLinePoint p, double x, double y) => Geom2D.Length(p.X - x, p.Y - y);
+
+        /// <summary>one track from end to end: no step longer than an arc, and a rider's width all the way but where it is lost</summary>
+        static void NoHole(SkiLine line)
+        {
+            for (int k = 0; k + 1 < line.Points.Count; k++)
+            {
+                string at = $"{line.From} to {line.To}, point {k}";
+                Assert.That(Far(line.Points[k], line.Points[k + 1].X, line.Points[k + 1].Y), Is.InRange(2, 5), at);
+                bool comesIn = line.From == SkiLineMeets.Ridge && k < 3;
+                bool isLost = (line.To == SkiLineMeets.Flat || line.To == SkiLineMeets.Groomer) && k > line.Points.Count - 4;
+                if (!comesIn && !isLost) Assert.That(line.Points[k].Width, Is.GreaterThanOrEqualTo(1), at);
+            }
+        }
+
+        /// <summary>each end is on what it says it is on</summary>
+        static void BothEndsTouch(SkiLineGround ground, List<SkiLine> lines)
+        {
+            var points = new Dictionary<(float, float), List<SkiLine>>();
+            foreach (var line in lines)
+                foreach (var p in line.Points)
+                {
+                    if (!points.TryGetValue((p.X, p.Y), out var there)) points[(p.X, p.Y)] = there = new List<SkiLine>();
+                    there.Add(line);
+                }
+            foreach (var line in lines)
+            {
+                SkiLinePoint first = line.Points[0], last = line.Points[^1];
+                string at = $"{(line.Traverse ? "traverse" : "line")} {line.Rank:F3}, {first.X:F0} {first.Y:F0} to {last.X:F0} {last.Y:F0}";
+                // a line he drops in from, or runs into, is there before he is, and goes on
+                bool Meets(SkiLinePoint p, bool top) => points[(p.X, p.Y)].Any(o => o != line && o.Traverse == top && o.Rank <= line.Rank);
+                bool Groomed(SkiLinePoint p) => ground.Rideable(p.X, p.Y) && !ground.Open(p.X, p.Y);
+                double Rise(double metres)
+                {
+                    // uphill from the first point, the way he came down
+                    double dx = first.X - line.Points[2].X, dy = first.Y - line.Points[2].Y, l = Geom2D.Length(dx, dy);
+                    if (line.Traverse)
+                    {
+                        ground.Fall(first.X, first.Y, out dx, out dy);
+                        dx = -dx; dy = -dy;
+                        l = Geom2D.Length(dx, dy);
+                        if (l == 0) return 0; // level all round
+                    }
+                    ground.Fall(first.X + dx / l * metres, first.Y + dy / l * metres, out double e, out double n);
+                    return -(e * dx + n * dy) / l;
+                }
+                Assert.That(line.From switch
+                {
+                    SkiLineMeets.Line => !line.Traverse && Meets(first, true),
+                    SkiLineMeets.Groomer => Groomed(first),
+                    SkiLineMeets.Trees => ground.InWood(first.X, first.Y),
+                    SkiLineMeets.Ridge => Rise(15) < 0.12 && Rise(30) < 0.12,
+                    _ => false
+                }, $"starts on {line.From}: {at}");
+                Assert.That(line.To switch
+                {
+                    // a traverse turns down with its last rider
+                    SkiLineMeets.Line => line.Traverse
+                        ? lines.Any(o => !o.Traverse && o.From == SkiLineMeets.Line && Far(o.Points[0], last.X, last.Y) == 0)
+                        : Meets(last, false),
+                    SkiLineMeets.Groomer => Groomed(last),
+                    SkiLineMeets.Trees => ground.InWood(last.X, last.Y),
+                    SkiLineMeets.Flat => ground.Fall(last.X, last.Y, out double e, out double n) && Geom2D.Length(e, n) < 0.11,
+                    _ => false
+                }, $"ends on {line.To}: {at}");
+            }
         }
 
         [Test]
@@ -134,26 +209,53 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
-        public void TheyCrossAGroomerAndLeaveItsCorduroyAlone()
+        public void ATrackGoesOnAcrossAGroomerOrIsLostOnIt()
         {
-            var ground = Ground((x, y) => true, null, (x, y) => Math.Abs(y) < 15);
+            var ground = Ground(null, null, (x, y) => Math.Abs(y) < 15);
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
-            var above = lines.Where(l => !l.Traverse && l.Points[^1].Y > 0 && l.Points[^1].Y < 30).Select(l => l.Rank).ToHashSet();
-            int across = lines.Count(l => !l.Traverse && l.Points[0].Y < 0 && l.Points[0].Y > -30 && above.Contains(l.Rank));
-            Assert.That(across, Is.InRange(above.Count / 4, above.Count - 1), "some carry on under it, some stay on it");
+            var above = lines.Where(l => !l.Traverse && l.Points[0].Y > 30 && l.Points[^1].Y < 14).ToList();
+            foreach (var line in above) NoHole(line);
+            BothEndsTouch(ground, lines);
+            int across = above.Count(l => l.Points[^1].Y < -30);
+            Assert.That(across, Is.InRange(above.Count / 3, above.Count - 1), "most carry on under it, some stay on it");
+            Assert.That(above.Count(l => l.To == SkiLineMeets.Groomer), Is.Positive);
         }
 
         [Test]
-        public void AHoleInTheHeightsEndsThem()
+        public void WhereARiderWouldNotStopThereIsNoTrack()
         {
-            var ground = Ground(null, (x, y) => y < 0 ? double.NaN : Face(x, y));
+            // the face runs out over rocks, with a wood across a third of it
+            var ground = Ground((x, y) => y > -300, null, null, (x, y) => y <= -300 && x < -300);
             var lines = Ride(ground);
-            Assert.That(lines, Is.Not.Empty);
+            BothEndsTouch(ground, lines);
+            var down = lines.Where(l => !l.Traverse).ToList();
+            Assert.That(down.Count(l => l.To == SkiLineMeets.Trees), Is.GreaterThan(3));
+            Assert.That(down.Where(l => l.Points[^1].X > 0).All(l => l.To == SkiLineMeets.Line), "only the wood is a way out");
+        }
+
+        [Test]
+        public void SomeRunIntoATrackAndStayInIt()
+        {
+            var ground = Ground(null, (x, y) => Face(x, y) + 0.0006 * x * x); // a gully, that takes them all together
+            var lines = Ride(ground);
+            Assert.That(lines.Count(l => !l.Traverse && l.To == SkiLineMeets.Line), Is.GreaterThan(5));
+            foreach (var line in lines) NoHole(line);
+            BothEndsTouch(ground, lines);
+            Assert.AreEqual(0, SkiLineGrid.Of(lines).Dropped, "before there are more side by side than a cell can name");
+        }
+
+        [Test]
+        public void NobodyRidesIntoAHoleInTheHeights()
+        {
+            var ground = Ground(null, (x, y) => y < 0 && x > 0 ? double.NaN : Face(x, y));
+            var lines = Ride(ground);
+            Assert.That(lines.Count(l => l.Points[^1].X < 0), Is.GreaterThan(20));
+            BothEndsTouch(ground, lines);
             foreach (var p in lines.SelectMany(l => l.Points))
             {
                 Assert.That(double.IsNaN(p.X + p.Y + p.Bow), Is.False);
-                Assert.That(p.Y, Is.GreaterThan(-20));
+                Assert.That(p.X < 20 || p.Y > -20, $"{p.X}, {p.Y}");
             }
         }
 
@@ -215,7 +317,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         {
             SkiLine Straight(double rank)
             {
-                var line = new SkiLine(rank, false);
+                var line = new SkiLine(rank, false, SkiLineMeets.Ridge, SkiLineMeets.Flat);
                 for (int k = 0; k < 5; k++) line.Points.Add(new SkiLinePoint(k * 4, 100 * rank * 0.01, 0, 1));
                 return line;
             }
@@ -238,14 +340,20 @@ namespace SnowboardAnywhere.Terrain.Tests
             finally { Directory.Delete(dir, true); }
         }
 
-        [Test]
-        public void OnVailTheyKeepOffTreesRockAndGroomersFromAPackWithNothingLoaded()
+        /// <summary>Vail as a ride has it, with only the finest cover level loaded; skips the test without the pack</summary>
+        static SkiLineGround Vail(out PackReader pack)
         {
             string dir = Path.Combine(Environment.GetEnvironmentVariable("SBA_PACKS") ?? "none", "vail");
             if (!Directory.Exists(dir)) Assert.Ignore("no Vail pack (set SBA_PACKS)");
-            var pack = PackReader.Load(dir);
+            pack = PackReader.Load(dir);
             pack.Cover.Levels[^1].Load(dir);
-            var ground = SkiLineGround.Read(pack);
+            return SkiLineGround.Read(pack);
+        }
+
+        [Test]
+        public void OnVailTheyKeepOffTreesAndRockFromAPackWithNothingLoaded()
+        {
+            var ground = Vail(out var pack);
             Assert.AreEqual(0, pack.Mid.LoadedCount, "the ride's own tiles are left alone");
             Assert.IsFalse(pack.Mask.Has(0, 0));
             var lines = Ride(ground);
@@ -255,14 +363,26 @@ namespace SnowboardAnywhere.Terrain.Tests
             Assert.That(first.Count(), Is.GreaterThan(500), "2 km of lines on the bowls by 9:30");
             pack.Mask.LoadAll();
             var s = new double[4];
-            foreach (var p in lines.SelectMany(l => l.Points))
-            {
-                pack.Mask.Sample(p.X, p.Y, s);
-                Assert.That(Math.Max(s[0], Math.Max(s[2], s[3] * 0.4)), Is.LessThan(0.26), $"{p.X}, {p.Y}");
-            }
-            // a full cell leaves out the last ridden, where four are there already: rare until noon
-            var morning = SkiLineGrid.Of(lines.Where(l => l.Rank < 0.4).ToList());
-            Assert.That(morning.Dropped, Is.LessThan(morning.Cells.Count(c => c > 0) / 25));
+            foreach (var line in lines)
+                foreach (var p in line.Points)
+                {
+                    if (AtAWood(line, p.X, p.Y)) continue;
+                    pack.Mask.Sample(p.X, p.Y, s);
+                    Assert.That(Math.Max(s[0], s[3] * 0.4), Is.LessThan(0.26), $"{p.X}, {p.Y}");
+                }
+        }
+
+        [Test]
+        public void OnVailEveryLineIsAWholeRun()
+        {
+            var ground = Vail(out _);
+            var lines = Ride(ground);
+            Assert.That(lines.Count(l => !l.Traverse), Is.GreaterThan(500));
+            foreach (var line in lines) NoHole(line);
+            BothEndsTouch(ground, lines);
+            var grid = SkiLineGrid.Of(lines);
+            Assert.AreEqual(0, grid.Dropped, "a stretch the shader would not find");
+            foreach (var p in lines.SelectMany(l => l.Points)) Assert.That(Nearest(grid, p.X, p.Y), Is.LessThan(0.01));
         }
     }
 }

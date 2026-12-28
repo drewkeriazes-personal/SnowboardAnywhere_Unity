@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
     /// The snow the day's ski lines may cross, a cell every <see cref="Res"/> m: open and ridden, with no rock or tree on it or
-    /// beside it. Groomed snow is crossed and holds no line. The fall line comes from the pack's mid heights, which are smooth
+    /// beside it. Groomed snow is crossed. The fall line comes from the pack's mid heights, which are smooth
     /// at the scale of a rider's line.
     /// </summary>
     public sealed class SkiLineGround
@@ -19,6 +19,11 @@ namespace SnowboardAnywhere.Game.Terrain
         const int CanopyWithCrowns = 160;
         /// <summary>a cell of groomed snow</summary>
         const byte Corduroy = 1;
+        /// <summary>a cell in or beside a wood, where a rider is gone from sight; one tree on a bowl is only in his way (0)</summary>
+        const byte Wood = 2;
+        /// <summary>cells out from a tree that a wood is looked for in, and the share of them with trees that makes one</summary>
+        const int WoodReach = 4;
+        const double WoodShare = 0.35;
         /// <summary>the share of a cover cell (0..255) under a drawn tree's crown from which it has a tree to ride round</summary>
         const int Crown = 6;
         /// <summary>
@@ -35,7 +40,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>how much each cell is ridden, south row first; 0 where no one may go</summary>
         readonly byte[] _ridden;
 
-        /// <param name="ridden">width x height cells, south row first: 0 where no one may go, 1 groomed</param>
+        /// <param name="ridden">width x height cells, south row first: 0 where no one may go, 1 groomed, 2 a wood</param>
         public SkiLineGround(HeightSet heights, double minX, double minY, int width, int height, byte[] ridden)
         {
             _heights = heights;
@@ -44,13 +49,15 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>how busy the ground is, up to 1; 0 where no line may be</summary>
-        public double Ridden(double x, double y) => At(x, y) is var r && r > Corduroy ? r / 255.0 : 0;
+        public double Ridden(double x, double y) => At(x, y) is var r && r > Wood ? r / 255.0 : 0;
 
-        /// <summary>there is snow here to hold a line</summary>
-        public bool Open(double x, double y) => At(x, y) > Corduroy;
+        /// <summary>open snow no groomer goes over</summary>
+        public bool Open(double x, double y) => At(x, y) > Wood;
+
+        public bool InWood(double x, double y) => At(x, y) == Wood;
 
         /// <summary>open, or groomed: a rider may go here</summary>
-        public bool Rideable(double x, double y) => At(x, y) > 0;
+        public bool Rideable(double x, double y) => At(x, y) is var r && (r == Corduroy || r > Wood);
 
         byte At(double x, double y)
         {
@@ -78,20 +85,21 @@ namespace SnowboardAnywhere.Game.Terrain
             int perTile = (int)Math.Round(m.TileSize * m.Res / Res);
             int width = m.TilesX * perTile, height = m.TilesY * perTile;
             var ridden = new byte[width * height];
-            var blocked = new bool[width * height];
+            bool[] rock = new bool[width * height], trees = new bool[width * height];
             bool crowns = Crowns(pack.Cover) != null;
             for (int ty = 0; ty < m.TilesY; ty++)
                 for (int tx = 0; tx < m.TilesX; tx++)
-                    ReadTile(pack, tx, ty, perTile, width, crowns ? CanopyWithCrowns : Canopy, ridden, blocked);
+                    ReadTile(pack, tx, ty, perTile, width, crowns ? CanopyWithCrowns : Canopy, ridden, rock, trees);
             if (pack.Traffic != null) KeepInBounds(ridden, width, height);
-            AddTrees(pack.Cover, m.MinX, m.MinY, width, height, blocked);
-            KeepClear(blocked, ridden, width, height);
+            AddTrees(pack.Cover, m.MinX, m.MinY, width, height, trees);
+            KeepClear(trees, ridden, width, height, Woods(trees, width, height));
+            KeepClear(rock, ridden, width, height, null);
             return new SkiLineGround(ReliefMap.Whole(pack.Mid), m.MinX, m.MinY, width, height, ridden);
         }
 
         /// <summary>a tile at a time: the whole mask decoded is over 100 MB</summary>
         static void ReadTile(PackReader pack, int tx, int ty, int perTile, int width, int dense, byte[] ridden,
-            bool[] blocked)
+            bool[] rock, bool[] trees)
         {
             var mask = new MaskSet(pack.Mask.Dir, pack.Mask.Meta, false);
             if (!mask.LoadTile(tx, ty)) return;
@@ -105,15 +113,16 @@ namespace SnowboardAnywhere.Game.Terrain
                 for (int col = 0; col < perTile; col++)
                 {
                     double x = west + (col + 0.5) * Res, y = south + (row + 0.5) * Res;
-                    double rock = 0, scree = 0, groomed = 0, canopy = 0;
+                    double stone = 0, scree = 0, groomed = 0, canopy = 0;
                     for (int k = 0; k < 4; k++)
                     {
                         mask.Sample(x + (k % 2 * 2 - 1) * quarter, y + (k / 2 * 2 - 1) * quarter, s);
-                        rock = Math.Max(rock, s[0]); scree = Math.Max(scree, s[1]);
+                        stone = Math.Max(stone, s[0]); scree = Math.Max(scree, s[1]);
                         groomed = Math.Max(groomed, s[2]); canopy = Math.Max(canopy, s[3]);
                     }
                     int at = (ty * perTile + row) * width + tx * perTile + col;
-                    blocked[at] = rock * 255 >= Rock || scree * 255 >= Scree || canopy * 255 >= dense;
+                    rock[at] = stone * 255 >= Rock || scree * 255 >= Scree;
+                    trees[at] = canopy * 255 >= dense;
                     double riders = traffic == null ? 0 : Math.Round(traffic.Sample(x, y, t)[2] * 255);
                     ridden[at] = groomed * 255 >= Groomed ? Corduroy : (byte)Math.Max(Between, riders);
                 }
@@ -150,7 +159,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>single trees out on a bowl, which the mask's canopy leaves out</summary>
-        static void AddTrees(CoverSet cover, double minX, double minY, int width, int height, bool[] blocked)
+        static void AddTrees(CoverSet cover, double minX, double minY, int width, int height, bool[] trees)
         {
             var px = Crowns(cover);
             if (px == null) return;
@@ -161,19 +170,48 @@ namespace SnowboardAnywhere.Game.Terrain
                     int i = (int)Math.Floor((minX + (col + 0.5) * Res - c.MinX) / c.Res);
                     int north = c.H - 1 - (int)Math.Floor((minY + (row + 0.5) * Res - c.MinY) / c.Res);
                     if ((uint)i < (uint)c.W && (uint)north < (uint)c.H && px[(north * c.W + i) * 4 + 1] >= Crown)
-                        blocked[row * width + col] = true;
+                        trees[row * width + col] = true;
                 }
         }
 
-        /// <summary>no riding on a blocked cell or the ones round it: a line takes a crown's width past a trunk</summary>
-        static void KeepClear(bool[] blocked, byte[] ridden, int width, int height)
+        /// <summary>the trees that stand in a wood, by how many cells round each have trees too</summary>
+        static bool[] Woods(bool[] trees, int width, int height)
+        {
+            // how many there are south and west of each corner
+            var sum = new int[(width + 1) * (height + 1)];
+            for (int row = 0; row < height; row++)
+                for (int col = 0, along = 0; col < width; col++)
+                {
+                    if (trees[row * width + col]) along++;
+                    sum[(row + 1) * (width + 1) + col + 1] = sum[row * (width + 1) + col + 1] + along;
+                }
+            var woods = new bool[trees.Length];
+            for (int row = 0; row < height; row++)
+                for (int col = 0; col < width; col++)
+                {
+                    if (!trees[row * width + col]) continue;
+                    int south = Math.Max(0, row - WoodReach) * (width + 1), north = Math.Min(height, row + WoodReach + 1) * (width + 1);
+                    int west = Math.Max(0, col - WoodReach), east = Math.Min(width, col + WoodReach + 1);
+                    int near = sum[north + east] - sum[north + west] - sum[south + east] + sum[south + west];
+                    woods[row * width + col] = near >= WoodShare * (2 * WoodReach + 1) * (2 * WoodReach + 1);
+                }
+            return woods;
+        }
+
+        /// <summary>
+        /// no riding on a blocked cell or the ones round it: a line takes a crown's width past a trunk. Those of
+        /// <paramref name="woods"/> are a wood.
+        /// </summary>
+        static void KeepClear(bool[] blocked, byte[] ridden, int width, int height, bool[] woods)
         {
             for (int row = 0; row < height; row++)
                 for (int col = 0; col < width; col++)
                 {
                     if (!blocked[row * width + col]) continue;
+                    bool wood = woods != null && woods[row * width + col];
                     for (int r = Math.Max(0, row - 1); r <= Math.Min(height - 1, row + 1); r++)
-                        for (int c = Math.Max(0, col - 1); c <= Math.Min(width - 1, col + 1); c++) ridden[r * width + c] = 0;
+                        for (int c = Math.Max(0, col - 1); c <= Math.Min(width - 1, col + 1); c++)
+                            if (wood || woods == null || ridden[r * width + c] != Wood) ridden[r * width + c] = wood ? Wood : (byte)0;
                 }
         }
     }

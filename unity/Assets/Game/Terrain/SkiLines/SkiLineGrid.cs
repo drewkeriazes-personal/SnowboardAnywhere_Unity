@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public const double Cell = 8, Reach = 4.5;
         /// <summary>texels across the points' texture</summary>
         public const int PointsWide = 1024;
-        /// <summary>stretches a cell can name; the first ridden stay</summary>
+        /// <summary>stretches a cell can name; the riders let no more through one (SkiLineCrowd), or the first ridden stay</summary>
         public const int Runs = 4;
         /// <summary>arcs in a stretch, at most: a stretch is its first point's index times this and one, plus its arcs</summary>
         public const int MaxArcs = 15;
@@ -76,14 +76,20 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         int Name(int first, int index, SkiLinePoint a, SkiLinePoint b)
         {
-            double near = Reach + Math.Abs(a.Bow);
-            int west = Column(Math.Min(a.X, b.X) - near - MinX), east = Column(Math.Max(a.X, b.X) + near - MinX);
-            int south = Column(Math.Min(a.Y, b.Y) - near - MinY), north = Column(Math.Max(a.Y, b.Y) + near - MinY);
+            var (west, east, south, north) = Near(a, b, MinX, MinY);
             int full = 0;
             for (int row = Math.Max(0, south); row <= Math.Min(Height - 1, north); row++)
                 for (int col = Math.Max(0, west); col <= Math.Min(Width - 1, east); col++)
                     if (!Name(first, index, (row * Width + col) * Runs)) full++;
             return full;
+        }
+
+        /// <summary>the columns and rows of cells the arc from a to b comes near, in a grid with its corner at (minX, minY)</summary>
+        public static (int West, int East, int South, int North) Near(SkiLinePoint a, SkiLinePoint b, double minX, double minY)
+        {
+            double near = Reach + Math.Abs(a.Bow);
+            return (Column(Math.Min(a.X, b.X) - near - minX), Column(Math.Max(a.X, b.X) + near - minX),
+                Column(Math.Min(a.Y, b.Y) - near - minY), Column(Math.Max(a.Y, b.Y) + near - minY));
         }
 
         static int Column(double metres) => (int)Math.Floor(metres / Cell);
