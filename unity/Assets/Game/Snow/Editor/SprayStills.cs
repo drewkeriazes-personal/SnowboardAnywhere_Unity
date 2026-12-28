@@ -87,11 +87,11 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             {
                 Name = "ridge", X = -4020, Y = -3460, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 }, Wind = 8, Ridge = true,
             },
-            // the first gust lifts snow from about 5 s to 19 s, at its top at 12; 36 s is the middle of the lull
+            // the first gust lifts snow from about 5 s to 19 s, at its top at 12; at 46 the lull still holds and the next gust's snow is being looked for
             new Scene
             {
                 Name = "gust", X = 800, Y = -600, Hour = 9.5, NewSnow = 0.6, Snow = new HeldSnow { Powder = 1, Depth = 0.27 },
-                Cover = Cover.SunnySnow, Ridge = true, Times = new[] { 6.5, 9, 12, 12.25, 16, 36 },
+                Cover = Cover.SunnySnow, Ridge = true, Times = new[] { 6.5, 9, 12, 12.25, 16, 46 },
             },
         };
 
