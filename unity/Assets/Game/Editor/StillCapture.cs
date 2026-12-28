@@ -130,6 +130,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Options.ValleyFog);
+                SetSkiLines(sky, conditions?.SnowCover ?? 0); // a storm has none
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 scene.Ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
