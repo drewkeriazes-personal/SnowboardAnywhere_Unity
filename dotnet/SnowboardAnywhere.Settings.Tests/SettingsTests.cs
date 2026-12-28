@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "treeSnow", "riderHud" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -101,6 +101,21 @@ namespace SnowboardAnywhere.Settings.Tests
             s.Save(store);
             var back = Game.UI.Settings.Load(store);
             Assert.AreEqual((false, false), (back.RiderVoice, (bool)row.get(back)), "loaded again");
+        }
+
+        /// <summary>Audio > Volume > Ambience: full until moved, kept, and not in TS's saved fields until then</summary>
+        [Test]
+        public void AmbienceIsFullUntilMoved()
+        {
+            var row = SettingsRows.SECTIONS.Single(x => x.cat == "audio" && x.title == "Volume").rows.Single(r => r.id == "ambience");
+            var s = Game.UI.Settings.Defaults();
+            Assert.False(s.json.Contains("ambience"));
+            Assert.AreEqual((1.0, 1.0), (s.AmbienceVolume, (double)row.get(s)), "an old save has none");
+            row.set(s, 0.25);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            var back = Game.UI.Settings.Load(store);
+            Assert.AreEqual((0.25, 0.25), (back.AmbienceVolume, (double)row.get(back)), "loaded again");
         }
 
         /// <summary>Gameplay > Time trial > Ghost abilities: off until switched on, beside the trial's other rows</summary>

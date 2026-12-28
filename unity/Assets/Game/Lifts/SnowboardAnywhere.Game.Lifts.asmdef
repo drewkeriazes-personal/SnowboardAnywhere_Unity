@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Audio.Dsp",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

@@ -135,7 +135,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _voice = Fill(VoiceFolders.Length, i => load(FolderOf((VoiceSlot)i)).Select(c => Take.Hit(c)));
         }
 
-        static Take[][] Fill(int slots, Func<int, IEnumerable<Take>> takes) =>
+        /// <summary>each slot's takes, without the ones that will not play (null)</summary>
+        internal static Take[][] Fill(int slots, Func<int, IEnumerable<Take>> takes) =>
             Enumerable.Range(0, slots).Select(i => takes(i).Where(t => t != null).ToArray()).ToArray();
 
         public static string FolderOf(BoardSlot slot) => $"{Root}/{BoardFolders[(int)slot]}";

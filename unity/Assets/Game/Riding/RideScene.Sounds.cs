@@ -1,6 +1,8 @@
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Dsp;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Riding
@@ -17,14 +19,19 @@ namespace SnowboardAnywhere.Game.Riding
         int _movedFrame = -1;
         /// <summary>the replay clock last shown</summary>
         double _heardAt = double.NaN;
+        /// <summary>the sounds with a place on the mountain, and the lifts that make some of them</summary>
+        WorldSounds _world;
+        readonly LiftSounds _liftSounds = new LiftSounds(new Rng(Rng.freshSeed()).next);
+        public WorldSound World => _world.Sound;
 
-        /// <summary>the ride sounds on the rider, the music, the chase sounds over it, the forest's sounds</summary>
+        /// <summary>the ride sounds on the rider, the music, the chase sounds over it, the world's and the forest's sounds</summary>
         void BuildSound()
         {
             _riderSounds = new RiderSounds(Session.Rider);
             _sounds = Child<RideSounds>("Ride sounds");
             _sounds.sounds = _riderSounds;
             _sounds.HostDriven = true; // stepped by EndFrame or LateFrame, so they hear a hit before it is cleared
+            _world = Child<WorldSounds>("World sounds");
             var music = new GameObject("Music", typeof(AudioSource));
             music.transform.SetParent(transform, false);
             _music = music.AddComponent<MusicPlayer>();
@@ -70,8 +77,20 @@ namespace SnowboardAnywhere.Game.Riding
         {
             using var mark = FrameMarks.Of("ride sounds");
             if (_soundsFrame != Time.frameCount) StepSounds(dt);
+            HearWorld(view);
             _music.Paused = view == RideView.Paused || view == RideView.Room;
             _sounds.Paused = _music.Paused || view == RideView.Menu;
+        }
+
+        /// <summary>
+        /// the world round the rider, on the frames the ride's sounds follow him and not behind the map: every screen that rests
+        /// the ride's sounds rests these
+        /// </summary>
+        void HearWorld(RideView view)
+        {
+            if (_movedFrame == Time.frameCount && view != RideView.Held && _lifts != null)
+                _liftSounds.Step(_lifts, Session.OnLift ? Session.Lift.lift : null, World);
+            World.Step();
         }
 
         /// <summary>
@@ -86,12 +105,14 @@ namespace SnowboardAnywhere.Game.Riding
             r.LastHit = ""; r.HitSpeed = 0;
         }
 
-        /// <summary>the chase sounds' listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
+        /// <summary>the chase's and the world's listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
         public void ListenFromCamera()
         {
             if (_chase == null) return; // before the sounds are built
             var cam = _cam.transform;
-            _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
+            var (at, forward, up) = (WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
+            _chase.Listen(at, forward, up);
+            World.Listen(new Ear(new V3(at), new V3(forward), new V3(up)));
         }
     }
 }

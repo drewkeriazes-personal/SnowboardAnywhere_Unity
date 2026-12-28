@@ -143,8 +143,7 @@ namespace SnowboardAnywhere.Game.Audio.Chase
         /// <summary>setTargetAtTime over `secs`: 1 - e^(-secs / tau) of the way</summary>
         static void Ease(ref V3 v, V3 to, double secs, double tau)
         {
-            double k = 1 - Math.Exp(-secs / tau);
-            v = new V3(v.x + (to.x - v.x) * k, v.y + (to.y - v.y) * k, v.z + (to.z - v.z) * k);
+            v = v.Toward(to, 1 - Math.Exp(-secs / tau));
         }
     }
 }

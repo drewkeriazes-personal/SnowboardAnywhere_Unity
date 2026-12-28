@@ -8,6 +8,15 @@
     <RootNamespace>SnowboardAnywhere.RideSounds</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
+    <Compile Include="../../../unity/Assets/Game/Lifts/LiftSounds.cs" />
+    <Compile Include="../../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
+    <Compile Include="../../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../../unity/Assets/Game/World/TileCost.cs" />
+    <Compile Include="../../../unity/Assets/Game/World/Workers.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../../dotnet/SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
   </ItemGroup>
 </Project>

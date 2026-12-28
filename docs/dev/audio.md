@@ -86,6 +86,23 @@ Beyond TS (its card, FEAT-370, was parked before any audio was built). The desig
   - Edit mode `ForestSoundsTests`: the recordings load, the open wind is in both ears on 1, 2 and 6 channels, and the creaks still play with no recordings.
   - `App.Tests` `FallingSnowClockTests`: the storm's drift is unchanged on the clock, and a clear day holds.
 
+## Sounds with a place on the mountain: the lifts (FEAT-871)
+
+Beyond TS. `Dsp/WorldSound.cs` plays anything that stands somewhere: from its side, quieter and duller with distance, a hit as late as sound travels (330 m/s), nothing past its reach. The ear is the camera. `Audio/WorldSounds` renders it to the SFX group, and Settings > Audio > Ambience (`Settings.AmbienceVolume`) turns it down.
+
+- **To use it**, `RideScene.HearWorld` calls each maker of sounds on every frame that moved the rider, then ends the frame:
+  - `Keep(id, slot, at, level, pitch)` for a steady sound, every frame it lasts. The id stays the same from frame to frame.
+  - `Hit(slot, at, level, delay)` for a single one.
+  - `at` is pack metres (east, north, up). A frame that asks for nothing goes silent, so the map, the menus, the lift picker and a paused replay need no code of their own (`RideScene.Sounds.cs`).
+- **To add a sound:** a value in `WorldSlot` (steady ones first, and count them in `WorldTakes.Steady`), its folder and `Carry` (the metres it is full within, and its reach) in `Dsp/WorldTakes.cs`, a steady one's band in `SnowBand.Of(WorldSlot)`, and two or more recordings in `Audio/Resources/WorldSounds/<folder>/`, credited in `tools/release/asset-credits.json`.
+- **Limits:** the 4 loudest steady sounds and 6 hits at once. A steady sound playing keeps its voice until another is a quarter louder, and fades out before the voice moves on. A hit past the sixth is skipped.
+- **No loop to hear:** steady sounds are read by `GrainReader` (random stretches of random takes), hits by `TakePicker` (never the same take twice running) with a small change of pitch and level.
+- **The lifts** (`Lifts/LiftSounds.cs`; tune the levels there): a motor at both stations of every running lift, and a clunk when a drawn carrier's grip goes over a tower, on its own rope, up to a quarter second early or late, some of them twice. The lift you ride keeps its stations; its tower clunks are `RideAudio`'s alone, so none is doubled. A carpet has only its motor.
+- **The recordings are stand-ins** (CC0), cut by `tools/ride_sounds/make_lift_takes.py`. To change one, drop files in its folder and delete the ones there, as for the board's.
+- **Listening clips:** `python tools/ride_sounds/listen_lifts.py docs/compare/unity/audio/lifts` renders a pass by a station, under a tower and standing at each, with and without the board under it, and prints each one's LUFS, its sides and what it costs. `clunk-a-roll` and `clunk-b-knock` are the two kinds of clunk alone; to keep one, delete the other's files (`lift-clunk-1` to `4` are the roll, `5` to `7` the knock).
+- The player log's `[audio] world sounds X % of a core` comes every 30 s.
+- Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter WorldSoundTests`, `dotnet test dotnet/SnowboardAnywhere.Lifts.Tests --filter LiftSoundsTests`, the edit mode `GameAudioTests.EveryWorldSlotLoadsAndPlays` and the play mode `RideSoundsTests.ALiftIsHeardBesideItsStationAndRestsBehindAScreen`.
+
 ## The gear room's sounds
 
 `Dsp/RoomMix.cs` makes all of it, with no recordings: the stove's low roar and its pops on the right, the wind at the window on the left, `Swing()` for a camera move and `Rustle()` for a change of clothes. `RoomSounds` renders it on the audio thread and lives on the room's object, so it goes with the room. It plays on the mixer's Master group, because the SFX group is ducked while the ride is paused; `GearRoom.Fade` sets `Level` from Effects volume and Mute, with the picture's fade. Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter RoomMixTests` (never clips, follows the volume, fades to true silence, each sound plays once).

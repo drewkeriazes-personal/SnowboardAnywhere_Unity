@@ -18,15 +18,21 @@ namespace SnowboardAnywhere.RideSounds
 
         static int Main(string[] args)
         {
-            if (args.Length != 2)
+            bool lifts = args.Length == 3 && args[2] == "lifts";
+            if (args.Length != 2 && !lifts)
             {
-                Console.Error.WriteLine("render <takes folder> <output folder>");
+                Console.Error.WriteLine("render <takes folder> <output folder> [lifts]");
                 return 1;
             }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var takes = new SoundTakes(folder => Clips(Path.Combine(args[0], folder)));
             Console.WriteLine($"takes ready in {clock.ElapsedMilliseconds} ms");
             Directory.CreateDirectory(args[1]);
+            if (lifts)
+            {
+                LiftClip.All(new WorldTakes(folder => Clips(Path.Combine(args[0], folder))), takes, args[1]);
+                return 0;
+            }
             foreach (var clip in Clip.All)
             {
                 Write(Path.Combine(args[1], clip.Name + ".f32"), Render(clip, new RideAudio(Rate, new Rng(1).next, takes, 7)));

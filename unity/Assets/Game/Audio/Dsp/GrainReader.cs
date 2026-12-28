@@ -26,10 +26,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             public Take Take;
             public double At, Step;
 
-            public float Next()
+            public float Next(double pitch)
             {
                 float x = Take.Read(At);
-                At += Step;
+                At += Step * pitch;
                 while (At >= Take.Samples.Length) At -= Take.Samples.Length;
                 return x;
             }
@@ -56,7 +56,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _left = (int)((Shortest + Spread * _random.next()) * _sampleRate);
         }
 
-        public float Next()
+        /// <param name="pitch">times the recording's, over the drift</param>
+        public float Next(double pitch = 1)
         {
             if (--_left <= 0)
             {
@@ -64,10 +65,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 _fade = _fadeLength;
                 Begin();
             }
-            float x = _now.Next();
+            float x = _now.Next(pitch);
             if (_fade <= 0) return x;
             double a = (double)_fade-- / _fadeLength * Math.PI / 2; // equal power: the two are uncorrelated
-            return (float)(x * Math.Cos(a) + _was.Next() * Math.Sin(a));
+            return (float)(x * Math.Cos(a) + _was.Next(pitch) * Math.Sin(a));
         }
     }
 }

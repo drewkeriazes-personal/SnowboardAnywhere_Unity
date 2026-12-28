@@ -3,7 +3,7 @@ using System;
 namespace SnowboardAnywhere.Game.Audio.Dsp
 {
     /// <summary>
-    /// The band a steady board sound keeps of its recording: a highpass at <see cref="Low"/> Hz and a steep lowpass whose
+    /// The band a steady sound keeps of its recording: a highpass at <see cref="Low"/> Hz and a steep lowpass whose
     /// corner the ride moves. Keeping the bands apart is what keeps the snows apart, whatever recording is dropped in.
     /// </summary>
     public readonly struct SnowBand
@@ -37,6 +37,14 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             BoardSlot.Ice => new SnowBand(1000, 7500, 0.95),
             BoardSlot.Brake => new SnowBand(200, 6000, 0.7),
             BoardSlot.Wind => new SnowBand(40, 420, 0.2),
+            _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
+        };
+
+        /// <summary>a steady world sound's band; its place moves the corner (<see cref="Carry.Corner"/>)</summary>
+        public static SnowBand Of(WorldSlot slot) => slot switch
+        {
+            // clear of the lift ride's own 55 Hz hum and bull wheel, which play while you sit beside it
+            WorldSlot.LiftMotor => new SnowBand(130, 4000, 0.5),
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
         };
 
