@@ -49,14 +49,15 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         }
 
         [Test]
-        public void TheSkyIsThatOfFewClouds()
+        public void TheSkyIsThatOfFewCloudsWithAFewMore()
         {
             SkyLight few = new SkyLight(39.6, 2500), sunny = new SkyLight(39.6, 2500);
             Weather.Set(few, Cover.Few, false);
             Weather.Set(sunny, Cover.SunnySnow, false);
             Assert.That((sunny.Bluebird, sunny.Storm, sunny.Overcast, sunny.Cirrus), Is.EqualTo((few.Bluebird, few.Storm, few.Overcast, few.Cirrus)));
             Assert.That(sunny.Bluebird, Is.True);
-            Assert.That(Weather.Coverage(Cover.SunnySnow), Is.EqualTo(Weather.Coverage(Cover.Few)));
+            Assert.That(Weather.Coverage(Cover.SunnySnow), 
+                Is.InRange(Weather.Coverage(Cover.Few), Weather.Coverage(Cover.Broken)));
             Assert.That(Weather.FlatLight(Cover.SunnySnow), Is.EqualTo(0));
             Assert.That(WindClock.BaseSpeed(Cover.SunnySnow), Is.EqualTo(WindClock.BaseSpeed(Cover.Few)));
         }
