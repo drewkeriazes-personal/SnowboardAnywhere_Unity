@@ -234,6 +234,7 @@ namespace SnowboardAnywhere.Game.UI
 
         void Arm(string quit)
         {
+            bool polling = armed != null; // the other quit was armed: its timer serves this one
             armed = quit;
             armedAt = clock();
             foreach (var (id, label) in QUITS)
@@ -242,7 +243,7 @@ namespace SnowboardAnywhere.Game.UI
                 b.EnableInClassList("armed", id == armed);
                 b.text = id == armed ? "Press again to quit" : label;
             }
-            if (armed != null)
+            if (armed != null && !polling)
                 el.schedule.Execute(() => { if (armed != null && clock() - armedAt >= ArmedSeconds) Arm(null); }).Every(100).Until(() => armed == null);
         }
 
