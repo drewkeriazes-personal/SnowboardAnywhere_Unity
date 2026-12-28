@@ -68,7 +68,7 @@ static const float2 TREE_LENS = float2(1.5, 3.0);
 float TreeFadeDrop(float fade, float level, float crown, bool trunk)
 {
     float beside = 1.0 - smoothstep(crown + 2.0, crown + 5.0, level);
-    return fade * (trunk ? 0.75 : lerp(0.75, 1.0, beside));
+    return trunk ? 0.75 * fade : lerp(0.75 * fade, saturate(fade / 0.7), beside); // TreeFade gives the low boughs 0.7 at most
 }
 
 // the share of a fragment kept, `lens` m from the camera on a tree that drops `drop`

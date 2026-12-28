@@ -242,6 +242,8 @@ Shader "Game/Trees/Near"
             // the pads up close: the share of their noise that is lumps of some 12 cm, how much the needles fray their edge, how far
             // over it they bridge a gap (both in the noise), their height (m), and how far in from the edge they are full height
             static const float PAD_LUMP = 0.6, PAD_FRAY = 0.5, PAD_BRIDGE = 0.1, PAD_HIGH = 0.05, PAD_ROUND = 0.35;
+            // between lumps: how far the snow sinks (m) and darkens, and how much less of a deep load's snow lies there
+            static const float LUMP_HIGH = 0.1, LUMP_SHADE = 0.25, LUMP_GAP = 0.32;
             // the needles up close: how much their painted light and dark is raised, and how far toward grey they go (their wax)
             static const float NEEDLE_CONTRAST = 2.5, NEEDLE_GREY = 0.3;
 
@@ -276,7 +278,11 @@ Shader "Game/Trees/Near"
                 float load = i.snow.z, ghost = i.snow.w, ghostK = ghost * (1.0 - shed), pad = TreePadOf(i.color.a, ghostK);
                 float4 soft = SAMPLE_TEXTURE2D_BIAS(_TreeAtlas, sampler_TreeAtlas, i.uv, 3.0);
                 float needles = (tex.g - soft.g) * close, lump = pad * close;
-                float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), TreeSnowNoise(i.snowRel * 8.0), PAD_LUMP * lump);
+                // two sizes of lump, turned from each other, so they fall in no rows
+                float mound = 0.5;
+                UNITY_BRANCH if (lump * load > 0.0)
+                    mound = lerp(TreeSnowNoise(i.snowRel * 5.7), TreeSnowNoise(i.snowRel.zxy * 8.0 + i.snowRel.yzx * 9.0), 0.45);
+                float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound, PAD_LUMP * lump) - LUMP_GAP * lump * load;
                 float lie = lumps - PAD_FRAY * pad * needles;
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);
                 float3 gN = normalize(cross(ddx(i.snowRel), ddy(i.snowRel)));
@@ -289,7 +295,7 @@ Shader "Game/Trees/Near"
                 float over = TreeSnowOver(i.snow.x, i.snow.y, lumps, l2, _SnowK);
                 // a deep pad bridges the gaps between its twigs, inside the spray's own outline
                 a = max(a, lump * step(0.001, load) * smoothstep(0.0, 0.3, gN.y) * smoothstep(0.0, 2.0 * PAD_BRIDGE, over)
-                    * smoothstep(0.3, 0.7, soft.a));
+                    * smoothstep(0.1, 0.45, soft.a));
                 // a card seen along its edge is a line, not a bough
                 a *= lerp(1.0, smoothstep(0.03, 0.15, abs(dot(gN, view))), saturate(i.color.a) * close);
                 if (_A2C > 0.5)
@@ -308,6 +314,7 @@ Shader "Game/Trees/Near"
                     float light;
                     cov = TreeNearSnow(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, lie, l2, ghostK, _SnowK,
                         i.color.a, edge, bent.xz, light);
+                    light *= 1.0 - LUMP_SHADE * lump * (1.0 - smoothstep(0.2, 0.6, mound));
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }
@@ -325,7 +332,7 @@ Shader "Game/Trees/Near"
             #endif
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
                 float up = saturate(over / PAD_ROUND);
-                n = normalize(lerp(n, TreeLumpNormal(n, i.positionWS, PAD_HIGH * up * (2.0 - up)), lump * cov));
+                n = normalize(lerp(n, TreeLumpNormal(n, i.positionWS, PAD_HIGH * up * (2.0 - up) + LUMP_HIGH * mound), lump * cov));
                 float3 sky = SampleSH(n), bounce = sun.color * TreeSnowBounce(n, sun.direction) * close;
                 float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) + sky * lerp(1.0, TREE_SNOW_SHADE, cov) + bounce)
                     + TREE_WAX * close * (1.0 - cov) * (sky + bounce)
