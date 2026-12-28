@@ -46,7 +46,10 @@ class MenuStillsTests(unittest.TestCase):
         for slug, entry in index.items():
             s = shot(slug)
             held = entry["engines"]["unity"]["looks"][s["id"]]
-            self.assertEqual(js(f"m.look({json.dumps(s)}, '{held['code']}', '{held['pack']}')"), held, slug)
+            self.assertEqual(js(f"m.look({json.dumps(s)}, '{held['code']}', '{held['pack']}', '{held['taken']}')"), held, slug)
+
+    def test_the_time_is_utc_to_the_second_as_the_menu_reads_it(self):
+        self.assertEqual(js("m.utc(new Date(Date.UTC(2026, 11, 28, 9, 5, 7, 890)))"), "2026-12-28T09:05:07Z")
 
 
 if __name__ == "__main__":
