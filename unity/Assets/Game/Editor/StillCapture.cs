@@ -152,10 +152,11 @@ namespace SnowboardAnywhere.Game.EditorTools
             return code;
         }
 
-        /// <summary>the sun's shadows as Settings > Shadows sets them and the day's new snow, for a -quality and -newsnow pairing</summary>
+        /// <summary>the sun's shadows as Settings > Shadows and Detail set them and the day's new snow, for a -quality and -newsnow pairing</summary>
         public static void ApplyConditions(SkyRig sky, StillConditions conditions)
         {
             sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
+            UI.GraphicsApply.ShadowMaps(conditions.Quality);
             DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
             BuiltLook.Plain = !conditions.Look.BuiltDetail;
             Object.FindFirstObjectByType<Buildings.Buildings>().Detailed = conditions.Look.BuiltDetail;

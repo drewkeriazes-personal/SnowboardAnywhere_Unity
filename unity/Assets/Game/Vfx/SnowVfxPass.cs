@@ -23,17 +23,20 @@ namespace SnowboardAnywhere.Game.Vfx
             RiderId = Shader.PropertyToID("_SA_Rider"),
             RingId = Shader.PropertyToID("_SA_Ring"), MotionId = Shader.PropertyToID("_SA_Motion"),
             DriftId = Shader.PropertyToID("_SA_Drift"), CrestsId = Shader.PropertyToID("_SA_Crests"),
-            RidgeId = Shader.PropertyToID("_SA_Ridge"), FlakeId = Shader.PropertyToID("_SA_Flake");
+            RidgeId = Shader.PropertyToID("_SA_Ridge"), FlakeId = Shader.PropertyToID("_SA_Flake"),
+            BlownId = Shader.PropertyToID("_SA_Blown"), WispsId = Shader.PropertyToID("_SA_Wisps"), LowId = Shader.PropertyToID("_SA_Low"),
+            LowReachId = Shader.PropertyToID("_SA_LowReach"), LowPaceId = Shader.PropertyToID("_SA_LowPace");
 
         readonly SnowVfx vfx;
         readonly MaterialPropertyBlock sprayProps = new MaterialPropertyBlock(), snowProps = new MaterialPropertyBlock(),
-            puffProps = new MaterialPropertyBlock(), ridgeProps = new MaterialPropertyBlock();
+            puffProps = new MaterialPropertyBlock(), ridgeProps = new MaterialPropertyBlock(),
+            lowProps = new MaterialPropertyBlock();
 
         class PassData
         {
             public Material mat;
-            public MaterialPropertyBlock spray, snow, puffs, ridges;
-            public int sprayN, snowN, puffN, ridgeN;
+            public MaterialPropertyBlock spray, snow, puffs, ridges, low;
+            public int sprayN, snowN, puffN, ridgeN, lowN;
         }
 
         public SnowVfxPass(SnowVfx vfx)
@@ -73,19 +76,29 @@ namespace SnowboardAnywhere.Game.Vfx
             puffProps.SetBuffer(PuffsId, vfx.Puffs.Buffer);
 
             int ridgeN = vfx.Ridges.Count * Ridges.Vertices;
+            int lowN = vfx.Ridges.LowCount * Ridges.LowVertices;
+            var eye = new Vector4(pos.x, pos.y, pos.z, vfx.Clock);
             if (ridgeN > 0)
             {
-                Set(ridgeProps, vp, new Vector4(pos.x, pos.y, pos.z, vfx.Clock), fwd, view, vfx.SprayColor, Vector2.zero);
-                SetLight(ridgeProps, vfx.OpenSun);
+                Set(ridgeProps, vp, eye, fwd, view, vfx.SprayColor, Vector2.zero);
+                SetBlown(ridgeProps);
                 ridgeProps.SetBuffer(CrestsId, vfx.Ridges.Buffer);
-                ridgeProps.SetVector(RidgeId, vfx.Ridges.Wind);
+            }
+            if (lowN > 0)
+            {
+                Set(lowProps, vp, eye, fwd, view, vfx.SprayColor, Vector2.zero);
+                SetBlown(lowProps);
+                lowProps.SetBuffer(WispsId, vfx.Ridges.LowBuffer);
+                lowProps.SetVector(LowId, new Vector4(LowSnow.Opacity * (float)vfx.Dry, LowSnow.Height, LowSnow.Width, LowSnow.Sway));
+                lowProps.SetVector(LowReachId, new Vector4(LowSnow.NearFrom, LowSnow.NearFull, LowSnow.FarFrom, LowSnow.FarGone));
+                lowProps.SetVector(LowPaceId, new Vector4(LowSnow.Pace, (float)LowSnow.Length, 0, 0));
             }
 
             using (var b = graph.AddRasterRenderPass<PassData>("SA Snow VFX", out var data, Sampler))
             {
                 data.mat = vfx.Material;
-                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps; data.ridges = ridgeProps;
-                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN; data.ridgeN = ridgeN;
+                data.spray = sprayProps; data.snow = snowProps; data.puffs = puffProps; data.ridges = ridgeProps; data.low = lowProps;
+                data.sprayN = sprayN; data.snowN = snowN; data.puffN = puffN; data.ridgeN = ridgeN; data.lowN = lowN;
                 b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderAttachmentDepth(res.activeDepthTexture, AccessFlags.Read);
                 // the spray and the sunlit flakes stand in the sun's shadows
@@ -94,6 +107,7 @@ namespace SnowboardAnywhere.Game.Vfx
                 {
                     if (d.ridgeN > 0) // the farthest, so first
                         ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 3, MeshTopology.Triangles, d.ridgeN, 1, d.ridges);
+                    if (d.lowN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 4, MeshTopology.Triangles, d.lowN, 1, d.low);
                     ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 0, MeshTopology.Triangles, d.sprayN * 6, 1, d.spray);
                     if (d.snowN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 1, MeshTopology.Triangles, d.snowN * 6, 1, d.snow);
                     if (d.puffN > 0) ctx.cmd.DrawProcedural(Matrix4x4.identity, d.mat, 2, MeshTopology.Triangles, d.puffN * 6, 1, d.puffs);
@@ -114,6 +128,14 @@ namespace SnowboardAnywhere.Game.Vfx
             // the old spray trails the rider: a camera looking his way has it nearest, so it is drawn last
             bool newestFirst = along > 0;
             sprayProps.SetVector(RingId, new Vector4(vfx.Spray.Head, Spray.Max, newestFirst ? 1 : 0, 0));
+        }
+
+        /// <summary>the light and the wind of the settled snow it lifts</summary>
+        void SetBlown(MaterialPropertyBlock p)
+        {
+            SetLight(p, vfx.OpenSun);
+            p.SetVector(RidgeId, vfx.Ridges.Wind);
+            p.SetVector(BlownId, new Vector4((float)vfx.Blown.East, (float)vfx.Blown.North, (float)vfx.Blown.Length, 0));
         }
 
         /// <summary>what the lit sprites are lit by</summary>

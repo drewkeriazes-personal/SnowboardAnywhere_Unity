@@ -119,6 +119,12 @@ namespace SnowboardAnywhere.Sim
             if (gameDir != null && read(Path.Combine(gameDir, "index.json")) is Dictionary<string, object> man
                 && man.TryGetValue(slug, out var e) && e is Dictionary<string, object> mine)
                 return from(mine, Path.Combine(gameDir, slug));
+            return ofPack(packDir);
+        }
+
+        /// <summary>the pack's own entry (null when it has none)</summary>
+        public static AttractEntry ofPack(string packDir)
+        {
             string own = packDir == null ? null : Path.Combine(packDir, "attract");
             return own != null && read(Path.Combine(own, "index.json")) is Dictionary<string, object> pe ? from(pe, own) : null;
         }

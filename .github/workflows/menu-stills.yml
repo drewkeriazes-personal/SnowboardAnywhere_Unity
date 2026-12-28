@@ -1,0 +1,58 @@
+# The menu pictures the game ships with (unity/Assets/StreamingAssets/attract/<slug>/unity/), shot from main as it looks
+# now on Drew's PC's GPU (sba-pc-unity, docs/pc-runner.md) with the newest published packs: tools/menu_stills.mjs --latest.
+# Every release runs this first and builds with its pictures (release-build.yml). By itself, to look at them: Actions >
+# Menu stills > Run workflow, or `gh workflow run menu-stills.yml`. The pictures and their index.json are the run's
+# artifact `menu-stills`. Nothing is committed.
+
+name: Menu stills
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    # called from a release, the event and the ref are the release's
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, sba-pc-unity]
+    concurrency: sba-pc-unity
+    environment:
+      name: sba-pc-unity
+      deployment: false
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: stills
+    steps:
+      # stills/: unity-stills' folder, off release-build's trusted/ (docs/pc-runner.md > The workspaces)
+      - uses: actions/checkout@v6
+        with:
+          path: stills
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - name: Maintainer, Unity license, Editor closed
+        shell: powershell
+        run: tools/pc-runner/preflight.ps1
+      - name: Clean the tree, keep unity/Library
+        run: git clean -ffdq
+      - name: Shoot
+        run: node tools/menu_stills.mjs --latest --unity "$UNITY_EDITOR"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: menu-stills
+          path: |
+            stills/unity/Assets/StreamingAssets/attract/index.json
+            stills/unity/Assets/StreamingAssets/attract/*/unity/*.jpg
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: menu-stills-log
+          path: stills/unity/Logs/menu_stills-*.log
+          if-no-files-found: ignore

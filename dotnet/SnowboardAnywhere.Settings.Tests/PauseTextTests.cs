@@ -32,10 +32,11 @@ namespace SnowboardAnywhere.Settings.Tests
         public void TimeOfDayStepsThroughThePresetsInTimeOrder()
         {
             var s = SnowboardAnywhere.Game.UI.Settings.Defaults();
+            s["timeOfDay"] = "pack"; // the first
             var r = SettingsRows.ById("timeOfDay");
             var seen = new System.Collections.Generic.List<string>();
-            for (int k = 0; k < 13 && RowStep.TryStep(r, s, 1, StepRule.Nudge, out var next); k++) { r.set(s, next); seen.Add(PauseText.Shown(s, "timeOfDay")); }
-            Assert.AreEqual(new[] { "Now (real time)", "7 am", "First chair, 8:30 am", "9 am", "11 am", "Midday, 12:30 pm", "1 pm", "3 pm", "4:30 pm", "5:30 pm", "Golden hour", "Night" }, seen);
+            for (int k = 0; k < 14 && RowStep.TryStep(r, s, 1, StepRule.Nudge, out var next); k++) { r.set(s, next); seen.Add(PauseText.Shown(s, "timeOfDay")); }
+            Assert.AreEqual(new[] { "Now (real time)", "7 am", "First chair, 8:30 am", "9 am", "9:30 am", "11 am", "Midday, 12:30 pm", "1 pm", "3 pm", "4:30 pm", "5:30 pm", "Golden hour", "Night" }, seen);
             Assert.AreEqual("Stopped", PauseText.Shown(s, "dayClock"), "the clock's quick row on a save without it");
         }
 

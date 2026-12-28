@@ -9,8 +9,17 @@
 #ifndef SNOWBOARDANYWHERE_RIDER_KIT
 #define SNOWBOARDANYWHERE_RIDER_KIT
 
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
+
 // the wind's mask and the snow's cover are for a rider outdoors; RiderSnow.mat leaves this at 1
 #define RIDER_OUTDOORS (1 - _ClearCoatMask)
+
+// a menu rider fading in or out (AttractGhosts.cs): the outfit colour's alpha as the share of his pixels drawn, a dither that
+// keeps him opaque, so his far side never shows through. Everyone else's alpha is 1, which draws them all
+void RiderFade(float4 positionCS)
+{
+    if (InterleavedGradientNoise(positionCS.xy, 0) >= _BaseColor.a) discard;
+}
 
 static const half KIT_DETAIL = 0.8; // of the tiled map's slope; tools/rider_model/render_rider.py has the same number
 

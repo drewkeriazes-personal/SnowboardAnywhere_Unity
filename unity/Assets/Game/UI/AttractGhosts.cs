@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.UI
             public SimRider Rider;
             public RiderView View;
             public Material[] Mats;
+            /// <summary>the rig the fade, the shadow and the LOD below were set on; a new look or gear builds another</summary>
+            public RiderRig Rig;
             public float Alpha = -1;
             public bool Hidden, Posed, Shadow = true;
             public double Px, Py, Pz, Skipped;
@@ -91,13 +93,7 @@ namespace SnowboardAnywhere.Game.UI
         public void Dress(Settings s)
         {
             _look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
-            foreach (var g in _ghosts)
-            {
-                g.View.SetLook(_look);
-                // a new look is a new rig with every renderer on and casting: set the LOD and shadows again on the next pose
-                g.Lod = -1;
-                g.Shadow = true;
-            }
+            foreach (var g in _ghosts) g.View.SetLook(_look);
         }
 
         /// <summary>
@@ -170,32 +166,38 @@ namespace SnowboardAnywhere.Game.UI
             if (_cam != null && (beat || (!g.Posed && !g.Hidden))) g.Hidden = BehindTerrain(c, s);
             Show(go, !g.Hidden);
             if (g.Hidden) { g.Posed = false; return; }
-            Fade(g, (float)g.Take.alpha(lt), far);
             g.Skipped += dt;
-            if (!beat && g.Posed)
+            bool pose = beat || !g.Posed;
+            if (pose)
             {
-                // between full updates further out: slide by the change of position
-                g.View.Group.position += WorldFrame.Dir(s.x - g.Px, s.y - g.Py, s.z - g.Pz);
-                g.Px = s.x; g.Py = s.y; g.Pz = s.z;
-                return;
+                g.Take.take.replay.overlay(g.Rider, s, _ground);
+                g.View.Update(g.Rider, (float)g.Skipped, (s.f & 2) != 0, false);
+                g.Skipped = 0; g.Posed = true;
             }
-            g.Take.take.replay.overlay(g.Rider, s, _ground);
-            g.View.Update(g.Rider, (float)g.Skipped, (s.f & 2) != 0, false);
-            g.Skipped = 0; g.Px = s.x; g.Py = s.y; g.Pz = s.z; g.Posed = true;
-            Lod(g, far ? 2 : d > NearM ? 1 : 0);
+            // between full updates further out: slide by the change of position
+            else g.View.Group.position += WorldFrame.Dir(s.x - g.Px, s.y - g.Py, s.z - g.Pz);
+            g.Px = s.x; g.Py = s.y; g.Pz = s.z;
+            // after the pose, which builds a new rig for the take's gear: every renderer on and casting, its board solid
+            if (g.Rig != g.View.Rig) { g.Rig = g.View.Rig; g.Alpha = g.Lod = -1; g.Shadow = true; }
+            Fade(g, (float)g.Take.alpha(lt), far);
+            if (pose) Lod(g, far ? 2 : d > NearM ? 1 : 0);
         }
 
         static double Length(double x, double y, double z) => System.Math.Sqrt(x * x + y * y + z * z);
 
         static void Show(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
 
-        /// <summary>the take's in-frame fade on every material, and no shadow while fading or far out</summary>
+        /// <summary>
+        /// the take's in-frame fade on every material, a modelled rider's textures over them too (they fade by a dither,
+        /// RiderKit.hlsl), and no shadow while fading or far out
+        /// </summary>
         static void Fade(Ghost g, float a, bool far)
         {
             if (a != g.Alpha)
             {
                 g.Alpha = a;
                 foreach (var m in g.Mats) { var col = m.GetColor("_BaseColor"); col.a = a; m.SetColor("_BaseColor", col); }
+                g.View.Rig.Paint();
             }
             bool shadow = a >= 1 && !far;
             if (shadow == g.Shadow) return;

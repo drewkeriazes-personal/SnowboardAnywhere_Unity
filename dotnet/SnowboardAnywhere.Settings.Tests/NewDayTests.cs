@@ -28,8 +28,24 @@ namespace SnowboardAnywhere.Settings.Tests
             var l = New;
             Assert.AreEqual((Cover.SunnySnow, 0.6, SnowDay.fresh, 2), (l.Cover, l.NewSnow, l.Day, l.Month));
             var changed = Game.UI.Settings.TsDefaults();
-            foreach (var (k, v) in new (string, object)[] { ("clouds", "sunnysnow"), ("newSnow", "6in"), ("snowDay", "fresh") }) changed[k] = v;
+            foreach (var (k, v) in new (string, object)[] { ("clouds", "sunnysnow"), ("newSnow", "6in"), ("snowDay", "fresh"),
+                ("timeOfDay", 9.5), ("hud", "quiet"), ("riderModelDefault", 2.0) }) changed[k] = v;
             Assert.AreEqual(changed.json, Game.UI.Settings.Defaults().json, "and on TS's defaults in all else");
+        }
+
+        /// <summary>the sun a new player's sky draws is at 9:30, on the list by its name; a save keeps the hour it had</summary>
+        [TestCase(null, 9.5, "9:30 am")]
+        [TestCase("{\"v\":1,\"timeOfDay\":15}", 15.0, "3 pm")]
+        [TestCase("{\"v\":1,\"timeOfDay\":\"pack\"}", null, "Resort default")]
+        [TestCase("{\"v\":1}", null, "Resort default")]
+        public void TheDayStartsAtHalfPastNine(string saved, double? hour, string shown)
+        {
+            var store = new MemorySaveStore();
+            if (saved != null) store.setItem("settings", saved);
+            var s = Game.UI.Settings.Load(store);
+            var l = Look(s);
+            Assert.AreEqual((hour == null ? SkyClock.Mode.Pack : SkyClock.Mode.Hour, hour), (l.Clock, l.Hour));
+            Assert.AreEqual(shown, PauseText.Shown(s, "timeOfDay"));
         }
 
         [Test]

@@ -18,9 +18,16 @@ namespace SnowboardAnywhere.Settings.Tests
         static Row[] Flags => SettingsRows.RowsOf(SettingsRows.Flags).ToArray();
         static GameOptions Options(params string[] words) => GameOptions.Parse(words);
 
-        /// <summary>a value of the row's own that is not its default</summary>
+        /// <summary>
+        /// a value of the row's own that is not its default; a piece's is one of Original's, the body that wears them all
+        /// </summary>
         static object Other(Row r, Game.UI.Settings s)
         {
+            if (r.id.StartsWith("outfit.") && r.id != "outfit.model")
+            {
+                s = s.Copy();
+                s.obj("outfit")["model"] = "original";
+            }
             object v = r.get(s);
             if (r.kind == RowKind.toggle) return !(v is bool b && b);
             if (r.kind == RowKind.slider) return (double)v != r.min ? r.min : r.max;
@@ -104,6 +111,7 @@ namespace SnowboardAnywhere.Settings.Tests
             foreach (var r in SettingsRows.All.Where(SettingsEditor.HasDefault))
             {
                 var e = Editor();
+                if (r.id != "outfit.model") e.Live.obj("outfit")["model"] = "original"; // a piece v4 can't wear reads as its default
                 e.Change(r, Other(r, e.Source(r)));
                 Assert.True(e.IsChanged(r), r.id);
                 Assert.That(e.DefaultLine(r), Does.StartWith("Changed, put back to "), r.id);

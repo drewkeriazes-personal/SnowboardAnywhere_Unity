@@ -13,6 +13,8 @@ float4 _TerrainPackOrigin; // xy pack metres of Unity's x and z 0
 float4 _SA_Sun;       // rgb the sun's light, over pi as URP's main light is; w 1 when it lights the falling flakes
 float4 _SA_SunDir;    // xyz toward the sun
 float4 _SA_Sky;       // rgb the sky's light, over pi
+float4 _SA_Ridge;     // xy the wind over the ridges (m/s), z the snow it lifts, w the air's extinction (1/m)
+float4 _SA_Blown;     // xy how far that wind has blown (m east, north), z in all
 
 #define CLUMP 0
 #define CLOUD 1
@@ -20,6 +22,49 @@ float4 _SA_Sky;       // rgb the sky's light, over pi
 #define CHIP 3
 #define SCATTERED 0.45        // sun that reaches a puff through the rest of the wall, a share of the sun
 #define SKY_KEEP 0.55         // of the sky the snow under it misses, what the air just over it has back
+
+// 0..1: the settled snow a gust lifts at pack xy, in patches the wind carries on (blown: m east and north so far)
+float Gusting(float2 at, float2 blown) { return smoothstep(0.25, 0.7, vnoise(float3((at - blown) / 18.0, 0.5))); }
+
+// how torn a ribbon of it is at p: vnoise on a plane, for half its price. It fills more of the screen than anything else here
+float Streak(float2 p)
+{
+    float2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f);
+    float a = hash3(float3(i, 0.0)), b = hash3(float3(i + float2(1, 0), 0.0));
+    float c = hash3(float3(i + float2(0, 1), 0.0)), d = hash3(float3(i + 1.0, 0.0));
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+// that snow in the light: sun 0..1 past what shades it, glow with the sun behind it
+float3 LiftedSnow(float sun, float glow)
+{
+    return SNOW * (_SA_Sun.rgb * sun * (0.6 + 1.6 * glow + SCATTERED * SSS) + _SA_Sky.rgb * SkyTint(1.0));
+}
+
+#define HEADROOM 2.5          // how many times over the display's white sunlit snow in the air is
+
+// thin snow in the air for Blend One OneMinusSrcAlpha. Tone mapped first and faded after, it lost what the tone map had
+// clipped, so a thin veil only greyed the sky. A share a of it is still HEADROOM times as bright as that, up to white, and
+// hides less than it adds, though not so little that many layers of it burn out. thin: its tint where thinnest
+float4 Veil(float3 light, float a, float3 thin)
+{
+    float bright = 1.0 - pow(1.0 - saturate(a), HEADROOM);
+    return float4(Display(light) * lerp(thin, 1.0, bright) * bright, lerp(a, bright, 0.5));
+}
+
+// a ribbon's middle turned to the eye about the wind: across it (unit), how side on it is seen, how far off, the sun's glow
+struct Turned { float3 across; float square, dist, glow; };
+Turned TurnToEye(float3 p, float2 way)
+{
+    Turned o;
+    float3 q = p - _SA_CamPos.xyz, across;
+    o.dist = length(q);
+    across = cross(float3(way.x, 0.0, way.y), q / max(o.dist, 1e-3));
+    o.square = length(across);
+    o.across = across / max(o.square, 1e-3);
+    o.glow = pow(saturate(dot(q / max(o.dist, 1e-3), _SA_SunDir.xyz)), 3.0);
+    return o;
+}
 
 struct S2F
 {

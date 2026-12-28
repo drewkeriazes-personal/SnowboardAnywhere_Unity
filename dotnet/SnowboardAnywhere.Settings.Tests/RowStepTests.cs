@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 
 namespace SnowboardAnywhere.Settings.Tests
@@ -86,16 +87,40 @@ namespace SnowboardAnywhere.Settings.Tests
 
         /// <summary>
         /// Settings' A writes even when the wrap lands on the same value and the pause menu's does not; they only differ
-        /// for a row with one option, so none may have one where a player can reach it.
+        /// for a row with one option, so one a player can reach is off (greyed, with the reason) on whichever body it is.
         /// </summary>
         [Test]
-        public void EveryShownOptionRowHasAtLeastTwoOptions()
+        public void EveryShownOptionRowHasAtLeastTwoOptionsOrIsOff()
         {
             var changed = S();
             changed["outfit"] = new System.Collections.Generic.Dictionary<string, object> { ["jacket"] = "#000000" };
-            foreach (var s in new[] { S(), changed })
+            var original = S();
+            original.obj("outfit")["model"] = "original";
+            foreach (var s in new[] { S(), changed, original })
                 foreach (var r in SettingsRows.All.Where(r => r.opts != null && !SettingsRows.CatHidden(SettingsRows.CatOf(r))))
-                    Assert.GreaterOrEqual(r.opts(s).Length, 2, r.id);
+                    Assert.AreEqual(r.opts(s).Length < 2 || r.id == "outfit.face" && s == original, r.off?.Invoke(s) != null, r.id);
+        }
+
+        /// <summary>v4's fits are one each, and its hats and mitts are what its file carries: a row left with one is greyed</summary>
+        [Test]
+        public void APieceWithOneChoiceIsOffAndSaysWhereTheOthersAre()
+        {
+            var was = RiderPieces.ModelVariants;
+            try
+            {
+                var s = S();
+                string[] Off() => new[] { "head", "hands", "top", "bottom" }
+                    .Where(k => R("outfit." + k).off(s) is string why && why.Contains("Original")).ToArray();
+                RiderPieces.ModelVariants = _ => (true, true); // as the shipped file has
+                Assert.AreEqual(new[] { "top", "bottom" }, Off());
+                Assert.AreEqual("no change", Step(R("outfit.top"), s, 1, StepRule.Cycle));
+                Assert.AreEqual("beanie", Step(R("outfit.head"), s, 1, StepRule.Cycle));
+                RiderPieces.ModelVariants = _ => (false, false);
+                Assert.AreEqual(new[] { "head", "hands", "top", "bottom" }, Off());
+                s.obj("outfit")["model"] = "original";
+                Assert.IsEmpty(Off(), "Original wears them all");
+            }
+            finally { RiderPieces.ModelVariants = was; }
         }
     }
 }
