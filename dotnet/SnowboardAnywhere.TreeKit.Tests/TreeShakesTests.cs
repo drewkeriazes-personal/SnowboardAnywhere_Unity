@@ -173,16 +173,14 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [Test]
         public void ANaNNeverReachesTheTrees()
         {
-            var ride = new Ride(0.6, Tree(0, 1.2));
-            ride.Go(-3, 10, 0.4);
-            ride.Step(At(double.NaN));
-            ride.Step(At(0, double.PositiveInfinity));
-            ride.Step(At(0, 5, "wall", double.NaN));
-            for (int i = 0; i < ride.Shakes.Count; i++)
-            {
-                var s = ride.Shakes[i];
-                Assert.That(double.IsFinite(s.X + s.Y + s.Time + s.Amp + s.DirX + s.DirY + s.At + s.All), $"tree {i}");
-            }
+            var shakes = new TreeShakes();
+            var forest = new FlatForest(Tree(0, 1.2));
+            var tree = new CrownHit();
+            tree.Set(0, 1.2, 0, 10, 1.6, Spruce, 1, 1, 1.5);
+            shakes.Step(At(double.NaN), Dt, true, tree, forest);
+            shakes.Step(At(0, double.PositiveInfinity), Dt, true, tree, forest);
+            shakes.Step(At(0, 5, "wall", double.NaN), Dt, true, null, forest);
+            Assert.That(shakes.Count, Is.Zero);
         }
 
         [Test]
