@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.UI
 
         readonly IGameWindow _window;
         readonly ISaveStore _saves;
-        DisplayState _seen;
+        DisplayState _seen, _wanted;
         DisplayState? _asked, _before;
         double _askedAgo, _still;
 
@@ -131,7 +131,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (_before == null) return;
             DropWait();
-            Save(Now);
+            Save(_wanted);
         }
 
         /// <summary>back to what was there before the full screen choice; nothing with none waiting</summary>
@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.UI
 
         void Set(DisplayState to)
         {
-            _asked = to;
+            _asked = _wanted = to;
             _askedAgo = 0;
             _window?.Set(to);
         }
@@ -158,7 +158,9 @@ namespace SnowboardAnywhere.Game.UI
             if (_before != null && (KeepLeft -= dt) <= 0) Revert();
             _still = Now.Equals(_seen) ? _still + dt : 0;
             _seen = Now;
-            if (_still >= Settled && _still - dt < Settled && _before == null) Save(Now);
+            // Windows takes full screen back when another app comes in front, and gives a borderless window: not the player's choice
+            bool dropped = _wanted.Mode == WindowMode.Full && Now.Mode == WindowMode.Borderless;
+            if (_still >= Settled && _still - dt < Settled && _before == null && !dropped) Save(Now);
         }
 
         void Save(DisplayState s)

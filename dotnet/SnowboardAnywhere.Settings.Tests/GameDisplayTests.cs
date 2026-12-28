@@ -115,6 +115,19 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("full", _saves.getItem(GameDisplay.Key));
         }
 
+        [Test]
+        public void FullScreenThatWindowsTakesBackIsStillTheChoice()
+        {
+            _saves.setItem(GameDisplay.Key, "full");
+            var d = Start();
+            _w.Now = D(WindowMode.Borderless, 2560, 1440);
+            Run(d, 3);
+            Assert.AreEqual((WindowMode.Borderless, "full"), (d.Now.Mode, _saves.getItem(GameDisplay.Key)));
+            _w.Now = D(WindowMode.Windowed, 1280, 720); // Alt+Enter
+            Run(d, 3);
+            Assert.AreEqual("windowed 1280x720", _saves.getItem(GameDisplay.Key));
+        }
+
         [TestCase("windowed 5120x2880", WindowMode.Windowed)]
         [TestCase("full 1111x777", WindowMode.Full)]
         [TestCase("sideways", WindowMode.Borderless)]
