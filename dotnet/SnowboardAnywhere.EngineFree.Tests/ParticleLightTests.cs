@@ -42,6 +42,18 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void ACloudTakesItsShareWithOrWithoutTheMap()
+        {
+            var spray = new ParticleLight();
+            spray.Update(0, Sky(), Flat, 0, 0, 0, cloudSun: 0.4);
+            Assert.That(spray.Sunlit, Is.EqualTo(0.4), "no map, in the open");
+            spray.Update(0, Sky(), Flat, 0, 0, 0, 0.5, 0.4);
+            Assert.That(spray.Sunlit, Is.EqualTo(0.2), "at a ridge's edge");
+            spray.Update(0, Sky(), Wall, 0, 0, 0, cloudSun: 0.4);
+            Assert.That(spray.Sunlit, Is.Zero, "behind the wall");
+        }
+
+        [Test]
         public void AMapThatArrivesMidRideEasesIn()
         {
             var spray = new ParticleLight();

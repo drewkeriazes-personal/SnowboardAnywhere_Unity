@@ -120,6 +120,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             sky.CloudTime = Args.Number("-cloudtime", 0);
+            sky.CloudShadows = !Options.NoCloudShade;
             foreach (var asked in poses)
             {
                 scene.View = asked;
