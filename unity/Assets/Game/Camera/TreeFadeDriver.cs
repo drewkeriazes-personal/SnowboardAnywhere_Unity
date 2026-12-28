@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras
@@ -45,6 +46,17 @@ namespace SnowboardAnywhere.Game.Cameras
             Shader.SetGlobalVector(NextId, next);
             Shader.SetGlobalVector(AheadId, ahead);
             Shader.SetGlobalVector(AheadSlowId, aheadSlow);
+        }
+
+        /// <summary>
+        /// the fade as a ride leaves it on the frame the rider of a chase view (<see cref="EyePose.chase"/>) reaches the spot, for
+        /// its still: <see cref="ChaseStill"/>'s run-in, so the look-ahead points trail as they do at that speed
+        /// </summary>
+        public void Arrive(Camera cam, IGround ground, EyePose view)
+        {
+            double speed = view.chase ?? throw new ArgumentException($"view {view.id} is not a chase view");
+            foreach (var (x, y, z, vx, vy) in ChaseStill.RunIn(ground, view.x, view.y, view.h, speed))
+                Update(cam, x, y, z, vx, vy, (px, py) => ground.groundHeight(px, py), ChaseStill.Dt, true);
         }
 
         void Move(Camera cam, double x, double y, double z, double vx, double vy, Func<double, double, double> groundHeight, double dt)

@@ -30,6 +30,7 @@
 // show far off (Shaders/TerrainSnowpack.hlsl).
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
+// The day's ski lines on the open faces (Shaders/TerrainSkiLines.hlsl, SkiLineMap) dent and shade the snow, near and far.
 // The mountains past the resort take their slope and their steep rock from the relief map (Shaders/TerrainRelief.hlsl).
 // Perf (TerrainTerms.cs, `-perfTerms`): with _TERRAIN_TERMS on, each bit of _TerrainTermsOff switches one term off the way
 // the TS perf run patched it out; with it off (every shipped frame) TERM_ON is the literal true and the terms compile as
@@ -90,6 +91,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Moguls.hlsl" // U-43; declares _TerrainPackOrigin
             #include "Shaders/TerrainNoise.hlsl"
             #include "Shaders/TerrainTracks.hlsl"
+            #include "Shaders/TerrainSkiLines.hlsl"
             #include "Shaders/TerrainRock.hlsl"
             #include "Shaders/TerrainSnowpack.hlsl"
             #include "Shaders/TerrainSnow.hlsl"
@@ -249,6 +251,11 @@ Shader "SnowboardAnywhere/Terrain"
                         * trackFade * (1.0 - 0.75 * scrape);
                 groomed *= (1.0 + 0.035 * trk.x * _TerrainSkied) * (1.0 - 0.025 * scrape);
                 snow *= 1.0 + 0.03 * trk.x * skiedK;
+                // the day's ski lines, near and far: a groove up close, a thread a pixel wide across the valley
+                SkiLineSnow groove = (SkiLineSnow)0;
+                TERM_BRANCH if (TERM_ON(TERM_SKI_LINES))
+                    groove = SkiLinesAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), float3(ngW.x, -ngW.z, ngW.y),
+                        _MainLightPosition.xzy);
                 float wallK = smoothstep(0.04, 0.4, worn) * (1.0 - 0.6 * smoothstep(0.8, 1.0, worn));
                 snow *= lerp(1.0, float3(0.8, 0.85, 0.94), 0.6 * wallK);
                 // spring snow is wet: warmer and a little darker
@@ -262,7 +269,8 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (closeK > 0.0)
                 {
                     float2 dX = dWpX.xz, dY = dWpY.xz;
-                    float closeT = 0.0, soft = lerp(1.0, GROOMED_CLOSE, wGroom), cut = skiedK * (1.0 - 0.5 * _TerrainSpring), lump = 0.0;
+                    float closeT = 0.0, soft = lerp(1.0, GROOMED_CLOSE, wGroom), lump = 0.0;
+                    float cut = max(skiedK * (1.0 - 0.5 * _TerrainSpring), 0.8 * groove.cover);
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(wp.y, ngN, vForest, wGroom)) * closeK;
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
                     {
@@ -450,6 +458,9 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 float3 tc = float3(closeS.x, 0.0, closeS.y) * wSnow;
                 nn = normalize(nn - (tc - nn * dot(tc, nn)));
+                float lineK = wSnow * (1.0 - 0.4 * wGroom); // packed snow takes a shallower track, and a line goes on across it
+                float3 lt = float3(groove.rise.x, 0.0, -groove.rise.y) * lineK;
+                nn = normalize(nn - (lt - nn * dot(lt, nn)));
                 nn = normalize(nn + mogTilt);
             #if defined(_SNOW_DEFORM)
                 float3 nU = SnowDeformTilt(i.ws, float3(nn.x, nn.y, -nn.z), wSnow); // U-49's sag slope, in the Unity frame
@@ -488,6 +499,9 @@ Shader "SnowboardAnywhere/Terrain"
                 s.ice = iceK * snowW;
                 s.sun = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
+                lineK *= 1.0 - fd;
+                s.sun *= 1.0 - groove.shade * lineK * float2(1.0, 0.7);
+                s.ao *= 1.0 - SKI_LINE_SKY * groove.cover * lineK;
                 float3 c = SnowLight(s, sun, v);
 
                 if (_LevelTint > 0.5)

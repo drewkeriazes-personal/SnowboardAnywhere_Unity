@@ -78,6 +78,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Riding/SkiLineDay.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/FootSteps.cs" />
