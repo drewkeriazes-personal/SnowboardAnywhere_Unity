@@ -152,7 +152,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Enumerable.Range(0, 8000).Select(col => new Vector4(-200 + col * 0.05f, 100 + row, pixel, 0))).ToArray());
 
         [Test]
-        public void ALineIsAsMuchOfTheSnowFarOffAsNearAndGoneInsideTheGridsReach()
+        public void ALineIsAsMuchOfTheSnowFarOffAsNearUntilItIsGone()
         {
             if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
             SkiLineMap.SetDay(0, 1, 1);
@@ -162,7 +162,9 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.That(away, Is.InRange(near, 2.5f * near), "no less of it a kilometre off, and not much more");
             // the most of it is where two lines cross: 0.84 of the snow at 0.6 a line, and 1 if a wide pixel did not thin them
             Assert.That(Face(1.2f).Max(s => s.z), Is.LessThan(0.9f * Face(0.02f).Max(s => s.z)), "wider, so weaker");
-            Assert.That(Face(4).Max(s => s.z), Is.Zero, "gone before the grid's reach would cut it");
+            float grazed = Face(4).Sum(s => s.z);
+            Assert.That(grazed, Is.InRange(near, 5 * near), "still there where a turn runs across a view along the snow");
+            Assert.That(Face(8).Max(s => s.z), Is.Zero, "gone before all of a view is a few pixels");
             Assert.That(Face(0.02f).Max(s => s.w), Is.InRange(0.1f, 1f), "dark by its own shadow");
         }
 

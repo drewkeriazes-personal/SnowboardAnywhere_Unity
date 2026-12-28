@@ -12,8 +12,8 @@ namespace SnowboardAnywhere.Game.Terrain
         readonly double _minX, _minY;
         readonly int _width, _height;
         readonly byte[] _stretches;
-        /// <summary>per cell the line in hand comes near: the point its last stretch starts at, and how many it has there</summary>
-        readonly Dictionary<int, (int First, int Count)> _own = new Dictionary<int, (int, int)>();
+        /// <summary>per cell the line in hand comes near: its last stretch there, and how many it has</summary>
+        readonly Dictionary<int, (int From, int Arcs, int Count)> _own = new Dictionary<int, (int, int, int)>();
 
         public SkiLineCrowd(SkiLineGround ground)
         {
@@ -29,19 +29,18 @@ namespace SnowboardAnywhere.Game.Terrain
         public int RoomTo(SkiLine line)
         {
             _own.Clear();
-            for (int k = 0; k + 1 < line.Points.Count; k++)
-            {
-                var (west, east, south, north) = SkiLineGrid.Near(line.Points[k], line.Points[k + 1], _minX, _minY);
-                for (int row = Math.Max(0, south); row <= Math.Min(_height - 1, north); row++)
-                    for (int col = Math.Max(0, west); col <= Math.Min(_width - 1, east); col++)
-                    {
-                        int cell = row * _width + col;
-                        _own.TryGetValue(cell, out var own);
-                        if (own.Count > 0 && k - own.First < SkiLineGrid.MaxArcs) continue;
-                        if (_stretches[cell] + own.Count >= SkiLineGrid.Runs) return k;
-                        _own[cell] = (k, own.Count + 1);
-                    }
-            }
+            var arcs = SkiLineGrid.Arcs(line);
+            for (int k = 0; k + 1 < arcs.Count; k++)
+                foreach (var (col, row) in SkiLineGrid.Near(arcs[k].Start, arcs[k + 1].Start, _minX, _minY))
+                {
+                    if (col < 0 || row < 0 || col >= _width || row >= _height) continue;
+                    int cell = row * _width + col;
+                    _own.TryGetValue(cell, out var own);
+                    if (own.Count > 0 && SkiLineGrid.GoesOn(own.From, own.Arcs, k)) own.Arcs = k - own.From + 1;
+                    else if (_stretches[cell] + own.Count >= SkiLineGrid.Runs) return arcs[k].Point;
+                    else own = (k, 1, own.Count + 1);
+                    _own[cell] = own;
+                }
             return line.Points.Count - 1;
         }
 

@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Terrain
         const byte Wood = 2;
         /// <summary>cells out from a tree that a wood is looked for in, and the share of them with trees that makes one</summary>
         const int WoodReach = 4;
-        const double WoodShare = 0.35;
+        const double WoodShare = 0.5;
         /// <summary>the share of a cover cell (0..255) under a drawn tree's crown from which it has a tree to ride round</summary>
         const int Crown = 6;
         /// <summary>

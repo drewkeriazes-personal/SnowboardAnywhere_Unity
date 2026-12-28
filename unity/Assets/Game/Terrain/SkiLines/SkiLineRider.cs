@@ -16,9 +16,9 @@ namespace SnowboardAnywhere.Game.Terrain
         /// The same riders every time, so a line is a place to know. These ones left lines at 9:30 on all three faces Vail's
         /// Back Bowls signs look out on; a change to what is drawn from the random, or when, moves them all.
         /// </summary>
-        public const int Seed = 888;
+        public const int Seed = 890;
         /// <summary>riders a day who set out on each square km of open face; over half of them leave a line</summary>
-        const double LinesPerKm2 = 180;
+        const double LinesPerKm2 = 200;
         /// <summary>m: a step, and the shortest line worth one and the longest</summary>
         const double Step = 1, Shortest = 48, Longest = 5000;
         const int StepsPerPoint = SkiLineTrace.StepsPerPoint;
@@ -27,20 +27,22 @@ namespace SnowboardAnywhere.Game.Terrain
         /// ridge, and where a run is out
         /// </summary>
         const double Face = 0.2, Cliff = 0.85, Rising = 0.04, Flat = 0.09;
-        /// <summary>m: how far a rider comes out of a wood, or off a groomer to cross a face, before he is on open snow</summary>
+        /// <summary>m: how far a rider comes out of a wood, or off a road along the ridge, before he is on open snow</summary>
         const double Edge = 12;
         /// <summary>m: how far up a face its top is looked for, how far down from there the face may be, and a run-out</summary>
         const double Climb = 900, Approach = 200, RunOut = 25;
         /// <summary>the share of groups that cross the top first, and how much a traverse drops (rise over run)</summary>
         const double Crossing = 0.6, CrossingDrop = 0.06;
         /// <summary>how much of his way is down the hill while he comes off a ridge onto the face, 1 is straight down</summary>
-        const double OffRidge = 0.6;
+        const double OffRidge = 0.5;
         /// <summary>m from a traverse that a group takes it rather than make its own</summary>
         const double SharedTraverse = 30;
         /// <summary>the share of groups that go where the last one went</summary>
         const double Following = 0.5;
-        /// <summary>the share of riders who stay on a groomer they come to, and how wide one the rest still cross (m)</summary>
-        const double StayOn = 0.2, Groomer = 80;
+        /// <summary>the share of riders who stay on a groomer they come to, and how far over one the rest still go (m)</summary>
+        const double StayOn = 0.2, Groomer = 150;
+        /// <summary>m up a groomer after which its slope says what it is, and the least of a run down the face: less is a road</summary>
+        const double Road = 20, RoadSlope = 0.25;
         /// <summary>m along a groomer over which the track of one who stays is lost in the others</summary>
         const double OntoGroomer = 24;
         /// <summary>m: riders in someone's track this long stay in it, and how far off they turn in to it</summary>
@@ -157,11 +159,15 @@ namespace SnowboardAnywhere.Game.Terrain
             var p = top.Line.Points;
             // a few close together, then a gap: how riders spread along a ridge
             double length = (p.Count - 1) * StepsPerPoint * Step;
-            int riders = shared ? 1 + _random.Next(4) : int.MaxValue;
-            for (double at = Between(5, shared ? length : 60); at < length && riders-- > 0;
-                at += _random.NextDouble() < 0.45 ? Between(13, 28) : Between(45, 180))
+            int riders = shared ? 1 + _random.Next(3) : int.MaxValue;
+            // those who come later go beside someone's track, which leaves the gaps
+            double start = shared && top.DropIns.Count > 0
+                ? top.DropIns[_random.Next(top.DropIns.Count)] * StepsPerPoint * Step + Between(13, 28) : Between(5, 60);
+            for (double at = start; at < length && riders-- > 0;
+                at += shared || _random.NextDouble() < 0.45 ? Between(13, 28) : Between(45, 180))
             {
                 int k = (int)(at / (StepsPerPoint * Step));
+                if (!_ground.Open(p[k].X, p[k].Y)) continue;
                 double wait = 0.02 + 0.5 * _random.NextDouble() * _random.NextDouble();
                 if (top.DropIns.Exists(o => Math.Abs(o - k) < 3)) continue;
                 top.DropIns.Add(k);
@@ -180,37 +186,55 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
-        /// up the fall line to where riders come onto the face, and what is there: a ridge, or the edge of a wood or a groomer.
-        /// A groomer with more of the face above it is only crossed, unless nobody could come from up there. Null for a face with
-        /// nothing to come from.
+        /// up the fall line, round the trees and over the groomers in it, to where riders come onto the face: a ridge, a wood, or
+        /// the edge of a groomer that runs along the top. A groomed run down the face is no start: from across the valley it is
+        /// snow like the rest, and a track that began there would begin nowhere. Null for a face with nothing to come from.
         /// </summary>
         SkiLineMeets? ClimbToTop(ref double x, ref double y, out double down)
         {
             down = 0;
-            (double X, double Y, double Down)? road = null;
-            double cx = x, cy = y, groomed = 0;
-            for (double climbed = 0; climbed < Climb && groomed < Groomer; climbed += 4)
+            (double X, double Y, double Down) edge = default;
+            double groomed = 0, steep = 0;
+            for (double climbed = 0; climbed < Climb; climbed += 4)
             {
-                if (!(Slope(cx, cy, out double way) is double s)) break;
-                if (s > Flat || climbed == 0) down = way; // over a bench he keeps on the way he came
-                bool ridge = Ridge(cx, cy, down);
-                if (ridge && groomed > 0) break;
-                if (!ridge) { cx -= Math.Cos(down) * 4; cy -= Math.Sin(down) * 4; }
-                bool wood = _ground.InWood(cx, cy);
-                if (wood && groomed > 0) break;
-                if (ridge || wood)
+                if (!(Slope(x, y, out double way) is double s)) return null;
+                if (s > Flat) down = way; // over a bench he keeps on the way he came
+                else if (climbed == 0) return null; // no way up from level snow
+                steep += s * 4;
+                if (Ridge(x, y, down)) return SkiLineMeets.Ridge;
+                if (!Up(ref x, ref y, down)) return null;
+                if (_ground.InWood(x, y)) return SkiLineMeets.Trees;
+                if (_ground.Open(x, y)) groomed = 0;
+                else if (groomed == 0)
                 {
-                    x = cx; y = cy;
-                    return ridge ? SkiLineMeets.Ridge : SkiLineMeets.Trees;
+                    edge = (x, y, down);
+                    groomed = 4;
+                    steep = 0;
                 }
-                if (!_ground.Rideable(cx, cy)) break;
-                if (_ground.Open(cx, cy)) { groomed = 0; continue; }
-                if (groomed == 0) road = (cx, cy, down);
-                groomed += 4;
+                else if ((groomed += 4) >= Road)
+                {
+                    if (steep / (groomed - 4) < RoadSlope)
+                    {
+                        (x, y, down) = edge;
+                        return SkiLineMeets.Groomer;
+                    }
+                    if (groomed >= Groomer) return null;
+                }
             }
-            if (!(road is (double, double, double) edge)) return null;
-            (x, y, down) = edge;
-            return SkiLineMeets.Groomer;
+            return null;
+        }
+
+        /// <summary>a cell on up the hill, or past what stands there; false with no way by</summary>
+        bool Up(ref double x, ref double y, double down)
+        {
+            foreach (double off in Ways)
+            {
+                double nx = x - 4 * Math.Cos(down + off), ny = y - 4 * Math.Sin(down + off);
+                if (!_ground.Rideable(nx, ny) && !_ground.InWood(nx, ny)) continue;
+                x = nx; y = ny;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>the hill goes up no further from here, near or a little way on: a bench does</summary>
@@ -244,11 +268,11 @@ namespace SnowboardAnywhere.Game.Terrain
                 double across = down + side * Math.Acos(Math.Min(OffRidge, CrossingDrop / s));
                 double free = across;
                 FindRoom(x, y, false, ref free);
-                if (Math.Abs(free - across) > 0.6) break; // down the hill is no way across it
+                if (Math.Abs(free - across) > 0.3) break; // down the hill is no way across it
                 heading += Turn(heading, free) * Step / 18;
                 x += Math.Cos(heading) * Step; y += Math.Sin(heading) * Step;
-                // off the edge of the groomer or the wood he comes from, and on to no other
-                if (!_ground.Open(x, y) && !(gone < Edge && from != SkiLineMeets.Ridge)) break;
+                // out of the wood or off the ridge's cat road he comes from, and on to no other
+                if (!_ground.Open(x, y) && !(gone < Edge && (_ground.Rideable(x, y) || from == SkiLineMeets.Trees))) break;
                 trace.Add(x, y);
             }
             if (trace.Last < Shortest) return null;
@@ -327,7 +351,7 @@ namespace SnowboardAnywhere.Game.Terrain
                     trace.Add(x, y);
                     trace.OnToAPoint();
                     // a wood too thin to be gone in is no end
-                    return _ground.InWood(trace[trace.Last].X, trace[trace.Last].Y) ? SkiLineMeets.Trees : (SkiLineMeets?)null;
+                    return _ground.InWood((float)trace[trace.Last].X, (float)trace[trace.Last].Y) ? SkiLineMeets.Trees : (SkiLineMeets?)null;
                 }
                 trace.Add(x, y);
                 if (_ground.Open(x, y))
