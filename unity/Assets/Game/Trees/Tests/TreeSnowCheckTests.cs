@@ -102,6 +102,88 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             }
         }
 
+        struct Lit { public float H, R, Y; public Vector3 Sun, Normal; }
+
+        static Vector4 LightOf(float y, Vector3 sun, Vector3 normal = default)
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
+            using var b = new ComputeBuffer(1, 9 * 4);
+            using var o = new ComputeBuffer(1, 16);
+            b.SetData(new[] { new Lit { H = 12, R = 2, Y = y, Sun = sun.normalized, Normal = normal } });
+            int k = cs.FindKernel("Light");
+            cs.SetBuffer(k, "Lits", b); cs.SetBuffer(k, "LightOut", o);
+            cs.Dispatch(k, 1, 1, 1);
+            var got = new Vector4[1];
+            o.GetData(got);
+            return got[0];
+        }
+
+        /// <summary>its shade is read on the sun's ray from the trunk, clear of its own crown: a 12 m tree of 2 m radius</summary>
+        [Test]
+        public void ATreesShadeIsReadPastItsOwnCrown()
+        {
+            foreach (float y in new[] { 0f, 4, 12 })
+                foreach (var sun in new[] { new Vector3(1, 0.05f, 0), new Vector3(0.7f, 0.4f, -0.6f), new Vector3(0.1f, 1, 0), Vector3.up })
+                {
+                    Vector3 at = LightOf(y, sun), way = at - new Vector3(0, y, 0);
+                    Assert.That(float.IsNaN(at.x + at.y + at.z) || float.IsInfinity(at.sqrMagnitude), Is.False, $"{y} m up, sun {sun}");
+                    Assert.That(new Vector2(at.x, at.z).magnitude > 2.5f || at.y > 12,
+                        $"{y} m up, sun {sun}: clear of the crown, got {at}");
+                    Assert.That(Vector3.Angle(way, sun), Is.LessThan(0.1f), "on the way to the sun");
+                }
+        }
+
+        [Test]
+        public void SunlitSnowLightsTheUndersideOfABoughAlone()
+        {
+            var sun = new Vector3(1, 0.5f, 0);
+            float under = LightOf(4, sun, Vector3.down).w, side = LightOf(4, sun, Vector3.right).w;
+            Assert.That(under, Is.GreaterThan(0.1f));
+            Assert.That(side, Is.EqualTo(under / 2).Within(1e-5f));
+            Assert.That(LightOf(4, sun, Vector3.up).w, Is.Zero, "nothing from above");
+            Assert.That(LightOf(4, new Vector3(1, -0.1f, 0), Vector3.down).w, Is.Zero, "and none with the sun down");
+        }
+
+        /// <summary>the lumps' shading comes from the noise's worked slope: it is the noise the snow is cut with, and its slope</summary>
+        [Test]
+        public void TheLumpsSlopeIsTheNoises()
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
+            var r = new System.Random(3);
+            var at = new Vector4[64];
+            for (int i = 0; i < at.Length; i++)
+                at[i] = new Vector4((float)r.NextDouble() * 9, (float)r.NextDouble() * 9, (float)r.NextDouble() * 9);
+            using var bi = new ComputeBuffer(at.Length, 16);
+            using var bo = new ComputeBuffer(at.Length * 2, 16);
+            bi.SetData(at);
+            int k = cs.FindKernel("Slope");
+            cs.SetBuffer(k, "At", bi);
+            cs.SetBuffer(k, "SlopeOut", bo);
+            cs.Dispatch(k, 1, 1, 1);
+            var got = new Vector4[at.Length * 2];
+            bo.GetData(got);
+            for (int i = 0; i < at.Length; i++)
+                Assert.That(Vector4.Distance(got[2 * i], got[2 * i + 1]), Is.LessThan(0.03f), $"at {at[i]}: {got[2 * i]}, {got[2 * i + 1]}");
+        }
+
+        /// <summary>the edge cut fine up close lies where the wide one does, so a near tree wears as much snow as a far one</summary>
+        [Test]
+        public void AFineEdgeKeepsTheAmountOfSnow()
+        {
+            foreach (float load in new[] { 0.2f, 0.35f, 0.7f, 1 })
+            {
+                // the noise's own spread, from the bake's copy of it
+                var r = new System.Random(7);
+                var cases = new Case[4096];
+                for (int i = 0; i < cases.Length; i++)
+                    cases[i] = Bough((float)SnowCatch.Noise(r.NextDouble() * 97, r.NextDouble() * 97, r.NextDouble() * 97), 0.5f, load);
+                float wide = 0, fine = 0;
+                foreach (var g in Run(cases)) wide += g.x / cases.Length;
+                foreach (var g in Run(cases, edge: 0.01f)) fine += g.x / cases.Length;
+                Assert.That(fine, Is.EqualTo(wide).Within(0.03f), $"load {load}");
+            }
+        }
+
         static Case[] Mixed(float kind, float ghost)
         {
             var r = new System.Random(4);
@@ -116,7 +198,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             return cases;
         }
 
-        static Vector4[] Run(Case[] cases, float pads = 1)
+        static Vector4[] Run(Case[] cases, float pads = 1, float edge = 0.12f)
         {
             var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
             Assert.IsNotNull(cs, "TreeSnowCheck.compute");
@@ -125,6 +207,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             bc.SetData(cases);
             int k = cs.FindKernel("Snow");
             cs.SetFloat("_TreeSnowPads", pads);
+            cs.SetFloat("Edge", edge);
             cs.SetBuffer(k, "Cases", bc); cs.SetBuffer(k, "SnowOut", bo);
             cs.Dispatch(k, (cases.Length + 63) / 64, 1, 1);
             var got = new Vector4[cases.Length];

@@ -60,6 +60,7 @@ namespace SnowboardAnywhere.Game.Riding
             Mountains.On = look.MountainShade;
             _deform.enabled = look.Deform;
             Sky.Glare = look.SnowGlare;
+            Sky.CloudShadows = look.CloudShade;
             BuiltLook.Plain = !look.BuiltDetail;
             if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
@@ -130,6 +131,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
+                case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "oldsnow":
                 case "groomed": ApplyBoardSound(); break;
@@ -155,6 +157,7 @@ namespace SnowboardAnywhere.Game.Riding
         double _snowCover;
         /// <summary>the hours the trees have shed since it last snowed in this session (none until it snows)</summary>
         readonly StormClock _sinceSnow = new StormClock();
+        readonly SkiLineDay _skiLines = new SkiLineDay();
         /// <summary>the cover the moguls, wells and snowpack were last set for</summary>
         double _snowpackCover = double.NaN;
         /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
@@ -188,6 +191,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.Weather = Weather.Names[(int)_cover];
             _tracks.fillRate = DaySnow.TrackFillRate(_cover);
             _day = look.Day;
+            _vfx.Dry = DaySnow.Dry(_day, _cover);
             ApplySnowpack(); // every input of it may have changed
             ApplyDaySnow(); // the first frame has it too
         }
@@ -255,6 +259,8 @@ namespace SnowboardAnywhere.Game.Riding
             TerrainLook.SetIce(Session.Rider.SnowWorld);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
+            var (from, to) = _skiLines.At(hour, _cover);
+            SkiLineMap.SetDay(from, to, _snowCover);
             // the menu's recorded riders rode smooth groomers
             bool smooth = _options.NoMoguls || HeldConditions != null;
             Terrain.SetAfternoon(smooth ? 0 : DaySnow.Bumps(hour, _snowCover, Session.Rider.JumpMode));

@@ -51,6 +51,8 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Shadows { get; private set; }
         /// <summary>the mountains' shade, with the Shadows setting; not under -nomountainshade</summary>
         public bool MountainShade { get; private set; }
+        /// <summary>the clouds' shade, at every quality: one small map; not under -nocloudshade</summary>
+        public bool CloudShade { get; private set; }
         /// <summary>the board's dents in the snow: the setting, not on Low, not under -nodeform</summary>
         public bool Deform { get; private set; }
         /// <summary>the glow round bright snow: not on Low</summary>
@@ -117,6 +119,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Forest = Math.Clamp((float)s.num("forestDensity"), 0f, 1f),
                 Shadows = s.on("shadows"),
                 MountainShade = s.on("shadows") && !o.NoMountainShade,
+                CloudShade = !o.NoCloudShade,
                 Deform = s.on("snowDeform") && quality != "low" && !o.NoDeform,
                 SnowGlare = quality != "low",
                 BuiltDetail = quality != "low",

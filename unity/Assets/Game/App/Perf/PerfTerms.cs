@@ -26,7 +26,8 @@ namespace SnowboardAnywhere.Game.App
             | TerrainTerm.SnowTone | TerrainTerm.Glints | TerrainTerm.CoverLevels | TerrainTerm.Moguls | TerrainTerm.TimberCrowns
             | TerrainTerm.OldTracks | TerrainTerm.Chop | TerrainTerm.Plants | TerrainTerm.SkyVisibility | TerrainTerm.PlainBase
             | TerrainTerm.TreeShade | TerrainTerm.TrackLight | TerrainTerm.TrenchShadow | TerrainTerm.ShadowEdge | TerrainTerm.SnowDetail
-            | TerrainTerm.CorduroyRibs | TerrainTerm.SnowIce | TerrainTerm.FarRelief | TerrainTerm.MountainShade;
+            | TerrainTerm.CorduroyRibs | TerrainTerm.SnowIce | TerrainTerm.FarRelief | TerrainTerm.MountainShade
+            | TerrainTerm.SkiLines;
 
         /// <summary>The rows in run order, TS's terrain-terms.json first, then the terms the Unity shader has beyond it.</summary>
         static readonly (string Label, TerrainTerm Off)[] Rows =
@@ -55,6 +56,7 @@ namespace SnowboardAnywhere.Game.App
             ("ice patches", TerrainTerm.SnowIce),
             ("far relief (the mountains past the resort)", TerrainTerm.FarRelief),
             ("mountain shade", TerrainTerm.MountainShade),
+            ("ski lines", TerrainTerm.SkiLines),
         };
 
         /// <summary>

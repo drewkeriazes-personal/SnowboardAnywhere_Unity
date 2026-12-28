@@ -70,6 +70,34 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             Assert.That(w.DaySpeed(Cover.Off), Is.EqualTo(7));
         }
 
+        /// <summary>the open ridges gust in sunny snow while the trees stand in the same light air as ever</summary>
+        [Test]
+        public void SunnySnowGustsOnTheRidgesAndNotOverTheTrees()
+        {
+            var w = new WindClock();
+            double most = 0, least = 99;
+            for (int i = 0; i < 6000; i++)
+            {
+                w.Advance(0.1);
+                Assert.That(w.Speed(Cover.SunnySnow), Is.EqualTo(w.Speed(Cover.Off)).And.LessThanOrEqualTo(2));
+                foreach (Cover c in Enum.GetValues(typeof(Cover)))
+                    if (c != Cover.SunnySnow) Assert.That(w.RidgeSpeed(c), Is.EqualTo(2 * w.Speed(c)).Within(1e-12), c.ToString());
+                most = Math.Max(most, w.RidgeSpeed(Cover.SunnySnow));
+                least = Math.Min(least, w.RidgeSpeed(Cover.SunnySnow));
+            }
+            Assert.That(most, Is.EqualTo(13).Within(0.01));
+            Assert.That(least, Is.LessThan(3));
+            Assert.That(w.DaySpeed(Cover.SunnySnow), Is.EqualTo(w.DaySpeed(Cover.Off)), "what the trees shed by");
+        }
+
+        [Test]
+        public void AForcedSpeedIsTwiceItOnTheRidgesInAnyWeather()
+        {
+            var w = new WindClock { ForcedSpeed = 3 };
+            w.Advance(12);
+            foreach (Cover c in Enum.GetValues(typeof(Cover))) Assert.That(w.RidgeSpeed(c, 8), Is.EqualTo(6), c.ToString());
+        }
+
         [Test]
         public void ABadStepLeavesTheClock()
         {

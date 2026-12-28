@@ -23,12 +23,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
     /// The board's spray on a scripted hard carve, in powder, on a groomer and on ice, each shot from the same three views:
     /// the chase camera, against the sun, and across it. The ride and the cameras do not read the spray, so two checkouts
     /// shoot the same frames. Three more scenes: the same carve in a storm, the camera riding with him so the flakes streak, and in
-    /// sunny snow from all three views, and a bare ridge in a strong wind on a clear day. On the GPU, with the project closed in the Editor (no -quit, no -nographics):
+    /// sunny snow from all three views, a bare ridge in a strong wind on a clear day, and an open Back Bowls ridge at 9:30 in sunny
+    /// snow from a rider's eye, across a gust and the lull after it.
+    /// On the GPU, with the project closed in the Editor (no -quit, no -nographics):
     /// <c>Unity.exe -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SprayStills.Run
     /// -logFile - -out &lt;dir&gt; [-only powder] [-time 14] [-weather clear] [-size 1920x1080] [-bench 40]</c>.
     /// Needs the Vail pack. Writes <c>spray-powder-chase.png</c> and so on, and a "SprayStills:" line for each with the
     /// carve and the snow in the air. -bench then rides each carve again and times its views
-    /// with the snow effects off and on. Exit 1 when the rider fell, a carve threw no snow or the ridge gave none.
+    /// with the snow effects off and on. Exit 1 when the rider fell, a carve threw no snow,
+    /// a ridge gave none in its wind or one gave some in a lull.
     /// </summary>
     public static class SprayStills
     {
@@ -59,6 +62,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             public double? Wind;
             /// <summary>only the chase camera, or no ride at all: the ridge at X, Y from along it and from under it</summary>
             public bool ChaseOnly, Ridge;
+            /// <summary>the ridge's views at each of these times of the ride's gusting wind (s), or null</summary>
+            public double[] Times;
+            /// <summary>the local hour without -time</summary>
+            public double Hour = DefaultHour;
         }
 
         static readonly Scene[] Scenes =
@@ -79,6 +86,13 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             new Scene
             {
                 Name = "ridge", X = -4020, Y = -3460, NewSnow = 1, Snow = new HeldSnow { Powder = 1, Depth = 0.35 }, Wind = 8, Ridge = true,
+            },
+            // the first gust lifts snow from about 5 s to 19 s, at its top at 12;
+            // at 46 the lull still holds and the next gust's snow is being looked for
+            new Scene
+            {
+                Name = "gust", X = 800, Y = -600, Hour = 9.5, NewSnow = 0.6, Snow = new HeldSnow { Powder = 1, Depth = 0.27 },
+                Cover = Cover.SunnySnow, Ridge = true, Times = new[] { 6.5, 9, 12, 12.25, 16, 46 },
             },
         };
 
@@ -132,7 +146,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string pack = RunOptions.Current.PackOr("vail");
-            var cam = StillCapture.MakeScene(PackStream.Open(pack), out var terrain, out var sky, DefaultHour);
+            var cam = StillCapture.MakeScene(PackStream.Open(pack), out var terrain, out var sky, s.Hour);
             sky.CloudTime = 0;
             sky.SetWeather(s.Cover ?? Weather.Parse(RunOptions.Current.Cover ?? "clear").Value, false);
             cam.nearClipPlane = 0.1f;
@@ -149,12 +163,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 r.SnowPatch = s.Snow;
                 var vfx = Object.FindAnyObjectByType<SnowVfx>();
                 vfx.Stand = session.Pack.CanopyAt;
-                if (s.Wind != null) vfx.Snow.Clock = new WindClock { ForcedSpeed = s.Wind };
+                vfx.Rock = SnowVfx.RockOf(session.Ground);
+                if (s.Wind != null || s.Times != null) vfx.Snow.Clock = new WindClock { ForcedSpeed = s.Wind };
                 if (s.Ridge) dress.Frame(Dt, new Sim.Input());
                 else Ride(s, session, tracks, deform, dress);
                 bool ok = r.Crashed <= 0;
-                foreach (var (view, pose) in s.Ridge ? RidgeViews(s, session) : Views(session, sky))
+                foreach (var (view, pose, time) in Shots(s, session, sky))
                 {
+                    for (; time != null && vfx.Snow.Clock.Time < time; vfx.Advance(Dt)) vfx.Snow.Clock.Advance(Dt);
                     if (s.ChaseOnly && view != "chase") continue;
                     pose(cam);
                     vfx.Motion.Held = view == "chase" ? WorldFrame.Dir(r.Vx, r.Vy, r.Vz) : Vector3.zero;
@@ -171,11 +187,13 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     File.WriteAllBytes(png, still.EncodeToPNG());
                     Object.DestroyImmediate(still);
                     int live = Live(vfx.Spray);
-                    ok &= s.Ridge ? vfx.Ridges.Count > 0 : live > 0;
+                    bool windy = s.Ridge && RidgeSnow.Lift(vfx.Snow.Clock.RidgeSpeed(sky.Drawn)) > 0;
+                    ok &= s.Ridge ? vfx.Ridges.Count > 0 == windy && (windy || vfx.Ridges.LowCount == 0) : live > 0;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                        "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, {10} crests, "
-                        + "sun {7:F0} deg up, crashed {8}; wrote {9}",
-                        s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png, vfx.Ridges.Count));
+                        "SprayStills: {0} {1}: {2:F1} m/s, edge {3:F0} deg, hard carve {4:F2}, skid {5:F2}, {6} in the air, "
+                        + "{10} crests, {11} wisps, sun {7:F0} deg up, crashed {8}; wrote {9}",
+                        s.Name, view, r.Speed, r.Edge / Tuning.D2R, r.HardCarve, r.Skid, live, sky.Light.Elevation, r.Crashed > 0, png,
+                        vfx.Ridges.Count, vfx.Ridges.LowCount));
                 }
                 return ok;
             }
@@ -184,6 +202,19 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 tracks.Dispose();
                 deform.Dispose();
             }
+        }
+
+        /// <summary>the scene's views, each at every one of its times</summary>
+        static IEnumerable<(string view, Action<Camera> pose, double? time)> Shots(Scene s, RideSession session, SkyRig sky)
+        {
+            if (s.Times == null)
+            {
+                foreach (var (view, pose) in s.Ridge ? RidgeViews(s, session) : Views(session, sky)) yield return (view, pose, null);
+                yield break;
+            }
+            foreach (double t in s.Times)
+                foreach (var (view, pose) in SpurViews(s, session))
+                    yield return (string.Format(CultureInfo.InvariantCulture, "{0}-{1}s", view, t), pose, t);
         }
 
         static void Ride(Scene s, RideSession session, SnowTracks tracks, SnowDeform deform, ReplayDressing dress)
@@ -230,16 +261,31 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>the ridge from beside its crest, looking along it, and from the lee under it</summary>
         static IEnumerable<(string, Action<Camera>)> RidgeViews(Scene s, RideSession session)
         {
-            Action<Camera> From(double east, double north, double up, double toEast, double toNorth) => cam =>
-            {
-                Vector3 At(double x, double y, double over) => WorldFrame.ToUnity(x, y, session.Ground.groundHeight(x, y) + over);
-                var eye = At(s.X + east, s.Y + north, up);
-                cam.fieldOfView = 60;
-                cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(At(s.X + toEast, s.Y + toNorth, 6) - eye));
-            };
-            yield return ("along", From(-60, -230, 12, 10, 60));
-            yield return ("below", From(260, -120, 6, 0, 20));
+            yield return ("along", From(s, session, 60, (-60, -230, 12), (10, 60, 6)));
+            yield return ("below", From(s, session, 60, (260, -120, 6), (0, 20, 6)));
         }
+
+        /// <summary>a spur that runs north at x 0, across the wind: on its crest looking down it into the morning sun and up it with
+        /// the sun behind, then its plume from the lee</summary>
+        static IEnumerable<(string, Action<Camera>)> SpurViews(Scene s, RideSession session)
+        {
+            yield return ("down", From(s, session, ChaseFov, (-14, 80, 2.4), (-2, -10, 1)));
+            yield return ("up", From(s, session, ChaseFov, (-4, -60, 2.4), (-10, 40, 1)));
+            yield return ("lee", From(s, session, 60, (120, -20, 4), (-5, 70, 4)));
+        }
+
+        /// <summary>an eye looking at a point, each metres east and north of the scene's place and up from the ground there</summary>
+        static Action<Camera> From(Scene s, RideSession session, double fov, (double East, double North, double Up) from,
+            (double East, double North, double Up) to) => cam =>
+        {
+            Vector3 At((double East, double North, double Up) p)
+            {
+                double x = s.X + p.East, y = s.Y + p.North;
+                return WorldFrame.ToUnity(x, y, session.Ground.groundHeight(x, y) + p.Up);
+            }
+            cam.fieldOfView = (float)fov;
+            cam.transform.SetPositionAndRotation(At(from), Quaternion.LookRotation(At(to) - At(from)));
+        };
 
         static void Beside(Camera cam, RideSession session, Vector3 way)
         {

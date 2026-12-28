@@ -1,0 +1,15 @@
+// Runs Shaders/TerrainSkiLines.hlsl on the GPU for SkiLineMapTests: level snow, the light from _ToSun
+#pragma kernel Lines
+#include "../../Shaders/TerrainSkiLines.hlsl"
+
+float3 _ToSun;                  // pack axes
+StructuredBuffer<float4> In;    // x, y (pack), the pixel's side (m), unused
+RWStructuredBuffer<float4> Out; // slope east, slope north, cover, shade
+
+[numthreads(64, 1, 1)]
+void Lines(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In[id.x];
+    SkiLineSnow s = SkiLinesAt(a.xy, float2(a.z, 0.0), float2(0.0, a.z), float3(0.0, 0.0, 1.0), _ToSun);
+    Out[id.x] = float4(s.rise, s.cover, s.shade);
+}

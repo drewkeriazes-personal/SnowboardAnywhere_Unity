@@ -137,6 +137,7 @@ namespace SnowboardAnywhere.Game.Sky
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);
             if (Night > 0) ApplyNight(azimuthDeg, trueElevationDeg);
+            UpdateGlow(elevationDeg);
             BaseSun = SunIntensity; BaseHemi = HemiIntensity;
             Array.Copy(HemiColor, BaseHemiColor, 3);
             ApplyCanopy();
@@ -221,6 +222,7 @@ namespace SnowboardAnywhere.Game.Sky
             }
             // valley haze: about 35 km visibility scale at the valley floor, a tenth of that density 1 km up
             Atmo[0] = (float)((Bluebird ? 1 : 2) / 35000.0); Atmo[1] = (float)(1 / 450.0); Atmo[2] = (float)ValleyY; Atmo[3] = 1.6f;
+            if (Snowy) ApplySnowyHaze();
             if (overcast)
             {
                 Atmo[0] = (float)(5 / 35000.0); Atmo[1] = (float)(1 / 1100.0);

@@ -14,9 +14,19 @@ namespace SnowboardAnywhere.Game.Sky
     /// </summary>
     public static class Weather
     {
-        /// <summary>TS COVER: the ray-marched cumulus coverage (0: none; cirrus and overcast are drawn by the sky)</summary>
+        /// <summary>
+        /// TS COVER: the ray-marched cumulus coverage (0: none; cirrus and overcast are drawn by the sky). Sunny snow has a few
+        /// more than Few: at Few's, one of their shadows was in sight of Vail's bowls an eighth of the time, here three quarters
+        /// </summary>
         public static double Coverage(Cover c) =>
-            c == Cover.Few || c == Cover.SunnySnow ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
+            c == Cover.SunnySnow ? 0.31 : c == Cover.Few ? 0.22 : c == Cover.Scattered ? 0.3 : c == Cover.Broken ? 0.42 : 0;
+
+        /// <summary>
+        /// Seconds of wind the clouds have had when their clock is at 0. Sunny snow's are the first a new player sees: from 0,
+        /// one 3 km across stands over the start in Vail's bowls for seven minutes of a 9:30 morning. From here the start is in
+        /// the sun for eleven, with the shadows coming up the bowls ahead
+        /// </summary>
+        public static double CloudsFrom(Cover c) => c == Cover.SunnySnow ? 3450 : 0;
 
         /// <summary>full overcast: the deck is drawn by the sky, not ray marched</summary>
         public static bool IsOvercast(Cover c) => c == Cover.Overcast || c == Cover.Flurries;
@@ -40,6 +50,7 @@ namespace SnowboardAnywhere.Game.Sky
             light.Storm = storm;
             light.Overcast = overcast;
             light.Cirrus = c == Cover.Cirrus;
+            light.Snowy = c == Cover.SunnySnow;
             light.ValleyFog = valleyFog;
         }
 
@@ -83,7 +94,7 @@ namespace SnowboardAnywhere.Game.Sky
             {
                 sun[i] = l.SunColor[i] * s;
                 sky[i] = l.BaseHemiColor[i] * l.BaseHemi * 0.9;
-                ground[i] = (l.SunColor[i] + (l.BaseHemiColor[i] - l.SunColor[i]) * 0.4) * snow;
+                ground[i] = l.BaseHemiColor[i] * snow; // the sky's blue: a base over snow is blue-grey, not the sun's cream
             }
             return (sun, sky, ground);
         }
