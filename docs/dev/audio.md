@@ -87,22 +87,27 @@ Beyond TS (its card, FEAT-370, was parked before any audio was built). The desig
   - Edit mode `ForestSoundsTests`: the recordings load, the open wind is in both ears on 1, 2 and 6 channels, and the creaks still play with no recordings.
   - `App.Tests` `FallingSnowClockTests`: the storm's drift is unchanged on the clock, and a clear day holds.
 
-## Sounds with a place on the mountain: the lifts (FEAT-871)
+## Sounds with a place on the mountain: lifts, birds, lodges, other riders (FEAT-871, FEAT-872)
 
 Beyond TS. `Dsp/WorldSound.cs` plays anything that stands somewhere: from its side, quieter and duller with distance, a hit as late as sound travels (330 m/s), nothing past its reach. The ear is the camera. `Audio/WorldSounds` renders it to the SFX group, and Settings > Audio > Ambience (`Settings.AmbienceVolume`) turns it down.
 
 - **To use it**, `RideScene.HearWorld` calls each maker of sounds on every frame that moved the rider, then ends the frame:
   - `Keep(id, slot, at, level, pitch)` for a steady sound, every frame it lasts. The id stays the same from frame to frame.
   - `Hit(slot, at, level, delay)` for a single one.
-  - `at` is pack metres (east, north, up). A frame that asks for nothing goes silent, so the map, the menus, the lift picker and a paused replay need no code of their own (`RideScene.Sounds.cs`).
+  - `at` is pack metres (east, north, up). A frame that did not move the rider ends with `Rest()` instead of `Step()`: every maker is skipped and all of it fades, a hit already playing too. So the map, the menus, the lift picker and a paused replay need no code of their own (`RideScene.Sounds.cs`).
 - **To add a sound:** a value in `WorldSlot` (steady ones first, and count them in `WorldTakes.Steady`), its folder and `Carry` (the metres it is full within, and its reach) in `Dsp/WorldTakes.cs`, a steady one's band in `SnowBand.Of(WorldSlot)`, and two or more recordings in `Audio/Resources/WorldSounds/<folder>/`, credited in `tools/release/asset-credits.json`.
-- **Limits:** the 4 loudest steady sounds and 6 hits at once. A steady sound playing keeps its voice until another is a quarter louder, and fades out before the voice moves on. A hit past the sixth is skipped.
-- **No loop to hear:** steady sounds are read by `GrainReader` (random stretches of random takes), hits by `TakePicker` (never the same take twice running) with a small change of pitch and level.
+- **Limits:** the 8 loudest steady sounds and 6 hits at once (a busy base has four lift stations, its people, its music and two riders in reach; where there are more, the quietest are left out). A steady sound playing keeps its voice until another is a quarter louder, and fades out before the voice moves on. A hit past the sixth is skipped.
+- **Played whole:** what a cut would spoil (people talking, a tune) is a slot in `WorldTakes.IsWhole`. Its takes play from start to end, never the same one twice running, and go on where they were when the sound is heard again.
+- **No loop to hear:** the other steady sounds are read by `GrainReader` (random stretches of random takes), hits by `TakePicker` (never the same take twice running) with a small change of pitch and level.
 - **The lifts** (`Lifts/LiftSounds.cs`; tune the levels there): a motor at both stations of every running lift, and a clunk when a drawn carrier's grip goes over a tower, on its own rope, up to a quarter second early or late, some of them twice. The lift you ride keeps its stations; its tower clunks are `RideAudio`'s alone, so none is doubled. A carpet has only its motor.
-- **The recordings are stand-ins** (CC0), cut by `tools/ride_sounds/make_lift_takes.py`. To change one, drop files in its folder and delete the ones there, as for the board's.
-- **Listening clips:** `python tools/ride_sounds/listen_lifts.py docs/compare/unity/audio/lifts` renders a pass by a station, under a tower and standing at each, with and without the board under it, and prints each one's LUFS, its sides and what it costs. `clunk-a-roll` and `clunk-b-knock` are the two kinds of clunk alone; to keep one, delete the other's files (`lift-clunk-1` to `4` are the roll, `5` to `7` the knock).
+- **Birds** (`Dsp/Birds.cs`): one chance of a call every 8 s and up (28 s on average), 20 to 70 m off on any side. A chickadee calls from trees up to the treeline, a jay from trees 300 m under it, a raven from anywhere, twice as far and up in the air. Chickadee and jay only in western North America (the pack's `lonLat`); elsewhere only the raven. None at night, and a storm takes 85 % of them.
+- **Lodges** (`Buildings/LodgeSounds.cs`): people talking and faint music at the wall nearest a run. A lodge is a named building of 300 m2 or more that is open to anyone, within 120 m of a lift station and 80 m of a run; of two within 120 m, the larger. Vail has 7, Breckenridge 9, Big Sky 5. Fewer people at night and in a storm.
+- **Other riders** (`People/CrowdSounds.cs`, asked for through `RideScene.HearOthers`): the two nearest that move and are drawn, louder with speed and lean, skis a little higher than boards. Nothing with other riders off.
+- **Not in:** snow guns, snow cats and the patrol's blasts; the game shows none of them.
+- **The recordings are stand-ins** (CC0), cut by `tools/ride_sounds/make_lift_takes.py` and `make_mountain_takes.py`. To change one, drop files in its folder and delete the ones there, as for the board's.
+- **Listening clips:** `python tools/ride_sounds/listen_lifts.py docs/compare/unity/audio/lifts` renders a pass by a station, under a tower and standing at each, with and without the board under it, and prints each one's LUFS, its sides and what it costs. `clunk-a-roll` and `clunk-b-knock` are the two kinds of clunk alone; to keep one, delete the other's files (`lift-clunk-1` to `4` are the roll, `5` to `7` the knock). `listen_mountain.py docs/compare/unity/audio/mountain` does the same for the birds, a lodge and riders going past.
 - The player log's `[audio] world sounds X % of a core` comes every 30 s.
-- Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter WorldSoundTests`, `dotnet test dotnet/SnowboardAnywhere.Lifts.Tests --filter LiftSoundsTests`, the edit mode `GameAudioTests.EveryWorldSlotLoadsAndPlays` and the play mode `RideSoundsTests.ALiftIsHeardBesideItsStationAndRestsBehindAScreen`.
+- Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter "WorldSoundTests|BirdsTests"`, `dotnet test dotnet/SnowboardAnywhere.EngineFree.Tests --filter MountainSoundsTests`, `dotnet test dotnet/SnowboardAnywhere.Lifts.Tests --filter LiftSoundsTests`, the edit mode `GameAudioTests.EveryWorldSlotLoadsAndPlays` and the play mode `RideSoundsTests.ALiftIsHeardBesideItsStationAndRestsBehindAScreen` and `OtherRidersAreHeardAndTheMapStopsABirdMidCall`.
 
 ## The gear room's sounds
 

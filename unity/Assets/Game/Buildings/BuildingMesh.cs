@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.Buildings
             "residential", "house", "detached", "semidetached_house", "terrace", "cabin", "apartments",
         };
         static readonly HashSet<string> UtilityKinds = new HashSet<string> { "industrial", "warehouse", "garage", "garages", "parking" };
-        static readonly HashSet<string> ShopKinds = new HashSet<string> { "retail", "commercial", "hotel", "restaurant", "supermarket" };
+        /// <summary>the kinds anyone may walk into</summary>
+        internal static readonly HashSet<string> ShopKinds = new HashSet<string> { "retail", "commercial", "hotel", "restaurant", "supermarket" };
 
         /// <summary>the lowest building base in the pack (the village floor)</summary>
         readonly double _valleyFloor;

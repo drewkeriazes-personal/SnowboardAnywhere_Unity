@@ -45,6 +45,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         {
             // clear of the lift ride's own 55 Hz hum and bull wheel, which play while you sit beside it
             WorldSlot.LiftMotor => new SnowBand(130, 4000, 0.5),
+            // wide, as heard outdoors: a narrow band would put them in a tube
+            WorldSlot.Murmur => new SnowBand(150, 5000, 0),
+            WorldSlot.LodgeMusic => new SnowBand(60, 6000, 0),
+            // each recording swells as somebody goes by; here the place does that
+            WorldSlot.RiderPass => new SnowBand(250, 6500, 0.85),
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
         };
 

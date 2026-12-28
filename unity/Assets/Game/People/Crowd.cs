@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.People
     /// <summary>One rider of the crowd: its line and how it rides it, and where it is this frame (pack metres).</summary>
     public sealed class CrowdRider
     {
+        /// <summary>its own for as long as the crowd lives, whoever else comes and goes</summary>
+        public int Id;
         public CrowdLine Line;
         public CrowdState State;
         /// <summary>distance along the line, speed now and the speed it rides at (m/s)</summary>
@@ -119,7 +121,7 @@ namespace SnowboardAnywhere.Game.People
         double _scale = 1;
         bool _enabled, _started;
         double _redrawIn, _spawnIn, _lastX, _lastY, _drawnX, _drawnY;
-        int _target;
+        int _target, _made;
 
         public IReadOnlyList<CrowdRider> Riders => _riders;
         /// <summary>the most riders it spawns to (by Density: 20, 40 or 80; lower to trade crowd for frame time)</summary>
@@ -296,6 +298,7 @@ namespace SnowboardAnywhere.Game.People
             double lean = LeanMin + (MaxLean - LeanMin) * skill;
             var g = new CrowdRider
             {
+                Id = _made++,
                 Line = slot.Line, S = slot.S, Skis = skis, Skill = skill, Outfit = (int)(_rng.next() * StaticPeople.OUTFITS.Length),
                 Cruise = Math.Min(SpeedCap, baseSpeed * (0.8 + 0.4 * skill) * pace), LeanMax = lean, Grip = G * Math.Tan(lean),
                 Amp = amp, Phase = 2 * Math.PI * _rng.next(), Drift = grade == Grade.Green ? 4 : 0, DriftPhase = 2 * Math.PI * _rng.next(),

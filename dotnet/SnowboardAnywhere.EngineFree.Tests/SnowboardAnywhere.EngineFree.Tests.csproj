@@ -20,6 +20,7 @@
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Roof.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/LodgeSounds.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/NearTiles.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
@@ -35,6 +36,7 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
+    <Compile Include="../../unity/Assets/Game/People/CrowdSounds.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />

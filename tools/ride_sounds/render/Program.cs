@@ -18,19 +18,21 @@ namespace SnowboardAnywhere.RideSounds
 
         static int Main(string[] args)
         {
-            bool lifts = args.Length == 3 && args[2] == "lifts";
-            if (args.Length != 2 && !lifts)
+            string world = args.Length == 3 ? args[2] : null;
+            if (args.Length != 2 && world != "lifts" && world != "mountain")
             {
-                Console.Error.WriteLine("render <takes folder> <output folder> [lifts]");
+                Console.Error.WriteLine("render <takes folder> <output folder> [lifts|mountain]");
                 return 1;
             }
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var takes = new SoundTakes(folder => Clips(Path.Combine(args[0], folder)));
             Console.WriteLine($"takes ready in {clock.ElapsedMilliseconds} ms");
             Directory.CreateDirectory(args[1]);
-            if (lifts)
+            if (world != null)
             {
-                LiftClip.All(new WorldTakes(folder => Clips(Path.Combine(args[0], folder))), takes, args[1]);
+                var worlds = new WorldTakes(folder => Clips(Path.Combine(args[0], folder)));
+                if (world == "lifts") LiftClip.All(worlds, takes, args[1]);
+                else MountainClip.All(worlds, takes, args[1]);
                 return 0;
             }
             foreach (var clip in Clip.All)

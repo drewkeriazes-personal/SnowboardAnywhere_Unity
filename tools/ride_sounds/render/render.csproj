@@ -12,6 +12,12 @@
     <Compile Include="../../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
     <Compile Include="../../../unity/Assets/Game/Lifts/LiftSounds.cs" />
     <Compile Include="../../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
+    <!-- the lodges and the crowd, with the parts of the buildings, props and ride they are declared among -->
+    <Compile Include="../../../unity/Assets/Game/Buildings/*.cs" Exclude="../../../unity/Assets/Game/Buildings/Buildings.cs" />
+    <Compile Include="../../../unity/Assets/Game/World/Built/*.cs" Exclude="../../../unity/Assets/Game/World/Built/*.Unity.cs;../../../unity/Assets/Game/World/Built/BuiltInstances.cs" />
+    <Compile Include="../../../unity/Assets/Game/World/Float3.cs;../../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../../unity/Assets/Game/People/Crowd*.cs;../../../unity/Assets/Game/People/PeoplePlan.cs;../../../unity/Assets/Game/People/StaticPeople.cs" Exclude="../../../unity/Assets/Game/People/CrowdView.cs" />
+    <Compile Include="../../../unity/Assets/Game/Props/SlowSignSites.cs;../../../unity/Assets/Game/Props/SlowSets.cs;../../../unity/Assets/Game/Ride/ColliderFeed.cs;../../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../../unity/Assets/Game/World/Workers.cs" />

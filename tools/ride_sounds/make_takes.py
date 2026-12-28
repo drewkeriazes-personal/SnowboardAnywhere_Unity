@@ -37,9 +37,9 @@ HITS = {
 }
 
 
-def cut(source, start, length, out, filters):
+def cut(source, start, length, out, filters, rate=RATE):
     out.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", str(source), "-ac", "1", "-ar", "48000",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", str(source), "-ac", "1", "-ar", str(rate),
                     "-map_metadata", "-1", "-af", filters, "-c:a", "libvorbis", "-q:a", "6", str(out)], check=True)
 
 

@@ -263,6 +263,55 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.BackToMenu();
         }
 
+        /// <summary>
+        /// The other riders are heard from the ride through the scene's own hook, and a bird's call fades with the ride's sound
+        /// when the map opens.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator OtherRidersAreHeardAndTheMapStopsABirdMidCall()
+        {
+            yield return RideThreeSeconds();
+            var (scene, world, crowd) = (_app.Scene, _app.Scene.World, _app.Rides.Crowd);
+            Assert.NotNull(scene.HearOthers, "the ride flow gives the scene its crowd");
+            var r = _app.Rides.Session.Rider;
+            crowd.Enabled = false;
+            crowd.Enabled = true; // empty
+            void Ride()
+            {
+                _app.Rides.Step(Dt, new Sim.Input());
+                scene.LateFrame(Dt, RideView.Riding);
+                scene.ListenFromCamera();
+            }
+            Ride();
+            var line = crowd.Lines.Lines.OrderBy(l => { l.Nearest(r.X, r.Y, out double d); return d; }).First();
+            double heard = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                if (i % 30 == 0) crowd.Add(line, line.Nearest(r.X, r.Y, out _));
+                yield return null;
+                Ride();
+                heard = System.Math.Max(heard, world.Loudest);
+            }
+            Assert.That(heard, Is.GreaterThan(0.01), "a rider on the run beside you");
+
+            var bus = Object.FindAnyObjectByType<WorldSounds>();
+            Assert.IsTrue(bus.isActiveAndEnabled);
+            _app.enabled = true;
+            _app.OpenMap();
+            yield return Run(0.5f);
+            Assert.AreEqual(AppState.Map, _app.State);
+            Assert.That(world.Loudest, Is.Zero, "the map");
+            bus.enabled = false; // the audio thread is out of the way: what is left is read here
+            world.Hit(WorldSlot.Raven, world.At + new V3(0, 5, 0), 1);
+            yield return null;
+            var buffer = new float[2 * 4800];
+            for (int i = 0; i < 5; i++) bus.Fill(buffer, 2);
+            Assert.That(buffer.All(x => x == 0), "nothing rings on behind the map");
+            bus.enabled = true;
+            _app.Map.Close();
+            _app.BackToMenu();
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator RideIsNotSilent()
         {
