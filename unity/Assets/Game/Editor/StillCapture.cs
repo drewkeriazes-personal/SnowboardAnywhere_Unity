@@ -189,7 +189,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         }
 
         /// <summary>the ridden ground with its tiles loaded as it is read (TerrainLod.GroundNow), for a chase view's run-in</summary>
-        sealed class GroundNow : Sim.IGround
+        public sealed class GroundNow : Sim.IGround
         {
             readonly TerrainLod terrain;
             readonly Sim.IGround sim;
