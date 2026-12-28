@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 (_kit, _box) = (kit, kit._p.Box);
                 Along = new Float3((float)_box.Along.x, 0, (float)_box.Along.y);
                 Across = new Float3((float)_box.Across.x, 0, (float)_box.Across.y);
-                Rise = _box.Rise(kit._p.Pitch);
+                Rise = kit._p.Rise;
                 Slope = Rise / _box.Half;
                 Ridge = kit._height + Rise;
                 double room = (kit._height - Headroom - Board) / Math.Max(Slope, 0.05);

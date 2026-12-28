@@ -18,6 +18,8 @@
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Near.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Roof.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Yurt.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/Patio.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/LodgeSounds.cs" />
