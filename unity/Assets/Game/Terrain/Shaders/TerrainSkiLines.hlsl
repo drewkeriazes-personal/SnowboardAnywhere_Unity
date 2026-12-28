@@ -13,16 +13,16 @@ float4 _SkiLineDay;               // the ranks that show: from, to; a groove's d
 #define SKI_LINE_CELL 8.0
 #define SKI_LINE_WIDE 1024
 // m: half the width of a groove, as its Gaussian's deviation
-#define SKI_LINE_HALF 0.3
+#define SKI_LINE_HALF 0.2
 // a pixel this wide across a line (as a deviation, m) starts to lose it, and this wide has: inside the grid's reach of 4.5 m
 #define SKI_LINE_FADE float2(1.3, 1.9)
 // the share of the snow's light a groove in full shade of itself loses, and what its walls hide of the sky
 #define SKI_LINE_SHADE 0.9
-#define SKI_LINE_SKY 0.8
+#define SKI_LINE_SKY 0.2
 // the least of it in shade, however the sun stands: the broken snow in the groove shades itself
-#define SKI_LINE_BROKEN 0.3
+#define SKI_LINE_BROKEN 0.55
 // how a groove weakens as its pixel widens: 1 is its true share of the pixel, less keeps a far line for the eye to follow
-#define SKI_LINE_THIN 0.55
+#define SKI_LINE_THIN 0.45
 
 struct SkiLineSnow
 {

@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Terrain
     {
         /// <summary>
         /// The same riders every time, so a line is a place to know. These ones left lines at 9:30 on all three faces Vail's
-        /// Back Bowls signs look out on.
+        /// Back Bowls signs look out on; a change to what is drawn from the random, or when, moves them all.
         /// </summary>
         public const int Seed = 888;
         /// <summary>lines a day for each square km of open face</summary>
@@ -111,11 +111,13 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             var p = top.Points;
             // a few close together, then a gap: how riders spread along a ridge
-            for (double at = Between(5, 60); at < (p.Count - 1) * StepsPerPoint * Step; at += _random.NextDouble() < 0.45 ? Between(13, 28) : Between(45, 180))
+            double at = Between(5, 60);
+            while (at < (p.Count - 1) * StepsPerPoint * Step)
             {
                 int k = (int)(at / (StepsPerPoint * Step));
                 double along = Math.Atan2(p[k + 1].Y - p[k].Y, p[k + 1].X - p[k].X);
                 drops.Add(new DropIn(p[k].X, p[k].Y, along, Rank(0.02 + 0.5 * _random.NextDouble() * _random.NextDouble())));
+                at += _random.NextDouble() < 0.45 ? Between(13, 28) : Between(45, 180);
             }
         }
 
@@ -208,7 +210,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
-        /// Is there room to go on? <paramref name="way"/> is turned to the nearest way that has it: open snow 9 and 18 m on, as
+        /// Is there room to go on? <paramref name="way"/> is turned to the nearest way that has it: open snow 10 and 20 m on, as
         /// wide as his turns, and fresh if there is any near his way. <paramref name="me"/> is his line, 0 for one who
         /// does not look for fresh snow.
         /// </summary>

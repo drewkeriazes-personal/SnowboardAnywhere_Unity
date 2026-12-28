@@ -129,6 +129,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
             var down = lines.Where(l => !l.Traverse).ToList();
+            Assert.That(down.Select(l => l.Rank), Is.Unique, "nobody goes in one side of a tree and out of the other");
             Assert.That(down.Count(l => l.Points[0].Y - l.Points[^1].Y > 350), Is.GreaterThan(down.Count / 4), "and still get down");
         }
 
@@ -249,7 +250,8 @@ namespace SnowboardAnywhere.Terrain.Tests
             Assert.IsFalse(pack.Mask.Has(0, 0));
             var lines = Ride(ground);
             NoneOffIt(ground, lines);
-            var first = lines.Where(l => l.Rank < Morning).SelectMany(l => l.Points).Where(p => p.X > -1500 && p.X < 2700 && p.Y > -1500 && p.Y < 1000);
+            var first = lines.Where(l => l.Rank < Morning).SelectMany(l => l.Points)
+                .Where(p => p.X > -1500 && p.X < 2700 && p.Y > -1500 && p.Y < 1000);
             Assert.That(first.Count(), Is.GreaterThan(500), "2 km of lines on the bowls by 9:30");
             pack.Mask.LoadAll();
             var s = new double[4];

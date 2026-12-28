@@ -6,7 +6,8 @@ namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
     /// The snow the day's ski lines may cross, a cell every <see cref="Res"/> m: open and ridden, with no rock or tree on it or
-    /// beside it. Groomed snow is crossed and holds no line. The fall line comes from the pack's mid heights, which are smooth over what a rider's line is.
+    /// beside it. Groomed snow is crossed and holds no line. The fall line comes from the pack's mid heights, which are smooth
+    /// at the scale of a rider's line.
     /// </summary>
     public sealed class SkiLineGround
     {
@@ -113,7 +114,8 @@ namespace SnowboardAnywhere.Game.Terrain
                     }
                     int at = (ty * perTile + row) * width + tx * perTile + col;
                     blocked[at] = rock * 255 >= Rock || scree * 255 >= Scree || canopy * 255 >= dense;
-                    ridden[at] = groomed * 255 >= Groomed ? Corduroy : (byte)Math.Max(Between, traffic == null ? 0 : Math.Round(traffic.Sample(x, y, t)[2] * 255));
+                    double riders = traffic == null ? 0 : Math.Round(traffic.Sample(x, y, t)[2] * 255);
+                    ridden[at] = groomed * 255 >= Groomed ? Corduroy : (byte)Math.Max(Between, riders);
                 }
         }
 
@@ -133,7 +135,8 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (!near[at]) continue;
                 int row = at / across, col = at % across;
                 for (int r = Math.Max(0, row - BlocksOut); r <= Math.Min(along - 1, row + BlocksOut); r++)
-                    for (int c = Math.Max(0, col - BlocksOut); c <= Math.Min(across - 1, col + BlocksOut); c++) inside[r * across + c] = true;
+                    for (int c = Math.Max(0, col - BlocksOut); c <= Math.Min(across - 1, col + BlocksOut); c++)
+                        inside[r * across + c] = true;
             }
             for (int at = 0; at < ridden.Length; at++)
                 if (!inside[at / width / Block * across + at % width / Block]) ridden[at] = 0;

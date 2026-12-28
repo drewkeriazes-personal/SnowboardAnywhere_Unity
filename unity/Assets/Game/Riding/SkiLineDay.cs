@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// The share of the day's lines ridden by an hour, 0 to 1: none before first chair, over a quarter an hour later (a
-        /// powder morning goes fast), all by mid-afternoon, when the groomers are skied out too; none again in the last hour of the day (DaySnow.Bumps).
+        /// powder morning goes fast), all by mid-afternoon, when the groomers are skied out too; none again in the last hour of
+        /// the day (DaySnow.Bumps).
         /// </summary>
         public static double Ridden(double hour) =>
             hour >= 23 ? Math.Max(0, 24 - hour) : hour > 8.5 ? 1 - Left(hour) * Left(hour) : 0;
