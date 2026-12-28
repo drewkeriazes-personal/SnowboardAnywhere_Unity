@@ -3,8 +3,8 @@ Renders the lifts as they are heard from the snow to MP3s for Drew's ears, and m
 
     python listen_lifts.py <output folder>
 
-Each clip is stereo, through the shipped code; -riding has the board on groomed snow at 12 m/s under it. clunk-a is the tower with
-only the wheels' roll, clunk-b with only the knocks: the game plays both. Needs ffmpeg, numpy, scipy and the .NET SDK.
+Each clip is stereo, through the shipped code; -riding has the board on groomed snow at 12 m/s under it. Needs ffmpeg,
+numpy, scipy and the .NET SDK.
 """
 import pathlib
 import re
@@ -16,16 +16,12 @@ import numpy as np
 
 from listen import HERE, RATE, TAKES, db
 
-ROLL = {"lift-clunk-1", "lift-clunk-2", "lift-clunk-3", "lift-clunk-4"}
 
-
-def render(world, keeps=lambda take: True):
-    """every clip of `world` (lifts, mountain), left and right, with the takes `keeps` keeps"""
+def render(world):
+    """every clip of `world` (lifts, mountain), left and right"""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         for ogg in TAKES.parent.glob("*Sounds/*/*.ogg"):
-            if not keeps(ogg.stem):
-                continue
             raw = tmp / "takes" / ogg.relative_to(TAKES.parent).with_suffix(".f32")
             raw.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-ac", "1", "-ar", str(RATE), "-f", "f32le", str(raw)], check=True)
@@ -52,10 +48,7 @@ def write(clips, out):
 
 
 def main(out):
-    clips = render("lifts")
-    clips["clunk-a-roll"] = render("lifts", lambda take: "clunk" not in take or take in ROLL)["lift-tower-stand"]
-    clips["clunk-b-knock"] = render("lifts", lambda take: take not in ROLL)["lift-tower-stand"]
-    write(clips, out)
+    write(render("lifts"), out)
 
 
 if __name__ == "__main__":
