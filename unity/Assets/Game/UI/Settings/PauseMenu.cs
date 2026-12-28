@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.UI
     /// FEAT-455 (U-72): the TS FEAT-128 pause menu (ui/PauseMenu.ts, layout B): one column on the left over the live
     /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Settings; the quick toggles
     /// (camera, weather, time of day, music; left / right change them at once) with Weather opening to Snow, New snow and
-    /// Valley fog under it (FEAT-169); Quit to main menu in the hint bar, pressed twice. Mode opens its own screen: Free
+    /// Valley fog under it (FEAT-169); Quit to main menu and Quit game beside the hint bar, each pressed twice. Mode opens its own screen: Free
     /// ride, a time trial course, or Outrun with its options. B / Esc resumes. The quick rows are SettingsRows' rows.
     /// </summary>
     public sealed class PauseMenu
@@ -44,7 +44,11 @@ namespace SnowboardAnywhere.Game.UI
         readonly Label resortEl, placeEl, statsEl;
         PauseInfo info;
         Mode modeTab;
-        float quitArmed = -1e9f;
+        /// <summary>the quit button pressed once, until its time is up; another press of it quits</summary>
+        string armed;
+        float armedAt;
+        const float ArmedSeconds = 3;
+        static readonly (string id, string label)[] QUITS = { ("quit", "Quit to main menu"), ("quitGame", "Quit game") };
         readonly Func<float> clock;
 
         public PauseMenu(Settings settings, Action<string> onChange, Func<float> clock)
@@ -115,10 +119,14 @@ namespace SnowboardAnywhere.Game.UI
 
             var foot = SettingsScreen.Add(col, "foot");
             hintBar = SettingsScreen.Add(foot, "hintbar");
-            var qb = SettingsScreen.Btn(foot, "quit", "Quit to main menu", () => Press("quit"));
-            FocusRing.Add(qb, FocusLook.Bar);
-            qb.name = "quit";
-            qb.AddToClassList("nav");
+            var quits = SettingsScreen.Add(foot, "quits");
+            foreach (var (id, label) in QUITS)
+            {
+                var qb = SettingsScreen.Btn(quits, "quit", label, () => Press(id));
+                FocusRing.Add(qb, FocusLook.Bar);
+                qb.name = id;
+                qb.AddToClassList("nav");
+            }
 
             screen = new NavScreen(col)
             {
@@ -219,21 +227,23 @@ namespace SnowboardAnywhere.Game.UI
             if (a == "gear") { openGear?.Invoke(); return; }
             if (a == "mode") { OpenMode(); return; }
             if (a == "replay" && info?.replayBlocked != null) return;
-            if (a == "quit" && clock() - quitArmed > 3)
-            {
-                // pressed twice: Quit sits in the hint bar so it isn't hit by accident
-                quitArmed = clock(); QuitLabel();
-                return;
-            }
+            // pressed twice, so a quit isn't hit by accident
+            if (QUITS.Any(q => q.id == a) && armed != a) { Arm(a); return; }
             Go((PauseAction)Enum.Parse(typeof(PauseAction), a));
         }
 
-        void QuitLabel()
+        void Arm(string quit)
         {
-            bool on = clock() - quitArmed < 3;
-            var b = el.Q<Button>("quit");
-            b.EnableInClassList("armed", on);
-            b.text = on ? "Press again to quit" : "Quit to main menu";
+            armed = quit;
+            armedAt = clock();
+            foreach (var (id, label) in QUITS)
+            {
+                var b = el.Q<Button>(id);
+                b.EnableInClassList("armed", id == armed);
+                b.text = id == armed ? "Press again to quit" : label;
+            }
+            if (armed != null)
+                el.schedule.Execute(() => { if (armed != null && clock() - armedAt >= ArmedSeconds) Arm(null); }).Every(100).Until(() => armed == null);
         }
 
         void Go(PauseAction a, string arg = null)
@@ -366,7 +376,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             Fill(i);
             open = true;
-            quitArmed = -1e9f; QuitLabel();
+            Arm(null);
             el.style.display = DisplayStyle.Flex;
             MenuNav.Push(screen);
             Hints();

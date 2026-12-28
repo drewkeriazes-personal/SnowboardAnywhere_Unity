@@ -273,6 +273,8 @@ namespace SnowboardAnywhere.Game.App
             Rides.LoadSpawn();
             Rides.MapPressed += () => OpenMap();
             Rides.Quit += BackToMenu;
+            Rides.QuitGame += Application.Quit;
+            m.QuitGame += Application.Quit;
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
