@@ -70,7 +70,15 @@ namespace SnowboardAnywhere.TreeKit.Tests
         }
 
         [Test]
-        public void ABareTreeShiversToo() => Assert.That(new Ride(0, Tree(0, 1.2)).Go(-3, 12, 0.4), Is.GreaterThan(0.4));
+        public void ABareTreeShiversToo()
+        {
+            Assert.That(new Ride(0, Tree(0, 1.2)).Go(-3, 12, 0.4), Is.GreaterThan(0.4), "a day with no snow on the trees");
+            var ride = new Ride(0.6, Tree(0, 0.5));
+            ride.Step(At(0, 6, "wall", 8)); // all its snow is down
+            ride.Go(-50, 1, 4);
+            Assert.That(ride.Shakes.Count, Is.Zero);
+            Assert.That(ride.Go(-3, 12, 0.4), Is.GreaterThan(0.4), "one he hit before");
+        }
 
         [Test]
         public void ATreeHePassesWithoutTouchingStandsStill() => Assert.That(new Ride(0.6, Tree(0, 3)).Go(-3, 12, 0.6), Is.Zero);
@@ -153,8 +161,9 @@ namespace SnowboardAnywhere.TreeKit.Tests
         {
             var ride = new Ride(0.6, Tree(0, 1.2));
             Assert.That(ride.Go(-1, 10, 1, active: false), Is.Zero, "a lift through a crown starts nothing");
-            ride.Step(At(0, 6, "wall", 6), active: false);
-            Assert.That(ride.Shakes.Count, Is.Zero, "nor does a trunk");
+            var hit = new Ride(0.6, Tree(0, 0.5));
+            hit.Step(At(0, 6, "wall", 6), active: false);
+            Assert.That(hit.Shakes.Count, Is.Zero, "nor does a trunk");
             ride.Go(-3, 10, 0.4);
             double amp = ride.Shakes[0].Amp;
             ride.Go(0, 10, 0.5, active: false);
