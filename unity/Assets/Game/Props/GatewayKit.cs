@@ -60,7 +60,8 @@ namespace SnowboardAnywhere.Game.Props
             Box(m, 0, _clear + RailHigh / 2, 0, Wide, RailHigh, Deep, Wood, 0.012);
             Box(m, 0, BeamLow + BeamHigh / 2, 0, Wide, BeamHigh, Deep, Wood, 0.018);
             var print = finest < PrintGoes ? new SignPrint(_font) : null;
-            Box(m, 0, BeamTop + BoardHigh / 2, 0, BoardWide, BoardHigh, BoardDeep, print == null ? Black.Mixed(White, WhiteShare) : Black, 0.004);
+            Box(m, 0, BeamTop + BoardHigh / 2, 0, BoardWide, BoardHigh, BoardDeep,
+                print == null ? Black.Mixed(White, WhiteShare) : Black, 0.004);
             m.Keep = false;
             foreach (double at in new[] { -0.5, 0, 0.5 }) Box(m, at * _half, RailTop + Gap / 2, 0, 0.2, Gap + 0.02, Deep - 0.08, Wood, 0);
             foreach (int side in new[] { -1, 1 })
@@ -99,7 +100,8 @@ namespace SnowboardAnywhere.Game.Props
             double ledge = (Deep - BoardDeep) / 2, end = BoardWide / 2, tip = Wide / 2;
             void Lie(double from, double to, double z, double wide, double high) =>
                 TimberKit.Ridge(m, At(from, BeamTop - 0.005, z), At(to, BeamTop - 0.005, z), wide, high);
-            foreach (int side in new[] { -1, 1 }) Lie(side * end + (side < 0 ? -(tip - end) + 0.03 : 0.02), side < 0 ? -end - 0.02 : tip - 0.03, 0, Deep * 0.85, 0.07);
+            Lie(-tip + 0.03, -end - 0.02, 0, Deep * 0.85, 0.07);
+            Lie(end + 0.02, tip - 0.03, 0, Deep * 0.85, 0.07);
             foreach (var (face, runs) in new[]
             {
                 (-1, new[] { (-1.0, -0.62, 0.075), (-0.57, -0.2, 0.05), (-0.16, 0.13, 0.065), (0.2, 0.71, 0.045), (0.76, 1.0, 0.07) }),
