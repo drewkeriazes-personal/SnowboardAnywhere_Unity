@@ -33,6 +33,14 @@ class MenuStillsTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "newSnow none"):
             js(f"m.conditionArgs({json.dumps(odd)})")
 
+    def test_the_newest_format_of_a_resort_is_downloaded(self):
+        catalog = {"resorts": [{"slug": "vail", "pack": {"formatVersion": 3, "build": "old"}}, {"slug": "vail"},
+                               {"slug": "vail", "pack": {"formatVersion": 4, "build": "new"}},
+                               {"slug": "alta", "pack": {"formatVersion": 5, "build": "other"}}]}
+        self.assertEqual(js(f"m.newest({json.dumps(catalog)}, 'vail')")["build"], "new")
+        with self.assertRaisesRegex(AssertionError, "aspen is not in the catalog"):
+            js(f"m.newest({json.dumps(catalog)}, 'aspen')")
+
     def test_the_record_is_what_the_index_holds(self):
         index = json.loads((ATTRACT / "index.json").read_text(encoding="utf-8"))
         for slug, entry in index.items():
