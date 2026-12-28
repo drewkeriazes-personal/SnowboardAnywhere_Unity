@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.People.EditorTools
+{
+    /// <summary>
+    /// `-withpeople`: other riders on the snow ahead of the eye, in the crowd's own bodies and materials, so a still shows how
+    /// they are lit. Off by default: the compare stills are of the mountain alone.
+    /// </summary>
+    sealed class PeopleStillStep : StillStep
+    {
+        /// <summary>m ahead of the eye and to its right, and how far round from its heading each one faces (degrees)</summary>
+        static readonly (double ahead, double right, double turn, bool skis)[] Places =
+            { (8, -2.2, 20, true), (10, 1.6, -35, false), (16, 0.4, 25, true) };
+
+        readonly List<Mesh> _meshes = new List<Mesh>();
+        GameObject _root;
+        PeopleBake _bake;
+
+        public override int Order => 610;
+
+        public override void BeforeRender(StillScene scene, EyePose pose)
+        {
+            if (!scene.Args.Has("-withpeople")) return;
+            _root = new GameObject("people");
+            _bake = new PeopleBake(_root.transform);
+            double h = pose.h * Math.PI / 180;
+            for (int i = 0; i < Places.Length; i++)
+            {
+                var (ahead, right, turn, skis) = Places[i];
+                double x = pose.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = pose.y + ahead * Math.Cos(h) - right * Math.Sin(h);
+                _bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[i % StaticPeople.OUTFITS.Length], skis,
+                    (skis ? Poses.Ski : Poses.Board).neutral);
+                var mesh = _bake.Take("still rider", out var mats);
+                _meshes.Add(mesh);
+                var go = new GameObject("still rider", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(_root.transform, false);
+                go.transform.position = WorldFrame.ToUnity(x, y, scene.Terrain.GroundNow(x, y));
+                go.transform.rotation = Quaternion.Euler(0, (float)(pose.h + turn), 0);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                go.GetComponent<MeshRenderer>().sharedMaterials = mats;
+            }
+        }
+
+        public override void AfterRender(StillScene scene, EyePose pose)
+        {
+            if (_root == null) return;
+            _bake.Destroy();
+            foreach (var mesh in _meshes) Object.DestroyImmediate(mesh);
+            _meshes.Clear();
+            Object.DestroyImmediate(_root);
+        }
+    }
+}

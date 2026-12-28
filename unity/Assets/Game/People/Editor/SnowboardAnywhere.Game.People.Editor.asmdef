@@ -1,0 +1,15 @@
+{
+    "name": "SnowboardAnywhere.Game.People.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.People.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.People",
+        "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Terrain"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

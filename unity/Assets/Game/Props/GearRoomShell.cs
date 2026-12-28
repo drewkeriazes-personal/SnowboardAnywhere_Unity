@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.Props
             var wood = PropMaterial.Lit("gear room wood", "#ffffff", 0.72f, 0, texture);
             Part(parent, "wood", _wood, true, wood);
             Mug = Part(parent, "mug", _mug, true, wood).transform;
-            // the fire and the lamp shine through it, which URP Lit's opaque glass can only show as a little light of its own
+            // the fire and the lamp shine through it, which opaque glass can only show as a little light of its own
             Part(Mug, "beer", _beer, true, PropMaterial.Lit("gear room beer", "#e8930c", 0.12f, 0, null, "#c26a00", null, 0.3f));
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "iron", _iron, true, PropMaterial.Lit("gear room iron", "#ffffff", 0.5f, 0.35f, texture));
@@ -108,8 +108,11 @@ namespace SnowboardAnywhere.Game.Props
             return o;
         }
 
-        GameObject Part(Transform parent, string name, SolidMesh mesh, bool shadows, Material mat) =>
-            PropMaterial.Part(parent, name, Made(mesh.ToMesh("gear room " + name)), shadows, Made(mat));
+        GameObject Part(Transform parent, string name, SolidMesh mesh, bool shadows, Material mat)
+        {
+            mat.SetFloat(PropMaterial.Indoors, 1);
+            return PropMaterial.Part(parent, name, Made(mesh.ToMesh("gear room " + name)), shadows, Made(mat));
+        }
 
         /// <summary>the resort's name burnt into a board, squeezed to fit when it is long</summary>
         static Texture2D Sign(string name)
