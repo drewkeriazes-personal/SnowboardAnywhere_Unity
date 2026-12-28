@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.Props
                 obj = go, kit = new GatewayKit(l.span, l.clearance, l.text, l.sub, SignLook.Font),
                 posts = new[] { new[] { l.x - ax * half, l.y - ay * half }, new[] { l.x + ax * half, l.y + ay * half } },
             };
-            if (feed != null) foreach (var p in seat.posts) seat.trunks.Add(feed.Cylinder(this, p[0], p[1], GatewayKit.SleeveFoot, 0, 0));
+            if (feed != null) foreach (var p in seat.posts) seat.trunks.Add(feed.Cylinder(this, p[0], p[1], GatewayKit.Solid, 0, 0));
             seats.Add(seat);
             Place(seat, l);
         }

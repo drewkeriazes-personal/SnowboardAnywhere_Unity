@@ -17,8 +17,9 @@ namespace SnowboardAnywhere.Game.Props
         const double PostWide = 0.42, PostDeep = 0.4, RailHigh = 0.21, Gap = 0.09, BeamHigh = 0.5, Deep = 0.42, Over = 0.55, Sink = 1.5;
         const double BoardHigh = 0.58, BoardDeep = 0.08, BoardShort = 0.4;
         const double SleeveHigh = 1.27, SleeveTop = 0.335;
-        /// <summary>the widest of a post's sleeve, at the snow (m from its middle)</summary>
-        public const double SleeveFoot = 0.4;
+        const double SleeveFoot = 0.4;
+        /// <summary>a post as the rider meets it (m from its middle): the sleeve's top, so its flare at the snow never catches an edge</summary>
+        public const double Solid = 0.34;
         /// <summary>a word's first capital and the others (m), the mark's side, the height block's capitals, the board's margin</summary>
         const double Big = 0.34, Small = 0.265, Mark = 0.46, SubCap = 0.115, Margin = 0.09;
         /// <summary>letters are never stretched wider than this</summary>

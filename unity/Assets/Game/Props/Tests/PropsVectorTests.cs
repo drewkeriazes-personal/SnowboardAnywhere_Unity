@@ -190,7 +190,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
                     Near(D(post[0]), lm.seats[i].posts[k][0], 1e-6, "post x"); Near(D(post[1]), lm.seats[i].posts[k][1], 1e-6, "post y");
                     // its radius is the sleeve's, which is wider than TS's concrete block (FEAT-883)
                     for (int q = 0; q < 6; q++)
-                        Near(q == 2 ? GatewayKit.SleeveFoot : D(trunk[q]), lm.seats[i].trunks[k][q], 1e-3, $"trunk {k} field {q}");
+                        Near(D(trunk[q]), lm.seats[i].trunks[k][q], 1e-3, $"trunk {k} field {q}");
                 }
                 var arch = go.GetComponentInChildren<LODGroup>();
                 Assert.AreEqual(BuiltDetail.Levels, arch.GetLODs().Length, "levels");
