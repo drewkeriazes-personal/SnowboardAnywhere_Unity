@@ -27,14 +27,16 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "displayMode", "screenSize" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
-        static readonly string[] OwnSections = { "Time trial" };
+        static readonly string[] OwnSections = { "gameplay/Time trial", "graphics/Display" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
         /// a setting of Unity's own</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion" };
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion", "quality", "pixelRatio" };
+        /// <summary>Unity has a real screen resolution, so TS's Resolution says what it is: the render scale against it</summary>
+        static readonly Dictionary<string, string> OwnLabel = new Dictionary<string, string> { ["pixelRatio"] = "Render scale" };
 
         [OneTimeSetUp]
         public void Load()
@@ -201,15 +203,15 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var s = settings == "defaults" ? Game.UI.Settings.TsDefaults() : FromJson(fx.GetProperty(settings).GetString());
             var ts = fx.GetProperty(sections).EnumerateArray().ToArray();
-            var own = SettingsRows.SECTIONS.Where(x => OwnSections.Contains(x.title)).SelectMany(x => x.rows).Where(r => !Added.Contains(r.id)).ToArray();
-            var sectionsTs = SettingsRows.SECTIONS.Where(x => !OwnSections.Contains(x.title)).ToArray();
+            var own = SettingsRows.SECTIONS.Where(x => OwnSections.Contains($"{x.cat}/{x.title}")).SelectMany(x => x.rows).Where(r => !Added.Contains(r.id)).ToArray();
+            var sectionsTs = SettingsRows.SECTIONS.Where(x => !OwnSections.Contains($"{x.cat}/{x.title}")).ToArray();
             Assert.AreEqual(ts.Select(x => (x.GetProperty("cat").GetString(), x.GetProperty("title").GetString())).ToArray(), sectionsTs.Select(x => (x.cat, x.title)).ToArray(), "sections");
             int n = 0;
             void Check(JsonElement t, Row r)
             {
                 string at = $"{r.id} ({settings})";
                 Assert.AreEqual(t.GetProperty("kind").GetString(), r.kind.ToString(), at);
-                Assert.AreEqual(t.GetProperty("label").GetString(), r.label, at);
+                Assert.AreEqual(OwnLabel.TryGetValue(r.id, out var label) ? label : t.GetProperty("label").GetString(), r.label, at);
                 Assert.AreEqual(Js(t.GetProperty("what")), r.what, at);
                 Assert.AreEqual(t.GetProperty("held").GetBoolean(), r.held, at);
                 Assert.AreEqual(t.GetProperty("external").GetBoolean(), r.external, at);
@@ -389,7 +391,7 @@ namespace SnowboardAnywhere.Settings.Tests
             ("Controls", "Adaptive triggers"), ("Controls", "Lightbar"), ("Controls", "Gyro look"), ("Controls", "Gyro speed"),
             ("Camera", "Goggle lens"), ("Camera", "Goggle frame"), ("Camera", "See-through trees"), ("Camera", "Camera shake"), ("Camera", "Speed lines"), ("Camera", "Widen view with speed"), ("Camera", "First person shake"), ("Camera", "Default camera"),
             ("Graphics", "Preset"), ("Graphics", "Frame cap"), ("Graphics", "Detail"), ("Graphics", "Shadows"), ("Graphics", "Cascaded shadows (beta)"), ("Graphics", "Trees"), ("Graphics", "Forest"),
-            ("Graphics", "Resolution"), ("Graphics", "Snow dents"), ("Graphics", "Apply"), ("Graphics", "Cache resort files"), ("Graphics", "Keep built resort data"), ("Graphics", "Built resort data"),
+            ("Graphics", "Display mode"), ("Graphics", "Screen resolution"), ("Graphics", "Render scale"), ("Graphics", "Snow dents"), ("Graphics", "Apply"), ("Graphics", "Cache resort files"), ("Graphics", "Keep built resort data"), ("Graphics", "Built resort data"),
             ("Conditions", "Weather"), ("Conditions", "Valley fog"), ("Conditions", "Snow conditions"), ("Conditions", "New snow"), ("Conditions", "Time of day"),
             ("Map and world", "Units"), ("Audio", "Station"), ("Accessibility", "UI scale"), ("Accessibility", "Reduce motion"), ("Launcher", "Browser"),
         };

@@ -20,6 +20,8 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the settings object, in TS field order</summary>
         public readonly Dictionary<string, object> v;
+        /// <summary>the game's window, which the Display rows read and change; never in the saved object</summary>
+        public GameDisplay Display { get; set; } = new GameDisplay();
 
         Settings(Dictionary<string, object> v) { this.v = v; }
 
@@ -52,7 +54,7 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>JSON.stringify(settings)</summary>
         public string json => JsonOut.value(v);
-        public Settings Copy() => new Settings((Dictionary<string, object>)Clone(v));
+        public Settings Copy() => new Settings((Dictionary<string, object>)Clone(v)) { Display = Display };
         /// <summary>TS saveSettings</summary>
         public void Save(ISaveStore store) => store?.setItem(KEY, json);
 
