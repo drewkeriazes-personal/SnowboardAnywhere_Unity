@@ -227,11 +227,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var r = On();
             var view = View(RiderModel.V4);
-            r.Vy = 14; r.Speed = 14; r.Squat = 1;
-            for (int i = 0; i < 120; i++)
+            r.Vy = 12; r.Speed = 12;
+            var input = new Sim.Input { Steer = -1 };
+            for (int i = 0; i < 60; i++) // a hard heelside: his weight goes back, so his back folds to bring it over the board
             {
+                input.Squat = i > 15;
+                r.Update(Dt, input);
                 view.Update(r, Dt, false, false);
-                WithTheArms(view, $"{i} frames into a squat");
+                WithTheArms(view, $"{i} frames into a hard heelside");
             }
         }
 
