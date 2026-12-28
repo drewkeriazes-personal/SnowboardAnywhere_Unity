@@ -63,9 +63,12 @@ export function conditionArgs({ timeOfDay, month, cloudTime, valleyFog, newSnow,
     '-month', String(month), '-cloudtime', String(cloudTime), ...(valleyFog ? ['-valleyfog'] : [])];
 }
 
+/** now, in UTC to the second: how the menu tells the newer of this picture and the pack's own (UI/Attract.cs StillFor) */
+export const utc = (date = new Date()) => `${date.toISOString().slice(0, 19)}Z`;
+
 /** index.json's record of a picture: the menu shows it while the shot is still this one */
-export const look = ({ x, y, h, pitch, fov, eye, conditions }, code, pack) =>
-  ({ code, pack, shot: { x, y, h, pitch, fov, eye, conditions } });
+export const look = ({ x, y, h, pitch, fov, eye, conditions }, code, pack, taken) =>
+  ({ code, pack, taken, shot: { x, y, h, pitch, fov, eye, conditions } });
 
 const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -89,7 +92,7 @@ function shoot(slug, unity, packs) {
     const file = path.join(ATTRACT, 'index.json');
     const index = json(file);
     const code = spawnSync('git', ['-C', REPO, 'rev-parse', '--short=16', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-    index[slug].engines.unity = { stills: [shot.id], looks: { [shot.id]: look(shot, code, build) } };
+    index[slug].engines.unity = { stills: [shot.id], looks: { [shot.id]: look(shot, code, build, utc()) } };
     fs.writeFileSync(file, JSON.stringify(index, null, 2) + '\n');
     console.log(`  ${to}`);
   } finally {
