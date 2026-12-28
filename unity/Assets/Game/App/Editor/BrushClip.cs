@@ -1,11 +1,9 @@
-// A rider past real trees in the chase camera, as frames: the shipped game in play mode (its App, ride, camera, trees, snow),
-// at a fixed 60 frames a second, from given starts straight down the hill. From the repo root, on the GPU (batchmode without
-// -quit or -nographics; the project must not be open in the Editor):
-//   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -logFile - -mute
-//     -executeMethod SnowboardAnywhere.Game.App.EditorTools.BrushClip.Run -pack vail
-//     -out <folder> -starts "x,y,heading;..." [-secs 8] [-from 0] [-every 2] [-size 1280x720] [-fovRide 90] [-time 12]
-// Writes <start>/f00000.jpg every -every frames, and <start>/brush.csv: a row per frame with the crown he is in and `moved`,
-// the share of the picture (per thousand) the brushed boughs changed, from the same frame drawn again with them still.
+// A rider past real trees in the chase camera, as frames: the shipped game in play mode at a fixed 60 frames a second, from
+// given starts straight down the hill. In batchmode on the GPU, without -quit or -nographics (docs/dev/testing.md, Brush clips):
+//   -executeMethod SnowboardAnywhere.Game.App.EditorTools.BrushClip.Run -pack vail -out <folder> -starts "x,y,heading;..."
+//     [-secs 8] [-from 0] [-every 2] [-size 1280x720] [-fovRide 90] [-time 12] [-mute]
+// Writes <start>/f00000.jpg, s00000.jpg (the same frame with the boughs still) and <start>/brush.csv: a row a frame with the
+// crown he is in and `moved`, the share of the picture (per thousand) that differs between the two.
 using System;
 using System.Collections;
 using System.Globalization;
@@ -72,14 +70,16 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             var args = CommandArgs.Current;
             string dir = Path.GetFullPath(args.Get("-out") ?? throw new ArgumentException("BrushClip: -out <folder>"));
             string[] starts = (args.Get("-starts") ?? throw new ArgumentException("BrushClip: -starts x,y,heading;...")).Split(';');
-            int frames = (int)(args.Number("-secs", 8) * 60), first = (int)(args.Number("-from", 0) * 60), every = (int)args.Number("-every", 2);
+            int frames = (int)(args.Number("-secs", 8) * 60), first = (int)(args.Number("-from", 0) * 60);
+            int every = (int)args.Number("-every", 2);
             var (w, h) = args.Size(1280, 720);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             double from = EditorApplication.timeSinceStartup;
             App app = null;
             while (app == null || app.Menu == null || !app.Menu.ready)
             {
-                if (EditorApplication.timeSinceStartup - from > LoadSeconds) throw new TimeoutException("BrushClip: the menu never went live");
+                if (EditorApplication.timeSinceStartup - from > LoadSeconds)
+                    throw new TimeoutException("BrushClip: the menu never went live");
                 yield return null;
                 app = Object.FindAnyObjectByType<App>();
             }
@@ -157,8 +157,10 @@ namespace SnowboardAnywhere.Game.App.EditorTools
                     File.WriteAllBytes(Path.Combine(dir, $"f{f:D5}.jpg"), shown.EncodeToJPG(92));
                     Object.DestroyImmediate(shown);
                 }
-                csv.Append(string.Format(CultureInfo.InvariantCulture, "{0},{1:F2},{2:F2},{3:F2},{4:F1},{5:F1},", f, r.X, r.Y, r.Z, r.Speed, r.Crashed));
-                csv.Append(touch ? string.Format(CultureInfo.InvariantCulture, "{0:F1},{1:F1},{2:F1},{3:F1},{4:F2}", hit.X, hit.Y, hit.H, hit.Cr, hit.Overlap) : ",,,,");
+                csv.Append(string.Format(CultureInfo.InvariantCulture, "{0},{1:F2},{2:F2},{3:F2},{4:F1},{5:F1},",
+                    f, r.X, r.Y, r.Z, r.Speed, r.Crashed));
+                csv.Append(touch ? string.Format(CultureInfo.InvariantCulture, "{0:F1},{1:F1},{2:F1},{3:F1},{4:F2}",
+                    hit.X, hit.Y, hit.H, hit.Cr, hit.Overlap) : ",,,,");
                 csv.Append(string.Format(CultureInfo.InvariantCulture, ",{0:F1}\n", moved));
             }
             File.WriteAllText(Path.Combine(dir, "brush.csv"), csv.ToString());

@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         static BrushRider At(double x, double v = 10, string hit = "", double hitSpeed = 0) =>
             new BrushRider { X = x, Y = 0, Vx = v, LastHit = hit, HitSpeed = hitSpeed };
 
-        static double[] Tree(double x, double y, double species = Spruce, double h = 10, double cr = 1.6) => new[] { species, x, y, 0, h, cr };
+        static double[] Tree(double x, double y, double species = Spruce, double h = 10, double cr = 1.6) =>
+            new[] { species, x, y, 0, h, cr };
 
         sealed class NoPuffs : IPuffSink
         {

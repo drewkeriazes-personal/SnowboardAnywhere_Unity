@@ -16,14 +16,14 @@ float4 _TreeShake[2 * TREE_SHAKE_MAX];
 float _TreeShakeN;
 
 // from the body's middle (m): his shoulders and arms push fully to the first, nothing is touched past the second
-static const float TREE_NUDGE_FULL = 0.6, TREE_NUDGE_REACH = 1.6;
-// the most a bough moves (m), and as a share of its length from the root: about 35 degrees
-static const float TREE_NUDGE_SWING = 0.75, TREE_NUDGE_BEND = 0.6;
+static const float TREE_NUDGE_FULL = 0.8, TREE_NUDGE_REACH = 1.7;
+// the most a bough moves (m), and as a share of its length from the root: about 40 degrees
+static const float TREE_NUDGE_SWING = 0.9, TREE_NUDGE_BEND = 0.75;
 // the swing back: how fast it dies away (1/s) and turns (rad/s)
 static const float TREE_NUDGE_DIE = 2.6, TREE_NUDGE_TURN = 8.5;
 // a shiver at full size: how far a bough's tip bounces and the stem's top sways (m), how fast (rad/s), and how far up and
 // down from the contact a brush carries (m)
-static const float TREE_SHAKE_BOUNCE = 0.4, TREE_SHAKE_SWAY = 0.9, TREE_SHAKE_FAST = 14.0, TREE_SHAKE_SLOW = 9.0, TREE_SHAKE_ZONE = 3.5;
+static const float TREE_SHAKE_BOUNCE = 0.7, TREE_SHAKE_SWAY = 1.8, TREE_SHAKE_FAST = 14.0, TREE_SHAKE_SLOW = 9.0, TREE_SHAKE_ZONE = 5.0;
 
 // each bough a little out of step with its neighbour: -1..1, smooth over a tree
 float TreeBoughVary(float3 p, float3 arm)
@@ -45,8 +45,14 @@ bool TreeNudgeNear(float3 pos, float r)
     return dot(d, d) < reach * reach;
 }
 
-// how far (m) a bough at p moves, `arm` being the way to it from its root, by the nearest point of the trail. It turns about
-// the root, so it does not stretch
+// a bough `arm` from its root pushed by d (m): it turns about the root, so it does not stretch
+float3 TreeBoughTurn(float3 arm, float3 d)
+{
+    float3 bent = arm + d;
+    return bent * (length(arm) / max(length(bent), 1e-3)) - arm;
+}
+
+// how far (m) a bough at p moves, `arm` being the way to it from its root, by the nearest point of the trail
 float3 TreeNudge(float3 p, float3 arm)
 {
     float best = TREE_NUDGE_REACH * TREE_NUDGE_REACH, age = 0;
@@ -73,8 +79,7 @@ float3 TreeNudge(float3 p, float3 arm)
     float2 to = 0.5 * off.xz / max(length(off.xz), 0.2) + 0.85 * push.xy;
     // his body drags it down as it goes past, and it whips up behind him: the part the chase camera sees best, since a push
     // the way he goes is straight away from it
-    float3 bent = arm + float3(to.x * s, -0.7 * s, to.y * s);
-    return bent * (len / max(length(bent), 1e-3)) - arm;
+    return TreeBoughTurn(arm, float3(to.x * s, -0.7 * s, to.y * s));
 }
 
 // how far (m) a point of the tree based at o, h m tall, moves as it shivers: `rel` from the base, `arm` as above (0 on the
@@ -90,10 +95,10 @@ float3 TreeShake(float3 o, float h, float3 rel, float3 arm)
         float up = saturate(rel.y / h), from = (o.y + rel.y - b.z) / TREE_SHAKE_ZONE;
         float zone = lerp(exp(-from * from), 1.0, b.w);
         float bounce = TREE_SHAKE_BOUNCE * saturate(length(arm) / 1.2) * zone * sin(TREE_SHAKE_FAST * a.z + 3.0 * TreeBoughVary(rel, arm));
-        // a tall tree's stem hardly answers a rider
-        float sway = TREE_SHAKE_SWAY * saturate(6.0 / h) * lerp(0.5, 1.0, b.w) * up * up * sin(TREE_SHAKE_SLOW * a.z);
-        float2 side = b.xy * (sway + 0.4 * bounce);
-        return a.w * float3(side.x, bounce, side.y);
+        // a tall tree's stem hardly answers a rider, and a sapling leans no more than about 10 degrees
+        float sway = min(TREE_SHAKE_SWAY * saturate(6.0 / h), 0.15 * h) * lerp(0.5, 1.0, b.w) * up * up * sin(TREE_SHAKE_SLOW * a.z);
+        float2 side = a.w * sway * b.xy;
+        return float3(side.x, 0, side.y) + TreeBoughTurn(arm, a.w * bounce * float3(0.4 * b.x, 1, 0.4 * b.y));
     }
     return 0;
 }

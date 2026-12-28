@@ -80,7 +80,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// After the frame's tree snow: a tree near the rider may let go of its snow (TreeUnload), rolled on the replay
-        /// clock <paramref name="clock"/>, with its thump in the ride sounds, which also hear the boughs he is in. Live frames keep the wind clock's offset from it.
+        /// clock <paramref name="clock"/>, with its thump in the ride sounds, which also hear the boughs he is in.
+        /// Live frames keep the wind clock's offset from it.
         /// </summary>
         void UnloadFrame(in BrushRider r, double clock, bool live)
         {

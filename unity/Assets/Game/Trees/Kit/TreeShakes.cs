@@ -43,7 +43,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 if (touched != null && speed > BrushFrom)
                     Stir(r, touched, TreeBrush.Smooth(BrushFrom, BrushFull, speed) * (Graze + (1 - Graze) * touched.Overlap), 0);
-                if ((r.LastHit == "wall" || r.LastHit == "graze") && r.HitSpeed > HitFrom && trees.TrunkAt(r.X, r.Y, r.Z, TrunkReach, trunk))
+                if ((r.LastHit == "wall" || r.LastHit == "graze") && r.HitSpeed > HitFrom
+                    && trees.TrunkAt(r.X, r.Y, r.Z, TrunkReach, trunk))
                     Stir(r, trunk, TreeBrush.Smooth(HitFrom, HitFull, r.HitSpeed), 1);
             }
             double die = Math.Exp(-Die * dt), build = 1 - Math.Exp(-dt / Build);
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     if (shakes[i].Want >= hard) return;
                 }
                 // pushed the way he goes and off his side
-                double ax = tree.X - r.X, ay = tree.Y - r.Y, a = Math.Max(1e-3, Geom2D.Length(ax, ay)), v = Math.Max(1e-3, Geom2D.Length(r.Vx, r.Vy));
+                double ax = tree.X - r.X, ay = tree.Y - r.Y, a = Math.Max(1e-3, Geom2D.Length(ax, ay));
+                double v = Math.Max(1e-3, Geom2D.Length(r.Vx, r.Vy));
                 double dx = r.Vx / v + ax / a, dy = r.Vy / v + ay / a, d = Math.Max(1e-3, Geom2D.Length(dx, dy));
                 shakes[i] = new Shake { X = tree.X, Y = tree.Y, DirX = dx / d, DirY = dy / d, At = tree.At };
             }
