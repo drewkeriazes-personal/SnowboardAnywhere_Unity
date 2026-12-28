@@ -3,17 +3,20 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Sim
 {
-    /// <summary>A replay frame: the ghost fields plus what the pose needs (heading, velocity, lean, flip, squat, jump charge, on foot, hard carve, crash fall and side).</summary>
+    /// <summary>
+    /// A replay frame: the ghost fields plus what the pose needs (heading, velocity, lean, flip, squat, jump charge, on foot, hard
+    /// carve, crash fall and side, the pump's hips).
+    /// </summary>
     public sealed class ReplaySample : GhostSample
     {
-        public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs;
+        public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs, ph;
 
         /// <summary>rider `r` now, stamped `t`</summary>
         public static ReplaySample of(Rider r, bool tuck, double t) => new ReplaySample
         {
             t = t, x = r.X, y = r.Y, z = r.Z, h = r.BoardYaw, lg = r.LateralG, e = r.EdgeAngle, f = flags(r, tuck),
             hd = r.Heading, vx = r.Vx, vy = r.Vy, vz = r.Vz, ln = r.Lean, fl = r.Flip, sq = r.Squat, jc = r.JumpCharge,
-            on = r.IsOnFoot ? 1 : 0, hc = r.HardCarve, cf = r.CrashFall, cs = r.CrashSide,
+            on = r.IsOnFoot ? 1 : 0, hc = r.HardCarve, cf = r.CrashFall, cs = r.CrashSide, ph = r.Legs.Hips,
         };
 
         /// <summary>a separate sample with the same fields</summary>
@@ -53,6 +56,7 @@ namespace SnowboardAnywhere.Sim
         SkateState savedSkate;
         BodyWeight savedWeight;
         WeightAcross savedAcross;
+        PumpLegs savedLegs;
         readonly PipeState savedPipe = new PipeState();
 
         /// <summary>One fixed sim step of recording (hook to Rider.OnStep).</summary>
@@ -90,6 +94,7 @@ namespace SnowboardAnywhere.Sim
             c.t = at; c.x = L(a.x, b.x); c.y = L(a.y, b.y); c.z = L(a.z, b.z); c.h = A(a.h, b.h); c.hd = A(a.hd, b.hd);
             c.lg = L(a.lg, b.lg); c.e = L(a.e, b.e); c.vx = L(a.vx, b.vx); c.vy = L(a.vy, b.vy); c.vz = L(a.vz, b.vz);
             c.ln = L(a.ln, b.ln); c.fl = L(a.fl, b.fl); c.sq = L(a.sq, b.sq); c.jc = L(a.jc, b.jc); c.hc = L(a.hc, b.hc);
+            c.ph = L(a.ph, b.ph);
             c.cf = early ? a.cf : b.cf; c.cs = early ? a.cs : b.cs; c.f = early ? a.f : b.f; c.on = early ? a.on : b.on;
             return c;
         }
@@ -121,11 +126,12 @@ namespace SnowboardAnywhere.Sim
                 sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
                 Array.Copy(r.Normal, savedN, 3);
                 savedJib = r.Rail.Jib; savedNext = r.Rail.Next; savedLead = r.BodyLead; savedWeight = r.BodyWeight; savedAcross = r.WeightAcross;
-                savedPipe.Take(r.Pipe); savedSkate = r.Skate;
+                savedPipe.Take(r.Pipe); savedSkate = r.Skate; savedLegs = r.Legs;
                 overlaid = true;
             }
             r.X = s.x; r.Y = s.y; r.Z = s.z; r.Vx = s.vx; r.Vy = s.vy; r.Vz = s.vz; r.Heading = s.hd; r.BoardYaw = s.h;
             r.OnGround = (s.f & 1) != 0; r.LateralG = s.lg; r.EdgeAngle = s.e; r.Lean = s.ln; r.Flip = s.fl; r.Squat = s.sq; r.JumpCharge = s.jc; r.HardCarve = s.hc;
+            r.Legs.Hips = s.ph;
             r.EdgeTarget = r.Edge; r.LeanTarget = r.Lean; r.TurnRate = 0; // BUG-056: the steer target and turn rate are not recorded
             r.Switch = (s.f & 8) != 0; r.Goofy = (s.f & 16) != 0; // FEAT-139
             r.BodyLead = default; r.BodyWeight = default; r.WeightAcross = default; // nor is how his body leads the board, nor his weight
@@ -147,7 +153,7 @@ namespace SnowboardAnywhere.Sim
             r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
             Array.Copy(savedN, r.Normal, 3);
             r.Rail.Jib = savedJib; r.Rail.Next = savedNext; savedJib = savedNext = null; r.BodyLead = savedLead; r.BodyWeight = savedWeight; r.WeightAcross = savedAcross;
-            r.Pipe.Take(savedPipe); r.Skate = savedSkate;
+            r.Pipe.Take(savedPipe); r.Skate = savedSkate; r.Legs = savedLegs;
             overlaid = false;
         }
     }

@@ -78,7 +78,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var first = Features(report).First();
             Assert.That(((string)first["type"], (string)first["size"]), Is.EqualTo(("jump", "small")), "the pack's own words");
             Assert.That((double)first["jump"]["length"], Is.LessThan((double)first["jump"]["room"]));
-            Assert.That((bool)first["jump"]["sign"]["lands"] && (bool)first["jump"]["pointed"]["lands"]);
+            Assert.That((bool)first["jump"]["sign"]["lands"] && (bool)first["jump"]["pointed"]["lands"]
+                && (bool)first["jump"]["timed"]["lands"]);
             Assert.That(first["fits"].Values<string>(), Does.Contain("small"));
             Assert.That(Features(report).Last()["jump"]["room"].Type, Is.EqualTo(JTokenType.Null), "nothing below it");
         }

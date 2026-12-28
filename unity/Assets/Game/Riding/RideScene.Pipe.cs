@@ -28,16 +28,10 @@ namespace SnowboardAnywhere.Game.Riding
             var test = PipeTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.PipeTest, Session.Surround);
             if (test.Problem != null) Debug.LogWarning("-pipeTest: " + test.Problem);
             if (test.Pipe == null) return;
-            // over whatever the park has built: the pipe's snow levels it
-            var lanes = ground.edits?.Lanes;
-            TerrainEdits ridden = new TerrainEdits { Lanes = lanes }, drawn = new TerrainEdits { Lanes = lanes };
-            if (ground.edits != null)
-                foreach (var e in ground.edits.All) { ridden.Add(e); drawn.Add(e); }
             System.Func<double, double, double> natural = (x, y) => ground.groundHeight(x, y);
             var snow = new PipeSnow(test.Pipe, natural);
-            ridden.Add(snow);
-            drawn.Add(new PipeSnow(test.Pipe, natural, drawn: true));
-            Terrain.SetEdits(ridden, drawn);
+            // over whatever the park has built: the pipe's snow levels it
+            AddToSnow(snow, new PipeSnow(test.Pipe, natural, drawn: true));
             Session.Rider.Pipes = new[] { test.Pipe };
             PipeMesh.Build(test.Pipe, snow).transform.SetParent(transform, false);
             ParkDropIn = PipeTestLine.DropIn(test.Pipe);

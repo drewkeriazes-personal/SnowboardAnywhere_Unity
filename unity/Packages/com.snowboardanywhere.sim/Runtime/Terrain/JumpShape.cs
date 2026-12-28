@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Sim
         double _lipTilt;
         /// <summary>
         /// The speed check mark (m up the line from the run-in's start; NaN: none): where a rider who drops in from a stop and
-        /// glides straight down groomed snow reaches <see cref="ClearSpeed"/> at the lip.
+        /// glides straight down groomed snow, pumping as he does by himself, reaches <see cref="ClearSpeed"/> at the lip.
         /// </summary>
         public double DropMark { get; private set; }
         /// <summary>
@@ -139,13 +139,42 @@ namespace SnowboardAnywhere.Sim
             var n = ground.groundNormal(lx, ly);
             _lipTilt = _tanHill - (n[0] * _ux + n[1] * _uy) / n[2];
             SetSpeeds(Ground);
+            PumpMark(Ground);
         }
 
         /// <summary>the speeds on the ground whose height at `s` along the line is `ground`</summary>
         void SetSpeeds(Func<double, double> ground)
         {
             ClearSpeed = SpeedToClear();
-            DropMark = GlideTo(ClearSpeed, ground);
+            DropMark = GlideTo(RunInSquare(ClearSpeed), ground);
+        }
+
+        /// <summary>
+        /// The mark brought down the hill for what he pumps on the way from it, which the glide back up the hill can't know: he is
+        /// sent down from it, and the glide up starts with that much less
+        /// </summary>
+        void PumpMark(Func<double, double> ground)
+        {
+            double want = RunInSquare(ClearSpeed);
+            var pump = new PumpGlide();
+            for (int pass = 0; pass < 2 && !double.IsNaN(DropMark); pass++)
+            {
+                pump.Start(-DropMark, 0, PumpTune.Real);
+                for (int i = 0; i < pump.Count; i++) pump[i] = ground(pump.Along(i));
+                DropMark = GlideTo(want - (Down(true) - Down(false)), ground);
+            }
+
+            double Down(bool pumps)
+            {
+                double v2 = 0;
+                for (double s = -DropMark, step; s < 0; s += step)
+                {
+                    step = Math.Min(1, -s);
+                    v2 = JumpGlide.Over(v2, (ground(s) - ground(s + step)) / step, step);
+                    if (pumps) v2 = pump.Over(v2, s, step);
+                }
+                return v2;
+            }
         }
 
         /// <summary>how far the ground at `s` along the line lies over the even hill the jump was shaped for (m)</summary>
@@ -256,18 +285,20 @@ namespace SnowboardAnywhere.Sim
                 if (f.Offset(x, y, out _, out _) > 0) { DropMark = double.NaN; return; }
         }
 
+        /// <summary>the squared speed at the run-in that has `lip` m/s at the lip: what the kicker costs, its climb and its drag</summary>
+        double RunInSquare(double lip) => JumpGlide.FromLip(lip, HillDeg, Spec.LipDeg, LipRise, LipS);
+
         /// <summary>the furthest up the line a speed check mark is looked for (m)</summary>
         const double MaxMark = 250;
 
         /// <summary>
-        /// The straight glide (m of plan distance above the run-in) that brings a standing rider to `lip` m/s over the ground
-        /// at the lip, by the ride's own groomed snow and upright air drag: what the kicker costs, its climb and its drag, then
-        /// back up the `ground` (its height at `s` along the line) a metre at a time until no speed is left. NaN when this
-        /// hill never gets him there.
+        /// The straight glide (m of plan distance above the run-in) that brings a standing rider to the run-in at `v2` (squared,
+        /// over the map), by the ride's own groomed snow and upright air drag: back up the `ground` (its height at `s` along the
+        /// line) a metre at a time until no speed is left. NaN when this hill never gets him there.
         /// </summary>
-        double GlideTo(double lip, Func<double, double> ground)
+        static double GlideTo(double v2, Func<double, double> ground)
         {
-            double v2 = JumpGlide.FromLip(lip, HillDeg, Spec.LipDeg, LipRise, LipS), below = ground(0);
+            double below = ground(0);
             for (int d = 0; d < MaxMark; d++)
             {
                 double here = ground(-d - 1), before = JumpGlide.Up(v2, here - below);
@@ -279,35 +310,54 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The speed at the lip (m/s, as <see cref="ClearSpeed"/>) of a rider who comes down the line pointing it, from a stand above it or
-        /// off the jump before; NaN on a jump built for no run-in
+        /// off the jump before, pumping as he does by himself; NaN on a jump built for no run-in
         /// </summary>
         public double FlowSpeed { get; private set; } = double.NaN;
-        /// <summary>the speed over the map (m/s) that rider has where the jump ends</summary>
-        internal double EndSpeed { get; private set; }
+        /// <summary>as <see cref="FlowSpeed"/>, with every pump on the way well timed by the player too</summary>
+        public double TimedSpeed { get; private set; } = double.NaN;
+        double _end2, _timedEnd2;
+        /// <summary>the squared speed over the map that rider has where the jump ends, `timed` as <see cref="TimedSpeed"/></summary>
+        internal double EndSquare(bool timed) => timed ? _timedEnd2 : _end2;
 
-        /// <summary>rides it pointed from `start` m/s over the map at the run-in's start</summary>
-        internal void Flow(double start)
+        /// <summary>rides it pointed from `start` m/s over the map at the run-in's start, and from `timed` with every pump timed</summary>
+        internal void Flow(double start, double timed)
         {
             FlowSpeed = JumpGlide.ToLip(start, HillDeg, Spec.LipDeg, LipRise, LipS);
-            double vx = FlowSpeed * Spec.LipBoost, up = vx * LipSlope, s = LipS, z = LipRise, t = 0;
-            if (!(vx > 0)) return;
+            TimedSpeed = JumpGlide.ToLip(timed, HillDeg, Spec.LipDeg, LipRise, LipS);
+            _end2 = End(FlowSpeed, false);
+            _timedEnd2 = End(TimedSpeed, true);
+        }
+
+        /// <summary>the squared speed over the map where the jump ends, for `lip` m/s at the lip and a clean landing</summary>
+        double End(double lip, bool timed)
+        {
+            double vx = lip * Spec.LipBoost, up = vx * LipSlope, s = LipS, z = LipRise, t = 0;
+            if (!(vx > 0)) return 0;
             const double ahead = 0.1;
             while (z >= Level(s) && t < 10) { s += ahead; t = (s - LipS) / vx; z = LipRise + up * t - G * t * t / 2; }
             double slope = (Level(s + ahead) - Level(s)) / ahead, vz = up - G * t, square = 1 + slope * slope;
             double along = (vx + vz * slope) / square, into = Math.Max(0, vx * slope - vz) / Math.Sqrt(square);
             double v = along * Math.Max(0, 1 - Tricks.CleanCost - into * Tricks.CleanCostPerImpact), v2 = v * v;
-            for (; s < EndS; s++) v2 = JumpGlide.Down(v2, Level(s) - Level(s + 1));
-            EndSpeed = Math.Sqrt(v2);
+            var pump = new PumpGlide();
+            pump.Start(s, EndS, PumpTune.Real, timed);
+            for (int i = 0; i < pump.Count; i++) pump[i] = Level(pump.Along(i));
+            for (; s < EndS; s++) v2 = pump.Over(JumpGlide.Down(v2, Level(s) - Level(s + 1)), s, 1);
+            return v2;
         }
 
         /// <summary>
         /// The speed at the lip (m/s, as <see cref="ClearSpeed"/>) of a rider `s` m along the line, on the snow before the lip, who
         /// glides on straight from `v2`, his squared speed: over the map above the run-in, along the snow on it. 0 when he never
-        /// gets there. `snow` is the drag of what he rides on (m/s²).
+        /// gets there. `snow` is the drag of what he rides on (m/s²); `pump`, started from `s` with his legs, what he pumps on the way.
         /// </summary>
-        internal double GlideFrom(double s, double v2, IGround ground, double snow)
+        internal double GlideFrom(double s, double v2, IGround ground, double snow, PumpGlide pump)
         {
             if (s >= 0) return JumpGlide.UpFace(v2, Spec.LipDeg, LipRise - Level(s), LipS - s, snow);
+            for (int i = 0; i < pump.Count; i++)
+            {
+                PointAt(pump.Along(i), out double px, out double py);
+                pump[i] = ground.groundHeight(px, py);
+            }
             PointAt(s, out double x, out double y);
             double here = ground.groundHeight(x, y);
             while (s < 0 && v2 > 0)
@@ -315,7 +365,7 @@ namespace SnowboardAnywhere.Sim
                 double step = Math.Min(1, -s);
                 PointAt(s += step, out x, out y);
                 double below = ground.groundHeight(x, y);
-                v2 = JumpGlide.Down(v2, (here - below) / step, snow, step);
+                v2 = pump.Over(JumpGlide.Down(v2, (here - below) / step, snow, step), s - step, step);
                 here = below;
             }
             return v2 > 0 ? JumpGlide.ToLip(Math.Sqrt(v2), HillDeg, Spec.LipDeg, LipRise, LipS, snow) : 0;

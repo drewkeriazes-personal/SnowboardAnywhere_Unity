@@ -96,6 +96,7 @@ namespace SnowboardAnywhere.Game.App
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
         readonly PipeStills _pipeStills;
+        readonly PumpStills _pumpStills;
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
         readonly RideOverlays _overlays;
@@ -132,6 +133,7 @@ namespace SnowboardAnywhere.Game.App
             _hudStill = args.HudStill;
             _perf = args.Perf;
             _pipeStills = args.PipeStills;
+            _pumpStills = args.PumpStills;
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);

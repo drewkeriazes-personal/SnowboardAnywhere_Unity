@@ -111,6 +111,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>skating on his own: the feel numbers, off until the ride sets them, and what he makes of the ground ahead</summary>
         public SkateTune SkateTune = SkateTune.Off;
         public readonly SkateSense SkateSense = new SkateSense();
+        /// <summary>pumping the snow's shape for speed: how strong, off until the ride sets it, and his legs as he does it</summary>
+        public PumpTune PumpTune = PumpTune.Unset;
+        public PumpLegs Legs;
+        internal readonly BodyShape Under = new BodyShape();
         /// <summary>raised as the boot plants for a skate stroke</summary>
         public event Action SkateStroked;
         /// <summary>raised with the trick's name on a landing that is not a crash; a string, not an enum, because names are built from spin and flip counts</summary>
@@ -326,6 +330,7 @@ namespace SnowboardAnywhere.Sim
             _turn.Drop();
             DropGrind();
             BodyWeight = default;
+            Legs = default;
             LeanRate = 0;
             Task.Clear();
             Triggers.Clear();
@@ -442,6 +447,7 @@ namespace SnowboardAnywhere.Sim
                 Task.Step(this, Step, input);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                Legs.EndStep(Step);
                 BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
                 BodyWeight = BodyWeight.Of(this);
                 Steps++;
