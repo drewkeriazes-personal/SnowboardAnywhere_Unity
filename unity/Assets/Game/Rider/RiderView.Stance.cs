@@ -228,9 +228,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var arm = Rig[ARM[a]];
             arm.rotation = was;
+            Rig.CarryShoulder(a);
             var to = Rig[HAND[a]].position - arm.position;
             float dropped = Vector3.Dot(hand - Rig[HAND[a]].position, Lean.up) * Mathf.Clamp01(armUp[a].x);
             arm.rotation = Quaternion.FromToRotation(to, to + Lean.up * Mathf.Max(0, dropped)) * was;
+            Rig.CarryShoulder(a);
         }
     }
 }

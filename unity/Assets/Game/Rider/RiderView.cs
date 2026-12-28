@@ -457,8 +457,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             Rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, p.head.y * 0.4f, p.head.z * 0.4f);
             Rig[B.Head].localRotation = Euler(-p.head.x * 0.6f, p.head.y * 0.6f, p.head.z * 0.6f);
-            Rig[B.LeftArm].localRotation = Euler(p.lShoulder);
-            Rig[B.RightArm].localRotation = Euler(p.rShoulder);
+            Rig[B.LeftArm].rotation = Rig[B.Spine2].rotation * Euler(p.lShoulder);
+            Rig[B.RightArm].rotation = Rig[B.Spine2].rotation * Euler(p.rShoulder);
+            Rig.CarryShoulders();
             Rig[B.LeftForeArm].localRotation = Euler(p.lElbow * D2R, 0, 0);
             Rig[B.RightForeArm].localRotation = Euler(p.rElbow * D2R, 0, 0);
             Rig[B.LeftHand].localRotation = Rig[B.RightHand].localRotation = Quaternion.identity;
@@ -519,15 +520,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int i = 0; i < 2; i++)
             {
                 int s = 2 * i - 1;
-                B up = ARM[i], lo = FORE_ARM[i], end = HAND[i];
-                var local = Group.InverseTransformPoint(Rig[end].position);
+                var local = Group.InverseTransformPoint(Rig[HAND[i]].position);
                 float w = s == inside ? drag : 0;
                 if (local.y >= CLEAR_HAND && w <= 0) continue;
                 float y0 = Mathf.Max(CLEAR_HAND, local.y);
                 local.y = y0 + (HAND_DRAG_Y - y0) * w;
                 local.x += Mathf.Sign(LeanAngle) * HAND_DRAG_OUT * w;
                 // elbows out and back, as when holding the gear
-                RiderIK.TwoBoneArm(Rig[up], Rig[lo], Rig[end], Group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
+                Rig.ReachArm(i, Group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
             }
         }
 

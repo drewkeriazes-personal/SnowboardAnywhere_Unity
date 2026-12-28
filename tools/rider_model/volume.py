@@ -60,8 +60,8 @@ def cuts():
 def _past(bone):
     """the bones a joint carries: itself and those under it"""
     out = {B[bone]}
-    for i, up in enumerate(R.PARENT):
-        if up in out:
+    for i in R.ORDER:
+        if R.PARENT[i] in out:
             out.add(i)
     return sorted(out)
 
@@ -84,7 +84,7 @@ def section(p):
 
 
 class Cloth:
-    """one garment as the game draws it: its vertices, weights on the 18 bones, cloth chains, wind and rings"""
+    """one garment as the game draws it: its vertices, weights on the bones, cloth chains, wind and rings"""
 
     def __init__(self, ob, cuts):
         me = ob.data

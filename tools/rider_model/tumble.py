@@ -6,8 +6,10 @@ from mathutils import Matrix, Quaternion, Vector
 
 import poses
 import rider_parts as R
+import shoulder
 
 B, STEP, HEAD_TOP = R.B, 1 / 120, 18
+JOINTS = R.BONES[:HEAD_TOP]  # the bones with a particle: all but the collar bones, which go with the arms
 RIGHT = Vector((-1, 0, 0))  # Unity's +x in the bind pose
 BRACES = [("LeftUpLeg", "RightUpLeg"), ("LeftArm", "RightArm"), ("LeftArm", "Spine"), ("RightArm", "Spine"), ("LeftUpLeg", "Spine2"),
           ("RightUpLeg", "Spine2"), ("LeftArm", "LeftUpLeg"), ("RightArm", "RightUpLeg"), ("Hips", "Neck"), ("Spine2", "Head")]
@@ -30,26 +32,22 @@ def limit(name, parent, cur):
     return parent @ q @ Quaternion((0, 0, 1), math.radians(min(max(twist, -most), most) - twist))
 
 
-def _places(W, hips):
-    """where the bones are drawn: the hips on their particle, the rest rigid from them, as RiderRagdoll.Update leaves them"""
-    P = {}
-    for i, b in enumerate(R.BONES):
-        up = R.PARENT[i]
-        P[b] = Vector(hips) if up is None else P[R.BONES[up]] + W[R.BONES[up]] @ Vector(R.J[i] - R.J[up])
-    return P
+def _over(b):
+    """the joint a bone's particle is tied to: an arm's is the chest"""
+    return "Spine2" if b in ("LeftArm", "RightArm") else R.BONES[R.PARENT[B[b]]]
 
 
 def _falls(speed, seed, pose, turn_limb):
     rng = np.random.default_rng(seed)
     hips, L, _ = poses.solve(pose)
     W, P = poses._world(hips, L)
-    p = np.array([P[b] for b in R.BONES] + [P["Head"] + W["Head"] @ Vector((0, 0, .2))])
+    p = np.array([P[b] for b in JOINTS] + [P["Head"] + W["Head"] @ Vector((0, 0, .2))])
     p[:, 2] += .15
     v = np.array([0, -speed, 0.0])
     swing = rng.uniform(-.4, .4)
     axis = np.array([math.cos(swing), math.sin(swing), 0]) * min(6, 1.5 + speed * .25) * rng.choice([-1, 1])
     old = p - (v + np.cross(axis, p - p[0])) * STEP
-    links = [(B[b], R.PARENT[B[b]], 0) for b in R.BONES if R.PARENT[B[b]] is not None] + [(B["Head"], HEAD_TOP, 0)]
+    links = [(B[b], B[_over(b)], 0) for b in JOINTS[1:]] + [(B["Head"], HEAD_TOP, 0)]
     links += [(B[a], B[b], 0) for a, b in BRACES] + [(B[a], B[c], k) for a, _, c, k in FOLD]
     size = lambda a, b: np.linalg.norm(p[a] - p[b])
     rest = [size(a, b) if not k else (size(a, m) + size(m, b)) * k
@@ -73,7 +71,7 @@ def _falls(speed, seed, pose, turn_limb):
         _turn(W, p, turn_limb)
         if frame % 10 == 0:
             turns = {b: q.to_matrix() for b, q in W.items()}
-            yield frame, turns, _places(turns, p[0])
+            yield frame, turns, shoulder.places(turns, p[0])
 
 
 def _turn(W, p, turn_limb):
@@ -81,8 +79,8 @@ def _turn(W, p, turn_limb):
     shoulders"""
     local = {b: (W[R.BONES[R.PARENT[i]]].inverted() @ W[b] if R.PARENT[i] is not None else W[b]) for i, b in enumerate(R.BONES)}
     aim = {a[0]: a for a in AIM}
-    for i, b in enumerate(R.BONES):
-        parent = R.PARENT[i]
+    for i in R.ORDER:
+        b, parent = R.BONES[i], R.PARENT[i]
         cur = W[R.BONES[parent]] @ local[b] if parent is not None else W[b]
         if b in aim:
             _, child, line = aim[b]
@@ -96,8 +94,11 @@ def _turn(W, p, turn_limb):
                 if t.length > 1e-3 and sx.length > 1e-3:
                     cur = sx.rotation_difference(t) @ cur
             elif turn_limb and not b.startswith("Spine"):
-                cur = limit(b, W[R.BONES[parent]], cur)
+                cur = limit(b, W[_over(b)], cur)
         W[b] = cur
+    turns = {b: q.to_matrix() for b, q in W.items()}
+    shoulder.carry(turns)
+    W.update({s + "Shoulder": turns[s + "Shoulder"].to_quaternion() for s, _ in shoulder.SIDES})
 
 
 def falls(turn_limb=True):

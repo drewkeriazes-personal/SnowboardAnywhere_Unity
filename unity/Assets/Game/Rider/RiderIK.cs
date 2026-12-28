@@ -52,8 +52,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float ShoulderTurn = 35;
 
         /// <summary>
-        /// The upper arm turned back about its own length, by `w`, to within <see cref="ShoulderTurn"/> of how it hangs from the
-        /// chest (its parent); the elbow takes the rest and the forearm stays
+        /// The upper arm turned back about its own length, by `w`, to within <see cref="ShoulderTurn"/> of how it hangs from its
+        /// parent, the collar bone; the elbow takes the rest and the forearm stays
         /// </summary>
         public static void EaseShoulder(Transform upper, Transform lower, float w)
         {

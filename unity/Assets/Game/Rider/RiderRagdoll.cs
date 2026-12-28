@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Vector3[] p = new Vector3[RagdollBody.N];
         /// <summary>each aimed bone's direction to its child particle in the bone's own frame, at the start</summary>
         readonly Vector3[] bindDir = new Vector3[Aim.Length];
-        readonly Quaternion[] recoverQ = new Quaternion[18];
+        Quaternion[] recoverQ;
         Vector3 recoverHips;
         /// <summary>s left of the blend back to the animated pose</summary>
         public float recoverT;
@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>FEAT-046: start from the rig's current pose, moving with the sim, falling the way the sim's crash falls</summary>
         public void Start(RiderRig rig, SimRider r)
         {
-            for (int i = 0; i < 18; i++) ToBody(rig.bones[i].position, joints, i);
+            for (int i = 0; i < RiderRig.Jointed; i++) ToBody(rig.bones[i].position, joints, i);
             ToBody(rig[B.Head].TransformPoint(V(0, 0.2f, 0)), joints, RagdollBody.HEAD_TOP);
             // FEAT-140: a press slam falls over its loaded end; FEAT-148: a washout to the inside of the turn (three.js x, z)
             double h = r.Heading, fx = 0, fz = 0;
@@ -117,11 +117,12 @@ namespace SnowboardAnywhere.Game.RiderBody
                 }
                 else if (Turns(bone) is float most)
                 {
-                    var over = b.parent.rotation;
+                    var over = (bone is B.LeftArm or B.RightArm ? rig[B.Spine2] : b.parent).rotation;
                     cur = over * RiderIK.HoldTwist(Quaternion.Inverse(over) * cur, most);
                 }
                 b.rotation = cur;
             }
+            rig.CarryShoulders();
             rig.HangCarriersFromFeet(); // the gear stays strapped on
         }
 
@@ -129,7 +130,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Stop(RiderRig rig)
         {
             body.Stop();
-            for (int i = 0; i < 18; i++) recoverQ[i] = rig.bones[i].localRotation;
+            recoverQ = Array.ConvertAll(rig.bones, b => b.localRotation);
             recoverHips = rig[B.Hips].localPosition;
             recoverT = RECOVER;
             rig.RestCarriers();
@@ -141,7 +142,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (recoverT <= 0) return;
             recoverT = Mathf.Max(0, recoverT - dt);
             float k = 1 - recoverT / RECOVER, e = k * k * (3 - 2 * k);
-            for (int i = 0; i < 18; i++) rig.bones[i].localRotation = Quaternion.Slerp(recoverQ[i], rig.bones[i].localRotation, e);
+            for (int i = 0; i < recoverQ.Length; i++) rig.bones[i].localRotation = Quaternion.Slerp(recoverQ[i], rig.bones[i].localRotation, e);
             rig[B.Hips].localPosition = Vector3.Lerp(recoverHips, rig[B.Hips].localPosition, e);
         }
 

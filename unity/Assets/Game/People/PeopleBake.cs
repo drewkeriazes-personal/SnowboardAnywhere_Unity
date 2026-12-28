@@ -97,8 +97,9 @@ namespace SnowboardAnywhere.Game.People
             rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, (p.head.y + headYaw) * 0.4f, p.head.z * 0.4f);
             rig[B.Head].localRotation = Euler(-p.head.x * 0.6f, (p.head.y + headYaw) * 0.6f, p.head.z * 0.6f);
-            rig[B.LeftArm].localRotation = Euler(p.lShoulder);
-            rig[B.RightArm].localRotation = Euler(p.rShoulder);
+            rig[B.LeftArm].rotation = rig[B.Spine2].rotation * Euler(p.lShoulder);
+            rig[B.RightArm].rotation = rig[B.Spine2].rotation * Euler(p.rShoulder);
+            rig.CarryShoulders();
             rig[B.LeftForeArm].localRotation = Euler(p.lElbow * D2R, 0, 0);
             rig[B.RightForeArm].localRotation = Euler(p.rElbow * D2R, 0, 0);
             rig[B.LeftUpLeg].localRotation = Euler(p.lHip);
@@ -129,9 +130,8 @@ namespace SnowboardAnywhere.Game.People
             for (int i = 0; i < 2; i++)
             {
                 float s = i == 0 ? -1 : 1;
-                RiderIK.TwoBoneArm(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm],
-                    rig[i == 0 ? B.LeftHand : B.RightHand],
-                    k.root.TransformPoint(V(s * 0.3f, 1.05f, -0.28f)), k.root.TransformDirection(V(s * 0.7f, -0.4f, 0.6f).normalized));
+                rig.ReachArm(i, k.root.TransformPoint(V(s * 0.3f, 1.05f, -0.28f)),
+                    k.root.TransformDirection(V(s * 0.7f, -0.4f, 0.6f).normalized));
                 var grip = i == 0 ? rig.poleL : rig.poleR;
                 var plant = k.root.TransformPoint(V(s * 0.42f, -s * downhill * 0.42f * Mathf.Tan(slope) + 0.02f, -0.12f));
                 grip.rotation = Quaternion.FromToRotation(Vector3.down, (plant - grip.position).normalized);
@@ -216,9 +216,8 @@ namespace SnowboardAnywhere.Game.People
             {
                 var kp = k.root.InverseTransformPoint(rig[i == 0 ? B.LeftLeg : B.RightLeg].position);
                 float side = Mathf.Sign(-kp.z); // three.js z
-                RiderIK.TwoBoneArm(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm],
-                    rig[i == 0 ? B.LeftHand : B.RightHand],
-                    k.root.TransformPoint(new Vector3(kp.x + 0.12f, kp.y - 0.02f, kp.z * 0.6f)), k.root.TransformDirection(V(0, -0.6f, side).normalized));
+                rig.ReachArm(i, k.root.TransformPoint(new Vector3(kp.x + 0.12f, kp.y - 0.02f, kp.z * 0.6f)),
+                    k.root.TransformDirection(V(0, -0.6f, side).normalized));
             }
             Bake(k, frame);
         }

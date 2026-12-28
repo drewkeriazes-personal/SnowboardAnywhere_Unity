@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// The cloth bones of the rig's free ends (the hem's four quadrants, each cuff, the hoodie's hood): a
     /// <see cref="ClothChain"/> per piece, hanging from its parent bone, and a transform per chain segment under that bone,
-    /// appended after the 18 in the skinned renderers' bone list. <see cref="RiderRig.bones"/> stays the 18 the ragdoll
+    /// appended after the rig's own in the skinned renderers' bone list. <see cref="RiderRig.bones"/> stays the 20 the ragdoll
     /// and the pose drive; RiderView swings the chains (RiderCloth.cs).
     /// </summary>
     public sealed partial class RiderRig
@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Parent = parent; Chain = chain; OnCore = onCore; this.segs = segs;
             }
 
-            /// <summary>the bone on segment <paramref name="j"/> (the skinned renderers' bone list holds it after the 18)</summary>
+            /// <summary>the bone on segment <paramref name="j"/> (the skinned renderers' bone list holds it after the rig's)</summary>
             public Transform Segment(int j) => segs[j];
 
             /// <summary>the chain at rest and its bones with it</summary>
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the cloth chains, in the order they were built</summary>
         public IReadOnlyList<ClothFlap> Flaps => flaps;
 
-        /// <summary>the skinned renderers' bones: the 18, then every cloth bone and the bones between a joint's two</summary>
+        /// <summary>the skinned renderers' bones: the rig's, then every cloth bone and the bones between a joint's two</summary>
         Transform[] SkinBones()
         {
             var all = new Transform[bones.Length + addedBones.Count];
