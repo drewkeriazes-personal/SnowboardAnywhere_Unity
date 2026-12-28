@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Buildings
     {
         const double Sink = 2.5, Edge = 0.2;
         /// <summary>tables stand this far apart, and this far in from the deck's edge and any wall (m)</summary>
-        const double Every = 3, Clear = 1.5;
+        const double Every = 2.5, Clear = 1.25;
         /// <summary>half a table's length, and its top over the deck (m)</summary>
         const double Half = 0.9, High = 0.75;
         static readonly Float3 Up = new Float3(0, 1, 0);
@@ -87,7 +87,7 @@ namespace SnowboardAnywhere.Game.Buildings
             for (int i = 0; i < Points.Count; i++)
             {
                 double[] a = Points[i], c = Points[(i + 1) % Points.Count];
-                Float3 a1 = At(a, Top), c1 = At(c, Top), side = BuiltMesh.Cross(Up, c1 - a1) * -1f, lip = Up * (float)-Edge;
+                Float3 a1 = At(a, Top), c1 = At(c, Top), side = BuiltMesh.Cross(Up, c1 - a1), lip = Up * (float)-Edge;
                 m.Quad(a1, c1, c1 + lip, a1 + lip, side, c1 - a1, Rim);
                 m.Quad(a1 + lip, c1 + lip, At(c, Bottom), At(a, Bottom), side, c1 - a1, Boards, 0, 0, 0.6, 0.6);
             }

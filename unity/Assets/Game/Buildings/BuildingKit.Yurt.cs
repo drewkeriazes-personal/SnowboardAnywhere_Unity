@@ -20,9 +20,8 @@ namespace SnowboardAnywhere.Game.Buildings
             Ring(Canvas, (r, Platform), (r, _height));
             Ring(Hem, (r, _height - 0.05), (brim, _height - 0.05), (brim, _height));
             Ring(Snow, (brim, _height), (brim - 0.12, _height + snow), (Crown, tip - 0.1), (0, tip));
-            // the door, in the side the outline starts on
-            var p = _p.Points[0];
-            var front = new Float3((float)(p[0] - _p.Middle.x), 0, (float)(p[1] - _p.Middle.y)).Normalized;
+            // the door, to the morning sun
+            var front = new Float3(1, 0, -1).Normalized;
             var right = BuiltMesh.Cross(front, Up);
             var f = new Face(foot + front * (float)(r - 0.08) - right * 0.55f, right, front, 1.1);
             Slab(f, 0, 1.1, Platform, 1.95, 0.14, _dress.Timber);

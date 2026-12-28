@@ -109,6 +109,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             BuiltTests.Sound(alone, "the patio");
             Assert.That(alone.Pos.Max(v => v.Y), Is.EqualTo(0.75).Within(0.01), "a table's height");
             Assert.That(alone.Pos.Where(v => v.Y > 0.01).Max(v => v.X), Is.LessThan(10));
+            var sides = Enumerable.Range(0, alone.Pos.Count).Where(i => alone.Pos[i].Y < -1).ToList();
+            Assert.That(sides, Has.Count.EqualTo(8));
+            foreach (int i in sides)
+                Assert.That((alone.Pos[i].X - 5) * alone.Nrm[i].X + (alone.Pos[i].Z - 4) * alone.Nrm[i].Z, Is.GreaterThan(0), "a side faces under the deck");
         }
 
         [Test]
