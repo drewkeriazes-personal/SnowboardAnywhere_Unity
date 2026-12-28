@@ -114,7 +114,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
         /// <summary>the lens colour as drawn: a material rounds a colour's last digits</summary>
         static Color32 Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
-            .First(m => m.name == "goggles").GetColor("_BaseColor");
+            .First(m => m.name == "goggles kit").GetColor("_BaseColor");
 
         static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
 
@@ -147,9 +147,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreNotEqual(jacket, GearRows.Hex(_app.Settings, "outfit.jacket"));
             ColorUtility.TryParseHtmlString(GearRows.Hex(_app.Settings, "outfit.jacket"), out var worn);
             var jackets = GameObject.Find(RoomObject).GetComponentsInChildren<SkinnedMeshRenderer>().SelectMany(r => r.sharedMaterials)
-                .Where(m => m.name == "jacket").ToList();
+                .Where(m => m.name == "jacket kit").ToList();
             Assert.That(jackets, Is.Not.Empty);
-            Assert.That(jackets.All(m => m.GetColor("_BaseColor") == worn), "he wears it at once");
+            Assert.That(jackets.All(m => m.GetColor("_BaseColor") == RiderKit.Worn(worn)), "he wears it at once");
             Assert.That(GameObject.Find(RoomObject).GetComponentsInChildren<Renderer>(true).Select(r =>
                 r.gameObject.layer).Distinct().Single(),
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
@@ -167,7 +167,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");
             var eye = Drawing();
             var rider = GameObject.Find(RoomObject).GetComponentsInChildren<SkinnedMeshRenderer>()
-                .First(r => r.sharedMaterials.Any(m => m.name == "jacket")).bounds.center;
+                .First(r => r.sharedMaterials.Any(m => m.name == "jacket kit")).bounds.center;
             foreach (var part in new[] { mug, mug.root.GetComponentsInChildren<Transform>().First(t => t.name == "LFoot") })
             {
                 var seen = eye.WorldToViewportPoint(part.position);
