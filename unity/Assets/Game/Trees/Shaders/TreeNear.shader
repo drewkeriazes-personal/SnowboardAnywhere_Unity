@@ -4,7 +4,7 @@
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light
-// (the trees cast shadows but take none, as TS's) and ambient. Back faces keep the bent normal.
+// (shaded by what stands between the tree and the sun, never by the tree itself: StandSun) and ambient. Back faces keep the bent normal.
 // The atlas's detail map bends that normal by the needles' relief, weights the sun through them by their translucency and
 // leads the snow along the branches. The rider sweeps boughs aside and shakes the tree (TreeNudge.hlsl).
 // _SHRUB (TS treeMaterial's shrub program): the shrub and young conifer meshes and fir's LOD1 in the shrub band (_Lod 4), with
@@ -243,7 +243,8 @@ Shader "Game/Trees/Near"
             // over it they bridge a gap (both in the noise), their height (m), and how far in from the edge they are full height
             static const float PAD_LUMP = 0.6, PAD_FRAY = 0.5, PAD_BRIDGE = 0.1, PAD_HIGH = 0.05, PAD_ROUND = 0.35;
             // between lumps: how far the snow sinks (m) and darkens, and how much less of a deep load's snow lies there
-            static const float LUMP_HIGH = 0.1, LUMP_SHADE = 0.25, LUMP_GAP = 0.32;
+            static const float LUMP_HIGH = 0.1, LUMP_SHADE = 0.3, LUMP_GAP = 0.2;
+            static const float3x3 LUMP_TURN = float3x3(0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64); // a rotation
             // the needles up close: how much their painted light and dark is raised, and how far toward grey they go (their wax)
             static const float NEEDLE_CONTRAST = 2.5, NEEDLE_GREY = 0.3;
 
@@ -281,7 +282,7 @@ Shader "Game/Trees/Near"
                 // two sizes of lump, turned from each other, so they fall in no rows
                 float mound = 0.5;
                 UNITY_BRANCH if (lump * load > 0.0)
-                    mound = lerp(TreeSnowNoise(i.snowRel * 5.7), TreeSnowNoise(i.snowRel.zxy * 8.0 + i.snowRel.yzx * 9.0), 0.45);
+                    mound = lerp(TreeSnowNoise(i.snowRel * 6.0), TreeSnowNoise(mul(LUMP_TURN, i.snowRel) * 13.0), 0.4);
                 float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound, PAD_LUMP * lump) - LUMP_GAP * lump * load;
                 float lie = lumps - PAD_FRAY * pad * needles;
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);

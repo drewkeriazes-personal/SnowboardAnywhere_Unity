@@ -38,7 +38,7 @@ The baseline is stronger than a stock URP game. Most items on the usual "cheap t
 | MSAA 4x | done (0.6 to 1.9 ms) | `PC_RPAsset.asset:28`; `docs/research/perf-log.md` Unity rows |
 | SSAO | on, but almost nothing reads it | `PC_Renderer.asset:68-83`; see idea 2 |
 | Shadows past 460 m (mountains, trees) | none | idea 1, idea 6 |
-| Trees in shadow | never: trees take no shadows | `TreeNear.shader:7,236`, `TreeFar.shader:108` |
+| Trees in shadow | built (#713): near trees take the shade of what stands between them and the sun | `TreeNear.shader` `StandSun` |
 | Cloud shadows | none (TS has none either) | idea 3 |
 
 Frame budget: the worst view is 8.0 ms GPU at Medium (`perf-log.md`, 2026-12-11, 25f95b45), so about 8 ms is left under 16.6 ms. Every idea below is a fraction of a millisecond except where noted.
