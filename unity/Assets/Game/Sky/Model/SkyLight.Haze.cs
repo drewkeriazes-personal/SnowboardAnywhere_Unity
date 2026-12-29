@@ -16,12 +16,12 @@ namespace SnowboardAnywhere.Game.Sky
         /// Sunny snow's haze: its density at the valley floor (1/m; a clear day has 1 / 35,000) and the climb that thins it
         /// to a third (m). A clear day's 450 leaves next to none at the height of the bowls, so ten km of ridges stood alike
         /// </summary>
-        const double SnowyHaze = 5.0 / 35000, SnowyRise = 1500;
+        const double SnowyHaze = 2.2 / 35000, SnowyRise = 1500;
         /// <summary>
         /// the clear air's own blue there, over the real air's (TS 1.6), and how far the haze goes from the horizon ring's
         /// colour to its own (TS 0.6, to white)
         /// </summary>
-        const double SnowyAir = 2.4, SnowyOwn = 0.85;
+        const double SnowyAir = 2.0, SnowyOwn = 0.85;
         /// <summary>its own colour, a share of the horizon's across the sun: a far ridge ends bluer and darker than the sky over it,
         /// where white would wash them together</summary>
         static readonly double[] SnowyBlue = { 0.7, 0.85, 1.04 };

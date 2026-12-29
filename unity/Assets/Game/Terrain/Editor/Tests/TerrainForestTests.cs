@@ -20,10 +20,11 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
         }
 
-        static Vector4[] Run(Vector4[] points, Vector4[] ground, Vector3 snow = default, Vector2 storm = default)
+        static Vector4[] Run(Vector4[] points, Vector4[] ground, Vector3 snow = default, Vector2 storm = default,
+            string kernelName = "Forest")
         {
             var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Terrain/Editor/Tests/ForestCheck.compute");
-            int n = points.Length, kernel = cs.FindKernel("Forest");
+            int n = points.Length, kernel = cs.FindKernel(kernelName);
             using var in0 = new ComputeBuffer(n, 16);
             using var in1 = new ComputeBuffer(n, 16);
             using var to = new ComputeBuffer(n, 16);
@@ -66,6 +67,18 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         {
             Assert.AreEqual(0, Hills(0, pixel).Max(p => p.x), "no cover, no tree");
             Assert.Greater(Hills(1, pixel).Min(p => p.x), 0.7, "a gap in a closed stand shows some snow, never a clearing");
+        }
+
+        [Test]
+        public void AFarRunIsACutAndTheStandBesideItIsWhole()
+        {
+            // a run's middle in the mid cover, its edge, the stand
+            var cells = new[] { 0.2f, 0.35f, 0.6f, 0.85f }.Select(s => new Vector4(0, 0, 0, s)).ToArray();
+            float[] stands = Run(cells, new Vector4[cells.Length], kernelName: "Cut").Select(c => c.x).ToArray();
+            Assert.AreEqual(0, stands[0], "no tree on the run");
+            Assert.That(stands[1], Is.InRange(0.1f, 0.5f), "most of a narrow run is open");
+            Assert.AreEqual(1, stands[2], "the stand keeps its forest");
+            Assert.AreEqual(1, stands[3]);
         }
 
         [Test]

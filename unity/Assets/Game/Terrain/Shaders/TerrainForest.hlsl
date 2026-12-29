@@ -85,6 +85,13 @@ float2 CrownGrain(float2 p, float2 look, FarPixel px)
     return float2(n * k / sqrt((f * f + (1.0 - f) * (1.0 - f)) * (g * g + (1.0 - g) * (1.0 - g))), k);
 }
 
+// The share of the mid cover's forest that stands, by the cell's own share. A run is two or three of its 16 m cells wide, so its
+// middle reads a third forest, which a slanted look closes over: under FAR_CUT_LO is a cut, past FAR_CUT_HI is stand.
+// Fitted to the 4 m covers of Breckenridge, Keystone and Vail.
+#define FAR_CUT_LO 0.25
+#define FAR_CUT_HI 0.55
+float FarCut(float share) { return smoothstep(FAR_CUT_LO, FAR_CUT_HI, share); }
+
 // The share of a pixel under crowns where the cover says `share`: stands, then clumps, then trees, each there or not while
 // a pixel can show it, and the plain share once none can. The mean over ground stays the share, within a tenth.
 // p: pack metres; up: height.
