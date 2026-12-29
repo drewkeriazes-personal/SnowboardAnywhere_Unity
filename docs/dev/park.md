@@ -127,6 +127,8 @@ Each line of stdin is one question: a candidates list as above, on one line, UTF
 
 The process ends when stdin closes. It exits 2 when any question got an `error`, else 1 when something was not `ok`, else 0. A pack that can't be read exits 2 with nothing on stdout. It answers one question at a time, so a caller that wants several at once keeps several processes. Start new ones after the pack is rebuilt.
 
+One jump asked about on Vail takes 4 to 5 s either way, nearly all of it the load; 50 take 15 s in one go, about 4.5 minutes one at a time (Dec 2026, a busy PC).
+
 **Tests.** `ParkCheckTests` (synth, and both packs' own parks) and `ParkQuestionsTests` (many questions against each asked alone). The ride is `ParkRide`, which `ParkSignSpeedTests` rides too. `ParkFlowTests` keeps its own, which steers whole lines.
 
 ## Signs, edges and the entrance (FEAT-556)
