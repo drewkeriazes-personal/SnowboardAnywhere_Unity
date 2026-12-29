@@ -121,8 +121,8 @@ namespace SnowboardAnywhere.Game.App
         {
             _replays.Restore(); // a replayed pose a frame left behind never reaches the sim
             _hud.restartRing.Update(null);
-            // the HUD steps back behind the menu (TS body.paused), and out of the replay viewer's photo
-            _hud.el.style.visibility = Paused || _replays.TakingPhoto ? Visibility.Hidden : Visibility.Visible;
+            // the HUD steps back behind the menu (TS body.paused)
+            _hud.el.style.visibility = Paused ? Visibility.Hidden : Visibility.Visible;
         }
 
         void IRideHost.RestartRing(double? fill) => _hud.restartRing.Update(fill);

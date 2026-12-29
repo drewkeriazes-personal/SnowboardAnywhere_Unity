@@ -89,6 +89,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(y1 - y0, 0.1, "W walks the eye north, its heading");
             Assert.AreEqual(x0, x1, 0.01, "and not across");
 
+            var marks = new UiMarks(_app);
+            for (int i = 0; i < 3; i++) yield return null; // the panel lays them out and draws them
+            marks.AssertOnScreen("before P");
             yield return Tap(Key.P);
             var toast = _app.Hud.el.Q<Label>("toast");
             for (int i = 0; i < 30 && !toast.text.Contains("Saved the shot to "); i++) yield return null;
@@ -97,6 +100,10 @@ namespace SnowboardAnywhere.Game.App.Tests
                 .Replace("</noparse>", "");
             Assert.True(File.Exists(file), file);
             StringAssert.StartsWith("synth_", Path.GetFileName(file));
+            UiMarks.AssertNotIn(file);
+            yield return null;
+            marks.AssertOnScreen("after P");
+            marks.Remove();
             File.Delete(file);
 
             var form = _app.Menu.el.panel.visualTree.Q("menu-shot-form");

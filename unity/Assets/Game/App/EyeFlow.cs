@@ -147,11 +147,9 @@ namespace SnowboardAnywhere.Game.App
                     $"-pack {_slug} -cam eye -x {pose.x} -y {pose.y} -h {pose.h} -pitch {pose.pitch} -fov {pose.fov} -eye {pose.eye}"),
             }));
             Saving = true;
-            _hud.el.style.visibility = Visibility.Hidden; // the toast is not part of the view
             _scene.SaveShot(png, error =>
             {
                 Saving = false;
-                _hud.el.style.visibility = Visibility.Visible;
                 if (error != null) { _hud.Toast($"The shot was not saved: {error.Message}"); return; }
                 if (spot == null) { _hud.Toast($"Saved the shot to {png}"); return; }
                 string warning = null;

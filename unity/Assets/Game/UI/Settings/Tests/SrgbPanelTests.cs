@@ -81,15 +81,17 @@ namespace SnowboardAnywhere.Game.UI.Tests
         }
 
         /// <summary>the camera target's sRGB bytes at panel px (x, y), y down from the top</summary>
-        Color32 At(int x, int y)
+        Color32 At(int x, int y) => At(x, y, _screen);
+
+        static Color32 At(int x, int y, RenderTexture from)
         {
             var was = RenderTexture.active;
-            RenderTexture.active = _screen;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false);
-            t.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            RenderTexture.active = from;
+            var t = new Texture2D(from.width, from.height, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, from.width, from.height), 0, 0);
             t.Apply();
             RenderTexture.active = was;
-            var c = t.GetPixel(x, H - 1 - y);
+            var c = t.GetPixel(x, from.height - 1 - y);
             Object.Destroy(t);
             return c;
         }
@@ -118,6 +120,22 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Near(At(150, 50), Over(10, 255, Alpha), Over(16, 209, Alpha), Over(30, 102, Alpha), "--panel-strong over RIDE");
             Near(At(250, 50), 128, 128, 128, "white at 0.5 over black");
             Near(At(50, 150), 200, 200, 200, "the scene where there is no UI");
+        }
+
+        [UnityTest]
+        public IEnumerator APictureOfTheViewHasNoUi()
+        {
+            var picture = ScreenTexture(W, H);
+            _cam.targetTexture = picture;
+            _cam.Render();
+            _cam.targetTexture = _screen;
+            Near(At(50, 50, picture), 200, 200, 200, "the picture where the panel is");
+            Near(At(150, 50, picture), 200, 200, 200, "the picture where RIDE is");
+            picture.Release();
+            Object.Destroy(picture);
+            yield return null;
+            yield return null;
+            PanelOverScene(At(50, 50), "the screen after it");
         }
 
         [UnityTest]
@@ -153,6 +171,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.That(_settings.targetTexture, Is.SameAs(_srgb.Target));
             var layout = _host.GetComponent<UIDocument>().rootVisualElement.panel.visualTree.layout;
             Assert.That((layout.width, layout.height), Is.EqualTo((320f, 160f)), "the panel lays out to its texture");
+            yield return null;
+            PanelOverScene(At(50, 50, small), "the UI on the camera's new screen");
             var t = _srgb.Target;
             _srgb.Fit(0, 0);
             Assert.That(_srgb.Target, Is.SameAs(t), "a minimised window keeps the texture");

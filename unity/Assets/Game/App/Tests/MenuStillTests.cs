@@ -149,6 +149,17 @@ namespace SnowboardAnywhere.Game.App.Tests
             var cam = new GameObject("Still camera").AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.8f, 0.2f, 0.1f);
+            // a menu over the camera, as the app lays it: the still is the view without it
+            var green = new Color32(0, 255, 0, 255);
+            _go = new GameObject("Menu still test");
+            var doc = _go.AddComponent<UIDocument>();
+            var settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            var ui = SrgbPanel.Attach(_go, settings, cam);
+            doc.panelSettings = settings;
+            doc.rootVisualElement.Add(UiMarks.Box(green));
+            for (int i = 0; i < 5; i++) yield return null; // the panel lays it out and draws it
+            Assert.Greater(UiMarks.Count(UiMarks.Pixels(ui.Target), green), 100, "the menu is on the screen");
             var keep = new MenuStillKeep(_dir, "1.0-abc", "vail", "b1", Shot);
             keep.Save(cam, "medium");
             for (float s = Time.realtimeSinceStartup; keep.Kept("medium") == null;)
@@ -160,6 +171,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Object.Destroy(cam.gameObject);
             Assert.NotNull(tex);
             Assert.AreEqual((Screen.width, Screen.height), (tex.width, tex.height), "the window's size");
+            Assert.AreEqual(0, UiMarks.Count(tex.GetPixels32(), green), "no menu in the still");
             Object.Destroy(tex);
         }
 
