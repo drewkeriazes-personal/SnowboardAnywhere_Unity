@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var output = new StringWriter();
             var error = new StringWriter();
             if (candidates != null) File.WriteAllText(_list, candidates);
-            int code = Command.Run(candidates == null ? new[] { pack } : new[] { pack, _list }, output, error);
+            int code = Command.Run(candidates == null ? new[] { pack } : new[] { pack, _list }, Stream.Null, output, error);
             string text = output.ToString();
             return (code, text.Length > 0 ? JObject.Parse(text) : null, error.ToString());
         }
@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// a small, medium and large jump down a synth run with room to spare between them: clear of its moguls down Blue Streak, or
         /// where they would stand with none there
         /// </summary>
-        static JumpShape[] TestLine(string run = "Blue Streak", bool onMoguls = false)
+        internal static JumpShape[] TestLine(string run = "Blue Streak", bool onMoguls = false)
         {
             var pack = PackReader.Load(Repo.PackDir("synth"));
             var session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
@@ -61,10 +61,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 $"{{{what},\"at\":10,\"x\":{x},\"y\":{y},\"heading\":{(at.Heading * 180 / Math.PI + turn + 360) % 360}}}");
         }
 
-        static string Jump(string size, JumpShape at, double along = 0, double turn = 0) =>
+        internal static string Jump(string size, JumpShape at, double along = 0, double turn = 0) =>
             Entry($"\"type\":\"jump\",\"size\":\"{size}\"", at, along, turn);
 
-        static string Parks(params string[] features) =>
+        internal static string Parks(params string[] features) =>
             "[{\"name\":\"Synth Park\",\"lines\":[{\"name\":\"Main\",\"features\":[" + string.Join(",", features) + "]}]}]";
 
         [Test]
@@ -178,7 +178,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void NoPackOrAFormatTheGameDoesNotReadIsNoAnswer()
         {
-            Assert.That(Command.Run(new string[0], TextWriter.Null, TextWriter.Null), Is.EqualTo(2));
+            Assert.That(Command.Run(new string[0], Stream.Null, TextWriter.Null, TextWriter.Null), Is.EqualTo(2));
             Assert.That(Run(Path.Combine(Path.GetTempPath(), "sba-no-such-pack")).Code, Is.EqualTo(2));
             string dir = Repo.TempPack();
             try
@@ -217,7 +217,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var pack = PackReader.Load(Repo.PackDir("synth"));
             var j = TestLine()[0];
-            var ride = new ParkRide(pack, SnowboardAnywhere.Pack.Features.Parse("{\"parks\":{\"parks\":" + Parks(Jump("small", j)) + "}}"), _ => { });
+            var ride = new ParkRide(new LoadedPack(pack),
+                SnowboardAnywhere.Pack.Features.Parse("{\"parks\":{\"parks\":" + Parks(Jump("small", j)) + "}}"));
             ride.Build(ride.Parks.Jumps);
             foreach (double speed in new[] { double.NaN, 0 }) Assert.That(ride.AtTheLip(ride.Parks.Jumps[0], speed).LandsClean(j), Is.False);
             var report = new Report { Pipes = { new PipeRow { HillDeg = double.NaN } } };

@@ -117,7 +117,19 @@ A pipe has `name`, `park`, `ok`, `built`, `reason`, `problem` and `hillDeg`. One
 
 Each jump then also has `sizes`, the same answer (`ok`, `built`, `reason`, `problem`, `hillDeg`, `jump`) for `small`, `medium` and `large` at that spot, and `fits`, the ones that are ok. A size is tried off the features above it as listed, with the room the list leaves it. So pick sizes from the top of a line down, and check the whole list once more: a new size changes the speed for the jumps below. Give the park's `outline` too when there is one: the finest ground is loaded round it, as the game does.
 
-**Tests.** `ParkCheckTests` (synth, and both packs' own parks). The ride is `ParkRide`, which `ParkSignSpeedTests` rides too. `ParkFlowTests` keeps its own, which steers whole lines.
+**Many questions, one load.** To try many proposals on one pack, give `--questions` in place of the list:
+
+```
+dotnet run -c Release --project dotnet/SnowboardAnywhere.ParkCheck -- <pack folder> --questions
+```
+
+Each line of stdin is one question: a candidates list as above, on one line, UTF-8. Each line of stdout is its report on one line, in the same order, out before the next question is read, so a caller can choose its next question by the answer. Every question is answered as if asked alone: the ground, the tiles and the shapes start again as at a boot (`LoadedPack`), and only what was decoded from the pack's files is kept. A question that can't be answered (not JSON, a place off the line, a blank line) gets `{"error": "why"}`, with no other key, and the next one is answered.
+
+The process ends when stdin closes. It exits 2 when any question got an `error`, else 1 when something was not `ok`, else 0. A pack that can't be read exits 2 with nothing on stdout. It answers one question at a time, so a caller that wants several at once keeps several processes. Start new ones after the pack is rebuilt.
+
+One jump asked about on Vail takes 4 to 5 s either way, nearly all of it the load; 50 take 15 s in one go, about 4.5 minutes one at a time (Dec 2026, a busy PC).
+
+**Tests.** `ParkCheckTests` (synth, and both packs' own parks) and `ParkQuestionsTests` (many questions against each asked alone). The ride is `ParkRide`, which `ParkSignSpeedTests` rides too. `ParkFlowTests` keeps its own, which steers whole lines.
 
 ## Signs, edges and the entrance (FEAT-556)
 

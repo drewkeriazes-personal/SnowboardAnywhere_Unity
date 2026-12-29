@@ -18,14 +18,19 @@ namespace SnowboardAnywhere.ParkCheck
         public List<ParkRow> Parks = new List<ParkRow>();
         public List<PipeRow> Pipes = new List<PipeRow>();
 
-        public string Json() => JsonConvert.SerializeObject(this, Formatting.Indented, new JsonSerializerSettings
+        public string Json(Formatting formatting = Formatting.Indented) => JsonConvert.SerializeObject(this, formatting, Settings);
+
+        /// <summary>the line for a question that can't be answered: why, and nothing that reads as an answer</summary>
+        public static string ErrorJson(string error) => JsonConvert.SerializeObject(new { error }, Formatting.None, Settings);
+
+        static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
         {
             ContractResolver = new CamelCasePropertyNamesContractResolver(),
             Converters = { new StringEnumConverter(new CamelCaseNamingStrategy()), new Number() },
             NullValueHandling = NullValueHandling.Ignore,
             // the console's code page would garble a park's accents
             StringEscapeHandling = StringEscapeHandling.EscapeNonAscii,
-        });
+        };
 
         /// <summary>to the millimetre; JSON has no NaN or infinity, so those are null</summary>
         sealed class Number : JsonConverter
