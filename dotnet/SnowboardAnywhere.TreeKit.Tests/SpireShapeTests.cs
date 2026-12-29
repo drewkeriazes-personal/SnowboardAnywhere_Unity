@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
         static double Reach(KitMesh m, int i) { var p = FromTrunk(m, i); return Math.Sqrt(p.X * p.X + p.Z * p.Z); }
 
         /// <summary>the crown's reach at each twentieth of the height: where its triangles' edges cross it</summary>
-        static double[] Outline(KitMesh m)
+        internal static double[] Outline(KitMesh m)
         {
             var o = new double[Bands];
             for (int t = 0; t < m.Idx.Length; t++)

@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
     /// LOD0's one-quad cards past the mid edge (TreeRenderer.midCards): at Mid-Vail Wildwood looking east, the LOD0 trees
-    /// past 300 m move to the mid draws, the picture barely changes, and the rocks after the trees' draws still draw. On
+    /// past 250 m move to the mid draws, the picture barely changes, and the rocks after the trees' draws still draw. On
     /// the GPU, needs packs/vail.
     /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
     /// </summary>
@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.Game.EditorTests
 
                 trees.midCards = 2000;
                 var full = Shoot(cam, rt, trees, out long[] drawnFull);
-                trees.midCards = 300;
+                trees.midCards = 250;
                 var mid = Shoot(cam, rt, trees, out long[] drawnMid);
                 var (rocksMain, rocksShadow) = trees.DrawnExtras();
 
@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                     + $"rocks live {trees.LiveIn(InstanceLayer.Rock).count} in {rocks.PlacedCells} cells, pending {rocks.Pending}, "
                     + $"drawn {rocksMain}, casting {rocksShadow}; {differ} of {a.Length} pixels moved more than 16");
                 Assert.AreEqual(0, drawnFull[4], "with the mid edge past LOD0's reach, no tree takes the one-quad cards");
-                Assert.That(drawnMid[4], Is.GreaterThan(drawnMid[0] / 2), "most LOD0 trees in view are past 300 m");
+                Assert.That(drawnMid[4], Is.GreaterThan(drawnMid[0] / 2), "most LOD0 trees in view are past 250 m");
                 Assert.That(drawnMid[0], Is.GreaterThanOrEqualTo(drawnFull[0]),
                     "every LOD0 tree still drawn (the crossfade draws some twice)");
                 Assert.That(differ, Is.LessThan(a.Length / 50), "pixels that moved");

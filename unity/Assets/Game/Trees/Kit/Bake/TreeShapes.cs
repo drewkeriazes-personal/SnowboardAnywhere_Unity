@@ -155,19 +155,20 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static double Or(double v) => v == 0 || double.IsNaN(v) ? 0.5 : v;
 
-        internal static void Trunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false)
+        internal static void Trunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false,
+            Func<double, double> hold = null)
         {
             if (b.Chords) sides = Math.Min(sides, 4);
             for (int i = 0, v0 = b.Count; i <= sides; i++) b.RootV.Add(v0 + i);
-            Tube(b, path, sides, uv, c, ao, close);
+            Tube(b, path, sides, uv, c, ao, close, hold);
         }
 
         /// <summary>LOD0's trunk: near enough to show snow blown on to one side of it</summary>
         internal static void NearTrunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao,
-            bool close = false)
+            bool close = false, Func<double, double> hold = null)
         {
             b.Kind = KitMesh.NearTrunk;
-            Trunk(b, path, sides, uv, c, ao, close);
+            Trunk(b, path, sides, uv, c, ao, close, hold);
             b.Kind = KitMesh.Plain;
         }
 
@@ -395,6 +396,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static KitMesh[][] Lod0Chords(SpeciesRule species, double[] cellMean, double[] barkMean) =>
             Meshes(species, p => Lod0(p, cellMean, barkMean, true));
 
+        /// <summary>[species][variant] the trees within a few metres (SpireShapes); null for a species that draws LOD0 there</summary>
+        public static KitMesh[][] CloseUp(SpeciesRule species, double[] cellMean, double[] barkMean) =>
+            Meshes(species, p => !SpireShapes.Builds(p.Sp.Form) ? null
+                : SpireShapes.Close(p.Sp, p.R, p.Variant, p.Seed, cellMean, barkMean));
+
         /// <summary>one LOD's mesh per species and variant, each from its seeded plan, with the crown core where the form has one</summary>
         static KitMesh[][] Meshes(SpeciesRule species, Func<Plan, KitBuilder> lod)
         {
@@ -409,6 +415,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 {
                     var plan = MakePlan(sp, R, v);
                     var b = lod(plan);
+                    if (b == null) continue;
                     ApplyLean(b, plan);
                     if (sp.Form != TreeForm.Krummholz && sp.Form != TreeForm.Snag)
                     {

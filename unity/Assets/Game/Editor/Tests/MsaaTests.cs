@@ -117,8 +117,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             try
             {
                 var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
-                Assert.AreEqual(6, near.Length,
-                    "LOD0 (shadow casters, full cards, one-quad cards), LOD1, shrub and young conifer materials");
+                Assert.AreEqual(7, near.Length,
+                    "the close trees, LOD0 (shadow casters, full cards, one-quad cards), LOD1, shrub and young conifer materials");
                 var far = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.farShader);
                 Assert.AreEqual(2, far.Length, "LOD2 and impostor materials");
                 foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                 trees.Draw(cam);
                 cam.targetTexture = null;
                 foreach (var m in far) Assert.AreEqual(0, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} with the far switch off");
-                Assert.AreEqual(5, near.Count(m => m.GetFloat("_A2C") == 1), "the near LODs but the young conifers keep it");
+                Assert.AreEqual(6, near.Count(m => m.GetFloat("_A2C") == 1), "the near LODs but the young conifers keep it");
             }
             finally
             {

@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public sealed class KitFile
     {
         public const uint Magic = 0x4B544153; // "SATK"
-        public const int Version = 2;
+        public const int Version = 3;
 
         /// <summary>an RGBA32 image and its mip chain, level 0 first, row 0 at the bottom</summary>
         public sealed class Image
@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public Image Atlas, Detail, ImpAlbedo, ImpNormal, ImpSnow;
         /// <summary>[species * variants + variant]</summary>
         public KitMesh[] Lod0, Lod0Mid, Lod1;
+        /// <summary>the trees up close, by the same index; null for a species that has none (<see cref="TreeShapes.CloseUp"/>)</summary>
+        public KitMesh[] Close;
         /// <summary>by ShrubKit mesh index; null where a young conifer draws a <see cref="Lod1"/> mesh</summary>
         public KitMesh[] Shrubs;
         /// <summary>the impostor frame's half-width per species (crown radii), and the crown ratios the meshes were built at</summary>
@@ -61,6 +63,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     Atlas = ReadImage(r), Detail = ReadImage(r), ImpAlbedo = ReadImage(r), ImpNormal = ReadImage(r), ImpSnow = ReadImage(r),
                 };
                 k.Lod0 = ReadMeshes(r); k.Lod0Mid = ReadMeshes(r); k.Lod1 = ReadMeshes(r); k.Shrubs = ReadMeshes(r);
+                k.Close = ReadMeshes(r);
                 k.HalfW = ReadDoubles(r); k.CrownRatio = ReadDoubles(r);
                 return k;
             }
@@ -68,7 +71,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         IEnumerable<Image> Images() => new[] { Atlas, Detail, ImpAlbedo, ImpNormal, ImpSnow };
-        IEnumerable<KitMesh[]> MeshSets() => new[] { Lod0, Lod0Mid, Lod1, Shrubs };
+        IEnumerable<KitMesh[]> MeshSets() => new[] { Lod0, Lod0Mid, Lod1, Shrubs, Close };
 
         static void WriteImage(BinaryWriter w, Image img)
         {

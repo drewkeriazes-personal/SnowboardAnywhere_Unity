@@ -319,6 +319,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.density = (float)Args.Number("-density", t.density);
             t.occlusion = !Args.Has("-noocclusion");
             t.midCards = (float)Args.Number("-midcards", t.midCards);
+            t.closeTrees = (float)Args.Number("-closetrees", t.closeTrees);
             t.Init(pack);
             return t;
         }

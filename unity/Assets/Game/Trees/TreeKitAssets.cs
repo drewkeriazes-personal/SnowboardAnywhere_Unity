@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Trees
         public const string ResourcePath = "TreeKit";
 
         [SerializeField] Texture2D _atlas, _detail, _impAlbedo, _impNormal, _impSnow;
-        [SerializeField] Mesh[] _lod0, _lod0Mid, _lod1, _shrubs;
+        [SerializeField] Mesh[] _lod0, _lod0Mid, _lod1, _close, _shrubs;
         [SerializeField] float[] _halfW;
         [SerializeField] float _meanThrough;
         [SerializeField] double[] _crownRatio;
@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.Trees
         public Mesh[] Lod0 { get => _lod0; set => _lod0 = value; }
         public Mesh[] Lod0Mid { get => _lod0Mid; set => _lod0Mid = value; }
         public Mesh[] Lod1 { get => _lod1; set => _lod1 = value; }
+        /// <summary>the trees within a few metres, [species * 4 + variant]; null for a species that draws its Lod0 there</summary>
+        public Mesh[] Close { get => _close; set => _close = value; }
         /// <summary>the shrub meshes by ShrubKit mesh index; the young conifers' slots hold the spruce and fir Lod1 meshes</summary>
         public Mesh[] Shrubs { get => _shrubs; set => _shrubs = value; }
         /// <summary>the impostor frame's half-width per species, in crown radii</summary>
@@ -51,7 +53,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>everything the renderer draws with is there (a failed import leaves it empty)</summary>
         public bool Complete => _atlas != null && _detail != null && _impAlbedo != null && _impNormal != null && _impSnow != null
-            && Full(_lod0) && Full(_lod0Mid) && Full(_lod1) && Full(_shrubs) && _halfW != null && _halfW.Length > 0;
+            && Full(_lod0) && Full(_lod0Mid) && Full(_lod1) && Full(_shrubs)
+            && _close != null && _close.Length == _lod0.Length && _halfW != null && _halfW.Length > 0;
 
         static bool Full(Mesh[] a) => a != null && a.Length > 0 && Array.TrueForAll(a, m => m != null);
     }

@@ -162,7 +162,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var kit = new KitFile
             {
                 Atlas = Img(), Detail = Img(), ImpAlbedo = Img(), ImpNormal = Img(), ImpSnow = Img(), Lod0 = new[] { mesh },
-                Lod0Mid = new KitMesh[0], Lod1 = new KitMesh[0], Shrubs = new KitMesh[0], HalfW = new double[0], CrownRatio = new double[0],
+                Lod0Mid = new KitMesh[0], Lod1 = new KitMesh[0], Close = new KitMesh[0], Shrubs = new KitMesh[0],
+                HalfW = new double[0], CrownRatio = new double[0],
             };
             Assert.That(KitFile.Read(kit.Write()).Lod0[0].Kind, Is.EqualTo(mesh.Kind));
         }

@@ -32,6 +32,18 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
+        public void TheCloseTreesHandOverToTheFullCards()
+        {
+            var (lod0, _) = TreeBands.Near(800, 800);
+            Near(new TreeBand(-2, -1, 13.6f, 18.4f), TreeBands.Close(lod0, 16), "from the camera to 16 m, crossfading over 4.8 m");
+            Assert.Greater(TreeBands.Close(lod0, 0).FadeInStart, 1e7f, "0: none");
+            var (off, _) = TreeBands.Near(0, 288);
+            Assert.Greater(TreeBands.Close(off, 16).FadeInStart, 1e7f, "LOD0 off (-lowgfx): none");
+            var (short0, _) = TreeBands.Near(10, 288);
+            Assert.Greater(TreeBands.Close(short0, 16).FadeInStart, 1e7f, "-lod0 10 ends before the handover: none");
+        }
+
+        [Test]
         public void NoImpostorsCarryLod2ToTheFarEdge()
         {
             // High: b1 400, b2 1500, b3 9700 (TreeRenderer.SetBands); TS trees/index.ts setBands

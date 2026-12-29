@@ -66,6 +66,15 @@ float4 _ShrubBand;
 // LOD0 split at mid distance (TreeRenderer.midCards): bands 5, the full cards, and 6, one quad a branch card. Band 0
 // stays LOD0 whole, for its shadow casters
 float4 _TreeBandNear, _TreeBandMid;
+// band 7, the close trees (TreeRenderer.closeTrees), and the species that have one, a bit each: the others' full cards start at
+// the camera, where these take over from it
+float4 _TreeBandClose;
+float _TreeCloseKits;
+bool TreeHasClose(uint species) { return (((uint)_TreeCloseKits >> species) & 1u) != 0u; }
+float4 TreeNearBand(uint species)
+{
+    return TreeHasClose(species) ? float4(_TreeBandClose.zw, _TreeBandNear.zw) : _TreeBandNear;
+}
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)
@@ -77,7 +86,7 @@ float3 _TreeStemFade;
 float4 TreeBandOf(uint lod)
 {
     return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : lod == 3 ? _TreeBand3 : lod == 4 ? _ShrubBand
-        : lod == 5 ? _TreeBandNear : _TreeBandMid;
+        : lod == 5 ? _TreeBandNear : lod == 6 ? _TreeBandMid : _TreeBandClose;
 }
 
 // 0..1 visibility at distance d; isIn: on the fade-in edge (TS lodVis)
@@ -190,6 +199,43 @@ static const float2 TREE_PAD_FADE = float2(20.0, 70.0);
 // the round noise n led by the card's snow map a, with k its weight: spread as n is, so as much snow lies (SnowCatch.Blend)
 float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0.5) + sqrt(1.0 - k * k) * (n - 0.5)); }
 
+// ---------------------------------------------------------------- the snow caps of the close trees (SpireShapes.Close)
+
+// how far a lump of snow has grown, 0 at the load it starts at and with no load, 1 at a full one: wide first, then slower
+float TreeCapGrown(float start, float load) { return pow(saturate((load - start) / max(1.0 - start, 0.3)), 0.4); }
+// how far (m) a lump stands over its spray: deep is in crown radii, a big tree's no deeper than one this wide (m) would hold
+static const float CAP_RADIUS = 2.2, CAP_LEAST = 0.015;
+float TreeCapLift(float deep, float grown, float r) { return CAP_LEAST + deep * min(r, CAP_RADIUS) * grown; }
+// a grown lump's radius in the lump's own half widths, and how much of that its lobes come and go by: at most 0.994, inside the
+// mesh, whose edge is 1 or more from the middle (SpireShapes.Close), so a lump never ends in the mesh's straight edge
+static const float CAP_WIDE = 0.7, CAP_LOBE = 0.84;
+// a lump's place in a cap's colour (green and blue, 0..1) reaches this many half widths from its middle (SpireShapes LumpReach)
+static const float CAP_REACH = 1.25;
+float2 TreeCapPlace(float2 gb) { return (gb * 2.0 - 1.0) * CAP_REACH; }
+// how far a lump's snow reaches the way of at, in half widths. The noise is read by the way alone, so the edge is one line round
+// the middle: no hole can open inside it. Each lump has its own, from the load it starts at
+float TreeCapReach(float2 at, float grown, float start)
+{
+    float2 way = at / max(length(at), 1e-3);
+    float n = 0.6 * TreeSnowNoise(float3(way * 1.5 + 7.0, start * 90.0)) + 0.4 * TreeSnowNoise(float3(way * 3.7 + 17.0, start * 90.0));
+    return grown * CAP_WIDE * (1.0 + CAP_LOBE * (n - 0.5));
+}
+// over 0 there is snow at a place on a lump: a little inside its reach, so a lump that has not started has no point of it
+float TreeCapOver(float2 at, float reach) { return reach - length(at) - 0.01; }
+// under 0, straight between a lump's corners, nothing of it can show: at is a corner's place. A straight line between two corners
+// of the rings (five sides or more) passes the middle at 0.8 or more of what their lengths say
+static const float CAP_CORNER = 1.25;
+float TreeCapCut(float2 at, float grown) { return grown * CAP_WIDE * (1.0 + 0.5 * CAP_LOBE) * CAP_CORNER - length(at); }
+// the load a close tree's sprays keep as dusting on their needles: the caps carry the rest
+float TreeDusting(float load) { return 0.45 * load; }
+// how far a loaded bough hangs lower, m a metre from the trunk
+static const float BOUGH_SAG = 0.05;
+// what is left of the caps' height and the boughs' sag at d m: they sink toward LOD0's flat boughs before it takes over
+float TreeCloseForm(float d) { return lerp(1.0, 0.35, smoothstep(0.8 * _TreeBandClose.z, 0.5 * (_TreeBandClose.z + _TreeBandClose.w), d)); }
+
+// how open a trunk stands to the wind at a point, from its hold (KitParts.TUBE_HOLD on a bare one): boughs shelter it
+float TreeTrunkOpen(float hold) { return smoothstep(0.12, 0.18, hold); }
+
 // snow blown on to a trunk, s 1 facing the wind .. -1 behind: a thin line at first, half the trunk wide in deep snow
 float TreeTrunkSnow(float s, float n, float load, float edge)
 {
@@ -210,7 +256,7 @@ float TreeNearSnow(float up, float hold, float y, float n, float lie, float load
     cov *= lerp(1.0, saturate(20.0 * load), pad); // a shaken bough is bare to the stem, where the map is highest
     light = lerp(0.88 + 0.12 * n, 0.66 + 0.34 * smoothstep(0.2, 0.85, lie), pad);
     float trunk = saturate(-kind) * (1.0 - ghost) * _TreeSnowPads;
-    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load, edge), trunk);
+    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load, edge) * TreeTrunkOpen(hold), trunk);
 }
 float TreeSnowAlpha(float a, float n, float ghost) { return saturate(a * (1.0 + 2.0 * ghost) + 0.3 * ghost * n); }
 
@@ -242,14 +288,16 @@ float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground,
 
 // the card detail map's relief on the soft crown normal n: the tangent frame from the screen derivatives of the
 // position and the uv (no mesh tangents: the cards keep the bent normal on both faces); d is the map's normal, -1..1
-float3 TreeDetailNormal(float3 n, float3 pos, float2 uv, float2 d, float k)
+float3 TreeDetailNormal(float3 n, float3 dp1, float3 dp2, float2 du1, float2 du2, float2 d, float k)
 {
-    float3 dp1 = ddx(pos), dp2 = ddy(pos);
-    float2 du1 = ddx(uv), du2 = ddy(uv);
     float3 r1 = cross(dp2, n), r2 = cross(n, dp1);
     float3 t = r1 * du1.x + r2 * du2.x, b = r1 * du1.y + r2 * du2.y;
     float s = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
     return normalize(n + k * s * (t * d.x + b * d.y));
+}
+float3 TreeDetailNormal(float3 n, float3 pos, float2 uv, float2 d, float k)
+{
+    return TreeDetailNormal(n, ddx(pos), ddy(pos), ddx(uv), ddy(uv), d, k);
 }
 
 // SPEC_K: the share of the direct specular the trees keep (pi: three's GGX against Unity's diffuse units)
