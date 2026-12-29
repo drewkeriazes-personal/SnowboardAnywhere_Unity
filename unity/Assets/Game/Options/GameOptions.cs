@@ -187,6 +187,10 @@ namespace SnowboardAnywhere.Game.Options
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
                 + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
                 + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+            new OptionSpec("landing", OptionKind.Text, true,
+                "how a landing is judged in Realistic: off (the first rules, as Arcade), or knobs clean and catch (degrees off his travel "
+                + "after a spin: still clean, and an edge catches), stiff and soak (m of drop onto the flat that is a fall, legs straight and "
+                + "bent), window (s of squat before the snow for all of the soak), e.g. stiff=8,clean=30 (Sim.LandTune)"),
             new OptionSpec("autoSkate", OptionKind.Text, true,
                 "skating on his own in Realistic: off, or knobs from (m/s he unclips under), top and again (m/s he pushes up to and glides "
                 + "down to), low (m/s at the slowest spot ahead), ahead (m looked over), climb (degrees he skates up), up (degrees off straight up that still mean up), pull (m/s^2 of hill "
@@ -482,6 +486,8 @@ namespace SnowboardAnywhere.Game.Options
         public string JumpHold => Text("jumpHold");
         /// <summary>as given; Sim.AirTune.Parse reads it</summary>
         public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.LandTune.Parse reads it</summary>
+        public string Landing => Text("landing");
         /// <summary>as given; Sim.PumpTune.Parse reads it</summary>
         public string Pump => Text("pump");
         /// <summary>as given; Sim.SkateTune.Parse reads it</summary>

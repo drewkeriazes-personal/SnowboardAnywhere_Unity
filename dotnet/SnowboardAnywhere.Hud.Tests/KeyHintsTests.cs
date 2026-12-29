@@ -71,6 +71,8 @@ namespace SnowboardAnywhere.Hud.Tests
             StringAssert.Contains("[Q] [Z] press (+ swing: butter)", keys);
             StringAssert.StartsWith("[L stick] or [L2] [R2] spin · [Q] front flip · [Z] backflip · [□] grab (load a flip with the jump, or it only tips you)",
                 KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true }));
+            StringAssert.Contains("[□] grab, hold it to soak the landing (",
+                KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true, Soaks = true }));
         }
 
         [Test]

@@ -42,13 +42,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         /// <summary>a landing of `shock` after 0.5 s; the deepest dip and the highest rebound (m), and the dip at `T` s after it</summary>
-        (float dip, float rebound, float end) Land(double shock, float T = 1.2f, float dt = Dt)
+        (float dip, float rebound, float end) Land(double shock, float T = 1.2f, float dt = Dt, double soak = 0, int ago = 0)
         {
             var r = Held();
             var view = View();
             int before = Mathf.RoundToInt(0.5f / dt), after = Mathf.RoundToInt(T / dt);
             for (int i = 0; i < before; i++) view.Update(r, dt, false, false);
-            r.LandingShock = shock;
+            r.LandingShock = shock; r.LandingSoak = soak; r.LandStep = r.Steps - ago;
             float dip = 0, up = 0;
             for (int i = 0; i < after; i++)
             {
@@ -72,6 +72,17 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var full = Land(1);
             Assert.AreEqual(0.9, sketchy.dip / full.dip, 0.03);
             Assert.That(full.dip, Is.InRange(-0.28f, -0.2f), "a full landing dips about TS's land pose's 0.25 m");
+        }
+
+        [Test]
+        public void ASoakedHardLandingSinksDeeperThanItsSofterJolt()
+        {
+            var stiff = Land(0.7);
+            var soaked = Land(0.35, soak: 1);
+            TestContext.WriteLine($"dip straight-legged {stiff.dip:F3} m, soaked {soaked.dip:F3} m");
+            Assert.Less(soaked.dip, stiff.dip - 0.02f, "half the jolt, a deeper sink");
+            Assert.Less(Mathf.Abs(soaked.end), 0.02f, "and back up");
+            Assert.AreEqual(Land(0.25).dip, Land(0.25, soak: 1, ago: 60).dip, 1e-4f, "a graze half a second later is not the landing he soaked");
         }
 
         [Test]

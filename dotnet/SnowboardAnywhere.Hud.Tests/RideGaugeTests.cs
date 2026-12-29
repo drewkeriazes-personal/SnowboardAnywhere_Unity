@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Hud.Tests
         readonly SpeedReadoutState _speed = new SpeedReadoutState();
 
         static RideReading Up() =>
-            new RideReading { Riding = true, Speed = 10, Toe = 1, SinkSpeed = 6, Upright = true, Lined = true };
+            new RideReading { Riding = true, Speed = 10, Toe = 1, SinkSpeed = 6, Upright = true, Lined = true, Clean = 20 * Deg };
 
         void Frames(RideGaugeState g, RideReading now, double seconds)
         {
@@ -256,7 +256,7 @@ namespace SnowboardAnywhere.Hud.Tests
             string toast = null;
             var g = new RideGaugeState();
             bool warned = false;
-            r.Fell += why => toast = HudText.Fall(r, why, null);
+            r.Fell += why => toast = LandingText.Fall(r, why, null);
             // sliding sideways with the board flat, the way an edge catches
             r.Heading = r.BoardYaw = side * 80 * Deg;
             for (int i = 0; i < 1200 && r.Crashed <= 0; i++)
@@ -296,7 +296,7 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var h = new SwingHands(15, SnowTriggers.Dig);
             string toast = null;
-            h.R.Fell += why => toast = HudText.Fall(h.R, why, null);
+            h.R.Fell += why => toast = LandingText.Fall(h.R, why, null);
             // only the squat's hard carve catches: from an ordinary one stick and trigger add up
             h.Ride(1.6, s => { s.Now.Grab = 1; s.X = stick; (stick > 0 ? ref s.L2 : ref s.R2) = s.T > 0.8 ? 0.8 : 0; });
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
@@ -394,7 +394,8 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void TheGreenIsWhereTheSimLandsHimClean([Values(0, 40, 50, 57, 90, 110, 130, 140, 180, 230, 300, 320, 360, -50, -110, -140)] int spin,
+        public void TheGreenIsWhereTheSimLandsHimClean(
+            [Values(0, 15, 25, 40, 57, 90, 110, 140, 155, 165, 180, 230, 300, 335, 345, 360, -15, -50, -110, -165)] int spin,
             [Values(0, 30, 50, 330)] int flip)
         {
             var r = Flying(spin, flip, 0.05);
@@ -445,10 +446,28 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That((At(350).Word, At(350).Look.Arc.A.Tone), Is.EqualTo(("", Tone.Good)));
         }
 
+        /// <summary>coming down too hard on straight legs has the gauge with no trick at all; a squat gives it back</summary>
+        [Test]
+        public void AHardLandingAheadSaysGetLow()
+        {
+            var r = Flying(0);
+            RideReading Read() => RideReading.Of(r, r.Pack.groundHeight(r.X, r.Y));
+            var g = After(Read(), 0.1);
+            Assert.That((g.Moment, g.Word, g.WordTone), Is.EqualTo((Moment.Air, "GET LOW", Tone.Alarm)));
+            r.Update(Plane.DT, new Input { Squat = true });
+            Frames(g, Read(), 0.5);
+            Assert.That((g.Moment, g.Word), Is.EqualTo((Moment.None, "")));
+            r = Flying(0, 180);
+            Assert.That(After(Read(), 0.1).Word, Is.Not.EqualTo("GET LOW"), "upside down no squat saves him");
+            r = Flying(0);
+            r.JumpMode = JumpMode.Arcade;
+            Assert.That(After(Read(), 0.1).Moment, Is.EqualTo(Moment.None));
+        }
+
         [Test]
         public void AStraightAirAndOneOntoARailAreQuiet()
         {
-            var r = Flying(0);
+            var r = Flying(0, up: 1.5);
             r.GripUsed = 1; r.CatchRisk = 5; r.NoseSink = 1; // what the snow left behind
             var g = After(RideReading.Of(r, 0));
             Assert.That((g.Shown, g.Moment, g.Word, g.Look.Arc.A.To, g.Look.Edge), Is.EqualTo((true, Moment.None, "", 0.0, 0)));
@@ -550,27 +569,13 @@ namespace SnowboardAnywhere.Hud.Tests
         [Test]
         public void AFallSaysWhyWhereTheSimKnows()
         {
-            string Slams(double spin, double flip, double up)
-            {
-                var r = Flying(spin, flip, up);
-                Landing? slam = null;
-                string said = null;
-                r.Landed += l => slam = l;
-                r.Fell += why => said = HudText.Fall(r, why, slam);
-                for (int i = 0; i < 600 && said == null && slam == null; i++) r.Update(Plane.DT, new Input());
-                return said;
-            }
-            Assert.That(Slams(0, 180, 3), Is.EqualTo("Flip not finished"));
-            Assert.That(Slams(90, 0, 6), Is.EqualTo("Landed sideways"));
-            Assert.That(Slams(0, 0, 40), Is.EqualTo("Landed too hard"));
-
             var rider = new Rider(new PlaneGround(15), null);
-            Assert.That(HudText.Fall(rider, FallReason.Rail, null), Is.EqualTo("Hung up on the rail"));
-            Assert.That(HudText.Fall(rider, FallReason.TipOff, null), Is.EqualTo("Tipped off the rail"));
-            Assert.That(HudText.Fall(rider, FallReason.Washout, null), Is.Null, "it has its own toast");
-            Assert.That(HudText.Fall(rider, FallReason.Crash, null), Is.Null, "nothing known, nothing said");
+            Assert.That(LandingText.Fall(rider, FallReason.Rail, null), Is.EqualTo("Hung up on the rail"));
+            Assert.That(LandingText.Fall(rider, FallReason.TipOff, null), Is.EqualTo("Tipped off the rail"));
+            Assert.That(LandingText.Fall(rider, FallReason.Washout, null), Is.Null, "it has its own toast");
+            Assert.That(LandingText.Fall(rider, FallReason.Crash, null), Is.Null, "nothing known, nothing said");
             rider.LastHit = "wall";
-            Assert.That(HudText.Fall(rider, FallReason.Crash, null), Is.EqualTo("Hit something solid"));
+            Assert.That(LandingText.Fall(rider, FallReason.Crash, null), Is.EqualTo("Hit something solid"));
         }
     }
 }

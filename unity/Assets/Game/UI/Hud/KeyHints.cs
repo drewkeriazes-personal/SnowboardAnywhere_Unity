@@ -12,6 +12,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool RailAhead, OnRail;
         /// <summary>the triggers swing the board on the snow (Sim.Swing)</summary>
         public bool Swings;
+        /// <summary>bent legs soften a landing (Sim.LandTune)</summary>
+        public bool Soaks;
     }
 
     /// <summary>
@@ -60,7 +62,7 @@ namespace SnowboardAnywhere.Game.UI
             if (s.RailAhead)
                 return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
             if (!s.OnGround)
-                return $"{steer}{(s.Swings ? $" or {across}" : "")} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab ({(s.Swings ? "load a flip with the jump, or it only tips you" : "set up on the snow: the full trick")})";
+                return $"{steer}{(s.Swings ? $" or {across}" : "")} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab{(s.Soaks ? ", hold it to soak the landing" : "")} ({(s.Swings ? "load a flip with the jump, or it only tips you" : "set up on the snow: the full trick")})";
             if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{stop}";
             return $"{steer} steer{(s.Swings && usingPad ? $"{Dot}{stick} up downhill" : "")}{Dot}{tuck} tuck{Dot}{stop}{Dot}hold {K("jump")} jump (+ {steer}{(s.Swings ? $" or {across}" : "")} winds up a spin; "
                 + $"{loads}){Dot}"

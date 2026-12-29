@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.Sim
         internal const double CleanAlong = 0.6, CleanSpin = 0.6;
         /// <summary>into the snow this fast (m/s), any landing is a slam</summary>
         internal const double SlamImpact = 16;
+        /// <summary>a soaked landing sinks deep from this hard to that (m/s into the snow); under it his knees stay quiet</summary>
+        const double DeepFrom = 4, DeepTo = 10;
         static readonly string[] CountPrefix = { "", "", "Double ", "Triple ", "Quad " };
         static readonly double[] N = new double[3];
 
@@ -71,37 +73,42 @@ namespace SnowboardAnywhere.Sim
             double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double spd = Geom2D.Length(r.Vx, r.Vy);
             double align = pipe.HasValue ? Math.Abs(pipe.Value.Along) : spd > 0.5 ? Math.Abs((r.Vx * hx + r.Vy * hy) / spd) : 1;
-            // in a pipe the board's own angle is known, so having spun little excuses nothing
-            double spinOff = pipe.HasValue ? Math.PI : OffWhole(r.Spin);
-            double flipOff = OffWhole(r.Flip);
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
-            // tipped off a rail: what that costs is settled here, where the board meets the snow
-            double tipOff = r.Rail.TipOff;
-            r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
-            // off a kicker the drop itself costs, as far as it would be onto the flat
-            double drop = r.OffKicker && r.AirTune.Drop > 0 ? impact * impact / (2 * G) / r.AirTune.Drop : 0;
-            r.OffKicker = false;
-            bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
-            bool clean = (align > CleanAlong || spinOff < CleanSpin) && flipOff <= FlipClean && !sketchy;
-            bool slam = impact > SlamImpact || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash
-                || tipOff >= Grind.FallAt || drop >= 1;
-            if (drop >= 0.5) { clean = false; sketchy = true; }
-            // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
-            var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
-            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality,
-                impact, Math.Acos(Math.Min(1, align)) / D2R));
-            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.TipOff : FallReason.Crash);
-            else
+            var tune = r.LandTune;
+            bool hill = tune.On && !pipe.HasValue;
+            double off = LandingAim.Off(r);
+            bool slides = Math.Abs(off) <= LandingAim.SlidesTo;
+            var v = LandingJudge.Judge(new Touchdown
             {
-                double penalty = (clean ? CleanCost * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5)
-                    + impact * (clean ? CleanCostPerImpact : 0.03);
-                r.Vx *= Math.Max(0, 1 - penalty); r.Vy *= Math.Max(0, 1 - penalty);
-            }
+                Impact = impact, Align = align, Off = off, Spin = r.Spin, Flip = r.Flip, Air = r.AirTime,
+                Absorb = r.Absorb, Bumps = Jumps.Bumps(r), Grab = input.Grab, Pipe = pipe.HasValue, CleanShare = pipe?.Cost ?? 1,
+                // tipped off a rail: what that costs is settled here, where the board meets the snow
+                TipOff = r.Rail.TipOff,
+                Popped = r.PoppedKicker,
+                Kicker = r.OffKicker && r.AirTune.Drop > 0 ? LandTune.Drop(impact) / r.AirTune.Drop : 0,
+            }, tune);
+            r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
+            r.OffKicker = r.PoppedKicker = false;
+            bool clean = v.Quality == LandingQuality.Clean;
+            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, v.Quality,
+                impact, Math.Acos(Math.Min(1, align)) / D2R, v.Fault));
+            if (v.Catches) EdgeModel.Trip(r, Geom2D.Sign(r.Vx * hy - r.Vy * hx));
+            else if (v.Quality == LandingQuality.Crash)
+                r.Crash(1.3, CrashLoss, v.Fault == LandingFault.Rail ? FallReason.TipOff : FallReason.Crash);
+            else { r.Vx *= Math.Max(0, 1 - v.Cost); r.Vy *= Math.Max(0, 1 - v.Cost); }
             r.LandingShock = Math.Min(1, impact / 12);
-            if (sketchy) r.LandingShock = Math.Max(r.LandingShock, 0.6); // a wobble
+            r.LandingSoak = 0;
+            if (hill)
+            {
+                r.LandingShock *= 1 - LandingJudge.SoakShare * r.Absorb;
+                r.LandingSoak = r.Absorb * Math.Max(0, Math.Min(1, (impact - DeepFrom) / (DeepTo - DeepFrom)));
+            }
+            if (v.Wobbles) r.LandingShock = Math.Max(r.LandingShock, 0.6);
             if (r.Crashed <= 0)
             {
-                string name = flipped > 0 ? TrickName(r.Flip, r.Spin, flipped) : clean && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
+                // in Realistic a spin he slides out of is still that spin; further across he never made it
+                string name = flipped > 0 ? TrickName(r.Flip, r.Spin, flipped)
+                    : (clean || hill && slides) && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
                 if (name.Length > 0) r.RaiseTrickLanded(SwitchName(name, r.Switch));
                 r.LandTrick = name.Length > 0 ? SwitchName(name, r.Switch) : ""; r.LandStep = r.Steps;
                 EdgeModel.OpenSettle(r, pipe.HasValue);
@@ -109,10 +116,11 @@ namespace SnowboardAnywhere.Sim
             // FEAT-139: landed with the board backwards: ride away switch
             bool back = pipe.HasValue ? pipe.Value.Along < 0 : spd > 0.5 && r.Vx * hx + r.Vy * hy < 0;
             if (r.Discipline == Discipline.Board && back) r.TurnRound();
-            if (!clean) r.Heading = Math.Atan2(r.Vx, r.Vy); // the board snaps to the direction of travel
+            if (v.Catches) r.CatchSide = r.CrashSide; // turned round with him
+            if (v.Snaps) r.Heading = Math.Atan2(r.Vx, r.Vy); // the board snaps to the direction of travel
             r.Spin = 0; r.SpinCharge = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
             r.AirTime = 0;
-            return quality;
+            return v.Quality;
         }
     }
 }

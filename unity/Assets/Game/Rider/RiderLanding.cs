@@ -19,6 +19,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float KneeHz = 1.6f, KneeSettle = 0.45f;
         /// <summary>the hips' downward rate (m/s) a full landing kicks in; it peaks near 0.25 m, TS's land pose's dip</summary>
         const float KneeKick = 4.6f;
+        /// <summary>what a hard landing taken on bent legs adds to it, over the softer jolt the sim gives it</summary>
+        const float SoakKick = 3.2f;
+        /// <summary>how many of the sim's steps after a landing a frame still belongs to it</summary>
+        const int LandedFor = 12;
         /// <summary>the same for the board stopping square across a rail: a dip of about 4 cm</summary>
         const float SquareKick = 0.8f;
         /// <summary>the share of the head's roll from level taken out, the most the neck turns for it (rad), its lag (s)</summary>
@@ -47,7 +51,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float w = ShockWeight(r.LandingShock);
             landRise = !fresh && r.OnGround && r.Crashed <= 0 && w > prevShockW ? w - prevShockW : 0;
-            if (landRise > 0) knee.Kick(-KneeKick * landRise);
+            // a graze later on is not the landing he soaked
+            bool landed = r.Steps - r.LandStep <= LandedFor && r.Steps >= r.LandStep;
+            if (landRise > 0) knee.Kick(-KneeKick * landRise - (landed ? SoakKick * (float)r.LandingSoak : 0));
             prevShockW = w;
             bool squared = Grind.Squared(r);
             if (squared && !prevSquared && !fresh) knee.Kick(-SquareKick);

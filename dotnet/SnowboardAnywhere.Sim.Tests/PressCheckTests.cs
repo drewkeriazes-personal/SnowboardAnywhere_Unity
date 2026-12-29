@@ -185,7 +185,7 @@ namespace SnowboardAnywhere.Sim.Tests
             r.SpinCharge = 1; // wound up on the snow before the take-off
             for (int k = 0; k < 108; k++) r.Update(S, inp(1, steer: 1)); // a 360 with the nose press held
             int i = 0;
-            while (!r.OnGround && i++ < 600) r.Update(S, inp(1));
+            while (!r.OnGround && i++ < 600) { var down = inp(1); down.Squat = true; r.Update(S, down); } // a 4 m drop
             var ctl = player(0.15, 0.1);
             for (int j = 0; j < 90; j++) r.Update(S, inp(1, ctl(r)));
             double lean = r.Lean;

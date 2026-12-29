@@ -13,6 +13,9 @@ namespace SnowboardAnywhere.Sim
         public double time, topSpeed, distance, vertical, maxAir, maxDrop, maxG;
         /// <summary>crashes, washouts and edge catches</summary>
         public int falls;
+        /// <summary>landings that were not clean, and what was wrong with most of them</summary>
+        public int roughLandings;
+        public LandingFault habit;
         /// <summary>distance over time (m/s), and the turns' carve share weighted by their time (0..1, 0 with no turns)</summary>
         public double avgSpeed, carve;
         /// <summary>the line, pack x / y every couple of seconds</summary>
@@ -47,6 +50,7 @@ namespace SnowboardAnywhere.Sim
         double lastX = double.NaN, lastY = double.NaN, lastZ = double.NaN, takeoffZ;
         bool wasGround = true, wasLift;
         int falls;
+        readonly int[] faults = new int[Enum.GetValues(typeof(LandingFault)).Length];
         double turnTime, carveTime;
         Rider rider;
         readonly List<RunLine> runs = new List<RunLine>();
@@ -145,12 +149,14 @@ namespace SnowboardAnywhere.Sim
         void follow(Rider r)
         {
             if (r == rider) return;
-            if (rider != null) { rider.Fell -= onFell; rider.TurnEnded -= onTurnEnded; }
+            if (rider != null) { rider.Fell -= onFell; rider.Landed -= onLanded; rider.TurnEnded -= onTurnEnded; }
             rider = r;
-            r.Fell += onFell; r.TurnEnded += onTurnEnded;
+            r.Fell += onFell; r.Landed += onLanded; r.TurnEnded += onTurnEnded;
         }
 
         void onFell(FallReason why) { if (active) falls++; }
+
+        void onLanded(Landing l) { if (active && rider.LandTune.On && l.Fault != LandingFault.None) faults[(int)l.Fault]++; }
 
         void onTurnEnded(TurnEnded t)
         {
@@ -170,7 +176,7 @@ namespace SnowboardAnywhere.Sim
         {
             active = false; time = 0; topSpeed = 0; distance = 0; vertical = 0;
             maxAir = 0; maxDrop = 0; maxG = 0; names = new List<string>(); line = new List<double[]>(); lineT = 0; nameT = 0; stillT = 0;
-            falls = 0; turnTime = 0; carveTime = 0;
+            falls = 0; Array.Clear(faults, 0, faults.Length); turnTime = 0; carveTime = 0;
             lastX = double.NaN; lastY = double.NaN;
         }
 
@@ -198,7 +204,8 @@ namespace SnowboardAnywhere.Sim
             var s = new RunSummary
             {
                 names = new List<string>(names), time = time, topSpeed = topSpeed, distance = distance, vertical = vertical, maxAir = maxAir, maxDrop = maxDrop, maxG = maxG,
-                falls = falls, avgSpeed = time > 0 ? distance / time : 0, carve = turnTime > 0 ? carveTime / turnTime : 0,
+                falls = falls, roughLandings = faults.Sum(), habit = (LandingFault)Array.IndexOf(faults, faults.Max()),
+                avgSpeed = time > 0 ? distance / time : 0, carve = turnTime > 0 ? carveTime / turnTime : 0,
                 line = new List<double[]>(line), pbTime = pbTime, pbSpeed = pbSpeed, day = new DayTotals { date = day.date, vertical = day.vertical, runs = day.runs, lifts = day.lifts },
             };
             reset();

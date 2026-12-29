@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/LandingText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/KeyHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/QuietHud.cs" />

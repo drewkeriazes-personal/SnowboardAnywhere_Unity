@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Sim
             string text = F($"fall: {why}, ");
             // a slam falls inside its own landing; a restart sets the steps back
             if (_landing is Landing l && ago >= 0 && ago * Tuning.Step < 2)
-                text += F($"{ago * Tuning.Step:F2} s after a {l.Quality} landing (impact {l.Impact:F1} m/s, board {l.Off:F0} deg off, ")
+                text += F($"{ago * Tuning.Step:F2} s after a {l.Quality} landing ({l.Fault}, impact {l.Impact:F1} m/s, board {l.Off:F0} deg off, ")
                     + F($"flip {l.Flip:F0}, spin {l.Spin:F0}, air {l.Air:F2} s{(l.Grab ? ", grabbing" : "")})");
             else text += F($"riding, board {off:F0} deg off, flip {_r.Flip / Tuning.D2R:F0}");
             text += F($"; at ({_r.X:F1}, {_r.Y:F1}, {_r.Z:F1}), {Geom2D.Length(_r.Vx, _r.Vy, _r.Vz):F1} m/s left");

@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Sim
             return r.Vz > Geom2D.Length(r.Vx, r.Vy) * LipRise && LipShare(r) > 0.5 ? LateAtOnce : LateOpen;
         }
 
-        static double Bumps(Rider r) => Math.Min(1, r.Surface.Moguls / 0.4);
+        internal static double Bumps(Rider r) => Math.Min(1, r.Surface.Moguls / 0.4);
 
         /// <summary>
         /// Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped. With
@@ -125,8 +125,10 @@ namespace SnowboardAnywhere.Sim
                 var built = r.Built;
                 bool park = keepCoil || (built != null && built.At(r.X, r.Y) != 0);
                 double from = LateFrom(r, park, Bumps(r));
-                if (park && !keepCoil && r.Vz > 0) Boost(r, built.LipBoost(r.X, r.Y, r.X, r.Y));
+                double boost = park && !keepCoil && r.Vz > 0 ? built.LipBoost(r.X, r.Y, r.X, r.Y) : 1;
+                if (boost > 1) Boost(r, boost);
                 r.LeaveSnow(from);
+                r.PoppedKicker = boost > 1;
                 Pop(r, n);
                 r.Z = ground + 0.05;
                 return true;
