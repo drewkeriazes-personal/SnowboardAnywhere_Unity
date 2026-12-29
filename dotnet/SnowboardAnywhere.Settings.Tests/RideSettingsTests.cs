@@ -44,8 +44,23 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(Discipline.Board, r.Discipline);
             Assert.AreEqual((0.8, false, true), (r.RumbleStrength, r.PadTriggers, r.PadLightbar));
             Assert.AreEqual((false, 1.0, false), (r.Gyro, r.GyroSpeed, r.InvertLookY));
-            Assert.AreEqual((0.18f, 0.3f, false), (r.StickDeadZone, r.TriggerDeadZone, r.InvertSteer));
+            Assert.AreEqual((0.12f, 0.3f, false), (r.StickDeadZone, r.TriggerDeadZone, r.InvertSteer));
             Assert.AreEqual(OutrunDefaults, Fields(r.Outrun));
+        }
+
+        [TestCase("{\"v\":1,\"padDead\":0.18}", 0.12)]
+        [TestCase("{\"v\":1}", 0.12)]
+        [TestCase("{\"v\":1,\"padDead\":0.25}", 0.25)]
+        [TestCase("{\"v\":1,\"padDead\":0.18,\"stickDeadDefault\":2}", 0.18)]
+        [TestCase(null, 0.12)]
+        public void ASaveOnTheOldStickDeadZoneMovesOnceAndAPickStays(string saved, double expected)
+        {
+            var store = new MemorySaveStore();
+            if (saved != null) store.setItem("settings", saved);
+            var s = Game.UI.Settings.Load(store);
+            Assert.AreEqual((float)expected, Ride(s).StickDeadZone);
+            s["padDead"] = 0.18; s.Save(store);
+            Assert.AreEqual(0.18f, Ride(Game.UI.Settings.Load(store)).StickDeadZone, "picked again");
         }
 
         [TestCase("on", PressMode.On)]

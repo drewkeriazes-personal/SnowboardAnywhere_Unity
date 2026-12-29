@@ -235,6 +235,20 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void FlagsNothingReadsWarn([Values("measure", "status", "warmup", "tslike", "shots", "card", "cpu", "gpu")] string name)
+        {
+            var o = Args("-" + name, "-pack", "vail");
+            Assert.That(o.Warnings, Is.EqualTo(new[] { $"unknown option -{name} (ignored)" }));
+            Assert.That(o.Pack, Is.EqualTo("vail"), "the option after it still applies");
+            Assert.That(Args("-" + name, "3").Warnings,
+                Is.EqualTo(new[] { $"unknown option -{name} (ignored)", "'3' is not an option (options start with -)" }), "its value is not taken");
+        }
+
+        [Test]
+        public void TheTreeMeasurersFlagsPassThrough() =>
+            Assert.That(Args("-views", "views.json", "-spots", "spot.json", "-before", "-noocclusion", "-hold", "10").Warnings, Is.Empty);
+
+        [Test]
         public void OtherPrsSpellings()
         {
             var o = Args("-debugMoguls", "-roadsOnSnow", "-menuStill", "m.png", "-menuStillAt", "8", "-hudStill", "h.png", "-hudStillAt", "3",

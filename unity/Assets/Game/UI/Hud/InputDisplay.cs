@@ -61,7 +61,8 @@ namespace SnowboardAnywhere.Game.UI
             if (pad)
             {
                 // the Gamepad API's axes: y down
-                Vector2 l = gp.leftStick.ReadValue(), r = gp.rightStick.ReadValue();
+                // the left one raw, as the ride reads it, so it leaves the ring where the rider starts to answer
+                Vector2 l = gp.leftStick.ReadUnprocessedValue(), r = gp.rightStick.ReadValue();
                 lx = l.x; ly = -l.y; rx = r.x; ry = -r.y;
                 lt = gp.leftTrigger.ReadValue(); rt = gp.rightTrigger.ReadValue();
                 var b = new[] { gp.buttonNorth, gp.buttonWest, gp.buttonEast, gp.buttonSouth, gp.leftShoulder, gp.rightShoulder, gp.dpad.up, gp.dpad.down, gp.dpad.left, gp.dpad.right };

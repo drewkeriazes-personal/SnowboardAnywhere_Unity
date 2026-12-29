@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// One lane of track drawn (TS world/Tracks.ts class Lane): the sections of a <see cref="TrackRing"/>, each a
     /// <see cref="TrackProfile"/> of P vertices across the travel, joined into a ribbon mesh in Unity world space.
     /// Submesh 0 is the whole ribbon (the MeshRenderer draws it); submeshes 1..Blocks are runs of <see cref="Block"/>
-    /// sections over the same indices, which the deformation pass draws only when they touch its window. The vertex
-    /// streams are uploaded once a frame by Flush.
+    /// sections, which the deformation pass draws only when they touch its window. Submeshes may not share indices, so
+    /// the index buffer holds the ribbon twice, once for each use. Flush uploads what changed, once a frame.
     /// </summary>
     public sealed class TrackLane : ITrackLane, ISharedTrackLane, SnowDeform.ISource, IDisposable
     {
@@ -39,7 +39,8 @@ namespace SnowboardAnywhere.Game.Snow
         public readonly Mesh mesh;
         readonly GameObject go;
         readonly Vert[] verts = new Vert[Max * P];
-        readonly int[] idx = new int[Max * (P - 1) * 6];
+        /// <summary>the ribbon's indices, uploaded to both copies; 16 bits reach every vertex (Max * P is 48,000)</summary>
+        readonly ushort[] idx = new ushort[Max * (P - 1) * 6];
         /// <summary>
         /// per section: centre x, y, z (world), across x, z, half width, depth, tilt, ridge, ridge side, polish,
         /// slope normal x, y, z, soft, berm, across y, 1 in a pipe
@@ -58,16 +59,20 @@ namespace SnowboardAnywhere.Game.Snow
         {
             stamp = stampMaterial; this.surface = surface;
             for (int b = 0; b < Blocks; b++) { bounds[b * 4] = bounds[b * 4 + 1] = float.MaxValue; bounds[b * 4 + 2] = bounds[b * 4 + 3] = float.MinValue; }
-            mesh = new Mesh { name = "board tracks", indexFormat = IndexFormat.UInt32 };
+            mesh = new Mesh { name = "board tracks", indexFormat = IndexFormat.UInt16 };
             mesh.MarkDynamic();
             mesh.SetVertexBufferParams(verts.Length, Layout);
-            mesh.SetIndexBufferParams(idx.Length, IndexFormat.UInt32);
+            mesh.SetIndexBufferParams(idx.Length * 2, IndexFormat.UInt16);
             mesh.SetVertexBufferData(verts, 0, 0, verts.Length, 0, Quiet);
-            mesh.SetIndexBufferData(idx, 0, 0, idx.Length, Quiet);
+            UploadIndices(0, idx.Length);
             mesh.subMeshCount = Blocks + 1;
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, idx.Length), Quiet);
             int quads = Block * (P - 1) * 6;
-            for (int b = 0; b < Blocks; b++) mesh.SetSubMesh(b + 1, new SubMeshDescriptor(b * quads, Math.Min(quads, idx.Length - b * quads)), Quiet);
+            for (int b = 0; b < Blocks; b++)
+            {
+                int from = b * quads;
+                mesh.SetSubMesh(b + 1, new SubMeshDescriptor(idx.Length + from, Math.Min(quads, idx.Length - from)), Quiet);
+            }
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f); // drawn wherever it is (TS frustumCulled false)
             go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             if (parent != null) go.transform.SetParent(parent, false);
@@ -107,7 +112,8 @@ namespace SnowboardAnywhere.Game.Snow
                 for (int k = 0; k < P - 1; k++)
                 {
                     int w = q + k * 6;
-                    idx[w] = a + k; idx[w + 1] = a + k + 1; idx[w + 2] = b + k; idx[w + 3] = a + k + 1; idx[w + 4] = b + k + 1; idx[w + 5] = b + k;
+                    ushort a0 = (ushort)(a + k), a1 = (ushort)(a0 + 1), b0 = (ushort)(b + k), b1 = (ushort)(b0 + 1);
+                    idx[w] = a0; idx[w + 1] = a1; idx[w + 2] = b0; idx[w + 3] = a1; idx[w + 4] = b1; idx[w + 5] = b0;
                 }
             }
             else Array.Clear(idx, q, (P - 1) * 6);
@@ -245,8 +251,15 @@ namespace SnowboardAnywhere.Game.Snow
         public void Flush()
         {
             if (vHi > vLo) mesh.SetVertexBufferData(verts, vLo, vLo, vHi - vLo, 0, Quiet);
-            if (iHi > iLo) mesh.SetIndexBufferData(idx, iLo, iLo, iHi - iLo, Quiet);
+            if (iHi > iLo) UploadIndices(iLo, iHi - iLo);
             vLo = iLo = int.MaxValue; vHi = iHi = -1;
+        }
+
+        /// <summary>the range into the ribbon's copy and the blocks' copy</summary>
+        void UploadIndices(int start, int count)
+        {
+            mesh.SetIndexBufferData(idx, start, start, count, Quiet);
+            mesh.SetIndexBufferData(idx, start, idx.Length + start, count, Quiet);
         }
 
         public void Clear()

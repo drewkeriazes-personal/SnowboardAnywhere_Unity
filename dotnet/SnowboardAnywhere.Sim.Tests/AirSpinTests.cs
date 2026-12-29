@@ -4,9 +4,11 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
-    /// <summary>L2 and R2 in the air: they turn him with the stick's own spin, and only when he meant them to.</summary>
+    /// <summary>L2 and R2 in the air: they hold the board across, and turn him with the stick's own spin only when he meant them to.</summary>
     public class AirSpinTests
     {
+        /// <summary>as far as a trigger brings the board (degrees)</summary>
+        const double Across = 84;
         static readonly SnowTriggers[] Both = { SnowTriggers.Swing, SnowTriggers.Dig };
 
         static (SwingHands h, JumpShape j) At(JumpSize size, SnowTriggers how, double over = 0)
@@ -39,17 +41,26 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void HeldToTheEndEachTurnsHimItsWayAtTheSticksOwnRate([ValueSource(nameof(Both))] SnowTriggers how)
+        public void HeldToTheEndWithNoWindUpTheBoardStaysAcross([ValueSource(nameof(Both))] SnowTriggers how, [Values(0.8, 1)] double travel,
+            [Values(-0.35, 0, 0.35)] double drifts)
+        {
+            foreach (double air in new[] { 0.4, 0.8, 1.1 })
+            {
+                Assert.That(Spun(how, 0, travel, drifts, air: air), Is.EqualTo(Across).Within(3), $"right, {air} s up");
+                Assert.That(Spun(how, travel, 0, drifts, air: air), Is.EqualTo(-Across).Within(3), $"left, {air} s up");
+            }
+        }
+
+        [Test]
+        public void WithTheStickEachTurnsHimAtTheSticksOwnRate([ValueSource(nameof(Both))] SnowTriggers how)
         {
             double Rate(double left, double right, double stick) =>
                 (Spun(how, left, right, stick, air: 1.1) - Spun(how, left, right, stick, air: 0.8)) / 0.3;
             double stick = Rate(0, 0, 1);
             Assert.That(stick, Is.GreaterThan(100));
-            Assert.That(Rate(0, 1, 0), Is.EqualTo(stick).Within(15), "one spin, once the board's swing has died into it");
-            Assert.That(Rate(1, 0, 0), Is.EqualTo(-stick).Within(15));
             Assert.That(Rate(0, 1, 1), Is.EqualTo(stick).Within(5), "both together are no faster");
+            Assert.That(Rate(1, 0, -1), Is.EqualTo(-stick).Within(5));
             Assert.That(Rate(1, 0, 1), Is.InRange(0.5 * stick, 0.75 * stick), "against each other the stick wins, and is held back");
-            Assert.That(Rate(1, 0, 0.3), Is.LessThan(-0.6 * stick), "a thumb that drifts does not stop a spin");
             Assert.That(Rate(0, 0.5, 1), Is.EqualTo(stick).Within(5), "a light one takes nothing off the stick");
             Assert.That(Math.Abs(Spun(how, 1, 1, 0)), Is.LessThan(5), "both triggers");
             Assert.That(Math.Abs(Spun(how, 1, 0.7, 0)), Is.LessThan(5), "both, one deeper");
@@ -97,7 +108,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (h.R.OnGround) off = Math.Max(off, Math.Max(Math.Abs(h.Off), Math.Abs(h.Turned)));
             }
             Assert.That(off, Is.LessThan(1), "degrees off his line on the ramp");
-            Assert.That(Spun(how, 0, 1, 0, wound: true), Is.GreaterThan(1.2 * Spun(how, 0, 1, 0)), "wound up he spins faster");
+            Assert.That(Spun(how, 0, 1, 0, wound: true), Is.GreaterThan(150), "wound up he goes round");
+            Assert.That(Spun(how, 0, 1, -0.3, wound: true), Is.GreaterThan(120), "and a thumb that drifts does not stop it");
         }
 
         [Test]
