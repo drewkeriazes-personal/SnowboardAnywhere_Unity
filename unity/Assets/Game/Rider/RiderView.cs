@@ -340,22 +340,25 @@ namespace SnowboardAnywhere.Game.RiderBody
             Grind.Weight(r, out double railAcross, out _);
             if (live) phi += Facing * (float)railAcross * RailLean + balance.Now.Lean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
-            leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
+            leanF.Ease(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE, BoardFollow.Accel);
             return live;
         }
 
         /// <summary>
         /// FEAT-127: the board rolls onto the sim's edge (the brake's cut while braking), further than the body: the knees
-        /// and hips make up the difference. Drawn BoardLag behind, never further onto the edge than the physics. Board and
+        /// and hips make up the difference. Drawn behind it (BoardFollow), in Realistic never further over. Board and
         /// rider roll together about the engaged edge, then the board on by the rest. Returns the pivot's offset (m).
         /// </summary>
         float BoardRoll(SimRider r, float dt, bool snap, bool live)
         {
             float bk = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
-            float rollT = live ? Facing * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
+            float Drawn(double edge) => Facing * (float)(edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk);
+            float rollT = live ? Drawn(r.Edge) : 0;
             PhysRoll = rollT;
-            if (snap) rollF.Snap(rollT); else rollF.Spring(rollT, BoardLag, dt, BOARD_RATE);
-            if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
+            if (snap) rollF.Snap(rollT);
+            else if (live && Board && Swing.On(r) && !r.Grinding)
+                BoardFollow.Step(rollF, rollT, Drawn(r.PredictEdge(BoardFollow.Look)), Drawn(r.EdgeTarget), BoardLag, BOARD_RATE, dt);
+            else BoardFollow.Loose(rollF, rollT, live, BoardLag, BOARD_RATE, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
             float ex = rollF.x - LeanAngle;
             Lean.localPosition = V(pv, 0, Board ? SlideAlong(r, dt) : 0);
