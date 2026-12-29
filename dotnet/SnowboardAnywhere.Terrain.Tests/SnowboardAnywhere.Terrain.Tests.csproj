@@ -28,6 +28,7 @@
     <Compile Include="../../unity/Assets/Game/Terrain/HorizonMap.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/HorizonSweep.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/WinterRockMap.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/SkiLines/*.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />

@@ -39,7 +39,9 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public static class HorizonPick
     {
-        const int MaxPeaks = 10, MaxTowns = 4;
+        /// <summary>the most peaks named at once: TS's, on the full HUD, and the quiet one's</summary>
+        public const int FullPeaks = 10, QuietPeaks = 5;
+        const int MaxTowns = 4;
         /// <summary>the tallest peaks kept outside the resort, by rank, not over a height (3900 m dropped every peak in Ohio)</summary>
         const int OutsidePeaks = 120;
         const double PeakRange = 90000, TownRange = 60000, NearestM = 300;
@@ -69,11 +71,11 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>
         /// The labels for an eye at (cx, cy, cz) on a <paramref name="w"/> by <paramref name="h"/> px HUD: in range, ranked
         /// (rank less 0.01 a metre), on screen, in sight (<paramref name="clear"/>), clear of the ones already placed, up to
-        /// 10 peaks and 4 towns.
+        /// <paramref name="maxPeaks"/> peaks and 4 towns.
         /// </summary>
         public static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, double cx, double cy, double cz, ToView view,
             double w, double h,
-            Func<HorizonItem, bool> clear, bool metric)
+            Func<HorizonItem, bool> clear, bool metric, int maxPeaks = FullPeaks)
         {
             var placed = new List<HorizonPlaced>();
             var boxes = new List<(double x0, double y0, double x1, double y1)>();
@@ -84,15 +86,15 @@ namespace SnowboardAnywhere.Game.UI
             foreach (var (it, d) in cands)
             {
                 bool peak = it.Kind == HorizonKind.Peak;
-                if (peak ? peaks >= MaxPeaks : towns >= MaxTowns) continue;
+                if (peak ? peaks >= maxPeaks : towns >= MaxTowns) continue;
                 if (!Screen(it, view, w, h, out double sx, out double sy) || !clear(it)) continue;
-                double bw = 20 + it.Name.Length * 7, bh = 22;
+                string height = peak ? HeightText(it.Z, metric) : "";
+                double bw = 20 + (it.Name.Length + height.Length) * 7, bh = 22;
                 var box = (sx - bw / 2, sy - bh - 10, sx + bw / 2, sy + 4);
                 if (boxes.Any(p => box.Item1 < p.x1 && box.Item3 > p.x0 && box.Item2 < p.y1 && box.Item4 > p.y0)) continue;
                 boxes.Add(box);
                 double from = peak ? PeakFadeFrom : TownFadeFrom, range = peak ? PeakRange : TownRange;
                 double fade = 1 - Math.Max(0, (d - from) / (range - from)) * FadeMost;
-                string height = peak ? HeightText(it.Z, metric) : "";
                 placed.Add(new HorizonPlaced { Item = it, Sx = sx, Sy = sy, Opacity = fade, Height = height });
                 if (peak) peaks++; else towns++;
             }

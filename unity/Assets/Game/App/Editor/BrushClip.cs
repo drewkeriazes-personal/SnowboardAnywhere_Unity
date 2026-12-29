@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.App.EditorTools
                 for (int quiet = 0; quiet < 5;)
                 {
                     yield return null;
-                    quiet = app.Scene.Terrain.Settled && app.Scene.Trees.Settled ? quiet + 1 : 0;
+                    quiet = app.Scene.Terrain.SettledWithLines && app.Scene.Trees.Settled ? quiet + 1 : 0;
                 }
                 app.BackToMenu(); // he slid off while the hill streamed in: from the top again
                 yield return null;

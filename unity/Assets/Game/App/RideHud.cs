@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.Lifts;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
@@ -10,7 +11,7 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The ride HUD's pieces that follow the rider and the camera (TS RideFrame.cameras' press meter and hudAndMap's key
     /// hints and horizon labels): the balance meter over the head, the corner key hints at 4 Hz with the
-    /// once-a-session note about the new key layout, and the peak and town names.
+    /// once-a-session note about the new key layout, the peak and town names, and what the quiet HUD fades.
     /// </summary>
     sealed class RideHud
     {
@@ -24,6 +25,9 @@ namespace SnowboardAnywhere.Game.App
         readonly RideScene _scene;
         readonly Camera _cam;
         readonly RideHints _hints;
+        readonly QuietHud _quiet = new QuietHud();
+        string _savedWords;
+        bool _isQuiet;
         readonly Sim.JumpAhead _ahead = new Sim.JumpAhead();
         /// <summary>the Rider HUD setting, and the saved word it was read from</summary>
         RiderHud _shows;
@@ -50,6 +54,7 @@ namespace SnowboardAnywhere.Game.App
         {
             _hud.SetHorizon(new HorizonLabels(pack, ground));
             var lifts = _scene.Lifts;
+            _quiet.Start();
             _hud.SetLiftSigns(lifts == null ? null : new LiftSigns(lifts.All, l => ((LiftRuntime)l).feature.Name));
             if (!_hints.Start(_settings.on("keysNote"))) return;
             _settings["keysNote"] = false;
@@ -57,7 +62,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>after the ride frame (under a replay the overlay's Pressing false keeps the meter down, TS's `!plan.replay`)</summary>
-        public void Frame(double dt, bool outrunRunning, bool eating, bool replaying)
+        public void Frame(double dt, RunStats stats, bool outrunRunning, bool eating, bool replaying)
         {
             var session = _scene.Session;
             if (session == null) return;
@@ -78,7 +83,25 @@ namespace SnowboardAnywhere.Game.App
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);
             _hud.Signs(dt, _cam, _settings.on("showMarkers"), r.X, r.Y, lift != null && lift.canBoard ? lift.nearby : null);
-            _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
+            bool quiet = Quiet;
+            _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric,
+                quiet ? HorizonPick.QuietPeaks : HorizonPick.FullPeaks);
+            // a replay moves the rider through the past: what he does there is no news
+            if (!replaying) _quiet.Update(dt, RideMoment.Of(r, stats, state));
+            quiet &= !RunOptions.Current.DebugHud; // the tuning rows stay up to be read
+            _hud.Quiet(quiet ? _quiet.Line : 1, quiet ? _quiet.Hints : 1);
+        }
+
+        /// <summary>Settings > HUD on Quiet, read again only when the saved word changes</summary>
+        public bool Quiet
+        {
+            get
+            {
+                string saved = _settings.str("hud");
+                if (ReferenceEquals(saved, _savedWords)) return _isQuiet;
+                _savedWords = saved;
+                return _isQuiet = _settings.QuietHud;
+            }
         }
 
         void ReadShows()

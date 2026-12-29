@@ -3,12 +3,16 @@
 #pragma kernel Snow
 #pragma kernel Nudge
 #pragma kernel Shake
+#pragma kernel Light
+#pragma kernel Slope
 
 #include "../Shaders/TreeKit.hlsl"
 #include "../Shaders/TreeNudge.hlsl"
+#include "../Shaders/TreeNearLight.hlsl"
 
 struct Case { float up, hold, y, n, load, ghost, k, kind, map; float2 normal; };
 StructuredBuffer<Case> Cases;
+float Edge; // half the snow edge's width (TREE_SNOW_EDGE far off)
 RWStructuredBuffer<float4> SnowOut; // snow, its light, today's snow (TreeSnowCov), the led noise at the case's kind
 
 [numthreads(64, 1, 1)]
@@ -18,7 +22,8 @@ void Snow(uint3 id : SV_DispatchThreadID)
     Cases.GetDimensions(count, stride);
     if (id.x >= count) return;
     Case c = Cases[id.x];
-    float light, cov = TreeNearSnow(c.up, c.hold, c.y, c.n, c.load, c.ghost, c.k, c.kind, c.map, c.normal, light);
+    float lie = TreePadLie(c.n, c.map, TreePadOf(c.kind, c.ghost));
+    float light, cov = TreeNearSnow(c.up, c.hold, c.y, c.n, lie, c.load, c.ghost, c.k, c.kind, Edge, c.normal, light);
     SnowOut[id.x] = float4(cov, light, TreeSnowCov(c.up, c.hold, c.y, c.n, c.load, c.ghost, c.k),
         TreePadNoise(c.n, c.map, TREE_PAD_K * saturate(c.kind)));
 }
@@ -47,4 +52,33 @@ void Shake(uint3 id : SV_DispatchThreadID)
     if (id.x >= count) return;
     Bough b = Boughs[id.x];
     NudgeOut[id.x] = float4(TreeShake(ShakeTree.xyz, ShakeTree.w, b.at - ShakeTree.xyz, b.arm), 0);
+}
+
+struct Lit { float h, r, y; float3 sun, normal; }; // a tree at the origin, m up it, toward the sun, a bough's normal
+StructuredBuffer<Lit> Lits;
+RWStructuredBuffer<float4> LightOut; // where its shade is read, and the snow's bounce on the bough
+
+[numthreads(64, 1, 1)]
+void Light(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    Lits.GetDimensions(count, stride);
+    if (id.x >= count) return;
+    Lit c = Lits[id.x];
+    LightOut[id.x] = float4(TreeShadePoint(float3(0, 0, 0), c.h, c.r, c.y, c.sun), TreeSnowBounce(c.normal, c.sun));
+}
+
+StructuredBuffer<float4> At;
+RWStructuredBuffer<float4> SlopeOut; // two a point: the noise with its worked slope, then with its slope across 0.02
+
+[numthreads(64, 1, 1)]
+void Slope(uint3 id : SV_DispatchThreadID)
+{
+    float3 x = At[id.x].xyz;
+    float2 e = float2(0.01, 0.0);
+    SlopeOut[2 * id.x] = TreeSnowNoiseSlope(x);
+    SlopeOut[2 * id.x + 1] = float4(TreeSnowNoise(x), float3(
+        TreeSnowNoise(x + e.xyy) - TreeSnowNoise(x - e.xyy),
+        TreeSnowNoise(x + e.yxy) - TreeSnowNoise(x - e.yxy),
+        TreeSnowNoise(x + e.yyx) - TreeSnowNoise(x - e.yyx)) / (2.0 * e.x));
 }

@@ -79,6 +79,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Riding/SkiLineDay.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
     <Compile Include="../../unity/Assets/Game/Roads/BridgeKit.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/FootSteps.cs" />
@@ -97,6 +98,9 @@
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/PuffRing.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/RidgeSnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/CellGrid.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/LowSnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/WindRun.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />

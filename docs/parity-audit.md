@@ -569,7 +569,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
 | The spike scenes and `Assets/Spike/` stay | done | #158 deleted them; the camera harness draws `TerrainLod` |
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
-| Near-tree tone | changed by #169: the trees take no shadows, as TS's, so a crown's far side is no longer near black; the look is open | Not yet judged on Drew's GPU (section 6) |
+| Near-tree tone | past TS (#713, #774): a tree takes the shade of what stands between it and the sun but not its own, which left a crown's far side near black (#169), and shaded needles take the snow's light | Not yet judged on Drew's GPU (section 6) |
 | No lift riding in the production ride | done | #172; the seated rider #470 |
 | Buildings show before the ground under them is real | done | #173 |
 | No storm snow growth, a fixed tree snow load, no landmark toast | done | #173 |

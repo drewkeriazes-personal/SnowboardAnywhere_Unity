@@ -121,6 +121,18 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void TheCloudsShadeAtEveryQuality()
+        {
+            var s = S();
+            foreach (string quality in new[] { "low", "medium", "high" })
+            {
+                Game.UI.Settings.ApplyQuality(s, quality);
+                Assert.True(SceneLook.Of(s, None, null).CloudShade, quality);
+            }
+            Assert.False(SceneLook.Of(s, Args("-nocloudshade"), null).CloudShade);
+        }
+
+        [Test]
         public void CommandLineOverTheSettings()
         {
             var s = S();

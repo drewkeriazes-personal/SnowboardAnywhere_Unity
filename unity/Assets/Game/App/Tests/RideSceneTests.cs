@@ -145,6 +145,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(vfx.Snow.Count, 0, "flakes falling out of it");
             vfx.LightFlakes(cam.transform.position);
             Assert.AreEqual(1f, vfx.FlakeSun.w, "lit by the sun");
+            Assert.AreEqual(1.0, vfx.Dry, "a gust drags its dry snow along");
+            Assert.NotNull(vfx.Rock, "and none off bare rock");
+            set["snowDay"] = "spring";
+            scene.ApplySettings(set, "snowDay");
+            Assert.AreEqual(0.0, vfx.Dry, "the sun wets a spring day's");
+            set["snowDay"] = "fresh";
+            scene.ApplySettings(set, "snowDay");
             set["clouds"] = "flurries";
             scene.ApplySettings(set, "clouds");
             yield return null;

@@ -37,8 +37,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return rig;
         }
 
+        /// <summary>the code-built body, which these numbers are of</summary>
+        static readonly RiderLook Original = RiderLook.Default.WithModel(RiderModel.Original);
+
         static RiderLook Fit(TopFit top, BottomFit bottom, bool onePiece = false) =>
-            new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, top, bottom, onePiece);
+            new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, top, bottom, onePiece, RiderModel.Original);
 
         /// <summary>the vertices of a submesh</summary>
         static List<Vector3> Sub(Mesh m, int sub)
@@ -88,14 +91,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 var m = Part(rig, n).sharedMesh;
                 Assert.That(m.subMeshCount <= (int)M.Pants || m.GetTriangles((int)M.Pants).Length == 0, $"{n}: no pants submesh");
             }
-            var two = Rig(RiderLook.Default);
+            var two = Rig(Original);
             Assert.AreEqual(Part(two, "body limbs").sharedMesh.vertexCount, Part(rig, "body limbs").sharedMesh.vertexCount, "the same legs");
         }
 
         [Test]
         public void ColourStream()
         {
-            foreach (var look in new[] { RiderLook.Default, Fit(TopFit.Hoodie, BottomFit.Slim) })
+            foreach (var look in new[] { Original, Fit(TopFit.Hoodie, BottomFit.Slim) })
             {
                 var rig = Rig(look);
                 foreach (var n in new[] { "body head", "body core", "body limbs" })
@@ -159,7 +162,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void FitChangeRebuildsOnlyOnChange()
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             var rig = view.Rig;
             view.SetLook(Fit(TopFit.Shell, BottomFit.Baggy));
             Assert.AreSame(rig, view.Rig, "the same fit keeps the rig");
@@ -196,9 +199,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [TestCase(true, TestName = "baggy knees and shins clear each other squatting")]
         public void BaggyKneesClearEachOther(bool squat)
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             Hold(view, squat);
-            var fit = RiderLook.Default.Fit;
+            var fit = Original.Fit;
             Vector3 kl = view.Rig[B.LeftLeg].position, kr = view.Rig[B.RightLeg].position;
             Vector3 sl = (kl + view.Rig[B.LeftFoot].position) / 2, sr = (kr + view.Rig[B.RightFoot].position) / 2;
             Assert.Greater(Vector3.Distance(kl, kr), 2 * 0.074f * fit.Knee, "knees");
@@ -209,7 +212,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [TestCase(true, TestName = "baggy cuffs stay over the deck squatting")]
         public void BaggyCuffsStayOverTheDeck(bool squat)
         {
-            var view = View(RiderLook.Default);
+            var view = View(Original);
             Hold(view, squat);
             var limbs = Part(view.Rig, "body limbs");
             var baked = new Mesh();

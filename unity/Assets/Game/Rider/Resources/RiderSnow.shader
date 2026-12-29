@@ -3,7 +3,8 @@
 // covered gear takes the snow's colour, smoothness, metal and normal and is lit as the snow round it. Lit's per-material
 // buffer is kept as it is (the cover and the wind are global), so the SRP Batcher still batches it. Every pass moves the
 // clothes in the wind first (RiderWind.hlsl); the shadow, depth and depth-normals passes are Lit's own, redeclared only
-// to put that in front of their vertex functions. The lit pass adds the rider's style round the PBR (RiderStyle.hlsl).
+// to put that in front of their vertex functions, and the menu riders' fade (RiderFade) in front of the depth ones' fragment
+// functions. The lit pass adds the rider's style round the PBR (RiderStyle.hlsl).
 // _RIDER_KIT (RiderKit.mat) dresses the modelled rider in its texture set (RiderKit.hlsl).
 Shader "SnowboardAnywhere/RiderSnow"
 {
@@ -134,6 +135,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                RiderFade(input.positionCS);
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
                 half baked = input.uv.y;
@@ -233,7 +235,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex RiderDepthVertex
-            #pragma fragment DepthOnlyFragment
+            #pragma fragment RiderDepthFragment
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
             #pragma multi_compile _ LOD_FADE_CROSSFADE
@@ -262,6 +264,12 @@ Shader "SnowboardAnywhere/RiderSnow"
                 a.texcoord = v.texcoord;
                 return DepthOnlyVertex(a);
             }
+
+            half RiderDepthFragment(Varyings input) : SV_TARGET
+            {
+                RiderFade(input.positionCS);
+                return DepthOnlyFragment(input);
+            }
             ENDHLSL
         }
 
@@ -276,7 +284,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex RiderDepthNormalsVertex
-            #pragma fragment DepthNormalsFragment
+            #pragma fragment RiderDepthNormalsFragment
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _PARALLAXMAP
             #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
@@ -311,6 +319,20 @@ Shader "SnowboardAnywhere/RiderSnow"
                 a.texcoord = v.texcoord;
                 a.normal = v.normal;
                 return DepthNormalsVertex(a);
+            }
+
+            void RiderDepthNormalsFragment(Varyings input, out half4 outNormalWS : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+                RiderFade(input.positionCS);
+                DepthNormalsFragment(input, outNormalWS
+                #ifdef _WRITE_RENDERING_LAYERS
+                    , outRenderingLayers
+                #endif
+                );
             }
             ENDHLSL
         }
