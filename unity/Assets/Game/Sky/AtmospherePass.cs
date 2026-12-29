@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Sky
     /// everything else gets TS's aerial perspective (Atmosphere.ts atmoApply). Both are tone mapped the way three.js
     /// does (ACES filmic at the sky's exposure, then sRGB), so the camera must have URP post-processing off. Enqueued per
     /// camera by <see cref="SkyRig"/>, so no renderer asset carries it. It reads the camera's depth attachment, not
-    /// _CameraDepthTexture: with the U-11 spike terrain the copy came back empty (not chased; see the PR). Under MSAA
+    /// _CameraDepthTexture: that copy came back empty over the terrain (cause not found). Under MSAA
     /// with a multisampled depth binding it reads every depth sample, so a pixel only partly covered by a surface keeps
     /// its blend with the sky (the shader's _SA_DEPTH_MS); URP's resolved depth keeps the farthest sample only. URP binds
     /// the samples on D3D and on macOS, where it turns its hardware depth resolve off (RenderingUtils

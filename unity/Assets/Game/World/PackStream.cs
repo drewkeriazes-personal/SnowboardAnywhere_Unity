@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.World
     /// Request asks for the tiles of a set under a rect; the PNG read and decode run on <see cref="Workers"/> (HeightSet.Decode
     /// and MaskSet.Decode are pure), and <see cref="Apply"/>, once a frame on the main thread, hands them to their sets
     /// and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
-    /// loader's "missing" does. Grown from the U-11 spike's TileStreamer.
+    /// loader's "missing" does.
     /// </summary>
     public sealed partial class PackStream
     {

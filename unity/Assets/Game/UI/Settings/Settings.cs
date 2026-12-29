@@ -189,6 +189,7 @@ namespace SnowboardAnywhere.Game.UI
             s["month"] = 2.0; s["clouds"] = "sunnysnow"; s["newSnow"] = "6in"; s["snowDay"] = "fresh";
             s["timeOfDay"] = 9.5; s["hud"] = WireText.Of(HudWords.Quiet);
             s[RiderModelDefault] = 2.0;
+            MigrateStick(s);
             return s;
         }
 
@@ -287,6 +288,7 @@ namespace SnowboardAnywhere.Game.UI
                 o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
                 MigrateForest(s.obj("outfit"));
                 MigrateLook(s);
+                MigrateStick(s);
                 o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
                 return s;
             }
@@ -302,7 +304,21 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (gfx == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
             MigrateLook(d);
+            MigrateStick(d);
             return d;
+        }
+
+        /// <summary>
+        /// set once a save has moved to the stick's one dead zone. The old default was cut on top of the Input System's own, so the
+        /// two came to 27% of the travel; a save still on it moves once, and a pick after that stays. Not in TS's defaults
+        /// </summary>
+        const string StickDeadDefault = "stickDeadDefault";
+
+        static void MigrateStick(Settings s)
+        {
+            if (s[StickDeadDefault] is double d && d == 2) return;
+            if (s["padDead"] is double dead && dead == 0.18) s["padDead"] = 0.12;
+            s[StickDeadDefault] = 2.0;
         }
 
         /// <summary>

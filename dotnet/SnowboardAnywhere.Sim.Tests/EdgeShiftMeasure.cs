@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Sim.Tests
                         string row = $"{sweep:F2}s {on,-8}{v,3} |";
                         foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
                         {
-                            var c = Over(v, how, on, sweep, 0.8, 0.8333);
+                            var c = Over(v, how, on, sweep, 0.8, 0.7613);
                             row += $" {how,-7} {c.From,2:F0}' weight {Ms(c.Weight)} flat {Ms(c.Flat)} edge {Ms(c.Edge)} turn {Ms(c.Board)} 1m {Ms(c.OneMetre)} 2m {Ms(c.TwoMetres)} max {c.Fastest,3:F0} kink {c.Kink,3:F0}{(c.Fell ? " FELL" : "")} |";
                         }
                         TestContext.WriteLine(row);
@@ -149,7 +149,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     for (double v = lo; v < hi; v += 0.25)
                         foreach (var side in new[] { 1, -1 })
                         {
-                            var c = Over(v, how, On.Moguls, DT, 0.8, 0.8333, side);
+                            var c = Over(v, how, On.Moguls, DT, 0.8, 0.7613, side);
                             one.Add(double.IsNaN(c.OneMetre) ? 9 : c.OneMetre); two.Add(double.IsNaN(c.TwoMetres) ? 9 : c.TwoMetres); if (c.Fell) fell++;
                         }
                     one.Sort(); two.Sort();
