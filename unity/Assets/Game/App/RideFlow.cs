@@ -79,8 +79,8 @@ namespace SnowboardAnywhere.Game.App
         internal void PoseGauge(GaugePose pose) => _rideHud.Pose = pose;
         CameraRig _seenRig;
         CameraMode _seenHome;
-        /// <summary>the pause menu's Quit</summary>
-        internal event Action Quit;
+        /// <summary>the pause menu's Quit to main menu, and its Quit game</summary>
+        internal event Action Quit, QuitGame;
         internal event Action<double[]> SpawnChanged;
         /// <summary>a session's start showed Settings' one-time key layout note and cleared it: save the settings</summary>
         internal event Action KeysNoteShown { add => _rideHud.KeysNoteShown += value; remove => _rideHud.KeysNoteShown -= value; }
@@ -349,6 +349,7 @@ namespace SnowboardAnywhere.Game.App
                 case PauseAction.restart: _modes.Restart(); break;
                 case PauseAction.map: MapPressed?.Invoke(); break;
                 case PauseAction.quit: Quit?.Invoke(); break;
+                case PauseAction.quitGame: QuitGame?.Invoke(); break;
                 case PauseAction.freeride: case PauseAction.outrunStop: _modes.ToFreeRide(); break;
                 case PauseAction.trial: _modes.RideCourse(arg); break;
                 case PauseAction.outrunStart: _modes.RideOutrun(); break;

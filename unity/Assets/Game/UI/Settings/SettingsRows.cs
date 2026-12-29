@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.UI
         public Func<bool> hidden;
         /// <summary>FEAT-285: a heavy graphics option, held as pending until Apply</summary>
         public bool held;
-        /// <summary>FEAT-318: the value lives outside the settings (the launcher)</summary>
+        /// <summary>the value lives outside the settings (the display, the launcher)</summary>
         public bool external;
         public Func<Settings, object> get;
         public Action<Settings, object> set;
@@ -99,6 +99,9 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the Time of day presets solved from the resort's sun (SkyClock.Preset)</summary>
         public const string GoldenHour = "golden", Night = "night";
+
+        static readonly Dictionary<WindowMode, string> WINDOW_MODES = new Dictionary<WindowMode, string>
+            { [WindowMode.Windowed] = "Windowed", [WindowMode.Borderless] = "Borderless", [WindowMode.Full] = "Full screen" };
 
         // ---------------------------------------------------------------- row makers
         static Func<Settings, string> D(string s) => _ => s;
@@ -356,6 +359,17 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("lensStrength", "Lens strength", 0, 1, 0.05, Pct, "How strongly the lens tints and sharpens the first person view."),
             } },
 
+            new Section { cat = "graphics", title = "Display", rows = new[] {
+                new Row { kind = RowKind.seg, id = "displayMode", label = "Display mode", external = true,
+                    opts = s => s.Display.Modes.Select(m => new Opt(WireText.Of(m), WINDOW_MODES[m])).ToArray(), get = s => WireText.Of(s.Display.Now.Mode),
+                    set = (s, v) => { if (WireText.TryParse(Str(v), out WindowMode m)) s.Display.Pick(m); },
+                    desc = D("Windowed is a window you can move, and resize by its edges. Borderless fills the screen and lets you switch to other apps at once. Full screen takes the monitor over, and asks you to keep it: it goes back by itself after 10 seconds. It applies at once and is kept on this PC. Alt+Enter switches too.") },
+                new Row { kind = RowKind.pick, id = "screenSize", label = "Screen resolution", external = true,
+                    opts = s => s.Display.Sizes.Select(z => new Opt(GameDisplay.SizeText(z), $"{z.wide} x {z.high}")).ToArray(), get = s => GameDisplay.SizeText(s.Display.Now.Size),
+                    set = (s, v) => { if (GameDisplay.TrySize(Str(v), out var z)) s.Display.Pick(z); },
+                    desc = s => s.Display.Now.Mode == WindowMode.Windowed ? "The size of the window. Dragging its edges changes it too."
+                        : "The size of the picture on the screen. Below your monitor's own size it is stretched to fill it: softer, and faster." },
+            } },
             new Section { cat = "graphics", title = "Preset", rows = new[] {
                 new Row { kind = RowKind.seg, id = "gfx", label = "Preset", opts = _ => GFX_OPTS, what = "quality", get = s => GfxPresetOf(s), set = (s, v) => ApplyGfxPreset(s, (string)v), held = true,
                     desc = D("Sets the options under Advanced together. Ultra is High plus cascaded shadows at full resolution. Changing an advanced option shows Custom.") },
@@ -369,12 +383,12 @@ namespace SnowboardAnywhere.Game.UI
                 Action("built-clear", "Built resort data", "Clear", "built-clear", "Deletes the kept built data (the size shows beside the button). The next load builds it all again."),
             } },
             new Section { cat = "graphics", title = "Advanced", rows = new[] {
-                Seg("quality", "Detail", O(("low", "Low"), ("medium", "Medium"), ("high", "High")), "The base detail level: shadow map size, snowflake count and the tree budget. Changing it moves Shadows, Trees, Forest and Resolution with it.").Held().With(r => r.set = (s, v) => Settings.ApplyQuality(s, (string)v)),
+                Seg("quality", "Detail", O(("low", "Low"), ("medium", "Medium"), ("high", "High")), "The base detail level: shadow map size, snowflake count and the tree budget. Changing it moves Shadows, Trees, Forest and Render scale with it.").Held().With(r => r.set = (s, v) => Settings.ApplyQuality(s, (string)v)),
                 Toggle("shadows", "Shadows", "Sun shadows from the rider, trees and terrain.").Held(),
                 Toggle("csmExperimental", "Cascaded shadows (beta)", "Sharper shadows near you and shadows far away, in several layers. Experimental: it has turned the terrain black on some GPUs.").Held(),
                 Slider("treeDensity", "Trees", 0.25, 1, 0.05, Pct, "How far out trees are drawn.").Held(),
                 Slider("forestDensity", "Forest", 0, 1, 0.05, Pct, "How closed the forest near you is: the stems drawn between the trees the lidar found. The mapped trees always stay.").Held().With(r => r.cost = "Tree instances near you scale with it."),
-                Slider("pixelRatio", "Resolution", 0.5, 2, 0.25, v => JsonOut.num(v) + "x", "Render resolution against the screen. Lower is softer and faster; the device caps the top.").Held().With(r => r.cost = "The biggest single cost: pixels drawn scale with its square."),
+                Slider("pixelRatio", "Render scale", 0.5, 2, 0.25, v => JsonOut.num(v) + "x", "Render resolution against the screen resolution. Lower is softer and faster; the device caps the top.").Held().With(r => r.cost = "The biggest single cost: pixels drawn scale with its square."),
                 Toggle("snowDeform", "Snow dents", "The snow near you takes real trenches and lips.").Held().With(r => r.note = s => s.str("quality") == "low" ? "Off while Detail is Low." : null),
             } },
             new Section { cat = "graphics", title = "Apply", rows = new[] {

@@ -20,6 +20,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/MenuGlyphs.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/MenuIntents.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />

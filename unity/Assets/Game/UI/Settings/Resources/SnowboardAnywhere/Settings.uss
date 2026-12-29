@@ -170,6 +170,8 @@
 #pause .qsub .qrow .lbl { font-size: var(--fs-sm); color: var(--dim); }
 #pause .qsub .qrow.nav-focus .lbl { color: var(--text); }
 #pause .foot { flex-shrink: 0; padding-top: var(--sp-4); flex-direction: row; align-items: center; justify-content: space-between; }
+#pause .quits { flex-shrink: 0; margin-left: var(--sp-2); }
+#pause #quitGame { margin-top: var(--sp-1); }
 #pause .quit { min-height: 34px; padding: 0 var(--sp-3); border-width: 1px; border-color: var(--line); border-radius: var(--r-md); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-center; }
 #pause .quit.armed { background-color: var(--danger); border-color: var(--danger); color: var(--text); }
 #pause .tabs { flex-direction: row; margin: var(--sp-2) 0 var(--sp-3) 0; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }

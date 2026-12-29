@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.UI
     {
         /// <summary>the row has no setter: nothing changed</summary>
         None,
-        /// <summary>the value lives outside the settings (the launcher): set, not saved</summary>
+        /// <summary>the value lives outside the settings (the display, the launcher): set, not saved</summary>
         Outside,
         /// <summary>a held graphics row: the draft changed, waiting for Apply</summary>
         Held,
