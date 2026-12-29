@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// and its cut, the detail map's normal and translucency, the impostors' full normal and four snow masks), which BC5
     /// (two) and BC4 (one) would drop.
     /// </summary>
-    [ScriptedImporter(3, "treekit")]
+    [ScriptedImporter(4, "treekit")]
     public sealed class TreeKitImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -53,6 +53,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             kit.Lod0 = Meshes(f.Lod0, "tree lod0");
             kit.Lod0Mid = Meshes(f.Lod0Mid, "tree lod0 mid");
             kit.Lod1 = Meshes(f.Lod1, "tree lod1");
+            kit.Close = Meshes(f.Close, "tree close");
             var shrubs = Meshes(f.Shrubs, "shrub");
             for (int m = 0; m < shrubs.Length; m++)
             {

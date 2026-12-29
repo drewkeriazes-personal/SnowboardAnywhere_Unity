@@ -66,6 +66,15 @@ float4 _ShrubBand;
 // LOD0 split at mid distance (TreeRenderer.midCards): bands 5, the full cards, and 6, one quad a branch card. Band 0
 // stays LOD0 whole, for its shadow casters
 float4 _TreeBandNear, _TreeBandMid;
+// band 7, the close trees (TreeRenderer.closeTrees), and the species that have one, a bit each: the others' full cards start at
+// the camera, where these take over from it
+float4 _TreeBandClose;
+float _TreeCloseKits;
+bool TreeHasClose(uint species) { return (((uint)_TreeCloseKits >> species) & 1u) != 0u; }
+float4 TreeNearBand(uint species)
+{
+    return TreeHasClose(species) ? float4(_TreeBandClose.zw, _TreeBandNear.zw) : _TreeBandNear;
+}
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)
@@ -77,7 +86,7 @@ float3 _TreeStemFade;
 float4 TreeBandOf(uint lod)
 {
     return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : lod == 3 ? _TreeBand3 : lod == 4 ? _ShrubBand
-        : lod == 5 ? _TreeBandNear : _TreeBandMid;
+        : lod == 5 ? _TreeBandNear : lod == 6 ? _TreeBandMid : _TreeBandClose;
 }
 
 // 0..1 visibility at distance d; isIn: on the fade-in edge (TS lodVis)
@@ -190,6 +199,33 @@ static const float2 TREE_PAD_FADE = float2(20.0, 70.0);
 // the round noise n led by the card's snow map a, with k its weight: spread as n is, so as much snow lies (SnowCatch.Blend)
 float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0.5) + sqrt(1.0 - k * k) * (n - 0.5)); }
 
+// ---------------------------------------------------------------- the snow caps of the close trees (SpireShapes.Close)
+
+// a cap's snow at a vertex as a share of its full depth: 0 at the load it starts at, 1 at a full one, under 0 where there is none,
+// and far enough under it that no lump is left on a bough with no load
+// (SpireShapes.CapFull builds the shape's normals by it); between two vertices its 0 is the snow's edge
+float TreeCapFull(float start, float load) { return (load - start) / max(1.0 - start, 0.3) - 3.0 * saturate(1.0 - 20.0 * load); }
+// how far (m) a cap stands over its spray: deep is in crown radii, a big tree's no deeper than one this wide (m) would hold
+static const float CAP_RADIUS = 2.2, CAP_LEAST = 0.015;
+float TreeCapLift(float deep, float full, float r) { return CAP_LEAST + deep * min(r, CAP_RADIUS) * max(full, 0.0); }
+// over 0 there is snow on a cap's fragment: its share, cut into lumps by the lumps' noise (a thin one into small round ones, a
+// deep one hardly) and frayed by a finer one; both noises 0..1
+static const float2 CAP_CUT = float2(4.2, 2.0);
+static const float CAP_FRAY = 0.5;
+float TreeCapOver(float full, float lump, float fray)
+{
+    return full + lerp(CAP_CUT.x, CAP_CUT.y, saturate(full)) * (lump - 0.48) + CAP_FRAY * (fray - 0.5);
+}
+// the load a close tree's sprays keep as dusting on their needles: the caps carry the rest
+float TreeDusting(float load) { return load * lerp(0.9, 0.45, load); }
+// how far a loaded bough hangs lower, m a metre from the trunk
+static const float BOUGH_SAG = 0.05;
+// what is left of the caps' height and the boughs' sag at d m: they sink toward LOD0's flat boughs before it takes over
+float TreeCloseForm(float d) { return lerp(1.0, 0.35, smoothstep(0.8 * _TreeBandClose.z, 0.5 * (_TreeBandClose.z + _TreeBandClose.w), d)); }
+
+// how open a trunk stands to the wind at a point, from its hold (KitParts.TUBE_HOLD on a bare one): boughs shelter it
+float TreeTrunkOpen(float hold) { return smoothstep(0.12, 0.18, hold); }
+
 // snow blown on to a trunk, s 1 facing the wind .. -1 behind: a thin line at first, half the trunk wide in deep snow
 float TreeTrunkSnow(float s, float n, float load, float edge)
 {
@@ -210,7 +246,7 @@ float TreeNearSnow(float up, float hold, float y, float n, float lie, float load
     cov *= lerp(1.0, saturate(20.0 * load), pad); // a shaken bough is bare to the stem, where the map is highest
     light = lerp(0.88 + 0.12 * n, 0.66 + 0.34 * smoothstep(0.2, 0.85, lie), pad);
     float trunk = saturate(-kind) * (1.0 - ghost) * _TreeSnowPads;
-    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load, edge), trunk);
+    return lerp(cov, TreeTrunkSnow(dot(normalXZ, TREE_WINDWARD), n, load, edge) * TreeTrunkOpen(hold), trunk);
 }
 float TreeSnowAlpha(float a, float n, float ghost) { return saturate(a * (1.0 + 2.0 * ghost) + 0.3 * ghost * n); }
 

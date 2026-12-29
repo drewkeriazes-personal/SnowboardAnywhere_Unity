@@ -6,8 +6,8 @@
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
 // LOD1 (122..161) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
 // cascades draw only those; then LOD0 past
-// the mid edge, one quad a branch card (162..201). The kits that are not trees (rocks, shrubs) follow: a draw per kit
-// (202..222) and its shadow caster (223..243).
+// the mid edge, one quad a branch card (162..201), and the close trees (202..241). The kits that are not trees (rocks,
+// shrubs) follow: a draw per kit (242..262) and its shadow caster (263..283).
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
@@ -88,7 +88,8 @@ void Append(uint b, uint i)
 }
 
 #define TREE_MID 162u
-#define TREE_DRAWS 202u
+#define TREE_CLOSE 202u
+#define TREE_DRAWS 242u
 
 // a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band); like a tree, its shadow caster skips the
 // occlusion test and its main draw skips it when the camera's last frame hid the cube round its sphere
@@ -148,8 +149,10 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     TreeDrawBox(t.pos, size, lo, hi);
     // the coarse test hides most of them for a few loads; a LOD0 tree it lets through gets the finer one
     if (_HizOn > 0.5 && (Hidden(lo, hi, 0) || on[0] && _HizFineLod0 > 0 && Hidden(lo, hi, _HizFineLod0))) return;
-    // LOD0 is the full cards to the mid edge and the one-quad cards past it, crossfaded; its shadow stays the full cards
-    float4 bn = TreeBandOf(5u), bm = TreeBandOf(6u);
+    // LOD0 is the close trees first, where a species has them, the full cards to the mid edge and the one-quad cards past it,
+    // crossfaded; its shadow stays the full cards
+    float4 bn = TreeNearBand(t.species), bm = TreeBandOf(6u);
+    if (TreeHasClose(t.species) && d < _TreeBandClose.w) Append(TREE_CLOSE + kit, i);
     if (d > bn.x && d < bn.w) Append(kit, i);
     if (d > bm.x && d < bm.w) Append(TREE_MID + kit, i);
     if (on[1]) Append(40u + kit, i);

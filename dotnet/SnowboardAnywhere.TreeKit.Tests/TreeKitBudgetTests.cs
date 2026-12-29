@@ -30,6 +30,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 Lod0 = l0.SelectMany(v => v).ToArray(),
                 Lod0Mid = TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Lod1 = l1.SelectMany(v => v).ToArray(),
+                Close = TreeShapes.CloseUp(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Shrubs = ShrubShapes.Build(atlas.CellMean, atlas.BarkMean),
             };
         }
@@ -41,7 +42,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             return new KitFile
             {
                 Atlas = k.Atlas, Detail = k.Detail, Lod0 = (KitMesh[])k.Lod0.Clone(), Lod0Mid = (KitMesh[])k.Lod0Mid.Clone(),
-                Lod1 = (KitMesh[])k.Lod1.Clone(), Shrubs = (KitMesh[])k.Shrubs.Clone(),
+                Lod1 = (KitMesh[])k.Lod1.Clone(), Close = (KitMesh[])k.Close.Clone(), Shrubs = (KitMesh[])k.Shrubs.Clone(),
             };
         }
 
@@ -87,6 +88,16 @@ namespace SnowboardAnywhere.TreeKit.Tests
         }
 
         [Test]
+        public void ACloseTreeHasABudgetOfItsOwn()
+        {
+            var kit = Copy();
+            kit.Close[2] = Triangles(14001);
+            Assert.That(TreeKitBudget.TriangleBreaks(kit), Is.EqualTo(new[] { "Engelmann spruce close 14001 triangles > 14000" }));
+            kit.Close[2] = null;
+            Assert.That(TreeKitBudget.TriangleBreaks(kit), Is.Empty, "a tree without one draws LOD0 up close");
+        }
+
+        [Test]
         public void AShrubOverItsBudgetIsABreak()
         {
             var kit = Copy();
@@ -128,7 +139,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
             Assert.That(TreeKitBudget.Breaks(empty), Is.EqualTo(new[]
             {
                 "no card atlas", "no card detail map", "no impostor albedo", "no impostor normal", "no impostor snow",
-                "no LOD0 for every tree", "no one-quad LOD0 for every tree", "no LOD1 for every tree", "no shrub for every shrub mesh",
+                "no LOD0 for every tree", "no one-quad LOD0 for every tree", "no LOD1 for every tree", "no close trees",
+                "no shrub for every shrub mesh",
             }));
             Assert.That(TreeKitBudget.Table(empty), Does.Contain("texture memory 0.0 MiB"));
         }

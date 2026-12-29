@@ -142,6 +142,18 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
+        /// The close trees' band, from the camera to <paramref name="reach"/> m, crossfaded there into LOD0's full cards
+        /// (<paramref name="near"/>, which starts at this band's fade for the species that have one: TreeKit.hlsl TreeNearBand);
+        /// none when LOD0 is off or ends before the crossfade would, or the reach is shorter than its own fade.
+        /// </summary>
+        public static TreeBand Close(TreeBand near, float reach)
+        {
+            float f = FadeWidth(reach) / 2;
+            bool on = near.FadeInStart < 0 && reach > f && reach + f < near.FadeOutStart;
+            return on ? new TreeBand(near.FadeInStart, near.FadeInEnd, reach - f, reach + f) : TreeBand.None;
+        }
+
+        /// <summary>
         /// LOD0's band split at <paramref name="mid"/> m into the full cards' and the one-quad cards', crossfaded there as at
         /// any band edge; no split (the mid band past any tree) when LOD0 is off or ends before its crossfade would.
         /// </summary>

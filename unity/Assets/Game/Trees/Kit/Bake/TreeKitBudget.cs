@@ -30,6 +30,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             _ => 600,
         };
 
+        /// <summary>triangles a tree within a few metres (SpireShapes.Close), where a stand puts a few dozen</summary>
+        public const int CloseTriangles = 14000;
+
         /// <summary>triangles a shrub, by ShrubKit kind (TS shrubs.ts budget); young conifers are LOD1 cones or as light</summary>
         public static readonly int[] ShrubTriangles = { 60, 40, 40, Lod1Triangles, 60 };
 
@@ -79,6 +82,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     if (most > cap) o.Add($"{TreeSpecies.All[s].Name} {lod} {most} triangles > {cap}");
                 }
             }
+            if (kit.Close == null || kit.Close.Length != TreeSpecies.All.Length * TreeSpecies.Variants) o.Add("no close trees");
+            else
+                for (int s = 0; s < TreeSpecies.All.Length; s++)
+                    if (Largest(kit.Close, s) > CloseTriangles)
+                        o.Add($"{TreeSpecies.All[s].Name} close {Largest(kit.Close, s)} triangles > {CloseTriangles}");
             if (kit.Shrubs == null || kit.Shrubs.Length != ShrubKit.MeshCount) o.Add("no shrub for every shrub mesh");
             else
                 for (int k = 0; k < ShrubKit.Kinds.Length; k++)
@@ -92,10 +100,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>the budget table the bake logs: the largest variant per species and LOD, per shrub kind, the textures</summary>
         public static string Table(KitFile kit)
         {
-            var o = new List<string> { "triangles per tree (largest variant)", "species              LOD0  one-quad  LOD1" };
+            var o = new List<string> { "triangles per tree (largest variant)", "species              close  LOD0  one-quad  LOD1" };
             for (int s = 0; s < TreeSpecies.All.Length; s++)
-                o.Add($"{TreeSpecies.All[s].Name,-20} {Largest(kit.Lod0, s),4}  {Largest(kit.Lod0Mid, s),8}  {Largest(kit.Lod1, s),4}"
-                    + $"  (budget {Lod0Triangles(TreeSpecies.All[s].Form)}, {Lod1Triangles})");
+                o.Add($"{TreeSpecies.All[s].Name,-20} {Largest(kit.Close, s),5}  {Largest(kit.Lod0, s),4}"
+                    + $"  {Largest(kit.Lod0Mid, s),8}  {Largest(kit.Lod1, s),4}"
+                    + $"  (budget {CloseTriangles}, {Lod0Triangles(TreeSpecies.All[s].Form)}, {Lod1Triangles})");
             o.Add("shrub triangles (largest variant)");
             for (int k = 0; k < ShrubKit.Kinds.Length; k++)
                 o.Add($"{ShrubKit.Kinds[k].Name,-20} {(kit.Shrubs == null ? 0 : ShrubLargest(kit, k)),4}  (budget {ShrubTriangles[k]})");

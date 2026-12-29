@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
         internal static TreeSnowDay Day(in TreeSnowState s) =>
             new TreeSnowDay { Load = s.Load, Storm = s.Storm, Keep = s.Keep, Melt = s.Melt, Ghost = s.Ghost };
 
-        static string Repo()
+        internal static string Repo()
         {
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
                 if (Directory.Exists(Path.Combine(d.FullName, "unity", "Assets"))) return d.FullName;

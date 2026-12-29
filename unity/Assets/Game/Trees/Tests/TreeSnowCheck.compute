@@ -5,6 +5,7 @@
 #pragma kernel Shake
 #pragma kernel Light
 #pragma kernel Slope
+#pragma kernel Cap
 
 #include "../Shaders/TreeKit.hlsl"
 #include "../Shaders/TreeNudge.hlsl"
@@ -81,4 +82,19 @@ void Slope(uint3 id : SV_DispatchThreadID)
         TreeSnowNoise(x + e.xyy) - TreeSnowNoise(x - e.xyy),
         TreeSnowNoise(x + e.yxy) - TreeSnowNoise(x - e.yxy),
         TreeSnowNoise(x + e.yyx) - TreeSnowNoise(x - e.yyx)) / (2.0 * e.x));
+}
+
+struct CapCase { float start, load, lump, fray, hold, dist; };
+StructuredBuffer<CapCase> CapCases;
+RWStructuredBuffer<float4> CapOut; // over 0 snow, its lift at a depth of 0.1 on a 2 m crown (m), the trunk's openness, the form left
+
+[numthreads(64, 1, 1)]
+void Cap(uint3 id : SV_DispatchThreadID)
+{
+    uint count, stride;
+    CapCases.GetDimensions(count, stride);
+    if (id.x >= count) return;
+    CapCase c = CapCases[id.x];
+    float full = TreeCapFull(c.start, c.load);
+    CapOut[id.x] = float4(TreeCapOver(full, c.lump, c.fray), TreeCapLift(0.1, full, 2.0), TreeTrunkOpen(c.hold), TreeCloseForm(c.dist));
 }

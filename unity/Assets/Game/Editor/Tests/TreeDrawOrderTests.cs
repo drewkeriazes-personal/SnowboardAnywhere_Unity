@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
-    /// The tree draws go near first (TreeRenderer.nearFirst): the near cards, the one-quad cards, LOD1, LOD2, then the
+    /// The tree draws go near first (TreeRenderer.nearFirst): the close trees, the near cards, the one-quad cards, LOD1, LOD2, then the
     /// impostors, and at Mid-Vail Wildwood looking east, on a 4x MSAA target as the game's frame is, the picture is the same
     /// to the pixel as in the shader's own order. On the GPU, needs packs/vail.
     /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
@@ -41,7 +41,11 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var own = Shoot(cam, rt);
                 trees.nearFirst = true;
                 var ordered = Shoot(cam, rt);
-                int[] nearToFar = { 0, TreeDrawMap.MidDraws, TreeDrawMap.NearKits, 2 * TreeDrawMap.NearKits, 2 * TreeDrawMap.NearKits + 1 };
+                int[] nearToFar = 
+                {
+                    TreeDrawMap.CloseDraws, 0, TreeDrawMap.MidDraws, TreeDrawMap.NearKits, 2 * TreeDrawMap.NearKits,
+                    2 * TreeDrawMap.NearKits + 1,
+                };
                 var queues = System.Array.ConvertAll(nearToFar, d => trees.DrawMaterial(d).renderQueue);
 
                 var a = own.GetPixels32(); var b = ordered.GetPixels32();

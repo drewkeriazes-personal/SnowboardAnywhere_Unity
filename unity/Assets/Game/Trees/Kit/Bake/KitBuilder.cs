@@ -49,6 +49,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// </summary>
         public float[] Kind;
         public const float Plain = 0, BranchCard = 1, NearTrunk = -1;
+        /// <summary>
+        /// a close tree's snow itself, on its spray at no depth: uv is how deep it gets (crown radii) and the load it starts at, the
+        /// colour its shade
+        /// </summary>
+        public const float SnowCap = 2;
         public int[] Idx;
         public int CastCount;
         public int Triangles => Idx.Length / 3;

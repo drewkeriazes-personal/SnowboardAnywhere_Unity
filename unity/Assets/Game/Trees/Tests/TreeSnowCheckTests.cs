@@ -184,6 +184,51 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             }
         }
 
+        struct CapCase { public float Start, Load, Lump, Fray, Hold, Dist; }
+
+        /// <summary>a close tree's snow caps: gone from a bare bough, deeper with the load, never at their rim</summary>
+        [Test]
+        public void ACapsSnowComesAndGoesWithTheLoad()
+        {
+            var got = RunCaps(
+                new CapCase { Start = 0, Load = 0, Lump = 1, Fray = 1 },
+                new CapCase { Start = 0.2f, Load = 0.35f, Lump = 0.5f, Fray = 0.5f },
+                new CapCase { Start = 0.2f, Load = 1, Lump = 0.5f, Fray = 0.5f },
+                new CapCase { Start = 1.3f, Load = 1, Lump = 0.6f, Fray = 0.5f });
+            Assert.That(got[0].x, Is.LessThan(0), "a shaken bough is bare under its thickest lump");
+            Assert.That(got[1].x, Is.GreaterThan(0), "a light load lies on a crest");
+            Assert.That(got[2].y, Is.GreaterThan(3 * got[1].y), "a full one stands high over it");
+            Assert.That(got[2].y, Is.EqualTo(0.215f).Within(0.001f), "0.1 radii of 2 m, over the needles");
+            Assert.That(got[3].x, Is.LessThan(0), "none at the rim");
+        }
+
+        [Test]
+        public void TheCloseFormEasesBeforeTheHandoverAndBoughsShelterTheTrunk()
+        {
+            Shader.SetGlobalVector("_TreeBandClose", new Vector4(-2, -1, 11, 21));
+            var got = RunCaps(
+                new CapCase { Dist = 3, Hold = 0.2f }, new CapCase { Dist = 12, Hold = 0.15f }, new CapCase { Dist = 16, Hold = 0 });
+            Assert.That(got[0].w, Is.EqualTo(1).Within(1e-5f), "whole near the rider");
+            Assert.That(got[1].w, Is.InRange(0.36f, 0.99f));
+            Assert.That(got[2].w, Is.EqualTo(0.35f).Within(1e-4f), "sunk by the middle of the crossfade");
+            Assert.That(got[0].z, Is.EqualTo(1).Within(1e-5f), "a bare trunk stands in the wind");
+            Assert.That(got[2].z, Is.Zero, "one among its boughs does not");
+        }
+
+        static Vector4[] RunCaps(params CapCase[] cases)
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Trees/Tests/TreeSnowCheck.compute");
+            using var bc = new ComputeBuffer(cases.Length, 6 * 4);
+            using var bo = new ComputeBuffer(cases.Length, 16);
+            bc.SetData(cases);
+            int k = cs.FindKernel("Cap");
+            cs.SetBuffer(k, "CapCases", bc); cs.SetBuffer(k, "CapOut", bo);
+            cs.Dispatch(k, 1, 1, 1);
+            var got = new Vector4[cases.Length];
+            bo.GetData(got);
+            return got;
+        }
+
         static Case[] Mixed(float kind, float ghost)
         {
             var r = new System.Random(4);

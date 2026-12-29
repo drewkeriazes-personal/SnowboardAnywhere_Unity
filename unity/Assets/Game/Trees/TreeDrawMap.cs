@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// </summary>
     public static class TreeDrawMap
     {
-        public const int TreeDraws = 202, NearKits = 40, ShadowDraws = 82, MidDraws = 162;
+        public const int TreeDraws = 242, NearKits = 40, ShadowDraws = 82, MidDraws = 162, CloseDraws = 202;
         /// <summary>the kits that are not trees (TreeKit.hlsl): the rock variants, then the shrub meshes</summary>
         public const int RockKits = RockShape.Variants, ExtraKits = RockKits + ShrubKit.MeshCount;
         /// <summary>the trees' draws, then a main and a shadow draw per extra kit</summary>
@@ -19,31 +19,34 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>bucket capacity per LOD (0..3), and per shadow caster draw</summary>
         static readonly int[] Caps = { 32768, 32768, 262144, 1048576 };
         const int ShadowCap = 8192;
+        /// <summary>the close trees': a stand of 3,000 trees a hectare has about 400 within their 21 m</summary>
+        const int CloseCap = 1024;
         /// <summary>bucket capacity per rock variant (Vail has 27,105 rocks in all) and per shrub mesh (about 1,500 in reach)</summary>
         const int RockCap = 16384, ShrubCap = 2048;
 
         /// <summary>
         /// the LOD of tree draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0,
-        /// 122..161 LOD1, then 162..201 LOD0 past the mid edge
+        /// 122..161 LOD1, then 162..201 LOD0 past the mid edge and 202..241 the close trees
         /// </summary>
         public static int DrawLod(int d) =>
             d >= MidDraws ? 0 : d >= ShadowDraws ? (d - ShadowDraws) / NearKits
             : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
 
-        /// <summary>the extra kit of draw d (202..222 main, 223..243 shadow), or -1 for a tree draw</summary>
+        /// <summary>the extra kit of draw d (242..262 main, 263..283 shadow), or -1 for a tree draw</summary>
         public static int ExtraKit(int d) => d < TreeDraws ? -1 : (d - TreeDraws) % ExtraKits;
         public static bool IsShadow(int d) => d < TreeDraws ? d >= ShadowDraws && d < MidDraws : d >= TreeDraws + ExtraKits;
 
         public static int DrawCap(int d)
         {
             int kit = ExtraKit(d);
+            if (kit < 0 && d >= CloseDraws) return CloseCap;
             if (kit < 0) return IsShadow(d) ? ShadowCap : Caps[DrawLod(d)];
             return (kit < RockKits ? RockCap : ShrubCap) / (IsShadow(d) ? 4 : 1);
         }
 
         static uint Instances(uint[] args, int d) => args[d * ArgsPerDraw + 1];
 
-        /// <summary>trees drawn per LOD (LOD0 with its one-quad cards, LOD1, LOD2, impostors), shadow casters left out</summary>
+        /// <summary>trees drawn per LOD (LOD0 with its one-quad cards and the close trees), shadow casters left out</summary>
         public static long[] DrawnPerLod(uint[] args)
         {
             var n = new long[4];
@@ -55,7 +58,15 @@ namespace SnowboardAnywhere.Game.Trees
         public static long DrawnMid(uint[] args)
         {
             long n = 0;
-            for (int d = MidDraws; d < TreeDraws; d++) n += Instances(args, d);
+            for (int d = MidDraws; d < CloseDraws; d++) n += Instances(args, d);
+            return n;
+        }
+
+        /// <summary>trees drawn with their close mesh</summary>
+        public static long DrawnClose(uint[] args)
+        {
+            long n = 0;
+            for (int d = CloseDraws; d < TreeDraws; d++) n += Instances(args, d);
             return n;
         }
 
