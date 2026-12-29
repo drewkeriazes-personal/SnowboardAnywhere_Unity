@@ -121,6 +121,36 @@ namespace SnowboardAnywhere.Game.Props.Tests
             Assert.That(Make(Vail(), null, "off").RoomAt(at.X, at.Y), Is.True, "no signs, no limit");
         }
 
+        [Test]
+        public void TheyStayUpWhenTimeTrialsAreOn()
+        {
+            var props = new WorldProps(Vail(), null);
+            _made.Add(props.root);
+            var sign = StandAtJunction(props.trailSigns);
+            foreach (bool on in new[] { true, false })
+            {
+                props.gates.Enabled = on;
+                props.Maintain(0.02, sign.Site.X, sign.Site.Y, sign.Site.X, sign.Site.Y);
+                Assert.That(sign.Drawn != null && sign.Drawn.activeInHierarchy, $"trials {(on ? "on" : "off")}");
+            }
+        }
+
+        [Test]
+        public void PeopleMayStandWhereASignHasNoGroundToComeTo()
+        {
+            var pack = Vail();
+            var run = pack.Features.Runs.First(r => r.Name == "Born Free");
+            double off = pack.Meta.Bounds.MaxX + 2000; // past the padding of the last mask tile
+            pack.Features.Runs.Clear();
+            pack.Features.Lifts.Clear();
+            run.Points = new[] { new[] { off, 0, 3000.0 }, new[] { off, -600, 2800 } };
+            pack.Features.Runs.Add(run);
+            var signs = Make(pack, null);
+            var at = signs.Signs.Single().Site;
+            signs.StandAll(at.X, at.Y);
+            Assert.That(signs.RoomAt(at.X, at.Y), Is.True);
+        }
+
         /// <summary>Unity refuses every level when one is out of order, and then draws the farthest from right up close</summary>
         [Test]
         public void ItsFarVersionsTakeOverOneAfterTheOther([Values("size=1", "size=0.67", "size=0.3")] string size)
@@ -135,14 +165,15 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
-        public void VailHasThemAllAndAResortNotLookedAtYetNoneUntilAsked()
+        public void ResortsLookedAtHaveThemAllAndAnotherNoneUntilAsked()
         {
             var pack = Vail();
             int all = TrailSignSites.Of(pack.Features).Count;
             Assert.That(Make(pack, null).Signs.Count, Is.EqualTo(all));
             Assert.That(Make(pack, null, "off").Signs, Is.Empty);
-            Assert.That(Make(pack, null, null, "breckenridge").Signs, Is.Empty);
-            Assert.That(Make(pack, null, "all", "breckenridge").Signs.Count, Is.EqualTo(all));
+            Assert.That(Make(pack, null, null, "breckenridge").Signs.Count, Is.EqualTo(all));
+            Assert.That(Make(pack, null, null, "bigsky").Signs, Is.Empty);
+            Assert.That(Make(pack, null, "all", "bigsky").Signs.Count, Is.EqualTo(all));
             Assert.That(Make(pack, null, "size=0.67").Signs[0].Kit.Wide, Is.LessThan(Make(pack, null).Signs[0].Kit.Wide));
         }
     }

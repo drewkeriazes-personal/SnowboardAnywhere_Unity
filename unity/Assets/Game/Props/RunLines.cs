@@ -95,7 +95,7 @@ namespace SnowboardAnywhere.Game.Props
         public double[] End => Points[Points.Length - 1];
     }
 
-    /// <summary>every named run of a pack as <see cref="RunLine"/>s</summary>
+    /// <summary>every named run of a pack a rider goes down, a park's too, as <see cref="RunLine"/>s</summary>
     public static class RunLines
     {
         /// <summary>a piece goes on from one of its name that ends this near (m), as the time trial's courses and SLOW signs join
@@ -122,7 +122,8 @@ namespace SnowboardAnywhere.Game.Props
 
         static RunPiece Piece(RunFeature r)
         {
-            if (string.IsNullOrWhiteSpace(r.Name) || r.Area || r.Points == null || r.Points.Length < 2
+            if (string.IsNullOrWhiteSpace(r.Name) || r.Area || r.PisteType is "nordic" or "skitour" or "sled"
+                || r.Points == null || r.Points.Length < 2
                 || r.Points.Any(p => p.Length < 3 || p.Any(v => double.IsNaN(v) || double.IsInfinity(v)))) return null;
             double length = 0;
             for (int i = 1; i < r.Points.Length; i++)

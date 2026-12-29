@@ -1,0 +1,187 @@
+{
+  "name": "Trail signs: eight kinds of place, from 40 m and 20 m up the hill",
+  "proposed": "picked from the placed signs (BuiltPreview --signs); no photo",
+  "game": {
+    "x": -1099.9,
+    "y": -666.5
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "lift-top-open-40",
+      "fov": 68.0,
+      "chase": {
+        "x": -1099.9,
+        "y": -666.5,
+        "h": -69.0,
+        "speed": 8.0
+      },
+      "note": "lift top Amen, Hombre, Middle Snowbird, No Name, Upper 4 O'Clock, West Snowbird"
+    },
+    {
+      "id": "lift-top-open-20",
+      "fov": 68.0,
+      "chase": {
+        "x": -1118.6,
+        "y": -659.3,
+        "h": -69.0,
+        "speed": 8.0
+      },
+      "note": "lift top Amen, Hombre, Middle Snowbird, No Name, Upper 4 O'Clock, West Snowbird"
+    },
+    {
+      "id": "lift-top-trees-40",
+      "fov": 68.0,
+      "chase": {
+        "x": -63.8,
+        "y": -1770.9,
+        "h": -163.0,
+        "speed": 8.0
+      },
+      "note": "lift top E Lift Line, Little Burn, Windows"
+    },
+    {
+      "id": "lift-top-trees-20",
+      "fov": 68.0,
+      "chase": {
+        "x": -69.7,
+        "y": -1790.0,
+        "h": -163.0,
+        "speed": 8.0
+      },
+      "note": "lift top E Lift Line, Little Burn, Windows"
+    },
+    {
+      "id": "split-groomed-40",
+      "fov": 68.0,
+      "chase": {
+        "x": 426.4,
+        "y": -326.5,
+        "h": 42.0,
+        "speed": 8.0
+      },
+      "note": "split 4 O'Clock, Springmeier, Swinger"
+    },
+    {
+      "id": "split-groomed-20",
+      "fov": 68.0,
+      "chase": {
+        "x": 439.8,
+        "y": -311.6,
+        "h": 42.0,
+        "speed": 8.0
+      },
+      "note": "split 4 O'Clock, Springmeier, Swinger"
+    },
+    {
+      "id": "split-trees-40",
+      "fov": 68.0,
+      "chase": {
+        "x": 1873.4,
+        "y": -292.9,
+        "h": 103.0,
+        "speed": 8.0
+      },
+      "note": "split Lower Sawmill, Snowflake"
+    },
+    {
+      "id": "split-trees-20",
+      "fov": 68.0,
+      "chase": {
+        "x": 1892.9,
+        "y": -297.4,
+        "h": 103.0,
+        "speed": 8.0
+      },
+      "note": "split Lower Sawmill, Snowflake"
+    },
+    {
+      "id": "split-at-the-start-40",
+      "fov": 68.0,
+      "chase": {
+        "x": 890.1,
+        "y": -2475.3,
+        "h": 58.0,
+        "speed": 8.0
+      },
+      "note": "split Blackhawk, Dark Rider, Mustang"
+    },
+    {
+      "id": "split-at-the-start-20",
+      "fov": 68.0,
+      "chase": {
+        "x": 907.1,
+        "y": -2464.7,
+        "h": 58.0,
+        "speed": 8.0
+      },
+      "note": "split Blackhawk, Dark Rider, Mustang"
+    },
+    {
+      "id": "park-40",
+      "fov": 68.0,
+      "chase": {
+        "x": 2021.8,
+        "y": -872.9,
+        "h": 50.0,
+        "speed": 8.0
+      },
+      "note": "split Eldorado, Eldorado Terrain Park"
+    },
+    {
+      "id": "park-20",
+      "fov": 68.0,
+      "chase": {
+        "x": 2037.2,
+        "y": -860.0,
+        "h": 50.0,
+        "speed": 8.0
+      },
+      "note": "split Eldorado, Eldorado Terrain Park"
+    },
+    {
+      "id": "top-rock-40",
+      "fov": 68.0,
+      "chase": {
+        "x": -1889.4,
+        "y": -641.9,
+        "h": 92.0,
+        "speed": 8.0
+      },
+      "note": "top Crazy Ivan 2"
+    },
+    {
+      "id": "top-rock-20",
+      "fov": 68.0,
+      "chase": {
+        "x": -1869.4,
+        "y": -642.6,
+        "h": 92.0,
+        "speed": 8.0
+      },
+      "note": "top Crazy Ivan 2"
+    },
+    {
+      "id": "top-trees-40",
+      "fov": 68.0,
+      "chase": {
+        "x": -406.8,
+        "y": -1790.3,
+        "h": -7.0,
+        "speed": 8.0
+      },
+      "note": "top Twin Chutes"
+    },
+    {
+      "id": "top-trees-20",
+      "fov": 68.0,
+      "chase": {
+        "x": -409.2,
+        "y": -1770.5,
+        "h": -7.0,
+        "speed": 8.0
+      },
+      "note": "top Twin Chutes"
+    }
+  ]
+}

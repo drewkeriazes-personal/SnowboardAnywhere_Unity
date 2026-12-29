@@ -85,6 +85,16 @@ node tools/forest_check.mjs [--a <checkout>] [--b <checkout>] [--a-packs <dir>] 
 - **The number:** every still logs the crown cover drawn round its spot (`CrownCover`: the drawn crown discs within 250, 600 and 1,500 m over the ground, as TS `compare.mjs` measured). `fixtures/forest/vail.json` stores the lidar canopy share at the Back Bowls sign and Drew's band round it (0.169 to 0.187 within 250 m, 0.244 to 0.271 within 600 m; MapPacker#114). The tool exits 1 when b's High cover there is outside the band, and `ForestCoverTests` (`dotnet test dotnet/SnowboardAnywhere.Trees.Tests`, Vail pack needed, so `tools/office/check.mjs` and not CI) holds the generator to the same band. Low draws fewer stems on purpose (Forest 0.35), and The Slot has no lidar number, so both are printed only. The 1,500 m disc is past Low's stem reach (1,450 m).
 - **In the PR:** a `Forest check:` section with the page's full path, a line per slider that moved and how, and b's cover numbers. The PR reviewer flags a forest change without one (`.claude/agents/pr-reviewer.md`). The check was proved on a deliberate regression: clumps that drop their snow (TS BUG-127) show dark on the Low + powder sliders, and stems thinned by 10% fail `ForestCoverTests`.
 
+## Trail sign check
+
+A new pack can rename runs or move them, and then a trail sign loses its place or a hand fix stops matching. Run this on each new pack of a resort whose signs are up (`TrailSigns.json`), from the repo root; it takes seconds and needs no Unity or GPU:
+
+```
+dotnet run -c Release --project dotnet/SnowboardAnywhere.BuiltPreview -- <packs> <out> --signs vail
+```
+
+It names the pack build, counts the signs, and exits 1 with a line for each sign that has no place and each hand fix that matches none. Breckenridge v16 reports one, `top The Back 9` (closed forest). How the signs are placed: [world.md](world.md).
+
 ## Tree kit and forest tools (FEAT-812)
 
 The forest check above judges the forest where Drew rides. These look at the kit and the far forest on their own (TS `treeshot`, `canopy_clip`, `clumpcheck`, `canopycheck`, `treefadecheck`).
