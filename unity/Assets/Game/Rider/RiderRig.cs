@@ -82,8 +82,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// turned round, so drawn turned round it is a true goofy stance. Skis have no stance.
         /// </summary>
         /// <param name="farOnly">only the body a far rider is drawn with (Rider_LOD1 where the look's model has one): a crowd bake</param>
+        /// <param name="shared">a modelled body's meshes are one set for every such rig in its look (<see cref="SharedBody"/>)</param>
         public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board, RiderLook look = null,
-            bool farOnly = false)
+            bool farOnly = false, bool shared = false)
         {
             this.mats = mats;
             this.discipline = discipline;
@@ -101,6 +102,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
+            shared &= model != null && !farOnly && !ownBoots; // those boots are meshes of the rig's own
+            if (shared) sharedBody = SharedBody.Find(Look);
             if (model != null)
             {
                 (head, core) = ModelBody(farOnly);
@@ -117,7 +120,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
             carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
-            Billow();
+            if (sharedBody == null) Billow();
+            if (shared) (sharedBody ??= SharedBody.Keep(this)).Rigs++; // last, so a rig that failed to build is not counted
         }
 
         /// <summary>the code-built body (the Original model): the head, torso and limbs tubes; returns the head and torso</summary>
@@ -306,9 +310,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Destroy()
         {
             var meshes = new HashSet<Mesh>();
-            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>()) meshes.Add(r.sharedMesh);
-            foreach (var f in board.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh);
-            foreach (var f in body.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh); // the poles
+            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>(true)) meshes.Add(r.sharedMesh);
+            foreach (var f in board.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh);
+            foreach (var f in body.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh); // the poles
+            if (sharedBody != null && !sharedBody.LetGo()) meshes.ExceptWith(sharedBody.Meshes.Values);
             Gone(body.gameObject);
             Gone(board.gameObject);
             if (worn != mats)
@@ -342,10 +347,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             mesh.name = name;
             var t = New(name, body);
             var all = SkinBones();
-            var bind = new Matrix4x4[all.Length];
-            for (int i = 0; i < all.Length; i++) bind[i] = all[i].worldToLocalMatrix * t.localToWorldMatrix;
-            mesh.bindposes = bind;
-            var r =t.gameObject.AddComponent<SkinnedMeshRenderer>();
+            if (sharedBody == null)
+            {
+                var bind = new Matrix4x4[all.Length];
+                for (int i = 0; i < all.Length; i++) bind[i] = all[i].worldToLocalMatrix * t.localToWorldMatrix;
+                mesh.bindposes = bind;
+            }
+            var r = t.gameObject.AddComponent<SkinnedMeshRenderer>();
             r.sharedMesh = mesh;
             r.bones = all;
             r.rootBone = this[B.Hips];

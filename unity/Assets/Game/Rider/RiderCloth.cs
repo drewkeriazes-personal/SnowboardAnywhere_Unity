@@ -46,7 +46,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var at = Group.position;
             bool jump = (at - clothAt).magnitude > ClothTeleport + 2 * (float)r.Speed * dt;
             bool reset = clothFresh || jump || !Cloth;
-            if (clothFresh && Windy) fitWind = true; // the wind's room in the riding pose, once per rig
+            // the wind's room in the riding pose, once per rig; it writes the body's meshes, so never a shared one's
+            if (clothFresh && Windy && !shared) fitWind = true;
             clothAt = at;
             clothFresh = false;
             if (reset)
