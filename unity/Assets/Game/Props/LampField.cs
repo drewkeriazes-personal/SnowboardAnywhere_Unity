@@ -14,16 +14,17 @@ namespace SnowboardAnywhere.Game.Props
     public sealed class LampField
     {
         /// <summary>past this a lamp gives nothing (m)</summary>
-        public const double Reach = 70;
+        public const double Reach = 90;
         /// <summary>a cell's size on a run of ordinary length, and the most cells across a longer one</summary>
         const double Cell = 2;
         const int Most = 1024;
-        /// <summary>a lamp's strength: the snow it looks at 20 m off gets about 0.4, a few times the full moon's (URP units)</summary>
-        const double Power = 500;
-        /// <summary>how tight the beam is about its aim, and the share that spills everywhere below the lamp</summary>
-        const double Beam = 3, Spill = 0.12;
-        /// <summary>nothing is lit as if nearer than this to a lamp (m)</summary>
-        const double Nearest = 5;
+        /// <summary>a lamp's strength: a lit run's snow gets about 0.45, four times the full moon's (URP units)</summary>
+        const double Power = 1200;
+        /// <summary>how tight the beam is about its aim, and the share that spills everywhere below the lamp: wide, so the snow
+        /// between poles 35 m apart keeps a third of the run's average (the evenness slope lighting is built to, 3 to 1)</summary>
+        const double Beam = 1.5, Spill = 0.25;
+        /// <summary>nothing is lit as if nearer than this to a lamp (m): a floodlight's lens sends less light down at its foot</summary>
+        const double Nearest = 20;
         /// <summary>the light is taken this far over the snow (m): boards, lips and riders are lit from it too</summary>
         const double Over = 0.5;
 
