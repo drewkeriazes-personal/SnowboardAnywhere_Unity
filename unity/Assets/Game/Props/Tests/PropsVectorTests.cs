@@ -25,6 +25,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         sealed class Analytic : IPropGround
         {
             public double Height(double x, double y) => 3000 + 0.05 * x - 0.12 * y + 4 * Math.Sin(x / 23) * Math.Cos(y / 31);
+            public bool OnMap(double x, double y) => true;
             public double FinestRes(double x, double y) => 1;
             public bool HasMask => true;
             public bool MaskHas(double x, double y) => true;
@@ -231,6 +232,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         {
             public double At = double.NaN, Lean, Res = double.PositiveInfinity;
             public double Height(double x, double y) => At + Lean * x;
+            public bool OnMap(double x, double y) => true;
             public double FinestRes(double x, double y) => Res;
             public bool HasMask => false;
             public bool MaskHas(double x, double y) => false;

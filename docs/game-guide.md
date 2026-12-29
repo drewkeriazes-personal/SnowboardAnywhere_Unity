@@ -15,7 +15,7 @@ RIDE plays in the full resort: the production terrain with its moguls and tree w
 5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
 6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm), five peaks at most on the quiet HUD.
 7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
-8. **Trail signs.** Wooden posts with a blue panel for each run: an arrow for the way it goes, its name and its symbol (green circle, blue square, black diamond), and an orange GROOMED tag. They stand before a split, in time to choose. They are up all over Vail; the other resorts follow.
+8. **Trail signs.** Wooden posts with a blue panel for each run: an arrow for the way it goes, its name and its symbol (green circle, blue square, black diamond), and an orange GROOMED tag. They stand before a split, in time to choose. They are up all over Vail and Breckenridge; the other resorts follow. Cross-country, touring and sled trails have none.
 
 Not yet in the Unity build: the storm piling up new snow as you ride, and touch controls.
 

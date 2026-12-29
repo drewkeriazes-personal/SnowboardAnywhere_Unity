@@ -1,0 +1,21 @@
+{
+  "name": "Trail signs where most are in view at once",
+  "proposed": "the busiest view for the signs' frame cost, found from the placed signs; no photo",
+  "game": {
+    "x": -2194,
+    "y": 1376
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "most",
+      "heading": -80.0,
+      "pitch": -3.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": -2194.0,
+      "y": 1376.0,
+      "h": -80.0
+    }
+  ]
+}

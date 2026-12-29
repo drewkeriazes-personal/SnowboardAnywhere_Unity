@@ -18,6 +18,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("groomed")] public bool Groomed;
         [JsonProperty("gladed")] public bool Gladed;
         [JsonProperty("area")] public bool Area;
+        /// <summary>nordic, skitour, sled or snow_park; null on a downhill run</summary>
+        [JsonProperty("pisteType")] public string PisteType;
         [JsonProperty("bridge")] public bool Bridge;
         [JsonProperty("groomNights")] public double? GroomNights;
         [JsonProperty("mogulScore")] public double? MogulScore;

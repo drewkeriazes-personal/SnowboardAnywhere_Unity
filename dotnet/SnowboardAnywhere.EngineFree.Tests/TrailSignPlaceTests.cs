@@ -20,6 +20,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public Func<double, bool> Rock = x => false;
             public Func<double, double, bool> Has = (x, y) => true;
             public double Height(double x, double y) => Has(x, y) ? 500 + 0.2 * y + Bump(x, y) : double.NaN;
+            public Func<double, double, bool> Map = (x, y) => true;
+            public bool OnMap(double x, double y) => Map(x, y);
             public double FinestRes(double x, double y) => 1;
             public bool HasMask { get; set; } = true;
             public bool MaskHas(double x, double y) => Has(x, y);
@@ -145,6 +147,51 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Find(Runs(), new Hill { Bump = (x, y) => 0.6 * Math.Abs(x) }), Is.Not.Null, "a bank both sides: better than none");
         }
 
+        [Test]
+        public void ItKeepsOffATrailThatHasNoSign()
+        {
+            var f = Runs(new[] { new[] { -11.0, 0, 500 }, new[] { -11.0, -600, 380 } });
+            f.Runs[2].PisteType = "nordic";
+            Assert.That(Find(f, new Hill()).Value.X, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void OffTheMapThereIsNothingToWaitFor()
+        {
+            var f = Runs();
+            TrailSignSpot? spot;
+            bool Asked(Hill hill) =>
+                new TrailSignPlace(f, "test", hill, Array.Empty<(double, double, double)>()).Find(Split(f), Wide, null, out spot);
+            Assert.That(Asked(new Hill { Has = (x, y) => false, Map = (x, y) => false }), Is.True);
+            Assert.That(spot, Is.Null);
+            Assert.That(Asked(new Hill { Has = (x, y) => x > -15, Map = (x, y) => x > -15 }), Is.True, "the edge runs beside it");
+            Assert.That(spot, Is.Not.Null);
+        }
+
+        [Test]
+        public void WhereBothRunsStartItMayStandJustPastTheSplit()
+        {
+            var f = new Features();
+            foreach (var (name, x) in new[] { ("A", 200.0), ("B", -200) })
+                f.Runs.Add(new RunFeature { Name = name, Points = new[] { new[] { 0.0, 0, 500 }, new[] { x, -300, 400 } } });
+            var top = Split(f).Stations.Single();
+            Assert.That(Find(f, new Hill { Half = 0, Trees = 999 }).Value.Y, Is.EqualTo(top.Y).Within(12),
+                "beside the top where there is room");
+            var past = Find(f, new Hill { Half = 0, Trees = 999 }, (top.X, top.Y, 12)).Value;
+            Assert.That(Geom2D.Length(past.X - top.X, past.Y - top.Y), Is.InRange(12, 35), "read from the top, ahead of him");
+        }
+
+        [Test]
+        public void ARunsNameMayStandFurtherDownItWhenItsTopIsTaken()
+        {
+            var f = new Features();
+            f.Runs.Add(new RunFeature { Name = "Lone", Points = new[] { new[] { 0.0, 0, 500 }, new[] { 0.0, -600, 380 } } });
+            var site = TrailSignSites.Of(f).Single();
+            var place = new TrailSignPlace(f, "test", new Hill(), new[] { (0.0, 0.0, 53.0) });
+            Assert.That(place.Find(site, Wide, null, out var spot) && spot != null);
+            Assert.That(spot.Value.Y, Is.InRange(-60, -51));
+        }
+
         static double[][] Line(double x, double from, double to) => new[] { new[] { x, from, 700 }, new[] { x, to, 100 } };
 
         [Test]
@@ -184,8 +231,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((spot.Value.X, spot.Value.Y, spot.Value.Heading), Is.EqualTo((1.0, 2.0, 90 * Math.PI / 180)));
         }
 
+        /// <summary>The Back 9 is in closed forest from top to bottom</summary>
         [TestCase("vail")]
-        public void OnVailEverySignIsClearOfRunsTreesLiftsAndEachOther(string slug)
+        [TestCase("breckenridge", "top The Back 9")]
+        public void EverySignIsClearOfRunsTreesLiftsAndEachOther(string slug, params string[] noPlace)
         {
             var pack = PackReader.Load(Repo.PackDir(slug));
             pack.LoadAllTiles();
@@ -205,7 +254,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (spot == null) { none.Add(site.Id); continue; }
                 stood.Add((site, spot.Value));
             }
-            Assert.That(none, Is.Empty, "no place");
+            string build = $"{slug} {pack.Meta.Build}";
+            Assert.That(none, Is.EquivalentTo(noPlace), $"no place on {build}");
             foreach (var (site, spot) in stood)
                 foreach (double along in new[] { -Post, Post })
                 {
@@ -222,7 +272,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 for (int j = 0; j < i; j++)
                     Assert.That(Geom2D.Length(stood[i].spot.X - stood[j].spot.X, stood[i].spot.Y - stood[j].spot.Y),
                         Is.GreaterThanOrEqualTo(20));
-            TestContext.Out.WriteLine($"{slug}: {stood.Count} stand");
+            TestContext.Out.WriteLine($"{build}: {stood.Count} stand");
+            if (slug != "vail") return;
             var born = stood.Single(s => s.site.Id == "split Born Free, Cub's Way");
             TestContext.Out.WriteLine($"Born Free and Cub's Way: {born.spot.X:F1}, {born.spot.Y:F1} "
                 + $"facing {born.spot.Heading * 180 / Math.PI:F0}");

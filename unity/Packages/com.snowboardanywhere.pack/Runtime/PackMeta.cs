@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("maxX")] public double MaxX;
         [JsonProperty("maxY")] public double MaxY;
 
+        public bool Contains(double x, double y) => x >= MinX && x <= MaxX && y >= MinY && y <= MaxY;
+
         /// <summary>from [minX, minY, maxX, maxY]</summary>
         internal static Box FromCorners(double[] a) => new Box { MinX = a[0], MinY = a[1], MaxX = a[2], MaxY = a[3] };
     }
