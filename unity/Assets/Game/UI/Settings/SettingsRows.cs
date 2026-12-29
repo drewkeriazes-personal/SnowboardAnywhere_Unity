@@ -417,7 +417,7 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("dayClock", "Clock", O((0.0, "Stopped"), (1.0, "Real time"), (12.0, "1 hour per 5 min"), (60.0, "1 hour per minute")),
                     "How fast the day passes while you ride: the sun, the shadows, the sky and the snow move with it. Stopped holds the sun where Time of day puts it. Now (real time) always follows the real clock.")
                     .Flag().With(r => r.get = s => s["dayClock"] is double v ? v : 0.0), // not in TS's defaults: a save without it is Stopped
-                Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season, for the height of the sun at a fixed hour."),
+                Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season: how deep the snow lies over the rocks, and the height of the sun at a fixed hour."),
             } },
 
             new Section { cat = "world", title = "Map", rows = new[] {

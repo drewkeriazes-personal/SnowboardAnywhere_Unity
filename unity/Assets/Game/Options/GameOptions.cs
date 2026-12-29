@@ -137,7 +137,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
-            new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
+            new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs and rock (FEAT-159)", min: 0),
             new OptionSpec("windSpeed", OptionKind.Number, false,
                 "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
             new OptionSpec("unload", OptionKind.Number, false,
@@ -230,7 +230,7 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
         /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards,
-        /// -quality, -newsnow; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
+        /// -quality, -newsnow, -snowday; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
         /// -spots, -before; the Editor
         /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over
         /// without a warning, with the word after them when it is not an option.
@@ -243,7 +243,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
-            "noocclusion", "midcards", "before", "quality", "newsnow",
+            "noocclusion", "midcards", "before", "quality", "newsnow", "snowday",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };

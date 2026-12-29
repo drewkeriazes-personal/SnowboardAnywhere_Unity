@@ -157,10 +157,13 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
             UI.GraphicsApply.ShadowMaps(conditions.Quality);
-            DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+            DrawDay(sky, Day(Args), conditions.SnowCover);
             BuiltLook.Plain = !conditions.Look.BuiltDetail;
             Object.FindFirstObjectByType<Buildings.Buildings>().Detailed = conditions.Look.BuiltDetail;
         }
+
+        /// <summary>Settings > Snow conditions for the stills (-snowday fresh, mid or spring), TS's mid-season day when not given</summary>
+        public static Sim.SnowDay Day(CommandArgs args) => Sim.WireText.ParseOr(args.Get("-snowday"), Sim.SnowDay.mid);
 
         /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
         public static void DrawDay(SkyRig sky, Sim.SnowDay day, double newSnow)
@@ -170,7 +173,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
             SetSkiLines(sky, newSnow);
-            TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
+            TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow, Options.SnowDepth));
         }
 
         static void SetSkiLines(SkyRig sky, double newSnow)

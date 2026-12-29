@@ -49,6 +49,17 @@ namespace SnowboardAnywhere.Sim
             };
         }
 
+        /// <summary>
+        /// <paramref name="day"/> with no new snow, for what is placed in the snowpack: a storm grows the new snow every frame,
+        /// and following it would place it all again
+        /// </summary>
+        public static SnowpackState Settled(SnowpackState day) =>
+            new SnowpackState { @base = day.@base, fresh = 0, sun = day.sun, @override = day.@override };
+
+        /// <summary>whether two snowpacks are the same but for their new snow</summary>
+        public static bool SameSettled(SnowpackState a, SnowpackState b) =>
+            a.@base == b.@base && a.sun == b.sun && a.@override == b.@override;
+
         /// <summary>the new and loose snow on open ground (m) from a new snow cover 0..1 and the snow conditions</summary>
         public static double NewSnow(double cover, SnowDay day) => NEW_SNOW * clamp(cover, 0, 1) + (day == SnowDay.fresh ? FRESH_DAY : 0);
 

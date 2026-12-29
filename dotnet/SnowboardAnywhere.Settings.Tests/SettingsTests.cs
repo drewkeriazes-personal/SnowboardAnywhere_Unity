@@ -33,8 +33,9 @@ namespace SnowboardAnywhere.Settings.Tests
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "gameplay/Time trial", "graphics/Display" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
-        /// a setting of Unity's own</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion", "quality", "pixelRatio" };
+        /// a setting of Unity's own, or a season that also buries the rock</summary>
+        static readonly string[] OwnDesc =
+            { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion", "quality", "pixelRatio", "month" };
         /// <summary>Unity has a real screen resolution, so TS's Resolution says what it is: the render scale against it</summary>
         static readonly Dictionary<string, string> OwnLabel = new Dictionary<string, string> { ["pixelRatio"] = "Render scale" };
 

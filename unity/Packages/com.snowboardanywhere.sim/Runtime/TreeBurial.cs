@@ -29,11 +29,11 @@ namespace SnowboardAnywhere.Sim
         public TreeBurial(PackReader pack, SnowpackState day)
         {
             _pack = pack;
-            Snow = new SnowpackState { @base = day.@base, fresh = 0, sun = day.sun, @override = day.@override };
+            Snow = Snowpack.Settled(day);
         }
 
         /// <summary>whether <paramref name="day"/> buries the trees as this does: the same snowpack but for its new snow</summary>
-        public bool Matches(SnowpackState day) => day.@base == Snow.@base && day.sun == Snow.sun && day.@override == Snow.@override;
+        public bool Matches(SnowpackState day) => Snowpack.SameSettled(day, Snow);
 
         /// <summary><paramref name="current"/> while it matches <paramref name="day"/>, else a new burial in it</summary>
         public static TreeBurial For(PackReader pack, TreeBurial current, SnowpackState day) =>

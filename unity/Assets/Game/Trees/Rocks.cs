@@ -25,6 +25,9 @@ namespace SnowboardAnywhere.Game.Trees
         readonly ColliderFeed _feed;
         readonly RecordCells _cells;
         readonly HashSet<RecordCell> _placed = new HashSet<RecordCell>();
+        /// <summary>placed in another season's snow: each keeps its rocks until its turn to be placed again</summary>
+        readonly HashSet<RecordCell> _stale = new HashSet<RecordCell>();
+        SnowpackState _snow;
 
         /// <summary>cells in range still being read, waiting for the ground under them, or not placed yet</summary>
         public int Pending { get; private set; }
@@ -58,6 +61,17 @@ namespace SnowboardAnywhere.Game.Trees
             ShowSnow();
         }
 
+        /// <summary>
+        /// The day's snowpack, whose settled part the rocks stand in (none until this is called): most are under a mid-winter's.
+        /// A change places the cells again, one a frame; new snow is left to the caps.
+        /// </summary>
+        public void SetSnowpack(SnowpackState day)
+        {
+            if (_snow != null && Snowpack.SameSettled(_snow, day)) return;
+            _snow = Snowpack.Settled(day);
+            _stale.UnionWith(_placed);
+        }
+
         /// <summary>hands <see cref="SnowCap"/> and the lee to the rocks' shader</summary>
         partial void ShowSnow();
 
@@ -78,7 +92,7 @@ namespace SnowboardAnywhere.Game.Trees
                 {
                     var c = _cells.Want(cx, cy);
                     var records = c.Records;
-                    if (records != null && (records.Length == 0 || _placed.Contains(c))) continue;
+                    if (records != null && (records.Length == 0 || (_placed.Contains(c) && !_stale.Contains(c)))) continue;
                     // the height tiles are asked for even while another cell takes this frame's placing
                     bool ready = records != null && GroundIn(c) && (_sink == null || _sink.Ready);
                     if (ready && !placedOne) { Place(c, records); placedOne = true; }
@@ -105,7 +119,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         void Place(RecordCell c, float[] records)
         {
-            var rocks = RockPlacer.Place(records, _ground, _feed != null);
+            var rocks = Array.FindAll(RockPlacer.Place(records, _ground, _feed != null, _snow), r => !r.Buried);
+            if (_stale.Remove(c)) _feed?.Drop(c);
             // the cell is the colliders' owner: a later visit is a new cell, so nothing is ever added twice
             foreach (var r in rocks)
                 if (r.Solid) _feed.Cylinder(c, r.Fit.X, r.Fit.Y, r.Fit.Radius, r.Fit.Base, r.Fit.Top, r.Fit.Wall ? 0 : 1, r.Fit.Ground);
@@ -128,6 +143,7 @@ namespace SnowboardAnywhere.Game.Trees
         void Dropped(RecordCell c)
         {
             if (!_placed.Remove(c)) return;
+            _stale.Remove(c);
             _feed?.Drop(c);
             _sink?.Remove((InstanceLayer.Rock, c.Cx, c.Cy));
         }
@@ -150,7 +166,7 @@ namespace SnowboardAnywhere.Game.Trees
             static uint Tone(double c) => TreeGpu.Quantize(c - TintLow, TintSpan);
             uint tint = Tone(r.TintR) | Tone(r.TintG) << 8 | Tone(r.TintB) << 16;
             uint tilt = Snorm16(r.TiltX) | Snorm16(r.TiltZ) << 16;
-            var centre = WorldFrame.Point(r.X, r.Y, r.Z - r.Size * RockShape.SinkOf(r.Type));
+            var centre = WorldFrame.Point(r.X, r.Y, r.Z - r.Sink - r.Size * RockShape.SinkOf(r.Type));
             return TreeGpu.Extra(centre, r.Size, 0, r.Yaw / (2 * Math.PI), type, r.Variant, tint, tilt);
         }
 

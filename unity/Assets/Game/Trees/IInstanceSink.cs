@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>
         /// <paramref name="instances"/> under <paramref name="key"/>; with <paramref name="ground"/> (a pack rect: min x,
-        /// min y, max x, max y) they wait until the ground drawn there is real
+        /// min y, max x, max y) they wait until the ground drawn there is real. No instances takes out what was there
         /// </summary>
         void Put((int layer, int cx, int cy) key, TreeGpu[] instances, InstanceBounds bounds, double[] ground = null);
 
