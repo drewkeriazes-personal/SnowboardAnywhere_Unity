@@ -69,16 +69,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             AssertBroken(ribbon, 1);
         }
 
-        /// <summary>slot 0 joined the ring's last slot, which is newer than it, so nothing broke that join before this stroke</summary>
+        /// <summary>slot 0 joins the ring's last slot across the wrap, until that slot is laid again</summary>
         [Test]
-        public void AStrokeStartedInAUsedSlotDropsItsOldJoin()
+        public void OverwritingTheLastSlotBreaksTheJoinAcrossTheWrap()
         {
-            Lay(TrackRing.Max * 2);
+            Lay(TrackRing.Max + 1);
             _lane.Flush();
             AssertJoin(AssertCopiesMatch(), TrackRing.Max - 1, 0);
 
-            _lane.Gap();
-            Lay(1);
+            Lay(TrackRing.Max - 1);
             _lane.Flush();
             AssertBroken(AssertCopiesMatch(), 0);
         }
