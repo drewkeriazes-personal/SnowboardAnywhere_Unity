@@ -167,9 +167,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.Less(Time.realtimeSinceStartup - s, 30, "the readback and the write finish");
                 yield return null;
             }
-            var tex = MenuStillKeep.Load(keep.Kept("medium"));
+            var tex = new Texture2D(2, 2); // the menu's own load leaves no pixels to read
+            Assert.True(tex.LoadImage(File.ReadAllBytes(keep.Kept("medium"))));
             Object.Destroy(cam.gameObject);
-            Assert.NotNull(tex);
             Assert.AreEqual((Screen.width, Screen.height), (tex.width, tex.height), "the window's size");
             Assert.AreEqual(0, UiMarks.Count(tex.GetPixels32(), green), "no menu in the still");
             Object.Destroy(tex);
