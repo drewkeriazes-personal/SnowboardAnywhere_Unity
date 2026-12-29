@@ -85,7 +85,7 @@ Shader "SnowboardAnywhere/Bootprints"
                 }
                 s.sun = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
-                float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws));
+                float3 c = SnowLight(s, sun, normalize(_WorldSpaceCameraPos - i.ws), i.ws);
                 return half4(c, i.col.a);
             }
             ENDHLSL

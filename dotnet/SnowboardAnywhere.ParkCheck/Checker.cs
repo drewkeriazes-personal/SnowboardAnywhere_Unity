@@ -25,20 +25,20 @@ namespace SnowboardAnywhere.ParkCheck
         readonly PackParks _tried;
 
         /// <param name="sizes">also try every size at each jump's spot</param>
-        public static Report Check(PackReader pack, ParksBlock block, bool sizes, Action<string> logError)
+        public static Report Check(LoadedPack pack, ParksBlock block, bool sizes)
         {
-            var report = new Report { Pack = pack.Meta.Slug, Build = pack.Meta.Build, Ok = true };
+            var report = new Report { Pack = pack.Pack.Meta.Slug, Build = pack.Pack.Meta.Build, Ok = true };
             if (block == null) return report;
-            var check = new Checker(pack, block, sizes, logError);
+            var check = new Checker(pack, block, sizes);
             foreach (var park in block.Parks) report.Parks.Add(check.Row(park));
             foreach (var pipe in block.Pipes) report.Pipes.Add(check.Row(pipe));
             report.Ok = report.Pipes.All(p => p.Ok) && report.Parks.All(p => p.Lines.All(l => l.Features.All(f => f.Ok)));
             return report;
         }
 
-        Checker(PackReader pack, ParksBlock block, bool sizes, Action<string> logError)
+        Checker(LoadedPack pack, ParksBlock block, bool sizes)
         {
-            _ride = new ParkRide(pack, new Features { Parks = block }, logError);
+            _ride = new ParkRide(pack, new Features { Parks = block });
             var trials = new ParksBlock();
             trials.Pipes.AddRange(block.Pipes);
             if (sizes)

@@ -11,6 +11,8 @@ namespace SnowboardAnywhere.Pack
     {
         readonly int tilesX, tilesY;
         readonly T[] tiles;
+        /// <summary>the tiles <see cref="SetAside"/> took out; null until it has</summary>
+        T[] aside;
 
         public TileGrid(GridMeta meta)
         {
@@ -30,6 +32,21 @@ namespace SnowboardAnywhere.Pack
                 throw new ArgumentOutOfRangeException(nameof(tx), $"tile {tx}_{ty} is outside the {tilesX} x {tilesY} grid");
             Volatile.Write(ref tiles[ty * tilesX + tx], data); // release: the samples are written before the tile can be seen
         }
+
+        /// <summary>every tile out, as before the first was loaded, and kept decoded for <see cref="Aside"/></summary>
+        public void SetAside()
+        {
+            aside ??= new T[tiles.Length];
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                if (tiles[i] == null) continue;
+                aside[i] = tiles[i];
+                Volatile.Write(ref tiles[i], null);
+            }
+        }
+
+        /// <summary>the tile as it was when it was set aside, or null</summary>
+        public T Aside(int tx, int ty) => aside != null && Inside(tx, ty) ? aside[ty * tilesX + tx] : null;
 
         public int Count
         {

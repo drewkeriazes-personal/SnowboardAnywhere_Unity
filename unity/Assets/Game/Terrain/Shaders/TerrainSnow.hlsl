@@ -5,6 +5,7 @@
 #ifndef SBA_TERRAIN_SNOW
 #define SBA_TERRAIN_SNOW
 #include "TerrainTerms.hlsl"
+#include "LampLight.hlsl"
 
 #define SNOW float3(0.93, 0.95, 1.0)
 #define SNOW_SHADE float3(0.72, 0.80, 0.96)
@@ -90,8 +91,8 @@ struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKe
 // the light that crosses a cast shadow's soft edge inside the snow comes out blue, as at the sun's own terminator
 #define EDGE_TINT 0.35
 
-// The sun with wrap and subsurface, the GGX sheen, the glints and the hemisphere fill: linear light, no fog or haze
-float3 SnowLight(SnowSurface s, Light sun, float3 v)
+// The sun with wrap and subsurface, the GGX sheen, the glints, the hemisphere fill and any lamps: linear light, no fog or haze
+float3 SnowLight(SnowSurface s, Light sun, float3 v, float3 positionWS)
 {
     float lit = sun.shadowAttenuation;
     float3 open = sun.color * lit, col = open * s.sun.x;
@@ -104,7 +105,8 @@ float3 SnowLight(SnowSurface s, Light sun, float3 v)
     float3 fill = SampleSH(s.n) * s.albedo * s.ao * SkyTint(s.shade);
     float glance = pow(1.0 - saturate(dot(s.n, v)), 5.0);
     float3 sheen = SampleSH(reflect(-v, s.n)) * (s.ao * s.ice * (0.04 + 0.5 * glance));
-    return diffuse + spec + fill + sheen;
+    float3 lamps = LampLight(positionWS, s.n) * s.albedo * lerp(1.0, s.ao, AO_DIRECT);
+    return diffuse + spec + fill + sheen + lamps;
 }
 
 #endif

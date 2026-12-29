@@ -4,6 +4,7 @@
 // the armpits, the neck under the helmet). The constants are taste calls (FEAT-734): the rim's power is GhostBody's.
 #ifndef SNOWBOARDANYWHERE_RIDER_STYLE
 #define SNOWBOARDANYWHERE_RIDER_STYLE
+#include "Assets/Game/Terrain/Shaders/LampLight.hlsl"
 
 static const half3 RIDER_SHADOW_TINT = half3(0.9, 0.94, 1.06);
 static const half RIDER_BAND = 0.08, RIDER_RIM = 0.25, RIDER_RIM_POWER = 2.5, RIDER_AO_DIRECT = 0.5;
@@ -15,7 +16,8 @@ void RiderStyleBefore(inout InputData d, inout SurfaceData s, half ao)
     d.bakedGI *= RIDER_SHADOW_TINT;
 }
 
-// after the lighting: the band and the rim from the main light only, then half the occlusion on the direct light
+// after the lighting: the band and the rim from the main light only, the lamps beside a lit run, then half the occlusion
+// on the direct light
 half3 RiderStyleAfter(half3 color, InputData d, SurfaceData s, half ao)
 {
     Light sun = GetMainLight(d.shadowCoord, d.positionWS, d.shadowMask);
@@ -25,6 +27,7 @@ half3 RiderStyleAfter(half3 color, InputData d, SurfaceData s, half ao)
     half band = max(0, (nl * 0.5h + 0.5h) - saturate(nl));
     half rim = pow(1 - saturate(dot(d.normalWS, d.viewDirectionWS)), RIDER_RIM_POWER) * saturate(nl + 0.25h);
     color += lit * (RIDER_BAND * band * s.albedo + RIDER_RIM * rim);
+    color += LampLight(d.positionWS, d.normalWS) * s.albedo;
     return color * lerp(1, ao, RIDER_AO_DIRECT);
 }
 
