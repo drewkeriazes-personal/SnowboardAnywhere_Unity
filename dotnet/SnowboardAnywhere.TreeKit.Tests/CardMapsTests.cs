@@ -131,6 +131,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             {
                 Atlas = I(true), Detail = I(false), ImpAlbedo = I(true), ImpNormal = I(false), ImpSnow = I(false),
                 Lod0 = new[] { M(1) }, Lod0Mid = new[] { M(2) }, Lod1 = new[] { M(3) }, Shrubs = new[] { M(4), null },
+                Close = new[] { null, M(5) },
                 HalfW = new[] { 1.5 }, CrownRatio = new[] { 0.25 },
             };
         }
@@ -146,6 +147,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
             Assert.AreEqual(3f, k.Lod1[0].Pos[0]);
             Assert.AreEqual(3, k.Lod0Mid[0].CastCount);
             Assert.IsNull(k.Shrubs[1]);
+            Assert.IsNull(k.Close[0], "a species with no close tree");
+            Assert.AreEqual(5f, k.Close[1].Pos[0]);
             Assert.AreEqual(1.5, k.HalfW[0]); Assert.AreEqual(0.25, k.CrownRatio[0]);
         }
 

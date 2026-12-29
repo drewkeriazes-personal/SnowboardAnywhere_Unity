@@ -3,6 +3,7 @@
 // URP's final sRGB write shows TS's value. Pass 0 encodes it to sRGB into a half-float target with mips, as TS's lens
 // target holds it (TS's mips and blur taps average encoded values); pass 1 is TS's FRAG on that target; pass 2 runs the
 // same maths on fixture rows (LensCheck.Pixels: row 0 the pixel, rows 1 and 2 its two blurs, all encoded).
+// Past TS: pass 1 adds the sun's glare (LensGlare.cs) over the lens's own picture.
 Shader "Hidden/SnowboardAnywhere/GoggleLens"
 {
     SubShader
@@ -64,13 +65,106 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
         {
             Name "Lens"
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex GlareVert
             #pragma fragment Frag
-            float4 Frag(Varyings i) : SV_Target
+            #pragma target 4.5
+            #pragma multi_compile_local _ _SA_DEPTH_MS
+
+            // lengths are half-heights of the picture from its middle
+            float4 _SA_GlareSun;    // xy the sun, z the glare's strength, w how far round the sun to look for what hides it
+            float4 _SA_GlareColour; // rgb the ghosts' colour, w the picture's aspect
+            float4 _SA_GlareHalo;   // x its peak, y its size squared, z the share of the glare a black pixel takes, w the halo's on the ground
+            float4 _SA_Ghosts[3];   // xy the middle, z 1 / radius squared, w the peak
+
+            // the camera depth attachment, its samples where it is bound multisampled (as SkyAtmosphere.shader)
+            #if defined(_SA_DEPTH_MS)
+            Texture2DMS<float> _SA_DepthMS;
+            #else
+            Texture2D<float> _SA_Depth;
+            #endif
+
+            #define LOOKS 16
+            // the glare's strength past what stands in front of the sun: the share of a disc round it with nothing drawn on it
+            float Glare()
             {
+                if (_SA_GlareSun.z <= 0.0) return 0.0;
+                uint w, h;
+            #if defined(_SA_DEPTH_MS)
+                uint n;
+                _SA_DepthMS.GetDimensions(w, h, n);
+            #else
+                _SA_Depth.GetDimensions(w, h);
+            #endif
+                float open = 0.0;
+                [loop] for (uint k = 0; k < LOOKS; k++)
+                {
+                    float r = _SA_GlareSun.w * sqrt((k + 0.5) / LOOKS), a = k * 2.399963; // the golden angle: an even disc
+                    float2 at = _SA_GlareSun.xy + r * float2(cos(a), sin(a));
+                    float2 uv = 0.5 + 0.5 * at / float2(_SA_GlareColour.w, 1.0);
+                    int2 px = clamp(int2(uv * float2(w, h)), 0, int2(w, h) - 1);
+            #if defined(_SA_DEPTH_MS)
+                    float raw = _SA_DepthMS.Load(px, k % n);
+            #else
+                    float raw = _SA_Depth.Load(int3(px, 0));
+            #endif
+                    open += raw == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+                }
+                return _SA_GlareSun.z * open / LOOKS;
+            }
+
+            // the share of a pixel with nothing drawn on it: open sky
+            float Sky(float2 uv)
+            {
+                float open = 0.0;
+                uint w, h;
+            #if defined(_SA_DEPTH_MS)
+                uint n;
+                _SA_DepthMS.GetDimensions(w, h, n);
+                [loop] for (uint k = 0; k < n; k++) open += _SA_DepthMS.Load(int2(uv * float2(w, h)), k) == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+                return open / n;
+            #else
+                _SA_Depth.GetDimensions(w, h);
+                return _SA_Depth.Load(int3(uv * float2(w, h), 0)) == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+            #endif
+            }
+
+            struct GlareVaryings
+            {
+                Varyings blit;
+                nointerpolation float glare : TEXCOORD1;
+            };
+
+            GlareVaryings GlareVert(Attributes i)
+            {
+                GlareVaryings o;
+                o.blit = Vert(i);
+                o.glare = Glare(); // here, so it is looked up three times a frame and not once a pixel
+                return o;
+            }
+
+            float3 AddGlare(float3 c, float2 uv, float strength)
+            {
+                float2 p = (2.0 * uv - 1.0) * float2(_SA_GlareColour.w, 1.0), d = p - _SA_GlareSun.xy;
+                float3 halo = _SA_GlareHalo.x * _SA_GlareHalo.y / (_SA_GlareHalo.y + dot(d, d)) * _SA_Lens0.rgb, g = 0.0;
+                [unroll] for (int k = 0; k < 3; k++)
+                {
+                    float2 e = p - _SA_Ghosts[k].xy;
+                    float f = saturate(1.0 - dot(e, e) * _SA_Ghosts[k].z);
+                    g += _SA_Ghosts[k].w * f * f * _SA_GlareColour.rgb;
+                }
+                float L = dot(c, float3(0.2126, 0.7152, 0.0722));
+                float sky = Sky(uv), ground = lerp(_SA_GlareHalo.z, 1.0, L);
+                g = g * lerp(ground, 1.0, sky) + halo * lerp(_SA_GlareHalo.w * ground, 1.0, sky);
+                return saturate(c + strength * g * (1.0 - c));
+            }
+
+            float4 Frag(GlareVaryings v) : SV_Target
+            {
+                Varyings i = v.blit;
                 float2 uv = i.texcoord;
                 float3 s = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_TrilinearClamp, uv, 0).rgb;
-                return float4(Lens(s, Blur(uv, _SA_Lens2.x, _SA_Lens3.xy), Blur(uv, _SA_Lens2.y, _SA_Lens3.zw)), 1);
+                float3 c = Lens(s, Blur(uv, _SA_Lens2.x, _SA_Lens3.xy), Blur(uv, _SA_Lens2.y, _SA_Lens3.zw));
+                return float4(v.glare > 0.0 ? AddGlare(c, uv, v.glare) : c, 1);
             }
             ENDHLSL
         }

@@ -26,6 +26,11 @@ namespace SnowboardAnywhere.Sim
         public double Afternoon { get; private set; }
         /// <summary>the mogul field's shape knobs (-mogulShape), fixed for the ground's life as its chunks are built with it</summary>
         public readonly MogulShape mogulShape;
+        /// <summary>
+        /// the season's snow on the rock the rider meets (<see cref="RockSnow"/>), replaced whole when it changes; null: none,
+        /// the rock of the pack's bare ground, as TS
+        /// </summary>
+        public SnowpackState Snow;
         /// <summary>FEAT-216: the tree wells near the rider (m, &lt;= 0, added to terrainHeight); null: none</summary>
         public TreeWells wells;
         /// <summary>the shapes built into the snow (park jumps), added to terrainHeight with their exact slope; null: none</summary>

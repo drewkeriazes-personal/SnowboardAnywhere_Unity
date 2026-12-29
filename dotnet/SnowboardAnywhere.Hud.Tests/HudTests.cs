@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Hud.Tests
             var st = stats;
             st.debug = debug;
             const double DT = 1.0 / 60;
-            var r = new Rider(new BandGround(), null);
+            // the words are what is tested: TS's ride has the first landing rules
+            var r = new Rider(new BandGround(), null) { LandKnobs = LandTune.Off };
             r.Reset(0, 0, 0);
             var rs = new RunStats(runs(), new MemorySaveStore());
             RunSummary summary = null;
@@ -336,6 +337,48 @@ namespace SnowboardAnywhere.Hud.Tests
                 n++;
             }
             TestContext.WriteLine($"{n} trial panels identical");
+        }
+
+        static Best BestOf(double time, GhostStyle? challenge = null) => new Best { time = time, challenge = challenge };
+
+        /// <summary>the armed line and the finish name Challenge and its style; Speed's say nothing new</summary>
+        [Test]
+        public void ChallengeIsNamedArmedAndAtTheFinish()
+        {
+            const string Fire = "Challenge · Fire ghost";
+            var trial = new TimeTrial("hud", new List<Course>(), null) { state = TrialState.armed };
+            var hud = new TrialText();
+            hud.OnEvent(new TrialEvent { kind = TrialEventKind.armed }, 1);
+            string Shown() => Panel(hud.Update(0.01, trial, true));
+            Assert.AreEqual("Ride through the gate to start", Shown());
+            trial.setMode(JumpMode.Real, null, GhostStyle.Fire);
+            Assert.AreEqual($"{Fire}\nRide through the gate to start", Shown(), "switched while armed: named at once");
+
+            trial.state = TrialState.idle;
+            var best = BestOf(42.17, GhostStyle.Fire);
+            hud.OnEvent(new TrialEvent { kind = TrialEventKind.finish, time = 42.17, best = best, isBest = true }, 0);
+            Assert.AreEqual($"{Fire}\nNew best 42.17", Shown());
+            trial.setMode(JumpMode.Real);
+            Assert.AreEqual($"{Fire}\nNew best 42.17", Shown(), "back in Speed, the time is still a Challenge one");
+            hud.OnEvent(new TrialEvent { kind = TrialEventKind.finish, time = 50, best = best }, 0);
+            Assert.AreEqual($"{Fire}\nFinished 50.00 (best 42.17)", Shown());
+            hud.OnEvent(new TrialEvent { kind = TrialEventKind.finish, time = 40, best = BestOf(40), isBest = true }, 0);
+            Assert.AreEqual("New best 40.00", Shown(), "Speed's finish as before");
+        }
+
+        [Test]
+        public void TheStartSaysWhoseGhostRides()
+        {
+            var trial = new TimeTrial("hud", new List<Course>(), null);
+            var hud = new TrialText();
+            string Start(Best best, Best lent)
+            {
+                hud.OnEvent(new TrialEvent { kind = TrialEventKind.start, best = best, lent = lent }, 0);
+                return Panel(hud.Update(0.01, trial, true));
+            }
+            Assert.AreEqual("Racing your Speed ghost: 42.17", Start(null, BestOf(42.17)));
+            Assert.AreEqual("Ghost: 42.17", Start(BestOf(42.17, GhostStyle.Fire), null));
+            Assert.AreEqual("No ghost yet: set the time", Start(null, null));
         }
 
         static Outrun OutrunOf(JsonElement o)

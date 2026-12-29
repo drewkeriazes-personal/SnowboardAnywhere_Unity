@@ -120,7 +120,8 @@ namespace SnowboardAnywhere.Sim
             return true;
         }
 
-        static void Trip(Rider r, double side)
+        /// <summary>the edge on `side` catches and he goes over it</summary>
+        internal static void Trip(Rider r, double side)
         {
             r.CatchSide = side; // before the news of the fall, which names the edge
             r.Crash(1.3, why: FallReason.Catch); r.CrashSide = side; r.CrashFall = 0; r.LastHit = "catch";

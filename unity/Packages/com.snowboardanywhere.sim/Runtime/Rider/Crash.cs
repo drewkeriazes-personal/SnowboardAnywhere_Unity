@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Sim
         {
             r.OnGround = true; r.AirTime = 0;
             r.Spin = 0; r.SpinCharge = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
-            r.OffKicker = false;
+            r.OffKicker = r.PoppedKicker = false;
             r.EndLatePop();
         }
 

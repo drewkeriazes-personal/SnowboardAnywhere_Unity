@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double jump = 0;
             for (int k = 0; k < 600 && Math.Abs(r.Spin) < a - 0.03; k++) jump = Math.Max(jump, run(r, 1, steer(s)));
             int kk = 0;
-            while (!r.OnGround && kk++ < 600) jump = Math.Max(jump, run(r, 1, input()));
+            while (!r.OnGround && kk++ < 600) jump = Math.Max(jump, run(r, 1, new Input { Squat = true })); // a 4 m drop
             return (jump, r.OnGround);
         }
 

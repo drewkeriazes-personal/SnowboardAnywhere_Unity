@@ -196,12 +196,10 @@ namespace SnowboardAnywhere.Game.App
         {
             var kept = _picture();
             if (kept != null) return kept;
-            _panel.Camera = Stage.Camera; // the UI is laid over its own camera only
             bool riding = _app.State != AppState.Menu;
             if (riding) _app.Scene.ShowRider(false);
             _shot = MenuStillKeep.Shoot(_game);
             if (riding) _app.Scene.ShowRider(true);
-            _panel.Camera = _game;
             return _shot;
         }
 

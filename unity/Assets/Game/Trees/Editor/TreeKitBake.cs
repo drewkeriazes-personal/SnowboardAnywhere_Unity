@@ -72,6 +72,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 Lod0 = l0.SelectMany(v => v).ToArray(),
                 Lod0Mid = TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Lod1 = l1.SelectMany(v => v).ToArray(),
+                Close = TreeShapes.CloseUp(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Shrubs = ShrubShapes.Build(atlas.CellMean, atlas.BarkMean),
                 HalfW = TreeShapes.HalfWidths(l0),
                 CrownRatio = species.CrownRatio.ToArray(),

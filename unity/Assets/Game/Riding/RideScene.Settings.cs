@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Game.Riding
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
             _lens.Strength = look.LensStrength;
+            _lens.Glare = look.GoggleGlare;
             Trees.density = look.TreeDensity;
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
@@ -61,6 +62,7 @@ namespace SnowboardAnywhere.Game.Riding
             _deform.enabled = look.Deform;
             Sky.Glare = look.SnowGlare;
             Sky.CloudShadows = look.CloudShade;
+            Sky.SkySides = !_options.NoSkySide;
             BuiltLook.Plain = !look.BuiltDetail;
             if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
@@ -71,7 +73,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts?.Markers.SetActive(look.ShowMarkers);
             if (Trial != null)
             {
-                Trial.Ghost.Style = GhostLook.Parse(s.str("ghostStyle"));
+                Trial.Ghost.Style = GhostStyles.Parse(s.str("ghostStyle"));
                 Trial.Ghost.Abilities = s.on("ghostAbilities");
             }
             if (all || what == "newSnow") _snowCover = look.NewSnow;
@@ -129,9 +131,11 @@ namespace SnowboardAnywhere.Game.Riding
                     ApplyConditions(Look());
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
+                case "nogoggleglare": _lens.Glare = Look().GoggleGlare; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;
+                case "noskyside": Sky.SkySides = !_options.NoSkySide; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "oldsnow":
                 case "groomed": ApplyBoardSound(); break;
@@ -216,7 +220,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// What the new snow and the season set (TS RideFrame.snowDay): the mogul fields softened by new snow, their creep
-        /// through the season, and the snowpack the wells, shrubs and the far ground read
+        /// through the season, and the snowpack the wells, shrubs, rocks and the ground read
         /// </summary>
         void ApplySnowpack()
         {
@@ -224,10 +228,12 @@ namespace SnowboardAnywhere.Game.Riding
             int seasonMonth = SeasonMonth;
             Terrain.SetMoguls(_options.NoMoguls ? 0 : DaySnow.BumpsLeft(_snowCover), TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
-            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
-            // through where it is thin
+            // the shrubs and rocks sink into the season's snowpack (-snowdepth sets one depth everywhere), it hides the ground's
+            // rock, drawn and ridden, and far off the plants show through where it is thin
             var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
             Shrubs.SetSnowpack(snowpack);
+            Rocks.SetSnowpack(snowpack);
+            Session.Ground.Snow = snowpack;
             TerrainLook.SetSnowpack(snowpack);
             // the trees and their trunks sink into its settled part (a storm's new snow leaves them as they are)
             Trees.burial = Trees.knobs.SnowBurial ? TreeBurial.For(Session.Pack, Trees.burial, snowpack) : null;

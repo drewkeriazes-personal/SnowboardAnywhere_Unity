@@ -142,6 +142,20 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(store.getItem("session-day"), Is.EqualTo("{\"date\":\"2026-11-30\",\"vertical\":944,\"runs\":1,\"lifts\":0}"));
         }
 
+        /// <summary>a Challenge best goes in beside Speed's, and only a better one of its own keeps it out</summary>
+        [Test]
+        public void ChallengeBestsImportApart()
+        {
+            var store = new MemorySaveStore();
+            store.setItem("ghost:vail:simba:real", "{\"time\":50,\"jumpMode\":\"real\"}");
+            store.setItem("ghost:vail:simba:real:challenge:ice", "{\"time\":30,\"jumpMode\":\"real\",\"challenge\":\"ice\"}");
+            var r = SaveImport.import(file("{\"ghost:vail:simba:real:challenge:fire\":{\"time\":40,\"jumpMode\":\"real\",\"challenge\":\"fire\"},"
+                + "\"ghost:vail:simba:real:challenge:ice\":{\"time\":35,\"jumpMode\":\"real\",\"challenge\":\"ice\"}}"), store);
+            Assert.That(r.imported, Is.EquivalentTo(new[] { "ghost:vail:simba:real:challenge:fire" }));
+            Assert.That(r.kept, Is.EquivalentTo(new[] { "ghost:vail:simba:real:challenge:ice" }));
+            Assert.That(store.getItem("ghost:vail:simba:real"), Is.EqualTo("{\"time\":50,\"jumpMode\":\"real\"}"), "Speed's stays");
+        }
+
         [TestCase("not json", "not a SnowboardAnywhere save export")]
         [TestCase("{\"format\":\"snowboardanywhere-saves\",\"version\":1,\"saves\":{\"x\"", "not a SnowboardAnywhere save export")]
         [TestCase("{\"format\":\"other\",\"version\":1,\"saves\":{}}", "not a SnowboardAnywhere save export")]

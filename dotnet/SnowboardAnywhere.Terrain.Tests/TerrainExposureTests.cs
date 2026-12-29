@@ -202,6 +202,70 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
+        public void UnderAWintersSnowTheDrawnRockIsStillTheRiddenRock()
+        {
+            Open("vail");
+            Settle(RimX, RimY);
+            var g = terrain.Moguls.Ground;
+            var c = Under(RimX, RimY, r => r == Exposure.finestChunkRes(g, RimX, RimY));
+            Assert.NotNull(c, "the finest chunk under the rim is drawn");
+            var o = Rebuild(c);
+            g.Snow = Snowpack.snowpackState(2, SnowDay.mid, 0);
+            var sampler = new ExposureSampler(g);
+            var ex = new double[2];
+            int hidden = 0;
+            for (int j = 0; j <= ChunkMesh.N; j++)
+                for (int i = 0; i <= ChunkMesh.N; i++)
+                {
+                    double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
+                    var v = o.Verts[ChunkMesh.Vi(i, j)];
+                    if (Want(x, y, c.Res).steep > 0.01) continue; // the shader takes steep per pixel
+                    sampler.at(x, y, ex);
+                    // Terrain.shader's classes block, from what the vertex carries
+                    double nx = v.Normal.X / v.Normal.Y, ny = v.Normal.Z / v.Normal.Y, slope = Math.Acos(v.Normal.Y);
+                    var snow = new RockSnow(RockSnow.Depth(g.Snow, Bare(x, y, c.Res), nx, ny), v.Track.W / 127.0);
+                    double bare = v.Mask.R / 255.0, scour = v.Exposure.R / 255.0 * (1 - v.Mask.A / 255.0);
+                    double rock = Math.Max(snow.Mask(bare, slope, c.Res), snow.Crest * scour);
+                    double scree = snow.Talus(Math.Max(v.Mask.G / 255.0, 0.9 * v.Exposure.G / 255.0)) * (1 - rock);
+                    Assert.AreEqual(ex[0], rock, 4 / 255.0, $"rock at {x}, {y}");
+                    Assert.AreEqual(ex[1], scree, 4 / 255.0, $"scree at {x}, {y}");
+                    if (rock < Math.Max(bare, Exposure.ScourWeight * scour) - 0.1) hidden++;
+                }
+            ChunkMesh.Return(o.Verts);
+            Assert.Greater(hidden, 0, "the snow hides some of it");
+        }
+
+        [Test]
+        public void EveryChunkSaysWhatIsACliff()
+        {
+            const double cliffX = -652, cliffY = 1650; // Prima Cornice
+            Open("vail");
+            Settle(cliffX, cliffY);
+            foreach (var spacing in terrain.Shown.GroupBy(k => k.Res))
+            {
+                var c = spacing.OrderBy(k => Dist(k, cliffX, cliffY)).First();
+                var o = Rebuild(c);
+                double d = Math.Max(Exposure.RIDGE_D, c.Res);
+                var aux = ChunkMesh.SetsFor(terrain.Pack, Math.Max(c.Res, 4));
+                double At(double x, double y) =>
+                    c.Res < Exposure.RIDGE_D ? ChunkMesh.Height(aux, terrain.Pack.Meta.ZMin, x, y) : Bare(x, y, c.Res);
+                int cliffs = 0;
+                for (int j = 0; j <= ChunkMesh.N; j++)
+                    for (int i = 0; i <= ChunkMesh.N; i++)
+                    {
+                        double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
+                        double want = RockSnow.Cliff(Exposure.Across(At(x + d, y), At(x - d, y), At(x, y + d), At(x, y - d), d), d);
+                        double got = o.Verts[ChunkMesh.Vi(i, j)].Track.W / 127.0;
+                        Assert.AreEqual(want, got, 1 / 127.0, $"at {x}, {y} ({c.Res} m)");
+                        if (got > 0.5) cliffs++;
+                    }
+                ChunkMesh.Return(o.Verts);
+                TestContext.WriteLine($"{c.Res} m chunk: {cliffs} cliff vertices");
+                if (c.Res <= 2 && c.MinX <= cliffX && cliffX <= c.MinX + c.Size) Assert.Greater(cliffs, 0, "Prima Cornice is one");
+            }
+        }
+
+        [Test]
         public void TheWellsDoNotMoveTheRock()
         {
             Open("vail");

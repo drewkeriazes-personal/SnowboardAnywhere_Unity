@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.World;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -21,6 +22,27 @@ namespace SnowboardAnywhere.Game.Sky
             double strength = CloudStrength;
             return strength > 0 ? cloudShade.Share(x, y, z, Light.LightDirPack, CloudWind, Weather.Coverage(Drawn), strength) : 1;
         }
+
+        static readonly int SunSeenId = Shader.PropertyToID("_SA_SunSeen");
+
+        /// <summary>the share of the sun's disc the sky drawn lets through to a pack point (not what stands on the ground)</summary>
+        public double SunSeen(double x, double y, double z)
+        {
+            double up = CloudShade.SunUp(Light, TrueSunElevation);
+            return up > 0 && pass?.Clouds != null
+                ? up * cloudShade.SunSeen(x, y, z, Light.SunDirPack, CloudWind, Weather.Coverage(Drawn)) : up;
+        }
+
+        /// <summary>as this camera starts to draw: toward the sun, and how much of it there is, for the goggles' glare</summary>
+        void SunFor(Camera cam)
+        {
+            var (x, y, z) = WorldFrame.ToPack(cam.transform.position);
+            Vector4 sun = SunDir;
+            sun.w = (float)SunSeen(x, y, z);
+            Shader.SetGlobalVector(SunSeenId, sun);
+        }
+
+        static void NoSun() => Shader.SetGlobalVector(SunSeenId, Vector4.zero);
 
         /// <summary>null, said once, with no shader for it</summary>
         CloudShadePass ShadePass()

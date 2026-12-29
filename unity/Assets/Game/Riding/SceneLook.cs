@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the goggle lens id: -lens over the setting, rose without either</summary>
         public string Lens { get; private set; }
         public float LensStrength { get; private set; }
+        /// <summary>the sun's glare in the goggles, at every quality; not under -nogoggleglare</summary>
+        public bool GoggleGlare { get; private set; }
         /// <summary>0.25..1</summary>
         public float TreeDensity { get; private set; }
         /// <summary>0..1</summary>
@@ -115,6 +117,7 @@ namespace SnowboardAnywhere.Game.Riding
                 SeeThroughTrees = s.on("seeThroughTrees"),
                 Lens = o.Lens ?? s.str("goggleLens") ?? "rose",
                 LensStrength = (float)s.num("lensStrength"),
+                GoggleGlare = !o.NoGoggleGlare,
                 TreeDensity = Math.Clamp((float)s.num("treeDensity"), 0.25f, 1f),
                 Forest = Math.Clamp((float)s.num("forestDensity"), 0f, 1f),
                 Shadows = s.on("shadows"),

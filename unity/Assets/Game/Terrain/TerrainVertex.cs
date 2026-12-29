@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// _TerrainPackOrigin. Mogul: the mogul field's inputs (<see cref="TerrainMoguls.Vertex"/>: raw amplitude, draw path,
     /// downhill vector) and MogLine its tree line weight, zero on chunks coarser than 16 m. Track: the old tracks' travel
     /// direction (pack east, north; length the coherence) and density (<see cref="TerrainTracks"/>), zero on chunks coarser
-    /// than 4 m. Exposure: the ridge scour (R, before its forest gate) and the talus apron (G, zero on chunks coarser than
+    /// than 4 m; its fourth byte, on
+    /// every chunk, how much of a cliff the ground is (<see cref="TerrainExposure"/>). Exposure: the ridge scour (R, before its forest gate) and the talus apron (G, zero on chunks coarser than
     /// 8 m), <see cref="TerrainExposure"/>; zero where the build has none; B and A the slope of a groomed run's afternoon bumps
     /// (<see cref="TerrainMoguls.SoftSlope"/>). Lift: how far the shader raises forested ground
     /// by its canopy past the drawn trees (m, <see cref="TerrainLift"/>), zero on chunks with the mask.
@@ -68,7 +69,7 @@ namespace SnowboardAnywhere.Game.Terrain
     {
         public sbyte X, Y, Z, W;
 
-        public static Snorm8x4 From(Float3 v) => new Snorm8x4 { X = B(v.X), Y = B(v.Y), Z = B(v.Z) };
+        public static Snorm8x4 From(Float3 v, float w = 0) => new Snorm8x4 { X = B(v.X), Y = B(v.Y), Z = B(v.Z), W = B(w) };
 
         static sbyte B(float f) => (sbyte)Math.Round(Math.Max(-1f, Math.Min(1f, f)) * 127);
 

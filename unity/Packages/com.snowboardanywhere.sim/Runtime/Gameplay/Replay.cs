@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Sim
         const int MAX = 24000;
 
         public readonly List<ReplaySample> samples = new List<ReplaySample>();
+        /// <summary>the landings that went wrong, and when in the session (s)</summary>
+        readonly List<(double t, Landing landing)> faults = new List<(double, Landing)>();
         /// <summary>session time recorded so far (s)</summary>
         public double t;
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
@@ -65,7 +67,19 @@ namespace SnowboardAnywhere.Sim
             t += Tuning.Step;
             if (!sampler.Step()) return;
             samples.Add(ReplaySample.of(r, tuck, t));
-            if (samples.Count > MAX + 1200) samples.RemoveRange(0, 1200);
+            if (samples.Count <= MAX + 1200) return;
+            samples.RemoveRange(0, 1200);
+            faults.RemoveAll(f => f.t < start);
+        }
+
+        /// <summary>One landing of the ride recorded (hook to Rider.Landed); a clean one leaves no mark.</summary>
+        public void Mark(Landing landing) { if (landing.Fault != LandingFault.None) faults.Add((t, landing)); }
+
+        /// <summary>the last landing that went wrong within `span` s before the moment `at`, if any</summary>
+        public Landing? FaultAt(double at, double span)
+        {
+            for (int i = faults.Count - 1; i >= 0; i--) if (faults[i].t <= at) return at - faults[i].t <= span ? faults[i].landing : (Landing?)null;
+            return null;
         }
 
         public double start => samples.Count > 0 ? samples[0].t : 0;
@@ -112,6 +126,7 @@ namespace SnowboardAnywhere.Sim
         {
             int i = index(at);
             if (samples.Count > i + 1) samples.RemoveRange(i + 1, samples.Count - i - 1);
+            faults.RemoveAll(f => f.t > at);
             t = at; sampler.RestartOnNextStep();  // TS truncate refills the timer: the run resumes with a sample
         }
 

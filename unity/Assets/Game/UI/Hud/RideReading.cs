@@ -32,6 +32,9 @@ namespace SnowboardAnywhere.Game.UI
         public bool InAir;
         public double Spin, Flip, Off, ToSnow;
         public bool Lined, Upright;
+        /// <summary>how far off his travel is clean (rad); and he is coming down too hard for straight legs (<see cref="LandingAim.GetLow"/>)</summary>
+        public double Clean;
+        public bool GetLow;
 
         /// <summary>`ground`: the snow's height under him, for <see cref="ToSnow"/></summary>
         public static RideReading Of(Rider r, double ground)
@@ -56,7 +59,9 @@ namespace SnowboardAnywhere.Game.UI
                 s.InAir = !LandingAim.OntoJib(r) && r.Rail.TipOff < Grind.SketchyAt; // tipped off a rail, no angle is clean
                 s.Spin = r.Spin; s.Flip = r.Flip;
                 s.Off = LandingAim.Off(r); s.Lined = LandingAim.Lined(r); s.Upright = LandingAim.Upright(r);
+                s.Clean = LandingAim.Clean(r);
                 s.ToSnow = LandingAim.Time(r, ground);
+                s.GetLow = s.InAir && LandingAim.GetLow(r);
                 // the spin carries the travel's yaw round with the board
                 s.Turn = s.Off + RiderMath.Wrap(r.BoardYaw - r.Heading);
             }

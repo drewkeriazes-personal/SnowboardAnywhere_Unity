@@ -40,10 +40,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         /// <summary>a rider on the groomed plane, heading down its fall line (north) on the snow at `v` m/s, following it</summary>
-        static Rider OnThePlane(double v)
+        static Rider OnThePlane(double v, SnowTriggers triggers = SnowTriggers.Classic)
         {
             var ground = new PlaneGround(Deg);
-            var r = new Rider(ground, null);
+            var r = new Rider(ground, null) { SnowTriggers = triggers };
             r.Surface.Groomed = 1;
             r.Reset(0, 0, 0);
             r.Vy = v; r.Vx = 0;
@@ -219,9 +219,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// leadcheck's ride: speed up straight past 12 m/s in a tuck, hold the left edge, switch sides four times (50 frames
         /// each, the frame each link first crosses 0.02 onto the new side), then tap left and right every 8 frames 22 times
         /// </summary>
-        LeadRun RideLeadCheck()
+        LeadRun RideLeadCheck(SnowTriggers triggers)
         {
-            var r = OnThePlane(0);
+            var r = OnThePlane(0, triggers);
             var view = View();
             var input = new Sim.Input();
             var o = new LeadRun();
@@ -266,6 +266,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int i = 2; i < jit.Count; i++)
                 for (int k = 0; k < KinkNames.Length; k++) o.kink[k] = Mathf.Max(o.kink[k],
                     Mathf.Abs(jit[i][k] - 2 * jit[i - 1][k] + jit[i - 2][k]));
+            Assert.LessOrEqual(r.Crashed, 0, "he rode it all");
             view.Destroy();
             foreach (var l in o.lines) TestContext.WriteLine(l);
             TestContext.WriteLine($"board over the physics edge {o.rollPast * Mathf.Rad2Deg:F3} deg, drawn yaw off by " +
@@ -281,9 +282,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             => $"{k} {o.kink[Array.IndexOf(KinkNames, k)]:F4}"));
 
         [Test]
-        public void LeadChain()
+        public void LeadChain([Values(SnowTriggers.Classic, SnowTriggers.Dig)] SnowTriggers triggers)
         {
-            var o = RideLeadCheck();
+            var o = RideLeadCheck(triggers);
             var fails = new List<string>();
             for (int t = 0; t < o.crossings.Count; t++)
             {
@@ -302,12 +303,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 
-        // TS leadcheck.mjs fails these two on TS main too (46b55af, synth: 4.30 deg over, lean kink 0.214); Unity measures
-        // 4.31 deg and 0.244, the same defect
-        [Test, Ignore("#474: fails in TS too (leadcheck.mjs on 46b55af: 4.30 deg over, lean kink 0.214); turn on when #474 is fixed")]
-        public void BoardNeverPastThePhysicsEdgeAndTapsStaySmooth()
+        // Classic's edge goes from still to full speed in one step, 0.17 rad per frame^2: the board can be on it or smooth, not both
+        [TestCase(SnowTriggers.Dig)]
+        [TestCase(SnowTriggers.Classic, Ignore = "#474: Classic, Arcade and skis keep TS's board, up to 4.3 deg over; Drew's call")]
+        public void BoardNeverPastThePhysicsEdgeAndTapsStaySmooth(SnowTriggers triggers)
         {
-            var o = RideLeadCheck();
+            var o = RideLeadCheck(triggers);
             var fails = new List<string>();
             if (!(o.rollPast < 1e-3f))
                 fails.Add($"the drawn board never rolls past the physics edge on the engaged side: " +
@@ -315,6 +316,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             // a critically damped follow of a 1 rad step with a 50 ms lag peaks near 0.03 rad/frame^2 at 60 Hz
             if (!(Mathf.Max(o.kink) < 0.04f)) fails.Add($"tapping left and right keeps the body smooth (no velocity kinks): {Kinks(o)}");
             Assert.IsEmpty(fails, string.Join("\n", fails));
+        }
+
+        [Test]
+        public void TapsSwayTheBodyInEveryMode([Values(SnowTriggers.Classic, SnowTriggers.Dig)] SnowTriggers triggers)
+        {
+            var o = RideLeadCheck(triggers);
+            Assert.Less(o.kink[Array.IndexOf(KinkNames, "lean")], 0.04f, $"no velocity kinks in the lean: {Kinks(o)}");
         }
     }
 }

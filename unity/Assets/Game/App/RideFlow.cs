@@ -200,16 +200,9 @@ namespace SnowboardAnywhere.Game.App
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             _ = new FallLog(r, line => UnityEngine.Debug.Log(line));
-            r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
+            _ = new LandingText(r, () => Metric, _hud.Toast);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
             r.GrindEnded += g => { if (g.Distance >= 1) _hud.Toast(Grind.Name(g) + " " + Units.Distance(g.Distance, Metric), HudText.TrickMs); };
-            Landing? slam = null;
-            r.Landed += l => slam = l.Quality == LandingQuality.Crash ? l : (Landing?)null; // its fall is the next news
-            r.Fell += why =>
-            {
-                if (HudText.Fall(r, why, slam) is string fall) _hud.Toast(fall, HudText.TrickMs);
-                slam = null;
-            };
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
@@ -314,9 +307,9 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
-        /// <summary>the jump mode and line assist a trial's bests are kept under; the trial may not exist yet</summary>
+        /// <summary>the jump mode, line assist and Challenge style a trial's bests are kept under; the trial may not exist yet</summary>
         static void SetTrialMode(TimeTrial trial, RideSettings ride) =>
-            trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label);
+            trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label, ride.Challenge);
 
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         public void OpenPause()

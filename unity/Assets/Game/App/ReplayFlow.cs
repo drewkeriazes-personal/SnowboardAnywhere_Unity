@@ -10,7 +10,6 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -27,7 +26,7 @@ namespace SnowboardAnywhere.Game.App
         public Rewind Rewind { get; } = new Rewind();
         public bool ViewerOpen { get; private set; }
         public bool Rewinding { get; private set; }
-        /// <summary>a photo is being taken this frame: the HUD stays hidden until it is written</summary>
+        /// <summary>a photo is being written: the next P waits for it</summary>
         public bool TakingPhoto { get; private set; }
         /// <summary>the last photo written (null before one)</summary>
         public string LastPhoto { get; private set; }
@@ -41,6 +40,8 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>a jump of the replay's clock longer than this (s) cuts the follow camera to the rider instead of flying it there</summary>
         const double CutAfter = 1;
+        /// <summary>how long the bar says what was wrong with a landing (s of the recording)</summary>
+        const double FaultFor = 2;
 
         readonly RideScene _scene;
         readonly Hud _hud;
@@ -66,7 +67,11 @@ namespace SnowboardAnywhere.Game.App
         Rider Rider => _scene.Session.Rider;
 
         /// <summary>the session's rider recorded at each of its sim steps, with the frame's tuck</summary>
-        public void Record(RideSession session) => session.Rider.OnStep += () => Recording.step(session.Rider, _scene.Driver.Tuck);
+        public void Record(RideSession session)
+        {
+            session.Rider.OnStep += () => Recording.step(session.Rider, _scene.Driver.Tuck);
+            session.Rider.Landed += Recording.Mark;
+        }
 
         /// <summary>why the viewer can't open now, or null (K and the pause menu's Replay both ask)</summary>
         public string Blocked(bool outrunOn) =>
@@ -120,7 +125,8 @@ namespace SnowboardAnywhere.Game.App
             }
             double start = Recording.start;
             _hud.replayBar.Draw(Viewer, Viewer.Time - start, Math.Max(0.01, Recording.end - start), start, _keys, MenuNav.lastWasPad,
-                RunOptions.Current.DebugHud);
+                RunOptions.Current.DebugHud,
+                Recording.FaultAt(Viewer.Time, FaultFor) is Landing fault ? LandingText.Why(fault, _settings.metric) : null);
         }
 
         void CameraPicked()
@@ -151,8 +157,8 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// P: the view without the HUD or the bar (TS saves the canvas, under the page's HUD), named from the camera's
-        /// spot and bearing, into the user folder's shots/
+        /// P: the view without any UI, which stays on the screen (TS saves the canvas, under the page), named from the
+        /// camera's spot and bearing, into the user folder's shots/
         /// </summary>
         void TakePhoto()
         {
@@ -164,7 +170,6 @@ namespace SnowboardAnywhere.Game.App
             string name = $"{_slug}_{x.ToString("0.0", inv)}_{y.ToString("0.0", inv)}_{bearing.ToString("0", inv)}.png";
             string path = Path.Combine(_shotsDir, name);
             TakingPhoto = true;
-            _hud.el.style.visibility = Visibility.Hidden;
             _scene.SaveShot(path, error =>
             {
                 TakingPhoto = false;

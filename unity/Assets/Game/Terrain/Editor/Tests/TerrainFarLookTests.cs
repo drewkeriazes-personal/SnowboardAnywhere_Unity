@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using NUnit.Framework;
@@ -183,6 +184,43 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     Assert.AreEqual(want, got[q].x, 1e-4, $"depth at {in0[q].y} m, normal {n} (month base {st.@base}, sun {st.sun})");
                 }
             }
+        }
+
+        [Test]
+        public void TheShaderLeavesTheRockTheSimDoes()
+        {
+            var cs = Load();
+            var in0 = new List<Vector4>(); var in1 = new List<Vector4>(); var res = new List<double>();
+            foreach (double spacing in new[] { 1.0, 8, 128 })
+                foreach (double deg in new[] { 15.0, 34, 37, 40, 43, 47, 51, 54, 60 })
+                    foreach (double cliff in new[] { 0, 0.4, 1 })
+                        foreach (float height in new[] { 2600f, 3350f })
+                            foreach (int side in new[] { -1, 1 })
+                            {
+                                double slope = deg * Math.PI / 180;
+                                in0.Add(new Vector4((float)slope, height, (float)cliff, (float)Exposure.SteepFrom(spacing)));
+                                in1.Add(new Vector3(0, (float)Math.Cos(slope), side * (float)Math.Sin(slope)));
+                                res.Add(spacing);
+                            }
+            int partly = 0;
+            foreach (var st in new[] { Snowpack.snowpackState(2, SnowDay.mid, 0), Snowpack.snowpackState(12, SnowDay.mid, 0),
+                Snowpack.snowpackState(4, SnowDay.spring, 0.5), Snowpack.snowpackState(2, SnowDay.mid, 0, 0) })
+            {
+                Use(cs, st);
+                var got = Run(cs, "Rock", in0.ToArray(), in1.ToArray());
+                for (int q = 0; q < got.Length; q++)
+                {
+                    double slope = in0[q].x;
+                    Vector4 n = in1[q];
+                    // the TS frame's z is south; the sim's y is north
+                    var s = new RockSnow(RockSnow.Depth(st, in0[q].y, 0, -n.z / n.y), in0[q].z);
+                    var want = new Vector4((float)s.Mask(1, slope, res[q]), (float)s.Steep(1, slope, res[q]), (float)s.Crest, (float)s.Talus(1));
+                    for (int k = 0; k < 4; k++)
+                        Assert.AreEqual(want[k], got[q][k], 1e-3, $"part {k} at {in0[q]}, normal {n}, month base {st.@base}");
+                    if (want.x > 0.45f && want.x < 0.95f) partly++;
+                }
+            }
+            Assert.Greater(partly, 0, "some of it half hidden");
         }
 
         [Test]

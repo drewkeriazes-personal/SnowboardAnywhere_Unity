@@ -108,6 +108,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public readonly List<string> Toasts = new List<string>();
         public FakeRide FakeRide;
         public readonly FakeTrialView TrialView = new FakeTrialView();
+        /// <summary>the trial's bests</summary>
+        public readonly MemorySaveStore TrialSaves = new MemorySaveStore();
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
         /// <summary>the Outrun gentle setting the next chase starts with</summary>
         public bool Gentle;
@@ -144,7 +146,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         public IRide EnsureSession() => FakeRide ??= new FakeRide(Log);
 
-        public TrialMode MakeTrial() => new TrialMode("test", Courses, ResortStart, new MemorySaveStore(), (e, n) =>
+        public TrialMode MakeTrial() => new TrialMode("test", Courses, ResortStart, TrialSaves, (e, n) =>
         {
             if (e.kind == TrialEventKind.cancel) Cancels.Add(e.reason);
         }, () => false, 10, TrialView, _ => { });

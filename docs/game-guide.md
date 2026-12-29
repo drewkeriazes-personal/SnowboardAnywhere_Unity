@@ -44,13 +44,15 @@ Drops you at the resort's start, which the menu names (Vail's is just above the 
 | Fire | flames, embers and a flickering light on the snow; its path burns for a second behind it |
 | Shadow | a pool of darkness, a bank of dark smoke and a dark trail that fades over 8 s (a saved Smoke loads as Shadow) |
 
-Settings > Gameplay > Time trial > Ghost abilities (off by default) makes the paths change your ride for the run:
+**Speed and Challenge.** Settings > Gameplay > Time trial > Time trial mode picks how you race. In **Speed** (the default) the trails are looks only (Fire's path lies on unmelted snow) and you race the plain mountain. In **Challenge** the ghost's path changes your ride for the run:
 
 1. Ice's path is fast with little grip, between 0.5 m snow banks that build behind the ghost. They are solid snow you ride like a luge run: they turn your board along the run and never launch it. Come in hard and you ride over and drop off the far side.
 2. Heavenly's gold line pushes you along.
 3. Fire burns its path down to bare soil, rock and grass that lasts the run, slows you and scrapes like rock.
 
-Off, the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.
+Shadow has no ability: it rides as in Speed, with bests of its own.
+
+Challenge bests are kept for each style, apart from your Speed bests, and the start gate and the finish name the mode ("Challenge · Fire ghost"). Until a style has a Challenge best, your Speed best rides as its ghost, so there is a path to ride; its time is not one to beat, and your first finish sets the style's best. On a course with no best at all there is no ghost and no path, and that first finish counts too. Changing the mode mid-run, or the style in Challenge, cancels the run.
 
 The ghost carries a marker over its head (pinned to the screen's edge when it is out of view) with its gap along the course and its speed. The time trial panel shows the live gap (green ahead, red behind, the arrow showing whether it is closing or opening), and a whoosh and a flash mark each pass. Starting or restarting a course that has a ghost clears your old tracks, so you both start on clean snow; Free ride keeps them.
 
@@ -64,7 +66,8 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 
 1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
 2. In the air, W / S (or R1 / L1, Q / Z, with the triggers swinging) flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
-3. Shift grabs in the air.
+3. Shift grabs in the air. In Realistic, hold it (or Ctrl, the squat alone) to the snow and your legs soak the landing: bigger drops are ridden away and you keep more speed. On straight legs a drop of about 3 m onto the flat is a fall; a park jump at its sign's speed is fine either way. When one is coming the gauge says GET LOW and the pad beats.
+4. In Realistic, bring a spin round to within 20 degrees of straight for a clean landing. Further off costs speed, and past 60 degrees you catch an edge. The message on landing says what went wrong ("Backside 360, sketchy: under-rotated 40 degrees"), the run card counts your rough landings, and the replay names each one.
 4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
 6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
@@ -186,6 +189,8 @@ The HUD says what the snow under you is and what it is doing, in plain words: `P
 
 **Trees.** Ride through a tree's boughs and they sweep aside, whip back behind you and rustle, and the whole tree shivers; hit a trunk and it shakes to the top. Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. On Realistic a trunk stops you in the air too: meet it square and fast and you fall, clip its side and it turns you, brush the thin top and nothing happens. The same goes for walls and people. On Arcade you fly through. The trees shed a storm's snow through the day: from 7 am, or from when the snow stops while you ride (an hour's shedding every 5 minutes), faster in wind and much faster in warm sun, some trees going bare before others. A clear afternoon after a powder morning leaves them mostly green and a cold grey one about half loaded. The snow ghosts' rime stays. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off; a lone spruce in a glade has a deeper well than one in closed timber, where the snow is thinner all round. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
 
+**Rock and the season.** Mid-winter snow covers most of the mountain's rock: the bowls are white, with a few specks and small ledges along their steepest rims, and most boulders are under. Cliffs like Prima Cornice stay bare. In December, and on a Spring day in April, more shows on the slopes facing the sun (Settings > Conditions > Month and Snow conditions). What looks like snow rides like snow.
+
 **Trees in the snow.** The trees stand in the season's snowpack, about half a metre deep in November and a metre and a half by March (less under closed timber). As it deepens, a young fir's low skirt goes under the snow and the glades round it open up, while in tall timber the lowest branches hang closer over your head. A storm's new snow doesn't sink them further.
 
 ## Lifts
@@ -206,7 +211,7 @@ C (D-pad up) cycles chase, close, far, cinematic, first person, helmet cam and f
 3. Settings > Camera holds the start camera, Field of view and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
 4. Camera shake, speed lines, Widen view with speed and first person shake start off, and the goggle frame barely shows (the lens tint stays); turn them on under Camera.
 
-**Goggle lens.** First person looks through the lens set in Settings > Camera > Goggle lens; the helmet cam is untinted. In flat light (a storm, overcast, deep shade) the snow's bumps, rollers and dips are hard to see. A warm lens (Rose, Orange, Yellow) cuts the blue and brings their shape back, Yellow most of all in a storm. The mirrored lenses (Green, Blue, Purple) darken the view for sunny days, Clear is for night, and Auto picks one for the weather and the time of day. Lens strength scales the effect. Your rider wears the same lens, and the outfit presets each come with one.
+**Goggle lens.** First person looks through the lens set in Settings > Camera > Goggle lens; the helmet cam is untinted. In flat light (a storm, overcast, deep shade) the snow's bumps, rollers and dips are hard to see. A warm lens (Rose, Orange, Yellow) cuts the blue and brings their shape back, Yellow most of all in a storm. The mirrored lenses (Green, Blue, Purple) darken the view for sunny days, Clear is for night, and Auto picks one for the weather and the time of day. Lens strength scales the effect. Look toward the sun and a tinted lens catches a faint glare; it goes when a tree, a ridge or a cloud is in front of the sun. Your rider wears the same lens, and the outfit presets each come with one.
 
 ## The map
 
@@ -252,7 +257,7 @@ K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the l
 | H | hide the HUD |
 | - / = | zoom |
 | , / . | move the sun |
-| P | save a shot of the view without the HUD to `shots` in your user folder |
+| P | save a shot of the view without the HUD or pop-ups to `shots` in your user folder |
 | K or Esc | close |
 
 On a controller: Cross plays and pauses, D-pad left / right scrub, L1 / R1 change the speed, Triangle changes the camera, Square hides the HUD and Circle closes. In the free camera the left stick moves (push it a little for small moves), the right stick looks, L2 / R2 go down / up and L3 held goes fast.
@@ -306,7 +311,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | left stick | steer; up: point downhill, down: sit back; balance a press; pushed after jump is held, flip (Classic and Arcade: tuck and brake) |
 | L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
-| □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
+| □ (X) | squat (with steer: hard carve), grab in the air (held to the snow it soaks the landing), sprint on foot |
 | ○ (B) | skate (hold; in Realistic he does it himself when you push forward): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
 | R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |

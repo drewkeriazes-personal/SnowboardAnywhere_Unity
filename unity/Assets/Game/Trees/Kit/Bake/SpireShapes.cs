@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SnowboardAnywhere.Sim;
 using static SnowboardAnywhere.Game.Trees.Kit.KitParts;
 
@@ -11,7 +12,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// middle hangs round the trunk from the top down, narrow above and wide below. Both LODs stand on
     /// <see cref="CrownProfile"/>, which the brushing reads. Unit height, crown radius 1.
     /// </summary>
-    static class SpireShapes
+    static partial class SpireShapes
     {
         /// <summary>how a species carries its boughs</summary>
         sealed class Habit
@@ -113,8 +114,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var r = TreeSpecies.Rng(seed + 1);
             var tints = TreeShapes.TintsOf(sp, variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = TreeShapes.NormY(sp.Form), Chords = chords };
-            TreeShapes.NearTrunk(b, TreeShapes.TrunkPath(sp, seed, 4, 1, 0.08), 7, TreeAtlas.BarkRect(sp.BarkSwatch), tints.Bark,
-                y => 0.4 + 0.2 * y);
+            TrunkOf(b, tree, tints.Bark, 7);
             Middle(b, tree, tints.Needle);
             b.Kind = KitMesh.BranchCard;
             Boughs(b, tree, r, tints.Needle);
@@ -122,7 +122,37 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return b;
         }
 
+        /// <summary>the trunk; the boughs keep the wind's snow off all but its foot (TreeKit.hlsl TreeTrunkOpen reads the hold)</summary>
+        static void TrunkOf(KitBuilder b, Tree tree, Rgb bark, int sides) =>
+            TreeShapes.NearTrunk(b, TreeShapes.TrunkPath(tree.Sp, tree.Seed, 4, 1, 0.08), sides, TreeAtlas.BarkRect(tree.Sp.BarkSwatch),
+                bark, y => 0.4 + 0.2 * y, false, t => TUBE_HOLD * Math.Max(0, 1 - 4 * t));
+
+        /// <summary>one bough of a tree's plan, the same at every LOD that draws boughs</summary>
+        struct Bough
+        {
+            public V3 Root, Dir;
+            /// <summary>length, reach from the trunk, width and roll as one card, and how far the outer half bends down (- up)</summary>
+            public double Len, Reach, Width, Roll, Bend;
+            /// <summary>its height in the crown, 0 at the lowest bough .. 1 at the top, and its number from the lowest</summary>
+            public double T;
+            public int N;
+        }
+
         static void Boughs(KitBuilder b, Tree tree, Func<double> r, Rgb needle)
+        {
+            foreach (var g in PlanBoughs(tree, r))
+                Card(b, g.Root, g.Dir, g.Len, g.Width, g.Roll, g.Bend, CellOf(tree, g.N), needle,
+                    (x, y, z, s) => BoughShade(x, y, z, g.Reach) * (0.9 + 0.1 * s), g.T >= BentTo);
+        }
+
+        static UvRect CellOf(Tree tree, int n) => TreeAtlas.CellRect(tree.Sp.Cells[n % tree.Sp.Cells.Length]);
+
+        /// <summary>a bough's own shade: darker toward the trunk and low in the tree</summary>
+        static double BoughShade(double x, double y, double z, double reach) =>
+            (0.5 + 0.5 * Clamp01(Geom2D.Length(x, z) / reach)) * (0.78 + 0.22 * Clamp01(y));
+
+        /// <summary>the tree's boughs from the lowest up</summary>
+        static IEnumerable<Bough> PlanBoughs(Tree tree, Func<double> r)
         {
             var (h, own, sp) = (tree.Habit, tree.Own, tree.Sp);
             double Near(double y) => Math.Pow(Math.Max(Least, tree.Reach(y) / tree.R), -h.Closer);
@@ -146,11 +176,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 // the lowest boughs lie out on the snow, not through it
                 fall = Math.Min(fall, Math.Asin(Clamp01(at / len)));
                 double stem = sp.Trunk * (1 - y * 0.85);
-                var dir = new V3(Math.Cos(turn) * Math.Cos(fall), -Math.Sin(fall), Math.Sin(turn) * Math.Cos(fall));
-                Card(b, new V3(Math.Cos(turn) * stem, at, Math.Sin(turn) * stem), dir, len, reach * h.Width, roll, -up,
-                    TreeAtlas.CellRect(sp.Cells[n % sp.Cells.Length]), needle,
-                    (x, yy, z, s) => (0.5 + 0.5 * Clamp01(Geom2D.Length(x, z) / reach)) * (0.78 + 0.22 * Clamp01(yy)) * (0.9 + 0.1 * s),
-                    t >= BentTo);
+                yield return new Bough
+                {
+                    Root = new V3(Math.Cos(turn) * stem, at, Math.Sin(turn) * stem),
+                    Dir = new V3(Math.Cos(turn) * Math.Cos(fall), -Math.Sin(fall), Math.Sin(turn) * Math.Cos(fall)),
+                    Len = len, Reach = reach, Width = reach * h.Width, Roll = roll, Bend = -up, T = t, N = n,
+                };
             }
         }
 

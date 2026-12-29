@@ -140,13 +140,13 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// a few metres above <paramref name="c"/>'s start gate on its line, facing down it (TS TimeTrialMode.goTo); with
-        /// <paramref name="freshSnow"/> and a best that rides as a ghost, on clean snow (the teleport hides the clear)
+        /// <paramref name="freshSnow"/> and a run that rides as its ghost, on clean snow (the teleport hides the clear)
         /// </summary>
         void PlaceAbove(IRide ride, Course c, bool groomed, bool freshSnow)
         {
             double x = c.start[0] - c.dir[0] * _runUp, y = c.start[1] - c.dir[1] * _runUp;
             ride.Place(x, y, Math.Atan2(c.dir[0], c.dir[1]), groomed);
-            if (freshSnow && Trial.loadBest(c)?.hasGhost == true) _view?.ClearTracks();
+            if (freshSnow && Trial.loadGhost(c)?.hasGhost == true) _view?.ClearTracks();
         }
 
         /// <summary>

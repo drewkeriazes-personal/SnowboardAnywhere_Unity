@@ -10,16 +10,16 @@ namespace SnowboardAnywhere.Game.Riding
     public sealed partial class RideScene
     {
         /// <summary>
-        /// the camera's view next frame as a PNG at <paramref name="path"/> (the UI is laid over the camera, so the caller
-        /// hides the HUD first), and the same frame as a JPEG 90 at <paramref name="jpg"/> when given (the copy committed beside
-        /// a compare spot); <paramref name="done"/> gets null, or the error that stopped the save
+        /// the camera's view next frame as a PNG at <paramref name="path"/> (without the UI, which is laid over
+        /// the screen only), and the same frame as a JPEG 90 at <paramref name="jpg"/> when given (the copy committed beside a
+        /// compare spot); <paramref name="done"/> gets null, or the error that stopped the save
         /// </summary>
         public void SaveShot(string path, Action<Exception> done, string jpg = null) => StartCoroutine(Shot(_cam, path, jpg, done));
 
         /// <summary>drawn into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
         static IEnumerator Shot(Camera cam, string path, string jpg, Action<Exception> done)
         {
-            yield return null; // the HUD's hidden state reaches the UI's texture
+            yield return null; // the camera is placed after the key is read
             var rt = RenderTexture.GetTemporary(cam.pixelWidth, cam.pixelHeight, 24);
             Texture2D tex = null;
             Exception error = null;

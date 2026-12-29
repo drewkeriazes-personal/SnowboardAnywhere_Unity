@@ -63,6 +63,8 @@ namespace SnowboardAnywhere.Game.Trees
         public readonly bool Legacy;
         /// <summary>the baked tree lines (FEAT-334), or null (off, none in the pack, or no cover levels to gate them)</summary>
         public readonly TreeLineIndex Lines;
+        /// <summary>leaves out the trees in the lifts' way (null: TS's trees, some of which stand in gondola cabins)</summary>
+        public readonly LiftCut Cut;
         /// <summary>FEAT-337: stems in clumps (TS default); false scatters them evenly (`?evenstems`)</summary>
         public readonly bool Clumps;
         readonly HashSet<(int, int)> standCells;
@@ -74,7 +76,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public TreeBurial Burial { get => burial; set => burial = value; }
 
-        public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true)
+        public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true, bool liftCut = true)
         {
             Pack = pack;
             Species = contract.Species;
@@ -82,6 +84,7 @@ namespace SnowboardAnywhere.Game.Trees
             Legacy = !pack.Meta.HasTreeSpecies;
             Lines = treeLines ? TreeLineIndex.Of(pack) : null;
             Clumps = clumps;
+            Cut = liftCut ? LiftCut.Of(pack, contract) : null;
             standCells = new HashSet<(int, int)>(ParseCells(pack.Meta.Stands?.Cells));
         }
 
@@ -131,10 +134,10 @@ namespace SnowboardAnywhere.Game.Trees
             var snow = Burial;
             // the sink reads the stand at each base; loading here (a benign race, as TreeCover's) keeps it off the timing
             if (snow != null && Pack.Canopy != null && !Pack.Canopy.Loaded) Pack.Canopy.Load();
-            var own = Pack.ReadRecords("trees", key);
-            var far = Pack.ReadRecords("farTrees", key);
+            var own = Clear(Pack.ReadRecords("trees", key));
+            var far = Clear(Pack.ReadRecords("farTrees", key));
             var g = Stand(cx, cy);
-            var stems = g != null && density > 0 ? Stems(g, density) : new float[0];
+            var stems = g != null && density > 0 ? Clear(Stems(g, density)) : new float[0];
             var d = new float[own.Length + far.Length + stems.Length];
             own.CopyTo(d, 0); far.CopyTo(d, own.Length); stems.CopyTo(d, own.Length + far.Length);
             // sunk once every tree is placed on the bare ground, so the stand, clumps and tree lines see what TS sees
@@ -152,6 +155,8 @@ namespace SnowboardAnywhere.Game.Trees
                 Pack.Meta.Bounds, Widths?.CrownArea ?? 1);
             return c;
         }
+
+        float[] Clear(float[] records) => Cut?.Clear(records) ?? records;
 
         /// <summary>
         /// TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws. <paramref name="sink"/>: each tree's
@@ -199,8 +204,12 @@ namespace SnowboardAnywhere.Game.Trees
                 int k = 0;
                 for (int q = Math.Max(0, by - 1); q <= Math.Min(nb - 1, by + 1); q++)
                     for (int j = Math.Max(0, bx - 1); j <= Math.Min(nb - 1, bx + 1); j++) { a += area[q * nb + j]; k++; }
-                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3, sink?[i] ?? 0);
+                float sunk = sink?[i] ?? 0;
+                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3, sunk);
                 c.Lean = TrimLean.LineCanopy(Lines, x, y, c.Crown[i], c.Trim, i, c.Lean, n, hit);
+                // a crown that would lean into a lift's carriers stands straight
+                if (Cut != null && c.Lean != null && c.Lean[i * 2 + 1] > 0 && Cut.Reaches(x, y, d[i * 6 + 2] + sunk + d[i * 6 + 3],
+                    c.Crown[i] + TrimLean.CrownGrow(c.Trim, c.Lean, i, c.Crown[i]))) c.Lean[i * 2] = c.Lean[i * 2 + 1] = 0;
             }
         }
     }

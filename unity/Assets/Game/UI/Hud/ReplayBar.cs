@@ -43,12 +43,14 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// the bar for the viewer's state, `at` seconds into a recording `span` long that starts at `start`; hidden in the clean
-        /// view. With `takeKeys` (-debug) a line for the menu take's marks
+        /// view. With `takeKeys` (-debug) a line for the menu take's marks;
+        /// `landing`: what was wrong with the one just seen, if anything
         /// </summary>
-        public void Draw(ReplayViewer v, double at, double span, double start, IKeyLabels keys, bool usingPad, bool takeKeys)
+        public void Draw(ReplayViewer v, double at, double span, double start, IKeyLabels keys, bool usingPad, bool takeKeys,
+            string landing = null)
         {
             el.style.display = v.Clean ? DisplayStyle.None : DisplayStyle.Flex;
-            _head.text = ReplayBarText.Head(v.Playing, v.Speed);
+            _head.text = ReplayBarText.Head(v.Playing, v.Speed, landing);
             _time.text = ReplayBarText.Time(at, span);
             _fill.style.width = Length.Percent((float)(ReplayBarText.Fill(at, span) * 100));
             _keys.text = ReplayBarText.Keys(keys, usingPad, v.Camera, v.Hour);

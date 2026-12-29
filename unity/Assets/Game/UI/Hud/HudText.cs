@@ -188,7 +188,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             string ht(double m) => Units.Height(m, metric);
             string tm(double t) => $"{Math.Floor(t / 60)}:{Math.Floor(t % 60).ToString("00", CultureInfo.InvariantCulture)}";
-            return new RunCardFields
+            var card = new RunCardFields
             {
                 name = s.names.Count > 0 ? string.Join(" → ", s.names) : "Off-piste",
                 rows = new List<CardRow>
@@ -203,6 +203,25 @@ namespace SnowboardAnywhere.Game.UI
                 },
                 today = $"Today: {s.day.runs} run{(s.day.runs == 1 ? "" : "s")}{Dot}{ht(s.day.vertical)}{Dot}{s.day.lifts} lift{(s.day.lifts == 1 ? "" : "s")}",
             };
+            if (s.roughLandings > 0) card.rows.Add(new CardRow("Rough landings", Habit(s.roughLandings, s.habit)));
+            return card;
+        }
+
+        /// <summary>the run card's row: how many, and what went wrong most</summary>
+        static string Habit(int rough, LandingFault most)
+        {
+            string what = most switch
+            {
+                LandingFault.Hard => "too hard",
+                LandingFault.LateGrab => "late grab",
+                LandingFault.UnderRotated => "under-rotated",
+                LandingFault.OverRotated => "over-rotated",
+                LandingFault.Across => "across",
+                LandingFault.Flip => "flip not round",
+                LandingFault.Rail => "off a rail",
+                _ => "",
+            };
+            return what == "" ? $"{rough}" : rough == 1 ? $"1, {what}" : $"{rough}, mostly {what}";
         }
 
         // ---------------------------------------------------------------- toasts (HudEvents)
@@ -213,26 +232,6 @@ namespace SnowboardAnywhere.Game.UI
         public const string Second = "Another one.";
 
         public static string Washout(double side) => side > 0 ? "Washed out onto the hip" : "Washed out onto the butt";
-
-        /// <summary>
-        /// the toast for a fall, as he goes down: why, as far as the sim knows. `slam`: the landing he fell in, if any. Null for a
-        /// wash-out and a lost press, which have their own, and for a fall with no known cause
-        /// </summary>
-        public static string Fall(Rider r, FallReason why, Landing? slam) => why switch
-        {
-            FallReason.Rail => "Hung up on the rail",
-            FallReason.TipOff => "Tipped off the rail",
-            FallReason.Catch when r.Discipline == Discipline.Ski => "Caught an edge",
-            FallReason.Catch => r.CatchSide * r.ToeSign > 0 ? "Caught your toe edge" : "Caught your heel edge",
-            FallReason.Crash when slam is Landing l => LandingAim.Slam(l) switch
-            {
-                SlamReason.Flip => "Flip not finished",
-                SlamReason.Sideways => "Landed sideways",
-                _ => "Landed too hard",
-            },
-            FallReason.Crash when r.LastHit == "wall" => "Hit something solid",
-            _ => null,
-        };
 
         static string PressHow(PressEnd how) => how == PressEnd.Flat ? " · dropped flat" : how == PressEnd.Slam ? " · slammed" : how == PressEnd.Stall ? " · stalled" : "";
 
@@ -262,6 +261,9 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>TrialHud's own distances (its mile threshold is a whole mile, not Units' quarter)</summary>
         public static string TrialDist(double m, bool metric) =>
             metric ? (m >= 1000 ? Units.F(m / 1000) + " km" : Units.F(m, 0) + " m") : (m >= 1609 ? Units.F(m / 1609.34) + " mi" : Units.F(m * 3.28084, 0) + " ft");
+
+        /// <summary>the time trial's mode as the panel names it in Challenge</summary>
+        public static string Challenge(GhostStyle style) => $"Challenge · {style} ghost";
 
         /// <summary>a shared start's choice, its courses' names left to right as the rider faces (the first 4 of more)</summary>
         public static string ForkHint(IReadOnlyList<string> names) => names.Count == 2
@@ -316,12 +318,17 @@ namespace SnowboardAnywhere.Game.UI
                 case TrialEventKind.armed:
                     splitMsg = Dim(candidates > 1 ? $"{candidates} courses start here: follow the one you want" : "Ride through the gate to start");
                     splitTimer = 99; break;
-                case TrialEventKind.start: splitMsg = e.best != null ? $"Ghost: {fmt(e.best.time)}" : "No ghost yet: set the time"; splitTimer = 3; break;
+                case TrialEventKind.start:
+                    splitMsg = e.lent != null ? $"Racing your Speed ghost: {fmt(e.lent.time)}"
+                        : e.best != null ? $"Ghost: {fmt(e.best.time)}" : "No ghost yet: set the time";
+                    splitTimer = 3; break;
                 case TrialEventKind.split:
                     splitMsg = e.delta == null ? $"Split {e.index + 1}: {fmt(e.time)}" : Col(e.delta <= 0 ? HudText.Ahead : HudText.Behind, $"{(e.delta <= 0 ? "" : "+")}{Units.F(e.delta.Value)}");
                     splitTimer = 3; break;
                 case TrialEventKind.finish:
                     splitMsg = e.isBest ? Col(HudText.Ahead, $"New best {fmt(e.time)}") : $"Finished {fmt(e.time)} {Dim($"(best {fmt(e.best.time)})")}";
+                    // the run's own mode, not the setting's now: a Challenge time never reads as a Speed one
+                    if (e.best?.challenge is { } ridden) splitMsg = $"{Dim(HudText.Challenge(ridden))}\n{splitMsg}";
                     splitTimer = 6; break;
                 case TrialEventKind.cancel: splitMsg = Col(HudText.Behind, e.reason); splitTimer = 3; break;
             }
@@ -349,6 +356,7 @@ namespace SnowboardAnywhere.Game.UI
             if (running && trial.outside > 0) bottom.Add($"<size=18>{Col(HudText.Behind, $"Out of bounds: back in {Units.F(trial.graceLeft, 1)} s")}</size>");
             if (c != null && trial.best != null) bottom.Add(Dim($"Best {HudText.TrialTime(trial.best.time)}"));
             if (running && race != null && race.Live) bottom.Add($"<size=18>{HudText.GhostGap(race)}</size>");
+            if (trial.state == TrialState.armed && trial.challenge is { } style) bottom.Add(Dim(HudText.Challenge(style)));
             if (splitTimer > 0) bottom.Add($"<size=18>{splitMsg}</size>");
             return new PanelText { shown = true, top = string.Join("\n", top), bottom = string.Join("\n", bottom), bar = bar };
         }

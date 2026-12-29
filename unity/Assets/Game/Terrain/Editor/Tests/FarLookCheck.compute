@@ -1,13 +1,15 @@
-// Runs Shaders/TerrainSnowpack.hlsl and Shaders/TerrainLift.hlsl on the GPU for TerrainFarLookTests
+// Runs Shaders/TerrainSnowpack.hlsl, Shaders/TerrainRockSnow.hlsl and Shaders/TerrainLift.hlsl on the GPU for TerrainFarLookTests
 #pragma kernel Snowpack
 #pragma kernel Plants
 #pragma kernel Lift
-#include "../../Shaders/TerrainSnowpack.hlsl"
+#pragma kernel Rock
+#include "../../Shaders/TerrainRockSnow.hlsl"
 #include "../../Shaders/TerrainLift.hlsl"
 
-StructuredBuffer<float4> In0;  // Snowpack, Plants: wp (TS frame), dist; Lift: ws, lift
-StructuredBuffer<float4> In1;  // Snowpack, Plants: n (TS frame), groom; Lift: cam, 0
-RWStructuredBuffer<float4> Out; // Snowpack: depth; Plants: cover; Lift: the lifted ws
+StructuredBuffer<float4> In0;  // Snowpack, Plants: wp (TS frame), dist; Lift: ws, lift; Rock: slope, height, cliff, steepFrom
+StructuredBuffer<float4> In1;  // Snowpack, Plants: n (TS frame), groom; Lift: cam, 0; Rock: n (TS frame)
+RWStructuredBuffer<float4> Out; // Snowpack: depth; Plants: cover; Lift: the lifted ws; Rock: what is left of a whole mask, steep
+// face, crest and talus
 
 [numthreads(64, 1, 1)]
 void Snowpack(uint3 id : SV_DispatchThreadID) { Out[id.x] = snowpackDepth(In0[id.x].y, In1[id.x].xyz); }
@@ -18,3 +20,11 @@ void Plants(uint3 id : SV_DispatchThreadID) { Out[id.x] = plantCover(In0[id.x].x
 
 [numthreads(64, 1, 1)]
 void Lift(uint3 id : SV_DispatchThreadID) { Out[id.x] = float4(TerrainLiftAt(In0[id.x].xyz, In0[id.x].w, In1[id.x].xyz), 0.0); }
+
+[numthreads(64, 1, 1)]
+void Rock(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x];
+    RockSnow s = RockSnowAt(a.y, In1[id.x].xyz, a.z);
+    Out[id.x] = float4(RockSnowMask(s, 1.0, a.x, a.w), RockSnowSteep(s, 1.0, a.x, a.w), RockSnowCrest(s), 1.0 - s.talus);
+}

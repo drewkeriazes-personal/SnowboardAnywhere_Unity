@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -102,6 +103,34 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             double[] a = lift.Stations[0], b = lift.Stations[lift.Stations.Length - 1];
             mini.Draw(At((a[0] + b[0]) / 2 - 30, (a[1] + b[1]) / 2), 0);
             Assert.That(mini.Names, Is.InRange(1, 4), "the nearest lift names");
+        }
+
+        /// <summary>
+        /// a lift's name starts 6 px right of the point halfway along its line: straight north, or round a bend at its one
+        /// tower, 400 m east of the top
+        /// </summary>
+        [TestCase(0, 200)]
+        [TestCase(400, 400)]
+        public void ALiftsNameSitsOnItsLine(double east, double north)
+        {
+            var (x, y) = Base();
+            var f = new Features();
+            f.Lifts.Add(new LiftFeature
+            {
+                Name = "Lift", Type = "gondola", Stations = new[] { new[] { x, y, 0 }, new[] { x, y + 400, 100 } },
+                Towers = new[] { new[] { x + east, y + north, 50, 14 } },
+            });
+            mini = new MiniMap(new MapRaster(pack), f, _ => false);
+            mini.Draw(At(x, y), 0);
+            var name = mini.el.Query<Label>().Where(l => l.text == "Lift" && l.style.display == DisplayStyle.Flex).First();
+            Assert.NotNull(name, "the lift is named");
+            // both lines have their halfway point on the leg from the bottom to the tower
+            double toTower = Math.Sqrt(east * east + north * north);
+            double toTop = Math.Sqrt(east * east + (400 - north) * (400 - north));
+            double along = (toTower + toTop) / 2 / toTower;
+            var at = mini.ToScreen(x + east * along, y + north * along);
+            Assert.AreEqual(at.x + 6, name.style.left.value.value, 0.01);
+            Assert.AreEqual(at.y - 6, name.style.top.value.value, 0.01, "its 12 px box centred on the line");
         }
 
         /// <summary>Vail's Back Bowls gateway: its name beside its diamond at the image's scale, none out of the circle</summary>

@@ -70,6 +70,7 @@ namespace SnowboardAnywhere.Game.Options
                 new[] { "", "moguls", "pad" }),
             new OptionSpec("rider", OptionKind.Text, false, "ski or board", new[] { "ski", "board" }),
             new OptionSpec("lens", OptionKind.Text, true, "goggle lens, over Settings > Camera (FEAT-130)", Lenses),
+            new OptionSpec("nogoggleglare", OptionKind.Flag, true, "no glare in the goggles with the sun in view, for the A/B"),
             new OptionSpec("stance", OptionKind.Text, false, "over Settings > Gameplay > Stance (FEAT-139)", new[] { "regular", "goofy" }),
             new OptionSpec("lowgfx", OptionKind.Flag, false, "the low preset, no shadows, sparse trees"),
             new OptionSpec("cam", OptionKind.Text, true, "fp: start in first person; eye: the still camera at eye height over x, y (DATA-008)", new[] { "eye", "fp" }),
@@ -104,6 +105,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("nomountainshade", OptionKind.Flag, true, "no shade from the mountains at a low sun, for the A/B (FEAT-532)"),
             new OptionSpec("nocloudshade", OptionKind.Flag, true, "no shadows of the clouds on the mountain, for the A/B (FEAT-792)"),
+            new OptionSpec("noskyside", OptionKind.Flag, true,
+                "the sky's fill the same on every side, for the A/B: shade no warmer toward the sun"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("oldsnow", OptionKind.Flag, true,
@@ -136,7 +139,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
-            new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
+            new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs and rock (FEAT-159)", min: 0),
             new OptionSpec("windSpeed", OptionKind.Number, false,
                 "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
             new OptionSpec("unload", OptionKind.Number, false,
@@ -186,6 +189,10 @@ namespace SnowboardAnywhere.Game.Options
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
                 + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
                 + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+            new OptionSpec("landing", OptionKind.Text, true,
+                "how a landing is judged in Realistic: off (the first rules, as Arcade), or knobs clean and catch (degrees off his travel "
+                + "after a spin: still clean, and an edge catches), stiff and soak (m of drop onto the flat that is a fall, legs straight and "
+                + "bent), window (s of squat before the snow for all of the soak), e.g. stiff=8,clean=30 (Sim.LandTune)"),
             new OptionSpec("autoSkate", OptionKind.Text, true,
                 "skating on his own in Realistic: off, or knobs from (m/s he unclips under), top and again (m/s he pushes up to and glides "
                 + "down to), low (m/s at the slowest spot ahead), ahead (m looked over), climb (degrees he skates up), up (degrees off straight up that still mean up), pull (m/s^2 of hill "
@@ -224,8 +231,8 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards,
-        /// -quality, -newsnow; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards, -closetrees,
+        /// -nocloseorder, -quality, -newsnow, -snowday; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
         /// -spots, -before; the Editor
         /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over
         /// without a warning, with the word after them when it is not an option.
@@ -238,7 +245,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
-            "noocclusion", "midcards", "before", "quality", "newsnow",
+            "noocclusion", "midcards", "closetrees", "nocloseorder", "before", "quality", "newsnow", "snowday",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -403,6 +410,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool DebugMoguls => DebugHud && Debug == "moguls";
         public string Rider => Text("rider");
         public string Lens => Text("lens");
+        public bool NoGoggleGlare => Has("nogoggleglare");
         public string FarRock => Text("farRock");
         public string Stance => Text("stance");
         public bool LowGfx => Has("lowgfx");
@@ -436,6 +444,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoDeform => Has("nodeform");
         public bool NoMountainShade => Has("nomountainshade");
         public bool NoCloudShade => Has("nocloudshade");
+        public bool NoSkySide => Has("noskyside");
         public bool NoForestSound => Has("noforestsound");
         public bool OldSnow => Has("oldsnow");
         public string Groomed => Text("groomed");
@@ -480,6 +489,8 @@ namespace SnowboardAnywhere.Game.Options
         public string JumpHold => Text("jumpHold");
         /// <summary>as given; Sim.AirTune.Parse reads it</summary>
         public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.LandTune.Parse reads it</summary>
+        public string Landing => Text("landing");
         /// <summary>as given; Sim.PumpTune.Parse reads it</summary>
         public string Pump => Text("pump");
         /// <summary>as given; Sim.SkateTune.Parse reads it</summary>

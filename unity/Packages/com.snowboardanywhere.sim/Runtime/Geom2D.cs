@@ -43,6 +43,30 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
+        /// the point halfway along a line by its length in plan, with the coordinates its points have (x, y, and a height
+        /// where they carry one); the first point when the line has no length
+        /// </summary>
+        public static double[] Halfway(double[][] line)
+        {
+            double total = 0;
+            for (int i = 1; i < line.Length; i++) total += Length(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+            double left = total / 2;
+            for (int i = 1; i < line.Length; i++)
+            {
+                double[] a = line[i - 1], b = line[i];
+                double leg = Length(b[0] - a[0], b[1] - a[1]);
+                if (leg >= left && leg > 0)
+                {
+                    var at = new double[Math.Min(a.Length, b.Length)];
+                    for (int k = 0; k < at.Length; k++) at[k] = a[k] + (b[k] - a[k]) * (left / leg);
+                    return at;
+                }
+                left -= leg;
+            }
+            return line[0];
+        }
+
+        /// <summary>
         /// even-odd test of (x, y) against a ring of [x, y] points (closed implicitly). A point exactly on the ring is
         /// half-open: on an axis-aligned box, the low-x and low-y edges count as inside and the high ones as outside.
         /// </summary>

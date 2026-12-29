@@ -7,7 +7,7 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// A landing judged clean with the board across the travel is slid round, not caught: off park jumps, a natural lip and
+    /// A landing with the board no further across than he can slide round is not caught: off park jumps, a natural lip and
     /// moguls, whatever the steer. What a slide costs, and the catches he still earns.
     /// </summary>
     public class LandingCatchTests
@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Sim.Tests
             public double Ago;
             /// <summary>the speed over the map at the end over the speed just before the touchdown</summary>
             public double Kept;
-            public bool Clean => Landing?.Quality == LandingQuality.Clean;
+            public bool Rode => Landing is Landing l && l.Quality != LandingQuality.Crash;
         }
 
         static readonly double[] Steers = { 0, -1, -0.3, 0.3, 1 };
@@ -95,6 +95,7 @@ namespace SnowboardAnywhere.Sim.Tests
             for (int i = 0; i < 20 * 120 && r.Crashed <= 0 && d.Ago < 0.5; i++)
             {
                 if (d.Landing == null) had = Geom2D.Length(r.Vx, r.Vy); else input.Steer = steer;
+                input.Squat = d.Landing == null && !r.OnGround; // legs bent for it: here only the angle counts
                 r.Update(DT, input);
                 if (d.Landing != null) d.Ago += DT;
                 else if (r.OnGround) turned = false;
@@ -106,21 +107,21 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>the board short of the travel and past it, turned either way, and into switch; 858 is the log's own spin</summary>
         [Test]
-        public void ACleanLandingIsRiddenOutWhateverTheSteer([Values] Off off)
+        public void ALandingHeCanSlideRoundIsRiddenOutWhateverTheSteer([Values] Off off)
         {
-            int clean = 0;
+            int rode = 0;
             var caught = new List<string>();
             foreach (int turn in new[] { 10, 20, 30, -35, 41, -45, 50, 138, -145, 858 })
                 foreach (double steer in Steers)
                     for (int seed = 0; seed < 10; seed++)
                     {
                         var d = Land(off, turn, steer, seed);
-                        if (!d.Clean) continue;
-                        clean++;
+                        if (!d.Rode) continue;
+                        rode++;
                         if (d.Why == FallReason.Catch) caught.Add($"{turn} deg, steer {steer}: {f(d.Ago)} s after");
                     }
-            TestContext.WriteLine($"{off}: {caught.Count} of {clean} clean landings caught within half a second");
-            Assert.That(clean, Is.GreaterThan(300));
+            TestContext.WriteLine($"{off}: {caught.Count} of {rode} landings caught within half a second");
+            Assert.That(rode, Is.GreaterThan(300));
             Assert.That(caught, Is.Empty);
         }
 
@@ -137,9 +138,20 @@ namespace SnowboardAnywhere.Sim.Tests
                     + $"50 {f(kept[2])}, 80 with no spin {f(kept[3])}");
                 Assert.That(kept[1], Is.LessThan(kept[0] * 0.95));
                 Assert.That(kept[2], Is.LessThan(kept[0] * 0.92).And.LessThan(kept[1]));
-                Assert.That(kept[3], Is.LessThan(kept[2]));
+                Assert.That(kept[3], Is.LessThan(kept[1]));
             }
-            for (int seed = 0; seed < 10; seed++) Assert.That(Land(off, 58, 0, seed).Clean, Is.False, "58 deg off");
+        }
+
+        /// <summary>a park landing is softer than a hop's, whatever the size: the edge catches on all of them all the same</summary>
+        [Test]
+        public void PastSixtyDegreesTheEdgeCatchesOnEverySize([Values(Off.Small, Off.Medium, Off.Large)] Off off, [Values(70, -70, 110)] int turn)
+        {
+            for (int seed = 0; seed < 5; seed++)
+            {
+                var d = Land(off, turn, 0, seed);
+                TestContext.WriteLine($"{f(d.Landing?.Air ?? 0)} s of air, {f(d.Landing?.Impact ?? 0, 1)} m/s into the snow");
+                Assert.That(d.Why, Is.EqualTo(FallReason.Catch));
+            }
         }
 
         /// <summary>

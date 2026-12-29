@@ -72,6 +72,38 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
         {
             r.JumpMode = mode; r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0); r.Rail.Balance = balance;
         };
+        /// <summary>`up` m over the flat and dropping, straight-legged or not</summary>
+        static Rider Dropping(double up, bool squat, JumpMode mode = JumpMode.Real)
+        {
+            var r = new Rider(new PlaneGround(0), null) { JumpMode = mode };
+            r.Reset(0, 0, 0);
+            r.LeaveSnow(Tuning.LateNever);
+            r.Z = up;
+            r.Update(Tuning.Step, new Input { Squat = squat });
+            return r;
+        }
+
+        [Test]
+        public void ComingDownTooHardOnStraightLegsBeatsInBothHands()
+        {
+            double Most(Rider r, bool riding = true)
+            {
+                _fx.Stop();
+                double most = 0;
+                for (int i = 0; i < 20; i++)
+                {
+                    _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = riding, monsterDist = double.PositiveInfinity });
+                    if (i == 0) most = Math.Min(_pad.Strong, _pad.Weak);
+                }
+                return most;
+            }
+            Assert.That(Most(Dropping(3, false)), Is.GreaterThan(0.2), "at once, both");
+            Assert.That(Most(Dropping(3, true)), Is.Zero, "legs bent");
+            Assert.That(Most(Dropping(1, false)), Is.Zero, "a small one");
+            Assert.That(Most(Dropping(3, false, JumpMode.Arcade)), Is.Zero);
+            Assert.That(Most(Dropping(3, false), riding: false), Is.Zero);
+        }
+
         static Action<Rider> Press(double balance, double end) => r => { r.Pressing = true; r.PressDir = end; r.PressBalance = balance; };
 
         [Test]

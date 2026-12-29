@@ -16,17 +16,29 @@ namespace SnowboardAnywhere.Game.UI
     /// <see cref="PanelSettings.forceGammaRendering"/>, so its layers blend in sRGB there, and <see cref="SrgbPanelPass"/>
     /// lays that texture over the camera's colour in sRGB. Input needs no mapping: UI Toolkit flips the pointer by the
     /// screen height and sizes a texture panel by its texture, which is the camera's (full screen) size.
+    /// A picture of the view (the camera rendered into another texture between frames) has no UI in it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SrgbPanel : MonoBehaviour
     {
         /// <summary>the camera the UI is composited onto: the one that shows the game</summary>
-        public Camera Camera { get; set; }
+        public Camera Camera
+        {
+            get => _camera;
+            set
+            {
+                _camera = value;
+                SeeScreen();
+            }
+        }
         /// <summary>the panel's texture: sRGB values, premultiplied alpha</summary>
         public RenderTexture Target { get; private set; }
 
         PanelSettings _panel;
         SrgbPanelPass _pass;
+        Camera _camera;
+        /// <summary>what the camera draws the screen into: null in the game, a texture in a test</summary>
+        RenderTexture _screen;
 
         public static SrgbPanel Attach(GameObject host, PanelSettings panel, Camera camera)
         {
@@ -47,8 +59,11 @@ namespace SnowboardAnywhere.Game.UI
         void Update()
         {
             using var mark = FrameMarks.Of("UI panel");
-            if (Camera != null) Fit(Camera.pixelWidth, Camera.pixelHeight);
+            SeeScreen();
+            if (_camera != null) Fit(_camera.pixelWidth, _camera.pixelHeight);
         }
+
+        void SeeScreen() => _screen = _camera != null ? _camera.targetTexture : null;
 
         /// <summary>Sizes the panel's texture (and so its layout) to w x h; a zero size, a minimised window, keeps the old one.</summary>
         public void Fit(int w, int h)
@@ -66,7 +81,8 @@ namespace SnowboardAnywhere.Game.UI
 
         void Enqueue(ScriptableRenderContext ctx, Camera c)
         {
-            if (c != Camera || Target == null) return;
+            if (c != _camera || Target == null) return;
+            if (c.targetTexture != _screen) return; // a render request puts its own target on the camera while it draws
             _pass.Ui = Target;
             c.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(_pass);
         }

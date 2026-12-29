@@ -63,9 +63,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return r;
         }
 
-        static List<Drawn> Ride(Rider r, RiderView view, int n, double steer = 0)
+        static List<Drawn> Ride(Rider r, RiderView view, int n, double steer = 0, bool soaks = false)
         {
-            var input = new Sim.Input { Steer = steer };
+            var input = new Sim.Input { Steer = steer, Squat = soaks };
             var drawn = new List<Drawn>();
             for (int i = 0; i < n; i++)
             {
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             r.SpinCharge = steer; // wound up on the snow before the take-off: the air spin turns only as far as the coil
             var a = Ride(r, view, 1, steer);
             for (int k = 0; k < 240 && Math.Abs(a[a.Count - 1].Spin) < Math.PI - 0.03; k++) a.AddRange(Ride(r, view, 1, steer));
-            for (int k = 0; k < 60 && !a[a.Count - 1].OnGround; k++) a.AddRange(Ride(r, view, 10));
+            for (int k = 0; k < 600 && !a[a.Count - 1].OnGround; k++) a.AddRange(Ride(r, view, 1, soaks: true)); // a 4 m drop
             a.AddRange(Ride(r, view, 30));
             return a;
         }

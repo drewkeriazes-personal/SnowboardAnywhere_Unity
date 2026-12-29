@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
                 LiftNearby = lift?.nearby != null,
-                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r), Swings = Sim.Swing.On(r),
+                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r), Swings = Sim.Swing.On(r), Soaks = r.LandTune.On,
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);

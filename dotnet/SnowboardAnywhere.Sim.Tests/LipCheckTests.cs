@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var P = new Profile(new[] { line(12, -15), bend(12, -15, 25), line(2, 25), line(12, 0), line(70, -32), bend(30, -32, 0), line(60, 0) });
             double LIP = P.at(3), v0 = 20.6;
             var p = alongY(P);
-            RunResult plain = ride(p, v0, 8, lip: LIP), jumped = ride(p, v0, 8, lip: LIP, drive: (t, r, i) => i.JumpHeld = true);
+            RunResult plain = ride(p, v0, 8, lip: LIP, drive: (t, r, i) => i.Squat = !r.OnGround), jumped = ride(p, v0, 8, lip: LIP, drive: (t, r, i) => i.JumpHeld = true);
             Air a1 = offLip(plain, LIP), a2 = offLip(jumped, LIP);
             var want = flight(P, LIP, P.z(LIP), plain.lipVh, plain.lipVh * Math.Tan(25 * D));
             TestContext.WriteLine($"kicker, 25 deg lip, 12 m table, 32 deg landing (physics at {f(plain.lipVh)} m/s: {f(want.t)} s, peak {f(want.peak)} m):");

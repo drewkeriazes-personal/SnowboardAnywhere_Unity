@@ -163,7 +163,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-285: the fields the held rows write; they wait for Apply</summary>
         public static readonly string[] HELD_FIELDS = GFX_FIELDS.Concat(new[] { "snowDeform" }).ToArray();
         public static readonly Opt[] GFX_OPTS = O(("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra"));
-        /// <summary>the time trial ghost's styles (Game.RiderBody.GhostStyle by name; the setting is new in Unity, not in TS's defaults)</summary>
+        /// <summary>the time trial ghost's styles (Sim.GhostStyle by name; the setting is new in Unity, not in TS's defaults)</summary>
         public static readonly Opt[] GHOST_STYLES = O(("ice", "Ice"), ("heavenly", "Heavenly"), ("fire", "Fire"), ("shadow", "Shadow"));
         public static readonly Opt[] FEEL_OPTS = O(("arcade", "Arcade"), ("realistic", "Realistic"));
         static double FullRes => Math.Min(2, Settings.DevicePixelRatio);
@@ -299,7 +299,9 @@ namespace SnowboardAnywhere.Game.UI
                 Toggle("timeTrials", "Time trials", s => $"Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default{KeysLine(s, "trial", "; ", " takes you to the nearest course")}.").Flag(),
                 Pick("ghostStyle", "Ghost style", GHOST_STYLES, "The look of your best run's ghost and the trail it leaves, fanning out behind it. Ice glazes an icy path, Heavenly leaves a gold line under a pillar of light, Fire burns a path to bare ground, Shadow trails darkness and smoke.")
                     .With(r => r.get = s => s.str("ghostStyle") ?? "ice"),
-                Toggle("ghostAbilities", "Ghost abilities", "The ghost's trail changes your ride: Ice's path is fast and slippery between banks of snow you can ride like a luge run, Heavenly's gold line pushes you along, Fire burns its path to bare ground that slows you. Off: the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.")
+                Seg("ghostAbilities", "Time trial mode", O((false, "Speed"), (true, "Challenge")), "Speed races the plain mountain: the ghost's trail is looks only. "
+                    + "Challenge lets it change your ride: Ice's path is fast and slippery between banks of snow you can ride like a luge run, Heavenly's gold line pushes you along, "
+                    + "Fire burns its path to bare ground that slows you; Shadow has no ability. Each style keeps its own Challenge bests, apart from Speed's. Changing it ends a running time trial.")
                     .Flag().With(r => r.get = s => s.on("ghostAbilities")),
             } },
             new Section { cat = "gameplay", title = "Modes", rows = new[] {
@@ -415,7 +417,7 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("dayClock", "Clock", O((0.0, "Stopped"), (1.0, "Real time"), (12.0, "1 hour per 5 min"), (60.0, "1 hour per minute")),
                     "How fast the day passes while you ride: the sun, the shadows, the sky and the snow move with it. Stopped holds the sun where Time of day puts it. Now (real time) always follows the real clock.")
                     .Flag().With(r => r.get = s => s["dayClock"] is double v ? v : 0.0), // not in TS's defaults: a save without it is Stopped
-                Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season, for the height of the sun at a fixed hour."),
+                Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season: how deep the snow lies over the rocks, and the height of the sun at a fixed hour."),
             } },
 
             new Section { cat = "world", title = "Map", rows = new[] {

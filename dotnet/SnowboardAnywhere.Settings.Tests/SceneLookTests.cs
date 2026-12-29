@@ -121,6 +121,15 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void TheGogglesGlareUnlessSwitchedOff()
+        {
+            var s = S();
+            Game.UI.Settings.ApplyQuality(s, "low");
+            Assert.True(SceneLook.Of(s, None, null).GoggleGlare, "on Low too");
+            Assert.False(SceneLook.Of(s, Args("-nogoggleglare"), null).GoggleGlare);
+        }
+
+        [Test]
         public void TheCloudsShadeAtEveryQuality()
         {
             var s = S();

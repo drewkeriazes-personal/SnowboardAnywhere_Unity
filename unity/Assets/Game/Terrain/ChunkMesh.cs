@@ -181,13 +181,13 @@ namespace SnowboardAnywhere.Game.Terrain
                     double top = moved ? Smooth(px, py) - edits.Unshaded(px, py) + edits.At(px, py) : H(i, j);
                     float h = (float)(top + (geo ? g.bumpAt(px, py) : 0));
                     var m = mask != null ? MaskAt(mask, x, y) : default;
-                    double rock = m.R / 255.0;
+                    double rock = m.R / 255.0, cliff = 0;
                     var expo = exposure != null ? Exposed(exposure, sets, x, y, d, m, mask != null, new Cross(bare, (j + 1) * b + i + 1, b,
-                        afar, x, y, d), out rock) : default;
+                        afar, x, y, d), out rock, out cliff) : default;
                     if (moguls != null) (expo.B, expo.A) = moguls.SoftSlope(x, y, res);
                     float line = 0;
                     var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
-                    var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.B / 255.0, mog)) : default;
+                    var track = Snorm8x4.From(tracks != null ? tracks.Vertex(x, y, m.B / 255.0, mog) : default, (float)cliff);
                     float lift = cover != null ? (float)TerrainLift.At(cover, x, y) : 0;
                     grid[j * GridSide + i] = h;
                     lo = Math.Min(lo, h); hi = Math.Max(hi, h + lift);
@@ -259,11 +259,11 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary><see cref="TerrainExposure.Vertex"/> at (x, y) from the bare heights `d` m round it</summary>
         static Rgba32 Exposed(TerrainExposure e, HeightSet[] sets, double x, double y, double d, Rgba32 m, bool masked, Cross h,
-            out double rock)
+            out double rock, out double cliff)
         {
             double nx = -(h.East - h.West) / (2 * d), ny = -(h.North - h.South) / (2 * d);
             return e.Vertex(sets, x, y, h.Here, nx, ny, d, 0.25 * (h.East + h.West + h.North + h.South), m.R / 255.0,
-                masked ? m.A / 255.0 : double.NaN, out rock);
+                masked ? m.A / 255.0 : double.NaN, out rock, out cliff);
         }
 
         public static float Skirt(double res) => (float)Math.Max(2, res * 3);

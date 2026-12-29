@@ -18,6 +18,8 @@ namespace SnowboardAnywhere.Game.Trees
         public uint Hr, Bits, Tint, Trim;
 
         public const int Stride = 28;
+        /// <summary>m a tree's drawn base is under its place (as TS)</summary>
+        public const double Sunk = 0.3;
 
         /// <summary>v as one of `steps` steps of 0..max (a byte by default)</summary>
         internal static uint Quantize(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
@@ -49,7 +51,7 @@ namespace SnowboardAnywhere.Game.Trees
         public static TreeGpu Single(double x, double y, double z, double h, double crown, double turns, int species, int variant)
             => new TreeGpu
             {
-                Pos = WorldFrame.Point(x, y, z - 0.3),
+                Pos = WorldFrame.Point(x, y, z - Sunk),
                 Hr = UnityMath.FloatToHalf((float)h) | (uint)UnityMath.FloatToHalf((float)crown) << 16,
                 Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)species << 10 | (uint)variant << 14,
                 Tint = Quantize(0.15, 0.3) * 0x010101u,
@@ -78,7 +80,7 @@ namespace SnowboardAnywhere.Game.Trees
                 TrimLean.StageTrim(c.Trim, c.Lean, i, c.Yaw[i], trim, 0);
                 o[i] = new TreeGpu
                 {
-                    Pos = WorldFrame.Point(d[r], d[r + 1], d[r + 2] - 0.3),
+                    Pos = WorldFrame.Point(d[r], d[r + 1], d[r + 2] - Sunk),
                     Hr = UnityMath.FloatToHalf(d[r + 3]) | (uint)UnityMath.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
                         | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,

@@ -63,6 +63,34 @@ namespace SnowboardAnywhere.Game.Sky
             return 1 - strength * (1 - Math.Exp(-depth * Extinction * step / light[2]));
         }
 
+        /// <summary>1/m at full density, as SkyClouds.shader draws the clouds (its SIGMA)</summary>
+        const double DrawnExtinction = 0.09;
+        /// <summary>as SkyClouds.shader draws them: none this low in the sky (the sine of the height) and all from the second,
+        /// none farther than this, and no more than this of a level way through them (m)</summary>
+        const double DrawnFrom = 0.003, DrawnFull = 0.06, DrawnFar = 120000, DrawnPath = 14000;
+
+        /// <summary>
+        /// The share of the sun's disc an eye at a pack point sees through the clouds drawn: <see cref="Share"/>'s clouds with
+        /// the drawn ones' thickness and limits, so at a low sun only those on the screen count.
+        /// </summary>
+        public double SunSeen(double x, double y, double z, double[] sun, double time, double cover)
+        {
+            double from = Math.Max(0, Floor - z) / sun[2];
+            if (cover <= 0 || sun[2] < DrawnFrom || z > Top || from > DrawnFar) return 1;
+            double step = Math.Min((Top - z) / sun[2] - from, DrawnPath) / Steps, depth = 0;
+            for (int i = 0; i < Steps; i++)
+            {
+                double along = from + (i + 0.5) * step;
+                depth += Density(x + sun[0] * along, z + sun[2] * along, -(y + sun[1] * along), time, cover);
+            }
+            return 1 - Geom2D.SmoothStep(sun[2], DrawnFrom, DrawnFull) * (1 - Math.Exp(-depth * DrawnExtinction * step));
+        }
+
+        /// <summary>the share of the sun's disc in the sky before any cumulus: none under a deck or in a storm, and none once the
+        /// true sun (deg) is down, though its light and direction stop at <see cref="SkyClock.SunFloor"/></summary>
+        public static double SunUp(SkyLight l, double trueElevation) =>
+            l.Storm || l.Deck[3] > 0.5 ? 0 : Geom2D.SmoothStep(trueElevation, 0, 1);
+
         /// <summary>CloudDensity.hlsl's, in its axes (x east, y up, z south)</summary>
         double Density(double x, double y, double z, double time, double cover)
         {

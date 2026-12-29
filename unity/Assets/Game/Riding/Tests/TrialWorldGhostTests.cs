@@ -51,9 +51,9 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 Assert.AreEqual(look.Halo, world.Ghost.Aura.HaloShown, $"{style}: the halo is Heavenly's");
                 Assert.AreEqual(look.Marker, world.HudGhost.Color, $"{style}: the marker's colour");
             }
-            Assert.AreEqual(GhostStyle.Ice, GhostLook.Parse(null), "no setting: Ice");
-            Assert.AreEqual(GhostStyle.Shadow, GhostLook.Parse("SMOKE"), "Smoke is folded into Shadow");
-            Assert.AreEqual(GhostStyle.Ice, GhostLook.Parse("glitter"), "an unknown name: Ice");
+            Assert.AreEqual(GhostStyle.Ice, GhostStyles.Parse(null), "no setting: Ice");
+            Assert.AreEqual(GhostStyle.Shadow, GhostStyles.Parse("SMOKE"), "Smoke is folded into Shadow");
+            Assert.AreEqual(GhostStyle.Ice, GhostStyles.Parse("glitter"), "an unknown name: Ice");
         }
 
         [Test]

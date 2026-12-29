@@ -17,8 +17,9 @@ namespace SnowboardAnywhere.Game.UI
             return $"{Math.Floor(t / 60).ToString(inv)}:{Math.Floor(t % 60).ToString("00", inv)}";
         }
 
-        public static string Head(bool playing, double speed) =>
-            $"<b>REPLAY {(playing ? "▶" : "❚❚")} {speed.ToString(CultureInfo.InvariantCulture)}x</b>";
+        /// <summary>`landing`: what was wrong with the landing just seen, null for nothing</summary>
+        public static string Head(bool playing, double speed, string landing = null) =>
+            $"<b>REPLAY {(playing ? "▶" : "❚❚")} {speed.ToString(CultureInfo.InvariantCulture)}x</b>{(landing != null ? " · " + landing : "")}";
 
         /// <summary>`at` seconds into a recording `span` long</summary>
         public static string Time(double at, double span) => $"{Clock(at)} / {Clock(span)}";

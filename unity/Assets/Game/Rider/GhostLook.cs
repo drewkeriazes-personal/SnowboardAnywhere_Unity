@@ -1,11 +1,9 @@
 using System;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.RiderBody
 {
-    /// <summary>Settings > Gameplay > Ghost style: the time trial ghost's aura.</summary>
-    public enum GhostStyle { Ice, Heavenly, Fire, Shadow }
-
     /// <summary>
     /// What a style does to the world beyond its look: Fire burns a path down to bare ground (slow, scraping), Ice glazes
     /// an icy path between rideable snow banks (a luge run), Heavenly's glowing trail pushes a rider on it along
@@ -129,11 +127,6 @@ namespace SnowboardAnywhere.Game.RiderBody
                     };
             }
         }
-
-        /// <summary>the saved setting (Settings' wire name, "ice" .. "smoke"); missing or unknown is Ice</summary>
-        public static GhostStyle Parse(string wire) =>
-            string.Equals(wire, "smoke", StringComparison.OrdinalIgnoreCase) ? GhostStyle.Shadow // Smoke folded into Shadow
-            : Enum.TryParse(wire ?? "", true, out GhostStyle s) && Enum.IsDefined(typeof(GhostStyle), s) ? s : GhostStyle.Ice;
     }
 }
 

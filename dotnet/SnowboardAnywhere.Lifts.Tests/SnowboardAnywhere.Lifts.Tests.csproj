@@ -12,8 +12,6 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Lifts/LiftLines.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
-    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
-    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftSounds.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />

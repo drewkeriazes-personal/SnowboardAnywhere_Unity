@@ -9,7 +9,9 @@ namespace SnowboardAnywhere.Game.Terrain
     /// calls it): the wind-scoured ridge and the talus apron, worked out at chunk build and carried per vertex, since a
     /// pixel cannot read heights 12 to 15 m away. The formulas are the rider's (<see cref="Exposure"/>), so the snow the
     /// terrain draws as rock is the rock the rider grips. Steep faces stay per pixel in the shader; the scour goes out
-    /// before its forest gate, which the shader applies with the forest it draws.
+    /// before its forest gate, which the shader applies with the forest it draws. The same heights say how much of a cliff
+    /// the ground is (<see cref="RockSnow.Cliff"/>); what the season's snow hides is worked out per pixel, so no chunk is
+    /// built again for it.
     /// </summary>
     public sealed class TerrainExposure
     {
@@ -36,19 +38,25 @@ namespace SnowboardAnywhere.Game.Terrain
         /// `sets` the chunk's height sets, `around` the mean of the four grid neighbours (read on chunks of
         /// <see cref="Exposure.RIDGE_D"/> m and coarser, where they are the ridge test's points). `maskRock` and `maskForest` the
         /// mask's rock and canopy under the vertex (forest NaN on chunks without the mask: the cover's); `rock` gets the
-        /// exposure's rock weight for the mogul field. Any thread.
+        /// exposure's rock weight for the mogul field, on bare ground, and `cliff` how much of a cliff it is. Any thread.
         /// </summary>
         public Rgba32 Vertex(HeightSet[] sets, double x, double y, double h, double nxp, double nyp, double res, double around,
-            double maskRock, double maskForest, out double rock)
+            double maskRock, double maskForest, out double rock, out double cliff)
         {
             var aux = res < AuxRes ? _auxSets : sets;
             double z = _pack.Meta.ZMin;
             double slope = Math.Acos(1 / Math.Sqrt(nxp * nxp + nyp * nyp + 1));
             double steep = Exposure.Steep(slope, res);
             double d = Math.Max(Exposure.RIDGE_D, res);
+            double across = slope; // a coarse chunk's own slope is read as far out
             if (res < Exposure.RIDGE_D)
-                around = 0.25 * (ChunkMesh.Height(aux, z, x + d, y) + ChunkMesh.Height(aux, z, x - d, y)
-                    + ChunkMesh.Height(aux, z, x, y + d) + ChunkMesh.Height(aux, z, x, y - d));
+            {
+                double e = ChunkMesh.Height(aux, z, x + d, y), w = ChunkMesh.Height(aux, z, x - d, y);
+                double n = ChunkMesh.Height(aux, z, x, y + d), s = ChunkMesh.Height(aux, z, x, y - d);
+                around = 0.25 * (e + w + n + s);
+                across = Exposure.Across(e, w, n, s, d);
+            }
+            cliff = RockSnow.Cliff(across, d);
             double scour = Exposure.Scour(h, h - around, d);
             // the forest only gates the scour: the cover is sampled only where there is some
             double fo = scour <= 0 ? 0 : double.IsNaN(maskForest) ? CoverForest(x, y) : maskForest;

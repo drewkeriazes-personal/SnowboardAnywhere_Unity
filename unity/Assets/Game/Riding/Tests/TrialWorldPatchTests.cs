@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Riding.Tests
 {
     /// <summary>
-    /// The ghost's path under the player's board (Settings > Time trial > Ghost abilities), through TrialWorld's frame:
+    /// The ghost's path under the player's board (Settings > Time trial mode > Challenge), through TrialWorld's frame:
     /// when the rider gets the patch, each style's cone and feel, and Ice's banks.
     /// </summary>
     public sealed partial class TrialWorldTests
@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             var rider = Player();
             world.Ghost.Abilities = false;
             RunAt(3);
-            Assert.IsNull(rider.SnowPatch, "Ghost abilities off (the default): the plain mountain");
+            Assert.IsNull(rider.SnowPatch, "Speed (the default): the plain mountain");
             Assert.False(world.Ghost.Banks.Visible, "and no banks");
 
             world.Ghost.Abilities = true;
@@ -153,7 +153,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             Assert.False(banks.Visible);
         }
 
-        /// <summary>Ghost abilities off: Fire still burns its path, lying on unmelted snow; switched on, the snow melts under it</summary>
+        /// <summary>Speed: Fire still burns its path, lying on unmelted snow; switched on, the snow melts under it</summary>
         [Test]
         public void FireMeltsOnlyWithAbilities()
         {

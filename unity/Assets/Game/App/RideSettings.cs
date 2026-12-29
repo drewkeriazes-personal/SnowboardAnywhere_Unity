@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.App
         public double GrindSlow { get; private set; }
         /// <summary>Arcade's line assist, in Realistic</summary>
         public bool LineAssist { get; private set; }
+        /// <summary>the time trial's Challenge: the ghost style whose path changes the ride; null in Speed</summary>
+        public GhostStyle? Challenge { get; private set; }
         /// <summary>the chance ducking the boundary rope wakes the yeti</summary>
         public double YetiOdds { get; private set; }
 
@@ -59,6 +61,7 @@ namespace SnowboardAnywhere.Game.App
             Discipline = WireText.ParseOr(s.str("discipline"), Discipline.Board),
             GrindSlow = FlagOptions.Pick(FlagOptions.GrindSlow, s.str("grindSlow")).Value,
             LineAssist = s.on("lineAssist"),
+            Challenge = s.on("ghostAbilities") ? GhostStyles.Parse(s.str("ghostStyle")) : (GhostStyle?)null,
             YetiOdds = FlagOptions.Pick(FlagOptions.Yeti, s.str("yeti")).Value,
             SnowTriggers = WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig),
             RumbleStrength = s.on("rumble") ? s.num("vibration") : 0,
@@ -75,7 +78,7 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>the live command-line options the two ApplyTo read</summary>
         static readonly HashSet<string> Read = new HashSet<string>
-            { "lineAssist", "jumpHold", "airTrick", "autoSkate", "pump", "grind", "yetiodds" };
+            { "lineAssist", "jumpHold", "airTrick", "landing", "autoSkate", "pump", "grind", "yetiodds" };
         /// <summary>the option changed mid-game is one the ride reads, so it wants the settings applied again</summary>
         public static bool Reads(string option) => Read.Contains(option);
 
@@ -89,6 +92,7 @@ namespace SnowboardAnywhere.Game.App
             r.LineAssist = Assist(o, warn);
             r.HoldKnobs = Tune("jumpHold", "", o.JumpHold, JumpHoldTune.Parse, warn);
             r.AirKnobs = Tune("airTrick", "", o.AirTrick, AirTune.Parse, warn);
+            r.LandKnobs = Tune("landing", "", o.Landing, LandTune.Parse, warn);
             r.SkateTune = Tune("autoSkate", "", o.AutoSkate, SkateTune.Parse, warn);
             r.PumpTune = Tune("pump", "", o.Pump, PumpTune.Parse, warn);
             string slow = GrindSlow > 0 && JumpMode == JumpMode.Real
