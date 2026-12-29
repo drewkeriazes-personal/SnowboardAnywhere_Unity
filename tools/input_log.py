@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""How a player really uses the triggers, from the logs of `-inputLog <folder>`.
+"""How a player really uses the triggers and the stick, from the logs of `-inputLog <folder>`.
 
     python tools/input_log.py <file or folder> [...]
 
-Counts only pulls made on the snow with the triggers swinging the board. Reads files, writes nothing.
+Counts only pulls made on the snow with the triggers swinging the board. A version 1 log has the stick after the
+Input System's own dead zone; it is turned back into travel, and what that cut off reads as rest. Reads files, writes nothing.
 """
 import array
 import json
+import math
 import pathlib
 import statistics
 import sys
 
 TOUCH, FIRM, TOP, FULL = 0.05, 0.3, 0.8, 0.97
+NEAR, OVER = 0.2, 0.925  # a stick near its middle, and all the way over (of its travel)
+QUICK = 0.12  # s: a tap of the jump
 SOON = 1.5  # s after a pull a fall or a correction counts as its
 
 
@@ -20,13 +24,18 @@ def load(path):
     data = pathlib.Path(path).read_bytes()
     line, _, body = data.partition(b"\n")
     head = json.loads(line)
-    if head.get("format") != "sba-input" or head.get("version") != 1:
+    if head.get("format") != "sba-input" or head.get("version") not in (1, 2):
         raise ValueError(f"{path}: not an input log this script knows")
     names = head["columns"]
     raw = array.array("h", body[: len(body) - len(body) % (2 * len(names))])
     if sys.byteorder == "big":
         raw.byteswap()
-    return head, {n: [v / scale for v in raw[i :: len(names)]] for i, (n, scale) in enumerate(names)}
+    rows = {n: [v / scale for v in raw[i :: len(names)]] for i, (n, scale) in enumerate(names)}
+    if head["version"] == 1:
+        for n in ("stickX", "stickY"):
+            if n in rows:
+                rows[n] = [math.copysign(0.125 + 0.8 * abs(v), v) if v else 0.0 for v in rows[n]]
+    return head, rows
 
 
 def pulls(rows, hz):
@@ -95,6 +104,50 @@ def spread(values, unit="", scale=1):
     return f"{at(0.1):.0f} / {at(0.5):.0f} / {at(0.9):.0f}{unit}"
 
 
+def edge_changes(x, hz):
+    """the seconds from half way over on one side to half way over on the other, where it was one move"""
+    out, side, at = [], 0, 0
+    for i, v in enumerate(x):
+        if abs(v) > 0.5:
+            way = 1 if v > 0 else -1
+            if side and way != side and i - at < 0.5 * hz:
+                out.append((i - at) / hz)
+            side, at = way, i
+    return out
+
+
+def jumps(rows, hz):
+    """how long each jump begun on the snow was held (s)"""
+    out, start = [], None
+    for i, (b, state) in enumerate(zip(rows["buttons"], rows["state"])):
+        down = int(b) & 1
+        if down and start is None:
+            start = (i, state)
+        elif not down and start is not None:
+            if start[1] == 0:
+                out.append((i - start[0]) / hz)
+            start = None
+    return out
+
+
+def stick(rows, hz):
+    """the left stick while he rides on the snow, as shares of that time"""
+    on = [i for i, (s, v) in enumerate(zip(rows["state"], rows["speed"])) if s == 0 and v > 3]
+    if not on:
+        return []
+    far = [math.hypot(rows["stickX"][i], rows["stickY"][i]) for i in on]
+    near = [d for d in far if d < NEAR]
+    share = lambda n: f"{100 * n / len(on):.0f}%"
+    held = jumps(rows, hz)
+    return [
+        f"stick, {len(on) / hz / 60:.1f} minutes on the snow: near its middle {share(len(near))}, "
+        f"all the way to a side {share(sum(abs(rows['stickX'][i]) >= OVER for i in on))}",
+        f"  how far off centre it is near the middle: {spread(near, '%', 100)}",
+        f"  edge to edge: {spread(edge_changes(rows['stickX'], hz), ' ms', 1000)}",
+        f"  jumps held for: {spread(held, ' ms', 1000)}, under {QUICK * 1000:.0f} ms: {sum(h < QUICK for h in held)} of {len(held)}",
+    ]
+
+
 def report(rows, hz):
     all_ = pulls(rows, hz)
     single = [p for p in all_ if not p["tuck"]]
@@ -134,7 +187,7 @@ def main(argv):
     for f in files:
         head, rows = load(f)
         print(f"== {f.name}")
-        print("\n".join(report(rows, head["hz"])))
+        print("\n".join(report(rows, head["hz"]) + stick(rows, head["hz"])))
     return 0
 
 

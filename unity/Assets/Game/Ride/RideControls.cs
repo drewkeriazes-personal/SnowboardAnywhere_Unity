@@ -78,6 +78,15 @@ namespace SnowboardAnywhere.Game.Ride
             return v;
         }
 
+        /// <summary>a stick axis before the Input System's own dead zone, which would come on top of the setting's</summary>
+        static float Raw(InputAction a)
+        {
+            float v = 0;
+            foreach (var c in a.controls)
+                if (c is AxisControl ax && ax.ReadUnprocessedValue() is var x && Math.Abs(x) > Math.Abs(v)) v = x;
+            return v;
+        }
+
         static bool OnKey(InputAction a) => a.activeControl?.device is Keyboard;
 
         bool Pressed(InputAction a)
@@ -134,7 +143,7 @@ namespace SnowboardAnywhere.Game.Ride
                 Skate = Value(_skate), AcrossLeft = Value(_acrossLeft), AcrossRight = Value(_acrossRight),
                 AcrossKey = OnKey(_acrossLeft) || OnKey(_acrossRight),
                 // the sticks are axes: never muted
-                StickX = _stickX.ReadValue<float>(), StickY = _stickY.ReadValue<float>(),
+                StickX = Raw(_stickX), StickY = Raw(_stickY),
             };
             Now = s;
             return _mapping.Map(s, r);

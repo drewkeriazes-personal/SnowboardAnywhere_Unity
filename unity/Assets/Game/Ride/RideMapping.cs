@@ -9,19 +9,19 @@ namespace SnowboardAnywhere.Game.Ride
         public float Left, Right, Tuck, Brake, Jump, Grab, Squat, PressNose, PressTail, Skate, AcrossLeft, AcrossRight;
         /// <summary>a key, which has no travel, holds AcrossLeft or AcrossRight</summary>
         public bool AcrossKey;
-        /// <summary>the left stick, y up</summary>
+        /// <summary>the left stick as the pad sends it, y up: the only dead zone is the mapping's</summary>
         public float StickX, StickY;
     }
 
     /// <summary>
     /// The ride's input rules over a <see cref="RideSnapshot"/>, as TS game/src/sim/Controls.ts update() builds the sim's
-    /// Input: keys and stick merged, the per-axis stick dead zone, the trigger travel and the tuck and brake depth, jump
+    /// Input: keys and stick merged, the stick dead zone, the trigger travel and the tuck and brake depth, jump
     /// plus tuck or brake turned into lean, and press balance. <see cref="RideControls"/> fills the snapshot from the Input System.
     /// </summary>
     public sealed class RideMapping
     {
         /// <summary>Settings > Controls: Stick dead zone and Trigger dead zone (TS padCfg dead, trigDead)</summary>
-        public float Dead { get; set; } = 0.18f;
+        public float Dead { get; set; } = 0.12f;
         public float TrigDead { get; set; } = 0.3f;
         /// <summary>Settings > Gameplay > Invert steer</summary>
         public bool InvertSteer { get; set; }
@@ -48,10 +48,19 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>on the snow a trigger answers from the first touch, past a tenth of the dead zone: only noise is less</summary>
         double Touch(float travel) => Math.Max(0, Math.Min(1, (travel - TrigDead / 10) / (1 - TrigDead / 10.0)));
 
-        double Axis(float value)
+        /// <summary>a worn stick may never read more than this, so it is all the way over from here</summary>
+        const double FullTilt = 0.925;
+        /// <summary>
+        /// how much wider the fore-aft dead zone gets as the stick goes over to a side, and the most it is: a thumb in a hard turn
+        /// sits a little forward or back without meaning it
+        /// </summary>
+        const double SideWidens = 0.25, WidestFore = 0.5;
+
+        /// <summary>a stick axis past `dead`, rescaled so it starts from nothing</summary>
+        static double Axis(double value, double dead)
         {
-            double v = value;
-            return Math.Abs(v) > Dead ? (v - Math.Sign(v) * Dead) / (1 - Dead) : 0;
+            double past = Math.Abs(value) - dead;
+            return past > 0 ? Math.Sign(value) * Math.Min(1, past / (FullTilt - dead)) : 0;
         }
 
         /// <summary>
@@ -65,7 +74,7 @@ namespace SnowboardAnywhere.Game.Ride
             double steer = (Held(s.Right) ? 1 : 0) - (Held(s.Left) ? 1 : 0);
             bool tk = Held(s.Tuck), br = Held(s.Brake), jp = Held(s.Jump);
             // the left stick steers and leans; up / down past half tuck and brake (Input System y is up, the Gamepad API's down)
-            double sx = Axis(s.StickX), padY = Axis(s.StickY);
+            double sx = Axis(s.StickX, Dead), padY = Axis(s.StickY, Math.Min(WidestFore, Dead + SideWidens * Math.Abs(s.StickX)));
             if (sx != 0) steer = Math.Max(-1, Math.Min(1, steer + sx));
             bool stickTuck = padY > 0.5, stickBrake = padY < -0.5;
             // the board across a rail. On one that is all they do: a jump charged in a slide pops flat instead of loading an end
