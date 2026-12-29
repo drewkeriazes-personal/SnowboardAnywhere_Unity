@@ -49,7 +49,15 @@ namespace SnowboardAnywhere.Game.App.Tests
         public IEnumerator NothingOfHimShowsWhileHeWarmsUpAndHisHairIsBackAfter()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
-            SceneManager.SetActiveScene(SceneManager.CreateScene("yeti warm-up"));
+            var scene = SceneManager.CreateScene("yeti warm-up");
+            SceneManager.SetActiveScene(scene);
+            // alone in it: the sky of a ride another test left running is drawn into every camera
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var other = SceneManager.GetSceneAt(i);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene"))
+                    yield return SceneManager.UnloadSceneAsync(other);
+            }
             foreach (var other in Camera.allCameras) other.gameObject.SetActive(false);
             _cam = new GameObject("eye") { tag = "MainCamera" }.AddComponent<Camera>();
             _cam.fieldOfView = 60;
