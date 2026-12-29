@@ -125,8 +125,9 @@ namespace SnowboardAnywhere.Sim
                 var built = r.Built;
                 bool park = keepCoil || (built != null && built.At(r.X, r.Y) != 0);
                 double from = LateFrom(r, park, Bumps(r));
-                if (park && !keepCoil && r.Vz > 0) Boost(r, built.LipBoost(r.X, r.Y, r.X, r.Y));
                 r.LeaveSnow(from);
+                // after it, which clears what he left
+                if (park && !keepCoil && r.Vz > 0) Boost(r, built.LipBoost(r.X, r.Y, r.X, r.Y));
                 Pop(r, n);
                 r.Z = ground + 0.05;
                 return true;
