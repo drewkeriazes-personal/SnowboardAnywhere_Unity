@@ -48,9 +48,31 @@ namespace SnowboardAnywhere.Sky.Tests
         {
             var l = At(el);
             double[] toward = Shown(l, 30, 0), away = Shown(l, 30, 180);
-            Assert.That(toward[0] - away[0], Is.GreaterThan(18), "red");
-            Assert.That(toward[2] - away[2], Is.InRange(0, 10), "blue hardly moves, so it is a change of hue");
+            Assert.That(toward[0] - away[0], Is.GreaterThan(40), "red");
+            Assert.That(toward[2] - away[2], Is.InRange(0, 20), "blue moves far less, so it is a change of hue");
             Assert.That(toward[2], Is.GreaterThan(toward[0] + 25), "shade toward the sun is still blue, not cream");
+        }
+
+        /// <summary>the light close round the sun on a plain cosine, without the harmonics: half of what clear skies measure
+        /// takes red from 88 to 68 on a slope facing away at 8:00 and to 65 at 16:00, all of it to 48 and 44</summary>
+        [TestCase(Morning, 48, 70), TestCase(Afternoon, 44, 68)]
+        public void ASideFacingAwayLosesNoMoreThanAClearSkysSunSideGives(double el, double all, double half)
+        {
+            var l = At(el);
+            Assert.That(Shown(l, 20, 180)[0], Is.InRange(all, half + 5));
+            Assert.That(Shown(l, 30, 180)[0], Is.InRange(all, half));
+        }
+
+        [Test]
+        public void ShadeIsNeverCream([Range(0, 60, 2)] double el)
+        {
+            var l = At(el);
+            for (int tilt = 0; tilt <= 90; tilt += 10)
+                for (int turned = 0; turned <= 180; turned += 15)
+                {
+                    var snow = Shown(l, tilt, turned);
+                    Assert.That(snow[2], Is.GreaterThan(snow[0] + 5), $"{tilt} {turned}: blue over red");
+                }
         }
 
         [Test]
@@ -68,7 +90,7 @@ namespace SnowboardAnywhere.Sky.Tests
         }
 
         [Test]
-        public void NoSideLosesMoreThanHalfAndEveryNumberIsFinite([Range(-20, 60, 2)] double el)
+        public void NoSideLosesMoreThanHalfOrMoreThanDoubles([Range(-20, 60, 2)] double el)
         {
             var l = At(el);
             for (int tilt = 0; tilt <= 180; tilt += 10)
@@ -76,7 +98,7 @@ namespace SnowboardAnywhere.Sky.Tests
                 {
                     double[] now = Fill(l, tilt, turned), was = Fill(l, tilt, turned, sides: false);
                     for (int c = 0; c < 3; c++)
-                        Assert.That(now[c], Is.EqualTo(was[c]).Within(SkyLight.SideMost * was[c] + 1e-9), $"{tilt} {turned}");
+                        Assert.That(now[c] / was[c], Is.InRange(0.99 - SkyLight.SideMost, 2.05), $"{tilt} {turned}");
                 }
         }
 
@@ -87,7 +109,7 @@ namespace SnowboardAnywhere.Sky.Tests
             for (double el = -19.9; el < 45; el += 0.1)
             {
                 var now = Shown(At(el), 60, 0);
-                for (int c = 0; c < 3; c++) Assert.That(now[c], Is.EqualTo(before[c]).Within(4), $"sun at {el:F1}");
+                for (int c = 0; c < 3; c++) Assert.That(now[c], Is.EqualTo(before[c]).Within(8), $"sun at {el:F1}");
                 before = now;
             }
         }

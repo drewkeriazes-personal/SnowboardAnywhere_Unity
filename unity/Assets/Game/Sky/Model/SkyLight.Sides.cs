@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// clearest bin). About half, as what throws the shade hides part of it too.
         /// </summary>
         public const double RoundSun = 0.15;
-        /// <summary>the most of the fill the sides may take from any normal: a tree seen against the sun stays readable</summary>
+        /// <summary>the most of any colour of the fill that a side facing away may lose: a tree seen against the sun stays readable</summary>
         public const double SideMost = 0.5;
         /// <summary>Perez's floor under the sine of the sun's height (85 deg from overhead)</summary>
         const double LowestSun = 0.087;
@@ -81,12 +81,26 @@ namespace SnowboardAnywhere.Game.Sky
                 Side[c] = scale * (tableSide[c] + KSide * beam * cosSun);
                 SideUp[c] = scale * (tableUp[c] + KUp * onFlat * cosSun);
                 SideAcross[c] = scale * (tableAcross[c] + KAcross * beam * cosSun * cosSun);
-                // the most each can take: u t is at most a half
-                double most = Math.Abs(Side[c]) + Math.Abs(SideUp[c]) / 2 + Math.Abs(SideAcross[c]);
-                double least = Math.Min(sky, HemiGround[c] * HemiIntensity);
-                if (most > 0) keep = Math.Min(keep, SideMost * least / most);
+                keep = Math.Min(keep, SideMost / Math.Max(SideMost, MostLost(c, sky, HemiGround[c] * HemiIntensity)));
             }
             for (int c = 0; c < 3; c++) { Side[c] *= keep; SideUp[c] *= keep; SideAcross[c] *= keep; } // one share, so the hue holds
+        }
+
+        /// <summary>the largest share of the fill in colour <paramref name="c"/> that the sides take from any normal</summary>
+        double MostLost(int c, double sky, double ground)
+        {
+            const double step = Math.PI / 12;
+            double most = 0;
+            for (int i = 1; i < 12; i++)
+            {
+                double u = Math.Cos(i * step), flat = Math.Sin(i * step), even = (sky + ground) / 2 + (sky - ground) / 2 * u;
+                for (int j = 0; j <= 12; j++)
+                {
+                    double t = flat * Math.Cos(j * step), s = flat * Math.Sin(j * step);
+                    most = Math.Max(most, -(Side[c] * t + SideUp[c] * u * t + SideAcross[c] * (t * t - s * s)) / even);
+                }
+            }
+            return most;
         }
     }
 }
