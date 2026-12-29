@@ -20,7 +20,7 @@ float4 _SkiLineDay;               // the ranks that show: from, to; a groove's d
 // view, so a fade that starts any nearer leaves a far line as dashes, the parts that run to and from the eye
 #define SKI_LINE_FADE float2(2.2, 3.6)
 // the share of the snow's light a groove in full shade of itself loses, and what its walls hide of the sky
-#define SKI_LINE_SHADE 0.9
+#define SKI_LINE_SHADE 0.6
 #define SKI_LINE_SKY 0.2
 // the least of it in shade, however the sun stands: the broken snow in the groove shades itself
 #define SKI_LINE_BROKEN 0.55

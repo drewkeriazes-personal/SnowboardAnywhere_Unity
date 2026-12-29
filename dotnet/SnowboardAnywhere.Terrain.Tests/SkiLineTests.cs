@@ -396,7 +396,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         {
             var ground = Vail(out _);
             var lines = Ride(ground);
-            Assert.That(lines.Count(l => !l.Traverse), Is.GreaterThan(500));
+            Assert.That(lines.Count(l => !l.Traverse), Is.GreaterThan(300));
             foreach (var line in lines) NoHole(line);
             BothEndsTouch(ground, lines);
             var grid = SkiLineGrid.Of(lines);

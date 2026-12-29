@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         public const int Seed = 890;
         /// <summary>riders a day who set out on each square km of open face; about two in five get somewhere and leave a line</summary>
-        const double LinesPerKm2 = 200;
+        const double LinesPerKm2 = 130;
         /// <summary>m: a step, and the shortest line worth one and the longest</summary>
         const double Step = 1, Shortest = 48, Longest = 5000;
         const int StepsPerPoint = SkiLineTrace.StepsPerPoint;
