@@ -71,6 +71,15 @@ namespace SnowboardAnywhere.Pack
             Canopy?.Load();
         }
 
+        /// <summary>
+        /// every height and mask tile out, as before the first was loaded, but kept decoded: loading one again reads no file
+        /// </summary>
+        public void SetTilesAside()
+        {
+            foreach (var s in Sets) s.SetTilesAside();
+            foreach (var m in MaskSets()) m.SetTilesAside();
+        }
+
         /// <summary>FEAT-334: the baked tree lines (meta.treeLines), or null without them or for a file of an unknown version</summary>
         public BakedTreeLines LoadTreeLines() =>
             Meta.TreeLines == null ? null : BakedTreeLines.Parse(File.ReadAllText(Path.Combine(Dir, Meta.TreeLines.File)));

@@ -63,6 +63,13 @@ namespace SnowboardAnywhere.Sim
             this.treeLines = tl;
         }
 
+        /// <summary>
+        /// the pack of <paramref name="other"/> with nothing built on it, as from load; the tree lines, which never change, are
+        /// shared, so the two are read on one thread
+        /// </summary>
+        public DemGround(DemGround other) =>
+            (pack, mogulShape, treeLines, baseFn) = (other.pack, other.mogulShape, other.treeLines, other.pack.DemHeight);
+
         public void setMoguls(double scale, double creepM) { mogulScale = Math.Max(0, Math.Min(1, scale)); mogulCreep = creepM; }
 
         public void SetAfternoon(double grown) => Afternoon = grown > 0 ? Math.Min(1, grown) : 0; // NaN: none

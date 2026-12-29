@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -109,6 +110,32 @@ namespace SnowboardAnywhere.Pack.Tests
             h.SetTile(1, 1, null);
             h.SetTile(1, 1, null);
             Assert.That(h.LoadedCount, Is.Zero);
+        }
+
+        [Test]
+        public void TilesSetAsideAreOutAndComeBackWithoutTheirFiles()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "sba-aside-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            var meta = new GridMeta { Res = 1, TileSize = 2, TilesX = 2, TilesY = 1, MaxX = 4, MaxY = 2 };
+            try
+            {
+                string file = Path.Combine(dir, "0_0.png");
+                File.WriteAllBytes(file, TestPng.Make(2, 2, 0, 1, Enumerable.Repeat((byte)128, 4).ToArray(), new[] { 0, 0 }));
+                var h = new HeightSet(dir, meta);
+                var m = new MaskSet(dir, meta, true);
+                Assert.That(h.LoadTile(0, 0) && m.LoadTile(0, 0));
+                double height = h.SampleNearest(1, 1), mask = m.Sample(1, 1, new double[4])[0];
+                h.SetTilesAside(); m.SetTilesAside();
+                Assert.That((h.LoadedCount, h.SampleNearest(1, 1), m.Has(1, 1)), Is.EqualTo((0, double.NaN, false)));
+                h.SetTilesAside(); m.SetTilesAside(); // with nothing in: what is aside stays
+                File.Delete(file);
+                Assert.That(h.LoadTile(0, 0) && m.LoadTile(0, 0));
+                Assert.That((h.SampleNearest(1, 1), m.Sample(1, 1, new double[4])[0]), Is.EqualTo((height, mask)));
+                Assert.That(h.LoadTile(1, 0) || m.LoadTile(1, 0) || h.LoadTile(2, 0) || m.LoadTile(2, 0), Is.False,
+                    "no file, or off the grid");
+            }
+            finally { Directory.Delete(dir, true); }
         }
     }
 }

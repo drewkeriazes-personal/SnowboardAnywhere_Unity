@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.ParkCheck;
@@ -19,7 +18,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var pack = PackReader.Load(Repo.PackDir(slug));
             if (pack.Features.Parks == null) Assert.Ignore($"the {slug} pack has no parks in it");
-            _ride = new ParkRide(pack, pack.Features, new ConcurrentQueue<string>().Enqueue);
+            _ride = new ParkRide(new LoadedPack(pack), pack.Features);
             Assert.That(_ride.Parks.Jumps, Is.Not.Empty);
             _ride.Build(_ride.Parks.Jumps);
         }

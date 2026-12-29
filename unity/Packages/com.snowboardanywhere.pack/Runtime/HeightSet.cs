@@ -49,14 +49,24 @@ namespace SnowboardAnywhere.Pack
 
         public string TilePath(int tx, int ty) => Path.Combine(dir, $"{tx}_{ty}.png");
 
-        /// <summary>read and decode one tile from disk; false when the pack has no file for it (the TS "missing")</summary>
+        /// <summary>one tile's heights, from its file or as it was set aside; null when the pack has no file for it. Any thread.</summary>
+        public float[] ReadTile(int tx, int ty)
+        {
+            if (tiles.Aside(tx, ty) is float[] kept) return kept;
+            string p = TilePath(tx, ty);
+            return File.Exists(p) ? Decode(File.ReadAllBytes(p), Meta.TileSize) : null;
+        }
+
+        /// <summary>one tile in; false when the pack has no file for it (the TS "missing")</summary>
         public bool LoadTile(int tx, int ty)
         {
-            string p = TilePath(tx, ty);
-            if (!File.Exists(p)) return false;
-            SetTile(tx, ty, Decode(File.ReadAllBytes(p), Meta.TileSize));
+            if (!(ReadTile(tx, ty) is float[] data)) return false;
+            SetTile(tx, ty, data);
             return true;
         }
+
+        /// <summary>every tile out, kept decoded so that loading it again reads no file</summary>
+        public void SetTilesAside() => tiles.SetAside();
 
         public void LoadAll()
         {
