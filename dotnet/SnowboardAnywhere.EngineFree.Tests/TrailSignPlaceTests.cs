@@ -144,9 +144,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ItLeavesTheBankOfACutRoadAndBareRock()
         {
-            Assert.That(Find(Runs(), new Hill { Bump = (x, y) => x < 0 ? -0.4 * x : 0 }).Value.X, Is.GreaterThan(0), "level on the other side");
+            Assert.That(Find(Runs(), new Hill { Bump = (x, y) => x < 0 ? -0.4 * x : 0 }).Value.X, Is.GreaterThan(0),
+                "level on the other side");
             Assert.That(Find(Runs(), new Hill { Rock = x => x < -5, Bump = Cliff }).Value.X, Is.GreaterThan(0));
-            Assert.That(Find(Runs(), new Hill { Rock = x => x < -5 }).Value.X, Is.LessThan(0), "a summer's rock on gentle ground is under snow");
+            Assert.That(Find(Runs(), new Hill { Rock = x => x < -5 }).Value.X, Is.LessThan(0),
+                "a summer's rock on gentle ground is under snow");
             Assert.That(Find(Runs(), new Hill { Bump = (x, y) => 0.6 * Math.Abs(x) }), Is.Not.Null, "a bank both sides: better than none");
         }
 
@@ -218,7 +220,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
             // 32 m up the hill from it, between the far eye and the near one
             Assert.That(Moved(open, new SignTree(open.X / 5, open.Y + 32, 1.5)), Is.GreaterThan(1));
-            Assert.That(Moved(open, new SignTree(open.X / 5, open.Y + 20, 0.1)), Is.GreaterThan(0.1), "a trunk on a name from the near eye");
+            Assert.That(Moved(open, new SignTree(open.X * 0.4, open.Y + 15, 0.1)), Is.GreaterThan(0.1),
+                "a trunk on a name from the near eye");
         }
 
         /// <summary>a sign with one place to go: 30 m above the split, right of the way down</summary>
@@ -306,7 +309,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     f.Buildings.Add(new BuildingFeature { Points = block.Select(p => new[] { side * (33 + p[0] / 2), p[1] }).ToArray() });
             if (why == TrailSignLeftWhy.Park) f.Parks = new ParksBlock { Parks = { new Park { Outline = block } } };
             if (why == TrailSignLeftWhy.Lift)
-                foreach (double x in new[] { -24.0, -12, 12, 24 }) f.Lifts.Add(new LiftFeature { Name = "Up", Stations = Line(x, 1000, -1500) });
+                foreach (double x in new[] { -24.0, -12, 12, 24 })
+                    f.Lifts.Add(new LiftFeature { Name = "Up", Stations = Line(x, 1000, -1500) });
             if (why == TrailSignLeftWhy.Run)
                 foreach (double x in new[] { -25.0, -17, -9, 9, 17, 25 }) f.Runs.Add(new RunFeature { Points = Line(x, 100, -500) });
             if (why == TrailSignLeftWhy.Rock) (hill.Rock, hill.Bump) = (x => true, Cliff);
@@ -334,7 +338,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(At(2, y), Is.EqualTo(new[] { TrailSignDoubt.Run }));
             Assert.That(At(-45, y, new Hill { Trees = 999 }), Is.EqualTo(new[] { TrailSignDoubt.OffRun }));
             Assert.That(At(-11, y - 100), Is.Empty, "far down its run, but still beside it");
-            Assert.That(At(-11, y, new Hill { Bump = (x, at) => at > y + 3 && at < y + 20 ? 6 : 0 }), Is.EqualTo(new[] { TrailSignDoubt.Sight }));
+            Assert.That(At(-11, y, new Hill { Bump = (x, at) => at > y + 3 && at < y + 20 ? 6 : 0 }),
+                Is.EqualTo(new[] { TrailSignDoubt.Sight }));
         }
 
         [Test]
@@ -401,7 +406,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var f = Runs();
             f.Lifts.Add(new LiftFeature { Name = "Gondola", Stations = new[] { new[] { 0.0, 900, 200 }, new[] { 0.0, 0, 500 } } });
-            var lodge = new BuildingFeature { Points = new[] { new[] { -30.0, 20 }, new[] { 30.0, 20 }, new[] { 30.0, -30 }, new[] { -30.0, -30 } } };
+            var lodge = new BuildingFeature
+            {
+                Points = new[] { new[] { -30.0, 20 }, new[] { 30.0, 20 }, new[] { 30.0, -30 }, new[] { -30.0, -30 } },
+            };
             var site = TrailSignSites.Of(f).Single(s => s.Reason == TrailSignReason.LiftTop);
             TrailSignSpot Stand()
             {

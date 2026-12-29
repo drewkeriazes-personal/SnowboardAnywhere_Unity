@@ -159,7 +159,8 @@ namespace SnowboardAnywhere.Game.Props
             }
             if (_build != null) { if (_build.Made.IsCompleted) Finish(); return; }
             if (_waiting.Count == 0)
-                foreach (var s in _plan.Signs.Where(s => Waits(s) && s.Away(fx, fy) < Near).OrderBy(s => s.Away(fx, fy))) _waiting.Enqueue(s);
+                foreach (var s in _plan.Signs.Where(s => Waits(s) && s.Away(fx, fy) < Near).OrderBy(s => s.Away(fx, fy)))
+                    _waiting.Enqueue(s);
             var now = _half ?? (_waiting.Count > 0 ? _waiting.Dequeue() : null);
             _half = now != null && Next(now) ? now : null;
         }
@@ -185,7 +186,8 @@ namespace SnowboardAnywhere.Game.Props
                 if (s.Spot is TrailSignSpot at)
                 {
                     double back = TrailSignSites.ReadFrom, ex = at.X - Math.Sin(at.Heading) * back, ey = at.Y - Math.Cos(at.Heading) * back;
-                    if (Geom2D.Length(at.X - x, at.Y - y) < PeopleAway || Geom2D.SegDist(x, y, at.X, at.Y, ex, ey) < PeopleAside) return false;
+                    if (Geom2D.Length(at.X - x, at.Y - y) < PeopleAway
+                        || Geom2D.SegDist(x, y, at.X, at.Y, ex, ey) < PeopleAside) return false;
                 }
             return near.All(s => s.Done) ? true : (bool?)null;
         }

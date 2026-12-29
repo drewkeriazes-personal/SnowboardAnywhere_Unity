@@ -111,7 +111,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var middle = Run("Long", "intermediate", P(0, -200, 450), P(0, -101, 479));
             var past = Run("Long", "intermediate", P(0, -380, 420), P(0, -480, 400));
             var lines = RunLines.Of(With(past, middle, upper));
-            Assert.That(lines.Select(l => (l.Top[1], l.End[1])), Is.EqualTo(new[] { (0.0, -200.0), (-380.0, -480.0) }), "joined, and past the hole a line of its own");
+            Assert.That(lines.Select(l => (l.Top[1], l.End[1])), Is.EqualTo(new[] { (0.0, -200.0), (-380.0, -480.0) }),
+                "joined, and past the hole a line of its own");
             var sites = TrailSignSites.Of(With(past, middle, upper));
             Assert.That(sites.Select(s => s.Id), Is.EqualTo(new[] { "top Long" }));
             Assert.That(sites[0].Y, Is.EqualTo(-10).Within(1e-6));

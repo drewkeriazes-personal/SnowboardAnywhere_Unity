@@ -120,7 +120,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void NorthAmericasSignIsAsItWasAndIsTheDefault()
         {
             var print = Kit("Run").Build(0, 0).print;
-            Assert.That(print.Pos.Count, Is.EqualTo(4 * (4 + "MoreDifficult".Length + 3)), "two tiles, arrow, square, its words and the name");
+            Assert.That(print.Pos.Count, Is.EqualTo(4 * (4 + "MoreDifficult".Length + 3)),
+                "two tiles, arrow, square, its words and the name");
             Assert.That(print.Col.Take(8).Where((c, i) => i % 4 == 0).Select(Name), Is.EqualTo(new[] { "white", "black" }));
             Assert.That(TrailSignStyle.Of(TrailGrading.Unknown).Board, Is.EqualTo(TrailSignStyle.Of(TrailGrading.NorthAmerica).Board));
         }

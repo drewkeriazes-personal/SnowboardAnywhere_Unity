@@ -93,7 +93,7 @@ A new pack can rename runs or move them, and then a trail sign loses its place o
 dotnet run -c Release --project dotnet/SnowboardAnywhere.SignPlan -- <packs>/vail [fixes.json] > signs.json
 ```
 
-It names the pack build, counts the signs and the named runs on them, lists each sign with no place and why, each hand fix that matches none or stands badly, and how long the rule took, all on stderr. Breckenridge v16 has one with no place on the map, `top The Back 9` (`sight`: closed forest). `tools/signs/map.py` draws the answer, with a red cross for each sign left out. `SignPlanTests` holds a pack's signs to the game's own plan, sign by sign, and the forest hills (Mount Bohemia, Whistler Blackcomb, Tremblant, Snowbird) to the share of their signs that stand. The rule and the answer's format: [world.md](world.md#the-sign-plan).
+It names the pack build, counts the signs and the named runs on them, lists each sign with no place and why, the signs a tree partly covers, each hand fix that matches none or stands badly, and how long the rule took, all on stderr. Breckenridge v16 has two with no place on the map, `top The Back 9` (`trees`) and `split Rendezvous, Tiger` (`lift`). `tools/signs/map.py` draws the answer, with a red cross for each sign left out. `SignPlanTests` holds a pack's signs to the game's own plan, sign by sign, and the forest hills (Mount Bohemia, Whistler Blackcomb, Tremblant, Snowbird) to the share of their signs that stand. The rule and the answer's format: [world.md](world.md#the-sign-plan).
 
 ## Tree kit and forest tools (FEAT-812)
 
