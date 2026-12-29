@@ -131,7 +131,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(RowKind.seg, row.kind);
             var s = Game.UI.Settings.Defaults();
             Assert.AreEqual("Speed", SettingsRows.ValueText(row, s, row.get(s)), "before any pick: the trails are looks only");
-            var old = FromJson("{\"ghostAbilities\":true}");
+            var old = FromJson("{\"v\":1,\"ghostAbilities\":true}");
             Assert.AreEqual("Challenge", SettingsRows.ValueText(row, old, row.get(old)), "a save with the old switch on");
             row.set(s, row.opts(s).Single(o => o.label == "Challenge").v);
             var store = new MemorySaveStore();
