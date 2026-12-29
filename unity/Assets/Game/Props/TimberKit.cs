@@ -12,8 +12,9 @@ namespace SnowboardAnywhere.Game.Props
     public static class TimberKit
     {
         public static readonly Coat Timber = Coat.Of(Surface.Timber, "#6b4a32"), Dark = Coat.Of(Surface.Timber, "#49342a");
+        public static readonly Coat DarkPad = Coat.Of(Surface.Rubber, "#23272e"), OrangePad = Coat.Of(Surface.Rubber, "#e4501b");
         static readonly Coat Steel = Coat.Of(Surface.Enamel, "#17181a"), Bolt = Coat.Of(Surface.Galvanized, "#8d9196"),
-            Pad = Coat.Of(Surface.Rubber, "#23272e"), Strap = Coat.Of(Surface.Rubber, "#0f1114"),
+            Strap = Coat.Of(Surface.Rubber, "#0f1114"),
             Snow = Coat.Of(Surface.Snow, "#f3f6fa");
 
         /// <summary>a square post from `foot` (as deep as it goes) to `top`, with its cap of snow</summary>
@@ -57,9 +58,9 @@ namespace SnowboardAnywhere.Game.Props
                 }
         }
 
-        /// <summary>the dark padding round a post's lower part, `high` m of it over the snow at `snow`: strapped in the middle and
+        /// <summary>the padding round a post's lower part, `high` m of it over the snow at `snow`: strapped in the middle and
         /// at both ends, and full between</summary>
-        public static void Padding(BuiltMesh m, Float3 snow, double high, double wide)
+        public static void Padding(BuiltMesh m, Float3 snow, double high, double wide, Coat pad)
         {
             double r = wide / 2, sunk = 0.3;
             var profile = new List<(double, double)> { (r * 0.93, 0) };
@@ -69,7 +70,7 @@ namespace SnowboardAnywhere.Game.Props
             profile.Add((r * 0.8, sunk + high + 0.025));
             profile.Add((0, sunk + high + 0.03));
             m.Keep = true;
-            m.Turned(snow - Float3.Up * (float)sunk, Float3.Up, profile, 14, Pad);
+            m.Turned(snow - Float3.Up * (float)sunk, Float3.Up, profile, 14, pad);
             m.Keep = false;
             foreach (double at in new[] { 0.06, 0.5, 0.94 })
                 m.Turned(snow + Float3.Up * (float)(high * at - 0.02), Float3.Up, new[] { (r * 0.965, 0.0), (r * 0.965, 0.04) }, 14, Strap);
@@ -110,7 +111,7 @@ namespace SnowboardAnywhere.Game.Props
             profile.Add((top - Lip / 2, Sunk + high + Lip / 2));
             profile.Add((0, Sunk + high + Lip / 2));
             m.Keep = true;
-            m.Turned(snow - Float3.Up * (float)Sunk, Float3.Up, profile, 24, Pad);
+            m.Turned(snow - Float3.Up * (float)Sunk, Float3.Up, profile, 24, DarkPad);
             m.Keep = false;
             // the rolled rim
             m.Turned(snow + Float3.Up * (float)(high - 0.05), Float3.Up,

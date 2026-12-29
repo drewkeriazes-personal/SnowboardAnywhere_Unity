@@ -14,9 +14,9 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>
     /// The trail signs of a resort: the pack's own (<see cref="TrailSignPack"/>), or for a pack that carries none the signs
     /// <see cref="TrailSignSites"/>' rule asks for, each where <see cref="TrailSignPlace"/> stands it; the rule is also what made
-    /// the pack's. How they look is <see cref="TrailSignKit"/>'s. They are planned and built on worker threads and stood one a frame, the nearest first, once the ground and the mask under them
-    /// are loaded, and again on finer ground. Far ones are freed. The padded posts are solid near the rider; the panels are over
-    /// his head or let him through.
+    /// the pack's. How they look is <see cref="TrailSignKit"/>'s. They are planned and built on worker threads and stood one a
+    /// frame, the nearest first, once the ground and the mask under them are loaded, and again on finer ground. Far ones are
+    /// freed. The padded posts are solid near the rider; the panels are over his head or let him through.
     /// </summary>
     public sealed class TrailSigns
     {
@@ -67,6 +67,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly ColliderFeed _feed;
         readonly TrailSignBook _book;
         readonly double _size;
+        readonly TrailGrading _grading;
         readonly Queue<Sign> _waiting = new Queue<Sign>();
         /// <summary>the sign whose next step is due before the others get a turn</summary>
         Sign _half;
@@ -75,20 +76,20 @@ namespace SnowboardAnywhere.Game.Props
         Build _build;
         bool _shown = true;
 
+        /// <param name="trees">the drawn trees near some signs, asked for off the main thread; null: not known</param>
         public TrailSigns(Features features, string slug, IPropGround ground, ColliderFeed feed,
-            IEnumerable<(double x, double y, double r)> keepOut, TrailSignSwitch asked)
+            IEnumerable<(double x, double y, double r)> keepOut, TrailSignSwitch asked, TrailGrading grading = TrailGrading.NorthAmerica,
+            Func<IEnumerable<TrailSignSite>, SignTrees> trees = null)
         {
-            _ground = ground; _feed = feed; _size = asked.Size;
+            _ground = ground; _feed = feed; _size = asked.Size; _grading = grading;
             if (asked.Off) { _plan = new Plan(); return; }
             _font = SignLook.Font;
             var packed = features.TrailSigns;
-            if (packed?.Version == TrailSignsBlock.Known) { _planning = Task.Run(() => Packed(packed)); return; }
-            if (packed != null)
-                Debug.LogWarning($"the {slug} pack's trail signs are version {packed.Version}, not {TrailSignsBlock.Known}: "
-                    + "planned here instead");
+            if (packed != null && packed.Problem == null && !asked.Rule) { _planning = Task.Run(() => Packed(packed)); return; }
+            if (packed?.Problem != null) Debug.LogWarning($"the {slug} pack's trail signs {packed.Problem}: worked out here instead");
             _book = TrailSignBook.For(Resources.Load<TextAsset>("TrailSigns")?.text, slug, Debug.LogWarning);
             var circles = keepOut.ToList();
-            _planning = Task.Run(() => Make(features, slug, circles));
+            _planning = Task.Run(() => Make(features, slug, circles, trees));
         }
 
         /// <summary>every sign of the resort; asking before the plan is made waits for it</summary>
@@ -100,26 +101,30 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var (site, spot) in TrailSignPack.Read(block))
                 plan.Signs.Add(new Sign
                 {
-                    Site = site, Kit = new TrailSignKit(site.Panels, spot.Heading, _font, _size), Spot = spot, Done = true,
+                    Site = site, Kit = Look(site, spot.Heading), Spot = spot, Done = true,
                 });
             return plan;
         }
 
-        Plan Make(Features features, string slug, List<(double x, double y, double r)> keepOut)
+        Plan Make(Features features, string slug, List<(double x, double y, double r)> keepOut,
+            Func<IEnumerable<TrailSignSite>, SignTrees> trees)
         {
             var sites = TrailSignSites.Of(features);
             var plan = new Plan
             {
-                Place = new TrailSignPlace(features, slug, _ground, keepOut), Unknown = _book.Unknown(sites.Select(s => s.Id).ToList()).ToList(),
+                Place = new TrailSignPlace(features, slug, _ground, keepOut, trees?.Invoke(sites)),
+                Unknown = _book.Unknown(sites.Select(s => s.Id).ToList()).ToList(),
             };
             foreach (var site in sites.Where(s => Fix(s)?.Hide != true))
             {
-                var sign = new Sign { Site = site, Kit = new TrailSignKit(site.Panels, site.Stations[0].Comes, _font, _size) };
+                var sign = new Sign { Site = site, Kit = Look(site, site.Stations[0].Comes) };
                 sign.Before.AddRange(plan.Signs.Where(o => o.Away(site.X, site.Y) < Neighbours));
                 plan.Signs.Add(sign);
             }
             return plan;
         }
+
+        TrailSignKit Look(TrailSignSite site, double heading) => new TrailSignKit(site.Panels, heading, _font, _size, _grading);
 
         bool Planned(bool wait)
         {
@@ -235,7 +240,7 @@ namespace SnowboardAnywhere.Game.Props
             if (s.Done) return;
             s.Done = _plan.Place.Find(s.Site, s.Kit.Wide, Fix(s.Site), out s.Spot);
             // further up a bend the reader faces another way, and the arrows with him
-            if (s.Spot is TrailSignSpot found) s.Kit = new TrailSignKit(s.Site.Panels, found.Heading, _font, _size);
+            if (s.Spot is TrailSignSpot found) s.Kit = Look(s.Site, found.Heading);
         }
 
         /// <summary>take the ground at both posts from the finest terrain loaded; true when either moved</summary>

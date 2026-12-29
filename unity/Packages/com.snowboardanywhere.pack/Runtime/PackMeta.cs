@@ -167,6 +167,10 @@ namespace SnowboardAnywhere.Pack
         public double SunAzimuth, SunElevation;
         /// <summary>the pack origin's longitude and latitude (degrees); null when absent</summary>
         [JsonProperty("lonlat")] public double[] LonLat;
+        /// <summary>how the resort's country marks its runs, as the pack says it (Unknown: it does not). Read <see cref="Grading"/></summary>
+        [JsonProperty("grading")] public TrailGrading GradingKey;
+        /// <summary>the pack's grading, or for a pack from before it had one that of the country it lies in</summary>
+        public TrailGrading Grading => GradingKey != TrailGrading.Unknown ? GradingKey : TrailGradings.At(LonLat);
         [JsonProperty("vegetation")] public VegetationMeta Vegetation;
         /// <summary>FEAT-243: the well-formed gateways of meta.landmarks, empty when it has none</summary>
         [JsonProperty("landmarks"), JsonConverter(typeof(Gateway.ListConverter))]

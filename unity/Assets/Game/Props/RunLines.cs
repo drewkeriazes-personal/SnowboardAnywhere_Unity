@@ -95,6 +95,9 @@ namespace SnowboardAnywhere.Game.Props
         public double[] End => Points[Points.Length - 1];
     }
 
+    /// <summary>why a named run has no line down; the first of these a run's pieces give is the run's</summary>
+    public enum NoLine { Flat, NoHeights, Area, Other }
+
     /// <summary>every named run of a pack a rider goes down, a park's too, as <see cref="RunLine"/>s</summary>
     public static class RunLines
     {
@@ -120,18 +123,26 @@ namespace SnowboardAnywhere.Game.Props
             return lines;
         }
 
-        static RunPiece Piece(RunFeature r)
+        /// <summary>a named run a sign could be for: not a cross-country, touring or sled trail</summary>
+        public static bool Signs(RunFeature r) => !string.IsNullOrWhiteSpace(r.Name) && !(r.PisteType is "nordic" or "skitour" or "sled");
+
+        /// <summary>why a run gives no line down, null when it does. A bowl drawn as an area has an outline and no way down it, so
+        /// no arrow would be true</summary>
+        public static NoLine? Why(RunFeature r)
         {
-            if (string.IsNullOrWhiteSpace(r.Name) || r.Area || r.PisteType is "nordic" or "skitour" or "sled"
-                || r.Points == null || r.Points.Length < 2
-                || r.Points.Any(p => p.Length < 3 || p.Any(v => double.IsNaN(v) || double.IsInfinity(v)))) return null;
+            if (r.Area) return NoLine.Area;
+            if (r.Points == null || r.Points.Length < 2) return NoLine.Other;
+            if (r.Points.Any(p => p.Length < 3 || p.Any(v => double.IsNaN(v) || double.IsInfinity(v)))) return NoLine.NoHeights;
             double length = 0;
             for (int i = 1; i < r.Points.Length; i++)
                 length += Geom2D.Length(r.Points[i][0] - r.Points[i - 1][0], r.Points[i][1] - r.Points[i - 1][1]);
-            double drop = r.Points[0][2] - r.Points[r.Points.Length - 1][2];
-            if (length < 1 || Math.Abs(drop) < Flat * length) return null;
-            return new RunPiece { Run = r, Points = drop > 0 ? r.Points : r.Points.Reverse().ToArray() };
+            return length < 1 ? NoLine.Other : Math.Abs(Drop(r)) < Flat * length ? NoLine.Flat : (NoLine?)null;
         }
+
+        static double Drop(RunFeature r) => r.Points[0][2] - r.Points[r.Points.Length - 1][2];
+
+        static RunPiece Piece(RunFeature r) => !Signs(r) || Why(r) != null ? null
+            : new RunPiece { Run = r, Points = Drop(r) > 0 ? r.Points : r.Points.Reverse().ToArray() };
 
         /// <summary>the line that starts with `head`, its pieces taken out of `left`</summary>
         static RunLine Chain(RunPiece head, List<RunPiece> left)

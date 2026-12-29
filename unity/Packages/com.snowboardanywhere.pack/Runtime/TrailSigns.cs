@@ -16,9 +16,12 @@ namespace SnowboardAnywhere.Pack
     [JsonConverter(typeof(KnownOrUnknown))]
     public enum TrailPanelKind { Unknown, Run, Lift }
 
-    /// <summary>why a sign the rule asks for is not in the pack</summary>
+    /// <summary>
+    /// why a sign the rule asks for is not in the pack: what most of the places tried for it ran into. Gate is a gateway or a
+    /// trial's gate too, Sign a SLOW row or another trail sign, Sight that no rider sees it in time; NoGround has no tiles there
+    /// </summary>
     [JsonConverter(typeof(KnownOrUnknown))]
-    public enum TrailSignLeftWhy { Unknown, OffMap, NoRoom, NoGround }
+    public enum TrailSignLeftWhy { Unknown, OffMap, NoGround, Trees, Rock, Bank, Run, Lift, Building, Park, Gate, Sign, Sight }
 
     public sealed class TrailSignsBlock
     {
@@ -26,45 +29,51 @@ namespace SnowboardAnywhere.Pack
         public const int Known = 1;
 
         [JsonProperty("version")] public int Version = Known;
+        /// <summary>why the block can't be used, null when it can: the game then asks the rule as if the pack had none</summary>
+        [JsonIgnore] public string Problem;
         /// <summary>the places are worked out, not surveyed</summary>
         [JsonProperty("estimated")] public bool Estimated;
-        [JsonProperty("signs")] public readonly List<PackTrailSign> Signs = new List<PackTrailSign>();
+        [JsonProperty("signs", Required = Required.Always)] public readonly List<PackTrailSign> Signs = new List<PackTrailSign>();
         [JsonProperty("left")] public readonly List<PackTrailSignLeft> Left = new List<PackTrailSignLeft>();
     }
 
     public sealed class PackTrailSign
     {
         /// <summary>stable from build to build while its runs keep their names: "split Born Free, Cub's Way"</summary>
-        [JsonProperty("id")] public string Id;
+        [JsonProperty("id", Required = Required.Always)] public string Id;
         [JsonProperty("reason")] public TrailSignReason Reason;
         /// <summary>its middle, between the posts (pack metres)</summary>
-        [JsonProperty("x")] public double X;
-        [JsonProperty("y")] public double Y;
+        [JsonProperty("x", Required = Required.Always)] public double X;
+        [JsonProperty("y", Required = Required.Always)] public double Y;
         /// <summary>the way its reader faces (degrees clockwise from north)</summary>
-        [JsonProperty("heading")] public double Heading;
+        [JsonProperty("heading", Required = Required.Always)] public double Heading;
         /// <summary>from the top</summary>
-        [JsonProperty("panels")] public readonly List<PackTrailPanel> Panels = new List<PackTrailPanel>();
+        [JsonProperty("panels", Required = Required.Always)] public readonly List<PackTrailPanel> Panels = new List<PackTrailPanel>();
     }
 
     public sealed class PackTrailPanel
     {
-        [JsonProperty("name")] public string Name;
+        [JsonProperty("name", Required = Required.Always)] public string Name;
         [JsonProperty("kind")] public TrailPanelKind Kind;
         /// <summary>the run's own word (<see cref="RunFeature.Difficulty"/>); null on a lift, or a run with none</summary>
         [JsonProperty("difficulty", NullValueHandling = NullValueHandling.Ignore)] public string Difficulty;
         [JsonProperty("groomed", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Groomed;
         /// <summary>the way it goes from the sign (degrees clockwise from north); its arrow is this from the sign's heading</summary>
-        [JsonProperty("leaves")] public double Leaves;
+        [JsonProperty("leaves", Required = Required.Always)] public double Leaves;
     }
 
     public sealed class PackTrailSignLeft
     {
         [JsonProperty("id")] public string Id;
+        /// <summary>the place it was asked for (pack metres)</summary>
+        [JsonProperty("x")] public double X;
+        [JsonProperty("y")] public double Y;
         [JsonProperty("why")] public TrailSignLeftWhy Why;
     }
 
     /// <summary>
-    /// reads a block of the known version; of any other only the version, so a later shape can't make the pack unreadable
+    /// reads a block of the known version. One of another version, or with something missing or wrong in it, comes back empty with
+    /// its <see cref="TrailSignsBlock.Problem"/>: signs are no reason to refuse the whole pack
     /// </summary>
     sealed class KnownTrailSigns : JsonConverter
     {
@@ -76,9 +85,29 @@ namespace SnowboardAnywhere.Pack
             var token = JToken.Load(reader);
             if (token.Type == JTokenType.Null) return null;
             var version = (token as JObject)?["version"];
-            var block = new TrailSignsBlock { Version = version?.Type is JTokenType.Integer or JTokenType.Float ? (int)version : 0 };
-            if (block.Version == TrailSignsBlock.Known) serializer.Populate(token.CreateReader(), block);
-            return block;
+            var block = new TrailSignsBlock
+            {
+                Version = version?.Type is JTokenType.Integer or JTokenType.Float ? (int)(double)version : 0,
+            };
+            if (block.Version != TrailSignsBlock.Known)
+            {
+                block.Problem = $"are version {block.Version}, not {TrailSignsBlock.Known}";
+                return block;
+            }
+            try
+            {
+                serializer.Populate(token.CreateReader(), block);
+                if (!block.Signs.TrueForAll(Finite)) throw new JsonSerializationException("a place or a heading is not a number");
+                return block;
+            }
+            catch (JsonException e) { return new TrailSignsBlock { Problem = $"can't be read ({e.Message})" }; }
+        }
+
+        static bool Finite(PackTrailSign s)
+        {
+            double sum = s.X + s.Y + s.Heading;
+            foreach (var p in s.Panels) sum += p.Leaves;
+            return !double.IsNaN(sum) && !double.IsInfinity(sum);
         }
 
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer) => throw new NotSupportedException();

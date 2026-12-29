@@ -17,6 +17,8 @@
     <Compile Include="../../unity/Assets/Game/Props/RunLines.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignFont.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignPrint.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SignTrees.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignStyle.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TimberKit.cs" />
@@ -38,5 +40,6 @@
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
   </ItemGroup>
 </Project>

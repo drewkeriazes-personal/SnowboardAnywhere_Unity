@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.Props
         {
             var letters = new List<(SignGlyph, double)>();
             double pen = 0;
-            foreach (char c in text)
+            foreach (char c in text.Normalize()) // a letter and its accent may come as two
             {
                 if (char.IsWhiteSpace(c)) { pen += Space; continue; }
                 if (!_glyphs.TryGetValue(c.ToString(), out var g)

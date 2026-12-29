@@ -17,11 +17,14 @@ namespace SnowboardAnywhere.Game.Props
         public (double x, double y) Across(double right) => (X + Math.Cos(Heading) * right, Y - Math.Sin(Heading) * right);
     }
 
+    /// <summary>what may be wrong with a sign placed by hand: in a tree, on a run's line, over 30 m from its own, or hidden</summary>
+    public enum TrailSignDoubt { Trees, Run, OffRun, Sight }
+
     /// <summary>
     /// Finds a sign its place across the run: on the edge of the groomed snow, or in front of the trees where nothing is groomed,
     /// but never so far out that a rider on the line can't read it; clear of every run's line and of all that stands there, and in
-    /// sight of a rider coming down. The other side of the run is tried next, then further up the hill. No place is
-    /// an answer too: a sign in the way is worse than none.
+    /// sight of a rider coming down. The other side of the run is tried next, then further up the hill. Where the run goes through
+    /// forest it stands in a gap between the trees the game draws. No place is an answer too: a sign in the way is worse than none.
     /// </summary>
     public sealed class TrailSignPlace
     {
@@ -32,6 +35,8 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>one end's snow over the other's: more is the bank of a cut road, where a level sign has one tall leg; and in a
         /// tight place (m). It stands on snow with less than this share of rock</summary>
         const double Level = 0.8, LevelTight = 1.6, Rock = 0.3;
+        /// <summary>a settled winter's snow (m), for the rock that still shows: the mask's is a summer's, whole alps of it</summary>
+        const double Snow = 1.2;
         /// <summary>the furthest out its middle stands, however wide the run: further, a name is too small to read from the line.
         /// How far out the edge is looked for, and its gap to the edge (m)</summary>
         const double Most = 13, FurthestOut = 18, Inside = 0.5;
@@ -41,31 +46,61 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>what stands under his line of sight is this high: forest or a building always hides a sign (m). Where there is
         /// a choice a sign keeps clear of open forest too, by its share of canopy</summary>
         const double TreesHigh = 10, FewTrees = 0.2;
+        /// <summary>kept from a drawn tree's boughs, or its trunk where they are higher up (m), and the share of the sign that must
+        /// show past the trees (estimates)</summary>
+        const double TreeGap = 0.2, Shows = 0.6;
+
+        /// <summary>how much room a place must have; each asks less than the one before</summary>
+        sealed class Room
+        {
+            /// <summary>less from other runs' lines and lifts, and read from nearer</summary>
+            public bool Tight;
+            public double Level;
+            /// <summary>the canopy may be closed: only the drawn trees count</summary>
+            public bool Among;
+        }
+
+        static readonly Room[] InTheOpen =
+        {
+            new Room { Level = Level }, new Room { Tight = true, Level = LevelTight },
+            new Room { Tight = true, Level = double.PositiveInfinity },
+        };
+        static readonly Room[] InForest =
+        {
+            new Room { Tight = true, Among = true, Level = LevelTight },
+            new Room { Tight = true, Among = true, Level = double.PositiveInfinity },
+        };
 
         readonly IPropGround _ground;
         /// <summary>every run's line and building's outline, and those near the sign being placed</summary>
         readonly IReadOnlyList<(double[][] line, LineBox box)> _runs, _buildings;
         List<(double[][] line, LineBox box)> _runsNear, _buildingsNear;
-        readonly Func<double, double, bool> _clear, _clearTight;
-        readonly List<(double x, double y, double r)> _taken = new List<(double, double, double)>();
+        readonly IReadOnlyList<double[][]> _parks;
+        readonly IReadOnlyList<(string name, double[][] line)> _named;
+        readonly Func<double, double, bool> _lifts, _liftsTight;
+        readonly SignTrees _trees;
+        readonly List<(double x, double y, double r, TrailSignLeftWhy why)> _taken =
+            new List<(double, double, double, TrailSignLeftWhy)>();
         readonly double[] _px = new double[4];
 
         /// <param name="keepOut">circles where something else stands: gateways, trial gates (pack metres)</param>
-        public TrailSignPlace(Features features, string slug, IPropGround ground, IEnumerable<(double x, double y, double r)> keepOut)
+        /// <param name="trees">null: not known, so a closed canopy is all trees</param>
+        public TrailSignPlace(Features features, string slug, IPropGround ground, IEnumerable<(double x, double y, double r)> keepOut,
+            SignTrees trees = null)
         {
-            _ground = ground;
+            (_ground, _trees) = (ground, trees);
             _runs = features.Runs.Where(r => !r.Area && r.Points != null && r.Points.Length >= 2)
                 .Select(r => (r.Points, new LineBox(r.Points))).ToList();
+            _named = features.Runs.Where(r => !r.Area && r.Points != null && r.Points.Length >= 2).Select(r => (r.Name, r.Points)).ToList();
             _buildings = features.Buildings.Where(b => b.Points != null && b.Points.Length >= 3)
                 .Select(b => (b.Points, new LineBox(b.Points))).ToList();
-            var parks = features.Parks?.Parks.Select(p => p.Outline).Where(o => o != null && o.Length >= 3).ToList()
+            _parks = features.Parks?.Parks.Select(p => p.Outline).Where(o => o != null && o.Length >= 3).ToList()
                 ?? new List<double[][]>();
-            Func<double, double, bool> Off(Func<double, double, bool> lifts) =>
-                (x, y) => lifts(x, y) && !Indoors(x, y) && !parks.Any(p => Geom2D.PointInPolygon(p, x, y));
-            _clear = Off(SlowSignSites.LiftClear(features, SlowSignSites.LIFT_LINE_CLEAR));
-            _clearTight = Off(SlowSignSites.LiftClear(features, LiftLine));
-            _taken.AddRange(keepOut);
-            _taken.AddRange(SlowSets.Rows(features, SlowSignSites.Sites(features, slug)).Select(r => (r.X, r.Y, SlowRowClear + r.Offset)));
+            _lifts = SlowSignSites.LiftClear(features, SlowSignSites.LIFT_LINE_CLEAR);
+            _liftsTight = SlowSignSites.LiftClear(features, LiftLine);
+            _taken.AddRange(keepOut.Select(k => (k.x, k.y, k.r, TrailSignLeftWhy.Gate)));
+            _taken.AddRange(SlowSets.Rows(features, SlowSignSites.Sites(features, slug))
+                .Select(r => (r.X, r.Y, SlowRowClear + r.Offset, TrailSignLeftWhy.Sign)));
         }
 
         /// <summary>circles round a resort's gateways, and its trial gates whether trials are on or not</summary>
@@ -87,23 +122,72 @@ namespace SnowboardAnywhere.Game.Props
             if (fix?.X != null && fix.Y != null) spot = new TrailSignSpot(fix.X.Value, fix.Y.Value, turned ?? site.Stations[0].Comes);
             else if (!Loaded(site)) return false;
             else if (Search(site, wide / 2) is TrailSignSpot found) spot = new TrailSignSpot(found.X, found.Y, turned ?? found.Heading);
-            if (spot != null) _taken.Add((spot.Value.X, spot.Value.Y, SignsApart));
+            if (spot != null) _taken.Add((spot.Value.X, spot.Value.Y, SignsApart, TrailSignLeftWhy.Sign));
             return true;
         }
 
-        /// <summary>the first place with all its room, else the first where only the least is kept, on a bank only if it must</summary>
+        /// <summary>the first place with all its room, else the first where only the least is kept, on a bank only if it must, and
+        /// among the trees only when nothing in the open will do</summary>
         TrailSignSpot? Search(TrailSignSite site, double half)
+        {
+            LookRound(site);
+            foreach (var rooms in _trees == null ? new[] { InTheOpen } : new[] { InTheOpen, InForest })
+                foreach (var stations in new[] { site.Stations, site.Else })
+                    foreach (var room in rooms)
+                        foreach (var (at, spot) in Places(site, stations, half, room))
+                            if (Wrong(at, spot, half, room) == null) return spot;
+            return null;
+        }
+
+        void LookRound(TrailSignSite site)
         {
             const double Round = 150; // past the farthest station and its reader
             _runsNear = _runs.Where(r => r.box.Near(site.X, site.Y, Round)).ToList();
             _buildingsNear = _buildings.Where(b => b.box.Near(site.X, site.Y, Round)).ToList();
-            foreach (var stations in new[] { site.Stations, site.Else })
-                foreach (var (tight, level) in new[] { (false, Level), (true, LevelTight), (true, double.PositiveInfinity) })
-                    foreach (var at in stations.Where(Outside))
-                        foreach (int side in new[] { site.Side, -site.Side })
-                            if (Across(site, at, side, half, tight, level) is TrailSignSpot found
-                                && _ground.OnMap(found.X, found.Y)) return found;
-            return null;
+        }
+
+        /// <summary>
+        /// why no place was found: of all the places tried with the least room asked, the test most of them failed, each place
+        /// counting for the first it fails (<see cref="Wrong"/>'s order: what stands there, then the ground, then the sight of it)
+        /// </summary>
+        public TrailSignLeftWhy Why(TrailSignSite site, double wide)
+        {
+            LookRound(site);
+            var room = (_trees == null ? InTheOpen : InForest).Last();
+            var why = Places(site, site.Stations.Concat(site.Else), wide / 2, room).Select(p => Wrong(p.at, p.spot, wide / 2, room))
+                .Where(w => w != null).GroupBy(w => w.Value).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).FirstOrDefault();
+            return why?.Key ?? TrailSignLeftWhy.Building; // no place at all: every station is indoors
+        }
+
+        /// <summary>what is wrong with a place given by hand, which is taken all the same</summary>
+        public IEnumerable<TrailSignDoubt> Doubts(TrailSignSite site, TrailSignSpot spot, double wide)
+        {
+            const double Far = 30; // off its run (m)
+            LookRound(site);
+            var feet = Feet(spot, wide / 2);
+            var at = site.Stations.Concat(site.Else).OrderBy(s => Geom2D.Length(s.X - spot.X, s.Y - spot.Y)).First();
+            if (_trees?.InTheWay(feet[0], feet[2], 0) ?? Canopy(spot.X, spot.Y) >= GroomedEdge.Trees)
+                yield return TrailSignDoubt.Trees;
+            if (feet.Any(p => OnRun(p, at, true))) yield return TrailSignDoubt.Run;
+            if (Geom2D.Length(at.X - spot.X, at.Y - spot.Y) > Far
+                && !_named.Any(r => site.Panels.Any(p => p.Name == r.name) && Distance(r.line, spot.X, spot.Y) <= Far))
+                yield return TrailSignDoubt.OffRun;
+            var up = (spot.X - Math.Sin(spot.Heading) * TrailSignSites.ReadLast, spot.Y - Math.Cos(spot.Heading) * TrailSignSites.ReadLast);
+            double canopy = _trees == null ? GroomedEdge.Trees : double.PositiveInfinity;
+            if (!new[] { at.LastEye, up }.Any(eye => Shown(eye, spot, wide / 2, canopy)))
+                yield return TrailSignDoubt.Sight;
+        }
+
+        IEnumerable<(TrailStation at, TrailSignSpot spot)> Places(
+            TrailSignSite site, IEnumerable<TrailStation> stations, double half, Room room)
+        {
+            foreach (var at in stations.Where(Outside))
+                foreach (int side in new[] { site.Side, -site.Side })
+                {
+                    double sx = side * Math.Cos(at.Heading), sy = -side * Math.Sin(at.Heading);
+                    foreach (double off in Outs(site, at, sx, sy, half, room))
+                        yield return (at, new TrailSignSpot(at.X + sx * off, at.Y + sy * off, at.Comes));
+                }
         }
 
         /// <summary>are the ground and the mask in, everywhere the sign may stand? Off the map there are none to wait for</summary>
@@ -119,25 +203,14 @@ namespace SnowboardAnywhere.Game.Props
             return true;
         }
 
-        TrailSignSpot? Across(TrailSignSite site, TrailStation at, int side, double half, bool tight, double level)
-        {
-            double sx = side * Math.Cos(at.Heading), sy = -side * Math.Sin(at.Heading);
-            foreach (double off in Outs(site, at, sx, sy, half))
-            {
-                var spot = new TrailSignSpot(at.X + sx * off, at.Y + sy * off, at.Comes);
-                if (Free(at, spot, half, tight) && Even(spot, half, level)
-                    && (tight ? Seen(at.LastEye, spot, GroomedEdge.Trees) : Seen(at.Eye, spot, FewTrees))) return spot;
-            }
-            return null;
-        }
-
         /// <summary>how far out its middle could stand: the best places, then each metre from the best one, further out first</summary>
-        IEnumerable<double> Outs(TrailSignSite site, TrailStation at, double sx, double sy, double half)
+        IEnumerable<double> Outs(TrailSignSite site, TrailStation at, double sx, double sy, double half, Room room)
         {
             bool top = site.Reason == TrailSignReason.LiftTop;
             // he stands still at a lift's top, so there it may be further out
             double least = OwnLine + half, most = Math.Max(least, top ? FurthestOut : Most), best;
             if (top) yield return best = LiftSignOut + half;
+            else if (room.Among) yield return best = least; // the canopy says nothing of the gaps: the nearest he can read
             else if (!_ground.HasMask) yield return best = most;
             else
             {
@@ -146,9 +219,9 @@ namespace SnowboardAnywhere.Game.Props
                     ?? double.PositiveInfinity;
                 // just off the groomed snow where there is room before the trees, else on its last metres
                 double past = edge + half - Inside, on = Math.Max(least, Math.Min(Most, edge - half - Inside));
-                bool room = groomed && past <= Most;
-                yield return best = room ? Math.Max(least, past) : on;
-                if (room) yield return on;
+                bool fits = groomed && past <= Most;
+                yield return best = fits ? Math.Max(least, past) : on;
+                if (fits) yield return on;
             }
             for (double d = 1; d <= FurthestOut; d++)
             {
@@ -171,31 +244,61 @@ namespace SnowboardAnywhere.Game.Props
 
         double Canopy(double x, double y) => _ground.HasMask && _ground.MaskHas(x, y) ? _ground.MaskSample(x, y, _px)[3] : 0;
 
-        bool Free(TrailStation at, TrailSignSpot spot, double half, bool tight)
+        /// <summary>the snow under its left end, its middle and its right end</summary>
+        static (double x, double y)[] Feet(TrailSignSpot spot, double half) =>
+            new[] { spot.Across(-half), (spot.X, spot.Y), spot.Across(half) };
+
+        /// <summary>the first thing wrong with a place, null when it is good</summary>
+        TrailSignLeftWhy? Wrong(TrailStation at, TrailSignSpot spot, double half, Room room)
         {
-            foreach (double along in new[] { -half, 0, half })
+            var feet = Feet(spot, half);
+            if (!_ground.OnMap(spot.X, spot.Y)) return TrailSignLeftWhy.OffMap;
+            foreach (var (x, y) in feet)
+                foreach (var t in _taken) if (Geom2D.Length(t.x - x, t.y - y) < t.r) return t.why;
+            if (feet.Any(p => Indoors(p.x, p.y))) return TrailSignLeftWhy.Building;
+            if (feet.Any(p => _parks.Any(o => Geom2D.PointInPolygon(o, p.x, p.y)))) return TrailSignLeftWhy.Park;
+            if (feet.Any(p => !(room.Tight ? _liftsTight : _lifts)(p.x, p.y))) return TrailSignLeftWhy.Lift;
+            if (feet.Any(p => OnRun(p, at, room.Tight))) return TrailSignLeftWhy.Run;
+            if (Rocky(feet[0]) || Rocky(feet[2])) return TrailSignLeftWhy.Rock;
+            if (!(Math.Abs(_ground.Height(feet[0].x, feet[0].y) - _ground.Height(feet[2].x, feet[2].y)) <= room.Level))
+                return TrailSignLeftWhy.Bank;
+            if (!room.Among && feet.Any(p => Canopy(p.x, p.y) >= GroomedEdge.Trees)) return TrailSignLeftWhy.Trees;
+            if (_trees?.InTheWay(feet[0], feet[2], TreeGap) == true) return TrailSignLeftWhy.Trees;
+            var eye = room.Tight ? at.LastEye : at.Eye;
+            double canopy = room.Among ? double.PositiveInfinity : room.Tight ? GroomedEdge.Trees : FewTrees;
+            return Shown(eye, spot, half, canopy) ? (TrailSignLeftWhy?)null : TrailSignLeftWhy.Sight;
+        }
+
+        /// <summary>enough of the sign shows from `eye`, past the drawn trees and any canopy closed to `canopy`</summary>
+        bool Shown((double x, double y) eye, TrailSignSpot spot, double half, double canopy) =>
+            Seen(eye, spot, canopy) && !(_trees?.Seen(eye, spot, half) < Shows);
+
+        bool OnRun((double x, double y) p, TrailStation at, bool tight)
+        {
+            foreach (var (line, box) in _runsNear)
             {
-                var (x, y) = spot.Across(along);
-                if (Canopy(x, y) >= GroomedEdge.Trees || _taken.Any(t => Geom2D.Length(t.x - x, t.y - y) < t.r)) return false;
-                foreach (var (line, box) in _runsNear)
-                {
-                    if (!box.Near(x, y, OtherLine)) continue;
-                    double away = Distance(line, x, y);
-                    if (away < OwnLine || (away < OtherLine && !tight && Distance(line, at.X, at.Y) > 1)) return false;
-                }
-                if (!(tight ? _clearTight : _clear)(x, y)) return false;
+                if (!box.Near(p.x, p.y, OtherLine)) continue;
+                double away = Distance(line, p.x, p.y);
+                if (away < OwnLine || (away < OtherLine && !tight && Distance(line, at.X, at.Y) > 1)) return true;
             }
-            return true;
+            return false;
         }
 
-        bool Even(TrailSignSpot spot, double half, double level)
+        /// <summary>does the mask's rock show here once the winter's snow is on it?</summary>
+        bool Rocky((double x, double y) p)
         {
-            var (lx, ly) = spot.Across(-half);
-            var (rx, ry) = spot.Across(half);
-            return Math.Abs(_ground.Height(lx, ly) - _ground.Height(rx, ry)) <= level && !Rocky(lx, ly) && !Rocky(rx, ry);
+            if (!_ground.HasMask || !_ground.MaskHas(p.x, p.y)) return false;
+            double rock = _ground.MaskSample(p.x, p.y, _px)[0];
+            if (rock <= Rock) return false;
+            const double Near = 2; // the mask's own cell
+            var snow = new RockSnow(Snow, RockSnow.Cliff(Slope(p, Exposure.RIDGE_D), Exposure.RIDGE_D));
+            return snow.Mask(rock, Slope(p, Near), Near) > Rock;
         }
 
-        bool Rocky(double x, double y) => _ground.HasMask && _ground.MaskHas(x, y) && _ground.MaskSample(x, y, _px)[0] > Rock;
+        /// <summary>the slope between the heights `d` m either side (radians)</summary>
+        double Slope((double x, double y) p, double d) => Math.Atan(Geom2D.Length(
+            _ground.Height(p.x + d, p.y) - _ground.Height(p.x - d, p.y),
+            _ground.Height(p.x, p.y + d) - _ground.Height(p.x, p.y - d)) / (2 * d));
 
         static double Distance(double[][] line, double x, double y)
         {

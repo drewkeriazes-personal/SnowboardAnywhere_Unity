@@ -32,7 +32,8 @@ namespace SnowboardAnywhere.Game.Props
             gates = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), ground);
             this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed,
                 TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
-                TrailSignSwitch.Parse(trailSigns, Debug.LogWarning));
+                TrailSignSwitch.Parse(trailSigns, Debug.LogWarning), pack.Meta.Grading,
+                sites => SignTrees.Near(pack, ShippedContract.Value, sites));
             foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root })
                 if (go != null) go.transform.SetParent(root.transform, false);
         }
