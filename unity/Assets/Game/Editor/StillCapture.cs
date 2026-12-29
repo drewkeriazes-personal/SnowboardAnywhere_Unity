@@ -272,6 +272,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
                 lens.Setting = Options.Lens;
                 lens.ThroughGoggles = !Args.Has("-helmet");
+                lens.Glare = !Options.NoGoggleGlare;
                 Debug.Log($"StillCapture: lens {lens.Setting}{(lens.ThroughGoggles ? "" : " (helmet cam)")}");
             }
             return cam;

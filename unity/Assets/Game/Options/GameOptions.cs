@@ -70,6 +70,7 @@ namespace SnowboardAnywhere.Game.Options
                 new[] { "", "moguls", "pad" }),
             new OptionSpec("rider", OptionKind.Text, false, "ski or board", new[] { "ski", "board" }),
             new OptionSpec("lens", OptionKind.Text, true, "goggle lens, over Settings > Camera (FEAT-130)", Lenses),
+            new OptionSpec("nogoggleglare", OptionKind.Flag, true, "no glare in the goggles with the sun in view, for the A/B"),
             new OptionSpec("stance", OptionKind.Text, false, "over Settings > Gameplay > Stance (FEAT-139)", new[] { "regular", "goofy" }),
             new OptionSpec("lowgfx", OptionKind.Flag, false, "the low preset, no shadows, sparse trees"),
             new OptionSpec("cam", OptionKind.Text, true, "fp: start in first person; eye: the still camera at eye height over x, y (DATA-008)", new[] { "eye", "fp" }),
@@ -403,6 +404,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool DebugMoguls => DebugHud && Debug == "moguls";
         public string Rider => Text("rider");
         public string Lens => Text("lens");
+        public bool NoGoggleGlare => Has("nogoggleglare");
         public string FarRock => Text("farRock");
         public string Stance => Text("stance");
         public bool LowGfx => Has("lowgfx");

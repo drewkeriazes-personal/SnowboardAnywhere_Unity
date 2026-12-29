@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Game.Riding
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
             _lens.Strength = look.LensStrength;
+            _lens.Glare = look.GoggleGlare;
             Trees.density = look.TreeDensity;
             Trees.forest = look.Forest;
             Trees.castShadows = look.Shadows;
@@ -129,6 +130,7 @@ namespace SnowboardAnywhere.Game.Riding
                     ApplyConditions(Look());
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
+                case "nogoggleglare": _lens.Glare = Look().GoggleGlare; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;

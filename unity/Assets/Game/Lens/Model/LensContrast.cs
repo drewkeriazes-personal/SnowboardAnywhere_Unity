@@ -77,7 +77,8 @@ namespace SnowboardAnywhere.Game.Lens
             return new Result(Math.Sqrt(Math.Max(0, s2 / Math.Max(1, n) - m * m)), mean);
         }
 
-        static double Linear(byte b)
+        /// <summary>an 8-bit sRGB channel as linear light</summary>
+        internal static double Linear(byte b)
         {
             double v = b / 255.0;
             return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
