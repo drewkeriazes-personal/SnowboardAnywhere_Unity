@@ -53,6 +53,19 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.False(_modes.OutrunRunning, "the chase starts on Place");
         }
 
+        /// <summary>the ghost that rides decides the clean snow: in Challenge that is Speed's until the style has its own</summary>
+        [Test]
+        public void AGhostLentToChallengeStartsOnCleanSnow()
+        {
+            _host.TrialSaves.setItem("ghost:test:c1:real", "{\"time\":20,\"samples\":[{\"t\":0,\"y\":200},{\"t\":20,\"y\":0}]}");
+            _modes.EnsureTrial().Trial.setMode(JumpMode.Real, null, GhostStyle.Fire);
+            Ride(Mode.trial);
+            Assert.AreEqual(1, _host.TrialView.Clears, "Speed's ghost");
+            _host.TrialSaves.items.Clear();
+            _modes.Restart();
+            Assert.AreEqual(1, _host.TrialView.Clears, "no ghost at all: the tracks stay");
+        }
+
         [Test]
         public void EndBeforeAnyRide()
         {

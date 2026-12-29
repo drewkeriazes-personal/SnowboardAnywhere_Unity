@@ -44,13 +44,15 @@ Drops you at the resort's start, which the menu names (Vail's is just above the 
 | Fire | flames, embers and a flickering light on the snow; its path burns for a second behind it |
 | Shadow | a pool of darkness, a bank of dark smoke and a dark trail that fades over 8 s (a saved Smoke loads as Shadow) |
 
-Settings > Gameplay > Time trial > Ghost abilities (off by default) makes the paths change your ride for the run:
+**Speed and Challenge.** Settings > Gameplay > Time trial > Time trial mode picks how you race. In **Speed** (the default) the trails are looks only (Fire's path lies on unmelted snow) and you race the plain mountain. In **Challenge** the ghost's path changes your ride for the run:
 
 1. Ice's path is fast with little grip, between 0.5 m snow banks that build behind the ghost. They are solid snow you ride like a luge run: they turn your board along the run and never launch it. Come in hard and you ride over and drop off the far side.
 2. Heavenly's gold line pushes you along.
 3. Fire burns its path down to bare soil, rock and grass that lasts the run, slows you and scrapes like rock.
 
-Off, the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.
+Shadow has no ability: it rides as in Speed, with bests of its own.
+
+Challenge bests are kept for each style, apart from your Speed bests, and the start gate and the finish name the mode ("Challenge · Fire ghost"). Until a style has a Challenge best, your Speed best rides as its ghost, so there is a path to ride; its time is not one to beat, and your first finish sets the style's best. On a course with no best at all there is no ghost and no path, and that first finish counts too. Changing the mode mid-run, or the style in Challenge, cancels the run.
 
 The ghost carries a marker over its head (pinned to the screen's edge when it is out of view) with its gap along the course and its speed. The time trial panel shows the live gap (green ahead, red behind, the arrow showing whether it is closing or opening), and a whoosh and a flash mark each pass. Starting or restarting a course that has a ghost clears your old tracks, so you both start on clean snow; Free ride keeps them.
 

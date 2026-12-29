@@ -120,18 +120,20 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((0.25, 0.25), (back.AmbienceVolume, (double)row.get(back)), "loaded again");
         }
 
-        /// <summary>Gameplay > Time trial > Ghost abilities: off until switched on, beside the trial's other rows</summary>
+        /// <summary>Gameplay > Time trial > Time trial mode: Speed until picked, and Challenge for a save with its old switch on, beside the trial's other rows</summary>
         [Test]
-        public void GhostAbilitiesStartOff()
+        public void TimeTrialModeStartsAtSpeed()
         {
             var section = SettingsRows.SECTIONS.Single(x => x.title == "Time trial");
             Assert.AreEqual("gameplay", section.cat);
             Assert.AreEqual(new[] { "timeTrials", "ghostStyle", "ghostAbilities" }, section.rows.Select(r => r.id).ToArray());
             var row = section.rows.Single(r => r.id == "ghostAbilities");
-            Assert.AreEqual(RowKind.toggle, row.kind);
+            Assert.AreEqual(RowKind.seg, row.kind);
             var s = Game.UI.Settings.Defaults();
-            Assert.AreEqual(false, row.get(s), "off before any pick: the trails are looks only");
-            row.set(s, true);
+            Assert.AreEqual("Speed", SettingsRows.ValueText(row, s, row.get(s)), "before any pick: the trails are looks only");
+            var old = FromJson("{\"v\":1,\"ghostAbilities\":true}");
+            Assert.AreEqual("Challenge", SettingsRows.ValueText(row, old, row.get(old)), "a save with the old switch on");
+            row.set(s, row.opts(s).Single(o => o.label == "Challenge").v);
             var store = new MemorySaveStore();
             s.Save(store);
             Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)), "saved and loaded");

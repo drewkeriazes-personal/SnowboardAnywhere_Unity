@@ -314,9 +314,9 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
-        /// <summary>the jump mode and line assist a trial's bests are kept under; the trial may not exist yet</summary>
+        /// <summary>the jump mode, line assist and Challenge style a trial's bests are kept under; the trial may not exist yet</summary>
         static void SetTrialMode(TimeTrial trial, RideSettings ride) =>
-            trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label);
+            trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label, ride.Challenge);
 
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         public void OpenPause()

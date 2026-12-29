@@ -263,6 +263,9 @@ namespace SnowboardAnywhere.Game.UI
         public static string TrialDist(double m, bool metric) =>
             metric ? (m >= 1000 ? Units.F(m / 1000) + " km" : Units.F(m, 0) + " m") : (m >= 1609 ? Units.F(m / 1609.34) + " mi" : Units.F(m * 3.28084, 0) + " ft");
 
+        /// <summary>the time trial's mode as the panel names it in Challenge</summary>
+        public static string Challenge(GhostStyle style) => $"Challenge · {style} ghost";
+
         /// <summary>a shared start's choice, its courses' names left to right as the rider faces (the first 4 of more)</summary>
         public static string ForkHint(IReadOnlyList<string> names) => names.Count == 2
             ? $"2 courses: keep left for {names[0]}, right for {names[1]}"
@@ -316,12 +319,17 @@ namespace SnowboardAnywhere.Game.UI
                 case TrialEventKind.armed:
                     splitMsg = Dim(candidates > 1 ? $"{candidates} courses start here: follow the one you want" : "Ride through the gate to start");
                     splitTimer = 99; break;
-                case TrialEventKind.start: splitMsg = e.best != null ? $"Ghost: {fmt(e.best.time)}" : "No ghost yet: set the time"; splitTimer = 3; break;
+                case TrialEventKind.start:
+                    splitMsg = e.lent != null ? $"Racing your Speed ghost: {fmt(e.lent.time)}"
+                        : e.best != null ? $"Ghost: {fmt(e.best.time)}" : "No ghost yet: set the time";
+                    splitTimer = 3; break;
                 case TrialEventKind.split:
                     splitMsg = e.delta == null ? $"Split {e.index + 1}: {fmt(e.time)}" : Col(e.delta <= 0 ? HudText.Ahead : HudText.Behind, $"{(e.delta <= 0 ? "" : "+")}{Units.F(e.delta.Value)}");
                     splitTimer = 3; break;
                 case TrialEventKind.finish:
                     splitMsg = e.isBest ? Col(HudText.Ahead, $"New best {fmt(e.time)}") : $"Finished {fmt(e.time)} {Dim($"(best {fmt(e.best.time)})")}";
+                    // the run's own mode, not the setting's now: a Challenge time never reads as a Speed one
+                    if (e.best?.challenge is { } ridden) splitMsg = $"{Dim(HudText.Challenge(ridden))}\n{splitMsg}";
                     splitTimer = 6; break;
                 case TrialEventKind.cancel: splitMsg = Col(HudText.Behind, e.reason); splitTimer = 3; break;
             }
@@ -349,6 +357,7 @@ namespace SnowboardAnywhere.Game.UI
             if (running && trial.outside > 0) bottom.Add($"<size=18>{Col(HudText.Behind, $"Out of bounds: back in {Units.F(trial.graceLeft, 1)} s")}</size>");
             if (c != null && trial.best != null) bottom.Add(Dim($"Best {HudText.TrialTime(trial.best.time)}"));
             if (running && race != null && race.Live) bottom.Add($"<size=18>{HudText.GhostGap(race)}</size>");
+            if (trial.state == TrialState.armed && trial.challenge is { } style) bottom.Add(Dim(HudText.Challenge(style)));
             if (splitTimer > 0) bottom.Add($"<size=18>{splitMsg}</size>");
             return new PanelText { shown = true, top = string.Join("\n", top), bottom = string.Join("\n", bottom), bar = bar };
         }

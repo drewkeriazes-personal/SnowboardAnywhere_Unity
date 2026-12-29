@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.App
         public double GrindSlow { get; private set; }
         /// <summary>Arcade's line assist, in Realistic</summary>
         public bool LineAssist { get; private set; }
+        /// <summary>the time trial's Challenge: the ghost style whose path changes the ride; null in Speed</summary>
+        public GhostStyle? Challenge { get; private set; }
         /// <summary>the chance ducking the boundary rope wakes the yeti</summary>
         public double YetiOdds { get; private set; }
 
@@ -59,6 +61,7 @@ namespace SnowboardAnywhere.Game.App
             Discipline = WireText.ParseOr(s.str("discipline"), Discipline.Board),
             GrindSlow = FlagOptions.Pick(FlagOptions.GrindSlow, s.str("grindSlow")).Value,
             LineAssist = s.on("lineAssist"),
+            Challenge = s.on("ghostAbilities") ? GhostStyles.Parse(s.str("ghostStyle")) : (GhostStyle?)null,
             YetiOdds = FlagOptions.Pick(FlagOptions.Yeti, s.str("yeti")).Value,
             SnowTriggers = WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig),
             RumbleStrength = s.on("rumble") ? s.num("vibration") : 0,

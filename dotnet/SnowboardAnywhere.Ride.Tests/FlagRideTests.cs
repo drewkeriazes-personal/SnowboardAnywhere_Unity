@@ -283,6 +283,44 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.That(host.Cancels, Has.Count.EqualTo(1));
         }
 
+        // ---------------------------------------------------------------- the time trial's mode
+
+        [TestCase(null, GhostStyle.Ice), TestCase("fire", GhostStyle.Fire), TestCase("smoke", GhostStyle.Shadow)]
+        [TestCase("a later build's word", GhostStyle.Ice), TestCase("2", GhostStyle.Ice)]
+        public void ChallengeIsTheSavedStyles(string style, GhostStyle want)
+        {
+            if (style != null) Set("ghostStyle", style);
+            Assert.That(Ride.Challenge, Is.Null, "Speed until picked");
+            Set("ghostAbilities", true);
+            Assert.That(Ride.Challenge, Is.EqualTo(want));
+        }
+
+        [Test]
+        public void TheStyleEndsARunOnlyInChallenge()
+        {
+            var host = new FakeHost();
+            var modes = new RideModes(host);
+            modes.Pick(Mode.trial);
+            modes.Place();
+            void ToTheTrial() => modes.Trial.setMode(Ride.JumpMode, null, Ride.Challenge);
+            void Running()
+            {
+                ToTheTrial();
+                modes.Trial.state = TrialState.running;
+                modes.Trial.course = host.Courses[0];
+            }
+            Running();
+            Set("ghostStyle", "fire");
+            ToTheTrial();
+            Assert.That(host.Cancels, Is.Empty, "Speed: a look, switched live");
+            Set("ghostAbilities", true);
+            ToTheTrial();
+            Running();
+            Set("ghostStyle", "heavenly");
+            ToTheTrial();
+            Assert.That(host.Cancels, Is.EqualTo(new[] { "Time trial mode changed", "Ghost style changed" }));
+        }
+
         // ---------------------------------------------------------------- the yeti
 
         static readonly Boundary Rope = new Boundary(new[] { new double[] { 0, 0, 1000, 0, 1000, 1000, 0, 1000 } }, "pack");
