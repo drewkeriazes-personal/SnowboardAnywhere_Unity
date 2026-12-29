@@ -71,7 +71,9 @@ Shader "SnowboardAnywhere/OutdoorLit"
             // moon's, not cut by the shadow map, as a banner's far side is in its own shadow
             half DayLight(float3 positionWS)
             {
-                half light = Luminance(SampleSH(half3(0, 0, 0))) + Luminance(GetMainLight().color) * MountainSun(positionWS);
+                // the sky's mean from up and down: the probe's square terms do not vanish at a zero normal
+                half3 sky = half3(unity_SHAr.w, unity_SHAg.w, unity_SHAb.w) - unity_SHC.rgb;
+                half light = Luminance(sky) + Luminance(GetMainLight().color) * MountainSun(positionWS);
                 half share = saturate(light / FULL_LIGHT);
                 return max(share * share, _ClearCoatMask);
             }

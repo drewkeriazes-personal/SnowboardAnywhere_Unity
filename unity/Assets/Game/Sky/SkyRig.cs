@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Sky
     /// U-56: the sky, sun and ambient in URP (TS world/Sky.ts Environment and SunClock). <see cref="Clock"/> picks the sun
     /// from the resort and the time (TS ?time= and the Time of day setting), <see cref="Light"/> (the plain C# port) turns
     /// it into light and atmosphere numbers, and this puts them on the scene: the main directional light (one 4096 shadow
-    /// map, PC_RPAsset), the ambient probe (TS's hemisphere fill), and <see cref="AtmospherePass"/>, the full-screen pass
+    /// map, PC_RPAsset), the ambient probe (SkyRig.Fill.cs), and <see cref="AtmospherePass"/>, the full-screen pass
     /// that draws the scattering sky, the aerial perspective and TS's tone mapping. Three.js light units are pi times URP's
     /// (three's Lambert divides by pi), so intensities are divided by pi here.
     /// The sun follows the clock every frame it has moved (<see cref="Follow"/>): the light at once, the sky-view table
@@ -171,15 +171,7 @@ namespace SnowboardAnywhere.Game.Sky
             Sun.shadowStrength = (float)L.Shadow;
             Shader.SetGlobalFloat(FlatLightId, (float)Weather.FlatLight(Drawn)); // every snow shader reads it
 
-            // TS HemisphereLight: irradiance mix(ground, sky, 0.5 + 0.5 n.y) = mean + half n.y, a constant plus the y band
-            var sky = Lin(L.HemiColor) * (float)(L.HemiIntensity / Math.PI);
-            var ground = Lin(SkyLight.HemiGround) * (float)(L.HemiIntensity / Math.PI);
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = sky.gamma;
-            RenderSettings.ambientEquatorColor = ((sky + ground) * 0.5f).gamma;
-            RenderSettings.ambientGroundColor = ground.gamma;
-            RenderSettings.ambientProbe = Hemisphere(sky, ground);
-
+            ApplyFill();
             if (skyViewVersion != L.SkyViewVersion)
             {
                 if (skyView == null)
@@ -249,21 +241,6 @@ namespace SnowboardAnywhere.Game.Sky
         }
 
         static Vector4 V(double[] c, double w = 0) => new Vector4((float)c[0], (float)c[1], (float)c[2], (float)w);
-
-        /// <summary>an ambient probe equal to a hemisphere light of sky and ground irradiance (URP units)</summary>
-        static SphericalHarmonicsL2 Hemisphere(Color sky, Color ground)
-        {
-            var sh = new SphericalHarmonicsL2();
-            sh.AddAmbientLight((sky + ground) * 0.5f);
-            // the y band (coefficient 1) evaluated straight up, to scale it to half the sky-ground difference
-            var unit = new SphericalHarmonicsL2();
-            for (int c = 0; c < 3; c++) unit[c, 1] = 1;
-            var up = new Color[1];
-            unit.Evaluate(new[] { Vector3.up }, up);
-            var half = (sky - ground) * 0.5f;
-            sh[0, 1] = half.r / up[0].r; sh[1, 1] = half.g / up[0].g; sh[2, 1] = half.b / up[0].b;
-            return sh;
-        }
 
         static void Free(UnityEngine.Object o)
         {

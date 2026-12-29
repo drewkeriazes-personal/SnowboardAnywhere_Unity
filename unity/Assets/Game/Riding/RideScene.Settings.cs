@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.Riding
             _deform.enabled = look.Deform;
             Sky.Glare = look.SnowGlare;
             Sky.CloudShadows = look.CloudShade;
+            Sky.SkySides = !_options.NoSkySide;
             BuiltLook.Plain = !look.BuiltDetail;
             if (_buildings != null) _buildings.Detailed = look.BuiltDetail;
             Trees.lod0 = look.TreeLod0;
@@ -132,6 +133,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;
+                case "noskyside": Sky.SkySides = !_options.NoSkySide; break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "oldsnow":
                 case "groomed": ApplyBoardSound(); break;
