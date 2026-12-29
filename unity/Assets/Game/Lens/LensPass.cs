@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Game.Lens
             Material.SetVector(SunId, new Vector4((float)v.X, (float)v.Y, (float)v.Strength, (float)v.Reach));
             Material.SetVector(ColourId, new Vector4(ghostColour.r, ghostColour.g, ghostColour.b, cam.aspect));
             Material.SetVector(HaloId, new Vector4((float)LensGlare.HaloPeak, (float)(LensGlare.HaloSize * LensGlare.HaloSize),
-                (float)LensGlare.DarkShare, 0));
+                (float)LensGlare.DarkShare, (float)LensGlare.GroundHalo));
             for (int i = 0; i < ghosts.Length; i++)
             {
                 var g = LensGlare.Ghosts[i];
