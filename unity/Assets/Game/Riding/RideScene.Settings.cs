@@ -205,14 +205,15 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// A frame of the day, before the light is pushed: the clock runs while riding only (not paused, not under the
-        /// menu's shot, not in the replay viewer, which holds its own hour), the sun follows it, and the goggles' Auto
-        /// lens reads the true sun (the main light is the moon at night)
+        /// menu's shot, not in the replay viewer, which holds its own hour), the sun follows it, and the lamps and the goggles' Auto
+        /// lens read the true sun (the main light is the moon at night)
         /// </summary>
         void DayFrame(RideView view, float dt)
         {
             DayHoursThisFrame = view == RideView.Riding ? Sky.Clock.Advance(dt) : 0;
             Sky.Follow(_cam.transform.position);
             _lens.SunHeight = (float)Math.Sin(Sky.TrueSunElevation * Math.PI / 180);
+            _props?.lamps.SetSun(Sky.TrueSunElevation);
         }
 
         /// <summary>the month the season is in: the live clock's, else Settings > Month (TS snowDay's `d`)</summary>

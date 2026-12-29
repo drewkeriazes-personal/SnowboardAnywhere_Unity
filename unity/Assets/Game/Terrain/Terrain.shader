@@ -507,7 +507,7 @@ Shader "SnowboardAnywhere/Terrain"
                 lineK *= 1.0 - fd;
                 s.sun *= 1.0 - groove.shade * lineK * float2(1.0, 0.7);
                 s.ao *= 1.0 - SKI_LINE_SKY * groove.cover * lineK;
-                float3 c = SnowLight(s, sun, v);
+                float3 c = SnowLight(s, sun, v, i.ws);
 
                 if (_LevelTint > 0.5)
                 {

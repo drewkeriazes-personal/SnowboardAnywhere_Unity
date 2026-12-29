@@ -108,6 +108,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("parks")] public ParksBlock Parks;
         /// <summary>the trail signs and their places; null in a pack built before they were in it</summary>
         [JsonProperty("trailSigns"), JsonConverter(typeof(KnownTrailSigns))] public TrailSignsBlock TrailSigns;
+        /// <summary>the runs lit at night and their lamp poles; null when the pack has none</summary>
+        [JsonProperty("lights")] public LightsBlock Lights;
 
         public static Features Parse(string json) => PackJson.Read<Features>(json);
     }

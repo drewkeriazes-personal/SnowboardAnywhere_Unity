@@ -107,6 +107,7 @@ Shader "Game/Trees/Rocks"
                 // the cap lit as the terrain's snow: wrap and subsurface in the sun, the cool shade tint in the sky fill
                 float3 irr = nl * col + max(wrapNL - nl, 0.0) * cap * SSS * open * share.y;
                 float3 fill = SampleSH(n) * aoT * SkyTint(cap);
+                irr += LampLight(i.ws, n);
                 float3 c = alb * (irr * lerp(1.0, aoT, AO_DIRECT) + fill) + PI * col * nl * GGX(n, sun.direction, v, rough);
                 return half4(c, 1); // linear light, no fog or haze: the atmosphere pass adds those, as for the terrain
             }

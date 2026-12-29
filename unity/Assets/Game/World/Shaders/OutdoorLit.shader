@@ -61,6 +61,7 @@ Shader "SnowboardAnywhere/OutdoorLit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
+            #include "Assets/Game/Terrain/Shaders/LampLight.hlsl"
 
             // the light (URP units, luminance) that brings a glow out in full: a grey day's, so the open is under it only in a
             // storm or with the sun gone. Under it the glow falls as the square of the light: falling only as fast as the light,
@@ -91,7 +92,9 @@ Shader "SnowboardAnywhere/OutdoorLit"
                 surfaceData.emission *= DayLight(inputData.positionWS);
             #endif
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
-                color.rgb = MixFog(MountainShaded(color.rgb, inputData, surfaceData), inputData.fogCoord);
+                color.rgb = MountainShaded(color.rgb, inputData, surfaceData)
+                    + LampLight(inputData.positionWS, inputData.normalWS) * surfaceData.albedo * (1.0 - surfaceData.metallic);
+                color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 return half4(color.rgb, OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface)));
             }
             ENDHLSL
