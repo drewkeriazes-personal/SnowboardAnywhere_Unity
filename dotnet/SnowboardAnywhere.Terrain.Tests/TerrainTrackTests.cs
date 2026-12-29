@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Terrain.Tests
 
             var far = Nearest(k => k.Res > TerrainTracks.MaxRes);
             var fo = Rebuild(far);
-            Assert.IsTrue(fo.Verts.All(v => v.Track.Equals(default(Snorm8x4))), $"no tracks on a {far.Res} m chunk");
+            Assert.IsTrue(fo.Verts.All(v => (v.Track.X, v.Track.Y, v.Track.Z) == (0, 0, 0)), $"no tracks on a {far.Res} m chunk");
             ChunkMesh.Return(o.Verts); ChunkMesh.Return(fo.Verts);
         }
 
@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Terrain.Tests
                     double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
                     var v = o.Verts[ChunkMesh.Vi(i, j)];
                     var got = v.Track.ToFloat3();
-                    Assert.AreEqual(Snorm8x4.From(t.Vertex(x, y, v.Mask.B / 255.0, v.Mogul)), v.Track, "the build's tracks");
+                    Assert.AreEqual(Snorm8x4.From(t.Vertex(x, y, v.Mask.B / 255.0, v.Mogul), v.Track.W / 127f), v.Track, "the build's tracks");
                     var line = FallLine(x, y);
                     bool groomed = v.Mask.B / 255.0 > 0.02;
                     int b = (int)Math.Round(p.DirSet.Sample(x, y, d)[0] * 255);

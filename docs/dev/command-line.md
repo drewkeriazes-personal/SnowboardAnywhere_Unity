@@ -70,7 +70,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |
 | `-noburial` | flag | boot | the trees stand on the bare ground, not sunk by the snowpack (FEAT-528) |
 | `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |
-| `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159) |
+| `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs and rock (FEAT-159) |
 | `-windSpeed` | number >= 0 | boot | the wind over the trees held at this many m/s in any weather, the swell still moving (`Sky.WindClock.ForcedSpeed`); without it the speed follows the weather (2 m/s clear to 8 in a storm, at the peak of a gust). `-windSpeed 8` in a closed stand gives the bough creaks their full rate; the trees' gust unloads read it as the gust's strength (`0` none, `6` always). The open ridges get twice it, so from about 5 snow blows off them and along the ground there, and `0` stops it |
 | `-unload` | number >= 0 | boot | how often trees near the rider let go of their snow in a gust or the midday warmth, times the default (`Trees.Kit.TreeUnload`); `0` off, `10` to ride through a loaded stand and see it. Needs new snow on the trees. Wins over Settings > Snow falling off trees |
 | `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |

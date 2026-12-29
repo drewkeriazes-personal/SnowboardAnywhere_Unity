@@ -216,7 +216,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// What the new snow and the season set (TS RideFrame.snowDay): the mogul fields softened by new snow, their creep
-        /// through the season, and the snowpack the wells, shrubs and the far ground read
+        /// through the season, and the snowpack the wells, shrubs, rocks and the ground read
         /// </summary>
         void ApplySnowpack()
         {
@@ -224,10 +224,12 @@ namespace SnowboardAnywhere.Game.Riding
             int seasonMonth = SeasonMonth;
             Terrain.SetMoguls(_options.NoMoguls ? 0 : DaySnow.BumpsLeft(_snowCover), TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
-            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
-            // through where it is thin
+            // the shrubs and rocks sink into the season's snowpack (-snowdepth sets one depth everywhere), it hides the ground's
+            // rock, drawn and ridden, and far off the plants show through where it is thin
             var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
             Shrubs.SetSnowpack(snowpack);
+            Rocks.SetSnowpack(snowpack);
+            Session.Ground.Snow = snowpack;
             TerrainLook.SetSnowpack(snowpack);
             // the trees and their trunks sink into its settled part (a storm's new snow leaves them as they are)
             Trees.burial = Trees.knobs.SnowBurial ? TreeBurial.For(Session.Pack, Trees.burial, snowpack) : null;

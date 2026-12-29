@@ -10,6 +10,10 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>the record's spot and the ground under it (pack m)</summary>
         public double X, Y, Z;
         public double Size, Yaw, Type;
+        /// <summary>how far the season's snow has it under (m), on top of how deep its type sits</summary>
+        public double Sink;
+        /// <summary>the snow has it all: not drawn, no collider</summary>
+        public bool Buried;
         public int Variant;
         /// <summary>the rock's up axis, halfway to the slope (three.js frame; RockShape.HalfTilt)</summary>
         public double TiltX, TiltY, TiltZ;
@@ -36,7 +40,8 @@ namespace SnowboardAnywhere.Game.Trees
         const int TintSalt = 41, WarmthSalt = 43;
 
         /// <param name="colliders">false: fit none (a still, a menu camera)</param>
-        public static PlacedRock[] Place(float[] records, DemGround ground, bool colliders)
+        /// <param name="snow">the settled snowpack they stand in; null: bare ground</param>
+        public static PlacedRock[] Place(float[] records, DemGround ground, bool colliders, SnowpackState snow = null)
         {
             int n = records.Length / PackReader.RecordFloats;
             var o = new PlacedRock[n];
@@ -59,14 +64,28 @@ namespace SnowboardAnywhere.Game.Trees
                 // a little lighter or darker, warmer or cooler
                 double tone = 0.85 + 0.3 * Hash.species01(x, y, TintSalt), warm = Hash.species01(x, y, WarmthSalt);
                 rock.TintR = tone * (0.98 + 0.05 * warm); rock.TintG = tone; rock.TintB = tone * (1.0 + 0.05 * (1 - warm));
-                if (colliders && rock.Size > SolidOver)
+                if (snow != null) rock.Sink = SinkIn(snow, ground, x, y, rock.Z, normal);
+                bool solid = colliders && rock.Size > SolidOver;
+                if (solid || rock.Sink > 0)
                 {
-                    RockShape.Place(m, x, y, rock.Z, rock.Size, rock.Yaw, rock.Type, normal);
-                    rock.Solid = RockShape.Fit(RockShape.Variant(rock.Variant).Points, m, x, y, rock.Z, normal, out rock.Fit);
+                    RockShape.Place(m, x, y, rock.Z - rock.Sink, rock.Size, rock.Yaw, rock.Type, normal);
+                    bool shows = RockShape.Fit(RockShape.Variant(rock.Variant).Points, m, x, y, rock.Z, normal, out var fit);
+                    rock.Buried = rock.Sink > 0 && !shows;
+                    if (solid && shows) { rock.Solid = true; rock.Fit = fit; }
                 }
                 o[i] = rock;
             }
             return o;
+        }
+
+        /// <summary>
+        /// The snow (m) over the bare ground a rock at (x, y, z) stands on: the drawn ground is the snow's surface, so it sinks
+        /// the rock. A cliff holds none, by the rule its own rock shows by (<see cref="RockSnow.Cliff"/>).
+        /// </summary>
+        static double SinkIn(SnowpackState snow, DemGround ground, double x, double y, double z, double[] normal)
+        {
+            double depth = RockSnow.Depth(snow, z, normal[0] / normal[2], normal[1] / normal[2]);
+            return depth > 0 ? depth * (1 - Exposure.CliffAt(ground, x, y)) : 0;
         }
 
         /// <summary>the DEM height from the finest set with data here, the record's own z where none has any yet</summary>

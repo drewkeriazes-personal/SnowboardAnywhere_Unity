@@ -40,13 +40,14 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 _trees.SetSnow(c.TreeSnow(scene.Sky));
             }
             // the trees sink into the month's settled snowpack, as in the ride (-snowdepth one depth, -noburial none)
-            var snowpack = Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, scene.Conditions?.SnowCover ?? 0,
+            var snowpack = Snowpack.snowpackState(scene.Args.Number("-month", 2), StillCapture.Day(scene.Args), scene.Conditions?.SnowCover ?? 0,
                 scene.Options.SnowDepth);
             if (!scene.Options.NoBurial) _trees.burial = new TreeBurial(scene.Stream.Reader, snowpack);
             if (!scene.Args.Has("-nowells")) scene.Terrain.SetTrees(new TreeCellSource(scene.Stream.Reader, () => _trees.Stream?.Cells));
             _trees.drawTrees = !scene.Args.Has("-hidetrees");
             var ground = scene.Terrain.Moguls.Ground;
             if (!scene.Args.Has("-norocks")) _rocks = new Rocks(scene.Stream, ground, _trees, null);
+            _rocks?.SetSnowpack(snowpack);
             if (scene.Args.Has("-noshrubs")) return;
             _shrubs = new Shrubs(scene.Stream.Reader, ground, _trees, null);
             _shrubs.SetSnowpack(snowpack);

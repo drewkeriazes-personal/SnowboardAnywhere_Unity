@@ -91,6 +91,28 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
+        public void TheSnowSinksARockAndItsCollider()
+        {
+            LoadGround();
+            var bare = RockPlacer.Place(_records, _ground, true);
+            var snow = RockPlacer.Place(_records, _ground, true, Snowpack.snowpackState(2, SnowDay.mid, 0, 0.3));
+            int lower = 0, buried = 0;
+            for (int i = 0; i < bare.Length; i++)
+            {
+                Assert.That(bare[i].Sink == 0 && !bare[i].Buried, Is.True, "bare ground buries none");
+                double cliff = Exposure.CliffAt(_ground, bare[i].X, bare[i].Y);
+                Assert.That(snow[i].Sink, Is.EqualTo(0.3 * (1 - cliff)).Within(1e-12), "the snow's depth, none on a cliff");
+                Assert.That(snow[i].Solid && (snow[i].Buried || !bare[i].Solid), Is.False);
+                if (snow[i].Buried) buried++;
+                if (!snow[i].Solid) continue;
+                Assert.That(snow[i].Fit.Top, Is.EqualTo(bare[i].Fit.Top - snow[i].Sink).Within(1e-9));
+                if (snow[i].Sink > 0) lower++;
+            }
+            Assert.That(lower, Is.GreaterThan(0));
+            Assert.That(buried, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void BeforeItsTilesAreInARockSitsOnTheRecordsHeight()
         {
             var rocks = RockPlacer.Place(_records, _ground, true);

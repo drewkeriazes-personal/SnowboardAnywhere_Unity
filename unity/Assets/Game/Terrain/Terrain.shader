@@ -24,7 +24,8 @@
 // tracks on its floor. TEXCOORD5 (TerrainExposure): the scoured ridge (x, before its forest gate) and the talus apron (y,
 // chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else
 // zero): the old tracks' travel direction
-// (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
+// (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m; its w,
+// on every chunk, how much of a cliff the ground is, where the season's snow leaves the rock bare (Shaders/TerrainRockSnow.hlsl).
 // TEXCOORD6 (TerrainLift, chunks without the mask): the canopy lift (m), raised past the trees' reach by Shaders/TerrainLift.hlsl
 // in every pass but the shadows. _TerrainSnowpack (TerrainLook.SetSnowpack): the season's snowpack, through which the plants
 // show far off (Shaders/TerrainSnowpack.hlsl).
@@ -93,7 +94,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainTracks.hlsl"
             #include "Shaders/TerrainSkiLines.hlsl"
             #include "Shaders/TerrainRock.hlsl"
-            #include "Shaders/TerrainSnowpack.hlsl"
+            #include "Shaders/TerrainRockSnow.hlsl" // with TerrainSnowpack.hlsl
             #include "Shaders/TerrainSnow.hlsl"
             #include "Shaders/TerrainForest.hlsl"
             #include "Shaders/TerrainRelief.hlsl"
@@ -135,7 +136,7 @@ Shader "SnowboardAnywhere/Terrain"
             struct V
             {
                 float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2;
-                float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6;
+                float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float4 track : TEXCOORD6;
                 float4 expo : TEXCOORD7;
             };
 
@@ -150,7 +151,7 @@ Shader "SnowboardAnywhere/Terrain"
                 o.lod = a.lod;
                 o.mogul = a.mogul;
                 o.mogLine = a.mogLine;
-                o.track = a.track.xyz;
+                o.track = a.track;
                 o.expo = a.expo;
                 return o;
             }
@@ -197,7 +198,8 @@ Shader "SnowboardAnywhere/Terrain"
                 bool fine = i.lod.y < 8.5;
                 float res = i.lod.y;
                 float steepLo = 0.68 - 0.022 * log2(max(1.0, res));
-                float steep = smoothstep(steepLo, steepLo + 0.2, acos(saturate(ngN.y)));
+                float slope = acos(saturate(ngN.y));
+                float steep = smoothstep(steepLo, steepLo + 0.2, slope);
                 // groomed park snow is no cliff, however steep a bank it lies on
                 steep *= 1.0 - parkLane;
                 float vForest = fine ? i.mask.a : cov.x * cov.y;
@@ -207,8 +209,9 @@ Shader "SnowboardAnywhere/Terrain"
                 TERM_BRANCH if (TERM_ON(TERM_FAR_RELIEF)) reliefK = ReliefShare(pxy, dist);
                 [branch] if (reliefK > 0.0) relief = ReliefAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), summerRock);
                 float reliefOwn = 1.0 - reliefK * relief.w; // the share the chunk's own rock and scree keep
-                float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest)) * (reliefOwn > 0.0);
-                float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV) * (reliefOwn > 0.0);
+                float maskRock = fine ? i.mask.r : cov.z * cov.y, scour = i.expo.x * (1.0 - vForest), scree = max(i.mask.g, 0.9 * i.expo.y);
+                float wRockV = RockUnderSnow(wp.y, ngN, i.track.w, slope, steepLo, maskRock, steep, scour, scree) * (reliefOwn > 0.0);
+                float wScreeV = scree * (1.0 - wRockV) * (reliefOwn > 0.0);
                 float wGroom = max(i.mask.b, parkLane) * (1.0 - wRockV);
 
                 float3 snow = lerp(SNOW_SHADE, SNOW, 0.75) * 0.955; // the perf run's constant mid tone

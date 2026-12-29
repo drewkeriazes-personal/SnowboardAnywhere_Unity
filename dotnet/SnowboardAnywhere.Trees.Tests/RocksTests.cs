@@ -289,6 +289,47 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(sink.Puts, Has.Count.EqualTo(_rocks.PlacedCells).And.Count.GreaterThan(0));
         }
 
+        [Test]
+        public void AWintersSnowBuriesMostRocksAndTheirColliders()
+        {
+            var sink = new FakeSink();
+            OpenVail(sink);
+            Settle(X, Y, X, Y);
+            int cells = _rocks.PlacedCells, bare = _feed.Collider.cylinderCount, drawn = sink.Puts.Sum(p => p.Instances.Length);
+            sink.Puts.Clear();
+            _rocks.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
+            Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(bare), "each cell keeps its rocks until its turn");
+            Settle(X, Y, X, Y);
+            Assert.That(_rocks.PlacedCells, Is.EqualTo(cells));
+            Assert.That(sink.Puts, Has.Count.EqualTo(cells), "each cell put again once, an empty put for one all buried");
+            int left = sink.Puts.Sum(p => p.Instances.Length);
+            TestContext.WriteLine($"rocks {drawn} on bare ground, {left} in February; colliders {bare} and {_feed.Collider.cylinderCount}");
+            Assert.That(left, Is.GreaterThan(0).And.LessThan(drawn / 2));
+            Assert.That(_feed.Collider.cylinderCount, Is.GreaterThan(0).And.LessThanOrEqualTo(left), "none under the snow");
+
+            // a storm's new snow is the caps', and places nothing again
+            sink.Puts.Clear();
+            _rocks.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 1));
+            Settle(X, Y, X, Y);
+            Assert.That(sink.Puts, Is.Empty);
+
+            _rocks.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0, 0));
+            Settle(X, Y, X, Y);
+            Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(bare), "no snow: every rock back, none twice");
+            Assert.That(sink.Puts.Sum(p => p.Instances.Length), Is.EqualTo(drawn));
+        }
+
+        [Test]
+        public void ACellLeftBeforeItsTurnIsForgotten()
+        {
+            OpenVail();
+            Settle(X, Y, X, Y);
+            _rocks.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
+            Settle(FarX + 20000, Y, FarX + 20000, Y);
+            Assert.That(_rocks.PlacedCells, Is.EqualTo(0));
+            Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(0));
+        }
+
         // ---------------------------------------------------------------- packs with no rocks (synth, so in CI)
 
         [Test]
