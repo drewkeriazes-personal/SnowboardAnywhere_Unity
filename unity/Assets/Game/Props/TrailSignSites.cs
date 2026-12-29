@@ -6,8 +6,6 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Props
 {
-    public enum TrailSignReason { LiftTop, Split, RunTop }
-
     /// <summary>the trail symbols of North America; none on a lift, or on a run the map does not grade</summary>
     public enum TrailSymbol { None, Circle, Square, Diamond, Diamonds }
 
@@ -15,10 +13,19 @@ namespace SnowboardAnywhere.Game.Props
     public sealed class TrailPanel
     {
         public string Name;
-        public TrailSymbol Symbol;
+        public TrailPanelKind Kind = TrailPanelKind.Run;
+        /// <summary>the pack's word for how hard it is; null on a lift, or a run with none</summary>
+        public string Difficulty;
         public bool Groomed;
         /// <summary>the way it really goes from here (radians clockwise from north)</summary>
         public double Leaves;
+
+        public TrailSymbol Symbol => Difficulty switch
+        {
+            "novice" => TrailSymbol.Circle, "easy" => TrailSymbol.Circle, "intermediate" => TrailSymbol.Square,
+            "advanced" => TrailSymbol.Diamond, "expert" => TrailSymbol.Diamonds, "extreme" => TrailSymbol.Diamonds,
+            "freeride" => TrailSymbol.Diamonds, _ => TrailSymbol.None,
+        };
     }
 
     /// <summary>one place along the way down a sign may stand beside: a point on the line, the way riders go there, and where a
@@ -157,20 +164,13 @@ namespace SnowboardAnywhere.Game.Props
         /// up</summary>
         public static int Arrow(double leaves, double heading) => (int)Math.Round(Turn(leaves - heading) / (Math.PI / 4)) & 7;
 
-        static TrailSymbol Symbol(string difficulty) => difficulty switch
-        {
-            "novice" => TrailSymbol.Circle, "easy" => TrailSymbol.Circle, "intermediate" => TrailSymbol.Square,
-            "advanced" => TrailSymbol.Diamond, "expert" => TrailSymbol.Diamonds, "extreme" => TrailSymbol.Diamonds,
-            "freeride" => TrailSymbol.Diamonds, _ => TrailSymbol.None,
-        };
-
         /// <summary>the run as it goes on from `s` metres down its line</summary>
         static TrailPanel Panel(RunLine line, double s)
         {
             var piece = line.PieceAt(s + 1);
             return new TrailPanel
             {
-                Name = line.Name, Symbol = Symbol(piece.Difficulty), Groomed = piece.Groomed, Leaves = line.Heading(s, Shows),
+                Name = line.Name, Difficulty = piece.Difficulty, Groomed = piece.Groomed, Leaves = line.Heading(s, Shows),
             };
         }
 
@@ -322,7 +322,7 @@ namespace SnowboardAnywhere.Game.Props
                 {
                     var to = runs.FirstOrDefault(r => Geom2D.Length(r.End[0] - bottom[0], r.End[1] - bottom[1]) < Reaches);
                     if (to == null || string.IsNullOrWhiteSpace(lift.Name) || lifts.Any(l => l.lift == lift && l.top == top)) continue;
-                    site.Panels.Add(new TrailPanel { Name = lift.Name, Leaves = to.Heading(0, Shows) });
+                    site.Panels.Add(new TrailPanel { Name = lift.Name, Kind = TrailPanelKind.Lift, Leaves = to.Heading(0, Shows) });
                 }
             }
             return kept.Select(s => s.site).ToList();

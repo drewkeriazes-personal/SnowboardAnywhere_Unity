@@ -15,12 +15,12 @@ namespace SnowboardAnywhere.Game.Props
     }
 
     /// <summary>
-    /// The one hand file of the trail signs (Resources/TrailSigns.json): the resorts whose signs have been looked at and are up,
-    /// and corners put right by hand, by <see cref="TrailSignSite.Id"/>.
+    /// The hand file for packs that carry no signs (Resources/TrailSigns.json): corners put right by hand, by resort and
+    /// <see cref="TrailSignSite.Id"/>. A pack with its own signs has its fixes in them already (MapPacker's
+    /// resorts/&lt;slug&gt;/signs.json), so this class and its file can go once Vail's published pack carries `trailSigns`.
     /// </summary>
     public sealed class TrailSignBook
     {
-        [JsonProperty("up")] public bool Up { get; private set; }
         [JsonProperty("fixes")] public IReadOnlyDictionary<string, TrailSignFix> Fixes { get; private set; } = new Dictionary<string,
             TrailSignFix>();
 
@@ -46,27 +46,26 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>-trailSigns: which signs are drawn, and how big</summary>
     public readonly struct TrailSignSwitch
     {
-        public readonly bool All, Off;
+        public readonly bool Off;
         public readonly double Size;
 
-        TrailSignSwitch(bool all, bool off, double size) { All = all; Off = off; Size = size; }
+        TrailSignSwitch(bool off, double size) { Off = off; Size = size; }
 
-        /// <summary>all, off, size=0.67, or some of them with commas; nothing: a resort's signs where the hand file has them up</summary>
+        /// <summary>off, or size=0.67; nothing: as designed</summary>
         public static TrailSignSwitch Parse(string text, Action<string> warn)
         {
-            bool all = false, off = false;
+            bool off = false;
             double size = 1;
             foreach (string word in (text ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 const string Sized = "size=";
-                if (word == "all") all = true;
-                else if (word == "off") off = true;
+                if (word == "off") off = true;
                 else if (word.StartsWith(Sized, StringComparison.Ordinal)
                     && double.TryParse(word.Substring(Sized.Length), NumberStyles.Float,
                     CultureInfo.InvariantCulture, out double n) && n >= 0.3 && n <= 3) size = n;
-                else warn($"-trailSigns: {word} is not all, off or size=0.3 to 3");
+                else warn($"-trailSigns: {word} is not off or size=0.3 to 3");
             }
-            return new TrailSignSwitch(all, off, size);
+            return new TrailSignSwitch(off, size);
         }
     }
 }

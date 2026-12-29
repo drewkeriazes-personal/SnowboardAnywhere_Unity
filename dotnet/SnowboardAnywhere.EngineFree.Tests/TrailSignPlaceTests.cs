@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     public sealed class TrailSignPlaceTests
     {
         /// <summary>a hill down to the south, groomed `half` m either side of x = 0, trees from `trees` m out</summary>
-        sealed class Hill : IPropGround
+        internal sealed class Hill : IPropGround
         {
             public double Half = 10, Trees = 14;
             public Func<double, double, double> Bump = (x, y) => 0;

@@ -12,9 +12,9 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The trail signs of a resort: which it needs is <see cref="TrailSignSites"/>' rule, where each stands
-    /// <see cref="TrailSignPlace"/>'s, and how it looks <see cref="TrailSignKit"/>'s. Up at the resorts the hand file names. They
-    /// are planned and built on worker threads and stood one a frame, the nearest first, once the ground and the mask under them
+    /// The trail signs of a resort: the pack's own (<see cref="TrailSignPack"/>), or for a pack that carries none the signs
+    /// <see cref="TrailSignSites"/>' rule asks for, each where <see cref="TrailSignPlace"/> stands it; the rule is also what made
+    /// the pack's. How they look is <see cref="TrailSignKit"/>'s. They are planned and built on worker threads and stood one a frame, the nearest first, once the ground and the mask under them
     /// are loaded, and again on finer ground. Far ones are freed. The padded posts are solid near the rider; the panels are over
     /// his head or let him through.
     /// </summary>
@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.Props
         {
             public TrailSignPlace Place;
             public readonly List<Sign> Signs = new List<Sign>();
-            public List<string> Unknown;
+            public List<string> Unknown = new List<string>();
         }
 
         /// <summary>a sign's levels, made off the main thread for the ground it had when it was asked for</summary>
@@ -79,15 +79,31 @@ namespace SnowboardAnywhere.Game.Props
             IEnumerable<(double x, double y, double r)> keepOut, TrailSignSwitch asked)
         {
             _ground = ground; _feed = feed; _size = asked.Size;
-            _book = TrailSignBook.For(Resources.Load<TextAsset>("TrailSigns")?.text, slug, Debug.LogWarning);
-            if (asked.Off || (!asked.All && !_book.Up)) { _plan = new Plan(); return; }
+            if (asked.Off) { _plan = new Plan(); return; }
             _font = SignLook.Font;
+            var packed = features.TrailSigns;
+            if (packed?.Version == TrailSignsBlock.Known) { _planning = Task.Run(() => Packed(packed)); return; }
+            if (packed != null)
+                Debug.LogWarning($"the {slug} pack's trail signs are version {packed.Version}, not {TrailSignsBlock.Known}: "
+                    + "planned here instead");
+            _book = TrailSignBook.For(Resources.Load<TextAsset>("TrailSigns")?.text, slug, Debug.LogWarning);
             var circles = keepOut.ToList();
             _planning = Task.Run(() => Make(features, slug, circles));
         }
 
         /// <summary>every sign of the resort; asking before the plan is made waits for it</summary>
         public IReadOnlyList<Sign> Signs { get { Planned(true); return _plan.Signs; } }
+
+        Plan Packed(TrailSignsBlock block)
+        {
+            var plan = new Plan();
+            foreach (var (site, spot) in TrailSignPack.Read(block))
+                plan.Signs.Add(new Sign
+                {
+                    Site = site, Kit = new TrailSignKit(site.Panels, spot.Heading, _font, _size), Spot = spot, Done = true,
+                });
+            return plan;
+        }
 
         Plan Make(Features features, string slug, List<(double x, double y, double r)> keepOut)
         {

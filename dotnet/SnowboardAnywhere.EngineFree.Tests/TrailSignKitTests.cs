@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
     {
         static readonly SignFont Font = SignFont.Parse(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/SignFont.json")));
 
-        static TrailPanel Panel(string name, bool groomed = false, TrailSymbol symbol = TrailSymbol.Square, double leaves = 0) =>
-            new TrailPanel { Name = name, Groomed = groomed, Symbol = symbol, Leaves = leaves };
+        static TrailPanel Panel(string name, bool groomed = false) =>
+            new TrailPanel { Name = name, Groomed = groomed, Difficulty = "intermediate" };
 
         static TrailSignKit Kit(params string[] names) => new TrailSignKit(names.Select(n => Panel(n)).ToList(), 0, Font);
 
@@ -107,14 +107,13 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var said = new List<string>();
             foreach (string bad in new[] { "{", "[]", "{\"vail\":{\"fixes\":{\"a\":{\"x\":\"east\"}}}}" })
-                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Up, Is.False);
+                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Fixes, Is.Empty);
             Assert.That(said.Count, Is.EqualTo(3));
             foreach (string none in new[] { null, "{}", "{\"aspen\":{}}", "{\"vail\":null}", "{\"vail\":{\"fixes\":null}}" })
                 Assert.That(TrailSignBook.For(none, "vail", Assert.Fail).Fixes, Is.Empty);
-            var page = TrailSignBook.For("{\"vail\":{\"up\":true,\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
+            var page = TrailSignBook.For("{\"vail\":{\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
                 "vail", Assert.Fail);
             Assert.That(page.Unknown(new[] { "b" }), Is.EqualTo(new[] { "c" }));
-            Assert.That(page.Up);
             Assert.That(page.Fixes["b"].X, Is.EqualTo(1.5));
         }
 
@@ -125,10 +124,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (string none in new[] { null, "" })
             {
                 var plain = TrailSignSwitch.Parse(none, said.Add);
-                Assert.That((plain.All, plain.Off, plain.Size), Is.EqualTo((false, false, 1.0)));
+                Assert.That((plain.Off, plain.Size), Is.EqualTo((false, 1.0)));
             }
-            var both = TrailSignSwitch.Parse("all,size=0.67", said.Add);
-            Assert.That((both.All, both.Off, both.Size), Is.EqualTo((true, false, 0.67)));
+            var both = TrailSignSwitch.Parse("off,size=0.67", said.Add);
+            Assert.That((both.Off, both.Size), Is.EqualTo((true, 0.67)));
+            Assert.That(TrailSignSwitch.Parse("size=0.67", said.Add).Off, Is.False);
             Assert.That(TrailSignSwitch.Parse("off", said.Add).Off);
             Assert.That(said, Is.Empty);
             foreach (string bad in new[] { "some", "size=big", "size=0", "size=9", "size=NaN" })

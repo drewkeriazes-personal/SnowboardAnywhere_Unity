@@ -60,6 +60,7 @@
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignBook.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignPack.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/Prefetch.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/AttractRide.cs" />
@@ -121,6 +122,7 @@
   <ItemGroup>
     <!-- the park check, and the ride over a jump it shares with ParkSignSpeedTests -->
     <Compile Include="../SnowboardAnywhere.ParkCheck/*.cs" Exclude="../SnowboardAnywhere.ParkCheck/Program.cs" />
+    <Compile Include="../SnowboardAnywhere.SignPlan/*.cs" Exclude="../SnowboardAnywhere.SignPlan/Program.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- the camera and spray cores, and the scripted rides their golden tests replay -->
@@ -151,6 +153,10 @@
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltView.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
     <Compile Include="../../unity/Assets/Game/World/Built/Facade.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- as the sign plan has it, beside its assembly -->
+    <None Include="../../unity/Assets/Game/Props/Resources/SignFont.json" Link="SignFont.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />

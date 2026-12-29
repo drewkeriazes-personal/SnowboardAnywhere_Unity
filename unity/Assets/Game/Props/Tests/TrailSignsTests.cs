@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
@@ -9,6 +10,7 @@ using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace SnowboardAnywhere.Game.Props.Tests
 {
@@ -28,6 +30,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
             if (!Directory.Exists(dir)) Assert.Ignore("no vail pack: set SBA_PACKS");
             var pack = PackReader.Load(dir);
             pack.LoadAllTiles();
+            pack.Features.TrailSigns = null; // the rule's own signs, whatever the pack carries
             return pack;
         }
 
@@ -165,16 +168,89 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
-        public void ResortsLookedAtHaveThemAllAndAnotherNoneUntilAsked()
+        public void WithNoBlockEveryResortHasTheRulesSigns()
         {
             var pack = Vail();
             int all = TrailSignSites.Of(pack.Features).Count;
             Assert.That(Make(pack, null).Signs.Count, Is.EqualTo(all));
+            Assert.That(Make(pack, null, null, "bigsky").Signs.Count, Is.EqualTo(all));
             Assert.That(Make(pack, null, "off").Signs, Is.Empty);
-            Assert.That(Make(pack, null, null, "breckenridge").Signs.Count, Is.EqualTo(all));
-            Assert.That(Make(pack, null, null, "bigsky").Signs, Is.Empty);
-            Assert.That(Make(pack, null, "all", "bigsky").Signs.Count, Is.EqualTo(all));
             Assert.That(Make(pack, null, "size=0.67").Signs[0].Kit.Wide, Is.LessThan(Make(pack, null).Signs[0].Kit.Wide));
+        }
+
+        /// <summary>Vail with one sign in its pack, where the rule has none: on Born Free, 40 m below the corner</summary>
+        static PackReader WithItsOwn(out PackTrailSign sign)
+        {
+            var pack = Vail();
+            var corner = TrailSignSites.Of(pack.Features).Single(s => s.Id == Junction);
+            double heading = corner.Stations[0].Heading;
+            sign = new PackTrailSign
+            {
+                Id = "split Left, Right", Reason = TrailSignReason.Split, X = corner.X + 40 * Math.Sin(heading),
+                Y = corner.Y + 40 * Math.Cos(heading), Heading = 90,
+            };
+            sign.Panels.Add(new PackTrailPanel { Name = "Left", Kind = TrailPanelKind.Run, Difficulty = "easy", Leaves = 0 });
+            sign.Panels.Add(new PackTrailPanel { Name = "Right", Kind = TrailPanelKind.Run, Difficulty = "expert", Leaves = 180 });
+            pack.Features.TrailSigns = new TrailSignsBlock();
+            pack.Features.TrailSigns.Signs.Add(sign);
+            return pack;
+        }
+
+        [Test]
+        public void APacksSignsAreDrawnAsTheyAre()
+        {
+            var pack = WithItsOwn(out var own);
+            var signs = Make(pack, new ColliderFeed());
+            var sign = signs.Signs.Single();
+            Assert.That((sign.Site.Id, sign.Done, sign.Spot.Value.X, sign.Spot.Value.Y), Is.EqualTo((own.Id, true, own.X, own.Y)));
+            Assert.That(sign.Site.Panels.Select(p => (p.Symbol, TrailSignSites.Arrow(p.Leaves, sign.Spot.Value.Heading))),
+                Is.EqualTo(new[] { (TrailSymbol.Circle, 6), (TrailSymbol.Diamonds, 2) }));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (sign.Drawn == null && clock.Elapsed.TotalSeconds < 60) signs.Maintain(own.X, own.Y, own.X, own.Y);
+            Assert.That(sign.Drawn, Is.Not.Null, "it stands");
+            Assert.That(sign.Drawn.transform.localRotation.eulerAngles.y, Is.EqualTo(90).Within(0.01));
+            signs.Maintain(own.X, own.Y, own.X, own.Y);
+            Assert.That(sign.Solid);
+            signs.Maintain(own.X + 9000, own.Y, own.X + 9000, own.Y);
+            Assert.That(sign.Drawn == null && !sign.Solid, "far off it is freed");
+            signs.StandAll(own.X, own.Y);
+            Assert.That(sign.Drawn, Is.Not.Null, "and stands again");
+        }
+
+        [Test]
+        public void AnEmptyBlockMeansNone()
+        {
+            var pack = Vail();
+            pack.Features.TrailSigns = new TrailSignsBlock();
+            Assert.That(Make(pack, null).Signs, Is.Empty);
+        }
+
+        [Test]
+        public void AnUnknownVersionFallsBackToTheRuleWithOneWarning()
+        {
+            var pack = WithItsOwn(out _);
+            pack.Features.TrailSigns.Version = 2;
+            LogAssert.Expect(LogType.Warning, new Regex("vail pack's trail signs are version 2"));
+            Assert.That(Make(pack, null).Signs.Count, Is.EqualTo(TrailSignSites.Of(pack.Features).Count));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void PeopleKeepOffAPacksSigns()
+        {
+            var signs = Make(WithItsOwn(out var own), null);
+            _ = signs.Signs; // planned
+            Assert.That(signs.RoomAt(own.X, own.Y), Is.False);
+            Assert.That(signs.RoomAt(own.X - 30, own.Y), Is.False, "in front of it");
+            Assert.That(signs.RoomAt(own.X + 20, own.Y), Is.True, "behind it");
+        }
+
+        [Test]
+        public void TheSwitchWorksOnAPacksSigns()
+        {
+            var pack = WithItsOwn(out _);
+            Assert.That(Make(pack, null, "off").Signs, Is.Empty);
+            Assert.That(Make(pack, null, "size=0.67").Signs.Single().Kit.Wide, Is.LessThan(Make(pack, null).Signs.Single().Kit.Wide));
         }
     }
 }

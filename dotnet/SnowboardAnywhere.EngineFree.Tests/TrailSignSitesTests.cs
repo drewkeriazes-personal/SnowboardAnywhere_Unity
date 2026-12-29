@@ -213,7 +213,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.Fail);
             var sites = TrailSignSites.Of(f);
             Assert.That(book.Unknown(sites.Select(s => s.Id).ToHashSet()), Is.Empty, "the hand file names signs the rule makes");
-            Assert.That(book.Up, "Vail's signs are up");
             var s = sites.Single(o => o.Id == "split Born Free, Cub's Way");
             Assert.That(s.Panels.Select(p => (p.Name, p.Symbol, p.Groomed, TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes))),
                 Is.EqualTo(new[]

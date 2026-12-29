@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sign plan: a console tool, never part of the player, that runs the game's own trail sign rule on a pack with no
+       Unity (docs/dev/world.md, "The sign plan"). MapPacker builds it from a sparse checkout, so a new folder here is a new
+       path in its fetch. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/RunLines.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SignFont.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SignPrint.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TimberKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignBook.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltDetail.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltSurface.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/BuiltView.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Built/Facade.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the lettering, whose widths size the boards, beside the assembly -->
+    <None Include="../../unity/Assets/Game/Props/Resources/SignFont.json" Link="SignFont.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+</Project>
