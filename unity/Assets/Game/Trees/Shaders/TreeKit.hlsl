@@ -222,6 +222,10 @@ float TreeCapReach(float2 at, float grown, float start)
 }
 // over 0 there is snow at a place on a lump: a little inside its reach, so a lump that has not started has no point of it
 float TreeCapOver(float2 at, float reach) { return reach - length(at) - 0.01; }
+// under 0, straight between a lump's corners, nothing of it can show: at is a corner's place. A straight line between two corners
+// of the rings (five sides or more) passes the middle at 0.8 or more of what their lengths say
+static const float CAP_CORNER = 1.25;
+float TreeCapCut(float2 at, float grown) { return grown * CAP_WIDE * (1.0 + 0.5 * CAP_LOBE) * CAP_CORNER - length(at); }
 // the load a close tree's sprays keep as dusting on their needles: the caps carry the rest
 float TreeDusting(float load) { return 0.45 * load; }
 // how far a loaded bough hangs lower, m a metre from the trunk
@@ -284,14 +288,16 @@ float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground,
 
 // the card detail map's relief on the soft crown normal n: the tangent frame from the screen derivatives of the
 // position and the uv (no mesh tangents: the cards keep the bent normal on both faces); d is the map's normal, -1..1
-float3 TreeDetailNormal(float3 n, float3 pos, float2 uv, float2 d, float k)
+float3 TreeDetailNormal(float3 n, float3 dp1, float3 dp2, float2 du1, float2 du2, float2 d, float k)
 {
-    float3 dp1 = ddx(pos), dp2 = ddy(pos);
-    float2 du1 = ddx(uv), du2 = ddy(uv);
     float3 r1 = cross(dp2, n), r2 = cross(n, dp1);
     float3 t = r1 * du1.x + r2 * du2.x, b = r1 * du1.y + r2 * du2.y;
     float s = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
     return normalize(n + k * s * (t * d.x + b * d.y));
+}
+float3 TreeDetailNormal(float3 n, float3 pos, float2 uv, float2 d, float k)
+{
+    return TreeDetailNormal(n, ddx(pos), ddy(pos), ddx(uv), ddy(uv), d, k);
 }
 
 // SPEC_K: the share of the direct specular the trees keep (pi: three's GGX against Unity's diffuse units)

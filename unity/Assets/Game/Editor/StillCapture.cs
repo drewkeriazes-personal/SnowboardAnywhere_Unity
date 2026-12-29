@@ -315,8 +315,6 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.occlusion = !Args.Has("-noocclusion");
             t.midCards = (float)Args.Number("-midcards", t.midCards);
             t.closeTrees = (float)Args.Number("-closetrees", t.closeTrees);
-            t.closeMost = (float)Args.Number("-closemost", t.closeMost);
-            t.closeFade = (float)Args.Number("-closefade", t.closeFade);
             t.Init(pack);
             return t;
         }

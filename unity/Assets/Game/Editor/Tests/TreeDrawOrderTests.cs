@@ -43,15 +43,13 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>
-        /// in a dense stand: a close tree's near parts first (TreeRenderer.closeOrder) gives the picture its one order does, and the
-        /// limit on the close trees (TreeRenderer.closeMost) holds in the cull's own count
+        /// in a dense stand: a close tree's near parts first (TreeRenderer.closeOrder) gives the picture its one order does
         /// </summary>
         [Test]
-        public void CloseTreesDrawTheirNearPartsFirstAndStayUnderTheirLimit()
+        public void CloseTreesDrawTheirNearPartsFirst()
         {
             InVail(new EyePose { id = "glade", x = -2055.0, y = 1621.0, h = 148.0, pitch = -3, fov = 68, eye = 2.5 }, (trees, cam, rt) =>
             {
-                trees.closeMost = 0;
                 trees.closeOrder = false;
                 var one = Shoot(cam, rt);
                 long all = trees.DrawnClose();
@@ -60,10 +58,6 @@ namespace SnowboardAnywhere.Game.EditorTests
                 Assert.That(all, Is.GreaterThan(15), "a dense stand");
                 Assert.AreEqual(all, trees.DrawnClose(), "each in one of its two orders");
                 Same(one, two);
-                trees.closeMost = 8;
-                Object.DestroyImmediate(Shoot(cam, rt));
-                TestContext.WriteLine($"{all} close trees, {trees.DrawnClose()} under the limit, to {trees.CloseEdge:F1} m");
-                Assert.That(trees.DrawnClose(), Is.InRange(4, 11), "about the nearest 8");
             });
         }
 

@@ -25,8 +25,8 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// pass the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
     /// occlusion sees the hills. -midcards sets TreeRenderer.midCards (2000: no one-quad cards) and
-    /// -closetrees TreeRenderer.closeTrees (0: LOD0 from the camera), -closemost its closeMost (0: no limit), -closefade its
-    /// closeFade, -nocloseorder its closeOrder off. JSON to -out. Packs: -packs,
+    /// -closetrees TreeRenderer.closeTrees (0: LOD0 from the camera), -nocloseorder its
+    /// closeOrder off. JSON to -out. Packs: -packs,
     /// else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
@@ -102,17 +102,17 @@ namespace SnowboardAnywhere.Game.Trees.Measure
                                 if (timing[0].cpuFrameTime > 0) p.Cpu.Add(timing[0].cpuFrameTime);
                             }
                         }
-                        if (p.Trees) { p.Drawn = trees.DrawnPerLod(); p.Mid = trees.DrawnMid(); (p.Close, p.Edge) = (trees.DrawnClose(), trees.CloseEdge); }
+                        if (p.Trees) { p.Drawn = trees.DrawnPerLod(); p.Mid = trees.DrawnMid(); p.Close = trees.DrawnClose(); }
                     }
                 for (int pi = 0; pi < passes.Count; pi++)
                 {
                     var p = passes[pi];
                     var n = p.Drawn;
                     string line = string.Format(CultureInfo.InvariantCulture,
-                        "    {{ \"id\": \"{0}\", \"pass\": \"{14}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"close\": {15}, \"closeEdge\": {16:F1}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
+                        "    {{ \"id\": \"{0}\", \"pass\": \"{14}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"close\": {15}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
                         v.id, p.Trees ? "true" : "false", Pct(p.Gpu, 0.5), Pct(p.Gpu, 0.15), Pct(p.Cpu, 0.5), p.Gpu.Count,
                         n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, p.Trees && trees.Clumps != null ? trees.Clumps.Count : 0,
-                        p.Mid, p.Name, p.Close, p.Edge);
+                        p.Mid, p.Name, p.Close);
                     Debug.Log("[trees measure] " + line.Trim());
                     sb.Append(line).Append(vi == views.Count - 1 && pi == passes.Count - 1 ? "\n" : ",\n");
                 }
@@ -130,26 +130,25 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         readonly struct Switches
         {
             readonly bool occlusion, shadowReach, closeOrder;
-            readonly float midCards, closeTrees, closeMost, closeFade;
+            readonly float midCards, closeTrees;
 
-            Switches(bool occlusion, bool shadowReach, bool closeOrder, float midCards, float closeTrees, float closeMost, float closeFade)
+            Switches(bool occlusion, bool shadowReach, bool closeOrder, float midCards, float closeTrees)
             {
                 this.occlusion = occlusion; this.shadowReach = shadowReach; this.closeOrder = closeOrder; this.midCards = midCards;
-                this.closeTrees = closeTrees; this.closeMost = closeMost; this.closeFade = closeFade;
+                this.closeTrees = closeTrees;
             }
 
             public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.shadowReach, t.closeOrder,
-                t.midCards, t.closeTrees, t.closeMost, t.closeFade);
+                t.midCards, t.closeTrees);
 
             public Switches With(CommandArgs a) => new Switches(
                 occlusion && !a.Has("-noocclusion"), shadowReach && !a.Has("-noshadowreach"), closeOrder && !a.Has("-nocloseorder"),
-                (float)a.Number("-midcards", midCards), (float)a.Number("-closetrees", closeTrees),
-                (float)a.Number("-closemost", closeMost), (float)a.Number("-closefade", closeFade));
+                (float)a.Number("-midcards", midCards), (float)a.Number("-closetrees", closeTrees));
 
             public void Apply(TreeRenderer t)
             {
                 t.occlusion = occlusion; t.shadowReach = shadowReach; t.closeOrder = closeOrder; t.midCards = midCards;
-                t.closeTrees = closeTrees; t.closeMost = closeMost; t.closeFade = closeFade;
+                t.closeTrees = closeTrees;
             }
         }
 
@@ -163,7 +162,6 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             public readonly List<double> Gpu = new List<double>(), Cpu = new List<double>();
             public long[] Drawn = new long[4];
             public long Mid, Close;
-            public float Edge;
 
             public Pass(string name, bool trees, Switches switches) { Name = name; Trees = trees; this.switches = switches; }
 

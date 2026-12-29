@@ -146,6 +146,31 @@ namespace SnowboardAnywhere.TreeKit.Tests
                     }
         }
 
+        /// <summary>
+        /// the clip that drops what lies past a lump's snow (TreeCapCut) reads the way from the middle straight between corners, which
+        /// says too much inside a side: by CAP_CORNER at most, or it would cut into the snow
+        /// </summary>
+        [Test]
+        public void TheClipPastALumpsSnowStaysOffIt()
+        {
+            StringAssert.Contains("CAP_CORNER = 1.25;", Hlsl());
+            var m = Close[SpireShapeTests.Built.First()][0];
+            for (int t = 0; t < m.Idx.Length; t += 3)
+            {
+                if (m.Kind[m.Idx[t]] != KitMesh.SnowCap) continue;
+                var at = new[] { 0, 1, 2 }.Select(k => Place(m, m.Idx[t + k])).ToArray();
+                double Far((double x, double y) p) => Math.Sqrt(p.x * p.x + p.y * p.y);
+                for (int i = 0; i <= 12; i++)
+                    for (int j = 0; i + j <= 12; j++)
+                    {
+                        double a = i / 12.0, b = j / 12.0, c = 1 - a - b;
+                        double said = a * Far(at[0]) + b * Far(at[1]) + c * Far(at[2]);
+                        double is_ = Far((a * at[0].x + b * at[1].x + c * at[2].x, a * at[0].y + b * at[1].y + c * at[2].y));
+                        Assert.That(said, Is.LessThanOrEqualTo(1.25 * is_ + 1e-6));
+                    }
+            }
+        }
+
         /// <summary>the lee of the boughs: TreeTrunkOpen is 1 over a hold of 0.18 and 0 under 0.12</summary>
         [Test]
         public void TheWindReachesASpiresTrunkAtItsFootAlone()

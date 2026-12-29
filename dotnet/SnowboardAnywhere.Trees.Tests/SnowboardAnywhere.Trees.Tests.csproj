@@ -13,7 +13,6 @@
     <!-- the forest's engine-free bookkeeping beside TreeRenderer (Game.Trees, a Unity assembly) -->
     <Compile Include="../../unity/Assets/Game/Trees/TreeBands.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeDrawMap.cs" />
-    <Compile Include="../../unity/Assets/Game/Trees/CloseReach.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreePages.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeStream.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeShadeLayers.cs" />

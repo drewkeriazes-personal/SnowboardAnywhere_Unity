@@ -67,6 +67,9 @@ Shader "Game/Trees/Near"
             float2 trim : TEXCOORD6; // low, bare
             float4 shed : TEXCOORD7; // FEAT-217: near side xz, share gone, contact height; a shrub: snow line, mound, drift m, height m
             float2 shedAll : TEXCOORD8; // and how much of it is all round the tree, and bare above the contact height
+        #ifdef _CLOSE
+            float2 cut : SV_ClipDistance0; // under 0 no pixel can show: a bough trimmed away, a lump past its snow
+        #endif
         };
 
         // FEAT-217 TS treeSnowShed: the shaken tree based at o, if any
@@ -104,6 +107,9 @@ Shader "Game/Trees/Near"
             float h0 = min(2.8 * tr.z, lerp(0.45, 0.55, tr.y) * kH);
             return tr.x * float2(1.0 - smoothstep(h0, h1, kY), smoothstep(h1 - 0.6, h1 + 0.4, kY) * (1.0 - smoothstep(h1 + 2.0, h1 + 5.0, kY)));
         }
+
+        // the noise (0..1) under which a trimmed bough (low, bare) is gone
+        float TreeTrimmed(float2 trim) { return lerp(0.9, 1.3, trim.y) * trim.x; }
 
         // FEAT-373 TS LEAN_GLSL: the crown's line side reaches in over a narrow tree line
         float2 LeanCrown(float2 xz, float2 ax, float ta, float y, float3 tr, float2 ln, float kH, float s, float camD)
@@ -189,11 +195,13 @@ Shader "Game/Trees/Near"
             o.normalWS = TreeRotate(normalize(v.normalOS / float3(t.r, t.h, t.r)), t.yaw);
             float hold = v.holdRootKind.x;
         #ifdef _CLOSE
+            o.cut = float2(1.0 - TreeTrimmed(o.trim), 1.0);
             if (v.holdRootKind.z > 1.5)
             {
                 // the sun side melts back, but for the rime on a snow ghost
                 held *= 1.0 - _TreeSnow.y * saturate(dot(o.normalWS.xz, _MainLightPosition.xz) * 1.5) * (1.0 - load.y);
                 hold = TreeCapGrown(v.uv.y, held);
+                o.cut.y = TreeCapCut(TreeCapPlace(v.color.gb), hold);
                 o.positionWS.y += TreeCapLift(v.uv.x * form, hold, t.r);
                 o.normalWS.xz *= form;
             }
@@ -240,7 +248,7 @@ Shader "Game/Trees/Near"
         {
             if (TreeDitherOut(px, i.lod.x, i.lod.y)) discard;
             sn = TreeSnowNoise(i.snowRel * 3.3);
-            if (i.trim.x > 0.01 && TreeSnowNoise(i.snowRel * 2.3 + 11.0) < lerp(0.9, 1.3, i.trim.y) * i.trim.x) discard;
+            if (i.trim.x > 0.01 && TreeSnowNoise(i.snowRel * 2.3 + 11.0) < TreeTrimmed(i.trim)) discard;
             if (fade && _TreeFadeK > 0.0 && TreeIgn(px) < 1.0 - Kept(i)) discard;
             tex = SAMPLE_TEXTURE2D(_TreeAtlas, sampler_TreeAtlas, i.uv);
         #ifdef _SHRUB
@@ -282,12 +290,6 @@ Shader "Game/Trees/Near"
             // the needles up close: how much their painted light and dark is raised, and how far toward grey they go (their wax)
             static const float NEEDLE_CONTRAST = 2.5, NEEDLE_GREY = 0.3;
 
-            static const float CAP_HIGH = 0.07; // how high the small lumps on a cap stand, m
-            // how steep a cap's side is as a share of its full dome's, in the middle and how much more at the edge; a lump narrower
-            // than the least reach (half widths) gets no steeper
-            static const float2 CAP_ROUND = float2(0.7, 0.8);
-            static const float CAP_LEAST_REACH = 0.35;
-
             struct LitVaryings { Varyings v; float sun : TEXCOORD9; };
 
             // the share of the sun another tree, a building or a lift leaves a tree at height y (0..1) of it
@@ -306,7 +308,22 @@ Shader "Game/Trees/Near"
                 return o;
             }
 
-            half4 Frag(LitVaryings lit, bool front : SV_IsFrontFace) : SV_Target
+            // the light off a fragment: alb with its share cov under snow, the needles' own colour, and the lumps' normal n over the
+            // card's, bent; through is the card's translucency
+            float3 TreeNearLit(float3 alb, float3 needle, float3 n, float3 bent, float3 view, float cov, float close, Light sun,
+                float through)
+            {
+                float3 sky = SampleSH(n), bounce = sun.color * TreeSnowBounce(n, sun.direction) * close;
+                return alb * (sun.color * saturate(dot(n, sun.direction)) + sky * lerp(1.0, TREE_SNOW_SHADE, cov) + bounce)
+                    + TREE_WAX * close * (1.0 - cov) * (sky + bounce)
+                    + sun.color * TreeGGX(n, sun.direction, view) * TREE_SPEC_K
+                    + TreeNeedleExtra(needle, bent, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color, through * _ThroughK);
+            }
+
+        #ifdef _CLOSE
+            #include "TreeClose.hlsl"
+        #else
+            half4 Frag(LitVaryings lit) : SV_Target
             {
                 Varyings i = lit.v;
                 float4 tex; float sn, shed;
@@ -315,21 +332,12 @@ Shader "Game/Trees/Near"
                 float3 view = _WorldSpaceCameraPos - i.positionWS;
                 float far = length(view), close = 1.0 - smoothstep(TREE_PAD_FADE.x, TREE_PAD_FADE.y, far);
                 view /= far;
-            #ifdef _CLOSE
-                bool cap = IsCap(i);
-            #else
-                const bool cap = false;
-            #endif
                 // the snow's pads: the noise led by the card's snow map, the needles fraying its edge, cut over a pixel up close
                 float load = i.snow.z, ghost = i.snow.w, ghostK = ghost * (1.0 - shed), pad = TreePadOf(i.color.a, ghostK);
                 float4 soft = SAMPLE_TEXTURE2D_BIAS(_TreeAtlas, sampler_TreeAtlas, i.uv, 3.0);
                 float needles = (tex.g - soft.g) * close, lump = pad * close;
                 float4 mound = float4(0.5, 0.0, 0.0, 0.0);
-                UNITY_BRANCH if (lump * load > 0.0 || cap) mound = TreeSnowLumps(i.snowRel, length(fwidth(i.snowRel)));
-            #ifdef _CLOSE
-                float capSnow = a - 0.5, capOut = length(TreeCapPlace(i.color.gb)); // Clip gives TreeCapOver
-                if (!cap) load = TreeDusting(load);
-            #endif
+                UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, length(fwidth(i.snowRel)));
                 float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound.x, PAD_LUMP * lump) - LUMP_GAP * lump * load;
                 float lie = lumps - PAD_FRAY * pad * needles;
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);
@@ -341,18 +349,11 @@ Shader "Game/Trees/Near"
                 sun.color *= lit.sun;
                 float l2 = load * (1.0 - _TreeSnow.y * saturate(dot(bent.xz, sun.direction.xz) * 1.5) * (1.0 - ghost)) * (1.0 - shed);
                 float over = TreeSnowOver(i.snow.x, i.snow.y, lumps, l2, _SnowK);
-            #ifndef _CLOSE
                 // a deep pad bridges the gaps between its twigs, inside the spray's own outline
                 a = max(a, lump * step(0.001, load) * smoothstep(0.0, 0.3, gN.y) * smoothstep(0.0, 2.0 * PAD_BRIDGE, over)
                     * smoothstep(0.1, 0.45, soft.a));
-            #endif
                 // a card seen along its edge is a line, not a bough
                 a *= lerp(1.0, smoothstep(0.03, 0.15, abs(dot(gN, view))), saturate(i.color.a) * close);
-            #ifdef _CLOSE
-                // over a pixel at its edge, and whole inside: at the very middle the reach turns round within a pixel, which would
-                // read as an edge
-                if (cap) a = 0.5 + min(capSnow / max(fwidth(capOut), 1e-4), 2.0);
-            #endif
                 if (_A2C > 0.5)
                 {
                     a = smoothstep(0.5, 0.5 + fwidth(a), a);
@@ -371,9 +372,6 @@ Shader "Game/Trees/Near"
                         i.color.a, edge, bent.xz, light);
                     light *= 1.0 - lump * (LUMP_SHADE * (1.0 - smoothstep(0.2, 0.6, mound.x))
                         + PAD_EDGE * (1.0 - saturate(over / PAD_ROUND)));
-                #ifdef _CLOSE
-                    cov *= smoothstep(0.2, 0.5, gN.y); // the dusting lies on top of a spray only
-                #endif
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * light, cov);
                 }
@@ -390,28 +388,11 @@ Shader "Game/Trees/Near"
                 }
             #endif
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
-                float3 slope = LUMP_HIGH * lump * cov * mound.yzw;
-            #ifdef _CLOSE
-                if (cap)
-                {
-                    // a small pad is as round as a full one, and each rounds off into its edge, darker there and between its lumps
-                    float reach = capSnow + capOut;
-                    float in01 = smoothstep(0.0, 0.45, capSnow / max(reach, 1e-3));
-                    n = i.normalWS;
-                    n.xz *= (CAP_ROUND.x + CAP_ROUND.y * (1.0 - in01)) / max(reach, CAP_LEAST_REACH);
-                    cov = 1.0; needle = 0.0; bent = n = normalize(n);
-                    alb = TREE_SNOW_ALB * i.color.r * lerp(0.75, 1.0, in01) * lerp(0.88, 1.0, smoothstep(0.25, 0.6, mound.x));
-                    slope = CAP_HIGH * mound.yzw;
-                }
-            #endif
-                n = TreeLumpNormal(n, slope);
-                float3 sky = SampleSH(n), bounce = sun.color * TreeSnowBounce(n, sun.direction) * close;
-                float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) + sky * lerp(1.0, TREE_SNOW_SHADE, cov) + bounce)
-                    + TREE_WAX * close * (1.0 - cov) * (sky + bounce)
-                    + sun.color * TreeGGX(n, sun.direction, view) * TREE_SPEC_K
-                    + TreeNeedleExtra(needle, bent, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color, det.b * _ThroughK);
+                n = TreeLumpNormal(n, LUMP_HIGH * lump * cov * mound.yzw);
+                float3 col = TreeNearLit(alb, needle, n, bent, view, cov, close, sun, det.b);
                 return half4(MixFog(col, i.lod.w), a);
             }
+        #endif
             ENDHLSL
         }
 
