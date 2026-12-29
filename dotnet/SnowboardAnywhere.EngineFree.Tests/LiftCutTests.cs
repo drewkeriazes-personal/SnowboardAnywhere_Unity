@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void ALineWithNoTowersIsClearedAtAnyHeight()
         {
             var f = North("chair_lift");
-            f.Towers = new double[0];
+            f.Towers = new double[0][];
             Assert.IsFalse(Stays(Cut(f), 1.6, 180, 1));
         }
 
