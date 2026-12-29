@@ -115,6 +115,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             v.LoadAround(sp.X, sp.Y, 600);
             var r = v.NewRider();
+            r.LandKnobs = LandTune.Off; // the snow is measured, on limits that are TS's: a drop TS rides out is no fall here
             v.SetDay(r, sp.Hour, sp.Day, sp.Storm, sp.Cover);
             double h0 = sp.HeadingDeg * Math.PI / 180;
             var idle = new Input();
