@@ -50,26 +50,32 @@ namespace SnowboardAnywhere.Game.Buildings
 
         /// <summary>in the pack's order; one with under three corners is left out</summary>
         public readonly List<BuildingPlan> Plans = new List<BuildingPlan>();
+        public readonly List<Patio> Patios = new List<Patio>();
 
         public BuildingMesh(IReadOnlyList<BuildingFeature> all, Dictionary<BuildingFeature, Shelter> shelters, BigLodgeRule bigLodge,
-            BuildingRegion region)
+            BuildingRegion region, IReadOnlyList<PatioFeature> patios = null)
         {
             double floor = double.PositiveInfinity;
             foreach (var b in all) if (!double.IsNaN(b.ZBase) && !double.IsInfinity(b.ZBase)) floor = Math.Min(floor, b.ZBase);
             _valleyFloor = double.IsInfinity(floor) ? 0 : floor;
             (_shelters, _bigLodge, _region) = (shelters, bigLodge, region);
             foreach (var b in all) if (Plan(b) is BuildingPlan p) Plans.Add(p);
+            foreach (var f in patios ?? Array.Empty<PatioFeature>()) if (f.Points.Length >= 3) Patios.Add(new Patio(f, Plans));
         }
 
-        /// <summary>every cell with a building in it, a building binned by its first corner</summary>
+        /// <summary>every cell with a building or a patio in it, each binned by its first corner</summary>
         public List<BuildingCell> Cells()
         {
             var cells = new List<BuildingCell>();
-            foreach (var (key, plans) in Binned(CellSize))
+            var bins = Binned(CellSize);
+            foreach (var p in Patios)
+                if (!bins.Exists(b => b.key == Square(p.Points[0], CellSize))) bins.Add((Square(p.Points[0], CellSize), new List<BuildingPlan>()));
+            foreach (var (key, plans) in bins)
             {
                 var origin = Middle(key, CellSize);
                 BuiltMesh mesh = new BuiltMesh(), shapes = new BuiltMesh();
                 foreach (var p in plans) new BuildingKit(p, mesh, origin).Whole(shapes);
+                foreach (var p in Patios) if (Square(p.Points[0], CellSize) == key) p.Draw(mesh, origin);
                 int plain = mesh.Tri.Count;
                 mesh.Append(shapes);
                 cells.Add(new BuildingCell(key, origin, mesh, plain, RailingsLast(mesh)));
@@ -100,12 +106,14 @@ namespace SnowboardAnywhere.Game.Buildings
             var at = new Dictionary<(int, int), List<BuildingPlan>>();
             foreach (var p in Plans)
             {
-                var k = ((int)Math.Floor(p.Corner[0] / size), (int)Math.Floor(p.Corner[1] / size));
+                var k = Square(p.Corner, size);
                 if (!at.TryGetValue(k, out var bin)) { at[k] = bin = new List<BuildingPlan>(); bins.Add((k, bin)); }
                 bin.Add(p);
             }
             return bins;
         }
+
+        static (int x, int y) Square(double[] at, double size) => ((int)Math.Floor(at[0] / size), (int)Math.Floor(at[1] / size));
 
         public (double x, double y, double z) Middle((int x, int y) key, double size) =>
             ((key.x + 0.5) * size, (key.y + 0.5) * size, _valleyFloor);
@@ -141,7 +149,7 @@ namespace SnowboardAnywhere.Game.Buildings
             var dress = new BuildingDress(_region, style, area, named || ShopKinds.Contains(kind), seed);
             // the roof goes above the highest ground, or a big footprint on a slope is buried uphill
             return new BuildingPlan(pts, b.Points[0], area, b.ZBase, b.ZMax ?? b.ZBase, height, style, dress, named,
-                kind == "roof", shelter);
+                kind, shelter, b.HeightDefault, b.RoofHeight);
         }
 
         BuildingStyle StyleOf(BuildingFeature b, string kind, bool named, double area)

@@ -31,12 +31,21 @@ namespace SnowboardAnywhere.Game.Buildings
         const double FlatBlock = 2500;
         /// <summary>roof pitch as rise over half-span, by style</summary>
         static readonly double[] Pitches = { 0.75, 0.85, 0.8, 0.9, 0.3 };
+        /// <summary>eaves brought down to meet a measured ridge stop here (m)</summary>
+        const double LowEaves = 3, LeastRise = 0.3;
+        /// <summary>a yurt's wall (m), and its cone's rise as a share of its radius</summary>
+        const double YurtWall = 2.1, YurtRise = 0.55;
 
         /// <summary>the footprint, counter-clockwise, its closing point dropped</summary>
         public readonly List<double[]> Points;
         /// <summary>the pack's own first corner, which says what square it is in; Points of a clockwise one start elsewhere</summary>
         public readonly double[] Corner;
-        public readonly double Bottom, Ground, Top, Pitch;
+        public readonly double Bottom, Ground, Top;
+        /// <summary>the ridge, or a yurt's tip, over the eaves (m)</summary>
+        public readonly double Rise;
+        /// <summary>a yurt's radius (m) about <see cref="Middle"/>; 0 for any other building</summary>
+        public readonly double Radius;
+        public readonly (double x, double y) Middle;
         public readonly BuildingStyle Style;
         public readonly BuildingDress Dress;
         /// <summary>a roof on posts, and one level all over (a lean-to's is tilted, <see cref="RoofAt"/>)</summary>
@@ -48,19 +57,35 @@ namespace SnowboardAnywhere.Game.Buildings
         readonly double _leanX, _leanY, _fall, _from;
 
         public bool LeanTo => _fall > 0;
+        public bool Round => Radius > 0;
         public double Height => Top - Ground;
 
+        /// <param name="guessed">the pack has no height of its own, so `height` may give way to `ridge`</param>
+        /// <param name="ridge">the roof's measured top over the highest ground (m)</param>
         public BuildingPlan(List<double[]> points, double[] corner, double area, double lowest, double highest, double height,
-            BuildingStyle style, BuildingDress dress, bool named, bool roofOnly, Shelter shelter)
+            BuildingStyle style, BuildingDress dress, bool named, string kind, Shelter shelter, bool guessed = false, double? ridge = null)
         {
-            (Points, Bottom, Ground, Top, Style, Dress) = (points, lowest - Sink, highest, highest + height, style, dress);
+            (Points, Bottom, Ground, Style, Dress) = (points, lowest - Sink, highest, style, dress);
             Corner = corner;
-            Pitch = Pitches[(int)style];
+            bool roofOnly = kind == "roof";
             Canopy = roofOnly || shelter != null;
             if (shelter != null && shelter.LeanTo) (_leanX, _leanY, _fall, _from) = Lean(points, shelter.wall);
             Box = new RoofBox(points, area);
             Flat = Canopy && (shelter == null || shelter.LeanTo) || Box.Fill < MinFill
                 || style == BuildingStyle.Village && area > FlatBlock && !named || style == BuildingStyle.Utility;
+            if (kind == "yurt" && !Canopy) (Middle, Radius, Flat) = (Centre(points), Math.Sqrt(area / Math.PI), false);
+            Rise = Round ? Radius * YurtRise : Box.Rise(Pitches[(int)style]);
+            if (Round) height = guessed ? YurtWall : Math.Max(YurtWall, height - Rise);
+            if (ridge is double r && !Canopy)
+            {
+                if (Flat) height = Math.Max(LowEaves, r);
+                else
+                {
+                    if (guessed && !Round) height = Math.Max(LowEaves, Math.Min(height, r - Rise));
+                    Rise = Math.Max(LeastRise, r - height);
+                }
+            }
+            Top = highest + height;
             if (!Canopy) return;
             foreach (var p in Shelters.CanopyPosts(points))
             {
@@ -89,11 +114,17 @@ namespace SnowboardAnywhere.Game.Buildings
             foreach (var (x, y, top) in Posts) colliders.Post(x, y, Post / 2 + 0.05, Bottom, top);
         }
 
+        static (double x, double y) Centre(List<double[]> pts)
+        {
+            double x = 0, y = 0;
+            foreach (var p in pts) { x += p[0] / pts.Count; y += p[1] / pts.Count; }
+            return (x, y);
+        }
+
         static (double x, double y, double fall, double from) Lean(List<double[]> pts, double[][] w)
         {
             int n = pts.Count;
-            double cx = 0, cy = 0;
-            foreach (var p in pts) { cx += p[0] / n; cy += p[1] / n; }
+            var (cx, cy) = Centre(pts);
             double wx = cx, wy = cy, wd = double.PositiveInfinity;
             for (int i = 0; i < w.Length; i++)
             {

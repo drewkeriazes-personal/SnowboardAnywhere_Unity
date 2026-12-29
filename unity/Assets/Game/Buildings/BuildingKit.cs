@@ -71,6 +71,7 @@ namespace SnowboardAnywhere.Game.Buildings
         public void Whole(BuiltMesh shapes)
         {
             if (_p.Canopy) { Canopy(); return; }
+            if (_p.Round) { Yurt(); return; }
             foreach (var f in _faces) Wall(f);
             if (_p.Flat) FlatRoof(); else Gabled();
             var extra = new BuildingKit(_p, shapes, (_ox, _oy, _oz));
