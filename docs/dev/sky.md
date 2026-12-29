@@ -40,7 +40,7 @@ The cumulus throw shadows that slide over the slopes with them: in sunny snow (a
 
 ## The air's depth (FEAT-795)
 
-- Sunny snow has fine flakes in the air, so it is hazier than a clear day, and the haze reaches the height of the bowls: a dark ridge 5, 10 and 20 km off loses 28%, 52% and 79% of itself to it. It is held back near the eye (`SnowyFrom`), so 1 km off it takes under 4% and the run ahead stays clean. Its colour is a darker blue than the horizon's (`SnowyBlue`), so ridges part from each other and from the sky. Other weathers keep TS's haze.
+- Sunny snow has fine flakes in the air, so it is hazier than a clear day, and the haze reaches the height of the bowls: a dark ridge 5, 10 and 20 km off loses 14%, 28% and 50% of itself to it. More than that hides the next resort: Breckenridge's runs, 12 to 18 km from Keystone's slopes, have to read. It is held back near the eye (`SnowyFrom`), so 1 km off it takes under 2% and the run ahead stays clean. Its colour is a darker blue than the horizon's (`SnowyBlue`), so ridges part from each other and from the sky. Other weathers keep TS's haze.
 - Toward the sun the haze takes on the sun's colour (Henyey-Greenstein, none from 90 degrees off it), by how much haze there is, on the ground and on the sky behind it alike (`HazeGlow` in `SkyAtmosphere.shader`). None under a deck, in a storm or at night, and next to none on a clear day, which has little haze.
 - The numbers are the constants of `SkyLight.Haze.cs`.
 
