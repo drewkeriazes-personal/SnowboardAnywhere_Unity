@@ -64,7 +64,8 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         /// <summary>the rider on TS's 15 degree test plane among <see cref="Trees"/></summary>
         public static Rider NewRider()
         {
-            var r = new Rider(new PlaneGround(15), Trees());
+            // the camera is under test, on a ride recorded before landings were charged for their angle
+            var r = new Rider(new PlaneGround(15), Trees()) { LandKnobs = LandTune.Off };
             r.Reset(3, 5, 0);
             return r;
         }
