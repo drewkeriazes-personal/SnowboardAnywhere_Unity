@@ -95,6 +95,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(o.Weather == null && scene.Sky.Cover == Cover.Overcast,
                 $"a Weather pick ends -weather (option {o.Weather}, drawn {scene.Sky.Cover})");
 
+            // the sun's glare in it, off and back
+            Check(lens.Glare, "the goggles glare");
+            Set(o, "-nogoggleglare");
+            Check(!lens.Glare, "-nogoggleglare");
+            o.Reset("nogoggleglare");
+            Check(lens.Glare, "reset nogoggleglare");
+
             // the lens: live, then a Goggle lens pick ends it
             Set(o, "-lens", "yellow");
             Check(lens.Setting == "yellow", $"-lens yellow (got {lens.Setting})");

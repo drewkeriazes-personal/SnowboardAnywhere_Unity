@@ -281,12 +281,14 @@ namespace SnowboardAnywhere.Game.Sky
         void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= Enqueue;
+            NoSun();
         }
 
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             using var mark = FrameMarks.Of("sky: draw");
             CloudShadePass.Off(); // this camera's own is set below, and a camera indoors has none
+            NoSun();
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
@@ -298,6 +300,7 @@ namespace SnowboardAnywhere.Game.Sky
                 pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudWind, (float)Weather.Coverage(Drawn), CloudSteps, 0));
             var renderer = cam.GetUniversalAdditionalCameraData().scriptableRenderer;
             ShadeFor(cam);
+            SunFor(cam);
             renderer.EnqueuePass(pass);
             if (Glare) renderer.EnqueuePass(glare); // the same event: after the pass queued before it
         }

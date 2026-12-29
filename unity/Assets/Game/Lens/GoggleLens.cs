@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.Lens
         public string Weather = "scattered";
         /// <summary>the view is through the goggles: first person (fp) only, false for third person and the helmet cam (the ride camera sets it once #91 lands)</summary>
         public bool ThroughGoggles = true;
+        /// <summary>the sun's glare in the lens while the sun is in view (<see cref="LensGlare"/>)</summary>
+        public bool Glare = true;
 
         /// <summary>the lens the setting resolves to this frame (for the rider's goggles and the frame tint)</summary>
         public string Worn { get; private set; }
@@ -56,6 +58,7 @@ namespace SnowboardAnywhere.Game.Lens
             Worn = Lenses.Resolve(Setting, Weather, SunY);
             if (!ThroughGoggles || !Lenses.Active(Worn, Strength)) return;
             pass.Set(Worn, Strength);
+            pass.Glare = Glare;
             c.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
     }
