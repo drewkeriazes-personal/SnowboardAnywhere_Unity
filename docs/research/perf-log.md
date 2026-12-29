@@ -118,12 +118,16 @@ The columns are those of the table below.
 
 ## Unity: the menu's load step (BUG-337)
 
-The `menu and screens` step of the `App: menu live` line at Vail, windowed, RTX 2070 SUPER, with other work on the PC, so read big against small. `menu ghosts` is the part of it that builds the riders behind the menu.
+The `menu and screens` step of the `App: menu live` line at Vail, windowed, RTX 2070 SUPER, the first two rows with other work on the PC, the rest on a quiet one, each start with a fresh user folder. `menu ghosts` is the part of it that builds the riders behind the menu.
 
 | Build | menu and screens | menu ghosts | What |
 | --- | --- | --- | --- |
 | 2eec1580 (Dec 25) | 2.0 s, then 1.4 and 1.5 | not timed | the ghosts on the Original body |
 | e5d41066 (Dec 28) | 10.3 s | not timed | Rider v4 the default body: 52 ghosts build one each |
+| 2dd97fef (Dec 29) | 9.3, 8.7, 8.7 s | 8.2, 7.5, 7.6 s | the same ghosts, with their own load step; menu live at 27.3, 26.4, 26.7 s |
+| 6a1dd9ae (Dec 29) | 1.42, 1.43, 1.44 s | 0.25, 0.25, 0.26 s | BUG-337: the ghosts share one body; menu live at 18.3, 18.6, 18.5 s |
+| 2dd97fef, Original picked | 9.6 s | 8.1 s | each ghost built v4 first, then Original |
+| 6a1dd9ae, Original picked | 1.6 s | 0.33 s | each ghost starts on Original |
 
 ## Unity (FEAT-466)
 
