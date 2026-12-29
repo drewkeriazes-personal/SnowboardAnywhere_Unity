@@ -109,8 +109,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 var (peak, shown) = DrawnTops(snow[i]);
                 Assert.That(snow[i].Fit.Top, Is.EqualTo(shown).Within(1e-9), "the highest drawn point above the snow");
                 Assert.That(peak, Is.EqualTo(DrawnTops(bare[i]).Peak - snow[i].Sink).Within(1e-9), "the whole rock lower by the sink");
+                if (snow[i].Sink == 0) continue;
+                lower++;
                 if (peak - shown > 1e-9) peakUnder++;
-                if (snow[i].Sink > 0) lower++;
             }
             TestContext.WriteLine($"{lower} sunk rocks still showing, {peakUnder} with their peak under the snow; {buried} buried");
             Assert.That(peakUnder, Is.GreaterThan(0), "one with its peak under the snow uphill");
