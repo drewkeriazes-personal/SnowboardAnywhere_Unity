@@ -1,6 +1,7 @@
 """Draw a resort's trail signs over its forest, runs and lifts.
-    dotnet run --project dotnet/SnowboardAnywhere.BuiltPreview -- <packs> <out> --signs vail
-    python tools/signs/map.py <packs>/vail <out>/signs-vail.tsv <map.jpg>"""
+    dotnet run -c Release --project dotnet/SnowboardAnywhere.SignPlan -- <packs>/vail [fixes.json] > signs.json
+    python tools/signs/map.py <packs>/vail signs.json <map.jpg>
+A pack that carries its own signs needs no plan: give its features.json as the signs."""
 import json
 import sys
 from pathlib import Path
@@ -9,16 +10,19 @@ from PIL import Image, ImageDraw, ImageFont
 
 METRES = 4  # a pixel
 RUN = {"novice": "#2f9e4f", "easy": "#2f9e4f", "intermediate": "#2f6fd0", "advanced": "#222222", "expert": "#222222"}
-SIGN = {"LiftTop": "#7a2fd0", "Split": "#e2701a", "RunTop": "#d02f6f", "None": "#888888"}
-SAYS = {"LiftTop": "at a lift's top", "Split": "above a split", "RunTop": "at a run's top", "None": "no clear place, so not stood"}
+SIGN = {"liftTop": "#7a2fd0", "split": "#e2701a", "runTop": "#d02f6f"}
+SAYS = {"liftTop": "at a lift's top", "split": "above a split", "runTop": "at a run's top"}
 
 
 def main(pack, listing, out):
     pack = Path(pack)
     meta = json.loads((pack / "meta.json").read_text())
     runs = json.loads((pack / "features.json").read_text(encoding="utf-8"))
-    rows = [line.split("\t") for line in Path(listing).read_text(encoding="utf-8").splitlines()]
-    rows = [r for r in rows if r[0] != "OffMap"]
+    block = json.loads(Path(listing).read_text(encoding="utf-8")).get("trailSigns")
+    if block is None:
+        sys.exit(f"{listing} has no trailSigns")
+    signs = block["signs"]
+    left = [s for s in block["left"] if s["why"] != "offMap"]
     area, c = meta["bounds"], meta["canopy"]
     xs = [p[0] for r in runs["runs"] for p in r["points"]]
     ys = [p[1] for r in runs["runs"] for p in r["points"]]
@@ -37,12 +41,13 @@ def main(pack, listing, out):
             d.line([at(p[0], p[1]) for p in r["points"]], fill=RUN.get(r.get("difficulty"), "#999999"), width=2)
     for lift in runs["lifts"]:
         d.line([at(p[0], p[1]) for p in lift["stations"]], fill="#a08030", width=1)
-    for kind, x, y, *_ in rows:
-        u, v = at(float(x), float(y))
-        d.ellipse((u - 6, v - 6, u + 6, v + 6), fill=SIGN[kind], outline="white", width=2)
+    for s in signs:
+        u, v = at(s["x"], s["y"])
+        d.ellipse((u - 6, v - 6, u + 6, v + 6), fill=SIGN[s["reason"]], outline="white", width=2)
     font = ImageFont.load_default(26)
-    lines = [(None, f"{meta['name']}: {len(rows)} trail signs by the rule")]
-    lines += [(k, f"{sum(r[0] == k for r in rows)} {SAYS[k]}") for k in SIGN]
+    lines = [(None, f"{meta['name']}: {len(signs)} trail signs by the rule")]
+    lines += [(k, f"{sum(s['reason'] == k for s in signs)} {SAYS[k]}") for k in SIGN]
+    lines += [(None, f"{len(left)} with no clear place, so not stood")]
     under = size[1] - 60 - 40 * len(lines)  # bottom left: Vail has no runs there
     d.rectangle((16, under, 560, under + 20 + 40 * len(lines)), fill="white", outline="#444444")
     for i, (kind, text) in enumerate(lines):
