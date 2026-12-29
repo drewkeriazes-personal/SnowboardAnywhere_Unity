@@ -13,6 +13,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
             public double Lift;
             public double Res = 8;
             public double Height(double x, double y) => 100 + 0.2 * y + Lift;
+            public bool OnMap(double x, double y) => true;
             public double FinestRes(double x, double y) => Res;
             public bool HasMask => false;
             public bool MaskHas(double x, double y) => false;
