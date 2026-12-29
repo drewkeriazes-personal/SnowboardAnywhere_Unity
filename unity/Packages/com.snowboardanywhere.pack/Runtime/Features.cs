@@ -44,6 +44,19 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("height")] public double Height;
         [JsonProperty("zMax")] public double? ZMax;
         [JsonProperty("heightDefault")] public bool HeightDefault;
+        /// <summary>the ridge over <see cref="ZMax"/> (m), measured; null when the pack does not know it</summary>
+        [JsonProperty("roofHeight")] public double? RoofHeight;
+    }
+
+    /// <summary>a raised deck people sit out on; `z` is its level when it was measured</summary>
+    public sealed class PatioFeature
+    {
+        [JsonProperty("id")] public string Id;
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("points")] public double[][] Points = new double[0][];
+        [JsonProperty("zBase")] public double ZBase;
+        [JsonProperty("zMax")] public double ZMax;
+        [JsonProperty("z")] public double? Z;
     }
 
     public sealed class RoadFeature
@@ -82,6 +95,7 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("lifts")] public readonly List<LiftFeature> Lifts = new List<LiftFeature>();
         [JsonProperty("runs")] public readonly List<RunFeature> Runs = new List<RunFeature>();
         [JsonProperty("buildings")] public readonly List<BuildingFeature> Buildings = new List<BuildingFeature>();
+        [JsonProperty("patios")] public readonly List<PatioFeature> Patios = new List<PatioFeature>();
         [JsonProperty("roads")] public readonly List<RoadFeature> Roads = new List<RoadFeature>();
         [JsonProperty("water")] public readonly List<WaterFeature> Water = new List<WaterFeature>();
         [JsonProperty("peaks")] public readonly List<PointFeature> Peaks = new List<PointFeature>();

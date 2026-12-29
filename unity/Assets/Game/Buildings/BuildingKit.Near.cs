@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Buildings
 
         public void Near()
         {
-            if (_p.Canopy) return;
+            if (_p.Canopy || _p.Round) return;
             foreach (var f in _faces)
             {
                 if (f.Long < MinWall) continue;

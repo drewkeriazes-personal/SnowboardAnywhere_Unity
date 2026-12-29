@@ -70,8 +70,13 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             _feed = colliders;
             var shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
-            _town = new BuildingMesh(features.Buildings, shelters, ShippedContract.Value.BigLodge, BuildingDress.RegionOf(slug));
-            if (_feed != null) foreach (var p in _town.Plans) p.Solid(this);
+            _town = new BuildingMesh(features.Buildings, shelters, ShippedContract.Value.BigLodge, BuildingDress.RegionOf(slug),
+                features.Patios);
+            if (_feed != null)
+            {
+                foreach (var p in _town.Plans) p.Solid(this);
+                foreach (var p in _town.Patios) p.Solid(this);
+            }
             _near = new NearTiles(_town);
             _material = new Material(BuiltLook.Whole) { name = "Buildings" };
             _gaps = new Material(BuiltLook.Material) { name = "Railings" };
