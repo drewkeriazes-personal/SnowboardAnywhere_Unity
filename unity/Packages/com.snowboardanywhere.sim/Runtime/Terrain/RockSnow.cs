@@ -25,6 +25,11 @@ namespace SnowboardAnywhere.Sim
         /// slopes past <see cref="Exposure.SteepFrom"/> (easing in over SpeckHalf radians either side), and of a scoured crest
         /// </summary>
         const double Specks = 0.42, SpeckHalf = 0.06, CrestSpecks = 0.38;
+        /// <summary>
+        /// the weight left of the mask's rock on its steepest ledges, this much (radians) past <see cref="Exposure.SteepFrom"/>, 40 to
+        /// 46 degrees: pieces a few metres wide, as the mid-slope outcrop in China Bowl shows in March photos
+        /// </summary>
+        const double Ledges = 0.6, LedgeFrom = 0.02, LedgeFull = 0.12;
         /// <summary>a face this much steeper than <see cref="Exposure.SteepFrom"/> (radians) holds no snow, however low: 50 to 57 degrees</summary>
         const double SheerFrom = 0.19, SheerFull = 0.32;
 
@@ -66,8 +71,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the mask's rock weight still showing, on ground of this slope (radians) read `res` m apart</summary>
         public double Mask(double rock, double slope, double res)
         {
-            double mid = Exposure.SteepFrom(res);
-            return rock * Math.Max(1 - _face, Specks * Geom2D.SmoothStep(slope, mid - SpeckHalf, mid + SpeckHalf));
+            double from = Exposure.SteepFrom(res);
+            double left = Specks * Geom2D.SmoothStep(slope, from - SpeckHalf, from + SpeckHalf);
+            left += (Ledges - left) * Geom2D.SmoothStep(slope, from + LedgeFrom, from + LedgeFull);
+            return rock * Math.Max(1 - _face, left);
         }
 
         /// <summary>the steep face's weight still showing</summary>

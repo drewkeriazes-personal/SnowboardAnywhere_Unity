@@ -33,7 +33,8 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             RockSnow wall = new RockSnow(Winter, 0), cliff = new RockSnow(Winter, 1);
             Assert.That(wall.Mask(1, Rad(30), 1), Is.LessThan(Never), "no rock on an open slope");
-            Assert.That(wall.Mask(1, Rad(43), 1), Is.InRange(Never, Specks), "a few specks on a steep one");
+            Assert.That(wall.Mask(1, Rad(40), 1), Is.InRange(Never, Specks), "a few specks on a steep one");
+            Assert.That(wall.Mask(1, Rad(47), 1), Is.InRange(0.5, 0.7), "pieces of its steepest ledges");
             Assert.That(wall.Steep(1, Rad(46), 1), Is.LessThan(Never), "a step in it holds snow");
             Assert.That(wall.Steep(1, Rad(58), 1), Is.EqualTo(1), "a sheer one does not");
             Assert.That(cliff.Mask(1, Rad(43), 1), Is.EqualTo(1), "a cliff keeps its rock");
@@ -120,9 +121,20 @@ namespace SnowboardAnywhere.Sim.Tests
                 spring = Area(Snowpack.snowpackState(4, SnowDay.spring, 0));
             TestContext.WriteLine($"rock over China Bowl's west side: bare {bare:F0} m2, February {feb:F0}, December {dec:F0}, spring {spring:F0}");
             Assert.That(bare, Is.GreaterThan(5000), "the pack's summer rock along the rim");
-            Assert.That(feb, Is.GreaterThan(0).And.LessThan(0.15 * bare), "a few specks in mid-winter");
-            Assert.That(dec, Is.GreaterThan(2 * feb));
-            Assert.That(spring, Is.GreaterThan(2 * feb));
+            Assert.That(feb, Is.GreaterThan(0).And.LessThan(0.3 * bare), "small pieces in mid-winter");
+            Assert.That(dec, Is.GreaterThan(1.5 * feb));
+            Assert.That(spring, Is.GreaterThan(1.5 * feb));
+        }
+
+        [Test]
+        public void TheOutcropBelowTheRimIsAFewSmallPiecesInFebruary()
+        {
+            // the slabs seen from the china-bowl-north-rim and china-bowl-poppyfields (west) spots: about 60 to 100 m2 in photos
+            var v = VailRide.Get(MogulShape.Default);
+            double bare = RockArea(v, null, 1310, 85, 45), feb = RockArea(v, February, 1310, 85, 45);
+            TestContext.WriteLine($"the outcrop: bare {bare:F0} m2, February {feb:F0}");
+            Assert.That(bare, Is.GreaterThan(500));
+            Assert.That(feb, Is.InRange(30, 200));
         }
 
         [Test]

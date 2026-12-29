@@ -21,7 +21,9 @@ RockSnow RockSnowAt(float z, float3 n, float cliff)
 // slope in radians, steepFrom where the steep faces' weight starts at this vertex spacing
 float RockSnowMask(RockSnow s, float rock, float slope, float steepFrom)
 {
-    return rock * max(1.0 - s.face, 0.42 * smoothstep(steepFrom - 0.06, steepFrom + 0.06, slope));
+    float left = lerp(0.42 * smoothstep(steepFrom - 0.06, steepFrom + 0.06, slope), 0.6,
+        smoothstep(steepFrom + 0.02, steepFrom + 0.12, slope));
+    return rock * max(1.0 - s.face, left);
 }
 float RockSnowSteep(RockSnow s, float steep, float slope, float steepFrom)
 {
