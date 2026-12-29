@@ -452,28 +452,38 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(frames, Is.EqualTo((tried + places - 1) / places));
         }
 
-        [Test]
-        public void FinerGroundOrASignStoodMeanwhileStartsTheSearchOver()
+        /// <summary>a search of `tries` places or until it is done, one a frame</summary>
+        static TrailSignSpot? Try(TrailSignPlace place, TrailSignSite site, int tries, out int tried)
         {
-            var (f, site) = (Runs(), Split(Runs()));
             double time = 0;
-            foreach (bool finer in new[] { true, false })
-            {
-                var hill = new Hill { Bump = Banks };
-                var place = new TrailSignPlace(f, "test", hill, Array.Empty<(double, double, double)>());
-                TrailSignSpot? Go(int frames)
-                {
-                    TrailSignSpot? spot = null;
-                    for (int i = 0; i < frames && place.Step(site, Wide, () => time++, out spot) == TrailSignStep.Looking; i++) { }
-                    return spot;
-                }
-                Assert.That(Go(20), Is.Null);
-                if (finer) (hill.Bump, hill.Res) = ((x, y) => 0, 0.5);
-                else place.Find(site, Wide, null, out _); // another stands where this one would
-                var whole = Find(f, hill, finer ? Array.Empty<(double, double, double)>()
-                    : new[] { (Find(f, hill).Value.X, Find(f, hill).Value.Y, 20.0) });
-                Assert.That(Go(1000), Is.EqualTo(whole), finer ? "finer ground" : "a sign stood");
-            }
+            TrailSignSpot? spot = null;
+            for (tried = 1; place.Step(site, Wide, () => time++, out spot) == TrailSignStep.Looking && tried < tries; tried++) { }
+            return spot;
+        }
+
+        [Test]
+        public void FinerGroundStartsTheSearchOver()
+        {
+            var (f, hill) = (Runs(), new Hill { Bump = Banks });
+            var site = Split(f);
+            var place = new TrailSignPlace(f, "test", hill, Array.Empty<(double, double, double)>());
+            Assert.That(Try(place, site, 20, out _), Is.Null);
+            (hill.Bump, hill.Res) = ((x, y) => 0, 0.5);
+            Assert.That(Try(place, site, 1000, out _), Is.EqualTo(Find(f, hill)), "the first place, level now");
+        }
+
+        [Test]
+        public void ASignStoodMeanwhileStartsTheSearchOver()
+        {
+            var site = Split(Runs());
+            var tree = new SignTree(-2, -238, 2.5);
+            var best = Try(OnePlace(tree), site, 9999, out int all).Value;
+            var place = OnePlace(tree);
+            Assert.That(Try(place, site, all - 1, out _), Is.Null, "it has the best place, and has yet to say so");
+            var fix = JsonConvert.DeserializeObject<TrailSignFix>(FormattableString.Invariant($"{{\"x\":{best.X},\"y\":{best.Y}}}"));
+            place.Find(site, Wide, fix, out _);
+            var spot = Try(place, site, 9999, out _);
+            Assert.That(spot == null || Geom2D.Length(spot.Value.X - best.X, spot.Value.Y - best.Y) > 15, "not on top of the other");
         }
 
         [TestCase("mount-bohemia")]
