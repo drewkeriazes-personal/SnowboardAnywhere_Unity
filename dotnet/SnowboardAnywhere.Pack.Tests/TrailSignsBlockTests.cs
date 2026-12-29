@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Pack.Tests
             Assert.That(Read(Sign).Problem, Is.Null, "sound before");
             var f = Features.Parse("{\"runs\":[{\"name\":\"A\",\"points\":[]}],\"trailSigns\":" + (now == null ? was : Sign.Replace(was, now)) + "}");
             Assert.That(f.Runs.Count, Is.EqualTo(1));
-            Assert.That(f.TrailSigns.Problem, Does.Contain("can't be read"));
+            Assert.That(f.TrailSigns.Problem ?? "none", Does.Contain("can't be read"));
             Assert.That(f.TrailSigns.Signs, Is.Empty, "none of it is kept");
         }
 

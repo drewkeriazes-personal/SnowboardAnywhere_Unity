@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.SignPlan
         [JsonProperty("fixWarnings")] public List<FixWarning> FixWarnings { get; } = new List<FixWarning>();
         [JsonProperty("runs")] public RunCount Runs { get; } = new RunCount();
 
+        /// <summary>signs a tree partly covers, as no place was clear of them</summary>
+        [JsonIgnore] public IReadOnlyList<string> Partly { get; internal set; } = new string[0];
         /// <summary>how long it took (ms), for the game asks the same rule at load for a pack with no signs: which signs, the trees
         /// round them, and the places, all and the slowest</summary>
         [JsonIgnore] public Times Took { get; } = new Times();

@@ -7,13 +7,25 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Props
 {
-    /// <summary>a drawn tree as a sign meets it: how far out it takes the room of posts and panels, and how far out it hides them
-    /// (m)</summary>
+    /// <summary>a drawn tree over the snow: its trunk's and its crown's radius, and where the crown starts and ends (m)</summary>
     public readonly struct SignTree
     {
-        public readonly double X, Y, Room, Hides;
+        public readonly double X, Y, Trunk, Crown, Foot, High;
+        /// <summary>twigs with no leaves: they cover a sign only from close before it</summary>
+        public readonly bool Bare;
 
-        public SignTree(double x, double y, double room, double hides) { X = x; Y = y; Room = room; Hides = hides; }
+        public SignTree(double x, double y, double trunk, double crown = 0, double foot = 0, double high = 20, bool bare = false)
+        {
+            (X, Y, Trunk, Crown, Foot, High, Bare) = (x, y, trunk, crown, foot, high, bare);
+        }
+
+        /// <summary>how far out it reaches between these heights over the snow: a cone, but for a bare crown</summary>
+        public double Reach(double low, double top)
+        {
+            if (High <= low) return 0;
+            double from = Math.Max(Foot, low);
+            return from >= top ? Trunk : Math.Max(Trunk, Bare ? Crown : Crown * (High - from) / (High - Foot));
+        }
     }
 
     /// <summary>
@@ -22,10 +34,12 @@ namespace SnowboardAnywhere.Game.Props
     /// </summary>
     public sealed class SignTrees
     {
-        /// <summary>a crown that starts this far up is over the sign, and one over this is over the line it is read along (m)</summary>
-        const double OverSign = 4, OverSight = 3;
-        /// <summary>between the eye's height and the panels' (m)</summary>
-        const double SightHigh = 2.4;
+        /// <summary>the rider's eye, and the lowest panel's foot (m over the snow)</summary>
+        const double Eye = 1.7, Panels = 1.45;
+        /// <summary>a settled winter's snow round the trunks (m): crowns start that much nearer to it</summary>
+        const double Snow = 1.2;
+        /// <summary>nothing grows this far before the panels (m): from there on he reads them</summary>
+        const double Strip = 9;
         /// <summary>a trunk with its bark and the wire round it (m)</summary>
         const double LeastTrunk = 0.25;
         const double Bin = 8, Widest = 6;
@@ -83,14 +97,9 @@ namespace SnowboardAnywhere.Game.Props
             return new SignTrees(trees);
         }
 
-        public static SignTree Tree(Species species, double x, double y, double high, double crown)
-        {
-            double trunk = Math.Max(LeastTrunk, species.Trunk * high), foot = species.CrownBase * high;
-            // twigs with no leaves hide nothing
-            bool hides = foot < OverSight && high > SightHigh && !TreeSpecies.LeafOff(species.Form);
-            double at = crown * Math.Min(1, (high - SightHigh) / Math.Max(0.1, high - foot));
-            return new SignTree(x, y, foot < OverSign ? Math.Max(trunk, crown) : trunk, hides ? Math.Max(trunk, at) : trunk);
-        }
+        public static SignTree Tree(Species species, double x, double y, double high, double crown) =>
+            new SignTree(x, y, Math.Max(LeastTrunk, species.Trunk * high), crown, species.CrownBase * high - Snow, high - Snow,
+                TreeSpecies.LeafOff(species.Form));
 
         IEnumerable<SignTree> Along(double ax, double ay, double bx, double by, double room)
         {
@@ -99,22 +108,42 @@ namespace SnowboardAnywhere.Game.Props
                     if (_bins.TryGetValue((i, j), out var bin)) foreach (var t in bin) yield return t;
         }
 
-        /// <summary>does a tree stand in a sign between these two ends, or nearer it than `gap` m?</summary>
-        public bool InTheWay((double x, double y) a, (double x, double y) b, double gap) =>
-            Along(a.x, a.y, b.x, b.y, Widest).Any(t => Geom2D.SegDist(t.X, t.Y, a.x, a.y, b.x, b.y) < t.Room + gap);
+        /// <summary>does a tree stand in a sign `top` m high between these two ends, or nearer it than `gap` m?</summary>
+        public bool InTheWay((double x, double y) a, (double x, double y) b, double top, double gap) =>
+            Along(a.x, a.y, b.x, b.y, Widest).Any(t => t.High > 0
+                && Geom2D.SegDist(t.X, t.Y, a.x, a.y, b.x, b.y) < t.Reach(0, top) + gap);
 
-        /// <summary>the share of a sign a rider at `from` sees past the trees, by five places across it</summary>
-        public double Seen((double x, double y) from, TrailSignSpot spot, double half)
+        /// <summary>does a trunk, a bough or a twig reach the panels' height in the strip before a sign, as wide as it is?</summary>
+        public bool Before(TrailSignSpot spot, double half, double top)
         {
-            const int Across = 5;
-            var trees = Along(from.x, from.y, spot.X, spot.Y, Widest).ToList();
-            int seen = 0;
-            for (int i = 0; i < Across; i++)
+            double sin = Math.Sin(spot.Heading), cos = Math.Cos(spot.Heading);
+            return Along(spot.X, spot.Y, spot.X - sin * Strip, spot.Y - cos * Strip, Widest + half).Any(t =>
             {
-                var (x, y) = spot.Across((i - (Across - 1) / 2.0) * 2 * half / Across);
-                if (!trees.Any(t => Geom2D.SegDist(t.X, t.Y, from.x, from.y, x, y) < t.Hides)) seen++;
+                double dx = t.X - spot.X, dy = t.Y - spot.Y, before = -(dx * sin + dy * cos), aside = Math.Abs(dx * cos - dy * sin);
+                return before > 0 && Geom2D.Length(Math.Max(0, aside - half), Math.Max(0, before - Strip)) < t.Reach(Panels, top);
+            });
+        }
+
+        /// <summary>what of a sign a rider at `from` sees past the trees: the share of seven places across it, and whether that is
+        /// all of its names (the five between its ends, where arrow and symbol are)</summary>
+        public (double share, bool names) Seen((double x, double y) from, TrailSignSpot spot, double half, double top)
+        {
+            const int Places = 7;
+            double away = Geom2D.Length(spot.X - from.x, spot.Y - from.y);
+            var trees = Along(from.x, from.y, spot.X, spot.Y, Widest).Select(t =>
+            {
+                double near = Geom2D.Length(spot.X - t.X, spot.Y - t.Y), on = Math.Max(0, 1 - near / Math.Max(1, away));
+                return (t.X, t.Y, reach: t.Bare && near > Strip ? t.High > Panels ? t.Trunk : 0 : t.Reach(Panels, Eye + (top - Eye) * on));
+            }).ToList();
+            int seen = 0;
+            bool names = true;
+            for (int i = 0; i < Places; i++)
+            {
+                var (x, y) = spot.Across((i - Places / 2) * 2 * half / Places);
+                if (!trees.Any(t => Geom2D.SegDist(t.X, t.Y, from.x, from.y, x, y) < t.reach)) seen++;
+                else if (i > 0 && i < Places - 1) names = false;
             }
-            return seen / (double)Across;
+            return (seen / (double)Places, names);
         }
     }
 }

@@ -22,7 +22,7 @@
     <Compile Include="../../unity/Assets/Game/Props/SlowSets.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TimberKit.cs" />
-    <Compile Include="../../unity/Assets/Game/Props/TrailSignBook.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignSwitch.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />

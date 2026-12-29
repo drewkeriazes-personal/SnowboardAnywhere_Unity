@@ -78,6 +78,7 @@ namespace SnowboardAnywhere.SignPlan
                 + $"places {took.Place:F0} ms (the slowest {took.Slowest:F0})");
             if (plan.Runs.Unsigned.Count > 0) error.WriteLine($"runs on none: {Tally(plan.Runs.Unsigned.Select(r => r.Why))}");
             foreach (var s in left) error.WriteLine($"{s.Why}: {s.Id}");
+            if (plan.Partly.Count > 0) error.WriteLine($"{plan.Partly.Count} partly behind a tree: {string.Join(" | ", plan.Partly)}");
             foreach (var w in plan.FixWarnings) error.WriteLine($"placed by hand, {w.Why}: {w.Id}");
             foreach (string id in plan.UnknownFixes) error.WriteLine($"no sign to fix: {id}");
         }

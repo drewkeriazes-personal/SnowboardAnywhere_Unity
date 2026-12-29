@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -15,6 +16,16 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>the point `right` metres to the reader's right of its middle</summary>
         public (double x, double y) Across(double right) => (X + Math.Cos(Heading) * right, Y - Math.Sin(Heading) * right);
+    }
+
+    /// <summary>a sign put right by hand when its pack is built (MapPacker's resorts/&lt;slug&gt;/signs.json): any of its place
+    /// (pack metres), its heading (degrees clockwise from north), or gone</summary>
+    public sealed class TrailSignFix
+    {
+        [JsonProperty("x")] public double? X { get; private set; }
+        [JsonProperty("y")] public double? Y { get; private set; }
+        [JsonProperty("heading")] public double? Heading { get; private set; }
+        [JsonProperty("hide")] public bool Hide { get; private set; }
     }
 
     /// <summary>what may be wrong with a sign placed by hand: in a tree, on a run's line, over 30 m from its own, or hidden</summary>
@@ -46,9 +57,11 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>what stands under his line of sight is this high: forest or a building always hides a sign (m). Where there is
         /// a choice a sign keeps clear of open forest too, by its share of canopy</summary>
         const double TreesHigh = 10, FewTrees = 0.2;
-        /// <summary>kept from a drawn tree's boughs, or its trunk where they are higher up (m), and the share of the sign that must
-        /// show past the trees (estimates)</summary>
-        const double TreeGap = 0.2, Shows = 0.6;
+        /// <summary>kept from a drawn tree's boughs, or its trunk where they are higher up; where he stands to read it all, straight
+        /// before it (m; estimates)</summary>
+        const double TreeGap = 0.2, Reads = 14;
+        /// <summary>the share of the sign that shows past the trees from the better of his two eyes, and from the other</summary>
+        const double Shows = 0.8, Glimpse = 0.6;
 
         /// <summary>how much room a place must have; each asks less than the one before</summary>
         sealed class Room
@@ -58,6 +71,8 @@ namespace SnowboardAnywhere.Game.Props
             public double Level;
             /// <summary>the canopy may be closed: only the drawn trees count</summary>
             public bool Among;
+            /// <summary>a tree may cover its arrows or its symbols from somewhere, never its names</summary>
+            public bool Partly;
         }
 
         static readonly Room[] InTheOpen =
@@ -70,6 +85,7 @@ namespace SnowboardAnywhere.Game.Props
             new Room { Tight = true, Among = true, Level = LevelTight },
             new Room { Tight = true, Among = true, Level = double.PositiveInfinity },
         };
+        static readonly Room BehindTrees = new Room { Tight = true, Among = true, Level = double.PositiveInfinity, Partly = true };
 
         readonly IPropGround _ground;
         /// <summary>every run's line and building's outline, and those near the sign being placed</summary>
@@ -82,6 +98,9 @@ namespace SnowboardAnywhere.Game.Props
         readonly List<(double x, double y, double r, TrailSignLeftWhy why)> _taken =
             new List<(double, double, double, TrailSignLeftWhy)>();
         readonly double[] _px = new double[4];
+
+        /// <summary>the signs that found no place clear of trees, so one covers an arrow or a symbol from somewhere</summary>
+        public readonly List<string> Partly = new List<string>();
 
         /// <param name="keepOut">circles where something else stands: gateways, trial gates (pack metres)</param>
         /// <param name="trees">null: not known, so a closed canopy is all trees</param>
@@ -126,7 +145,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>the first place with all its room, else the first where only the least is kept, on a bank only if it must, and
-        /// among the trees only when nothing in the open will do</summary>
+        /// among the trees only when nothing in the open will do; else the one the trees cover least</summary>
         TrailSignSpot? Search(TrailSignSite site, double half)
         {
             LookRound(site);
@@ -134,8 +153,34 @@ namespace SnowboardAnywhere.Game.Props
                 foreach (var stations in new[] { site.Stations, site.Else })
                     foreach (var room in rooms)
                         foreach (var (at, spot) in Places(site, stations, half, room))
-                            if (Wrong(at, spot, half, room) == null) return spot;
-            return null;
+                            if (Wrong(site, at, spot, half, room) == null) return spot;
+            if (_trees == null) return null;
+            double top = TrailSignKit.TopOf(site.Panels.Count), most = 0;
+            TrailSignSpot? best = null;
+            foreach (var (at, spot) in Places(site, site.Stations.Concat(site.Else), half, BehindTrees))
+            {
+                if (Wrong(site, at, spot, half, BehindTrees) != null) continue;
+                double shown = Views(at, spot).Sum(eye => _trees.Seen(eye, spot, half, top).share);
+                if (shown > most) (best, most) = (spot, shown);
+            }
+            if (best != null) Partly.Add(site.Id);
+            return best;
+        }
+
+        /// <summary>where a rider looks at it from: far off, the last he may, and close, straight before it</summary>
+        static (double x, double y)[] Views(TrailStation at, TrailSignSpot spot) => new[]
+        {
+            at.Eye, at.LastEye, (spot.X - Math.Sin(spot.Heading) * Reads, spot.Y - Math.Cos(spot.Heading) * Reads),
+        };
+
+        /// <summary>do the drawn trees leave it to be read?</summary>
+        bool ClearOfTrees(TrailStation at, TrailSignSpot spot, double half, double top, bool partly)
+        {
+            var eyes = Views(at, spot);
+            if (partly) return eyes.Skip(1).All(eye => _trees.Seen(eye, spot, half, top).names);
+            if (_trees.Before(spot, half, top) || !_trees.Seen(eyes[2], spot, half, top).names) return false;
+            double far = _trees.Seen(eyes[0], spot, half, top).share, near = _trees.Seen(eyes[1], spot, half, top).share;
+            return Math.Max(far, near) >= Shows && Math.Min(far, near) >= Glimpse;
         }
 
         void LookRound(TrailSignSite site)
@@ -152,8 +197,9 @@ namespace SnowboardAnywhere.Game.Props
         public TrailSignLeftWhy Why(TrailSignSite site, double wide)
         {
             LookRound(site);
-            var room = (_trees == null ? InTheOpen : InForest).Last();
-            var why = Places(site, site.Stations.Concat(site.Else), wide / 2, room).Select(p => Wrong(p.at, p.spot, wide / 2, room))
+            var room = _trees == null ? InTheOpen.Last() : BehindTrees;
+            var why = Places(site, site.Stations.Concat(site.Else), wide / 2, room)
+                .Select(p => Wrong(site, p.at, p.spot, wide / 2, room))
                 .Where(w => w != null).GroupBy(w => w.Value).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).FirstOrDefault();
             return why?.Key ?? TrailSignLeftWhy.Building; // no place at all: every station is indoors
         }
@@ -165,7 +211,8 @@ namespace SnowboardAnywhere.Game.Props
             LookRound(site);
             var feet = Feet(spot, wide / 2);
             var at = site.Stations.Concat(site.Else).OrderBy(s => Geom2D.Length(s.X - spot.X, s.Y - spot.Y)).First();
-            if (_trees?.InTheWay(feet[0], feet[2], 0) ?? Canopy(spot.X, spot.Y) >= GroomedEdge.Trees)
+            double top = TrailSignKit.TopOf(site.Panels.Count);
+            if (_trees?.InTheWay(feet[0], feet[2], top, 0) ?? Canopy(spot.X, spot.Y) >= GroomedEdge.Trees)
                 yield return TrailSignDoubt.Trees;
             if (feet.Any(p => OnRun(p, at, true))) yield return TrailSignDoubt.Run;
             if (Geom2D.Length(at.X - spot.X, at.Y - spot.Y) > Far
@@ -173,7 +220,8 @@ namespace SnowboardAnywhere.Game.Props
                 yield return TrailSignDoubt.OffRun;
             var up = (spot.X - Math.Sin(spot.Heading) * TrailSignSites.ReadLast, spot.Y - Math.Cos(spot.Heading) * TrailSignSites.ReadLast);
             double canopy = _trees == null ? GroomedEdge.Trees : double.PositiveInfinity;
-            if (!new[] { at.LastEye, up }.Any(eye => Shown(eye, spot, wide / 2, canopy)))
+            if (!new[] { at.LastEye, up }.Any(eye => Seen(eye, spot, canopy)
+                && _trees?.Seen(eye, spot, wide / 2, top).names != false))
                 yield return TrailSignDoubt.Sight;
         }
 
@@ -248,7 +296,7 @@ namespace SnowboardAnywhere.Game.Props
             new[] { spot.Across(-half), (spot.X, spot.Y), spot.Across(half) };
 
         /// <summary>the first thing wrong with a place, null when it is good</summary>
-        TrailSignLeftWhy? Wrong(TrailStation at, TrailSignSpot spot, double half, Room room)
+        TrailSignLeftWhy? Wrong(TrailSignSite site, TrailStation at, TrailSignSpot spot, double half, Room room)
         {
             var feet = Feet(spot, half);
             if (!_ground.OnMap(spot.X, spot.Y)) return TrailSignLeftWhy.OffMap;
@@ -262,15 +310,13 @@ namespace SnowboardAnywhere.Game.Props
             if (!(Math.Abs(_ground.Height(feet[0].x, feet[0].y) - _ground.Height(feet[2].x, feet[2].y)) <= room.Level))
                 return TrailSignLeftWhy.Bank;
             if (!room.Among && feet.Any(p => Canopy(p.x, p.y) >= GroomedEdge.Trees)) return TrailSignLeftWhy.Trees;
-            if (_trees?.InTheWay(feet[0], feet[2], TreeGap) == true) return TrailSignLeftWhy.Trees;
+            double top = TrailSignKit.TopOf(site.Panels.Count);
+            if (_trees?.InTheWay(feet[0], feet[2], top, TreeGap) == true) return TrailSignLeftWhy.Trees;
+            if (_trees != null && !ClearOfTrees(at, spot, half, top, room.Partly)) return TrailSignLeftWhy.Trees;
             var eye = room.Tight ? at.LastEye : at.Eye;
             double canopy = room.Among ? double.PositiveInfinity : room.Tight ? GroomedEdge.Trees : FewTrees;
-            return Shown(eye, spot, half, canopy) ? (TrailSignLeftWhy?)null : TrailSignLeftWhy.Sight;
+            return Seen(eye, spot, canopy) ? (TrailSignLeftWhy?)null : TrailSignLeftWhy.Sight;
         }
-
-        /// <summary>enough of the sign shows from `eye`, past the drawn trees and any canopy closed to `canopy`</summary>
-        bool Shown((double x, double y) eye, TrailSignSpot spot, double half, double canopy) =>
-            Seen(eye, spot, canopy) && !(_trees?.Seen(eye, spot, half) < Shows);
 
         bool OnRun((double x, double y) p, TrailStation at, bool tight)
         {

@@ -171,21 +171,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void ABrokenHandFileSaysSoAndLeavesTheRulesPlaces()
-        {
-            var said = new List<string>();
-            foreach (string bad in new[] { "{", "[]", "{\"vail\":{\"fixes\":{\"a\":{\"x\":\"east\"}}}}" })
-                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Fixes, Is.Empty);
-            Assert.That(said.Count, Is.EqualTo(3));
-            foreach (string none in new[] { null, "{}", "{\"aspen\":{}}", "{\"vail\":null}", "{\"vail\":{\"fixes\":null}}" })
-                Assert.That(TrailSignBook.For(none, "vail", Assert.Fail).Fixes, Is.Empty);
-            var page = TrailSignBook.For("{\"vail\":{\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
-                "vail", Assert.Fail);
-            Assert.That(page.Unknown(new[] { "b" }), Is.EqualTo(new[] { "c" }));
-            Assert.That(page.Fixes["b"].X, Is.EqualTo(1.5));
-        }
-
-        [Test]
         public void TheSwitchTakesItsWordsTogetherAndSaysWhatItDoesNotKnow()
         {
             var said = new List<string>();

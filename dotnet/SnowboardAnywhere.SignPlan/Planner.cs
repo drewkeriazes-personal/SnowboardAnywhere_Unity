@@ -49,6 +49,7 @@ namespace SnowboardAnywhere.SignPlan
                 });
             }
             plan.UnknownFixes.AddRange(fixes.Keys.Except(sites.Select(s => s.Id)).OrderBy(id => id, StringComparer.Ordinal));
+            plan.Partly = place.Partly;
             Count(features, plan, noPlace);
             return plan;
         }

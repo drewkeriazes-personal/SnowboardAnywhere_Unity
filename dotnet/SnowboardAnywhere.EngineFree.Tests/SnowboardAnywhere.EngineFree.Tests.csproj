@@ -61,7 +61,7 @@
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignStyle.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignTrees.cs" />
-    <Compile Include="../../unity/Assets/Game/Props/TrailSignBook.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/TrailSignSwitch.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPack.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/Prefetch.cs" />

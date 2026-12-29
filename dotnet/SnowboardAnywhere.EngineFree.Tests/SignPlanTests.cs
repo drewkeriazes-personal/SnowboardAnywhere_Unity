@@ -78,23 +78,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase("vail")]
         [TestCase("breckenridge")]
         [TestCase("synth")]
+        [TestCase("mount-bohemia")]
         public void APacksSignsAreTheGamesOwn(string slug)
         {
-            var pack = PackReader.Load(Repo.PackDir(slug));
-            pack.LoadAllTiles();
-            var keepOut = TrailSignPlace.KeepOut(pack.Meta, TrialSigns.Layout(Courses.buildCourses(pack.Features,
-                Repo.Contract.Course))).ToList();
-            var fixes = TrailSignBook.For(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/TrailSigns.json")), slug,
-                Assert.Fail).Fixes;
-            SignTrees Trees(IEnumerable<TrailSignSite> sites) => SignTrees.Near(pack, Repo.Contract, sites);
-            var plan = Planner.Plan(pack.Features, slug, new PackGround(pack), keepOut, Font, fixes, Trees);
-            var read = TrailSignPack.Read(Packed(plan)).ToList();
-            // as TrailSigns stands them when the pack has none
-            var place = new TrailSignPlace(pack.Features, slug, new PackGround(pack), keepOut, Trees(TrailSignSites.Of(pack.Features)));
-            var own = new List<(TrailSignSite site, TrailSignSpot spot)>();
-            foreach (var site in TrailSignSites.Of(pack.Features))
-                if (place.Find(site, new TrailSignKit(site.Panels, site.Stations[0].Comes, Font).Wide, fixes.GetValueOrDefault(site.Id),
-                    out var spot) && spot != null) own.Add((site, spot.Value));
+            var pack = PackSigns.Of(slug);
+            var read = TrailSignPack.Read(Packed(pack.Plan)).ToList();
+            var own = pack.Own.Where(s => s.spot != null).Select(s => (s.site, spot: s.spot.Value)).ToList();
             Assert.That(read.Select(s => s.site.Id), Is.EqualTo(own.Select(s => s.site.Id)));
             foreach (var (mine, theirs) in own.Zip(read))
             {
@@ -105,7 +94,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(theirs.site.Reason, Is.EqualTo(mine.site.Reason), id);
                 Assert.That(Said(theirs), Is.EqualTo(Said(mine)), id);
             }
-            TestContext.Out.WriteLine($"{slug}: {read.Count} signs, {plan.TrailSigns.Left.Count} left");
+            TestContext.Out.WriteLine($"{slug}: {read.Count} signs, {pack.Plan.TrailSigns.Left.Count} left");
         }
 
         static IEnumerable<(string, TrailSymbol, TrailPanelKind, bool, int)> Said((TrailSignSite site, TrailSignSpot spot) s) =>
@@ -257,7 +246,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var (output, error) = (new StringWriter(), new StringWriter());
             Assert.That(Command.Run(new[] { Repo.PackDir("synth") }, output, error), Is.Zero, error.ToString());
-            Assert.That(Packed(output.ToString()).Signs, Is.Not.Empty);
+            var block = Packed(output.ToString());
+            Assert.That(block.Signs, Is.Empty);
+            Assert.That(block.Left.Select(l => l.Why), Is.EqualTo(Enumerable.Repeat(TrailSignLeftWhy.OffMap, 4)),
+                "synth's four runs all start past its map");
             Assert.That(error.ToString(), Does.Contain("synth"));
         }
     }

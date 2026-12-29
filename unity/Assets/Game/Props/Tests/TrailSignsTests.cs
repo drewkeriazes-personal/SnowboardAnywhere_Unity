@@ -242,7 +242,8 @@ namespace SnowboardAnywhere.Game.Props.Tests
             var sign = StandAtJunction(signs);
             Assert.That(sign.Drawn, Is.Not.Null);
             foreach (var s in signs.Signs.Where(s => s.Spot != null))
-                Assert.That(trees.InTheWay(s.Spot.Value.Across(-s.Kit.PostAside), s.Spot.Value.Across(s.Kit.PostAside), 0), Is.False, s.Site.Id);
+                Assert.That(trees.InTheWay(s.Spot.Value.Across(-s.Kit.PostAside), s.Spot.Value.Across(s.Kit.PostAside),
+                    s.Kit.Top, 0), Is.False, s.Site.Id);
         }
 
         [Test]

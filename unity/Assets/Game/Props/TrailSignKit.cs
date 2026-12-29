@@ -59,6 +59,9 @@ namespace SnowboardAnywhere.Game.Props
             PostAside = InFrame ? (rows + FramePost) / 2 + 0.02 : rows / 2 - 0.3 * size;
         }
 
+        /// <summary>the top of a sign with this many panels (m over the snow, as designed)</summary>
+        public static double TopOf(int panels) => Foot + panels * (High + Gap) - Gap;
+
         /// <summary>the foot of the lowest panel and the top of the highest (m)</summary>
         public double Low => Foot;
         public double Top => Foot + _panels.Count * (High + Gap) * _size - Gap * _size;

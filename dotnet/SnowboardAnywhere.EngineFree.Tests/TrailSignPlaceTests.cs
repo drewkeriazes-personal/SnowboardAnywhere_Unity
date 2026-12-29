@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Trees;
@@ -156,7 +157,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static SignTrees Forest(Func<double, double, bool> clear) => new SignTrees(
             from i in Enumerable.Range(-12, 25) from j in Enumerable.Range(-130, 145)
             let x = i * 3.0 let y = j * 3.0
-            where Math.Abs(x) > 4 && !clear(x, y) select new SignTree(x, y, 1.5, 1.5));
+            where Math.Abs(x) > 4 && !clear(x, y) select new SignTree(x, y, 1.5));
 
         /// <summary>a gladed run: the mask says forest from side to side</summary>
         static readonly Hill Glade = new Hill { Half = 0, Trees = 0 };
@@ -180,7 +181,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var trees = Forest((x, y) => x < 0 && x > -16 && y > -290 && y < -230);
             var spot = Among(trees).Value;
             Assert.That(spot.X, Is.LessThan(0), "the side with the gap");
-            Assert.That(trees.InTheWay(spot.Across(-Wide / 2), spot.Across(Wide / 2), 0.2), Is.False);
+            Assert.That(trees.InTheWay(spot.Across(-Wide / 2), spot.Across(Wide / 2), 3, 0.2), Is.False);
         }
 
         [Test]
@@ -190,25 +191,85 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(why, Is.EqualTo(TrailSignLeftWhy.Trees));
         }
 
-        [Test]
-        public void ATreeBeforeItSendsItOn()
+        static double Moved(TrailSignSpot from, params SignTree[] trees)
         {
-            var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
-            // 8 m up the hill from it, wide enough to hide it all from the rider
-            var spot = Among(new SignTrees(new[] { new SignTree(open.X, open.Y + 8, 0.3, 4) })).Value;
-            Assert.That(Geom2D.Length(spot.X - open.X, spot.Y - open.Y), Is.GreaterThan(1));
+            var to = Among(new SignTrees(trees)).Value;
+            return Geom2D.Length(to.X - from.X, to.Y - from.Y);
         }
 
         [Test]
-        public void ATreeTakesTheRoomOfItsBoughsOnlyWhereTheyReachTheSign()
+        public void NothingGrowsInTheStripBeforeIt()
+        {
+            var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
+            SignTree At(double aside, double before, double crown, double foot, bool bare = false) =>
+                new SignTree(open.X - aside, open.Y + before, 0.1, crown, foot, 12, bare);
+            Assert.That(Moved(open, At(0, 6, 2, 1, true)), Is.GreaterThan(1), "bare twigs across it");
+            Assert.That(Moved(open, At(Wide / 2 + 1, 8, 2, 1)), Is.GreaterThan(0.5), "boughs that reach in from beside it");
+            Assert.That(Moved(open, At(Wide / 2 + 1, 8, 2, 6)), Is.Zero, "boughs over it");
+            Assert.That(Moved(open, At(0, 8, 0, 0)), Is.GreaterThan(0.1), "one thin trunk");
+            Assert.That(Moved(open, At(Wide / 2 + 1, 12, 2, 1)), Is.Zero, "further up the hill");
+        }
+
+        [Test]
+        public void ItShowsFromFarOffToo()
+        {
+            var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
+            // 32 m up the hill from it, between the far eye and the near one
+            Assert.That(Moved(open, new SignTree(open.X / 5, open.Y + 32, 1.5)), Is.GreaterThan(1));
+        }
+
+        /// <summary>a sign with one place to go: 30 m above the split, right of the way down</summary>
+        static TrailSignPlace OnePlace(params SignTree[] trees) => new TrailSignPlace(Runs(), "test", Glade,
+            new[] { (0.0, -150.0, 116.0), (0, -400, 126), (12, -270, 8) }, new SignTrees(trees));
+
+        [Test]
+        public void WithNoClearPlaceATreeMayCoverItsEndsButNeverItsNames()
+        {
+            var site = Split(Runs());
+            var clear = OnePlace();
+            Assert.That(clear.Find(site, Wide, null, out var spot) && spot != null);
+            Assert.That(clear.Partly, Is.Empty);
+            // a wide tree before the far eye, nothing before the near one
+            var partly = OnePlace(new SignTree(-2, -238, 2.5));
+            Assert.That(partly.Find(site, Wide, null, out spot) && spot != null);
+            Assert.That(partly.Partly, Is.EqualTo(new[] { site.Id }));
+            var hidden = OnePlace(new SignTree(-2, -248, 2.5));
+            Assert.That(hidden.Find(site, Wide, null, out spot) && spot == null, "none, before one nobody can read");
+            Assert.That(hidden.Partly, Is.Empty);
+        }
+
+        [Test]
+        public void SevenPlacesAcrossItSayWhatIsSeen()
+        {
+            var spot = new TrailSignSpot(0, 0, Math.PI);
+            (double, bool) Seen(params SignTree[] trees) => new SignTrees(trees).Seen((0, 14), spot, 1.5, 3);
+            Assert.That(Seen(), Is.EqualTo((1.0, true)));
+            Assert.That(Seen(new SignTree(1.3, 1, 0.2)), Is.EqualTo((6 / 7.0, true)), "a symbol");
+            Assert.That(Seen(new SignTree(0, 5, 0.1)).Item2, Is.False, "a name");
+            Assert.That(new SignTrees(new[] { new SignTree(0, 12, 0.1, 3, 1, 12, true) }).Seen((0, 20), spot, 1.5, 3).share,
+                Is.EqualTo(6 / 7.0), "twigs far before it: only their trunk");
+        }
+
+        [Test]
+        public void ATreeReachesOutByItsBoughsOnlyWhereTheyAre()
         {
             Species Of(double foot, TreeForm form) => new Species { Form = form, Trunk = 0.012, CrownBase = foot };
             var spruce = SignTrees.Tree(Of(0.05, TreeForm.Spruce), 0, 0, 20, 2);
-            Assert.That((spruce.Room, spruce.Hides > 1.5), Is.EqualTo((2.0, true)));
+            Assert.That(spruce.Reach(0, 3), Is.InRange(1.9, 2));
+            Assert.That(spruce.Reach(10, 12), Is.InRange(0.8, 1.1), "a cone, half as wide half way up");
             var tall = SignTrees.Tree(Of(0.5, TreeForm.Lodgepole), 0, 0, 20, 2);
-            Assert.That((tall.Room, tall.Hides), Is.EqualTo((0.25, 0.25)), "its boughs start 10 m up: only the trunk");
-            var bare = SignTrees.Tree(Of(0.1, TreeForm.Hardwood), 0, 0, 20, 2);
-            Assert.That((bare.Room, bare.Hides), Is.EqualTo((2.0, 0.25)), "bare twigs take room but hide nothing");
+            Assert.That((tall.Reach(0, 3), tall.Reach(0, 9)), Is.EqualTo((0.25, 2.0)), "only its trunk, up to where they start");
+            Assert.That(tall.Foot, Is.EqualTo(8.8).Within(1e-9), "in 1.2 m of snow");
+            Assert.That(SignTrees.Tree(Of(0.1, TreeForm.Hardwood), 0, 0, 20, 2).Bare);
+            Assert.That(SignTrees.Tree(Of(0.1, TreeForm.Fir), 0, 0, 1, 1).Reach(0, 3), Is.Zero, "a seedling under the snow");
+        }
+
+        [Test]
+        public void ItSaysWhatMostPlacesRanInto()
+        {
+            var (f, hill) = (Runs(), new Hill { Trees = 0 });
+            var place = new TrailSignPlace(f, "test", hill, new[] { (-11.0, -270.0, 3.0) });
+            Assert.That(place.Why(Split(f), Wide), Is.EqualTo(TrailSignLeftWhy.Trees), "not the one gate");
         }
 
         [TestCase(TrailSignLeftWhy.OffMap)]
@@ -256,8 +317,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     .Doubts(site, new TrailSignSpot(x, at, Math.PI), Wide);
             Assert.That(At(-11, y), Is.Empty);
             Assert.That(At(-20, y), Does.Contain(TrailSignDoubt.Trees), "the mask's forest");
-            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-30, y, 1, 1) })), Is.Empty, "no drawn tree there");
-            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-19, y, 1, 0.25) })), Is.EqualTo(new[] { TrailSignDoubt.Trees }));
+            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-30, y, 1) })), Is.Empty, "no drawn tree there");
+            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-18.4, y, 0.3) })), Is.EqualTo(new[] { TrailSignDoubt.Trees }));
             Assert.That(At(2, y), Is.EqualTo(new[] { TrailSignDoubt.Run }));
             Assert.That(At(-45, y, new Hill { Trees = 999 }), Is.EqualTo(new[] { TrailSignDoubt.OffRun }));
             Assert.That(At(-11, y - 100), Is.Empty, "far down its run, but still beside it");
@@ -344,7 +405,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void APlaceGivenByHandIsTakenAsItIs()
         {
-            var fix = TrailSignBook.For("{\"vail\":{\"fixes\":{\"a\":{\"x\":1,\"y\":2,\"heading\":90}}}}", "vail", Assert.Fail).Fixes["a"];
+            var fix = JsonConvert.DeserializeObject<TrailSignFix>("{\"x\":1,\"y\":2,\"heading\":90}");
             var place = new TrailSignPlace(Runs(), "test", new Hill { Has = (x, y) => false }, Array.Empty<(double, double, double)>());
             Assert.That(place.Find(Split(Runs()), Wide, fix, out var spot), "the ground can come later");
             Assert.That((spot.Value.X, spot.Value.Y, spot.Value.Heading), Is.EqualTo((1.0, 2.0, 90 * Math.PI / 180)));
@@ -355,22 +416,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase("breckenridge", "top The Back 9")]
         public void EverySignIsClearOfRunsTreesLiftsAndEachOther(string slug, params string[] noPlace)
         {
-            var pack = PackReader.Load(Repo.PackDir(slug));
-            pack.LoadAllTiles();
-            var trees = SignTrees.Near(pack, Repo.Contract, TrailSignSites.Of(pack.Features));
-            var place = new TrailSignPlace(pack.Features, slug, new PackGround(pack), TrailSignPlace.KeepOut(pack.Meta,
-                TrialSigns.Layout(Courses.buildCourses(pack.Features, Repo.Contract.Course))), trees);
+            var pack = PackSigns.Of(slug);
             var lifts = SlowSignSites.LiftClear(pack.Features, 8);
             var buildings = pack.Features.Buildings.Where(b => b.Points != null && b.Points.Length >= 3).ToList();
-            var font = SignFont.Parse(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/SignFont.json")));
-            var book = TrailSignBook.For(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/TrailSigns.json")), slug, Assert.Fail);
             const double Post = 1.1; // the narrowest sign's posts stand this far aside
             var stood = new List<(TrailSignSite site, TrailSignSpot spot)>();
             var none = new List<string>();
-            foreach (var site in TrailSignSites.Of(pack.Features))
+            foreach (var (site, ready, spot) in pack.Own)
             {
-                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
-                Assert.That(place.Find(site, wide, book.Fixes.GetValueOrDefault(site.Id), out var spot), Is.True, site.Id + ": its ground is in the pack");
+                Assert.That(ready, site.Id + ": its ground is in the pack");
                 bool onMap = pack.Meta.Bounds.Contains(site.X, site.Y);
                 if (spot == null) { if (onMap) none.Add(site.Id); continue; }
                 Assert.That(pack.Meta.Bounds.Contains(spot.Value.X, spot.Value.Y), site.Id + ": on the map");
@@ -378,8 +432,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             string build = $"{slug} {pack.Meta.Build}";
             Assert.That(none, Is.EquivalentTo(noPlace), $"no place on {build}");
-            foreach (var (site, spot) in stood.Where(s => book.Fixes.GetValueOrDefault(s.site.Id)?.X == null))
-                Assert.That(trees.InTheWay(spot.Across(-Post), spot.Across(Post), 0), Is.False, $"{site.Id}: trees");
+            foreach (var (site, spot) in stood)
+            {
+                double top = TrailSignKit.TopOf(site.Panels.Count);
+                Assert.That(pack.Trees.InTheWay(spot.Across(-Post), spot.Across(Post), top, 0), Is.False, $"{site.Id}: in a tree");
+                Assert.That(pack.Trees.Before(spot, Post, top) && !pack.Partly.Contains(site.Id), Is.False, $"{site.Id}: behind a tree");
+            }
             foreach (var (site, spot) in stood)
                 foreach (double along in new[] { -Post, Post })
                 {

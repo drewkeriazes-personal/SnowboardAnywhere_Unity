@@ -50,7 +50,6 @@ namespace SnowboardAnywhere.Game.Props
         {
             public TrailSignPlace Place;
             public readonly List<Sign> Signs = new List<Sign>();
-            public List<string> Unknown = new List<string>();
         }
 
         /// <summary>a sign's levels, made off the main thread for the ground it had when it was asked for</summary>
@@ -65,7 +64,6 @@ namespace SnowboardAnywhere.Game.Props
         readonly SignFont _font;
         readonly IPropGround _ground;
         readonly ColliderFeed _feed;
-        readonly TrailSignBook _book;
         readonly double _size;
         readonly TrailGrading _grading;
         readonly Queue<Sign> _waiting = new Queue<Sign>();
@@ -87,7 +85,6 @@ namespace SnowboardAnywhere.Game.Props
             var packed = features.TrailSigns;
             if (packed != null && packed.Problem == null && !asked.Rule) { _planning = Task.Run(() => Packed(packed)); return; }
             if (packed?.Problem != null) Debug.LogWarning($"the {slug} pack's trail signs {packed.Problem}: worked out here instead");
-            _book = TrailSignBook.For(Resources.Load<TextAsset>("TrailSigns")?.text, slug, Debug.LogWarning);
             var circles = keepOut.ToList();
             _planning = Task.Run(() => Make(features, slug, circles, trees));
         }
@@ -113,9 +110,8 @@ namespace SnowboardAnywhere.Game.Props
             var plan = new Plan
             {
                 Place = new TrailSignPlace(features, slug, _ground, keepOut, trees?.Invoke(sites)),
-                Unknown = _book.Unknown(sites.Select(s => s.Id).ToList()).ToList(),
             };
-            foreach (var site in sites.Where(s => Fix(s)?.Hide != true))
+            foreach (var site in sites)
             {
                 var sign = new Sign { Site = site, Kit = Look(site, site.Stations[0].Comes) };
                 sign.Before.AddRange(plan.Signs.Where(o => o.Away(site.X, site.Y) < Neighbours));
@@ -133,11 +129,8 @@ namespace SnowboardAnywhere.Game.Props
             var planning = _planning;
             _plan = new Plan(); // a plan that failed is reported once, and the resort has no signs
             _plan = planning.GetAwaiter().GetResult();
-            foreach (string id in _plan.Unknown) Debug.LogWarning($"TrailSigns.json has no sign \"{id}\" to put right; was a run renamed?");
             return true;
         }
-
-        TrailSignFix Fix(TrailSignSite site) => _book.Fixes.TryGetValue(site.Id, out var fix) ? fix : null;
 
         /// <summary>drawn, with their posts in the collider (default); false hides every sign and lets the board through</summary>
         public bool Visible
@@ -238,7 +231,7 @@ namespace SnowboardAnywhere.Game.Props
         void Stand(Sign s)
         {
             if (s.Done) return;
-            s.Done = _plan.Place.Find(s.Site, s.Kit.Wide, Fix(s.Site), out s.Spot);
+            s.Done = _plan.Place.Find(s.Site, s.Kit.Wide, null, out s.Spot);
             // further up a bend the reader faces another way, and the arrows with him
             if (s.Spot is TrailSignSpot found) s.Kit = Look(s.Site, found.Heading);
         }

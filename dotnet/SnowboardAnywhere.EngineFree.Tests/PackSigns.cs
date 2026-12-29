@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using SnowboardAnywhere.Game.Props;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.SignPlan;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.EngineFree.Tests
+{
+    /// <summary>
+    /// A real pack's signs twice: as the game's own classes stand them, and as the tool plans them. Worked out once for every test
+    /// that asks, as a pack's heights and trees take most of a minute; the tiles are let go of.
+    /// </summary>
+    sealed class PackSigns
+    {
+        static readonly ConcurrentDictionary<string, Lazy<PackSigns>> Made = new ConcurrentDictionary<string, Lazy<PackSigns>>();
+
+        public readonly PackMeta Meta;
+        public readonly Features Features;
+        public readonly SignTrees Trees;
+        /// <summary>the signs a tree partly covers</summary>
+        public readonly IReadOnlyList<string> Partly;
+        /// <summary>each sign the rule asks for: whether its ground was there to ask, and its place (null: none)</summary>
+        public readonly List<(TrailSignSite site, bool ready, TrailSignSpot? spot)> Own = new List<(TrailSignSite, bool, TrailSignSpot?)>();
+        public readonly PlannedSigns Plan;
+
+        /// <summary>ignores the test when the pack is not there</summary>
+        public static PackSigns Of(string slug)
+        {
+            string dir = Repo.PackDir(slug);
+            return Made.GetOrAdd(slug, _ => new Lazy<PackSigns>(() => new PackSigns(dir, slug))).Value;
+        }
+
+        PackSigns(string dir, string slug)
+        {
+            var pack = PackReader.Load(dir);
+            foreach (var heights in pack.Sets) heights.LoadAll();
+            pack.Mask?.LoadAll();
+            (Meta, Features) = (pack.Meta, pack.Features);
+            var font = SignFont.Parse(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/SignFont.json")));
+            var ground = new PackGround(pack);
+            var keepOut = TrailSignPlace.KeepOut(Meta, TrialSigns.Layout(Courses.buildCourses(Features, Repo.Contract.Course))).ToList();
+            // as TrailSigns stands them when the pack has none
+            var sites = TrailSignSites.Of(Features);
+            Trees = SignTrees.Near(pack, Repo.Contract, sites);
+            var place = new TrailSignPlace(Features, slug, ground, keepOut, Trees);
+            foreach (var site in sites)
+            {
+                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
+                bool ready = place.Find(site, wide, null, out var spot);
+                Own.Add((site, ready, spot));
+            }
+            Partly = place.Partly;
+            Plan = Planner.Plan(Features, slug, ground, keepOut, font, new Dictionary<string, TrailSignFix>(), _ => Trees);
+        }
+    }
+}

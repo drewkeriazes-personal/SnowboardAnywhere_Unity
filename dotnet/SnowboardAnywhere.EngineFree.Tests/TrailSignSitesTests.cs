@@ -209,10 +209,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void BornFreeAndCubsWayPartWithOneGoingOnAndOneToTheRight()
         {
             var f = PackReader.Load(Repo.PackDir("vail")).Features;
-            var book = TrailSignBook.For(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/TrailSigns.json")), "vail",
-                Assert.Fail);
             var sites = TrailSignSites.Of(f);
-            Assert.That(book.Unknown(sites.Select(s => s.Id).ToHashSet()), Is.Empty, "the hand file names signs the rule makes");
             var s = sites.Single(o => o.Id == "split Born Free, Cub's Way");
             Assert.That(s.Panels.Select(p => (p.Name, p.Symbol, p.Groomed, TrailSignSites.Arrow(p.Leaves, s.Stations[0].Comes))),
                 Is.EqualTo(new[]
