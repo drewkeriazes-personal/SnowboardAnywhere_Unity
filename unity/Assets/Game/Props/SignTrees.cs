@@ -11,12 +11,15 @@ namespace SnowboardAnywhere.Game.Props
     public readonly struct SignTree
     {
         public readonly double X, Y, Trunk, Crown, Foot, High;
+        /// <summary>the ground it stands on (m; NaN: taken to be on the line it is looked at along)</summary>
+        public readonly double Z;
         /// <summary>twigs with no leaves: they cover a sign only from close before it</summary>
         public readonly bool Bare;
 
-        public SignTree(double x, double y, double trunk, double crown = 0, double foot = 0, double high = 20, bool bare = false)
+        public SignTree(double x, double y, double trunk, double crown = 0, double foot = 0, double high = 20, bool bare = false,
+            double z = double.NaN)
         {
-            (X, Y, Trunk, Crown, Foot, High, Bare) = (x, y, trunk, crown, foot, high, bare);
+            (X, Y, Z, Trunk, Crown, Foot, High, Bare) = (x, y, z, trunk, crown, foot, high, bare);
         }
 
         /// <summary>how far out it reaches between these heights over the snow: a cone, but for a bare crown</summary>
@@ -91,15 +94,17 @@ namespace SnowboardAnywhere.Game.Props
                 {
                     int o = i * PackReader.RecordFloats;
                     if (near.Contains((At(c.Records[o]), At(c.Records[o + 1]))))
-                        trees.Add(Tree(TreeSpecies.All[c.Species[i]], c.Records[o], c.Records[o + 1], c.Records[o + 3], c.Crown[i]));
+                        trees.Add(Tree(TreeSpecies.All[c.Species[i]], c.Records[o], c.Records[o + 1], c.Records[o + 3], c.Crown[i],
+                            c.Records[o + 2]));
                 }
             }
             return new SignTrees(trees);
         }
 
-        public static SignTree Tree(Species species, double x, double y, double high, double crown) =>
+        public static SignTree Tree(Species species, double x, double y, double high, double crown,
+            double z = double.NaN) =>
             new SignTree(x, y, Math.Max(LeastTrunk, species.Trunk * high), crown, species.CrownBase * high - Snow, high - Snow,
-                TreeSpecies.LeafOff(species.Form));
+                TreeSpecies.LeafOff(species.Form), z);
 
         IEnumerable<SignTree> Along(double ax, double ay, double bx, double by, double room)
         {
@@ -126,14 +131,21 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>what of a sign a rider at `from` sees past the trees: the share of seven places across it, and whether that is
         /// all of its names (the five between its ends, where arrow and symbol are)</summary>
-        public (double share, bool names) Seen((double x, double y) from, TrailSignSpot spot, double half, double top)
+        /// <param name="z">the ground at a place (m); null: level</param>
+        public (double share, bool names) Seen((double x, double y) from, TrailSignSpot spot, double half, double top,
+            Func<double, double, double> z = null)
         {
             const int Places = 7;
             double away = Geom2D.Length(spot.X - from.x, spot.Y - from.y);
+            double here = z?.Invoke(from.x, from.y) ?? 0, there = z?.Invoke(spot.X, spot.Y) ?? 0;
             var trees = Along(from.x, from.y, spot.X, spot.Y, Widest).Select(t =>
             {
                 double near = Geom2D.Length(spot.X - t.X, spot.Y - t.Y), on = Math.Max(0, 1 - near / Math.Max(1, away));
-                return (t.X, t.Y, reach: t.Bare && near > Strip ? t.High > Panels ? t.Trunk : 0 : t.Reach(Panels, Eye + (top - Eye) * on));
+                // how far the straight line there is over the snow at the tree: over a dip it goes through the crowns
+                double over = here + (there - here) * on - t.Z;
+                if (double.IsNaN(over)) over = 0;
+                double low = over + Eye + (Panels - Eye) * on, high = over + Eye + (top - Eye) * on;
+                return (t.X, t.Y, reach: t.Bare && near > Strip ? t.High > low ? t.Trunk : 0 : t.Reach(low, high));
             }).ToList();
             int seen = 0;
             bool names = true;

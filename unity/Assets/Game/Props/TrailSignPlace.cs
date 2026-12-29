@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var (at, spot) in Places(site, site.Stations.Concat(site.Else), half, BehindTrees))
             {
                 if (Wrong(site, at, spot, half, BehindTrees) != null) continue;
-                double shown = Views(at, spot).Sum(eye => _trees.Seen(eye, spot, half, top).share);
+                double shown = Views(at, spot).Sum(eye => _trees.Seen(eye, spot, half, top, _ground.Height).share);
                 if (shown > most) (best, most) = (spot, shown);
             }
             if (best != null) Partly.Add(site.Id);
@@ -177,9 +177,11 @@ namespace SnowboardAnywhere.Game.Props
         bool ClearOfTrees(TrailStation at, TrailSignSpot spot, double half, double top, bool partly)
         {
             var eyes = Views(at, spot);
-            if (partly) return eyes.Skip(1).All(eye => _trees.Seen(eye, spot, half, top).names);
-            if (_trees.Before(spot, half, top) || !_trees.Seen(eyes[2], spot, half, top).names) return false;
-            double far = _trees.Seen(eyes[0], spot, half, top).share, near = _trees.Seen(eyes[1], spot, half, top).share;
+            if (partly) return eyes.Skip(1).All(eye => _trees.Seen(eye, spot, half, top, _ground.Height).names);
+            if (_trees.Before(spot, half, top) || !_trees.Seen(eyes[2], spot, half, top, _ground.Height).names) return false;
+            var (near, names) = _trees.Seen(eyes[1], spot, half, top, _ground.Height);
+            if (!names) return false;
+            double far = _trees.Seen(eyes[0], spot, half, top, _ground.Height).share;
             return Math.Max(far, near) >= Shows && Math.Min(far, near) >= Glimpse;
         }
 
@@ -221,7 +223,7 @@ namespace SnowboardAnywhere.Game.Props
             var up = (spot.X - Math.Sin(spot.Heading) * TrailSignSites.ReadLast, spot.Y - Math.Cos(spot.Heading) * TrailSignSites.ReadLast);
             double canopy = _trees == null ? GroomedEdge.Trees : double.PositiveInfinity;
             if (!new[] { at.LastEye, up }.Any(eye => Seen(eye, spot, canopy)
-                && _trees?.Seen(eye, spot, wide / 2, top).names != false))
+                && _trees?.Seen(eye, spot, wide / 2, top, _ground.Height).names != false))
                 yield return TrailSignDoubt.Sight;
         }
 

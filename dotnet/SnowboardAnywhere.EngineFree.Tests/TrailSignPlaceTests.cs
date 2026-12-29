@@ -208,6 +208,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Moved(open, At(Wide / 2 + 1, 8, 2, 6)), Is.Zero, "boughs over it");
             Assert.That(Moved(open, At(0, 8, 0, 0)), Is.GreaterThan(0.1), "one thin trunk");
             Assert.That(Moved(open, At(Wide / 2 + 1, 12, 2, 1)), Is.Zero, "further up the hill");
+            Assert.That(Moved(open, At(0, 12, 0, 0)), Is.GreaterThan(0.1), "a trunk before the strip hides it from close by");
+            Assert.That(Moved(open, At(0, -0.25, 0, 0)), Is.GreaterThan(0.1), "a trunk at its back");
         }
 
         [Test]
@@ -216,6 +218,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
             // 32 m up the hill from it, between the far eye and the near one
             Assert.That(Moved(open, new SignTree(open.X / 5, open.Y + 32, 1.5)), Is.GreaterThan(1));
+            Assert.That(Moved(open, new SignTree(open.X / 5, open.Y + 20, 0.1)), Is.GreaterThan(0.1), "a trunk on a name from the near eye");
         }
 
         /// <summary>a sign with one place to go: 30 m above the split, right of the way down</summary>
@@ -248,6 +251,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Seen(new SignTree(0, 5, 0.1)).Item2, Is.False, "a name");
             Assert.That(new SignTrees(new[] { new SignTree(0, 12, 0.1, 3, 1, 12, true) }).Seen((0, 20), spot, 1.5, 3).share,
                 Is.EqualTo(6 / 7.0), "twigs far before it: only their trunk");
+        }
+
+        [Test]
+        public void OverADipTheLineOfSightGoesThroughTheCrowns()
+        {
+            // boughs from 6 m up, half way: over his line on level ground, on it where the ground there is 6 m lower
+            bool Names(double z) => new SignTrees(new[] { new SignTree(4.5, 10, 0.1, 3, 6, 20, false, z) })
+                .Seen((0.5, 20), new TrailSignSpot(6, 0, Math.PI), 1.5, 3, (x, y) => 0).names;
+            Assert.That((Names(0), Names(-6)), Is.EqualTo((true, false)));
         }
 
         [Test]
@@ -411,9 +423,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((spot.Value.X, spot.Value.Y, spot.Value.Heading), Is.EqualTo((1.0, 2.0, 90 * Math.PI / 180)));
         }
 
-        /// <summary>The Back 9 has no place a rider sees past its trees</summary>
+        /// <summary>neither has a place a rider reads it from past the trees and clear of the lift</summary>
         [TestCase("vail")]
-        [TestCase("breckenridge", "top The Back 9")]
+        [TestCase("breckenridge", "top The Back 9", "split Rendezvous, Tiger")]
         public void EverySignIsClearOfRunsTreesLiftsAndEachOther(string slug, params string[] noPlace)
         {
             var pack = PackSigns.Of(slug);
