@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.App
             return ((IRideHost)this).Session;
         }
 
-        /// <summary>time trials can come on mid-ride, so a new trial starts under the jump mode and assist already set</summary>
+        /// <summary>time trials can come on mid-ride, so a new trial starts under the bests' settings already picked</summary>
         TrialMode IRideHost.MakeTrial()
         {
             var made = new TrialMode(_resort.Slug,

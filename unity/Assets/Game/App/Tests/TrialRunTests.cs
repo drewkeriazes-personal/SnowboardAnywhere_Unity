@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             GhostHudAndMinimap(app, trial);
             app.Settings["ghostStyle"] = "fire";
             app.SettingChanged("ghostStyle");
-            Assert.AreEqual(RiderBody.GhostStyle.Fire, view.Ghost.Style, "Settings > Ghost style switches it live");
+            Assert.AreEqual(GhostStyle.Fire, view.Ghost.Style, "Settings > Ghost style switches it live");
             app.Hud.Clean(true);
             yield return null;
             Assert.AreEqual(Visibility.Hidden, app.Minimap.el.resolvedStyle.visibility, "the clean view hides the minimap");
@@ -137,6 +137,71 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.BackToMenu();
             Assert.False(view.Enabled, "back on the menu the trial's world is off");
             Assert.False(view.Route.Walls.Any(w => w.gameObject.activeSelf) || view.Ghost.Visible);
+        }
+
+        /// <summary>
+        /// Challenge with Fire picked in the settings and only a Speed best saved: the panel names the mode while armed, the
+        /// Speed best rides as the ghost and its burned path is under the rider, and the finish is saved as Fire's best with
+        /// the Speed best's file as it was.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator ChallengeIsNamedAndSavedApart()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            float t0 = Time.realtimeSinceStartup;
+            while (app.Menu == null || !app.Menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            app.enabled = false; // the test runs the ride frames itself
+            const string SpeedKey = "ghost:vail:born-free:real", Named = "Challenge · Fire ghost";
+            var session = app.Scene.Session;
+            var bornFree = Courses.buildCourses(session.Pack.Features, ShippedContract.Value.Course).Find(c => c.id == "born-free");
+            app.Saves.setItem(SpeedKey, BestDown(bornFree, session.RiderGround));
+            string speed = app.Saves.getItem(SpeedKey);
+            app.Settings["ghostStyle"] = "fire";
+            app.SettingChanged("ghostStyle");
+            app.Settings["ghostAbilities"] = true;
+            app.SettingChanged("ghostAbilities");
+
+            Rides(app, Mode.trial);
+            BornFree(app);
+            var trial = app.Rides.Trial;
+            var tuck = new Sim.Input { Tuck = true };
+            bool named = false;
+            for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++)
+            {
+                app.Rides.Step(1 / 60.0, tuck);
+                app.Rides.HudFrame(1 / 60f);
+                if (trial.state == TrialState.armed) named |= app.Hud.TrialLines.Contains(Named);
+            }
+            Assert.AreEqual(TrialState.running, trial.state, "across Born Free's sub-gate the run starts");
+            Assert.True(named, "armed, the panel names the mode");
+            app.Rides.Step(1 / 60.0, tuck);
+            var ghost = app.Scene.Trial.Ghost;
+            Assert.True(ghost.Visible, "the Speed best rides as the ghost");
+            Assert.IsNull(trial.best, "with no Challenge best to beat");
+            Assert.AreSame(ghost.Patch, session.Rider.SnowPatch, "its path changes the ride");
+
+            // down the course by hand: the trial reads where the rider is
+            var r = session.Rider;
+            var course = trial.course;
+            foreach (double along in course.checkpoints.Append(course.length))
+            {
+                double[] p = Courses.pointAt(course, along);
+                (r.X, r.Y) = (p[0], p[1]);
+                trial.update(r, 1 / 60.0, false);
+            }
+            Assert.AreEqual(TrialState.idle, trial.state, "finished");
+            app.Rides.HudFrame(1 / 60f);
+            StringAssert.Contains(Named, app.Hud.TrialLines, "the finish names the mode");
+            StringAssert.Contains("New best", app.Hud.TrialLines);
+            Assert.AreEqual(speed, app.Saves.getItem(SpeedKey), "the Speed best is as it was");
+            Assert.NotNull(app.Saves.getItem(SpeedKey + ":challenge:fire"), "Fire has its own");
+            app.BackToMenu();
         }
 
         /// <summary>

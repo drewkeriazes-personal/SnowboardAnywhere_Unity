@@ -254,7 +254,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             yield return null;
             foreach (var part in new[] { "tgl", "knob" })
             {
-                foreach (var id in new[] { "timeTrials", "ghostAbilities" })
+                foreach (var id in new[] { "timeTrials", "invertSteer" })
                 {
                     screen.OpenCat(SettingsRows.CatOf(SettingsRows.ById(id)), false);
                     yield return null;

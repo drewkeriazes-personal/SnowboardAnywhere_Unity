@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Sim
         public JumpMode? jumpMode;
         /// <summary>The line assist it was ridden with (LineAssistTune.Label); null unassisted, as every older save was</summary>
         public string lineAssist;
+        /// <summary>the ghost style it was ridden against in Challenge; null in Speed, as every older save was</summary>
+        public GhostStyle? challenge;
         /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
         public bool hasGhost => samples != null && samples.Length >= 2;
     }
@@ -38,6 +40,8 @@ namespace SnowboardAnywhere.Sim
         public TrialEventKind kind;
         public Course course;
         public Best best;
+        /// <summary>at a start: Speed's best, riding as the ghost of a Challenge style that has none yet</summary>
+        public Best lent;
         public int index;
         public double time;
         /// <summary>split against the best's, null without one</summary>
@@ -75,6 +79,10 @@ namespace SnowboardAnywhere.Sim
         public Course course;
         public double time;
         public Best best;
+        /// <summary>Speed's best, lent as the ghost while Challenge has none of its own: never a time to beat</summary>
+        Best lent;
+        /// <summary>the run that rides as the ghost: <see cref="best"/>, or in Challenge without one Speed's</summary>
+        public Best ghost => lent ?? best;
         int next;
         List<double> splits = new List<double>();
         List<GhostSample> samples = new List<GhostSample>();
@@ -99,6 +107,8 @@ namespace SnowboardAnywhere.Sim
         public JumpMode mode = JumpMode.Real;
         /// <summary>The line assist's label (LineAssistTune.Label), null off; bests are kept per assist as per jump mode</summary>
         public string assist;
+        /// <summary>Challenge's ghost style, whose bests are its own; null in Speed</summary>
+        public GhostStyle? challenge;
 
         readonly string packSlug;
         readonly List<Course> courses;
@@ -109,18 +119,44 @@ namespace SnowboardAnywhere.Sim
             this.packSlug = packSlug; this.courses = courses; this.store = store;
         }
 
-        /// <summary>unassisted bests keep the key they always had; an assisted one adds `:assist` (Arcade's) or its knobs</summary>
-        string key(Course c, JumpMode m, string lineAssist = null) =>
-            $"ghost:{packSlug}:{c.id}:{WireText.Of(m)}" + (lineAssist == null ? "" : lineAssist == "on" ? ":assist" : $":assist:{lineAssist}");
+        /// <summary>
+        /// unassisted Speed bests keep the key they always had; an assisted one adds `:assist` (Arcade's) or its knobs, and
+        /// a Challenge one `:challenge:` and its style
+        /// </summary>
+        string key(Course c, JumpMode m, string lineAssist = null, GhostStyle? style = null) =>
+            $"ghost:{packSlug}:{c.id}:{WireText.Of(m)}"
+            + (lineAssist == null ? "" : lineAssist == "on" ? ":assist" : $":assist:{lineAssist}")
+            + (style == null ? "" : $":challenge:{WireText.Of(style.Value)}");
 
-        /// <summary>the best on course `c` for jump mode `m` (default the current one), with the current line assist</summary>
+        /// <summary>the best on course `c` for jump mode `m` (default the current one), under the current line assist and Challenge style</summary>
         public Best loadBest(Course c, JumpMode? m = null)
         {
             migrate(c);
-            return parse(JsonOut.read(store, key(c, m ?? mode, assist)));
+            return parse(JsonOut.read(store, key(c, m ?? mode, assist, challenge)));
         }
 
-        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode, b.lineAssist), write(b));
+        /// <summary>the run that will ride as the ghost on course `c`, or null</summary>
+        public Best loadGhost(Course c)
+        {
+            var own = loadBest(c);
+            return loadLent(c, own) ?? own;
+        }
+
+        /// <summary>Speed's best on `c` when Challenge's `own` has no ghost to ride against, else null</summary>
+        Best loadLent(Course c, Best own)
+        {
+            if (challenge == null || own?.hasGhost == true) return null;
+            var speed = parse(JsonOut.read(store, key(c, mode, assist)));
+            return speed?.hasGhost == true ? speed : null;
+        }
+
+        void loadBests(Course c)
+        {
+            best = loadBest(c);
+            lent = loadLent(c, best);
+        }
+
+        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode, b.lineAssist, b.challenge), write(b));
 
         /// <summary>BUG-055: move a best saved before bests were per mode (`ghost:&lt;pack&gt;:&lt;course&gt;`) to its mode's key</summary>
         void migrate(Course c)
@@ -154,6 +190,7 @@ namespace SnowboardAnywhere.Sim
             };
             if (o.TryGetValue("jumpMode", out var jm) && jm is string js && WireText.TryParse(js, out JumpMode saved)) b.jumpMode = saved;
             if (o.TryGetValue("lineAssist", out var la) && la is string las) b.lineAssist = las;
+            if (o.TryGetValue("challenge", out var ch) && ch is string style) b.challenge = GhostStyles.Parse(style);
             return b;
         }
 
@@ -168,20 +205,23 @@ namespace SnowboardAnywhere.Sim
             };
             if (b.jumpMode != null) fields.Add(("jumpMode", JsonOut.str(WireText.Of(b.jumpMode.Value))));
             if (b.lineAssist != null) fields.Add(("lineAssist", JsonOut.str(b.lineAssist)));
+            if (b.challenge != null) fields.Add(("challenge", JsonOut.str(WireText.Of(b.challenge.Value))));
             return JsonOut.obj(fields.ToArray());
         }
 
         /// <summary>
-        /// BUG-055: the Jump height or the line assist (its label, null off) changed: a run in progress is
-        /// cancelled, and the best shown is the new rules'
+        /// The Jump height, the line assist (its label, null off) or the mode (Challenge's ghost style, null in Speed)
+        /// changed: a run in progress is cancelled, and the best shown is the new rules'
         /// </summary>
-        public void setMode(JumpMode m, string lineAssist = null)
+        public void setMode(JumpMode m, string lineAssist = null, GhostStyle? challengeStyle = null)
         {
-            if (m == mode && lineAssist == assist) return;
-            string why = m != mode ? "Jump height changed" : "Line assist changed";
-            mode = m; assist = lineAssist;
+            if (m == mode && lineAssist == assist && challengeStyle == challenge) return;
+            string why = m != mode ? "Jump height changed"
+                : lineAssist != assist ? "Line assist changed"
+                : challenge == null || challengeStyle == null ? "Time trial mode changed" : "Ghost style changed";
+            mode = m; assist = lineAssist; challenge = challengeStyle;
             if (state == TrialState.running) cancel(why);
-            else if (course != null) best = loadBest(course);
+            else if (course != null) loadBests(course);
         }
 
         /// <summary>All course starts within `maxDist` m.</summary>
@@ -245,7 +285,7 @@ namespace SnowboardAnywhere.Sim
             if (next >= c0.checkpoints.Length && Geom2D.Length(c0.finish[0] - r.X, c0.finish[1] - r.Y) < FINISH_R)
             {
                 bool isBest = best == null || time < best.time;
-                var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode, lineAssist = assist };
+                var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode, lineAssist = assist, challenge = challenge };
                 if (isBest) saveBest(c0, rec);
                 var prev = best;
                 state = TrialState.idle; course = null;
@@ -261,7 +301,7 @@ namespace SnowboardAnywhere.Sim
             candidates = Starts.First(g => g.Courses.Contains(first)).Lines.ToList();
             SortLeftToRight(r);
             // until the rider crosses a line, show the nearest start's course
-            course = first; best = loadBest(first);
+            course = first; loadBests(first);
             next = 0; along = Courses.nearestOnCourse(first, r.X, r.Y).along;
             lastX = r.X; lastY = r.Y;
             onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.armed, course = first, best = best });
@@ -296,12 +336,12 @@ namespace SnowboardAnywhere.Sim
 
         void Start(Course c, Rider r, bool tuck)
         {
-            course = c; best = loadBest(c);
+            course = c; loadBests(c);
             state = TrialState.running; time = 0; next = 0; offFor = 0;
             splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart();
             sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
             candidates.Clear();
-            onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best });
+            onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best, lent = lent });
         }
 
         /// <summary>leftmost first as the rider faces: their travel, or their heading when nearly still (stable)</summary>
@@ -319,8 +359,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Ghost pose at the current run time (interpolated), or null.</summary>
         public GhostSample ghostAt(double t)
         {
-            if (best?.hasGhost != true || state != TrialState.running) return null;
-            var s = best.samples;
+            if (ghost?.hasGhost != true || state != TrialState.running) return null;
+            var s = ghost.samples;
             if (t >= s[s.Length - 1].t) return s[s.Length - 1];
             int lo = 0, hi = s.Length - 1;
             while (hi - lo > 1) { int m = (lo + hi) >> 1; if (s[m].t <= t) lo = m; else hi = m; }

@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.Sim
         public void Update(TimeTrial trial, double dt)
         {
             Pass = GhostPass.None;
-            var best = trial.best;
+            var best = trial.ghost;
             Live = trial.state == TrialState.running && trial.course != null && best != null && best.hasGhost;
             if (!Live) { Reset(); return; }
             if (best != _best || trial.course != _course) Project(best, trial.course);

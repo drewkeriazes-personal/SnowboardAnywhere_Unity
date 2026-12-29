@@ -40,6 +40,19 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 
 Every action can be rebound in Settings > Controls. Menus take the arrows or the D-pad, Enter or ✕ to pick and Esc or ○ to go back. A new game has a quiet HUD: height, snow, run name and keys fade while they have no news (Settings > Map and world > HUD). Gear, on the main and pause menus, opens the gear room: change your outfit, board and goggles on your rider, pick any colour on a wheel and keep outfits of your own.
 
+## Time trial
+
+Race the clock and your best run's ghost, in one of two modes (Settings > Gameplay > Time trial mode). **Speed**, the default, is the plain mountain: the ghost's trail is looks only. In **Challenge** the trail changes your ride, by Ghost style:
+
+| Ghost style | In Challenge |
+| --- | --- |
+| Ice | a fast, slippery path between snow banks you can ride like a luge run |
+| Heavenly | a gold line that pushes you along |
+| Fire | a path burned to bare ground that slows you |
+| Shadow | no ability: looks only |
+
+Each style keeps its own Challenge bests, so they never replace a Speed best.
+
 ## Resorts and music
 
 Resort packs are built and published by [MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere). The game downloads them into your user folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\packs` on Windows). From the command line:

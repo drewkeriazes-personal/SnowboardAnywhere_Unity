@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts?.Markers.SetActive(look.ShowMarkers);
             if (Trial != null)
             {
-                Trial.Ghost.Style = GhostLook.Parse(s.str("ghostStyle"));
+                Trial.Ghost.Style = GhostStyles.Parse(s.str("ghostStyle"));
                 Trial.Ghost.Abilities = s.on("ghostAbilities");
             }
             if (all || what == "newSnow") _snowCover = look.NewSnow;

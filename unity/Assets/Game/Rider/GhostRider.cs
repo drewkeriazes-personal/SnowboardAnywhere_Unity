@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>how the ghost's lasting path rides, for the player's rider (the rider's SnowPatch)</summary>
         public GhostPatch Patch { get; } = new GhostPatch();
         bool Freezes => Look.Ability == GhostAbility.Freeze;
-        /// <summary>Settings > Time trial > Ghost abilities: the trail changes the ride (and Ice's banks stand); off, looks only</summary>
+        /// <summary>Challenge (Settings > Time trial): the trail changes the ride (and Ice's banks stand); off (Speed), looks only</summary>
         public bool Abilities
         {
             get => _abilities;
