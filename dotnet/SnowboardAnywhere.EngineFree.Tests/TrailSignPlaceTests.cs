@@ -177,8 +177,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var top = Split(f).Stations.Single();
             Assert.That(Find(f, new Hill { Half = 0, Trees = 999 }).Value.Y, Is.EqualTo(top.Y).Within(12),
                 "beside the top where there is room");
-            var past = Find(f, new Hill { Half = 0, Trees = 999 }, (top.X, top.Y, 12)).Value;
-            Assert.That(Geom2D.Length(past.X - top.X, past.Y - top.Y), Is.InRange(12, 35), "read from the top, ahead of him");
+            var past = Find(f, new Hill { Half = 0, Trees = 999 }, (top.X, top.Y, 16)).Value;
+            Assert.That(Geom2D.Length(past.X - top.X, past.Y - top.Y), Is.InRange(16, 35), "read from the top, ahead of him");
         }
 
         [Test]
