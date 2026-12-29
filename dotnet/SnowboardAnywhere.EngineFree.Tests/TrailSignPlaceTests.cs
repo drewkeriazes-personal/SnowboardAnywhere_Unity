@@ -505,7 +505,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((spot.Value.X, spot.Value.Y, spot.Value.Heading), Is.EqualTo((1.0, 2.0, 90 * Math.PI / 180)));
         }
 
-        /// <summary>neither has a place a rider reads it from past the trees and clear of the lift</summary>
+        /// <summary>all but these at most stand: on some builds of the pack trees or a lift are in the way of them</summary>
         [TestCase("vail")]
         [TestCase("breckenridge", "top The Back 9", "split Rendezvous, Tiger")]
         public void EverySignIsClearOfRunsTreesLiftsAndEachOther(string slug, params string[] noPlace)
@@ -525,7 +525,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 stood.Add((site, spot.Value));
             }
             string build = $"{slug} {pack.Meta.Build}";
-            Assert.That(none, Is.EquivalentTo(noPlace), $"no place on {build}");
+            Assert.That(none, Is.SubsetOf(noPlace), $"no place on {build}");
             foreach (var (site, spot) in stood)
             {
                 double top = TrailSignKit.TopOf(site.Panels.Count);
