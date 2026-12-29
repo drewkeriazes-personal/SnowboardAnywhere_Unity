@@ -42,9 +42,9 @@ namespace SnowboardAnywhere.Game.Lens.Tests
             Assert.That(At(1.2 * x, 1.2 * y).Strength, Is.Zero, "outside");
             Assert.That(At(0.8 * x, 0.8 * y).Strength, Is.EqualTo(1), "well inside");
             double last = 1;
-            for (double k = 0.8; k <= 1; k += 0.01)
+            for (int percent = 80; percent <= 100; percent++)
             {
-                double now = At(k * x, k * y).Strength;
+                double k = percent / 100.0, now = At(k * x, k * y).Strength;
                 Assert.That(now, Is.InRange(last - 0.11, last), $"at {k}");
                 last = now;
             }
