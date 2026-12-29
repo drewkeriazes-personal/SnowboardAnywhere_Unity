@@ -8,8 +8,6 @@
     <RootNamespace>SnowboardAnywhere.RideSounds</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
-    <Compile Include="../../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
     <Compile Include="../../../unity/Assets/Game/Lifts/LiftSounds.cs" />
     <Compile Include="../../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
     <!-- the lodges and the crowd, with the parts of the buildings, props and ride they are declared among -->

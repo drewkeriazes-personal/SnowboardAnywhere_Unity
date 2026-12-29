@@ -36,8 +36,6 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Sheltered.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftSpans.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
-    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
-    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.Bends.cs" />
     <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
