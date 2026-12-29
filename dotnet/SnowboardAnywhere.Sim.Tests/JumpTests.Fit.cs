@@ -114,8 +114,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var j = Jump(JumpSize.Medium);
             double v = Approach(j);
-            // his legs bent in the air, so only the kicker's own limits count
-            Flight At(double by, JumpMode mode, bool soaks = true) =>
+            Flight At(double by, JumpMode mode, bool soaks = false) =>
                 Fly(j, v * by, (r, s) => new Input { Squat = soaks && !r.OnGround }, mode);
             Assert.That(At(1, JumpMode.Real).Quality, Is.EqualTo(LandingQuality.Clean));
             Flight over = At(1.35, JumpMode.Real), far = At(1.7, JumpMode.Real);
@@ -123,7 +122,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(over.LandS, Is.GreaterThan(j.EndS));
             Assert.That(over.Quality, Is.EqualTo(LandingQuality.Sketchy));
             Assert.That(far.Quality, Is.EqualTo(LandingQuality.Crash));
-            Assert.That(At(1.35, JumpMode.Real, false).Quality, Is.EqualTo(LandingQuality.Crash), "on straight legs it is a fall");
+            Assert.That(At(1.7, JumpMode.Real, true).Quality, Is.EqualTo(LandingQuality.Crash), "a squat does not buy a kicker's landing");
             Assert.That(At(1.35, JumpMode.Arcade).Quality, Is.EqualTo(LandingQuality.Clean), "Arcade: as ever");
         }
 

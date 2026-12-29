@@ -19,7 +19,10 @@ namespace SnowboardAnywhere.Sim
         public double Spin, Flip, Air;
         /// <summary>how much of it he soaks, and how much of a bump field it is (0..1)</summary>
         public double Absorb, Bumps;
-        /// <summary>off a kicker, the drop over the one that is a fall (<see cref="AirTune.Drop"/>); 0 off anything else</summary>
+        /// <summary>
+        /// off a kicker, the drop over the one that is a fall (<see cref="AirTune.Drop"/>); 0 off anything else. It stands in for
+        /// what straight legs take: a jump ridden at its sign's speed lands clean with nothing held
+        /// </summary>
         public double Kicker;
         /// <summary>what tipping off a rail left to pay (<see cref="GrindState.TipOff"/>)</summary>
         public double TipOff;
@@ -68,7 +71,7 @@ namespace SnowboardAnywhere.Sim
         {
             double drop = LandTune.Drop(t.Impact), off = Math.Abs(t.Off) / D2R, flipOff = Tricks.OffWhole(t.Flip);
             bool spun = Math.Abs(t.Spin) >= Tricks.CleanSpin;
-            double turn = spun ? Share(off, tune.Clean, tune.Catch) : 0, hit = drop / tune.Limit(t.Absorb, t.Bumps);
+            double turn = spun ? Share(off, tune.Clean, tune.Catch) : 0, hit = drop / tune.Limit(t.Kicker > 0 ? 1 : t.Absorb, t.Bumps);
             bool rail = t.TipOff >= Grind.SketchyAt, flip = flipOff > FlipClean;
             bool hop = t.Air <= HopAir && t.Impact <= HopImpact;
             bool falls = t.TipOff >= Grind.FallAt || flipOff > FlipCrash || hit >= 1 || t.Kicker >= 1;

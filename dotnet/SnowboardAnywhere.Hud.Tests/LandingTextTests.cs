@@ -20,9 +20,11 @@ namespace SnowboardAnywhere.Hud.Tests
             var r = new Rider(new PlaneGround(0), null) { PressMode = PressMode.Off, JumpMode = mode, Discipline = on };
             r.Reset(0, 0, 0);
             r.LeaveSnow(Tuning.LateNever);
-            r.Z = up; r.Vy = 8; r.Heading = r.Spin = spin * Deg; r.Flip = flip * Deg; r.Rail.TipOff = tip;
+            r.Z = up; r.Vy = 8; r.Heading = r.Spin = spin * Deg; r.Flip = flip * Deg;
             var said = new List<string>();
             _ = new LandingText(r, () => metric, (text, ms) => { Assert.That(ms, Is.EqualTo(HudText.TrickMs)); said.Add(text); });
+            r.Update(Plane.DT, new Input { Squat = soak });
+            r.Rail.TipOff = tip; // once he is under way: moved by hand, he is off the rail
             bool down = false;
             r.Landed += _ => down = true;
             for (int i = 0; i < 600 && !down; i++) r.Update(Plane.DT, new Input { Squat = soak || r.AirTime > late });
@@ -70,19 +72,20 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(Said(3, mode: JumpMode.Arcade), Is.Null);
         }
 
-        /// <summary>a trick that is no landing's, as a butter's, never takes the last landing's fault</summary>
+        /// <summary>up again after a slam, the next fall is its own</summary>
         [Test]
         public void ALaterFallIsNotTheLandings()
         {
             var r = new Rider(new PlaneGround(0), null) { PressMode = PressMode.Off };
             r.Reset(0, 0, 0);
             r.LeaveSnow(Tuning.LateNever);
-            r.Z = 2.5; r.Vy = 8;
+            r.Z = 3; r.Vy = 8;
             string said = null;
             _ = new LandingText(r, () => false, (text, _) => said = text);
             for (int i = 0; i < 600 && said == null; i++) r.Update(Plane.DT, new Input());
-            Assert.That(said, Does.StartWith("Sketchy"));
-            for (int i = 0; i < 60; i++) r.Update(Plane.DT, new Input());
+            Assert.That(said, Does.StartWith("Landed flat"));
+            for (int i = 0; i < 20 * 120 && r.Crashed > 0; i++) r.Update(Plane.DT, new Input());
+            Assert.That(r.Crashed, Is.LessThanOrEqualTo(0), "up again");
             said = null;
             r.Crash(1.3);
             Assert.That(said, Is.Null, "nothing known, nothing said");

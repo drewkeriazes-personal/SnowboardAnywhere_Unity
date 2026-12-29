@@ -185,6 +185,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var d = Drop(2, 320);
             Assert.That(d.Trick, Is.EqualTo("Backside 360"));
             Assert.That(angle(d.R.Heading), Is.EqualTo(-40).Within(0.5));
+            d = Drop(1.4, 124);
+            Assert.That((d.L.Quality, d.Trick), Is.EqualTo((LandingQuality.Sketchy, (string)null)), "too far across to have made it");
         }
 
         [Test]
@@ -306,6 +308,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(LandingAim.GetLow(r), Is.False);
             r.Update(DT, new Input());
             Assert.That(LandingAim.GetLow(r), Is.True, "let go again");
+            r.OffKicker = true;
+            Assert.That(LandingAim.GetLow(r), Is.False, "off a kicker a squat changes nothing");
         }
 
         /// <summary>over the last of a slope and down onto the flat: under him now is soft, where he comes down is not</summary>

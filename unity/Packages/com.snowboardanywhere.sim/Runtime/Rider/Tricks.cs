@@ -76,9 +76,11 @@ namespace SnowboardAnywhere.Sim
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             var tune = r.LandTune;
             bool hill = tune.On && !pipe.HasValue;
+            double off = LandingAim.Off(r);
+            bool slides = Math.Abs(off) <= LandingAim.SlidesTo;
             var v = LandingJudge.Judge(new Touchdown
             {
-                Impact = impact, Align = align, Off = LandingAim.Off(r), Spin = r.Spin, Flip = r.Flip, Air = r.AirTime,
+                Impact = impact, Align = align, Off = off, Spin = r.Spin, Flip = r.Flip, Air = r.AirTime,
                 Absorb = r.Absorb, Bumps = Jumps.Bumps(r), Grab = input.Grab, Pipe = pipe.HasValue, CleanShare = pipe?.Cost ?? 1,
                 // tipped off a rail: what that costs is settled here, where the board meets the snow
                 TipOff = r.Rail.TipOff,
@@ -103,9 +105,9 @@ namespace SnowboardAnywhere.Sim
             if (v.Wobbles) r.LandingShock = Math.Max(r.LandingShock, 0.6);
             if (r.Crashed <= 0)
             {
-                // in Realistic a spin ridden out sketchy is still that spin
+                // in Realistic a spin he slides out of is still that spin; further across he never made it
                 string name = flipped > 0 ? TrickName(r.Flip, r.Spin, flipped)
-                    : (clean || hill) && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
+                    : (clean || hill && slides) && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
                 if (name.Length > 0) r.RaiseTrickLanded(SwitchName(name, r.Switch));
                 r.LandTrick = name.Length > 0 ? SwitchName(name, r.Switch) : ""; r.LandStep = r.Steps;
                 EdgeModel.OpenSettle(r, pipe.HasValue);

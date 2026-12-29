@@ -244,8 +244,8 @@ namespace SnowboardAnywhere.Sim.Tests
             public bool Crashed;
         }
 
-        /// <summary>ride from `from` m along the line at `v0` (m/s along it, groomed, no input but, with `soaks`, bent legs in the air) until the run-out ends</summary>
-        static JumpRun Ride(JumpShape j, IGround g, double v0, double from = -10, bool soaks = false)
+        /// <summary>ride from `from` m along the line at `v0` (m/s along it, groomed, no input) until the run-out ends</summary>
+        static JumpRun Ride(JumpShape j, IGround g, double v0, double from = -10)
         {
             j.PointAt(from, out double x, out double y);
             var r = new Rider(g, null) { PressMode = PressMode.Off };
@@ -261,7 +261,6 @@ namespace SnowboardAnywhere.Sim.Tests
             bool wasOn = true;
             for (double t = 0; t < 10; t += DT)
             {
-                inp.Squat = soaks && !r.OnGround;
                 r.Update(DT, inp);
                 double s = (r.X - j.X) * Math.Sin(j.Heading) + (r.Y - j.Y) * Math.Cos(j.Heading);
                 if (r.OnGround && s < j.LipS && double.IsNaN(run.TakeoffS)) run.LipSpeed = Geom2D.Length(r.Vx, r.Vy);
@@ -275,13 +274,13 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>the run-in speed that reaches the lip at `lip` m/s (friction and drag on the ramp found by riding it)</summary>
-        static JumpRun RideAt(JumpShape j, IGround g, double lip, double from = -10, double within = 0.02, bool soaks = false)
+        static JumpRun RideAt(JumpShape j, IGround g, double lip, double from = -10, double within = 0.02)
         {
             double v0 = Math.Sqrt(lip * lip + 2 * 9.81 * j.LipHeight);
             JumpRun run = null;
             for (int i = 0; i < 8; i++)
             {
-                run = Ride(j, g, v0, from, soaks);
+                run = Ride(j, g, v0, from);
                 if (Math.Abs(run.LipSpeed - lip) < within * lip) break;
                 v0 *= lip / run.LipSpeed;
             }

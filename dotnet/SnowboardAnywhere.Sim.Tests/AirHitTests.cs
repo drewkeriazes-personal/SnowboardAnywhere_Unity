@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Sim.Tests
 
         static (double, double, double, double, double, double, double) State(Rider r) => (r.X, r.Y, r.Z, r.Vx, r.Vy, r.Vz, r.Heading);
 
-        static void Step(Rider r, Input input = null) => r.Update(DT, input ?? new Input());
+        static void Step(Rider r, Input input = null) => r.Update(DT, input ?? new Input { Squat = !r.OnGround }); // legs bent: these are 6 m drops
 
         /// <summary>steps until he hits something; false when he comes down without</summary>
         static bool Hits(Rider r)
