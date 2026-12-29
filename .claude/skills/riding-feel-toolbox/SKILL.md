@@ -139,7 +139,7 @@ Paths: `S/` is `unity/Packages/com.snowboardanywhere.sim/Runtime/`, `R/` is `S/R
 | Dec 23 | "when you try to turn with the stick and the r2l2 it cancels eachother out and nothing happens." | Two inputs add up or one wins; never zero | #833 |
 | Dec 23 | "it should be more fluid and follow the same rules for the leaning and body weight shifting" | One weight rule across moves | #849 |
 | Dec 23 | "balance is harder, the harder the skill youre attempting" | Difficulty from one number | #842 |
-| Dec 29 | Asked what a trigger held in the air should do: "Hold it across" | A held control holds; a spin is asked for by a wind-up or the stick | #849 |
+| Dec 29 | After riding a trigger that held the board across in the air: "should keep rotating the board with the r2 l2 hold" | Held to the end, a trigger in the air keeps turning him; part way it holds the board there | #849 |
 | Dec 23 | "it should be CLEAR if you go to one side you crash, more rumble more lean more arm wobble etc." | Warn before every fall | #860 |
 
 Also: rails may now be a little too easy (a note on #771, Dec 23, passed on in someone else's wording). Skating by itself (#886) and sprint without stamina (#885) are Drew's asks too, but the cards put them in other words.
