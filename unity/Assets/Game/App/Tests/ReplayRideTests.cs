@@ -188,13 +188,20 @@ namespace SnowboardAnywhere.Game.App.Tests
             View(new ReplayKeys { Clean = true });
             Assert.True(_app.Hud.el.ClassListContains("clean"), "H: the clean view");
             Assert.False(_app.Hud.replayBar.Visible);
+            var marks = new UiMarks(_app);
+            for (int i = 0; i < 3; i++) yield return null; // the panel lays them out and draws them
+            marks.AssertOnScreen("before the photo");
             View(new ReplayKeys { Photo = true });
-            Assert.AreEqual(Visibility.Hidden, _app.Hud.el.style.visibility.value, "no HUD in the photo");
+            Assert.True(Replays.TakingPhoto);
             for (int i = 0; i < 10 && Replays.TakingPhoto; i++) yield return null;
             Assert.False(Replays.TakingPhoto);
             Assert.NotNull(Replays.LastPhoto);
             Assert.True(File.Exists(Replays.LastPhoto), Replays.LastPhoto);
             Assert.Greater(new FileInfo(Replays.LastPhoto).Length, 1000, "a PNG of the view");
+            UiMarks.AssertNotIn(Replays.LastPhoto);
+            yield return null;
+            marks.AssertOnScreen("after the photo");
+            marks.Remove();
 
             View(new ReplayKeys { NextCamera = true });
             Assert.AreEqual(ReplayCamera.Follow, Replays.Viewer.Camera);

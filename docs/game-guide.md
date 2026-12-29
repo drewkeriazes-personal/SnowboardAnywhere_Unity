@@ -252,7 +252,7 @@ K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the l
 | H | hide the HUD |
 | - / = | zoom |
 | , / . | move the sun |
-| P | save a shot of the view without the HUD to `shots` in your user folder |
+| P | save a shot of the view without the HUD or pop-ups to `shots` in your user folder |
 | K or Esc | close |
 
 On a controller: Cross plays and pauses, D-pad left / right scrub, L1 / R1 change the speed, Triangle changes the camera, Square hides the HUD and Circle closes. In the free camera the left stick moves (push it a little for small moves), the right stick looks, L2 / R2 go down / up and L3 held goes fast.

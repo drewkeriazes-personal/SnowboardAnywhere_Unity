@@ -10,7 +10,6 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -27,7 +26,7 @@ namespace SnowboardAnywhere.Game.App
         public Rewind Rewind { get; } = new Rewind();
         public bool ViewerOpen { get; private set; }
         public bool Rewinding { get; private set; }
-        /// <summary>a photo is being taken this frame: the HUD stays hidden until it is written</summary>
+        /// <summary>a photo is being written: the next P waits for it</summary>
         public bool TakingPhoto { get; private set; }
         /// <summary>the last photo written (null before one)</summary>
         public string LastPhoto { get; private set; }
@@ -151,8 +150,8 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// P: the view without the HUD or the bar (TS saves the canvas, under the page's HUD), named from the camera's
-        /// spot and bearing, into the user folder's shots/
+        /// P: the view without any UI, which stays on the screen (TS saves the canvas, under the page), named from the
+        /// camera's spot and bearing, into the user folder's shots/
         /// </summary>
         void TakePhoto()
         {
@@ -164,7 +163,6 @@ namespace SnowboardAnywhere.Game.App
             string name = $"{_slug}_{x.ToString("0.0", inv)}_{y.ToString("0.0", inv)}_{bearing.ToString("0", inv)}.png";
             string path = Path.Combine(_shotsDir, name);
             TakingPhoto = true;
-            _hud.el.style.visibility = Visibility.Hidden;
             _scene.SaveShot(path, error =>
             {
                 TakingPhoto = false;
