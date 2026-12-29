@@ -18,6 +18,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     {
         /// <summary>the Forest setting on High (Settings.ApplyQuality): every stem the stands hold</summary>
         const double High = 1;
+        /// <summary>the most of the cover the lift lines may take: a cut line is narrow, so more means the cut is too wide</summary>
+        const double LiftShare = 0.02;
 
         static IEnumerable<string> Packs() => Directory.GetFiles(Path.Combine(Repo.Root, "fixtures", "forest"), "*.json")
             .Select(Path.GetFileNameWithoutExtension).OrderBy(s => s, StringComparer.Ordinal);
@@ -29,7 +31,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             var fx = (Dictionary<string, object>)Json.Parse(File.ReadAllText(file));
             string dir = Path.Combine(Repo.Packs, slug);
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
-            var gen = new TreeGenerator(PackReader.Load(dir), Repo.Contract);
+            // the band is the stands' against the lidar's trees; the lift lines cut from them are held to their own share below
+            var pack = PackReader.Load(dir);
+            TreeGenerator gen = new TreeGenerator(pack, Repo.Contract, liftCut: false), shipped = new TreeGenerator(pack, Repo.Contract);
             Assert.That(gen.Pack.Meta.Stands, Is.Not.Null, $"{slug}: a pack without stands draws no stems to hold against the lidar");
             var fails = new List<string>();
             foreach (Dictionary<string, object> p in (List<object>)fx["points"])
@@ -38,6 +42,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 var lidar = (Dictionary<string, object>)p["lidar"];
                 var band = (Dictionary<string, object>)p["band"];
                 var cells = CellsWithin(gen, x, y, band.Keys.Max(Metres)).ToList();
+                var cut = CellsWithin(shipped, x, y, band.Keys.Max(Metres)).ToList();
                 foreach (var kv in band)
                 {
                     var (lo, hi) = ((double)((List<object>)kv.Value)[0], (double)((List<object>)kv.Value)[1]);
@@ -46,6 +51,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                         + $"lidar {share} ({(drawn / share - 1) * 100:+0.00;-0.00}%)";
                     TestContext.WriteLine(line);
                     if (drawn < lo || drawn > hi) fails.Add(line);
+                    double lifts = 1 - CrownCover.Around(cut, x, y, Metres(kv.Key)) / drawn;
+                    TestContext.WriteLine($"  the lift lines take {lifts * 100:F2}% of it");
+                    if (lifts < 0 || lifts > LiftShare) fails.Add($"{line}: the lift lines take {lifts * 100:F2}%");
                 }
             }
             Assert.That(fails, Is.Empty, $"{slug} ({gen.Pack.Meta.Build}): the drawn crown cover is outside the lidar's band");
