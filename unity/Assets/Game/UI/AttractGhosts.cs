@@ -50,23 +50,27 @@ namespace SnowboardAnywhere.Game.UI
         readonly List<Ghost> _ghosts = new List<Ghost>();
         readonly Plane[] _planes = new Plane[6];
         readonly List<string> _presets = new List<string>(Settings.OUTFIT_PRESETS.Keys);
-        /// <summary>the body the last Dress picked (null before one)</summary>
+        /// <summary>the body picked in the settings, one for all of them (RiderRig's shared body)</summary>
         RiderLook _look;
         Camera _cam;
         double _t;
         int _frame;
 
-        /// <summary>the takes' riders on <paramref name="ground"/> (the ground normal under a pose, and the terrain in the way)</summary>
-        public AttractGhosts(List<AttractGhost> takes, IGround ground)
+        /// <summary>
+        /// the takes' riders on <paramref name="ground"/> (the ground normal under a pose, and the terrain in the way), on the
+        /// body <paramref name="s"/> picks (the default one without)
+        /// </summary>
+        public AttractGhosts(List<AttractGhost> takes, IGround ground, Settings s = null)
         {
             _ground = ground;
+            _look = s == null ? RiderLook.Default : Body(s);
             _root = new GameObject("Attract ghosts").transform;
             foreach (var t in takes) Add(t);
         }
 
         /// <summary>
         /// one more take's rider, hidden until the next <see cref="Restart"/> fits its window (TS add: the replay viewer's
-        /// saved take rides behind the menu at once), on the body the last <see cref="Dress"/> picked
+        /// saved take rides behind the menu at once), built once, on the picked body and in the take's gear
         /// </summary>
         public void Add(AttractGhost ghost)
         {
@@ -77,14 +81,16 @@ namespace SnowboardAnywhere.Game.UI
                 Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
             };
             var mats = Materials();
-            var view = new RiderView(_root, mats) { Ragdoll = false, Cloth = false }; // the backdrop is far from the camera
+            var view = new RiderView(_root, mats, _look, rider.Discipline, rider.Goofy, shared: true)
+            {
+                Ragdoll = false, Cloth = false, // the backdrop is far from the camera
+            };
             view.Group.name = $"Ghost {i} ({ghost.file})";
             // an unknown outfit picks a preset by the ghost's place, as TS's build
             string outfit = Settings.OUTFIT_PRESETS.ContainsKey(take.outfit ?? "") ? take.outfit : _presets[i % _presets.Count];
             var o = Settings.OUTFIT_PRESETS[outfit];
             view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
             view.SetLens(Settings.OUTFIT_LENS[outfit]); // the lens that outfit comes with
-            if (_look != null) view.SetLook(_look);
             view.Group.gameObject.SetActive(false);
             _ghosts.Add(new Ghost { Take = ghost, Rider = rider, View = view, Mats = mats });
         }
@@ -92,9 +98,11 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the ghosts ride on the body the player picked in Settings > Rider > Outfit > Rider model, in their own outfits</summary>
         public void Dress(Settings s)
         {
-            _look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
+            _look = Body(s);
             foreach (var g in _ghosts) g.View.SetLook(_look);
         }
+
+        static RiderLook Body(Settings s) => RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
 
         /// <summary>
         /// the outfit on the see-through template, opaque until a fade: it writes depth as an opaque body does (three.js
@@ -177,7 +185,7 @@ namespace SnowboardAnywhere.Game.UI
             // between full updates further out: slide by the change of position
             else g.View.Group.position += WorldFrame.Dir(s.x - g.Px, s.y - g.Py, s.z - g.Pz);
             g.Px = s.x; g.Py = s.y; g.Pz = s.z;
-            // after the pose, which builds a new rig for the take's gear: every renderer on and casting, its board solid
+            // a rig not seen yet, the first or another body's: every renderer on and casting, its board solid
             if (g.Rig != g.View.Rig) { g.Rig = g.View.Rig; g.Alpha = g.Lod = -1; g.Shadow = true; }
             Fade(g, (float)g.Take.alpha(lt), far);
             if (pose) Lod(g, far ? 2 : d > NearM ? 1 : 0);

@@ -47,6 +47,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly GameObject model;
         /// <summary>each cloth region's chain: the bone of segment 0 and 1 (null where the model carries none)</summary>
         readonly int[][] regionChain = new int[8][];
+        /// <summary>where each region's chain runs, or null for none (<see cref="RegionPoints"/>)</summary>
+        Vector3[][] chainPoints;
         /// <summary>each hand's shape key on a renderer, as (renderer, its blend shape index, the hand)</summary>
         readonly List<(SkinnedMeshRenderer r, int shape, int hand)> grips = new List<(SkinnedMeshRenderer, int, int)>();
         /// <summary>each hand (left, right) from its loose fist (0) to open round a board's edge (1)</summary>
@@ -72,23 +74,27 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             if (Look.Face != FacePiece.Bare)
                 Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
-            var parts = near.Select(r => Import(root, r)).ToList();
-            var far = lod != null ? Import(root, lod) : null;
-            BuildChains(farOnly && far != null ? new List<Source> { far } : parts);
+            // a body another rig wears needs only its bones: the meshes and the chains' places are made
+            var parts = sharedBody != null ? null : near.Select(r => Import(root, r)).ToList();
+            var far = sharedBody != null || lod == null ? null : new List<Source> { Import(root, lod) };
+            chainPoints = sharedBody?.ChainPoints ?? RegionPoints(farOnly && far != null ? far : parts);
+            BuildChains();
             SpreadJoints();
+            SkinnedMeshRenderer Worn(string name, List<Source> from, Part? only) =>
+                Skin(name, sharedBody != null ? sharedBody.Meshes[name] : Assemble(from, only));
             if (farOnly)
             {
-                var one = Skin("body far", Assemble(far != null ? new List<Source> { far } : parts, null));
+                var one = Worn("body far", far ?? parts, null);
                 return (one, one);
             }
-            var head = Skin("body head", Assemble(parts, Part.Head));
-            var core = Skin("body core", Assemble(parts, Part.Core));
-            var limbs = Skin("body limbs", Assemble(parts, Part.Limbs));
-            if (far == null) HangBoots();
+            var head = Worn("body head", parts, Part.Head);
+            var core = Worn("body core", parts, Part.Core);
+            var limbs = Worn("body limbs", parts, Part.Limbs);
+            if (lod == null) HangBoots();
             else
             {
                 var lods = body.gameObject.AddComponent<LODGroup>();
-                var farBody = Skin("body far", Assemble(new List<Source> { far }, null));
+                var farBody = Worn("body far", far, null);
                 lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()), new LOD(0, new Renderer[] { farBody }) });
                 lods.RecalculateBounds();
             }
@@ -259,25 +265,31 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// pivot) to the mean of its highest (the free edge), with a joint halfway, as the code-built chains: the hem's four
         /// quadrants on the hips (only with all four), each cuff on its shin, the hood on the chest
         /// </summary>
-        void BuildChains(List<Source> parts)
+        void BuildChains()
         {
-            var at = new List<(Vector3 p, float along)>[8];
-            for (int g = 0; g < 8; g++) at[g] = new List<(Vector3, float)>();
-            foreach (var s in parts)
-                for (int i = 0; i < s.pos.Length; i++)
-                    if (s.cloth[i].x > 0) at[(int)RegionOf(s.col[i])].Add((s.pos[i], s.cloth[i].y));
             var hem = new[] { Region.HemRight, Region.HemBack, Region.HemLeft, Region.HemFront };
-            if (hem.All(g => ChainPoints(at[(int)g]) != null))
-                foreach (var g in hem) regionChain[(int)g] = Chain(B.Hips, true, ChainPoints(at[(int)g]));
+            if (hem.All(g => chainPoints[(int)g] != null))
+                foreach (var g in hem) regionChain[(int)g] = Chain(B.Hips, true, chainPoints[(int)g]);
             var single = new[]
             {
                 (Region.CuffLeft, B.LeftLeg, false), (Region.CuffRight, B.RightLeg, false), (Region.Hood, B.Spine2, true),
             };
             foreach (var (g, parent, onCore) in single)
             {
-                var pts = ChainPoints(at[(int)g]);
+                var pts = chainPoints[(int)g];
                 if (pts != null) regionChain[(int)g] = Chain(parent, onCore, pts);
             }
+        }
+
+        /// <summary>each region's chain points in the parts (<see cref="ChainPoints"/>), by its number</summary>
+        static Vector3[][] RegionPoints(List<Source> parts)
+        {
+            var at = new List<(Vector3 p, float along)>[8];
+            for (int g = 0; g < 8; g++) at[g] = new List<(Vector3, float)>();
+            foreach (var s in parts)
+                for (int i = 0; i < s.pos.Length; i++)
+                    if (s.cloth[i].x > 0) at[(int)RegionOf(s.col[i])].Add((s.pos[i], s.cloth[i].y));
+            return Array.ConvertAll(at, ChainPoints);
         }
 
         /// <summary>a region's pivot, middle and free end in three.js's frame (Chain's), or null when it has no length</summary>
@@ -407,7 +419,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>find each hand's key on the rig's renderers</summary>
         void FindGrips()
         {
-            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 for (int k = 0; k < GripKeys.Length; k++)
                 {
                     int i = r.sharedMesh.GetBlendShapeIndex(GripKeys[k]);

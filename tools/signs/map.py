@@ -18,6 +18,7 @@ def main(pack, listing, out):
     meta = json.loads((pack / "meta.json").read_text())
     runs = json.loads((pack / "features.json").read_text(encoding="utf-8"))
     rows = [line.split("\t") for line in Path(listing).read_text(encoding="utf-8").splitlines()]
+    rows = [r for r in rows if r[0] != "OffMap"]
     area, c = meta["bounds"], meta["canopy"]
     xs = [p[0] for r in runs["runs"] for p in r["points"]]
     ys = [p[1] for r in runs["runs"] for p in r["points"]]

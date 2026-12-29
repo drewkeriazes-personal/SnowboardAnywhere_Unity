@@ -274,7 +274,7 @@ Shader "SnowboardAnywhere/Terrain"
                     float2 dX = dWpX.xz, dY = dWpY.xz;
                     float closeT = 0.0, soft = lerp(1.0, GROOMED_CLOSE, wGroom), lump = 0.0;
                     float cut = max(skiedK * (1.0 - 0.5 * _TerrainSpring), 0.8 * groove.cover);
-                    TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(wp.y, ngN, vForest, wGroom)) * closeK;
+                    TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(pxy, wp.y, ngN, vForest, wGroom)) * closeK;
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
                     {
                         float3 big = SnowDetail(wp.xz, dX, dY, 3.1, DETAIL_GRAIN);
@@ -389,12 +389,14 @@ Shader "SnowboardAnywhere/Terrain"
                 float aspect = lerp(TREE_ASPECT, BARE_ASPECT, _ForestBare);
                 float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6),
                     CLUMPING * (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
+                float packCov = covW(pxy, _TerrainCovRect[2]);
+                seen *= lerp(1.0, FarCut(cov.x), covK * covW(pxy, _TerrainCovRect[1]) * (1.0 - packCov));
                 float past = 1.0 - treeHere * drawnK, fd = past * seen;
                 float2 toEye = normalize(cam.xz - wp.xz), grain = 0.0; // the perf run's timber crowns off: none
                 TERM_BRANCH if (TERM_ON(TERM_TIMBER_CROWNS) && fd > 0.001) grain = CrownGrain(pxy, float2(toEye.x, -toEye.y), farPix);
                 // the pack's own cover holds the runs, whose edges are cut lines; past it the forest thins out as it does
                 [branch] if (fd > 0.001)
-                    fd = past * lerp(BrokenCover(seen, pxy, wp.y, relief.xy, grain, farPix), seen, covW(pxy, _TerrainCovRect[2]));
+                    fd = past * lerp(BrokenCover(seen, pxy, wp.y, relief.xy, grain, farPix), seen, packCov);
                 [branch] if (fd > 0.001) // FEAT-431: none of it where the ground shows no forest
                 {
                     float2 tone = float2(grain.x, StandTone(wp, pxy, relief.xy, farPix));

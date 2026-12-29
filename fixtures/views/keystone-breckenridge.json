@@ -1,0 +1,7 @@
+[
+ {"label":"dercum", "note":"Breckenridge from the west side of Dercum's summit, 12 to 18 km; the photo: commons.wikimedia.org, Breckenridge Ski Area from Dercum Mountain, Keystone Ski Area", "x":-792, "y":765, "h":228.5, "pitch":-1, "fov":75, "eye":12},
+ {"label":"dercum-near", "note":"the same, zoomed", "x":-792, "y":765, "h":228.5, "pitch":-0.5, "fov":16, "eye":12},
+ {"label":"bergman", "note":"the top of Bergman Express, where a Keystone ride starts", "x":1569, "y":-1023, "h":237.5, "pitch":-2, "fov":75, "eye":6},
+ {"label":"bergman-near", "note":"the same, zoomed", "x":1569, "y":-1023, "h":237.5, "pitch":-1, "fov":16, "eye":6},
+ {"label":"outback", "note":"the Outback, off Wapiti Peak", "x":1088, "y":-3012, "h":242.6, "pitch":-2, "fov":75, "eye":6}
+]

@@ -9,6 +9,8 @@ namespace SnowboardAnywhere.Game.Props
     public interface IPropGround
     {
         double Height(double x, double y);
+        /// <summary>false past the pack's bounds: some bare ground may load there, but no trees or snow, and nobody rides it</summary>
+        bool OnMap(double x, double y);
         double FinestRes(double x, double y);
         /// <summary>false with no mask, or before the tile under (x, y) is in</summary>
         bool MaskHas(double x, double y);
@@ -22,6 +24,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly PackReader pack;
         public PackGround(PackReader pack) { this.pack = pack; }
         public double Height(double x, double y) => pack.TryHeight(x, y, 0, out double h) ? h : double.NaN;
+        public bool OnMap(double x, double y) => pack.Meta.Bounds.Contains(x, y);
         public double FinestRes(double x, double y) => pack.FinestRes(x, y);
         public bool HasMask => pack.Mask != null;
         public bool MaskHas(double x, double y) => pack.Mask != null && pack.Mask.Has(x, y);

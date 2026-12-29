@@ -4,11 +4,9 @@
 // TerrainNoise.hlsl and TerrainGroomed.hlsl.
 #ifndef SBA_TERRAIN_DETAIL
 #define SBA_TERRAIN_DETAIL
+#include "TerrainIce.hlsl"
 
 TEXTURE2D_ARRAY(_SnowDetail); SAMPLER(sampler_SnowDetail);
-// SnowIce.cs: x the lowest ground (pack z), y one over the mountain's height, z the night's refreeze, w new snow over it
-float4 _SnowIceGround;
-float2 _SnowIceDay; // x the day's warmth in the shade at the bottom, y how much more full sun gives
 
 #define DETAIL_GRAIN 0.0
 #define DETAIL_CLODS 1.0
@@ -51,17 +49,7 @@ float3 SnowRibs(float2 p, float2 dx, float2 dy, float2 down, out float2 across)
     return float3(c4 * c2, 3.86 * c4 * c * s * RIB_SLOPE, hold);
 }
 
-// the share of the snow that is ice under a board here (SnowIce.Share, SnowConditions.snowAt). n: the unit normal, TS frame
-float IceShare(float z, float3 n, float canopy, float groomed)
-{
-    float fall = length(n.xz), shade = saturate(0.5 - 0.5 * n.z / max(0.2, fall)), steep = saturate((fall - 0.25) / 0.4);
-    float e = saturate((z - _SnowIceGround.x) * _SnowIceGround.y), trees = saturate((canopy - 0.15) / 0.3);
-    float scoured = e * e * (1.0 - trees) * (0.6 + 0.4 * steep) * (1.0 - 0.6 * shade) * (1.0 - 0.7 * groomed);
-    float slush = saturate(1.4 * _SnowIceDay.x * (0.35 + 0.65 * _SnowIceDay.y * (1.0 - shade)) * (1.0 - 0.75 * e) - 0.25);
-    return saturate(max(_SnowIceGround.z, 0.8 * scoured) * (1.0 - _SnowIceGround.w)) * (1.0 - slush);
-}
-
-// that share as patches a few metres across that cover as much of the ground
+// the ice's share of the snow (IceShare) as patches a few metres across that cover as much of the ground
 float IcePatches(float3 wp, float share)
 {
     float n = smoothstep(0.2, 0.8, 0.65 * vnoise(wp * 0.35) + 0.35 * vnoise(wp * 1.3 + 4.1));

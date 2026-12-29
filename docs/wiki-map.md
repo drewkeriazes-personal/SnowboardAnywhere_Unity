@@ -45,7 +45,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
 - Terrain parks: the pack's `parks` block `unity/Packages/com.snowboardanywhere.pack/Runtime/Parks.cs#ParksBlock` (read as `unity/Packages/com.snowboardanywhere.pack/Runtime/Features.cs#Parks`, for the map and the snow alike), on the 2D map `unity/Assets/Game/UI/Map/ParkLayer.cs#ParkLayer`, painted by `unity/Assets/Game/UI/Map/ParkPaint.cs#ParkPaint`
 - The map's engine-free cores (2D view, base image, mountain view orbit, flight and marks): `unity/Assets/Game/UI/Map/MapViewport.cs#MapViewport`, `unity/Assets/Game/UI/Map/BaseMap.cs#BaseMap`, `unity/Assets/Game/UI/Map/MountainOrbit.cs#MountainOrbit`, `unity/Assets/Game/UI/Map/MountainMarks.cs#MountainMarks`, the map's text `unity/Assets/Game/UI/Map/MapText.cs#MapText`, their input rules over a `MapInput` snapshot `unity/Assets/Game/UI/Map/MapControls.cs#MapControls` (read in `unity/Assets/Game/UI/Map/MapScreen.cs#ReadInput`); tests in `dotnet/SnowboardAnywhere.Map.Tests/`
-- The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
+- The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`, the body they share `unity/Assets/Game/Rider/RiderRigShared.cs#RiderRig`
 - The menu's generated ghost takes (the start-run bot): `unity/Assets/Game/Ride/GhostLines/AttractRide.cs#AttractRide`, `unity/Assets/Game/Ride/GhostLines/GhostLineBot.cs#GhostLineBot`, `unity/Assets/Game/Ride/Editor/AttractRideTool.cs#AttractRideTool`
 - The main menu's title facts and resort card line: `unity/Assets/Game/UI/MenuInfo.cs#MenuInfo`
 

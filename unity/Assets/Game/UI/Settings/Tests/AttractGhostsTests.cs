@@ -126,6 +126,47 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(Drawn(g.View(1), "ski left") && Wears(g.View(1), "#d6ff00"), "in its own gear and outfit");
         }
 
+        static Mesh Worn(RiderView v, string part) => v.Rig.body.Find(part).GetComponent<SkinnedMeshRenderer>().sharedMesh;
+
+        [Test]
+        public void GhostsShareOneBody()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"), Take("board", "goofy", "Neon 90s", 3),
+                Take("ski", "regular", "Neon 90s", 6));
+            foreach (string part in new[] { "body head", "body core", "body limbs", "body far" })
+                for (int i = 1; i < g.count; i++) Assert.AreSame(Worn(g.View(0), part), Worn(g.View(i), part), $"{part} of ghost {i}");
+            Mesh Deck(int i) => g.View(i).Rig.deck.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreNotSame(Deck(0), Deck(1), "each bends its own board");
+            Assert.True(Wears(g.View(0), "#ef4444") && Wears(g.View(1), "#d6ff00"), "each in its own colours");
+        }
+
+        [Test]
+        public void TheFirstPoseBuildsNoRig()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"), Take("board", "goofy", "Classic red", 3),
+                Take("ski", "goofy", "Classic red", 6));
+            var built = Enumerable.Range(0, g.count).Select(i => g.View(i).Rig).ToList();
+            g.Restart(Cam(-30));
+            g.Update(0.6);
+            Assert.AreEqual(g.count, g.shown, "all three ride");
+            for (int i = 0; i < g.count; i++) Assert.AreSame(built[i], g.View(i).Rig, $"ghost {i}: in its take's gear from the start");
+        }
+
+        [Test]
+        public void StartsOnThePickedBody()
+        {
+            var s = Settings.Defaults();
+            s.obj("outfit")["model"] = "original";
+            _ghosts = new AttractGhosts(new List<AttractGhost> { Take("board", "regular", "Classic red") }, _field, s);
+            var rig = _ghosts.View(0).Rig;
+            Assert.AreEqual(RiderModel.Original, rig.Look.Model);
+            _ghosts.Dress(s);
+            Assert.AreSame(rig, _ghosts.View(0).Rig, "the same pick builds nothing");
+            s.obj("outfit")["model"] = "v4";
+            _ghosts.Dress(s);
+            Assert.AreEqual(RiderModel.V4, _ghosts.View(0).Rig.Look.Model, "another pick does");
+        }
+
         /// <summary>every material the ghost wears is at the take's alpha, and it casts no shadow</summary>
         static void Fading(AttractGhosts g, double alpha, string when)
         {
@@ -138,7 +179,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             }
         }
 
-        /// <summary>on both bodies, in the gear the rig starts with and in gear the first pose rebuilds it for</summary>
+        /// <summary>on both bodies, in every gear</summary>
         [UnityTest]
         public IEnumerator FadesWhereItsWindowStartsInFrame([Values] RiderModel model,
             [Values("board regular", "board goofy", "ski regular")] string gear)

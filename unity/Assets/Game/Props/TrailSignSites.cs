@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Game.Props
         public string Id;
         public TrailSignReason Reason;
         public IReadOnlyList<TrailStation> Stations;
+        /// <summary>places closer together and further down, for when none of Stations has room</summary>
+        public IReadOnlyList<TrailStation> Else = Array.Empty<TrailStation>();
         /// <summary>the side to try first: 1 right of the way down, -1 left</summary>
         public int Side = 1;
         public List<TrailPanel> Panels = new List<TrailPanel>();
@@ -69,6 +71,9 @@ namespace SnowboardAnywhere.Game.Props
         const int Backs = 4;
         /// <summary>no place up there: then on down, but this far above the split (m). He has read it by the time he is at it</summary>
         const double Before = 10;
+        /// <summary>still no place: every Closer metres. Where both runs start at the split he stands at the top and reads it
+        /// ahead of him, so there it may be this far past; a run's own name may be this far down it (m; estimates)</summary>
+        const double Closer = 5, PastStart = 20, DownRun = 60;
         /// <summary>where he reads it from (m up the hill): arrow and colour from here, the name from half of it</summary>
         public const double ReadFrom = 40;
         /// <summary>round a bend or in a tight place, where he must see it from at the latest (m): 2 s at 40 km/h, and a cat track
@@ -127,7 +132,8 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = 0; i < panels.Count; i += MostPanels)
                 yield return new TrailSignSite
                 {
-                    Reason = s.Reason, Stations = s.Stations, Side = s.Side, Panels = panels.Skip(i).Take(MostPanels).ToList(),
+                    Reason = s.Reason, Stations = s.Stations, Else = s.Else, Side = s.Side,
+                    Panels = panels.Skip(i).Take(MostPanels).ToList(),
                 };
         }
 
@@ -177,6 +183,14 @@ namespace SnowboardAnywhere.Game.Props
             return places.Select(at => Station(line, at)).ToList();
         }
 
+        /// <summary>every place down `line` between two distances</summary>
+        static List<TrailStation> Every(RunLine line, double from, double to)
+        {
+            var places = new List<TrailStation>();
+            for (double at = Math.Max(0, from); at <= to; at += Closer) places.Add(Station(line, at));
+            return places;
+        }
+
         static TrailStation Station(RunLine line, double at)
         {
             var (x, y) = line.At(at);
@@ -200,6 +214,7 @@ namespace SnowboardAnywhere.Game.Props
             {
                 Reason = TrailSignReason.RunTop, Panels = { Panel(line, 0) },
                 Stations = way == line ? own : Along(way, Math.Max(0, down - Ahead), down - Before).Concat(own).ToList(),
+                Else = Every(line, 0, Math.Min(DownRun, line.Length / 2)),
             };
         }
 
@@ -222,6 +237,7 @@ namespace SnowboardAnywhere.Game.Props
             var site = new TrailSignSite
             {
                 Reason = TrailSignReason.Split, Stations = Along(way, Math.Max(0, down - Ahead), down - Before),
+                Else = Every(way, down - Ahead - Backs * Back, down < Before ? down + PastStart : down - Before),
                 Panels = { Panel(stem, s), Panel(leaving, from) },
             };
             // away from the run that leaves, so the sign is not in its mouth
