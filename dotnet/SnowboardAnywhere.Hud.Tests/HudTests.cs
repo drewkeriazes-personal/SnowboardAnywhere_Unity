@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Hud.Tests
             var st = stats;
             st.debug = debug;
             const double DT = 1.0 / 60;
-            var r = new Rider(new BandGround(), null);
+            // the words are what is tested: TS's ride has the first landing rules
+            var r = new Rider(new BandGround(), null) { LandKnobs = LandTune.Off };
             r.Reset(0, 0, 0);
             var rs = new RunStats(runs(), new MemorySaveStore());
             RunSummary summary = null;
