@@ -214,11 +214,12 @@ namespace SnowboardAnywhere.Sim.Tests
                 var r = new Rider(g, null) { PressMode = PressMode.Off };
                 r.Reset(3, -30, Math.PI);
                 r.LeaveSnow(Tuning.LateNever);
-                r.Z = g.groundHeight(3, -30) + 5; r.Vy = -8; r.Vz = -8 * Math.Tan(25 * D);
+                r.Z = g.groundHeight(3, -30) + 8; r.Vy = -4;
                 return Fall(r);
             }
             Down bumps = On(new MogulPlane(25, 0.7, MogulShape.Default)), plain = On(new PlaneGround(-25));
             TestContext.WriteLine($"into the bumps {f(bumps.L.Impact, 1)} m/s, smooth {f(plain.L.Impact, 1)}");
+            Assert.That(LandTune.Drop(bumps.L.Impact), Is.GreaterThan(LandTune.Real.Stiff), "hard enough to be a fall on smooth snow");
             Assert.That(plain.L.Quality, Is.EqualTo(LandingQuality.Crash));
             Assert.That(bumps.L.Quality, Is.Not.EqualTo(LandingQuality.Crash));
         }
