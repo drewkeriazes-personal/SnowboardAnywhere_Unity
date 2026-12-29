@@ -29,7 +29,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((Cover.SunnySnow, 0.6, SnowDay.fresh, 2), (l.Cover, l.NewSnow, l.Day, l.Month));
             var changed = Game.UI.Settings.TsDefaults();
             foreach (var (k, v) in new (string, object)[] { ("clouds", "sunnysnow"), ("newSnow", "6in"), ("snowDay", "fresh"),
-                ("timeOfDay", 9.5), ("hud", "quiet"), ("riderModelDefault", 2.0) }) changed[k] = v;
+                ("timeOfDay", 9.5), ("hud", "quiet"), ("riderModelDefault", 2.0),
+                ("padDead", 0.12), ("stickDeadDefault", 2.0) }) changed[k] = v;
             Assert.AreEqual(changed.json, Game.UI.Settings.Defaults().json, "and on TS's defaults in all else");
         }
 

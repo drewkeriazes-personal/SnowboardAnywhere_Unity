@@ -20,11 +20,10 @@ namespace SnowboardAnywhere.Sim
         public bool SpinsLeft, SpinsRight;
         /// <summary>the spin they ask for, added to the steer's in the air and as a jump winds up (-1 left .. +1 right)</summary>
         public double Spin;
-        /// <summary>they turn him round, not just the board under him: held to the end, or wound up</summary>
+        /// <summary>they turn him round, not just the board under him: wound up, or with the stick</summary>
         public bool Spinning;
-        /// <summary>let go, he comes out of it to the board's nearer end; what is left of the board's swing in the spin (rad/s)</summary>
+        /// <summary>let go, he comes out of it to the board's nearer end</summary>
         public bool Closing;
-        public double Whirl;
         /// <summary>how long he has charged this jump, and how long he was last in the air (s)</summary>
         public double Charging, Aloft;
         /// <summary>both held: a tuck</summary>
@@ -66,7 +65,7 @@ namespace SnowboardAnywhere.Sim
         public void Clear()
         {
             Square();
-            Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = Whirl = 0;
+            Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = 0;
             FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
             Top = Threw = Checking = Kept = false;
         }

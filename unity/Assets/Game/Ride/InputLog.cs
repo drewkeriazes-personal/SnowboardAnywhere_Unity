@@ -15,7 +15,10 @@ namespace SnowboardAnywhere.Game.Ride
     public sealed class InputLog : IDisposable
     {
         public const long MaxFile = 64L << 20, MaxFolder = 512L << 20;
-        /// <summary>each column's name and what its number is divided by</summary>
+        /// <summary>
+        /// each column's name and what its number is divided by. The sticks are raw; in version 1 they are past the Input System's
+        /// own dead zone
+        /// </summary>
         static readonly (string name, int scale)[] Columns =
         {
             ("stickX", 1000), ("stickY", 1000), ("left", 1000), ("right", 1000), ("buttons", 1), ("speed", 100), ("board", 10), ("travel", 10),
@@ -64,7 +67,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         static string Header(Rider r)
         {
-            var b = new StringBuilder("{\"format\":\"sba-input\",\"version\":1,\"hz\":120,\"columns\":[");
+            var b = new StringBuilder("{\"format\":\"sba-input\",\"version\":2,\"hz\":120,\"columns\":[");
             for (int i = 0; i < Columns.Length; i++) b.Append(i > 0 ? "," : "").Append($"[\"{Columns[i].name}\",{Columns[i].scale}]");
             return b.Append($"],\"buttons\":\"{Buttons}\",\"states\":\"{States}\",\"falls\":\"{string.Join(",", Enum.GetNames(typeof(FallReason)))}\"}}\n").ToString();
         }

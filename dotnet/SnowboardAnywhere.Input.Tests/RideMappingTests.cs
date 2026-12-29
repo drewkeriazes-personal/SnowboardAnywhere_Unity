@@ -10,16 +10,34 @@ namespace SnowboardAnywhere.InputTests
         static Rider OnSnow() => new Rider(null, null) { OnGround = true, IsOnFoot = false, PressMode = PressMode.On };
 
         [Test]
-        public void TheStickHasAPerAxisDeadZoneRescaledToFullTravel()
+        public void TheStickHasOneDeadZoneRescaledToFullTilt([Values(-1, 1)] int way)
         {
             var m = new RideMapping();
             var r = OnSnow();
-            Assert.AreEqual(0, m.Map(new RideSnapshot { StickX = 0.18f }, r).Steer, "inside the dead zone");
-            Assert.AreEqual(1, m.Map(new RideSnapshot { StickX = 1 }, r).Steer, 1e-12, "full tilt");
-            double v = 0.59f;
-            Assert.AreEqual((v - 0.18f) / (1 - 0.18f), m.Map(new RideSnapshot { StickX = 0.59f }, r).Steer, 1e-12);
+            double Steer(float x) => m.Map(new RideSnapshot { StickX = way * x }, r).Steer * way;
+            Assert.AreEqual(0, Steer(0), "at rest");
+            Assert.AreEqual(0, Steer(0.12f), "inside the dead zone");
+            Assert.AreEqual(0.0124, Steer(0.13f), 1e-3, "and from nothing just past it");
+            Assert.AreEqual(0.5, Steer(0.5225f), 1e-6, "half way");
+            Assert.AreEqual(1, Steer(0.925f), 1e-6, "a stick that never reads 1 is still all the way over");
+            Assert.AreEqual(1, Steer(1));
+            Assert.AreEqual(0, m.Map(new RideSnapshot { StickX = float.NaN, StickY = float.NaN }, r).Steer, "a pad that reads nothing");
             m.Dead = 0.6f;
             Assert.AreEqual(0, m.Map(new RideSnapshot { StickX = 0.59f }, r).Steer, "a wider dead zone from the settings");
+        }
+
+        [TestCase(0, 0.13f, true)]
+        [TestCase(1, 0.36f, false)]
+        [TestCase(-1, 0.36f, false)]
+        [TestCase(1, -0.36f, false)]
+        [TestCase(1, 0.4f, true)]
+        public void InAHardTurnAThumbALittleForwardMeansNothing(float x, float y, bool meant)
+        {
+            var r = OnSnow();
+            r.SnowTriggers = SnowTriggers.Dig;
+            var i = new RideMapping().Map(new RideSnapshot { StickX = x, StickY = y }, r);
+            Assert.AreEqual(meant, i.Fore != 0);
+            Assert.AreEqual(x, i.Steer, 1e-12, "the turn is all there");
         }
 
         [Test]
@@ -54,7 +72,7 @@ namespace SnowboardAnywhere.InputTests
             var down = m.Map(new RideSnapshot { StickY = -1 }, r);
             Assert.IsTrue(down.Brake);
             Assert.IsFalse(down.Tuck);
-            Assert.IsFalse(m.Map(new RideSnapshot { StickY = 0.5f }, r).Tuck, "under half after the dead zone");
+            Assert.IsFalse(m.Map(new RideSnapshot { StickY = 0.52f }, r).Tuck, "under half after the dead zone");
         }
 
         [Test]
@@ -168,10 +186,10 @@ namespace SnowboardAnywhere.InputTests
         public void BalanceFromTheStickIsTheStickAloneNotItsForcedTuck()
         {
             var m = new RideMapping();
-            // 0.7 past the 0.18 dead zone is 0.63 of the travel: past half, so the stick forces a tuck (0.59 lands on 0.5)
+            // 0.7 is 0.72 of the way from the dead zone to full tilt: past half, so the stick forces a tuck
             var i = m.Map(new RideSnapshot { PressNose = 1, StickY = 0.7f }, OnSnow());
             double v = 0.7f;
-            double padY = (v - 0.18f) / (1 - 0.18f);
+            double padY = (v - 0.12f) / (0.925 - 0.12f);
             Assert.That(padY, Is.GreaterThan(0.5), "the stick forces a tuck");
             Assert.AreEqual(padY, i.Balance, 1e-12, "no key term from the forced tuck");
             Assert.IsFalse(i.Tuck);
@@ -245,7 +263,7 @@ namespace SnowboardAnywhere.InputTests
             r.JumpMode = JumpMode.Real; r.SnowTriggers = how;
             double Ahead(RideSnapshot s) => new RideMapping().Map(s, r).Ahead;
             Assert.AreEqual(1, Ahead(new RideSnapshot { StickY = 1 }), 1e-12);
-            Assert.AreEqual(0.5, Ahead(new RideSnapshot { StickY = 0.59f }), 1e-6, "how far the stick is");
+            Assert.AreEqual(0.5, Ahead(new RideSnapshot { StickY = 0.5225f }), 1e-6, "how far the stick is");
             Assert.AreEqual(1, Ahead(new RideSnapshot { Tuck = 1 }), "the key");
             Assert.AreEqual(1, Ahead(new RideSnapshot { AcrossLeft = 1, AcrossRight = 1, Tuck = 1, Brake = how == SnowTriggers.Classic ? 0 : 1 }), "both triggers");
             Assert.AreEqual(0, Ahead(new RideSnapshot()));
