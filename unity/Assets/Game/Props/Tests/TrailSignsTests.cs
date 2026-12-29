@@ -218,6 +218,34 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void APackAbroadIsDrawnInItsCountrysStyle()
+        {
+            var pack = WithItsOwn(out var own);
+            var signs = new TrailSigns(pack.Features, "vail", new PackGround(pack), null, None, TrailSignSwitch.Parse(null, Assert.Fail),
+                TrailGrading.Europe);
+            _made.Add(signs.root);
+            var home = Make(pack, null);
+            foreach (var s in new[] { signs, home }) s.StandAll(own.X, own.Y);
+            Color[] Print(TrailSigns s) => s.Signs.Single().Drawn.GetComponentsInChildren<MeshFilter>().First(m => m.name == "print")
+                .sharedMesh.colors;
+            Assert.That(Print(signs).Length, Is.LessThan(Print(home).Length), "no symbols nor their words");
+        }
+
+        [Test]
+        public void TheRulesSignsKeepOutOfTheDrawnTrees()
+        {
+            var pack = Vail();
+            var trees = SignTrees.Near(pack, ShippedContract.Value, TrailSignSites.Of(pack.Features));
+            var signs = new TrailSigns(pack.Features, "vail", new PackGround(pack), null, None, TrailSignSwitch.Parse(null, Assert.Fail),
+                TrailGrading.NorthAmerica, _ => trees);
+            _made.Add(signs.root);
+            var sign = StandAtJunction(signs);
+            Assert.That(sign.Drawn, Is.Not.Null);
+            foreach (var s in signs.Signs.Where(s => s.Spot != null))
+                Assert.That(trees.InTheWay(s.Spot.Value.Across(-s.Kit.PostAside), s.Spot.Value.Across(s.Kit.PostAside), 0), Is.False, s.Site.Id);
+        }
+
+        [Test]
         public void AnEmptyBlockMeansNone()
         {
             var pack = Vail();
@@ -226,10 +254,10 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
-        public void AnUnknownVersionFallsBackToTheRuleWithOneWarning()
+        public void ABlockThatCannotBeUsedFallsBackToTheRuleWithOneWarning()
         {
             var pack = WithItsOwn(out _);
-            pack.Features.TrailSigns.Version = 2;
+            pack.Features.TrailSigns.Problem = "are version 2, not 1";
             LogAssert.Expect(LogType.Warning, new Regex("vail pack's trail signs are version 2"));
             Assert.That(Make(pack, null).Signs.Count, Is.EqualTo(TrailSignSites.Of(pack.Features).Count));
             LogAssert.NoUnexpectedReceived();
@@ -250,6 +278,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         {
             var pack = WithItsOwn(out _);
             Assert.That(Make(pack, null, "off").Signs, Is.Empty);
+            Assert.That(Make(pack, null, "rule").Signs.Count, Is.EqualTo(TrailSignSites.Of(pack.Features).Count), "the pack's are passed over");
             Assert.That(Make(pack, null, "size=0.67").Signs.Single().Kit.Wide, Is.LessThan(Make(pack, null).Signs.Single().Kit.Wide));
         }
     }

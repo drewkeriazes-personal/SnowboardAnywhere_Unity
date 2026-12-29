@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(json, Does.Match("\"heading\": \\d+,\\s").And.Match("\"leaves\": \\d+\\s"), "whole degrees");
             Assert.That(json, Does.Not.Contain(".0"));
             var plan = JObject.Parse(json);
-            Assert.That(plan.Properties().Select(p => p.Name), Is.EqualTo(new[] { "trailSigns", "unknownFixes", "runs" }));
+            Assert.That(plan.Properties().Select(p => p.Name), Is.EqualTo(new[] { "trailSigns", "unknownFixes", "fixWarnings", "runs" }));
             Assert.That(((int)plan["trailSigns"]["version"], (bool)plan["trailSigns"]["estimated"]), Is.EqualTo((1, true)));
             var sign = plan["trailSigns"]["signs"].Single(s => (string)s["reason"] == "split");
             Assert.That((string)sign["id"], Is.EqualTo("split Pylônes, Évettes"));
@@ -83,10 +83,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Repo.Contract.Course))).ToList();
             var fixes = TrailSignBook.For(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/TrailSigns.json")), slug,
                 Assert.Fail).Fixes;
-            var plan = Planner.Plan(pack.Features, slug, new PackGround(pack), keepOut, Font, fixes);
+            SignTrees Trees(IEnumerable<TrailSignSite> sites) => SignTrees.Near(pack, Repo.Contract, sites);
+            var plan = Planner.Plan(pack.Features, slug, new PackGround(pack), keepOut, Font, fixes, Trees);
             var read = TrailSignPack.Read(Packed(plan)).ToList();
             // as TrailSigns stands them when the pack has none
-            var place = new TrailSignPlace(pack.Features, slug, new PackGround(pack), keepOut);
+            var place = new TrailSignPlace(pack.Features, slug, new PackGround(pack), keepOut, Trees(TrailSignSites.Of(pack.Features)));
             var own = new List<(TrailSignSite site, TrailSignSpot spot)>();
             foreach (var site in TrailSignSites.Of(pack.Features))
                 if (place.Find(site, new TrailSignKit(site.Panels, site.Stations[0].Comes, Font).Wide, fixes.GetValueOrDefault(site.Id),
@@ -117,7 +118,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(plan.Runs.Signed, Is.Zero);
                 return plan.TrailSigns.Left.Select(l => l.Why).Distinct().Single();
             }
-            Assert.That(Why(new TrailSignPlaceTests.Hill { Trees = 0 }), Is.EqualTo(TrailSignLeftWhy.NoRoom));
+            Assert.That(Why(new TrailSignPlaceTests.Hill { Trees = 0 }), Is.EqualTo(TrailSignLeftWhy.Trees));
             Assert.That(Why(new TrailSignPlaceTests.Hill { Has = (x, y) => false }), Is.EqualTo(TrailSignLeftWhy.NoGround));
             Assert.That(Why(new TrailSignPlaceTests.Hill { Map = (x, y) => false }), Is.EqualTo(TrailSignLeftWhy.OffMap));
         }
@@ -134,6 +135,68 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var moved = Plan(Runs(), hill, $"{{\"{Split}\":{{\"x\":7.04,\"y\":-0.04,\"heading\":-71}}}}").TrailSigns.Signs
                 .Single(s => s.Id == Split);
             Assert.That((moved.X, moved.Y, moved.Heading), Is.EqualTo((7.0, 0.0, 289.0)));
+            var off = Plan(Runs(), new TrailSignPlaceTests.Hill { Trees = 999 }, $"{{\"{Split}\":{{\"x\":-45,\"y\":-270}}}}");
+            Assert.That(JObject.Parse(off.Json())["fixWarnings"].Select(w => ((string)w["id"], (string)w["why"])),
+                Is.EqualTo(new[] { (Split, "offRun") }));
+            Assert.That(off.TrailSigns.Signs.Select(s => s.Id), Does.Contain(Split), "it stands there all the same");
+        }
+
+        [Test]
+        public void EveryNamedRunIsCountedAndSaysWhyItIsOnNoSign()
+        {
+            var f = Runs();
+            void Add(string name, bool area = false, string type = null, params double[][] points) =>
+                f.Runs.Add(new RunFeature { Name = name, Area = area, PisteType = type, Points = points });
+            Add("Bowl", true, null, new[] { 900.0, 0, 500 }, new[] { 900.0, -300, 400 }, new[] { 1200.0, -300, 400 });
+            Add("Level", false, null, new[] { 2000.0, 0, 500 }, new[] { 2000.0, -300, 500 });
+            Add("Bare", false, null, new[] { 3000.0, 0 }, new[] { 3000.0, -300 });
+            Add("Dot", false, null, new[] { 4000.0, 0, 500 });
+            Add("Hidden", false, "snow_park", new[] { 5000.0, 0, 500 }, new[] { 5000.0, -300, 400 });
+            Add("Lost", false, null, new[] { 6000.0, 0, 500 }, new[] { 6000.0, -300, 400 });
+            Add("Pylônes", true, null, new[] { 900.0, 0, 500 }, new[] { 900.0, -300, 400 }); // on a sign by its line
+            Add("Loipe", false, "nordic", new[] { 7000.0, 0, 500 }, new[] { 7000.0, -300, 400 });
+            var hill = new TrailSignPlaceTests.Hill { Trees = 999, Map = (x, y) => x < 5500 };
+            var runs = JObject.Parse(Plan(f, hill, "{\"top Hidden\":{\"hide\":true}}").Json())["runs"];
+            Assert.That(runs["unsigned"].Select(u => $"{u["name"]} {u["why"]}"), Is.EqualTo(new[]
+                { "Bare noHeights", "Bowl area", "Dot other", "Hidden other", "Level flat", "Lost noPlace" }));
+            Assert.That(((int)runs["named"], (int)runs["signed"]), Is.EqualTo((8, 2)));
+        }
+
+        [Test]
+        public void ARunDrawnInOnePieceOrTwoGetsTheSameSigns()
+        {
+            double[] top = { 0.0, 0, 500 }, middle = { 0.0, -150, 470 }, end = { 0.0, -600, 380 };
+            string Drawn(params double[][][] pieces)
+            {
+                var f = Runs();
+                var south = f.Runs[0];
+                f.Runs.RemoveAt(0);
+                foreach (var p in pieces)
+                    f.Runs.Add(new RunFeature { Name = south.Name, Difficulty = south.Difficulty, Groomed = true, Points = p });
+                return Plan(f, new TrailSignPlaceTests.Hill()).Json();
+            }
+            string one = Drawn(new[] { top, middle, end });
+            Assert.That(Drawn(new[] { top, middle }, new[] { middle, end }), Is.EqualTo(one));
+            Assert.That(Drawn(new[] { middle, end }, new[] { middle, top }), Is.EqualTo(one), "either order, one of them drawn uphill");
+        }
+
+        /// <summary>
+        /// the share of the signs on the map that found a place, on hills whose mask is forest or summer rock from side to side:
+        /// v1 of the rule stood 31 of Mount Bohemia's 94 and 320 of Whistler's 468
+        /// </summary>
+        [TestCase("mount-bohemia", 0.95)]
+        [TestCase("whistler-blackcomb", 0.97)]
+        [TestCase("mont-tremblant-resort-station-mont-tremblant", 0.95)]
+        [TestCase("snowbird", 0.97)]
+        public void ForestAndRockHillsGetTheirSigns(string slug, double least)
+        {
+            var (output, error) = (new StringWriter(), new StringWriter());
+            Assert.That(Command.Run(new[] { Repo.PackDir(slug) }, output, error), Is.Zero, error.ToString());
+            var block = Features.Parse(output.ToString()).TrailSigns;
+            int left = block.Left.Count(l => l.Why != TrailSignLeftWhy.OffMap);
+            TestContext.Out.WriteLine(error.ToString());
+            Assert.That(block.Signs.Count / (double)(block.Signs.Count + left), Is.GreaterThanOrEqualTo(least));
+            Assert.That(block.Left.Select(l => l.Why), Has.None.EqualTo(TrailSignLeftWhy.Unknown));
         }
 
         [Test]
@@ -158,6 +221,32 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(output.ToString(), Is.Empty);
                 Assert.That(error.ToString(), Is.Not.Empty);
             }
+        }
+
+        [TestCase("{\"split A, B\":{\"headng\":90}}", "headng")]
+        [TestCase("{\"split A, B\":{\"x\":1}}", "x without y")]
+        [TestCase("{\"split A, B\":{\"y\":1,\"heading\":2}}", "y without x")]
+        [TestCase("{\"split A, B\":null}", "is empty")]
+        public void ASlipInTheHandFileNamesTheSign(string fixes, string what)
+        {
+            string file = Path.Combine(TestContext.CurrentContext.WorkDirectory, "slip-fixes.json");
+            File.WriteAllText(file, fixes);
+            var (output, error) = (new StringWriter(), new StringWriter());
+            Assert.That(Command.Run(new[] { Repo.PackDir("synth"), file }, output, error), Is.EqualTo(2));
+            Assert.That(output.ToString(), Is.Empty);
+            Assert.That(error.ToString(), Does.Contain("split A, B").And.Contain(what));
+        }
+
+        [Test]
+        public void TheSamePackGivesTheSameBytes([Values("synth", "mount-bohemia")] string slug)
+        {
+            string Answer()
+            {
+                var output = new StringWriter();
+                Assert.That(Command.Run(new[] { Repo.PackDir(slug) }, output, new StringWriter()), Is.Zero);
+                return output.ToString();
+            }
+            Assert.That(Answer(), Is.EqualTo(Answer()));
         }
 
         [Test]

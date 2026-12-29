@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Props;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -143,8 +144,124 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void ItLeavesTheBankOfACutRoadAndBareRock()
         {
             Assert.That(Find(Runs(), new Hill { Bump = (x, y) => x < 0 ? -0.4 * x : 0 }).Value.X, Is.GreaterThan(0), "level on the other side");
-            Assert.That(Find(Runs(), new Hill { Rock = x => x < -5 }).Value.X, Is.GreaterThan(0));
+            Assert.That(Find(Runs(), new Hill { Rock = x => x < -5, Bump = Cliff }).Value.X, Is.GreaterThan(0));
+            Assert.That(Find(Runs(), new Hill { Rock = x => x < -5 }).Value.X, Is.LessThan(0), "a summer's rock on gentle ground is under snow");
             Assert.That(Find(Runs(), new Hill { Bump = (x, y) => 0.6 * Math.Abs(x) }), Is.Not.Null, "a bank both sides: better than none");
+        }
+
+        /// <summary>50 degrees down the run, level across it</summary>
+        static double Cliff(double x, double y) => y;
+
+        /// <summary>trees 1.5 m in radius every 3 m, so none can stand between, either side of the run but where `clear` says</summary>
+        static SignTrees Forest(Func<double, double, bool> clear) => new SignTrees(
+            from i in Enumerable.Range(-12, 25) from j in Enumerable.Range(-130, 145)
+            let x = i * 3.0 let y = j * 3.0
+            where Math.Abs(x) > 4 && !clear(x, y) select new SignTree(x, y, 1.5, 1.5));
+
+        /// <summary>a gladed run: the mask says forest from side to side</summary>
+        static readonly Hill Glade = new Hill { Half = 0, Trees = 0 };
+
+        static TrailSignSpot? Among(SignTrees trees) => Among(trees, out _);
+
+        static TrailSignSpot? Among(SignTrees trees, out TrailSignLeftWhy why)
+        {
+            var f = Runs();
+            var place = new TrailSignPlace(f, "test", Glade, Array.Empty<(double, double, double)>(), trees);
+            Assert.That(place.Find(Split(f), Wide, null, out var spot), Is.True);
+            why = place.Why(Split(f), Wide);
+            return spot;
+        }
+
+        [Test]
+        public void OnAGladedRunItStandsInAGapBetweenTheDrawnTrees()
+        {
+            Assert.That(Among(null), Is.Null, "no trees to ask: the closed canopy is one wall");
+            Assert.That(Among(Forest((x, y) => true)), Is.Not.Null, "not a tree there");
+            var trees = Forest((x, y) => x < 0 && x > -16 && y > -290 && y < -230);
+            var spot = Among(trees).Value;
+            Assert.That(spot.X, Is.LessThan(0), "the side with the gap");
+            Assert.That(trees.InTheWay(spot.Across(-Wide / 2), spot.Across(Wide / 2), 0.2), Is.False);
+        }
+
+        [Test]
+        public void WhereTheDrawnTreesLeaveNoGapThereIsNone()
+        {
+            Assert.That(Among(Forest((x, y) => false), out var why), Is.Null);
+            Assert.That(why, Is.EqualTo(TrailSignLeftWhy.Trees));
+        }
+
+        [Test]
+        public void ATreeBeforeItSendsItOn()
+        {
+            var open = Among(new SignTrees(Array.Empty<SignTree>())).Value;
+            // 8 m up the hill from it, wide enough to hide it all from the rider
+            var spot = Among(new SignTrees(new[] { new SignTree(open.X, open.Y + 8, 0.3, 4) })).Value;
+            Assert.That(Geom2D.Length(spot.X - open.X, spot.Y - open.Y), Is.GreaterThan(1));
+        }
+
+        [Test]
+        public void ATreeTakesTheRoomOfItsBoughsOnlyWhereTheyReachTheSign()
+        {
+            Species Of(double foot, TreeForm form) => new Species { Form = form, Trunk = 0.012, CrownBase = foot };
+            var spruce = SignTrees.Tree(Of(0.05, TreeForm.Spruce), 0, 0, 20, 2);
+            Assert.That((spruce.Room, spruce.Hides > 1.5), Is.EqualTo((2.0, true)));
+            var tall = SignTrees.Tree(Of(0.5, TreeForm.Lodgepole), 0, 0, 20, 2);
+            Assert.That((tall.Room, tall.Hides), Is.EqualTo((0.25, 0.25)), "its boughs start 10 m up: only the trunk");
+            var bare = SignTrees.Tree(Of(0.1, TreeForm.Hardwood), 0, 0, 20, 2);
+            Assert.That((bare.Room, bare.Hides), Is.EqualTo((2.0, 0.25)), "bare twigs take room but hide nothing");
+        }
+
+        [TestCase(TrailSignLeftWhy.OffMap)]
+        [TestCase(TrailSignLeftWhy.Gate)]
+        [TestCase(TrailSignLeftWhy.Building)]
+        [TestCase(TrailSignLeftWhy.Park)]
+        [TestCase(TrailSignLeftWhy.Lift)]
+        [TestCase(TrailSignLeftWhy.Run)]
+        [TestCase(TrailSignLeftWhy.Rock)]
+        [TestCase(TrailSignLeftWhy.Trees)]
+        [TestCase(TrailSignLeftWhy.Sight)]
+        public void ItSaysWhatWasInTheWay(TrailSignLeftWhy why)
+        {
+            var f = Runs();
+            var hill = new Hill { Half = 0, Trees = 999 };
+            var keepOut = new List<(double, double, double)>();
+            var block = new[] { new[] { -60.0, 50 }, new[] { 60.0, 50 }, new[] { 60.0, -400 }, new[] { -60.0, -400 } };
+            if (why == TrailSignLeftWhy.OffMap) hill.Map = (x, y) => false;
+            if (why == TrailSignLeftWhy.Gate) keepOut.Add((0, -250, 200));
+            if (why == TrailSignLeftWhy.Building)
+                foreach (int side in new[] { -1, 1 }) // a wall of them either side, the run open between
+                    f.Buildings.Add(new BuildingFeature { Points = block.Select(p => new[] { side * (33 + p[0] / 2), p[1] }).ToArray() });
+            if (why == TrailSignLeftWhy.Park) f.Parks = new ParksBlock { Parks = { new Park { Outline = block } } };
+            if (why == TrailSignLeftWhy.Lift)
+                foreach (double x in new[] { -24.0, -12, 12, 24 }) f.Lifts.Add(new LiftFeature { Name = "Up", Stations = Line(x, 1000, -1500) });
+            if (why == TrailSignLeftWhy.Run)
+                foreach (double x in new[] { -25.0, -17, -9, 9, 17, 25 }) f.Runs.Add(new RunFeature { Points = Line(x, 100, -500) });
+            if (why == TrailSignLeftWhy.Rock) (hill.Rock, hill.Bump) = (x => true, Cliff);
+            if (why == TrailSignLeftWhy.Trees) hill.Trees = 0;
+            if (why == TrailSignLeftWhy.Sight) hill.Bump = (x, y) => 8 * Math.Abs(Math.Sin(y * Math.PI / 10));
+            var place = new TrailSignPlace(f, "test", hill, keepOut);
+            var site = Split(f);
+            Assert.That(place.Find(site, Wide, null, out var spot) && spot == null, $"it stands at {spot?.X}, {spot?.Y}");
+            Assert.That(place.Why(site, Wide), Is.EqualTo(why));
+        }
+
+        [Test]
+        public void ItDoubtsAPlaceGivenByHand()
+        {
+            var f = Runs();
+            var site = Split(f);
+            double y = site.Y;
+            IEnumerable<TrailSignDoubt> At(double x, double at, Hill hill = null, SignTrees trees = null) =>
+                new TrailSignPlace(f, "test", hill ?? new Hill(), Array.Empty<(double, double, double)>(), trees)
+                    .Doubts(site, new TrailSignSpot(x, at, Math.PI), Wide);
+            Assert.That(At(-11, y), Is.Empty);
+            Assert.That(At(-20, y), Does.Contain(TrailSignDoubt.Trees), "the mask's forest");
+            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-30, y, 1, 1) })), Is.Empty, "no drawn tree there");
+            Assert.That(At(-20, y, null, new SignTrees(new[] { new SignTree(-19, y, 1, 0.25) })), Is.EqualTo(new[] { TrailSignDoubt.Trees }));
+            Assert.That(At(2, y), Is.EqualTo(new[] { TrailSignDoubt.Run }));
+            Assert.That(At(-45, y, new Hill { Trees = 999 }), Is.EqualTo(new[] { TrailSignDoubt.OffRun }));
+            Assert.That(At(-11, y - 100), Is.Empty, "far down its run, but still beside it");
+            Assert.That(At(-11, y, new Hill { Bump = (x, at) => at > y + 3 && at < y + 20 ? 6 : 0 }), Is.EqualTo(new[] { TrailSignDoubt.Sight }));
         }
 
         [Test]
@@ -233,15 +350,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((spot.Value.X, spot.Value.Y, spot.Value.Heading), Is.EqualTo((1.0, 2.0, 90 * Math.PI / 180)));
         }
 
-        /// <summary>The Back 9 is in closed forest from top to bottom</summary>
+        /// <summary>The Back 9 has no place a rider sees past its trees</summary>
         [TestCase("vail")]
         [TestCase("breckenridge", "top The Back 9")]
         public void EverySignIsClearOfRunsTreesLiftsAndEachOther(string slug, params string[] noPlace)
         {
             var pack = PackReader.Load(Repo.PackDir(slug));
             pack.LoadAllTiles();
+            var trees = SignTrees.Near(pack, Repo.Contract, TrailSignSites.Of(pack.Features));
             var place = new TrailSignPlace(pack.Features, slug, new PackGround(pack), TrailSignPlace.KeepOut(pack.Meta,
-                TrialSigns.Layout(Courses.buildCourses(pack.Features, Repo.Contract.Course))));
+                TrialSigns.Layout(Courses.buildCourses(pack.Features, Repo.Contract.Course))), trees);
             var lifts = SlowSignSites.LiftClear(pack.Features, 8);
             var buildings = pack.Features.Buildings.Where(b => b.Points != null && b.Points.Length >= 3).ToList();
             var font = SignFont.Parse(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/SignFont.json")));
@@ -260,13 +378,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             string build = $"{slug} {pack.Meta.Build}";
             Assert.That(none, Is.EquivalentTo(noPlace), $"no place on {build}");
+            foreach (var (site, spot) in stood.Where(s => book.Fixes.GetValueOrDefault(s.site.Id)?.X == null))
+                Assert.That(trees.InTheWay(spot.Across(-Post), spot.Across(Post), 0), Is.False, $"{site.Id}: trees");
             foreach (var (site, spot) in stood)
                 foreach (double along in new[] { -Post, Post })
                 {
                     var (x, y) = spot.Across(along);
                     Assert.That(lifts(x, y), $"{site.Id}: lifts");
                     Assert.That(buildings.Any(b => Geom2D.PointInPolygon(b.Points, x, y)), Is.False, $"{site.Id}: buildings");
-                    Assert.That(pack.Mask.SampleBilinear(x, y, new double[4])[3], Is.LessThan(0.5), $"{site.Id}: trees");
                     foreach (var r in pack.Features.Runs.Where(r => !r.Area))
                         for (int i = 1; i < r.Points.Length; i++)
                             Assert.That(Geom2D.SegDist(x, y, r.Points[i - 1][0], r.Points[i - 1][1], r.Points[i][0], r.Points[i][1]),

@@ -77,13 +77,13 @@ namespace SnowboardAnywhere.Game.Props
             return c;
         }
 
-        sealed class LiftEnd { public double[][] line; public double[] bottom; public bool chair; }
+        sealed class LiftEnd { public double[][] line; public LineBox box; public double[] bottom; public bool chair; }
 
         static List<LiftEnd> LiftEnds(Features f) => f.Lifts.Where(l => l.Stations != null && l.Stations.Length >= 2).Select(l =>
         {
             var s = l.Stations;
             double[] a = s[0], b = s[s.Length - 1];
-            return new LiftEnd { line = s, bottom = a[2] <= b[2] ? a : b, chair = l.Type != null && l.Type.Contains("chair") };
+            return new LiftEnd { line = s, box = new LineBox(s), bottom = a[2] <= b[2] ? a : b, chair = l.Type != null && l.Type.Contains("chair") };
         }).ToList();
 
         /// <summary>where a sign may stand: clear of lift lines, chair mazes, stations and building footprints</summary>
@@ -98,8 +98,9 @@ namespace SnowboardAnywhere.Game.Props
         public static Func<double, double, bool> LiftClear(Features f, double line)
         {
             var lifts = LiftEnds(f);
+            double reach = Math.Max(line, Math.Max(CHAIR_BOTTOM_CLEAR, STATION_CLEAR));
             return (x, y) =>
-                lifts.All(l => LineDist(x, y, l.line) >= line
+                lifts.All(l => !l.box.Near(x, y, reach) || LineDist(x, y, l.line) >= line
                     && DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y) >= (l.chair ? CHAIR_BOTTOM_CLEAR : STATION_CLEAR)
                     && l.line.All(s => DetMath.hypot(s[0] - x, s[1] - y) >= STATION_CLEAR));
         }

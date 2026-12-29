@@ -97,18 +97,14 @@ namespace SnowboardAnywhere.Pack
             try
             {
                 serializer.Populate(token.CreateReader(), block);
-                if (!block.Signs.TrueForAll(Finite)) throw new JsonSerializationException("a place or a heading is not a number");
+                if (!block.Signs.TrueForAll(Whole)) throw new JsonSerializationException("a sign or a panel is null, or not at a number");
                 return block;
             }
             catch (JsonException e) { return new TrailSignsBlock { Problem = $"can't be read ({e.Message})" }; }
         }
 
-        static bool Finite(PackTrailSign s)
-        {
-            double sum = s.X + s.Y + s.Heading;
-            foreach (var p in s.Panels) sum += p.Leaves;
-            return !double.IsNaN(sum) && !double.IsInfinity(sum);
-        }
+        static bool Whole(PackTrailSign s) =>
+            s != null && double.IsFinite(s.X + s.Y + s.Heading) && s.Panels.TrueForAll(p => p != null && double.IsFinite(p.Leaves));
 
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer) => throw new NotSupportedException();
     }

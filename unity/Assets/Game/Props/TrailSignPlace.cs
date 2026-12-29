@@ -89,9 +89,8 @@ namespace SnowboardAnywhere.Game.Props
             SignTrees trees = null)
         {
             (_ground, _trees) = (ground, trees);
-            _runs = features.Runs.Where(r => !r.Area && r.Points != null && r.Points.Length >= 2)
-                .Select(r => (r.Points, new LineBox(r.Points))).ToList();
             _named = features.Runs.Where(r => !r.Area && r.Points != null && r.Points.Length >= 2).Select(r => (r.Name, r.Points)).ToList();
+            _runs = _named.Select(r => (r.line, new LineBox(r.line))).ToList();
             _buildings = features.Buildings.Where(b => b.Points != null && b.Points.Length >= 3)
                 .Select(b => (b.Points, new LineBox(b.Points))).ToList();
             _parks = features.Parks?.Parks.Select(p => p.Outline).Where(o => o != null && o.Length >= 3).ToList()

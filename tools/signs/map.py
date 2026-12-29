@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 METRES = 4  # a pixel
 RUN = {"novice": "#2f9e4f", "easy": "#2f9e4f", "intermediate": "#2f6fd0", "advanced": "#222222", "expert": "#222222"}
@@ -55,15 +55,16 @@ def main(pack, listing, out):
     lines = [(None, f"{meta['name']}: {len(signs)} trail signs by the rule")]
     lines += [(k, f"{sum(s['reason'] == k for s in signs)} {SAYS[k]}") for k in SIGN]
     lines += [(None, f"{len(left)} with no clear place (red crosses)")]
-    under = size[1] - 60 - 40 * len(lines)  # bottom left: Vail has no runs there
-    d.rectangle((16, under, 560, under + 20 + 40 * len(lines)), fill="white", outline="#444444")
+    under = size[1]
+    img = ImageOps.expand(img, (0, 0, max(0, 560 - size[0]), 20 + 40 * len(lines)), "white")
+    d = ImageDraw.Draw(img)
     for i, (kind, text) in enumerate(lines):
         y = under + 10 + 40 * i
         if kind:
             d.ellipse((32, y + 6, 52, y + 26), fill=SIGN[kind])
         d.text((64 if kind else 32, y), text, fill="#111111", font=font)
     img.save(out, quality=82)
-    print(f"{out}: {size[0]}x{size[1]}")
+    print(f"{out}: {img.width}x{img.height}")
 
 
 if __name__ == "__main__":

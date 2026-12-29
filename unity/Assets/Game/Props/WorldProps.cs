@@ -25,15 +25,16 @@ namespace SnowboardAnywhere.Game.Props
         public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null, string trailSigns = null)
         {
             ground = ground ?? new PackGround(pack);
+            var contract = ShippedContract.Value; // read here: the signs want it on a worker
             landmarks = new Landmarks(pack.Meta, ground, feed);
             slowSigns = new SlowSigns(pack.Features, pack.Meta.Slug, ground, feed);
             var boundary = Boundary.fromFeatures(pack.Features, pack.Meta.Bounds);
             if (boundary != null) rope = new BoundaryRope(boundary, ground);
-            gates = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), ground);
+            gates = new TrialGates(Courses.buildCourses(pack.Features, contract.Course), ground);
             this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed,
                 TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
                 TrailSignSwitch.Parse(trailSigns, Debug.LogWarning), pack.Meta.Grading,
-                sites => SignTrees.Near(pack, ShippedContract.Value, sites));
+                sites => SignTrees.Near(pack, contract, sites));
             foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root })
                 if (go != null) go.transform.SetParent(root.transform, false);
         }
