@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Map.Tests
 {
@@ -57,6 +58,15 @@ namespace SnowboardAnywhere.Map.Tests
             Assert.AreEqual((10.0, 10.0, 1108.0), (lodge.X, lodge.Y, lodge.Z), "a lodge at its middle, its roof");
             var lift = Mark(m, "Folded Lift");
             Assert.AreEqual((500.0, 200.0, 1165.0), (lift.X, lift.Y, lift.Z), "halfway up the line, 15 m over it");
+        }
+
+        [Test]
+        public void ABentLiftIsNamedOnItsLine()
+        {
+            var bent = FakeMountain.Lift("Bent", P(500, 100, 1000), P(700, 300, 1300), LiftKind.gondola, P(700, 100, 1100));
+            var m = new MountainMarks(Bounds, new Features(), Array.Empty<DropZone>(), new[] { bent });
+            var lift = Mark(m, "Bent");
+            Assert.AreEqual((700.0, 100.0, 1115.0), (lift.X, lift.Y, lift.Z), "halfway along both legs, 15 m over them");
         }
 
         [Test]

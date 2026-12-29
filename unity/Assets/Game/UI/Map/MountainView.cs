@@ -242,10 +242,14 @@ namespace SnowboardAnywhere.Game.UI.Map
         void Paint(MeshGenerationContext mgc)
         {
             var g = mgc.painter2D;
-            // lifts: red lines station to station
+            // lifts: red lines from station to station, through the places they bend
             foreach (var l in orbit.Lifts)
-                if (Project(l.bottom[0], l.bottom[1], l.bottom[2] + 10, out var a) && Project(l.top[0], l.top[1], l.top[2] + 10, out var b))
-                    MapDraw.Line(g, a, b, MapRaster.Hex(0xd7263d, 0.95f), 2.5f);
+                for (int i = 1; i < l.line.Length; i++)
+                {
+                    double[] p0 = l.line[i - 1], p1 = l.line[i];
+                    if (Project(p0[0], p0[1], p0[2] + 10, out var a) && Project(p1[0], p1[1], p1[2] + 10, out var b))
+                        MapDraw.Line(g, a, b, MapRaster.Hex(0xd7263d, 0.95f), 2.5f);
+                }
             if (riderAt != null) MapDraw.Dot(g, riderAt.Value, 7, MapRaster.Hex(0xff3b30), Color.white);
             float pulse = 14 + 2 * Mathf.Sin(Time.realtimeSinceStartup * 1000 / 160);
             foreach (var m in marks.Drawn)

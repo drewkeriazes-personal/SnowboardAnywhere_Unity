@@ -12,6 +12,8 @@ namespace SnowboardAnywhere.Game.UI.Map
     public sealed class MapLift : LiftLine
     {
         public LiftFeature feature;
+        /// <summary>the line the mountain view draws: the loading point, the places it bends, the unloading point (pack m)</summary>
+        public double[][] line;
     }
 
     /// <summary>a mountain view drop zone (TS world/DropZones.ts DropZone): pack metres, the names folded into it</summary>
@@ -64,8 +66,11 @@ namespace SnowboardAnywhere.Game.UI.Map
                 double dirX = b[0] - a[0], dirY = b[1] - a[1], dirLen = Geom2D.Length(dirX, dirY), dl = dirLen > 0 ? dirLen : 1;
                 double LineZ(double x, double y) => a[2] + (b[2] - a[2]) * Math.Max(0, Math.Min(1, ((x - a[0]) * dirX + (y - a[1]) * dirY) / (dl * dl)));
                 var line = new MapLift { feature = l, kind = KindOf(l.Type, towers) };
-                LiftBends.SetEnds(line, LiftBends.Corners(l));
+                var corners = LiftBends.Corners(l);
+                LiftBends.SetEnds(line, corners);
                 foreach (var end in new[] { line.bottom, line.top }) end[2] = LineZ(end[0], end[1]);
+                var bends = corners.Skip(1).Take(corners.Length - 2);
+                line.line = (line.upFromA ? bends : bends.Reverse()).Prepend(line.bottom).Append(line.top).ToArray();
                 o.Add(line);
             }
             return o;

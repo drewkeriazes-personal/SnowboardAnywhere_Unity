@@ -78,12 +78,11 @@ namespace SnowboardAnywhere.Game.UI.Map
             }
             // a lift's name is on its top's zone; one folded into another zone's is named halfway up its line
             foreach (var l in lifts)
-                if (!string.IsNullOrEmpty(l.feature.Name) && !zones.Any(z => z.name == l.feature.Name))
-                    _marks.Add(new MountainMark
-                    {
-                        Name = l.feature.Name, Kind = MarkKind.Lift, X = (l.bottom[0] + l.top[0]) / 2, Y = (l.bottom[1] + l.top[1]) / 2,
-                        Z = (l.bottom[2] + l.top[2]) / 2 + 15,
-                    });
+            {
+                if (string.IsNullOrEmpty(l.feature.Name) || zones.Any(z => z.name == l.feature.Name)) continue;
+                var at = Geom2D.Halfway(l.line);
+                _marks.Add(new MountainMark { Name = l.feature.Name, Kind = MarkKind.Lift, X = at[0], Y = at[1], Z = at[2] + 15 });
+            }
         }
 
         /// <summary>the named buildings 100 m over the lowest lift's base and within 120 m of a run</summary>

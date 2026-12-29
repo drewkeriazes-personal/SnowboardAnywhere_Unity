@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -24,8 +25,13 @@ namespace SnowboardAnywhere.Map.Tests
         CameraPose IMountainHost.Camera => Camera;
         public void Place(CameraPose pose) { Placed.Add(pose); Camera = pose; }
 
-        public static MapLift Lift(string name, double[] bottom, double[] top, LiftKind kind = LiftKind.chair) =>
-            new MapLift { feature = new LiftFeature { Name = name }, kind = kind, bottom = bottom, top = top };
+        public static MapLift Lift(string name, double[] bottom, double[] top, LiftKind kind = LiftKind.chair,
+            params double[][] bends) =>
+            new MapLift
+            {
+                feature = new LiftFeature { Name = name }, kind = kind, bottom = bottom, top = top,
+                line = bends.Prepend(bottom).Append(top).ToArray(),
+            };
 
         public static DropZone Zone(string name, double x, double y, double z = 1000, DropKind kind = DropKind.peak) =>
             new DropZone { name = name, x = x, y = y, z = z, kind = kind };

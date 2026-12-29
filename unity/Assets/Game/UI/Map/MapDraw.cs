@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -120,7 +121,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             {
                 if (string.IsNullOrEmpty(l.Name) || l.Stations == null || l.Stations.Length < 2 || l.Type == "magic_carpet") continue;
                 double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
-                double mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+                var middle = Geom2D.Halfway(LiftBends.Corners(l));
+                double mx = middle[0], my = middle[1];
                 double prio = near != null ? -Math.Sqrt((mx - near[0]) * (mx - near[0]) + (my - near[1]) * (my - near[1]))
                     : Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
                 cands.Add((l.Name, mx, my, prio, true));

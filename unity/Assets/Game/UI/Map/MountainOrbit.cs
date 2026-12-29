@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var shown = lifts.Where(l => l.kind != LiftKind.carpet).ToList();
             Lifts = shown;
             var pts = shown.Count > 0
-                ? shown.SelectMany(l => new[] { l.bottom, l.top }).ToList()
+                ? shown.SelectMany(l => l.line).ToList()
                 : new List<double[]> { new[] { startX, startY, 0 } };
             double x0 = pts.Min(q => q[0]), x1 = pts.Max(q => q[0]), y0 = pts.Min(q => q[1]), y1 = pts.Max(q => q[1]);
             double ux = shown.Sum(l => l.top[0] - l.bottom[0]), uy = shown.Sum(l => l.top[1] - l.bottom[1]);

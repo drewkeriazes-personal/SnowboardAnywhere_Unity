@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI.Map
 {
@@ -108,8 +109,9 @@ namespace SnowboardAnywhere.Game.UI.Map
             foreach (var l in f.Lifts)
             {
                 if (l.Stations == null || l.Stations.Length < 2) continue;
-                Canvas.Stroke(l.Stations, 1.8, LiftRed);
-                foreach (var s in new[] { l.Stations[0], l.Stations[l.Stations.Length - 1] })
+                var line = LiftBends.Corners(l);
+                Canvas.Stroke(line, 1.8, LiftRed);
+                foreach (var s in new[] { line[0], line[line.Length - 1] })
                 {
                     var (x, y) = Grid.ToPixel(s[0], s[1]);
                     Canvas.Disc(x, y, 2.5, LiftRed);
