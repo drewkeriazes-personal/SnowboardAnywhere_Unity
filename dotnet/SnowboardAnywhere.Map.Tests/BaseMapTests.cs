@@ -54,6 +54,48 @@ namespace SnowboardAnywhere.Map.Tests
             Assert.False(m.Shaded);
         }
 
+        /// <summary>a map with one lift from (100.5, 100.5) to (500.5, 100.5) and this one tower</summary>
+        static BaseMap WithLift(double towerX, double towerY)
+        {
+            var f = new Features();
+            f.Lifts.Add(new LiftFeature
+            {
+                Name = "Lift", Type = "gondola", Stations = new[] { new[] { 100.5, 100.5, 0 }, new[] { 500.5, 100.5, 0 } },
+                Towers = new[] { new[] { towerX, towerY, 0, 14 } },
+            });
+            return new BaseMap(Bounds, f, None);
+        }
+
+        [Test]
+        public void ABentLiftIsDrawnThroughItsBends()
+        {
+            var m = WithLift(300.5, 300.5);
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 200.5, 200.5), "the first leg");
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 400.5, 200.5), "the second leg");
+            Assert.AreEqual(Paper, At(m, 300.5, 100.5), "nothing straight between the stations");
+            Assert.AreEqual(Paper, At(m, 300.5, 302.5), "a bend is no station: no dot");
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 500.5, 98.5), "a station's dot");
+        }
+
+        [Test]
+        public void AStraightLiftIgnoresItsTowers()
+        {
+            var m = WithLift(300.5, 108.5);
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 300.5, 100.5), "straight between the stations");
+            Assert.AreEqual(Paper, At(m, 300.5, 108.5), "not over to a tower mapped 8 m off");
+        }
+
+        [Test]
+        public void ALiftWithoutTwoStationsIsLeftOut()
+        {
+            var f = Resort();
+            f.Lifts.Add(new LiftFeature { Name = "None", Stations = null });
+            f.Lifts.Add(new LiftFeature { Name = "One", Stations = new[] { new[] { 600.5, 200.5, 0 } } });
+            var m = new BaseMap(Bounds, f, None);
+            Assert.AreEqual(Paper, At(m, 600.5, 200.5));
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 200, 100.5), "the others are drawn");
+        }
+
         [Test]
         public void ShadesOnlyOnceTheSetIsIn()
         {

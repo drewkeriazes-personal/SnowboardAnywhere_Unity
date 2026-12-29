@@ -26,6 +26,17 @@ namespace SnowboardAnywhere.Map.Tests
         }
 
         [Test]
+        public void HomeFramesABentLiftsBends()
+        {
+            var bent = FakeMountain.Lift("Bent", new[] { 0.0, 0, 1000 }, new[] { 0.0, 1000, 1500 }, LiftKind.gondola,
+                new[] { 3000.0, 500, 1200 });
+            var o = new MountainOrbit(new FakeMountain(), FakeMountain.Bounds, 0, 0, new[] { bent }, Array.Empty<DropZone>());
+            Assert.AreEqual((1500.0, 500.0), (o.TargetX, o.TargetY), "over the middle of the whole line");
+            Assert.Greater(o.Distance, HomeDist, "far enough back to see it");
+            Assert.AreEqual(0, o.Yaw, 1e-12, "still looking from its bottom to its top");
+        }
+
+        [Test]
         public void HomeWithoutLiftsIsTheStart()
         {
             var o = new MountainOrbit(new FakeMountain(), FakeMountain.Bounds, 120, -340, Array.Empty<MapLift>(), Array.Empty<DropZone>());

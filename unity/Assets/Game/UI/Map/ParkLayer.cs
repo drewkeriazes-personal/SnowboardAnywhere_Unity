@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI.Map
 {
@@ -155,13 +156,14 @@ namespace SnowboardAnywhere.Game.UI.Map
         static ParkSpot Spot(string name, ParkSize size, double[][] line, double[][] outline)
         {
             if (line.Length == 0) return null;
-            var (bx, by) = Halfway(line);
+            var badge = Geom2D.Halfway(line);
             var frame = new Box { MinX = line[0][0], MaxX = line[0][0], MinY = line[0][1], MaxY = line[0][1] };
             Grow(frame, line);
             Grow(frame, outline);
             return new ParkSpot
             {
-                Name = name, Size = size, BadgeX = bx, BadgeY = by, TopX = line[0][0], TopY = line[0][1], Outline = outline, Frame = frame,
+                Name = name, Size = size, BadgeX = badge[0], BadgeY = badge[1],
+                TopX = line[0][0], TopY = line[0][1], Outline = outline, Frame = frame,
             };
         }
 
@@ -173,26 +175,6 @@ namespace SnowboardAnywhere.Game.UI.Map
                 b.MinY = Math.Min(b.MinY, p[1]); b.MaxY = Math.Max(b.MaxY, p[1]);
             }
         }
-
-        static (double x, double y) Halfway(double[][] line)
-        {
-            double total = 0;
-            for (int i = 1; i < line.Length; i++) total += Dist(line[i - 1], line[i]);
-            double left = total / 2;
-            for (int i = 1; i < line.Length; i++)
-            {
-                double d = Dist(line[i - 1], line[i]);
-                if (d >= left && d > 0)
-                {
-                    double t = left / d;
-                    return (line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t);
-                }
-                left -= d;
-            }
-            return (line[0][0], line[0][1]);
-        }
-
-        static double Dist(double[] a, double[] b) => Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
 
         static double ToLine(double x, double y, ParkMark m)
         {

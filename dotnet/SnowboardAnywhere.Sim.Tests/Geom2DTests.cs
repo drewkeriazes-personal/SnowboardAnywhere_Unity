@@ -139,5 +139,18 @@ namespace SnowboardAnywhere.Sim.Tests
                 Assert.That(Geom2D.Sign(x), Is.EqualTo(Math.Sign(x)), x.ToString("R"));
             Assert.That(Geom2D.Sign(double.NaN), Is.EqualTo(0));
         }
+
+        [Test]
+        public void HalfwayGoesByLengthAlongTheLine()
+        {
+            var a = new[] { 0.0, 0, 100 };
+            var bend = new[] { 300.0, 0, 400, 14 };
+            Assert.That(Geom2D.Halfway(new[] { a, bend, new[] { 300.0, 100, 500 } }), Is.EqualTo(new[] { 200.0, 0, 300 }).Within(1e-9),
+                "on the long leg");
+            Assert.AreEqual(new[] { 5.0, 10 }, Geom2D.Halfway(new[] { new[] { 0.0, 10 }, new[] { 10.0, 10 } }), "no heights, none given");
+            Assert.AreEqual(new[] { 150.0, 0, 250 }, Geom2D.Halfway(new[] { a, a, new[] { 300.0, 0, 400 } }), "past a repeated point");
+            Assert.AreEqual(a, Geom2D.Halfway(new[] { a, a }), "no length");
+            Assert.AreEqual(a, Geom2D.Halfway(new[] { a }), "one point");
+        }
     }
 }
