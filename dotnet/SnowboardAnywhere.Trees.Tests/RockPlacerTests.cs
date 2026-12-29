@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             LoadGround();
             var bare = RockPlacer.Place(_records, _ground, true);
             var snow = RockPlacer.Place(_records, _ground, true, Snowpack.snowpackState(2, SnowDay.mid, 0, 0.3));
-            int lower = 0, buried = 0;
+            int lower = 0, buried = 0, peakUnder = 0;
             for (int i = 0; i < bare.Length; i++)
             {
                 Assert.That(bare[i].Sink == 0 && !bare[i].Buried, Is.True, "bare ground buries none");
@@ -105,11 +105,36 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.That(snow[i].Solid && (snow[i].Buried || !bare[i].Solid), Is.False);
                 if (snow[i].Buried) buried++;
                 if (!snow[i].Solid) continue;
-                Assert.That(snow[i].Fit.Top, Is.EqualTo(bare[i].Fit.Top - snow[i].Sink).Within(1e-9));
+                // not always the bare top less the sink: on a slope the rock's highest point can go under on the uphill side
+                var (peak, shown) = DrawnTops(snow[i]);
+                Assert.That(snow[i].Fit.Top, Is.EqualTo(shown).Within(1e-9), "the highest drawn point above the snow");
+                Assert.That(peak, Is.EqualTo(DrawnTops(bare[i]).Peak - snow[i].Sink).Within(1e-9), "the whole rock lower by the sink");
+                if (peak - shown > 1e-9) peakUnder++;
                 if (snow[i].Sink > 0) lower++;
             }
+            TestContext.WriteLine($"{lower} sunk rocks still showing, {peakUnder} with their peak under the snow; {buried} buried");
+            Assert.That(peakUnder, Is.GreaterThan(0), "one with its peak under the snow uphill");
             Assert.That(lower, Is.GreaterThan(0));
             Assert.That(buried, Is.GreaterThan(0));
+        }
+
+        /// <summary>a rock as drawn: its highest point, and its highest at least 5 cm over the slope it stands on (pack z, m)</summary>
+        (double Peak, double Shown) DrawnTops(in PlacedRock r)
+        {
+            double[] m = new double[16], normal = new double[3];
+            _ground.groundNormal(r.X, r.Y, normal);
+            RockShape.Place(m, r.X, r.Y, r.Z - r.Sink, r.Size, r.Yaw, r.Type, normal);
+            var p = RockShape.Variant(r.Variant).Points;
+            double peak = double.NegativeInfinity, shown = double.NegativeInfinity;
+            for (int i = 0; i < p.Length; i += 3)
+            {
+                double At(int axis) => m[axis] * p[i] + m[4 + axis] * p[i + 1] + m[8 + axis] * p[i + 2] + m[12 + axis];
+                double x = At(0), z = At(1), y = -At(2);
+                double slope = r.Z - (normal[0] * (x - r.X) + normal[1] * (y - r.Y)) / normal[2];
+                peak = Math.Max(peak, z);
+                if (z - slope >= 0.05) shown = Math.Max(shown, z);
+            }
+            return (peak, shown);
         }
 
         [Test]
