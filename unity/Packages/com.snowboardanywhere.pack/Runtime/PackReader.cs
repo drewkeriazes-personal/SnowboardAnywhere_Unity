@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Pack
             foreach (var m in new[] { Mask, Ao, DirSet, Moguls, Traffic, AfternoonBumps }) if (m != null) yield return m;
         }
 
-        /// <summary>every tile of every height and mask set, the cover levels and the canopy grid (tests, the spike)</summary>
+        /// <summary>every tile of every height and mask set, the cover levels and the canopy grid (tests, the sign preview)</summary>
         public void LoadAllTiles()
         {
             foreach (var s in Sets) s.LoadAll();
