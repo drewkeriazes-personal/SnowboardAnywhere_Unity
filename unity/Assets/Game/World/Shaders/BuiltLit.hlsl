@@ -4,6 +4,7 @@
 #ifndef SA_BUILT_LIT_INCLUDED
 #define SA_BUILT_LIT_INCLUDED
 #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
+#include "Assets/Game/Terrain/Shaders/LampLight.hlsl"
 #include "Assets/Game/World/Shaders/Surface.hlsl"
 
 half3 BuiltLit(Built b, float3 positionWS, float3 view)
@@ -29,6 +30,6 @@ half3 BuiltLit(Built b, float3 positionWS, float3 view)
         sun.color *= MountainSun(positionWS);
         c += LightingPhysicallyBased(brdf, sun, b.normal, view);
     }
-    return c;
+    return c + brdf.diffuse * LampLight(positionWS, b.normal);
 }
 #endif
