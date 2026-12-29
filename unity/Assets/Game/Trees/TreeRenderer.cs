@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// The kit (atlases and meshes) is baked in the Editor and loaded (<see cref="TreeKitAssets"/>); the generator (tree
     /// lines) builds on the pool, so nothing waits on the main thread.
     /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
-    /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 242.
+    /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' own.
     /// </summary>
     public sealed partial class TreeRenderer : MonoBehaviour, ITreeInstanceBuffer<TreeGpu>, IInstanceSink
     {
@@ -50,8 +50,6 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 250;
-        [Tooltip("m: nearer than this the spires draw their close mesh, boughs of several sprays with the snow as lumps on them; 0 off")]
-        public float closeTrees = 16;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         /// <summary>trees uploaded per frame in the game (3.5 MB of instances)</summary>
@@ -314,13 +312,10 @@ namespace SnowboardAnywhere.Game.Trees
             float f1 = TreeBands.FadeWidth(b1) / 2, f3 = TreeBands.FarFadeWidth(b3);
             var (band0, band1) = TreeBands.Near(b0, b1);
             Shader.SetGlobalVector(Id("_TreeBand0"), V(band0));
-            var (bandNear, bandMid) = TreeBands.Mid(band0, b0, midCards);
+            TreeBand bandMid;
+            (bandNear, bandMid) = TreeBands.Mid(band0, b0, midCards);
             Shader.SetGlobalVector(Id("_TreeBandNear"), V(bandNear));
             Shader.SetGlobalVector(Id("_TreeBandMid"), V(bandMid));
-            var bandClose = TreeBands.Close(bandNear, closeTrees);
-            Shader.SetGlobalVector(Id("_TreeBandClose"), V(bandClose));
-            // no species has a close tree while the band is off: LOD0 starts at the camera again
-            Shader.SetGlobalFloat(Id("_TreeCloseKits"), bandClose.FadeInStart < 0 ? Kit.CloseSpecies : 0);
             Shader.SetGlobalVector(Id("_TreeBand1"), V(band1));
             var (band2, band3) = TreeBands.Far(b1, b2, b3, knobs.Impostors);
             Shader.SetGlobalVector(Id("_TreeBand2"), V(band2));
@@ -401,6 +396,7 @@ namespace SnowboardAnywhere.Game.Trees
             for (int o = 0; o < NearToFar.Length; o++) mats[NearToFar[o]].renderQueue = nearFirst ? (int)RenderQueue.AlphaTest + o : -1;
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
+            SetCloseBand(pos);
             pageList.Clear();
             float far = edges[3];
             // the near trees cast within the main light's shadow distance (and a crown's reach past it) where their shadow can
@@ -505,7 +501,7 @@ namespace SnowboardAnywhere.Game.Trees
             rockMeshes = null;
             Kit?.Dispose(); Kit = null;
             occluder?.Dispose(); occluder = null;
-            Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; genTask = null;
+            Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; genTask = null; closeReach = null;
             ReleaseShade();
         }
     }

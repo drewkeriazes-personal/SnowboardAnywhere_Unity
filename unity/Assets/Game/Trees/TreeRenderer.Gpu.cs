@@ -48,7 +48,8 @@ namespace SnowboardAnywhere.Game.Trees
             meshes = new Mesh[Draws];
             Array.Copy(Kit.Lod0, 0, meshes, 0, NearKits); Array.Copy(Kit.Lod1, 0, meshes, NearKits, NearKits);
             Array.Copy(Kit.Lod0, 0, meshes, ShadowDraws, NearKits); Array.Copy(Kit.Lod1, 0, meshes, ShadowDraws + NearKits, NearKits);
-            Array.Copy(Kit.Lod0Mid, 0, meshes, MidDraws, NearKits); Array.Copy(Kit.Close, 0, meshes, CloseDraws, NearKits);
+            Array.Copy(Kit.Lod0Mid, 0, meshes, MidDraws, NearKits);
+            for (int s = 0; s < CloseOrders; s++) Array.Copy(Kit.Close, 0, meshes, CloseDraws + s * NearKits, NearKits);
             meshes[80] = Kit.Crossed; meshes[81] = Kit.Billboard;
             for (int k = 0; k < ExtraKits; k++)
                 meshes[TreeDraws + k] = meshes[TreeDraws + ExtraKits + k] = k < RockKits ? rockMeshes?[k] : Kit.Shrubs[k - RockKits];
@@ -60,7 +61,10 @@ namespace SnowboardAnywhere.Game.Trees
                 uint cap = (uint)DrawCap(d);
                 bucketData[d * 2] = slot; bucketData[d * 2 + 1] = cap;
                 slot += cap;
-                argsInit[d * ArgsPerDraw] = meshes[d] != null ? meshes[d].GetIndexCount(0) : 0;
+                if (meshes[d] == null) continue;
+                int sub = SubMesh(d);
+                argsInit[d * ArgsPerDraw] = meshes[d].GetIndexCount(sub);
+                argsInit[d * ArgsPerDraw + 2] = meshes[d].GetIndexStart(sub);
             }
             buckets = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Draws, 8);
             buckets.SetData(bucketData);

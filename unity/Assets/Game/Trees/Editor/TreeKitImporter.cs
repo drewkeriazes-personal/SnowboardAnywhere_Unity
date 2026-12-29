@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// and its cut, the detail map's normal and translucency, the impostors' full normal and four snow masks), which BC5
     /// (two) and BC4 (one) would drop.
     /// </summary>
-    [ScriptedImporter(4, "treekit")]
+    [ScriptedImporter(5, "treekit")]
     public sealed class TreeKitImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -38,13 +38,13 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             kit.ImpAlbedo = Add(ToTexture(f.ImpAlbedo, "tree impostor albedo", 1));
             kit.ImpNormal = Add(ToTexture(f.ImpNormal, "tree impostor normal", 1));
             kit.ImpSnow = Add(ToTexture(f.ImpSnow, "tree impostor snow", 1));
-            Mesh[] Meshes(KitMesh[] src, string name)
+            Mesh[] Meshes(KitMesh[] src, string name, bool ordered = false)
             {
                 var o = new Mesh[src.Length];
                 for (int i = 0; i < o.Length; i++)
                 {
                     if (src[i] == null) continue;
-                    o[i] = ToMesh(src[i], $"{name} {i / TreeSpecies.Variants}.{i % TreeSpecies.Variants}");
+                    o[i] = ToMesh(src[i], $"{name} {i / TreeSpecies.Variants}.{i % TreeSpecies.Variants}", ordered);
                     Unreadable(o[i]);
                     ctx.AddObjectToAsset(o[i].name, o[i]);
                 }
@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             kit.Lod0 = Meshes(f.Lod0, "tree lod0");
             kit.Lod0Mid = Meshes(f.Lod0Mid, "tree lod0 mid");
             kit.Lod1 = Meshes(f.Lod1, "tree lod1");
-            kit.Close = Meshes(f.Close, "tree close");
+            kit.Close = Meshes(f.Close, "tree close", true);
             var shrubs = Meshes(f.Shrubs, "shrub");
             for (int m = 0; m < shrubs.Length; m++)
             {
@@ -117,8 +117,11 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             return o;
         }
 
-        /// <summary>a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed</summary>
-        public static Mesh ToMesh(KitMesh km, string name)
+        /// <summary>
+        /// a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed; with
+        /// <paramref name="ordered"/> as two submeshes, its parts nearest +z first and nearest -z first (<see cref="CloseOrder"/>)
+        /// </summary>
+        public static Mesh ToMesh(KitMesh km, string name, bool ordered = false)
         {
             int n = km.VertexCount;
             var pos = new Vector3[n]; var nor = new Vector3[n]; var uv = new Vector2[n];
@@ -132,11 +135,16 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 hrk[i] = new Vector3(km.Hold[i], km.Root[i], km.Kind != null ? km.Kind[i] : KitMesh.Plain);
                 core[i] = new Vector4(km.Core[i * 4], km.Core[i * 4 + 1], km.Core[i * 4 + 2], -km.Core[i * 4 + 3]);
             }
-            var idx = new int[km.Idx.Length];
-            for (int i = 0; i < idx.Length; i += 3) { idx[i] = km.Idx[i]; idx[i + 1] = km.Idx[i + 2]; idx[i + 2] = km.Idx[i + 1]; }
             var m = new Mesh { name = name };
             m.SetVertices(pos); m.SetNormals(nor); m.SetUVs(0, uv); m.SetColors(col); m.SetUVs(1, hrk); m.SetUVs(2, core);
-            m.SetIndices(idx, MeshTopology.Triangles, 0);
+            m.subMeshCount = ordered ? TreeDrawMap.CloseOrders : 1;
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                // Unity's +z is the kit's -z
+                int[] of = ordered ? CloseOrder.Of(km, front: s == 1) : km.Idx, idx = new int[of.Length];
+                for (int i = 0; i < idx.Length; i += 3) { idx[i] = of[i]; idx[i + 1] = of[i + 2]; idx[i + 2] = of[i + 1]; }
+                m.SetIndices(idx, MeshTopology.Triangles, s);
+            }
             m.bounds = new Bounds(new Vector3(0, 0.5f, 0), new Vector3(3, 1.2f, 3));
             return m;
         }

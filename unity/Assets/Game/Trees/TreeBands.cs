@@ -142,13 +142,27 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
-        /// The close trees' band, from the camera to <paramref name="reach"/> m, crossfaded there into LOD0's full cards
-        /// (<paramref name="near"/>, which starts at this band's fade for the species that have one: TreeKit.hlsl TreeNearBand);
-        /// none when LOD0 is off or ends before the crossfade would, or the reach is shorter than its own fade.
+        /// the close trees' crossfade as a share of their reach: 13.6 to 18.4 m at 16 m. Both forms draw in it, and most of the
+        /// trees within the far end of a wide one stand in it
         /// </summary>
-        public static TreeBand Close(TreeBand near, float reach)
+        public const float CloseFade = 0.3f;
+        /// <summary>m that crossfade is wide at least: 0.3 s at 10 m/s where a dense stand draws the edge in</summary>
+        const float CloseFadeLeast = 3;
+
+        /// <summary>m the close trees' crossfade ends at for their reach; and the reach for that end</summary>
+        public static float CloseEnd(float reach, float fade) => reach + Max(CloseFadeLeast, reach * fade) / 2;
+        public static float CloseReach(float end, float fade) => Min(end / (1 + fade / 2), end - CloseFadeLeast / 2);
+
+        /// <summary>
+        /// The close trees' band, from the camera to <paramref name="reach"/> m, crossfaded there over <paramref name="fade"/> of
+        /// it into LOD0's full cards (<paramref name="near"/>, which starts at this band's fade for the species that have one:
+        /// TreeKit.hlsl TreeNearBand);
+        /// none when LOD0 is off or ends before the crossfade would, or the reach is shorter than half
+        /// its own fade.
+        /// </summary>
+        public static TreeBand Close(TreeBand near, float reach, float fade = CloseFade)
         {
-            float f = FadeWidth(reach) / 2;
+            float f = CloseEnd(reach, fade) - reach;
             bool on = near.FadeInStart < 0 && reach > f && reach + f < near.FadeOutStart;
             return on ? new TreeBand(near.FadeInStart, near.FadeInEnd, reach - f, reach + f) : TreeBand.None;
         }

@@ -6,8 +6,9 @@
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
 // LOD1 (122..161) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
 // cascades draw only those; then LOD0 past
-// the mid edge, one quad a branch card (162..201), and the close trees (202..241). The kits that are not trees (rocks,
-// shrubs) follow: a draw per kit (242..262) and its shadow caster (263..283).
+// the mid edge, one quad a branch card (162..201), and the close trees (202..241 those seen from their own +z side,
+// 242..281 from the other: the same meshes, their near parts first). The kits that are not trees (rocks, shrubs) follow: a draw
+// per kit (282..302) and its shadow caster (303..323).
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
@@ -89,7 +90,25 @@ void Append(uint b, uint i)
 
 #define TREE_MID 162u
 #define TREE_CLOSE 202u
-#define TREE_DRAWS 242u
+#define TREE_DRAWS 282u
+
+float _TreeCloseOrder; // 0: every close tree in the first order (TreeRenderer.closeOrder)
+// the draw of a close tree's index order: whether the camera is on the +z side of it in its own frame (TreeRotate turned back)
+uint CloseDraw(Tree t, uint kit)
+{
+    float2 to = _TreeLodCam.xz - t.pos.xz;
+    bool behind = to.x * sin(t.yaw) + to.y * cos(t.yaw) < 0.0;
+    return TREE_CLOSE + kit + (_TreeCloseOrder > 0.5 && behind ? 40u : 0u);
+}
+
+// whether the box lies wholly outside the view
+bool OutsideView(float3 lo, float3 hi)
+{
+    float3 c = (lo + hi) * 0.5, e = (hi - lo) * 0.5;
+    [unroll] for (uint p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, c) + _Planes[p].w < -dot(abs(_Planes[p].xyz), e)) return true;
+    return false;
+}
 
 // a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band); like a tree, its shadow caster skips the
 // occlusion test and its main draw skips it when the camera's last frame hid the cube round its sphere
@@ -147,12 +166,14 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
     float3 lo, hi;
     TreeDrawBox(t.pos, size, lo, hi);
+    // beside or behind the camera the sphere round a tall tree reaches into view well before its box does
+    if (on[0] && OutsideView(lo, hi)) return;
     // the coarse test hides most of them for a few loads; a LOD0 tree it lets through gets the finer one
     if (_HizOn > 0.5 && (Hidden(lo, hi, 0) || on[0] && _HizFineLod0 > 0 && Hidden(lo, hi, _HizFineLod0))) return;
     // LOD0 is the close trees first, where a species has them, the full cards to the mid edge and the one-quad cards past it,
     // crossfaded; its shadow stays the full cards
     float4 bn = TreeNearBand(t.species), bm = TreeBandOf(6u);
-    if (TreeHasClose(t.species) && d < _TreeBandClose.w) Append(TREE_CLOSE + kit, i);
+    if (TreeHasClose(t.species) && d < _TreeBandClose.w) Append(CloseDraw(t, kit), i);
     if (d > bn.x && d < bn.w) Append(kit, i);
     if (d > bm.x && d < bm.w) Append(TREE_MID + kit, i);
     if (on[1]) Append(40u + kit, i);

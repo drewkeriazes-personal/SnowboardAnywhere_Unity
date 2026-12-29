@@ -35,9 +35,13 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void TheCloseTreesHandOverToTheFullCards()
         {
             var (lod0, _) = TreeBands.Near(800, 800);
-            Near(new TreeBand(-2, -1, 11, 21), TreeBands.Close(lod0, 16), "from the camera to 16 m, crossfading over 10 m");
+            Near(new TreeBand(-2, -1, 13.6f, 18.4f), TreeBands.Close(lod0, 16), "from the camera to 16 m, crossfading over 4.8 m");
+            Near(new TreeBand(-2, -1, 5.5f, 8.5f), TreeBands.Close(lod0, 7), "pulled in by a dense stand, 3 m at least");
+            foreach (float reach in new[] { 4f, 10, 16 })
+                Assert.AreEqual(reach, TreeBands.CloseReach(TreeBands.CloseEnd(reach, 0.3f), 0.3f), 1e-4, "the reach back from its end");
+            Near(new TreeBand(-2, -1, 11.2f, 20.8f), TreeBands.Close(lod0, 16, 0.6f), "-closefade 0.6");
             Assert.Greater(TreeBands.Close(lod0, 0).FadeInStart, 1e7f, "0: none");
-            Assert.Greater(TreeBands.Close(lod0, 4).FadeInStart, 1e7f, "shorter than its own fade: none");
+            Assert.Greater(TreeBands.Close(lod0, 1).FadeInStart, 1e7f, "shorter than half its own fade: none");
             var (off, _) = TreeBands.Near(0, 288);
             Assert.Greater(TreeBands.Close(off, 16).FadeInStart, 1e7f, "LOD0 off (-lowgfx): none");
             var (short0, _) = TreeBands.Near(10, 288);
