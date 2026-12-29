@@ -5,8 +5,9 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// Canopy interception (docs/research/canopy-snow.md section 2): a closed stand holds part of each storm in its crowns
-    /// and has less settled base, so the snowpack and the loose powder are thinner under it; open ground (stand 0) keeps
-    /// the depths it had before exactly.
+    /// and has less settled base, so the snowpack and the loose powder are thinner under it; and shelter (section 3): it takes
+    /// part of the sun and of the night's refreeze, so there is less slush and less morning ice. Open ground (stand 0) keeps
+    /// the snow it had before exactly.
     /// </summary>
     public class CanopySnowTests
     {
@@ -122,6 +123,94 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(plane.Surface.Stand, Is.EqualTo(0), "a ground without a stand is open");
             Assert.That(timber.Surface.Stand, Is.EqualTo(1));
             Assert.That(timber.Snow.depth, Is.LessThan(plane.Snow.depth - 0.03), "loose depth under the closed stand");
+        }
+
+        /// <summary>a low face falling south at about 20 degrees</summary>
+        static SnowState SouthFace(double stand, double hour, double groomed) => SnowConditions.snowAt(
+            new SurfaceInfo { Groomed = groomed, Canopy = Snowpack.Stand(stand), Stand = stand },
+            new[] { 0, -0.35, Math.Sqrt(1 - 0.35 * 0.35) }, 2600,
+            new SnowWorld { hour = hour, day = SnowDay.spring, zLow = 2500, zHigh = 3500 }, new SnowState());
+
+        /// <summary>the shares are what TS's canopysnowcheck printed for this face</summary>
+        [Test]
+        public void SpringUnderAClosedStandHasLessSlushAt3pmAndLessIceAt8am([Values(0.0, 1.0)] double groomed)
+        {
+            Assert.That(SouthFace(0, 15, groomed).slush, Is.EqualTo(0.90).Within(0.006), "3 pm, open");
+            Assert.That(SouthFace(1, 15, groomed).slush, Is.EqualTo(0.41).Within(0.006), "3 pm, under the stand");
+            Assert.That(SouthFace(0, 8, groomed).ice, Is.EqualTo(0.41).Within(0.006), "8 am, open");
+            Assert.That(SouthFace(1, 8, groomed).ice, Is.EqualTo(0.21).Within(0.006), "8 am, under the stand");
+            Assert.That(SouthFace(0.5, 15, groomed).slush, Is.InRange(0.5, 0.8), "a glade between the two");
+        }
+
+        [Test]
+        public void TheShelterOfAStandOutOfRangeIsClamped()
+        {
+            foreach (var (odd, plain) in new[] { (2.0, 1.0), (-1.0, 0.0), (double.NaN, 0.0) })
+            {
+                Assert.That(SouthFace(odd, 15, 0).slush, Is.EqualTo(SouthFace(plain, 15, 0).slush), $"stand {odd}, 3 pm");
+                Assert.That(SouthFace(odd, 8, 0).ice, Is.EqualTo(SouthFace(plain, 8, 0).ice), $"stand {odd}, 8 am");
+            }
+        }
+
+        /// <summary>the ice and slush of open ground against their formulas before the shelter</summary>
+        [Test]
+        public void StandZeroIceAndSlushAreUnchanged()
+        {
+            foreach (var day in new[] { SnowDay.fresh, SnowDay.mid, SnowDay.spring })
+            foreach (double hour in new[] { 7, 8, 10, 13, 15, 17 })
+            foreach (double groomed in new[] { 0, 1 })
+            foreach (double north in new[] { -0.35, 0.35 })
+            foreach (double e in new[] { 0.1, 0.9 })
+            {
+                var face = new[] { 0, north, Math.Sqrt(1 - north * north) };
+                var s = SnowConditions.snowAt(new SurfaceInfo { Groomed = groomed }, face, 1000 * e,
+                    new SnowWorld { hour = hour, day = day, zLow = 0, zHigh = 1000 }, new SnowState());
+                double Unit(double v) => Math.Clamp(v, 0, 1);
+                double afternoon = Unit((hour - 12) / 4), morning = Unit((9.5 - hour) / 2.5), shade = north > 0 ? 1 : 0;
+                double warmth = (day == SnowDay.spring ? 0.55 + 0.45 * afternoon : (day == SnowDay.mid ? 0.35 : 0.15) * afternoon)
+                    * (0.35 + 0.65 * (1 - shade)) * (1 - 0.75 * e) * (1 - morning);
+                double melt = Unit(warmth * 1.4 - 0.25);
+                double refreeze = (day == SnowDay.spring ? 0.7 : day == SnowDay.mid ? 0.2 : 0.05) * morning;
+                double scoured = e * e * (0.6 + 0.4 * 0.25) * (1 - 0.6 * shade) * (1 - 0.7 * groomed);
+                double ice = Unit(Math.Max(refreeze, 0.8 * scoured)) * (1 - melt);
+                string at = $"{day}, {hour} h, groomed {groomed}, north {north}, height {e}";
+                Assert.That(s.ice, Is.EqualTo(ice).Within(1e-12), at);
+                Assert.That(s.slush, Is.EqualTo((1 - ice) * melt).Within(1e-12), at);
+            }
+        }
+
+        [Test]
+        public void TheRiderHasHalfTheMorningIceUnderAStand()
+        {
+            double Ice(IGround g)
+            {
+                var r = new Rider(g, null);
+                r.SnowWorld.hour = 8; r.SnowWorld.day = SnowDay.spring;
+                r.Reset(0, 0, 0);
+                r.Update(1.0 / 60, new Input());
+                return r.Snow.ice;
+            }
+            double open = Ice(new PlaneGround(20));
+            Assert.That(open, Is.GreaterThan(0.3));
+            Assert.That(Ice(new StandPlane(20, 1)), Is.EqualTo(0.5 * open).Within(1e-9));
+        }
+
+        /// <summary>one groomed snow wall to wall, though the ground it is cut in has trees over it</summary>
+        [Test]
+        public void APipeUnderAStandRidesAsInTheOpen()
+        {
+            SnowState Snow(double stand)
+            {
+                var run = new PipeRun();
+                run.Ground.Stand = stand;
+                run.R.SnowWorld.hour = 8; run.R.SnowWorld.day = SnowDay.spring;
+                run.Put(20, 0, 0, 8).Ride(0.5);
+                Assert.That(run.R.InPipe, "in the pipe");
+                return run.R.Snow;
+            }
+            double open = Snow(0).ice;
+            Assert.That(open, Is.GreaterThan(0.3));
+            Assert.That(Snow(1).ice, Is.EqualTo(open));
         }
 
         static double Depth(double stand, double cover, double storm, SnowDay day)

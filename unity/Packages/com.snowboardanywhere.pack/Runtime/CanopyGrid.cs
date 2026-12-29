@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Pack
         }
 
         public bool Loaded => px != null;
+        /// <summary>a byte a cell, row 0 north; null before it loads</summary>
+        public byte[] Pixels => px;
 
         public void Load()
         {

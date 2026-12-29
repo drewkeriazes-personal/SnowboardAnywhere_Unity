@@ -78,6 +78,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public Transform Lean { get; }
         public RiderRig Rig { get; private set; }
         readonly Material[] mats;
+        readonly bool shared;
         bool goofy;
         Discipline discipline = Discipline.Board;
         /// <summary>the pose table of the gear drawn</summary>
@@ -129,10 +130,14 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// drawn in <paramref name="materials"/> (RiderRig's M order), which the view then owns; only materials on the
-        /// RiderSnow shader take the snow cover
+        /// RiderSnow shader take the snow cover. A rider whose look and gear are known starts in them, so his first frame builds
+        /// no second rig; <paramref name="shared"/>, he wears one body with the others in his look (RiderRig)
         /// </summary>
-        public RiderView(Transform parent, Material[] materials)
+        public RiderView(Transform parent, Material[] materials, RiderLook look = null, Discipline discipline = Discipline.Board,
+            bool goofy = false, bool shared = false)
         {
+            look ??= RiderLook.Default;
+            (this.discipline, this.goofy, this.shared) = (discipline, goofy, shared);
             Group = new GameObject("rider").transform;
             Group.SetParent(parent, false);
             Lean = new GameObject("rider Lean").transform;
@@ -141,94 +146,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             skin = mats[(int)RiderRig.M.Skin].GetColor("_BaseColor");
             plainBoard = mats[(int)RiderRig.M.Board].GetColor("_BaseColor");
             snowCovered = mats.Length > 0 && mats[0].shader.name == RiderRig.SNOW_SHADER;
-            Rig = new RiderRig(Lean, mats, goofy, discipline);
-        }
-
-        /// <summary>
-        /// The gear the sim rider rides: snowboard or skis, and FEAT-139's regular or goofy (the board turned round; skis have
-        /// no stance). A change rebuilds the rig in the same materials and starts the pose afresh, as TS rebuild().
-        /// </summary>
-        void SetGear(bool g, Discipline d)
-        {
-            bool rebuild = d != discipline || (g != goofy && d == Discipline.Board);
-            goofy = g; discipline = d;
-            if (rebuild) Rebuild(Rig.Look);
-        }
-
-        /// <summary>
-        /// the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change, and a
-        /// balaclava's colour alone only paints it
-        /// </summary>
-        public void SetLook(RiderLook look)
-        {
-            look ??= RiderLook.Default;
-            bool tint = look.FaceTint != faceTint;
-            if (tint)
-            {
-                faceTint = look.FaceTint;
-                mats[(int)RiderRig.M.Skin].SetColor("_BaseColor", faceTint is int c ? Rgb(c) : skin);
-            }
-            if (!Rig.Look.Equals(look)) Rebuild(look);
-            else if (tint) Rig.Paint();
-        }
-
-        /// <summary>the face's own colour, for when the balaclava comes off, and the tint it has on now</summary>
-        readonly Color skin;
-        int? faceTint;
-
-        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-
-        /// <summary>
-        /// a new rig for the gear and `look`, in the same materials, starting afresh (TS rebuild()): the pose from the
-        /// table's neutral, the press flat, no tumble (its bind directions were the old bones'), no absorb
-        /// </summary>
-        void Rebuild(RiderLook look)
-        {
-            Rig.Destroy();
             RiderRig.PaintBoard(mats, Board ? look : null, plainBoard);
-            Rig = new RiderRig(Lean, mats, goofy, discipline, look);
+            Rig = new RiderRig(Lean, mats, goofy, discipline, look, shared: shared);
             Blend.Reset(P.neutral);
-            ShowFirstPerson();
-            ResetPress();
-            ResetStance();
-            Tumble.Reset();
-            Absorb.Reset();
-            ResetArms();
-            ResetLanding();
-            ResetSkate();
-            visLive = false;
-            clothFresh = true;
-        }
-
-        /// <summary>the outfit's colours on this rider (TS RiderView.setOutfit; RiderRig.SetOutfit)</summary>
-        public void SetOutfit(string jacket, string pants, string helmet, string board, string gloves)
-        {
-            RiderRig.SetOutfit(mats, jacket, pants, helmet, board, gloves);
-            if (ColorUtility.TryParseHtmlString(board ?? "", out var picked)) plainBoard = picked;
-            RiderRig.PaintBoard(mats, Board ? Rig.Look : null, plainBoard);
-            Rig.Paint();
-        }
-
-        /// <summary>the outfit's own board colour, which a plain board and skis take</summary>
-        Color plainBoard;
-
-        string lens;
-
-        /// <summary>
-        /// The goggles in the lens worn, its colour and its shine as they look from outside (a Lenses id, "auto" resolved; TS
-        /// RiderView.setLens). Cheap when it is worn already, so it can be set every frame; a new rig keeps it, since every
-        /// body draws its lens in the Goggles material.
-        /// </summary>
-        public void SetLens(string worn)
-        {
-            if (worn == lens) return;
-            lens = worn;
-            var (metallic, smoothness) = Lens.Lenses.Finish(worn);
-            var goggles = mats[(int)RiderRig.M.Goggles];
-            goggles.SetColor("_BaseColor", Rgb(Lens.Lenses.Swatch(worn)));
-            goggles.SetFloat("_Metallic", metallic);
-            goggles.SetFloat("_Smoothness", smoothness);
-            Rig.Paint();
+            SetLook(look); // the tint of its face
         }
 
         /// <summary>destroy the rider's objects, meshes and materials</summary>

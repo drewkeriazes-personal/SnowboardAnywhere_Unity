@@ -132,6 +132,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void OnlyTrailsARiderGoesDownHaveASign()
+        {
+            RunFeature Kind(string name, string kind, double x) =>
+                new RunFeature { Name = name, PisteType = kind, Difficulty = "easy", Points = new[] { P(x, 0, 500), P(x, -400, 380) } };
+            var f = With(Kind("Tracks", "nordic", 0), Kind("Skins", "skitour", 300),
+                Kind("Sleds", "sled", 600), Kind("Park", "snow_park", 900),
+                Kind("Run", null, 1200), Kind("Both", "nordic", 1500), Kind("Both", null, 1800));
+            var sites = TrailSignSites.Of(f);
+            Assert.That(sites.Select(s => s.Id), Is.EquivalentTo(new[] { "top Park", "top Run", "top Both" }));
+            Assert.That(sites.Single(s => s.Id == "top Both").X, Is.EqualTo(1800).Within(1e-6), "the piece riders go down");
+        }
+
+        [Test]
         public void ALiftsTopListsTheRunsThatStartThereAndTheLiftTheyReach()
         {
             var f = With(South(), Run("West", "advanced", P(-20, 0, 498), P(-400, -100, 380)),
@@ -162,6 +175,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void EveryNamedRunOfAPackIsOnASignNearItsTop(string slug)
         {
             var f = PackReader.Load(Repo.PackDir(slug)).Features;
+            f.Runs.RemoveAll(r => r.PisteType is "nordic" or "skitour" or "sled");
             var lines = RunLines.Of(f);
             var sites = TrailSignSites.Of(f, lines);
             string kinds = string.Join(", ", sites.GroupBy(s => s.Reason).Select(g => $"{g.Key} {g.Count()}"));

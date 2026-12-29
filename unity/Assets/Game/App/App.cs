@@ -154,8 +154,7 @@ namespace SnowboardAnywhere.Game.App
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
                 // a test, a still or a perf run keeps no menu still, so what it shows never depends on an earlier run
                 string keepDir = TestProfile || _args.AnyStill || _args.Scripted ? null : _profile.Dir;
-                _menu = new MenuFlow(_resort, local.Count, status, Settings.metric, cam, Scene, _args.MenuStill, _load, keepDir,
-                    () => Settings.str("quality"));
+                _menu = new MenuFlow(_resort, local.Count, status, Settings, cam, Scene, _args.MenuStill, _load, keepDir);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
                     System.IO.Path.Combine(_profile.Dir, "shots"));
@@ -171,7 +170,6 @@ namespace SnowboardAnywhere.Game.App
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
                 _gear = new GearRoom(this, _panel, _screens, cam, _settings, () => Menu.Picture, _resort.Name);
-                Ghosts?.Dress(Settings);
                 Rides.Replays.TakeSaved += take => Ghosts?.Add(take); // -debug's L: the new take rides behind the menu at once
                 _menu.Menu.el.Add(_picker.el);
                 MountAccount();

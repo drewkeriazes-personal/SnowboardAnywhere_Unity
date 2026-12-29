@@ -31,6 +31,10 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             Assert.That(last, Is.LessThan(0.85), "and the last still there");
         }
 
+        [Test]
+        public void TheNextResortsRunsShowThroughSunnySnow() => // Breckenridge from Keystone's Dercum Mountain
+            Assert.That(Taken(Light(Cover.SunnySnow, 24), 13000), Is.LessThan(0.4));
+
         [TestCase(Cover.Off)]
         [TestCase(Cover.Few)]
         [TestCase(Cover.Broken)]

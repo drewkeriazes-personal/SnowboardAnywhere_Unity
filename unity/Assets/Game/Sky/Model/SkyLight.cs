@@ -14,8 +14,10 @@ namespace SnowboardAnywhere.Game.Sky
     /// </summary>
     public sealed partial class SkyLight
     {
-        /// <summary>FEAT-330: under a full canopy the sun keeps 1 - this, the sky fill 1 - CanopyHemi, cooler by CanopyCool</summary>
-        public const double CanopySun = 0.65, CanopyHemi = 0.3;
+        /// <summary>
+        /// under a full canopy the sky fill keeps 1 - this, cooler by CanopyCool, and the sun 1 - <see cref="SnowConditions.CanopySun"/>
+        /// </summary>
+        public const double CanopyHemi = 0.3;
         static readonly double[] CanopyCool = { 0.16, 0.07 };
         /// <summary>FEAT-092: the most the sun's colour may depart from neutral</summary>
         const double SunTintMax = 0.32;
@@ -155,7 +157,7 @@ namespace SnowboardAnywhere.Game.Sky
         void ApplyCanopy()
         {
             double c = Canopy;
-            SunIntensity = BaseSun * (1 - CanopySun * c);
+            SunIntensity = BaseSun * (1 - SnowConditions.CanopySun * c);
             HemiIntensity = BaseHemi * (1 - CanopyHemi * c);
             Rgb(HemiColor, BaseHemiColor[0] * (1 - CanopyCool[0] * c), BaseHemiColor[1] * (1 - CanopyCool[1] * c), BaseHemiColor[2]);
             UpdateSides();

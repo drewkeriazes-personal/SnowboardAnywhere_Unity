@@ -41,6 +41,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             public double[] exposureAt(double x, double y, double[] o) => o;
             public int coarseFallbacks => 0;
             public bool physicsSampling { get; set; }
+            public bool OnMap(double x, double y) => true;
             public double FinestRes(double x, double y) => 1;
             public bool MaskHas(double x, double y) => false;
             public double[] MaskSample(double x, double y, double[] o) => o;

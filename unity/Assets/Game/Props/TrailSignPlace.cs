@@ -97,20 +97,23 @@ namespace SnowboardAnywhere.Game.Props
             const double Round = 150; // past the farthest station and its reader
             _runsNear = _runs.Where(r => r.box.Near(site.X, site.Y, Round)).ToList();
             _buildingsNear = _buildings.Where(b => b.box.Near(site.X, site.Y, Round)).ToList();
-            foreach (var (tight, level) in new[] { (false, Level), (true, LevelTight), (true, double.PositiveInfinity) })
-                foreach (var at in site.Stations.Where(Outside))
-                    foreach (int side in new[] { site.Side, -site.Side })
-                        if (Across(site, at, side, half, tight, level) is TrailSignSpot found) return found;
+            foreach (var stations in new[] { site.Stations, site.Else })
+                foreach (var (tight, level) in new[] { (false, Level), (true, LevelTight), (true, double.PositiveInfinity) })
+                    foreach (var at in stations.Where(Outside))
+                        foreach (int side in new[] { site.Side, -site.Side })
+                            if (Across(site, at, side, half, tight, level) is TrailSignSpot found
+                                && _ground.OnMap(found.X, found.Y)) return found;
             return null;
         }
 
-        /// <summary>are the ground and the mask in, everywhere the sign may stand?</summary>
+        /// <summary>are the ground and the mask in, everywhere the sign may stand? Off the map there are none to wait for</summary>
         public bool Loaded(TrailSignSite site)
         {
-            foreach (var at in site.Stations)
+            foreach (var at in site.Stations.Concat(site.Else))
                 foreach (double aside in new[] { -FurthestOut, 0, FurthestOut })
                 {
                     double x = at.X + Math.Cos(at.Heading) * aside, y = at.Y - Math.Sin(at.Heading) * aside;
+                    if (!_ground.OnMap(x, y)) continue;
                     if (double.IsNaN(_ground.Height(x, y)) || (_ground.HasMask && !_ground.MaskHas(x, y))) return false;
                 }
             return true;

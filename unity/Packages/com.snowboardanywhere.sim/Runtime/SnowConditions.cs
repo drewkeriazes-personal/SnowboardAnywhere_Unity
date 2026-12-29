@@ -75,6 +75,10 @@ namespace SnowboardAnywhere.Sim
         };
         const double JOLT_FROM = 0.3, JOLT_RANGE = 0.5;
         const double WORN_CHOP = 0.75;
+        /// <summary>the share of the sun a closed stand (<see cref="SurfaceInfo.Stand"/> 1) takes, off the snow and the light</summary>
+        public const double CanopySun = 0.65;
+        /// <summary>the share of the night's refreeze a closed stand keeps off the snow, which its crowns warm</summary>
+        public const double StandRefreeze = 0.5;
 
         static double clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
@@ -89,15 +93,16 @@ namespace SnowboardAnywhere.Sim
             double shade = clamp01(0.5 + 0.5 * n[1] / Math.Max(0.2, fall));
             double steep = clamp01((fall - 0.25) / 0.4);
             double e = clamp01((z - w.zLow) / Math.Max(1, w.zHigh - w.zLow));
+            double stand = Snowpack.Stand(s.Stand);
             double afternoon = clamp01((w.hour - 12) / 4);
             double morning = clamp01((9.5 - w.hour) / 2.5);
             double skiedDay = clamp01((w.hour - 8.5) / 6.5);
-            double sunny = (1 - w.storm) * (1 - shade);
+            double sunny = (1 - w.storm) * (1 - shade) * (1 - CanopySun * stand);
             double fresh = clamp01(w.newSnow + w.storm * 0.5);
             double warmth = (w.day == SnowDay.spring ? 0.55 + 0.45 * afternoon : w.day == SnowDay.mid ? 0.35 * afternoon : 0.15 * afternoon)
                 * (0.35 + 0.65 * sunny) * (1 - 0.75 * e) * (1 - fresh) * (1 - morning);
             double slushShare = clamp01(warmth * 1.4 - 0.25);
-            double refreeze = (w.day == SnowDay.spring ? 0.7 : w.day == SnowDay.mid ? 0.2 : 0.05) * morning;
+            double refreeze = (w.day == SnowDay.spring ? 0.7 : w.day == SnowDay.mid ? 0.2 : 0.05) * morning * (1 - StandRefreeze * stand);
             double scoured = e * e * (1 - trees) * (0.6 + 0.4 * steep) * (1 - 0.6 * shade) * (1 - 0.7 * groomedRaw);
             double iceShare = clamp01(Math.Max(refreeze, 0.8 * scoured) * (1 - fresh)) * (1 - slushShare);
             double keep = clamp01(0.15 + 0.25 * shade + 0.15 * e + 0.45 * trees + fresh);
@@ -121,7 +126,6 @@ namespace SnowboardAnywhere.Sim
 
             // under a closed stand (the 10 m canopy grid) the crowns hold part of the new snow, and on a powder day the shelter
             // is no edge over the open, whose surface is new loose snow too; stand 0 is the open ground's depth exactly
-            double stand = Snowpack.Stand(s.Stand);
             double sheltered = 0.1 * trees * (1 - fresh * stand);
             double reaches = Snowpack.ReachesGround(stand, Snowpack.NewSnow(fresh, w.day));
             double powDepth = 0.12 + 0.08 * shade + sheltered + 0.2 * fresh * reaches;

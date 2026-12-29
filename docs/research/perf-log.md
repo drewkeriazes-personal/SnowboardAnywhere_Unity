@@ -116,6 +116,19 @@ The columns are those of the table below.
 | 2026-12-26 | 01aa3d0b | the same | 9.31 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 638 | FEAT-861: the relief map on the far mountains. Poppyfields 6.81, Sleepy Time 6.27, Gore Range 7.36: within the runs' own spread, since the near rock noise is no longer worked out there. Menu live 18.5 to 19.1 s, runs of 18.0 to 19.7 s on both sides |
 | 2026-12-26 | 6656ca86 | the same views, a local Vail v20 with the winter rock layer added, 3 runs each against 01aa3d0b, one or two other busy programs | 9.22 (eagles-nest-southwest; 01aa3d0b 9.34) | not held | 1099 | 2.42 M | 640 | FEAT-875: the pack's winter rock on the far mountains. Poppyfields 6.83 to 6.82, Sleepy Time 6.10 to 6.28, Gore Range 7.37 to 7.37; menu live 18.4 to 18.6 s: no change past the spread |
 
+## Unity: the menu's load step (BUG-337)
+
+The `menu and screens` step of the `App: menu live` line at Vail, windowed, RTX 2070 SUPER, the first two rows with other work on the PC, the rest on a quiet one, each start with a fresh user folder. `menu ghosts` is the part of it that builds the riders behind the menu.
+
+| Build | menu and screens | menu ghosts | What |
+| --- | --- | --- | --- |
+| 2eec1580 (Dec 25) | 2.0 s, then 1.4 and 1.5 | not timed | the ghosts on the Original body |
+| e5d41066 (Dec 28) | 10.3 s | not timed | Rider v4 the default body: 52 ghosts build one each |
+| 2dd97fef (Dec 29) | 9.3, 8.7, 8.7 s | 8.2, 7.5, 7.6 s | the same ghosts, with their own load step; menu live at 27.3, 26.4, 26.7 s |
+| 6a1dd9ae (Dec 29) | 1.42, 1.43, 1.44 s | 0.25, 0.25, 0.26 s | BUG-337: the ghosts share one body; menu live at 18.3, 18.6, 18.5 s |
+| 2dd97fef, Original picked | 9.6 s | 8.1 s | each ghost built v4 first, then Original |
+| 6a1dd9ae, Original picked | 1.6 s | 0.33 s | each ghost starts on Original |
+
 ## Unity (FEAT-466)
 
 One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, the `perf-check` skill; `docs/dev/testing.md` > Perf budgets). GPU is the worst view's 15th percentile; frame is the tuck's median and p95.
@@ -139,3 +152,5 @@ One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, t
 | 2026-12-29 | 6b59aa8a | vail (every spot), medium, 1920x1080, RTX 2070 SUPER | 19.31 (prima-browns-face/northeast) | 9.43, 10.26 | 1038 | 2.54 M | 911 | `main`, the baseline for #991. The heap is over its 600 MB budget, and one view over 16 ms, in both |
 | 2026-12-29 | f20fb75c | the same | 19.01 (prima-browns-face/northeast) | 9.28, 10.06 | 1038 | 2.54 M | 917 | #991, nine PRs in one. GPU p15 median -0.08 ms over 65 views. back-bowls-yonder/southwest reads 6.5 or 8.3 ms from launch to launch on `main` too. The goggle lens pass is 0.37 ms with the sun in view, 0.41 without |
 | 2026-12-29 | d0ce1f35 | the same | 19.10 (prima-browns-face/northeast) | 9.42, 10.12 | 1078 | 2.54 M | 910 | #991, all ten PRs. GPU p15 median -0.07 ms over 65 views, back-bowls-yonder/southwest +1.7 (the same launch to launch swing), every other view within 0.7. 11 of the 21 spots and part of a twelfth were measured again, because another game was running the first time |
+| 2026-12-29 | 2dd97fef | keystone (bergman, dercum, dercum-near of `fixtures/views/keystone-breckenridge.json`; 6 s holds, 5 s ride, 2 runs each interleaved), medium, sunny snow, 1920x1080, RTX 2070 SUPER | 9.62 (dercum) | 10.96, 11.37 | 968 | 2.33 M | 660 | Before FEAT-897. The heap is over its 600 MB budget on both sides |
+| 2026-12-29 | 6a1dd9ae | the same | 9.51 (dercum) | 10.67, 11.29 | 967 | 2.33 M | 631 | FEAT-897 (thinner sunny snow haze, far runs cut out of the painted forest), with #1007. GPU p15 0.0 to 0.3 ms less at every view, no added draws or triangles; heap within the launch to launch swing. Load to the menu 14.3 and 13.9 s before, 14.5 and 14.0 after |

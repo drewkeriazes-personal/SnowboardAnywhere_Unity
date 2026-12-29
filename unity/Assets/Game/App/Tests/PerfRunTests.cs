@@ -112,7 +112,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             double simReady = (double)load["simReadyMs"], menuLive = (double)load["menuLiveMs"];
             Assert.That(simReady, Is.GreaterThan(0).And.LessThan(menuLive), "sim ready, then menu live");
             var steps = ((List<object>)load["steps"]).Cast<Dictionary<string, object>>().Select(s => (string)s["step"]).ToList();
-            Assert.That(steps, Is.SupersetOf(new[] { "open the resort", "sky", "terrain", "rider", "menu and screens", "apply settings" }));
+            Assert.That(steps, Is.SupersetOf(new[]
+                { "open the resort", "sky", "terrain", "rider", "menu ghosts", "menu and screens", "apply settings" }));
             Assert.AreEqual("stream until settled", steps.Last(), "the menu's own step ends the load, once");
             Assert.That(Tiles(load).Select(t => (string)t["set"]), Has.Member("fine"), "the start's fine tiles landed before the menu went live");
             foreach (var row in views.Concat(ride)) Assert.That(row.ContainsKey("tiles"), $"{row["spot"]}/{row["view"]} has its tile window");

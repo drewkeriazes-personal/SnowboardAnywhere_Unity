@@ -17,6 +17,7 @@ namespace SnowboardAnywhere.Game.Terrain
     ///   _TerrainCov0..2, _TerrainCovRect[3]  the cover levels coarsest first (rect minX, minY, maxX, maxY pack m; row 0 north):
     ///                                        R forest seen from far, G from near (the stands image, BUG-069), B rock
     ///   _TerrainAo, _TerrainAoRect           the pack's baked sky visibility at 4 m (2 x 2 of the 2 m set; row 0 south), 1 outside
+    ///   _SnowStand, _SnowStandRect           the pack's canopy grid (row 0 north), 0 outside: where the trees shelter the snow
     /// Decoding runs on <see cref="Workers"/>; <see cref="Poll"/> uploads on the main thread once it is done (TerrainLod.Tick
     /// polls). Until then the shader sees no cover and no AO, as the TS terrain does while those stream in.
     /// It also sets the drawn trees' globals as the TS game has them on High (Terrain.ts uTreeRect, Vegetation FAR_RADIUS):
@@ -38,6 +39,7 @@ namespace SnowboardAnywhere.Game.Terrain
         static readonly Vector4 Empty = new Vector4(-1e7f, -1e7f, -1e7f + 1000, -1e7f + 1000);
 
         readonly CoverLevel[] levels;
+        readonly CanopyGrid canopy;
         byte[] ao;
         int aoW, aoH;
         Vector4 aoRect = Empty;
@@ -47,6 +49,8 @@ namespace SnowboardAnywhere.Game.Terrain
         TerrainLook(PackReader p)
         {
             levels = p.Cover != null ? p.Cover.Levels : new CoverLevel[0];
+            canopy = p.Canopy;
+            BindStand(Texture2D.blackTexture, Empty);
             Shader.SetGlobalFloat("_ForestBare", (float)Clumps.BareStand(p.Meta, ShippedContract.Value.Species));
             double[] needle = Clumps.NeedleTone(p.Meta, ShippedContract.Value.Species);
             Shader.SetGlobalVector("_ForestNeedle", new Vector4((float)needle[0], (float)needle[1], (float)needle[2]));
@@ -60,7 +64,7 @@ namespace SnowboardAnywhere.Game.Terrain
             // TS's tree shade gate with no shadow map, until the trees set theirs
             Shader.SetGlobalVector("_TerrainShadeNear", new Vector4(200, 320));
             SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
-            pending = 2;
+            pending = 3;
             BindDetail();
             Workers.Run(() =>
             {
@@ -68,6 +72,11 @@ namespace SnowboardAnywhere.Game.Terrain
                 finally { Interlocked.Decrement(ref pending); } // a bad tile leaves no look, never a stuck Settled
             });
             Workers.Run(() => { try { LoadAo(p.Ao); } finally { Interlocked.Decrement(ref pending); } });
+            Workers.Run(() =>
+            {
+                try { if (canopy != null && !canopy.Loaded) canopy.Load(); }
+                finally { Interlocked.Decrement(ref pending); }
+            });
         }
 
         static readonly int SnowCoverId = Shader.PropertyToID("_TerrainSnowCover"), SnowLeeId = Shader.PropertyToID("_TerrainSnowLee"),
@@ -108,7 +117,8 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             var i = new SnowIce(world);
             Shader.SetGlobalVector(IceGroundId, new Vector4((float)i.Low, (float)i.PerHeight, (float)i.Refreeze, (float)i.Fresh));
-            Shader.SetGlobalVector(IceDayId, new Vector4((float)i.Warm, (float)i.Sun));
+            Shader.SetGlobalVector(IceDayId, new Vector4((float)i.Warm, (float)i.Sun,
+                (float)SnowConditions.CanopySun, (float)SnowConditions.StandRefreeze));
         }
 
         /// <summary>the relief maps bound, or flat ones while a worker makes them</summary>
@@ -167,7 +177,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (k < 0 || !levels[k].Loaded) continue;
                 var l = levels[k];
                 tex[i] = CoverTexture(l);
-                rects[i] = new Vector4((float)l.Rect[0], (float)l.Rect[1], (float)l.Rect[2], (float)l.Rect[3]);
+                rects[i] = Corners(l.Rect);
             }
             Texture aoTex = Texture2D.whiteTexture;
             if (ao != null)
@@ -179,6 +189,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 ao = null;
             }
             Bind(tex, rects, aoTex, aoRect);
+            if (canopy != null && canopy.Loaded) BindStand(StandTexture(canopy), Corners(canopy.Rect));
             Ready = true;
             return true;
         }
@@ -189,6 +200,26 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalVectorArray("_TerrainCovRect", rects);
             Shader.SetGlobalTexture("_TerrainAo", aoTex);
             Shader.SetGlobalVector("_TerrainAoRect", aoR);
+        }
+
+        static Vector4 Corners(double[] r) => new Vector4((float)r[0], (float)r[1], (float)r[2], (float)r[3]);
+
+        static void BindStand(Texture stand, Vector4 rect)
+        {
+            Shader.SetGlobalTexture("_SnowStand", stand);
+            Shader.SetGlobalVector("_SnowStandRect", rect);
+        }
+
+        /// <summary>the canopy score a cell; no mips, since the shader reads it only near the camera</summary>
+        static Texture2D StandTexture(CanopyGrid grid)
+        {
+            var t = new Texture2D(grid.Meta.W, grid.Meta.H, TextureFormat.R8, false, true)
+            {
+                wrapMode = TextureWrapMode.Clamp, name = "Snow stand",
+            };
+            t.SetPixelData(grid.Pixels, 0);
+            t.Apply(false, true);
+            return t;
         }
 
         /// <summary>RGBA: R far forest, G near forest (stands, else R), B rock; TS CoverLevel.load</summary>
