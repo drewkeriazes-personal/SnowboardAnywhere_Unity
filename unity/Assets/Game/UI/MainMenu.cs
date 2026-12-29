@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>
     /// FEAT-454 (U-71): the TS FEAT-128 main menu (ui/MainMenu.ts, layout B) in UI Toolkit, built from code and styled by
     /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
-    /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
+    /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls, Credits and Quit in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
     /// "or drop in from the map" (U-70) rides with the map open first. What is not ported yet says so on the line under RIDE
     /// (<see cref="Note"/>): the course list and Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72):
@@ -32,6 +32,8 @@ namespace SnowboardAnywhere.Game.UI
         public event Action<string> OpenSettings;
         /// <summary>Gear, in the corner: the gear room (the app says so on the note line while the resort still loads)</summary>
         public event Action OpenGear;
+        /// <summary>Quit, in the corner: close the game</summary>
+        public event Action QuitGame;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
         public event Action<string> DisciplineChanged;
         public readonly NavScreen nav;
@@ -70,6 +72,7 @@ namespace SnowboardAnywhere.Game.UI
             Link(corner, "GEAR", PressGear).name = "gear-link";
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
                 Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
+            Link(corner, "QUIT", () => QuitGame?.Invoke()).name = "quit-link";
 
             var go = Add(el, "go");
             var row = Add(go, "ride-row");

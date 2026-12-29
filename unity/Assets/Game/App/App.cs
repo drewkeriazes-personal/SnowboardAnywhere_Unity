@@ -75,6 +75,7 @@ namespace SnowboardAnywhere.Game.App
         MenuFlow _menu;
         MapFlow _maps;
         SettingsFlow _settings;
+        GameDisplay _display;
         GearRoom _gear;
         FirstRunFlow _firstRun;
         ResortPicker _picker;
@@ -127,6 +128,7 @@ namespace SnowboardAnywhere.Game.App
             _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
             _profile = new UserProfile(TestProfile || _args.Scripted, cfg.PacksDir, Http);
+            _display = UnityWindow.Open(_profile.Saves, players: !TestProfile && !_args.Scripted && !_args.AnyStill);
             string asked = RunOptions.Current.Pack; // "" when the command line names none
             string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, out _resort, out string error))
@@ -146,6 +148,7 @@ namespace SnowboardAnywhere.Game.App
                 double menu = _load.NowMs;
                 building = "menu";
                 Settings = _profile.LoadSettings(RunOptions.Current, _args.AnyStill);
+                Settings.Display = _display;
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
@@ -270,6 +273,8 @@ namespace SnowboardAnywhere.Game.App
             Rides.LoadSpawn();
             Rides.MapPressed += () => OpenMap();
             Rides.Quit += BackToMenu;
+            Rides.QuitGame += Application.Quit;
+            m.QuitGame += Application.Quit;
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
@@ -426,6 +431,7 @@ namespace SnowboardAnywhere.Game.App
             using var mark = FrameMarks.Of("app: menu, ride step, HUD");
             float dt = Time.deltaTime;
             _args?.LoadFrames?.Frame();
+            _display?.Tick(Time.unscaledDeltaTime);
             MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);

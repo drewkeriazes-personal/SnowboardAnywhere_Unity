@@ -53,11 +53,10 @@ namespace SnowboardAnywhere.Game.UI
         readonly SettingsEditor editor;
         readonly DoublePress resetArm = new DoublePress();
         readonly TextField search;
-        readonly VisualElement detail, hintBar, leave, cathint, peekB;
+        readonly VisualElement detail, hintBar, cathint, peekB;
         readonly Button changedB;
         readonly ScrollView rowsEl, catsEl;
         readonly Label fpsEl, nomatch;
-        readonly NavScreen leaveScreen;
         readonly Dictionary<string, VisualElement> pages = new Dictionary<string, VisualElement>();
         readonly List<(Row r, VisualElement e)> rowEls = new List<(Row, VisualElement)>();
         readonly Dictionary<string, string> status = new Dictionary<string, string>();
@@ -121,20 +120,7 @@ namespace SnowboardAnywhere.Game.UI
 
             hintBar = Add(el, "hintbar");
 
-            leave = Add(el, "leave");
-            var box = Add(leave, "box");
-            Text(box, "h3", "GRAPHICS CHANGES WAITING");
-            Text(box, "p", "Apply them now (a short loading screen while the renderer rebuilds), or discard them and keep the graphics as they are?");
-            var btns = Add(box, "btns");
-            foreach (var (k, label) in new[] { ("apply", "Apply"), ("discard", "Discard"), ("stay", "Keep editing") })
-            {
-                var b = Btn(btns, "act", label, () => Leave(k));
-                b.name = "leave-" + k;
-                b.AddToClassList("nav");
-                if (k == "apply") b.AddToClassList("primary");
-            }
-            leave.style.display = DisplayStyle.None;
-            leaveScreen = new NavScreen(leave) { primary = () => leave.Q("leave-apply"), onBack = CloseLeave };
+            BuildPrompts();
 
             screen = new NavScreen(el)
             {
@@ -188,20 +174,6 @@ namespace SnowboardAnywhere.Game.UI
             MenuNav.Push(leaveScreen);
         }
 
-        void CloseLeave()
-        {
-            leave.style.display = DisplayStyle.None;
-            MenuNav.Pop(leaveScreen);
-        }
-
-        void Leave(string how)
-        {
-            if (how == "stay") { CloseLeave(); return; }
-            if (how == "apply") Apply(); else Discard();
-            CloseLeave();
-            Close();
-        }
-
         /// <summary>close now; graphics changes still waiting are dropped</summary>
         public void Close()
         {
@@ -209,6 +181,7 @@ namespace SnowboardAnywhere.Game.UI
             CloseSheets();
             var was = o;
             if (MenuNav.Open(leaveScreen)) CloseLeave();
+            Keep("no");
             editor.ResetDraft();
             CancelListen();
             Peek(false);
@@ -228,6 +201,7 @@ namespace SnowboardAnywhere.Game.UI
             if (o.fps != null && (fpsTimer += dt) >= 0.5f) { fpsTimer = 0; fpsEl.text = $"{Math.Round(o.fps())} fps"; }
             if (resetArm.Expire(Time.realtimeSinceStartup)) { ArmLabels(); Hints(); }
             TickListen();
+            TickDisplay();
             TickMusic(dt);
             if (rumbling != null && (rumbleLeft -= dt) <= 0) { rumbling.SetMotorSpeeds(0, 0); rumbling = null; }
         }
@@ -400,7 +374,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             switch (did)
             {
-                case EditResult.Outside: case EditResult.Held: FillAll(); break; // a held row waits for Apply
+                case EditResult.Outside: case EditResult.Held: FillAll(); break; // the display shows at once, a held row waits for Apply
                 case EditResult.Saved: Commit(r.What); break;
             }
         }

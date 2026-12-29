@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    public enum PauseAction { resume, restart, map, quit, replay, freeride, trial, outrunStart, outrunStop }
+    public enum PauseAction { resume, restart, map, quit, quitGame, replay, freeride, trial, outrunStart, outrunStop }
 
     /// <summary>a time trial course in the Mode screen</summary>
     public struct PauseCourse

@@ -11,7 +11,7 @@ Windows 10 or 11, 64-bit. You need about 1 GB of free space and, the first time,
 3. It makes a folder with the zip's name, with a second folder of the same name inside it. Open both, and double-click the **SnowboardAnywhere.exe** you find there, beside `UnityPlayer.dll` and `README.txt`.
 4. If Windows says **"Windows protected your PC"**: click **More info**, then **Run anyway**. The game isn't code-signed yet, so Windows warns about it once.
 
-The game opens full screen. The first time, it asks you to pick a resort to download (see **Resorts** below). **Alt+F4 quits.**
+The game opens full screen. The first time, it asks you to pick a resort to download (see **Resorts** below). **Quit** is in the menu's top corner and on the pause menu; Alt+F4 works too.
 
 **Is it the right game?** The browser version's download also holds a `SnowboardAnywhere.exe`. The Unity game's folder has "Unity" and the version in its name and holds `UnityPlayer.dll`. If the game opens in your web browser, you started the browser version: look for the folder named `SnowboardAnywhere-Unity-<version>-win`.
 
@@ -24,7 +24,7 @@ For Macs with Apple Silicon (M1 or newer: Apple menu > About This Mac says "Chip
 1. On the same downloads page (https://github.com/drewkeriazes/releases, **Unity version**), click **Mac (Apple Silicon)**. The file is named `SnowboardAnywhere-Unity-<version>-mac.zip`.
 2. Double-click the zip (in Downloads). It makes a folder with the same name, `SnowboardAnywhere-Unity-<version>-mac`, holding **SnowboardAnywhere** (the app).
 3. Clear the download block once: open **Terminal**, type `xattr -dr com.apple.quarantine ` (with the space at the end), drag that folder onto the Terminal window, and press Enter.
-4. Double-click **SnowboardAnywhere**. The first time, it asks you to pick a resort to download (see **Resorts** below). **Cmd+Q quits.**
+4. Double-click **SnowboardAnywhere**. The first time, it asks you to pick a resort to download (see **Resorts** below). **Quit** is in the menu's top corner and on the pause menu; Cmd+Q works too.
 
 No Terminal? Double-click **SnowboardAnywhere**, click **Done** on the box that says Apple could not verify it, then open **System Settings** > **Privacy & Security**, scroll to **"SnowboardAnywhere" was blocked** and click **Open Anyway**, enter your password, and double-click it again.
 

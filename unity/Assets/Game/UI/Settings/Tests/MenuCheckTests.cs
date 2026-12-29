@@ -417,6 +417,44 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.False(pause.open);
         }
 
+        /// <summary>the label and the press agree: once 3 s are up both are back to the first press, for each quit button</summary>
+        [UnityTest]
+        public IEnumerator AQuitPressRunsOutAndQuitGameHasItsOwn()
+        {
+            float now = 100;
+            var pause = new PauseMenu(screen.s, _ => { }, () => now);
+            PauseAction? got = null;
+            pause.onAction = (a, _) => got = a;
+            yield return Pause(pause);
+            Button quit = pause.el.Q<Button>("quit"), game = pause.el.Q<Button>("quitGame");
+            NavScreen.Press(quit);
+            now += 3.5f;
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.AreEqual("Quit to main menu", quit.text, "the time is up");
+            Assert.False(quit.ClassListContains("armed"));
+
+            NavScreen.Press(quit);
+            NavScreen.Press(game);
+            Assert.True(pause.open && got == null, "a press of the other button does not count as the second");
+            Assert.AreEqual(("Quit to main menu", "Press again to quit"), (quit.text, game.text));
+            NavScreen.Press(game);
+            Assert.AreEqual(PauseAction.quitGame, got);
+        }
+
+        [UnityTest]
+        public IEnumerator TheMainMenusQuitClosesTheGame()
+        {
+            var menu = new MainMenu(new MenuInfo { place = "Vail", resortName = "Vail", start = "Starts at Born Free" });
+            root.Add(menu.el);
+            menu.Show();
+            int quits = 0;
+            menu.QuitGame += () => quits++;
+            yield return null;
+            NavScreen.Press(menu.el.Q("quit-link"));
+            Assert.AreEqual(1, quits);
+            menu.Dispose();
+        }
+
         /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks the rest)</summary>
         [UnityTest]
         public IEnumerator ExportWritesTheSavesFile()

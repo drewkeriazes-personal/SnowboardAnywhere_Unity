@@ -174,6 +174,55 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(s.on("shadows"), "discarded");
         }
 
+        sealed class FakeWindow : IGameWindow
+        {
+            public DisplayState Now { get; private set; } = new DisplayState(WindowMode.Borderless, (1920, 1080));
+            public (int wide, int high) Desktop => (1920, 1080);
+            public IEnumerable<(int wide, int high)> Sizes => new[] { (1280, 720), (1920, 1080) };
+            public bool CanTakeOver => true;
+            public void Set(DisplayState state) => Now = state;
+        }
+
+        /// <summary>Full screen asks to be kept: Circle goes back, Cross keeps it, and closing the screen goes back</summary>
+        [UnityTest]
+        public IEnumerator FullScreenAsksToBeKept()
+        {
+            var window = new FakeWindow();
+            var settings = Settings.Defaults();
+            settings.Display = new GameDisplay(window, null);
+            var screen = new SettingsScreen(settings);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { cat = "graphics" });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            var ask = screen.el.Q("keep-yes").parent.parent.parent;
+            bool Asking() { screen.Tick(0.016f); return ask.style.display == DisplayStyle.Flex; }
+
+            Focus(screen, "displayMode");
+            yield return Tap(pad.dpad.right);
+            Assert.AreEqual(WindowMode.Full, window.Now.Mode);
+            Assert.True(Asking());
+            yield return Tap(pad.buttonEast);
+            Assert.AreEqual((WindowMode.Borderless, false), (window.Now.Mode, Asking()), "back to what it was");
+            Assert.True(screen.isOpen);
+
+            yield return Tap(pad.dpad.right);
+            Assert.True(Asking());
+            yield return Tap(pad.buttonSouth);
+            Assert.AreEqual((WindowMode.Full, false), (window.Now.Mode, Asking()), "kept");
+
+            yield return Tap(pad.dpad.left);
+            yield return Tap(pad.dpad.left);
+            Assert.AreEqual((WindowMode.Windowed, (1280, 720), false), (window.Now.Mode, window.Now.Size, Asking()), "a window needs no question");
+            Assert.AreEqual("1280 x 720", screen.el.Q("row-screenSize").Q<Label>(className: "pv").text);
+
+            yield return Tap(pad.dpad.right);
+            yield return Tap(pad.dpad.right);
+            Assert.True(Asking());
+            screen.Close();
+            Assert.AreEqual(WindowMode.Borderless, window.Now.Mode);
+        }
+
         static void Focus(SettingsScreen screen, string id)
         {
             var e = screen.el.Q("row-" + id);
