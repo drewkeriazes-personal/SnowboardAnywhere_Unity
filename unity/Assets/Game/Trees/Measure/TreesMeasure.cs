@@ -16,8 +16,8 @@ using Debug = UnityEngine.Debug;
 namespace SnowboardAnywhere.Game.Trees.Measure
 {
     /// <summary>
-    /// U-45: the forest's GPU cost in a player, as U-14's SpikeMeasure (FEAT-406) measures it. For each view (-views: a
-    /// JSON list of {id, x, y, h, pitch, fov, eye}, U-14's Spike/Measure/views.json; -spots: spot.json files) the eye camera
+    /// The forest's GPU cost in a player. For each view (-views: a JSON list of {id, x, y, h, pitch, fov, eye}, as
+    /// Assets/Game/Terrain/Editor/views.json; -spots: spot.json files) the eye camera
     /// sits at the pose, the terrain and the trees settle, then 3 s of warm-up and -hold s (default 10) each with the trees,
     /// with the trees under -before's switches when given (-before "-noocclusion"; several sets with a ; between are the passes
     /// before, before2 and so on), and without them, taken in turns of 1 s so another process's load on a shared GPU lands on every pass alike (-density the Trees setting, default 1;
