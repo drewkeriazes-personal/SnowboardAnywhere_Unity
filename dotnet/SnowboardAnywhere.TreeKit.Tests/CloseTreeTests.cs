@@ -61,8 +61,29 @@ namespace SnowboardAnywhere.TreeKit.Tests
             }
         }
 
+        /// <summary>a cap's lumps, each its middle, its inner ring and its outer one</summary>
+        static IEnumerable<List<int>> Lumps(KitMesh m, List<int> cap)
+        {
+            var lump = new List<int>();
+            foreach (int i in cap)
+            {
+                if (lump.Count > 0 && Place(m, i) == (0, 0)) { yield return lump; lump = new List<int>(); }
+                lump.Add(i);
+            }
+            yield return lump;
+        }
+
+        /// <summary>where a vertex is on its lump, in its half length and width (TreeKit.hlsl TreeCapPlace)</summary>
+        static (double x, double y) Place(KitMesh m, int i) =>
+            ((m.Col[i * 3 + 1] * 2.0 - 1) * Reach, (m.Col[i * 3 + 2] * 2.0 - 1) * Reach);
+
+        const double Reach = 1.25;
+
+        static string Hlsl() =>
+            File.ReadAllText(Path.Combine(TreeShedTests.Repo(), "unity", "Assets", "Game", "Trees", "Shaders", "TreeKit.hlsl"));
+
         [Test]
-        public void EveryCapLiesOnItsOwnSpray()
+        public void EveryLumpLiesOnItsOwnSpray()
         {
             foreach (var (m, _, at) in Trees())
             {
@@ -70,35 +91,59 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 foreach (var (cap, spray) in Caps(m))
                 {
                     n++;
-                    for (int c = 0; c < 3; c++)
+                    foreach (var lump in Lumps(m, cap))
                     {
-                        double lo = spray.Min(i => m.Pos[i * 3 + c]), hi = spray.Max(i => m.Pos[i * 3 + c]);
-                        foreach (int i in cap)
-                            Assert.That((double)m.Pos[i * 3 + c], Is.InRange(lo - 0.02, hi + 0.02), $"{at} cap {n}: off its spray");
+                        int sides = (lump.Count - 1) / 2;
+                        for (int k = 1; k <= sides; k++)
+                        {
+                            // where the snow can reach: a radius out, on the way from the inner ring to the outer
+                            int a = lump[k], b = lump[k + sides];
+                            var (ax, ay) = Place(m, a);
+                            var (bx, by) = Place(m, b);
+                            double inner = Math.Sqrt(ax * ax + ay * ay), t = (1 - inner) / (Math.Sqrt(bx * bx + by * by) - inner);
+                            for (int c = 0; c < 3; c++)
+                            {
+                                double lo = spray.Min(i => m.Pos[i * 3 + c]), hi = spray.Max(i => m.Pos[i * 3 + c]);
+                                Assert.That(m.Pos[a * 3 + c] + (m.Pos[b * 3 + c] - m.Pos[a * 3 + c]) * t,
+                                    Is.InRange(lo - 0.02, hi + 0.02), $"{at} cap {n}: off its spray");
+                            }
+                        }
                     }
                 }
                 Assert.That(n, Is.GreaterThan(60), $"{at}: caps");
             }
         }
 
-        /// <summary>what TreeCapFull makes of a cap's start load</summary>
-        static double Full(double start, double load) =>
-            (load - start) / Math.Max(1 - start, 0.3) - 3 * Math.Clamp(1 - 20 * load, 0, 1);
-
+        /// <summary>
+        /// the farthest snow can reach on a lump is CAP_WIDE with CAP_LOBE's lobe whole; past that the mesh goes on, so its straight
+        /// sides never end the snow
+        /// </summary>
         [Test]
-        public void ACapIsGoneWithNoSnowAndNeverReachesItsRim()
+        public void ALumpsMeshGoesOnPastItsSnow()
         {
-            string hlsl = File.ReadAllText(Path.Combine(TreeShedTests.Repo(), "unity", "Assets", "Game", "Trees", "Shaders", "TreeKit.hlsl"));
-            StringAssert.Contains("return (load - start) / max(1.0 - start, 0.3) - 3.0 * saturate(1.0 - 20.0 * load);", hlsl);
+            string hlsl = Hlsl();
+            StringAssert.Contains("CAP_WIDE = 0.7, CAP_LOBE = 0.84;", hlsl);
+            StringAssert.Contains("CAP_REACH = 1.25;", hlsl);
+            const double farthest = 0.7 * (1 + 0.84 * 0.5);
             foreach (var (m, _, at) in Trees())
                 foreach (var (cap, _) in Caps(m))
-                {
-                    var start = cap.Select(i => (double)m.Uv[i * 2 + 1]).ToArray();
-                    Assert.That(start.Max(s => Full(s, 0)), Is.LessThan(-2.5), $"{at}: snow with no load, under the thickest lump");
-                    Assert.That(start.Count(s => Full(s, 1) < 0), Is.GreaterThan(start.Length / 3), $"{at}: the rim holds none at a full load");
-                    Assert.That(start.Max(s => Full(s, 1)), Is.GreaterThan(0.9), $"{at}: a full load fills its crests");
-                    Assert.That(cap.All(i => m.Uv[i * 2] > 0), $"{at}: a cap with no depth");
-                }
+                    foreach (var lump in Lumps(m, cap))
+                    {
+                        int sides = (lump.Count - 1) / 2;
+                        Assert.That(lump.Count, Is.EqualTo(1 + 2 * sides), at);
+                        for (int k = 0; k < sides; k++)
+                        {
+                            // the middle of a side of the outer ring is its nearest point
+                            var (ax, ay) = Place(m, lump[1 + sides + k]);
+                            var (bx, by) = Place(m, lump[1 + sides + (k + 1) % sides]);
+                            double near = Math.Sqrt((ax + bx) * (ax + bx) + (ay + by) * (ay + by)) / 2;
+                            Assert.That(near, Is.GreaterThan(farthest), $"{at}: a lump's side");
+                        }
+                        double start = m.Uv[lump[0] * 2 + 1];
+                        Assert.That(start, Is.InRange(0, 0.5), $"{at}: a lump begins by half a load");
+                        Assert.That(lump.All(i => m.Uv[i * 2 + 1] == (float)start), $"{at}: a lump begins as one");
+                        Assert.That(lump.Take(1 + sides).All(i => m.Uv[i * 2] > 0), $"{at}: a lump with no height");
+                    }
         }
 
         /// <summary>the lee of the boughs: TreeTrunkOpen is 1 over a hold of 0.18 and 0 under 0.12</summary>

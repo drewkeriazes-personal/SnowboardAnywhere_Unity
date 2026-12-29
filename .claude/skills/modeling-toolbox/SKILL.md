@@ -147,7 +147,7 @@ Written on cards in someone else's words, so the sense is his but not the wordin
 | All shared surfaces and new buildings, lifts or props | 0.5 ms more GPU and 20 more draw calls at the worst village and lift views | cards #864 to #867 |
 | Yeti | under 1 ms at chase distance (0.24 ms measured at 11 m) | #846, #847 |
 | Rider's far body | under 3,500 triangles | `G/Rider/Tests/RiderModelTests.cs:118` |
-| Trees | within 16 m 14,000 (spires only), near 600 (400 broadleaf, 200 small), middle 96, far 8 triangles; shrubs 40 to 96; 31 MiB of textures | `G/Trees/Kit/Bake/TreeKitBudget.cs:16-36` |
+| Trees | within 16 m 10,000 (spires only), near 600 (400 broadleaf, 200 small), middle 96, far 8 triangles; shrubs 40 to 96; 31 MiB of textures | `G/Trees/Kit/Bake/TreeKitBudget.cs:16-36` |
 
 **What pieces cost today. These are not limits**
 

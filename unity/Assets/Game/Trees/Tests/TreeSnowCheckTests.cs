@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.Vfx;
@@ -184,22 +185,49 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             }
         }
 
-        struct CapCase { public float Start, Load, Lump, Fray, Hold, Dist; }
+        struct CapCase { public float Start, Load; public Vector2 At; public float Hold, Dist; }
 
-        /// <summary>a close tree's snow caps: gone from a bare bough, deeper with the load, never at their rim</summary>
+        /// <summary>a close tree's lumps of snow: gone from a bare bough, wider and deeper with the load</summary>
         [Test]
-        public void ACapsSnowComesAndGoesWithTheLoad()
+        public void ALumpOfSnowComesAndGoesWithTheLoad()
         {
             var got = RunCaps(
-                new CapCase { Start = 0, Load = 0, Lump = 1, Fray = 1 },
-                new CapCase { Start = 0.2f, Load = 0.35f, Lump = 0.5f, Fray = 0.5f },
-                new CapCase { Start = 0.2f, Load = 1, Lump = 0.5f, Fray = 0.5f },
-                new CapCase { Start = 1.3f, Load = 1, Lump = 0.6f, Fray = 0.5f });
-            Assert.That(got[0].x, Is.LessThan(0), "a shaken bough is bare under its thickest lump");
-            Assert.That(got[1].x, Is.GreaterThan(0), "a light load lies on a crest");
-            Assert.That(got[2].y, Is.GreaterThan(3 * got[1].y), "a full one stands high over it");
-            Assert.That(got[2].y, Is.EqualTo(0.215f).Within(0.001f), "0.1 radii of 2 m, over the needles");
-            Assert.That(got[3].x, Is.LessThan(0), "none at the rim");
+                new CapCase { Start = 0, Load = 0 },
+                new CapCase { Start = 0.2f, Load = 0.15f },
+                new CapCase { Start = 0.2f, Load = 0.35f },
+                new CapCase { Start = 0.2f, Load = 1 });
+            Assert.That(got[0].x, Is.LessThan(0), "a shaken bough is bare");
+            Assert.That(got[1].x, Is.LessThan(0), "nor has a lump begun under the load it starts at");
+            Assert.That(got[2].x, Is.InRange(0.1f, 0.55f), "a light load is a small pad");
+            Assert.That(got[2].y, Is.GreaterThan(0.05f), "with a height of its own, not a flat scrap");
+            Assert.That(got[3].x, Is.GreaterThan(1.3f * got[2].x), "a full one is wider");
+            Assert.That(got[3].y, Is.EqualTo(0.215f).Within(0.001f), "0.1 radii of 2 m, over the needles");
+        }
+
+        /// <summary>
+        /// out from a lump's middle its snow ends once and stays ended, so it has no hole; and it ends inside its mesh, whose edge is
+        /// 1 or more from the middle, so none is cut off straight
+        /// </summary>
+        [Test]
+        public void ALumpOfSnowHasNoHoleAndEndsInsideItsMesh([Values(0.35f, 0.7f, 1f)] float load)
+        {
+            const int steps = 20;
+            var cases = new List<CapCase>();
+            for (int lump = 0; lump < 12; lump++)
+                for (int way = 0; way < 24; way++)
+                    for (int k = 1; k <= steps; k++)
+                    {
+                        float a = way * Mathf.PI / 12, d = (float)k / steps;
+                        cases.Add(new CapCase { Start = lump * 0.027f, Load = load, At = new Vector2(d * Mathf.Cos(a), d * Mathf.Sin(a)) });
+                    }
+            var got = RunCaps(cases.ToArray());
+            for (int i = 0; i < got.Length; i += steps)
+            {
+                for (int k = 1; k < steps; k++)
+                    Assert.That(got[i + k].x, Is.LessThan(got[i + k - 1].x), $"lump start {cases[i].Start}, step {k}: snow outside a gap");
+                Assert.That(got[i].x, Is.GreaterThan(0), $"lump start {cases[i].Start}: a hole in the middle");
+                Assert.That(got[i + steps - 1].x, Is.LessThan(0), $"lump start {cases[i].Start}: it reaches the mesh's edge");
+            }
         }
 
         [Test]
@@ -223,7 +251,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             bc.SetData(cases);
             int k = cs.FindKernel("Cap");
             cs.SetBuffer(k, "CapCases", bc); cs.SetBuffer(k, "CapOut", bo);
-            cs.Dispatch(k, 1, 1, 1);
+            cs.Dispatch(k, (cases.Length + 63) / 64, 1, 1);
             var got = new Vector4[cases.Length];
             bo.GetData(got);
             return got;

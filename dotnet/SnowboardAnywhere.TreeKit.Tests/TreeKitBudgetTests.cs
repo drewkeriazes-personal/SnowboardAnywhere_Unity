@@ -91,8 +91,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         public void ACloseTreeHasABudgetOfItsOwn()
         {
             var kit = Copy();
-            kit.Close[2] = Triangles(14001);
-            Assert.That(TreeKitBudget.TriangleBreaks(kit), Is.EqualTo(new[] { "Engelmann spruce close 14001 triangles > 14000" }));
+            kit.Close[2] = Triangles(10001);
+            Assert.That(TreeKitBudget.TriangleBreaks(kit), Is.EqualTo(new[] { "Engelmann spruce close 10001 triangles > 10000" }));
             kit.Close[2] = null;
             Assert.That(TreeKitBudget.TriangleBreaks(kit), Is.Empty, "a tree without one draws LOD0 up close");
         }

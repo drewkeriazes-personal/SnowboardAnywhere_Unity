@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         };
 
         /// <summary>triangles a tree within a few metres (SpireShapes.Close), where a stand puts a few dozen</summary>
-        public const int CloseTriangles = 14000;
+        public const int CloseTriangles = 10000;
 
         /// <summary>triangles a shrub, by ShrubKit kind (TS shrubs.ts budget); young conifers are LOD1 cones or as light</summary>
         public static readonly int[] ShrubTriangles = { 60, 40, 40, Lod1Triangles, 60 };

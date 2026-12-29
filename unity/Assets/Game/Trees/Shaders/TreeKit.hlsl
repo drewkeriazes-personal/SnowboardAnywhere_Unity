@@ -201,23 +201,29 @@ float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0
 
 // ---------------------------------------------------------------- the snow caps of the close trees (SpireShapes.Close)
 
-// a cap's snow at a vertex as a share of its full depth: 0 at the load it starts at, 1 at a full one, under 0 where there is none,
-// and far enough under it that no lump is left on a bough with no load
-// (SpireShapes.CapFull builds the shape's normals by it); between two vertices its 0 is the snow's edge
-float TreeCapFull(float start, float load) { return (load - start) / max(1.0 - start, 0.3) - 3.0 * saturate(1.0 - 20.0 * load); }
-// how far (m) a cap stands over its spray: deep is in crown radii, a big tree's no deeper than one this wide (m) would hold
+// how far a lump of snow has grown, 0 at the load it starts at and with no load, 1 at a full one: wide first, then slower
+float TreeCapGrown(float start, float load) { return pow(saturate((load - start) / max(1.0 - start, 0.3)), 0.4); }
+// how far (m) a lump stands over its spray: deep is in crown radii, a big tree's no deeper than one this wide (m) would hold
 static const float CAP_RADIUS = 2.2, CAP_LEAST = 0.015;
-float TreeCapLift(float deep, float full, float r) { return CAP_LEAST + deep * min(r, CAP_RADIUS) * max(full, 0.0); }
-// over 0 there is snow on a cap's fragment: its share, cut into lumps by the lumps' noise (a thin one into small round ones, a
-// deep one hardly) and frayed by a finer one; both noises 0..1
-static const float2 CAP_CUT = float2(4.2, 2.0);
-static const float CAP_FRAY = 0.5;
-float TreeCapOver(float full, float lump, float fray)
+float TreeCapLift(float deep, float grown, float r) { return CAP_LEAST + deep * min(r, CAP_RADIUS) * grown; }
+// a grown lump's radius in the lump's own half widths, and how much of that its lobes come and go by: at most 0.994, inside the
+// mesh, whose edge is 1 or more from the middle (SpireShapes.Close), so a lump never ends in the mesh's straight edge
+static const float CAP_WIDE = 0.7, CAP_LOBE = 0.84;
+// a lump's place in a cap's colour (green and blue, 0..1) reaches this many half widths from its middle (SpireShapes LumpReach)
+static const float CAP_REACH = 1.25;
+float2 TreeCapPlace(float2 gb) { return (gb * 2.0 - 1.0) * CAP_REACH; }
+// how far a lump's snow reaches the way of at, in half widths. The noise is read by the way alone, so the edge is one line round
+// the middle: no hole can open inside it. Each lump has its own, from the load it starts at
+float TreeCapReach(float2 at, float grown, float start)
 {
-    return full + lerp(CAP_CUT.x, CAP_CUT.y, saturate(full)) * (lump - 0.48) + CAP_FRAY * (fray - 0.5);
+    float2 way = at / max(length(at), 1e-3);
+    float n = 0.6 * TreeSnowNoise(float3(way * 1.5 + 7.0, start * 90.0)) + 0.4 * TreeSnowNoise(float3(way * 3.7 + 17.0, start * 90.0));
+    return grown * CAP_WIDE * (1.0 + CAP_LOBE * (n - 0.5));
 }
+// over 0 there is snow at a place on a lump: a little inside its reach, so a lump that has not started has no point of it
+float TreeCapOver(float2 at, float reach) { return reach - length(at) - 0.01; }
 // the load a close tree's sprays keep as dusting on their needles: the caps carry the rest
-float TreeDusting(float load) { return load * lerp(0.9, 0.45, load); }
+float TreeDusting(float load) { return 0.45 * load; }
 // how far a loaded bough hangs lower, m a metre from the trunk
 static const float BOUGH_SAG = 0.05;
 // what is left of the caps' height and the boughs' sag at d m: they sink toward LOD0's flat boughs before it takes over

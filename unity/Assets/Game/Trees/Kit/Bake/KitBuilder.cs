@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public const float Plain = 0, BranchCard = 1, NearTrunk = -1;
         /// <summary>
         /// a close tree's snow itself, on its spray at no depth: uv is how deep it gets (crown radii) and the load it starts at, the
-        /// colour its shade
+        /// colour its shade (red) and the place on its lump along and across it (green and blue, 0.5 the middle)
         /// </summary>
         public const float SnowCap = 2;
         public int[] Idx;

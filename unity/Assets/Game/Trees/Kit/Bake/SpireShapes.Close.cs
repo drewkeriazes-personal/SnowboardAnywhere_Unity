@@ -6,9 +6,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 {
     /// <summary>
     /// The spires within a few metres of the rider. A bough is LOD0's from the same plan, in several arched sprays folded over
-    /// their stems in place of one flat card, so none is a sheet and none is seen as a blade. Each spray carries a snow cap: a
-    /// low mesh whose crests, saddles and rim say how deep its snow gets and from what load on
-    /// (<see cref="KitMesh.SnowCap"/>), which the shader raises. Finer low in the tree, where the rider is.
+    /// their stems in place of one flat card, so none is a sheet and none is seen as a blade. Each spray carries a snow cap: low
+    /// domes that say how deep their snow gets and from what load on (<see cref="KitMesh.SnowCap"/>), which the shader raises and
+    /// widens. Finer low in the tree, where the rider is.
     /// </summary>
     static partial class SpireShapes
     {
@@ -16,8 +16,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         const double FullTo = 0.34, SomeTo = 0.62;
         /// <summary>how far a spray's sides fall from its stem (rad), and the share of LOD0's roll a bough keeps</summary>
         const double Fold = 0.5, RollKept = 0.45;
-        /// <summary>a cap's deepest snow as a share of its spray's half width, and the load past which the rim itself would hold any</summary>
-        const double CapDeep = 0.4, RimStart = 1.3;
+        /// <summary>a lump's height as a share of its half width, and how much longer than its share of the stem it is</summary>
+        const double CapDeep = 0.45, LumpOver = 1.35;
+        /// <summary>how many radii from its middle a lump's place, in its colour, can say (TreeKit.hlsl CAP_REACH)</summary>
+        const double LumpReach = 1.25;
 
         /// <summary>the near trees' own mesh; null for a form not built here</summary>
         public static KitBuilder Close(Species sp, double R, int variant, int seed, double[] cellMean, double[] barkMean)
@@ -62,7 +64,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 spray.Half = u => len * Lerp(0.2, 0.32, u);
                 spray.Cell = CellOf(tree, g.N + k + 1);
                 spray.Draw(b, sides == 4 ? 2 : 1);
-                spray.Cap(b, r, g.T < FullTo ? 2 : 1, g.T < FullTo);
+                // the spray against the trunk is half hidden
+                spray.Cap(b, r, 1, sides == 4 && k > 0 ? 7 : 5);
             }
             double first = sides > 0 ? 0.3 : 0;
             double wide = g.Width * (sides > 0 ? 0.28 : 0.42);
@@ -71,7 +74,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             spray.Half = u => wide * Lerp(0.6, 1, u);
             spray.Cell = CellOf(tree, g.N);
             spray.Draw(b, sides > 0 ? 2 : 1);
-            spray.Cap(b, r, sides > 0 ? 2 : 1, sides == 4);
+            spray.Cap(b, r, sides == 4 ? 2 : 1, sides == 4 ? 7 : 5);
         }
 
         /// <summary>one spray of needles: an atlas cell bent along <see cref="At"/> and folded down either side of it</summary>
@@ -118,54 +121,53 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     }
             }
 
-            /// <summary>the snow on it: lumps along the stem with a saddle between, inside the spray's outline</summary>
-            public void Cap(KitBuilder b, Func<double> r, int lumps, bool fine)
+            /// <summary>
+            /// the snow on it: lumps along the stem, each a dome of its own reaching over the next one's end, in rings of so many
+            /// sides
+            /// </summary>
+            public void Cap(KitBuilder b, Func<double> r, int lumps, int sides)
             {
-                double[] across = fine ? new[] { -0.84, -0.5, 0, 0.5, 0.84 } : new[] { -0.84, -0.33, 0.33, 0.84 };
-                // a lump is one row of crests, or two up close, where one shows as a peak
-                int cols = across.Length, of = fine ? 3 : 2, rows = lumps * of + 1;
-                var p = new V3[rows, cols];
-                var deep = new double[rows, cols];
-                var start = new double[rows, cols];
-                for (int i = 0; i < rows; i++)
-                {
-                    bool end = i == 0 || i == rows - 1, crest = i % of != 0;
-                    double u = Lerp(0.02, 0.86, (i + (end ? 0 : 0.3 * (r() - 0.5))) / (rows - 1));
-                    // the tip's lump starts later: the wind and the bend of a thin tip leave it barer
-                    double begins = crest ? 0.08 + 0.25 * r() + 0.15 * u : 0.75 + 0.25 * r();
-                    for (int k = 0; k < cols; k++)
-                    {
-                        bool rim = end || k == 0 || k == cols - 1;
-                        double v = across[k] * (end ? 0.55 : crest ? 1 : 0.8) + (rim ? 0 : 0.14 * (r() - 0.5));
-                        p[i, k] = Point(u, v);
-                        start[i, k] = rim ? RimStart : Math.Clamp(begins + 0.35 * Math.Abs(across[k]) + 0.3 * (r() - 0.5), 0, 1);
-                        deep[i, k] = Half(u) * CapDeep * (crest ? 1 : 0.7) * (rim ? 1 : 0.85 + 0.3 * r());
-                    }
-                }
-                // the shape at a full load gives the normals
-                V3 Top(int i, int k) => p[i, k] + new V3(0, deep[i, k] * Math.Max(0, CapFull(start[i, k])), 0);
-                int first = b.Count;
                 float kind = b.Kind;
                 b.Kind = KitMesh.SnowCap;
-                for (int i = 0; i < rows; i++)
-                    for (int k = 0; k < cols; k++)
-                    {
-                        V3 du = Top(Math.Min(i + 1, rows - 1), k) + Top(Math.Max(i - 1, 0), k) * -1;
-                        V3 dv = Top(i, Math.Min(k + 1, cols - 1)) + Top(i, Math.Max(k - 1, 0)) * -1;
-                        V3 n = V3.Cross(du, dv).Normalized(), q = p[i, k];
-                        if (n.Y < 0) n = n * -1;
-                        double shade = Lerp(0.72, 1, Clamp01(Geom2D.Length(q.X, q.Z) / Reach));
-                        b.Vert(q.X, q.Y, q.Z, n.X, n.Y, n.Z, deep[i, k] / b.NormR, start[i, k], new Rgb(1, 1, 1), shade);
-                    }
-                Quads(b, first, rows - 1, cols - 1);
+                for (int i = 0; i < lumps; i++)
+                {
+                    double along = Math.Min(0.46, 0.5 / lumps * LumpOver * (0.85 + 0.3 * r())), across = 0.8 + 0.1 * r();
+                    double u = Math.Clamp((i + 0.5 + 0.3 * (r() - 0.5)) / lumps, along, 0.96 - along), v = 0.2 * (r() - 0.5);
+                    // the tip's lump starts later: the wind and the bend of a thin tip leave it barer
+                    Lump(b, u, v, along, across, 0.36 * r() + 0.08 * u, sides);
+                }
                 b.Kind = kind;
             }
-        }
 
-        /// <summary>
-        /// a cap's snow at a vertex under a full load, as a share of its full depth (TreeKit.hlsl TreeCapFull at load 1); under 0
-        /// there is none, and between two vertices its 0 is the snow's edge
-        /// </summary>
-        static double CapFull(double start) => (1 - start) / Math.Max(1 - start, 0.3);
+            /// <summary>one lump about (u, v), of half that length and width, whose snow starts at the load start</summary>
+            void Lump(KitBuilder b, double u, double v, double along, double across, double start, int sides)
+            {
+                V3 mid = Point(u, v);
+                double wide = Half(u) * across, slope = 2 * CapDeep / wide;
+                int Vert(double x, double y)
+                {
+                    // the snow fills the fold the spray makes under it: its top is one round back
+                    double at = v + across * y, rise = Math.Max(0, 1 - x * x - y * y);
+                    V3 p = Point(u + along * x, at), off = p + mid * -1;
+                    double fill = rise > 0 ? 0.7 * Half(u + along * x) * Math.Sin(Fold) * Math.Max(0, Math.Abs(at) - Math.Abs(v)) : 0;
+                    double shade = Lerp(0.72, 1, Clamp01(Geom2D.Length(p.X, p.Z) / Reach));
+                    return b.Vert(p.X, p.Y, p.Z, off.X * slope, 1, off.Z * slope, (CapDeep * wide * rise + fill) / b.NormR, start,
+                        new Rgb(shade, 0.5 + 0.5 * x / LumpReach, 0.5 + 0.5 * y / LumpReach), 1);
+                }
+                int first = Vert(0, 0);
+                // the outer ring's flats are a radius from the middle and the snow ends inside that, so it never ends in a straight edge
+                foreach (double ring in new[] { 0.55, 1 / Math.Cos(Math.PI / sides) })
+                    for (int k = 0; k < sides; k++)
+                    {
+                        double a = 2 * Math.PI * k / sides;
+                        Vert(ring * Math.Cos(a), ring * Math.Sin(a));
+                    }
+                for (int k = 0; k < sides; k++)
+                {
+                    int a = first + 1 + k, c = first + 1 + (k + 1) % sides, d = a + sides, e = c + sides;
+                    b.Tri(first, a, c); b.Tri(a, d, e); b.Tri(a, e, c);
+                }
+            }
+        }
     }
 }
