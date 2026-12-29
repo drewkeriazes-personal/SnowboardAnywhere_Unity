@@ -238,7 +238,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 foreach (double x in new[] { -25.0, -17, -9, 9, 17, 25 }) f.Runs.Add(new RunFeature { Points = Line(x, 100, -500) });
             if (why == TrailSignLeftWhy.Rock) (hill.Rock, hill.Bump) = (x => true, Cliff);
             if (why == TrailSignLeftWhy.Trees) hill.Trees = 0;
-            if (why == TrailSignLeftWhy.Sight) hill.Bump = (x, y) => 8 * Math.Abs(Math.Sin(y * Math.PI / 10));
+            if (why == TrailSignLeftWhy.Sight) hill.Bump = (x, y) => Math.Abs(x) > 5 ? -20 : 0; // the run on a shelf
             var place = new TrailSignPlace(f, "test", hill, keepOut);
             var site = Split(f);
             Assert.That(place.Find(site, Wide, null, out var spot) && spot == null, $"it stands at {spot?.X}, {spot?.Y}");

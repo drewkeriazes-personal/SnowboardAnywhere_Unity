@@ -32,7 +32,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Array.Empty<(double, double, double)>(), Font, JsonConvert.DeserializeObject<Dictionary<string, TrailSignFix>>(fixes));
 
         /// <summary>as MapPacker puts it into features.json and the game reads it</summary>
-        static TrailSignsBlock Packed(PlannedSigns plan) => Features.Parse(plan.Json()).TrailSigns;
+        static TrailSignsBlock Packed(PlannedSigns plan) => Packed(plan.Json());
+
+        static TrailSignsBlock Packed(string answer) =>
+            Features.Parse(new JObject { ["trailSigns"] = JObject.Parse(answer)["trailSigns"] }.ToString()).TrailSigns;
 
         [Test]
         public void ItWritesPlainJson()
@@ -192,7 +195,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var (output, error) = (new StringWriter(), new StringWriter());
             Assert.That(Command.Run(new[] { Repo.PackDir(slug) }, output, error), Is.Zero, error.ToString());
-            var block = Features.Parse(output.ToString()).TrailSigns;
+            var block = Packed(output.ToString());
             int left = block.Left.Count(l => l.Why != TrailSignLeftWhy.OffMap);
             TestContext.Out.WriteLine(error.ToString());
             Assert.That(block.Signs.Count / (double)(block.Signs.Count + left), Is.GreaterThanOrEqualTo(least));
@@ -254,7 +257,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var (output, error) = (new StringWriter(), new StringWriter());
             Assert.That(Command.Run(new[] { Repo.PackDir("synth") }, output, error), Is.Zero, error.ToString());
-            Assert.That(Features.Parse(output.ToString()).TrailSigns.Signs, Is.Not.Empty);
+            Assert.That(Packed(output.ToString()).Signs, Is.Not.Empty);
             Assert.That(error.ToString(), Does.Contain("synth"));
         }
     }
