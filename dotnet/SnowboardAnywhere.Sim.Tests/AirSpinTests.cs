@@ -4,7 +4,7 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
-    /// <summary>L2 and R2 in the air: they hold the board across, and turn him with the stick's own spin only when he meant them to.</summary>
+    /// <summary>L2 and R2 in the air: part way they hold the board across, and held to the end they turn him with the stick's own spin.</summary>
     public class AirSpinTests
     {
         /// <summary>as far as a trigger brings the board (degrees)</summary>
@@ -41,14 +41,15 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void HeldToTheEndWithNoWindUpTheBoardStaysAcross([ValueSource(nameof(Both))] SnowTriggers how, [Values(0.8, 1)] double travel,
-            [Values(-0.35, 0, 0.35)] double drifts)
+        public void HeldToTheEndItKeepsTurningHimAtTheSticksOwnRate([ValueSource(nameof(Both))] SnowTriggers how,
+            [Values(-0.3, 0, 0.3)] double drifts)
         {
-            foreach (double air in new[] { 0.4, 0.8, 1.1 })
-            {
-                Assert.That(Spun(how, 0, travel, drifts, air: air), Is.EqualTo(Across).Within(3), $"right, {air} s up");
-                Assert.That(Spun(how, travel, 0, drifts, air: air), Is.EqualTo(-Across).Within(3), $"left, {air} s up");
-            }
+            double Rate(double left, double right, double stick) =>
+                (Spun(how, left, right, stick, air: 1.1) - Spun(how, left, right, stick, air: 0.8)) / 0.3;
+            double stick = Rate(0, 0, 1);
+            Assert.That(Spun(how, 0, 1, drifts, air: 1.1), Is.GreaterThan(Across + 45), "round past across");
+            Assert.That(Rate(0, 1, drifts), Is.InRange(0.6 * stick, stick + 15), "right, a drifting thumb does not stop it");
+            Assert.That(Rate(1, 0, drifts), Is.InRange(-stick - 15, -0.6 * stick), "left");
         }
 
         [Test]
@@ -108,7 +109,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (h.R.OnGround) off = Math.Max(off, Math.Max(Math.Abs(h.Off), Math.Abs(h.Turned)));
             }
             Assert.That(off, Is.LessThan(1), "degrees off his line on the ramp");
-            Assert.That(Spun(how, 0, 1, 0, wound: true), Is.GreaterThan(150), "wound up he goes round");
+            Assert.That(Spun(how, 0, 1, 0, wound: true), Is.GreaterThan(1.2 * Spun(how, 0, 1, 0)), "wound up he spins faster");
             Assert.That(Spun(how, 0, 1, -0.3, wound: true), Is.GreaterThan(120), "and a thumb that drifts does not stop it");
         }
 
