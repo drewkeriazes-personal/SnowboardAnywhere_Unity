@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Trees.Tests
         [Test]
         public void NoBurialLeavesTheCellAsTS()
         {
-            var g = new TreeGenerator(_pack, _contract);
+            var g = new TreeGenerator(_pack, _contract, liftCut: false);
             var (cx, cy) = CellWithStems(g);
             var c = g.Build(cx, cy, 1);
             var own = _pack.ReadRecords("trees", $"{cx}_{cy}");
