@@ -180,10 +180,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Assert.AreEqual(TrialState.running, trial.state, "across Born Free's sub-gate the run starts");
             Assert.True(named, "armed, the panel names the mode");
-            app.Rides.Step(1 / 60.0, tuck);
+            for (int frame = 0; frame < 60; frame++) app.Rides.Step(1 / 60.0, tuck);
             var ghost = app.Scene.Trial.Ghost;
             Assert.True(ghost.Visible, "the Speed best rides as the ghost");
             Assert.IsNull(trial.best, "with no Challenge best to beat");
+            Assert.True(ghost.Trail.Visible, "with its burned path");
             Assert.AreSame(ghost.Patch, session.Rider.SnowPatch, "its path changes the ride");
 
             // down the course by hand: the trial reads where the rider is
