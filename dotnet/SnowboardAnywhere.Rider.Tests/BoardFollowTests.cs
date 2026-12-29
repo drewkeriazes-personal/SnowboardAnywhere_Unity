@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(run.Roll.x * side, Is.GreaterThan(0.8), "on the edge first");
             run.Drawn.Clear();
             run.Steer(0, 40);
-            foreach (float x in run.Drawn) Assert.That(x * side, Is.GreaterThan(-0.02), "not onto the other edge");
+            foreach (float x in run.Drawn) Assert.That(x * side, Is.GreaterThan(-0.005), "not onto the other edge");
             Assert.That(run.Roll.x, Is.EqualTo(0).Within(0.01));
         }
 
