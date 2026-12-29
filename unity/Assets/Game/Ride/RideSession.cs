@@ -111,10 +111,16 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>
         public void Surround(double x, double y)
         {
-            var f = Pack.Fine;
             Stream.Apply();
             Request(x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead);
-            // the rider never rides on a coarser set for want of a tile that is still decoding: the 3 x 3 under it, now
+            LoadUnder(x, y); // the rider never rides on a coarser set for want of a tile that is still decoding
+            Trees.Stream(x, y);
+        }
+
+        /// <summary>the 3 x 3 tiles under (x, y) of the fine heights and the masks the sim reads, now, on the calling thread</summary>
+        public void LoadUnder(double x, double y)
+        {
+            var f = Pack.Fine;
             var m = f.Meta;
             int tx = (int)Math.Floor((x - m.MinX) / f.Size), ty = (int)Math.Floor((y - m.MinY) / f.Size);
             for (int j = ty - 1; j <= ty + 1; j++)
@@ -128,7 +134,6 @@ namespace SnowboardAnywhere.Game.Ride
                     for (int i = kx - 1; i <= kx + 1; i++)
                         if (i >= 0 && j >= 0 && i < km.TilesX && j < km.TilesY && !k.Has(km.MinX + (i + 0.5) * k.Size, km.MinY + (j + 0.5) * k.Size)) k.LoadTile(i, j);
             }
-            Trees.Stream(x, y);
         }
 
         /// <summary>ask for the fine heights and the masks the sim reads under a rect (pack m), without waiting for them</summary>

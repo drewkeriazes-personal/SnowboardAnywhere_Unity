@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -111,12 +110,11 @@ namespace SnowboardAnywhere.Game.Ride
                     double midX = moguls.Meta.MinX + (tx + 0.5) * moguls.Size, midY = moguls.Meta.MinY + (ty + 0.5) * moguls.Size;
                     if (!moguls.Has(midX, midY)) moguls.LoadTile(tx, ty);
                 }
-            var missing = boxes.SelectMany(b => Tiles(fine.Meta, fine.Size, b)).Distinct()
-                .Where(at => !fine.IsLoaded(at.x, at.y) && File.Exists(fine.TilePath(at.x, at.y)));
+            var missing = boxes.SelectMany(b => Tiles(fine.Meta, fine.Size, b)).Distinct().Where(at => !fine.IsLoaded(at.x, at.y));
             // a tile takes 15 ms to decode and a park covers a dozen: decoded together, put in here
-            float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
-            var tiles = missing.AsParallel().Select(t => (t, data: Read(t))).ToList();
-            foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
+            var tiles = missing.AsParallel().Select(t => (t, data: fine.ReadTile(t.x, t.y))).ToList();
+            foreach (var (t, data) in tiles)
+                if (data != null) fine.SetTile(t.x, t.y, data);
         }
 
         static double[] Above(ParkFeature f)

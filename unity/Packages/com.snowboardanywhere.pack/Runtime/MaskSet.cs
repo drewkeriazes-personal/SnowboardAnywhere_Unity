@@ -47,11 +47,19 @@ namespace SnowboardAnywhere.Pack
 
         public bool LoadTile(int tx, int ty)
         {
-            string p = Path.Combine(Dir, $"{tx}_{ty}.png");
-            if (!File.Exists(p)) return false;
-            SetTile(tx, ty, Decode(File.ReadAllBytes(p), Meta.TileSize, Single));
+            var data = tiles.Aside(tx, ty);
+            if (data == null)
+            {
+                string p = Path.Combine(Dir, $"{tx}_{ty}.png");
+                if (!File.Exists(p)) return false;
+                data = Decode(File.ReadAllBytes(p), Meta.TileSize, Single);
+            }
+            SetTile(tx, ty, data);
             return true;
         }
+
+        /// <summary>every tile out, kept decoded so that loading it again reads no file</summary>
+        public void SetTilesAside() => tiles.SetAside();
 
         public void LoadAll()
         {

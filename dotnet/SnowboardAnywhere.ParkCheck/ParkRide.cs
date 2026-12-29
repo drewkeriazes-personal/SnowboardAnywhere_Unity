@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
-using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -36,21 +35,20 @@ namespace SnowboardAnywhere.ParkCheck
         public bool Timed;
 
         /// <param name="features">whose parks to lay: the pack's own, or another block for its ground</param>
-        /// <param name="logError">hears a tile that does not read, on a worker thread</param>
-        public ParkRide(PackReader pack, Features features, Action<string> logError)
+        public ParkRide(LoadedPack pack, Features features)
         {
-            _session = new RideSession(new PackStream(pack, logError));
-            PackParks.LoadGround(pack.Fine, features.Parks, pack.Moguls);
+            _session = pack.Boot();
+            PackParks.LoadGround(pack.Pack.Fine, features.Parks, pack.Pack.Moguls);
             Parks = PackParks.Lay(features, Ground);
         }
 
         /// <summary>
-        /// Builds <see cref="Parks"/> into the snow and brings in the ground a rider at `jumps` has. Lay anything else first: a jump
-        /// is laid on natural snow with only the tiles a boot has.
+        /// Builds <see cref="Parks"/> into the snow and brings in the ground under `jumps`, whose rides stay on it. Lay anything
+        /// else first: a jump is laid on natural snow with only the tiles a boot has.
         /// </summary>
         public void Build(IEnumerable<JumpShape> jumps)
         {
-            foreach (var j in jumps) _session.Surround(j.X, j.Y);
+            foreach (var j in jumps) _session.LoadUnder(j.X, j.Y);
             Ground.edits = Parks.Ridden();
         }
 
