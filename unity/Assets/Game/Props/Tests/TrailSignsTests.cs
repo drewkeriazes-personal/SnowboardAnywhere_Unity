@@ -140,7 +140,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         {
             var pack = Vail();
             var run = pack.Features.Runs.First(r => r.Name == "Born Free");
-            double off = pack.Meta.Bounds.MaxX + 500;
+            double off = pack.Meta.Bounds.MaxX + 2000; // past the padding of the last mask tile
             pack.Features.Runs.Clear();
             pack.Features.Lifts.Clear();
             run.Points = new[] { new[] { off, 0, 3000.0 }, new[] { off, -600, 2800 } };

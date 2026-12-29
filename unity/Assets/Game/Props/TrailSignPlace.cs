@@ -101,7 +101,8 @@ namespace SnowboardAnywhere.Game.Props
                 foreach (var (tight, level) in new[] { (false, Level), (true, LevelTight), (true, double.PositiveInfinity) })
                     foreach (var at in stations.Where(Outside))
                         foreach (int side in new[] { site.Side, -site.Side })
-                            if (Across(site, at, side, half, tight, level) is TrailSignSpot found) return found;
+                            if (Across(site, at, side, half, tight, level) is TrailSignSpot found
+                                && _ground.OnMap(found.X, found.Y)) return found;
             return null;
         }
 

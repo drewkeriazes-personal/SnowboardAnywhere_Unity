@@ -164,6 +164,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 new TrailSignPlace(f, "test", hill, Array.Empty<(double, double, double)>()).Find(Split(f), Wide, null, out spot);
             Assert.That(Asked(new Hill { Has = (x, y) => false, Map = (x, y) => false }), Is.True);
             Assert.That(spot, Is.Null);
+            Assert.That(Asked(new Hill { Map = (x, y) => false }), Is.True);
+            Assert.That(spot, Is.Null, "bare ground past the edge");
             Assert.That(Asked(new Hill { Has = (x, y) => x > -15, Map = (x, y) => x > -15 }), Is.True, "the edge runs beside it");
             Assert.That(spot, Is.Not.Null);
         }
@@ -251,7 +253,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
                 Assert.That(place.Find(site, wide, book.Fixes.GetValueOrDefault(site.Id), out var spot), Is.True, site.Id + ": its ground is in the pack");
-                if (spot == null) { none.Add(site.Id); continue; }
+                bool onMap = pack.Meta.Bounds.Contains(site.X, site.Y);
+                if (spot == null) { if (onMap) none.Add(site.Id); continue; }
+                Assert.That(pack.Meta.Bounds.Contains(spot.Value.X, spot.Value.Y), site.Id + ": on the map");
                 stood.Add((site, spot.Value));
             }
             string build = $"{slug} {pack.Meta.Build}";

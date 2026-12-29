@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Props
     public interface IPropGround
     {
         double Height(double x, double y);
-        /// <summary>false past the pack's edge, where no ground ever loads</summary>
+        /// <summary>false past the pack's bounds: some bare ground may load there, but no trees or snow, and nobody rides it</summary>
         bool OnMap(double x, double y);
         double FinestRes(double x, double y);
         /// <summary>false with no mask, or before the tile under (x, y) is in</summary>
