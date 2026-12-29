@@ -201,6 +201,22 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.Less(GlowOf(name, Shaded) / whole, 0.02f, "behind a ridge at night");
         }
 
+        /// <summary>a zero normal reads some of the probe's square terms, which would dim a glow by where the sun stands</summary>
+        [Test]
+        public void AGlowIsTheSameWhicheverSideOfTheSkyIsBright([ValueSource(nameof(Glowing))] string name)
+        {
+            Light(0.14f, 0.36f);
+            float even = GlowOf(name, Open);
+            foreach (float side in new[] { 0.1f, -0.1f })
+            {
+                Light(0.14f, 0.36f);
+                var probe = RenderSettings.ambientProbe;
+                for (int c = 0; c < 3; c++) (probe[c, 6], probe[c, 8]) = (-side, side);
+                RenderSettings.ambientProbe = probe;
+                Assert.AreEqual(even, GlowOf(name, Open), 0.004f, $"{side}");
+            }
+        }
+
         [Test]
         public void IndoorsAGlowIsWholeInAnyLight([ValueSource(nameof(Glowing))] string name)
         {

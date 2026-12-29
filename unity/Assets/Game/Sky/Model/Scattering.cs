@@ -124,6 +124,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>sky-view table layout: x = azimuth from the sun 0..pi, y = elevation, squeezed toward the horizon</summary>
         public const int SkyW = 32, SkyH = 64;
         static double ElOfV(double v) { double s = (v - 0.5) * 2; return Math.Sign(s) * s * s * Math.PI / 2; }
+        /// <summary>the elevation (radians) of the lower edge of a row of the table</summary>
+        internal static double RowElevation(int y) => ElOfV(y / (double)SkyH);
 
         /// <summary>RGBA float sky-view table for a sun elevation, radiance times <paramref name="scale"/> (float32, as TS)</summary>
         public static float[] BuildSkyView(double alt, double sunEl, double scale, Air air, TransmittanceTable trans, float[] o = null)

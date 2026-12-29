@@ -158,6 +158,7 @@ namespace SnowboardAnywhere.Game.Sky
             SunIntensity = BaseSun * (1 - CanopySun * c);
             HemiIntensity = BaseHemi * (1 - CanopyHemi * c);
             Rgb(HemiColor, BaseHemiColor[0] * (1 - CanopyCool[0] * c), BaseHemiColor[1] * (1 - CanopyCool[1] * c), BaseHemiColor[2]);
+            UpdateSides();
         }
 
         void UpdateAtmosphere(double elDeg, double[] deck, bool overcast)
@@ -241,6 +242,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             if (!job.TryTake(SkyView)) return false;
             SkyViewVersion++;
+            UpdateSides();
             return true;
         }
 
