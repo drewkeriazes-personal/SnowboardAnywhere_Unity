@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Game.Props
         const double Nearest = 20;
         /// <summary>the light is taken this far over the snow (m): boards, lips and riders are lit from it too</summary>
         const double Over = 0.5;
+        /// <summary>ground this far under a lamp or lower gets all its light, ground level with it none, with no edge between (m)</summary>
+        const double Under = 5;
 
         /// <summary>the picture's south-west corner (pack metres), its cell (m), and its cells across and up</summary>
         public readonly double X0, Y0, Size;
@@ -75,7 +77,7 @@ namespace SnowboardAnywhere.Game.Props
                     double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
                     if (!(d < Reach) || dz <= 0) continue; // no ground there, too far, or over the lamp
                     double on = Math.Max(0, -(dx * ax + dy * ay + dz * az) / (d * al));
-                    double fade = 1 - d * d / (Reach * Reach);
+                    double fade = (1 - d * d / (Reach * Reach)) * Math.Min(1, dz / Under);
                     double e = Power * (Spill + (1 - Spill) * Math.Pow(on, Beam)) * fade * fade / Math.Max(d * d, Nearest * Nearest);
                     Texels[i * 4] += (float)(e * dx / d);
                     Texels[i * 4 + 1] += (float)(e * dz / d);
