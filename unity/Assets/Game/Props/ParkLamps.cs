@@ -54,8 +54,6 @@ namespace SnowboardAnywhere.Game.Props
         double _on = -1;
 
         public int Count => _poles.Count;
-        /// <summary>how far the lamps are on: 0 by day or without any, 1 at night</summary>
-        public double On => Math.Max(0, _on);
 
         public ParkLamps(LightsBlock lights, IPropGround ground, ColliderFeed feed)
         {

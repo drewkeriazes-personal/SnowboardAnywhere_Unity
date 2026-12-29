@@ -56,9 +56,9 @@ namespace SnowboardAnywhere.Game.Props.Tests
         {
             _lamps = new ParkLamps(Lit(3), new Slope(), null);
             _lamps.SetSun(20);
-            Assert.AreEqual((0.0, 0f), (_lamps.On, OnGlobal));
+            Assert.AreEqual(0f, OnGlobal);
             _lamps.SetSun(-18);
-            Assert.AreEqual((1.0, 1f), (_lamps.On, OnGlobal));
+            Assert.AreEqual(1f, OnGlobal);
             Assert.IsNotNull(Shader.GetGlobalTexture("_SA_LampMap"));
             _lamps.SetSun(20);
             Assert.AreEqual(0, OnGlobal);
