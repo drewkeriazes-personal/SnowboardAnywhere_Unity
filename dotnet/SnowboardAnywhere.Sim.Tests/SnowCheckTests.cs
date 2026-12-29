@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Sim.Tests
             new Spot { Id = "line14", X = 1851, Y = -3548.1, HeadingDeg = 3, Hour = 14 },
             new Spot { Id = "chicken15", X = -698, Y = -612, HeadingDeg = 160, Hour = 15 },
             new Spot { Id = "chicken9", X = -698, Y = -612, HeadingDeg = 160, Hour = 9 },
+            new Spot { Id = "chickenSpring", X = -698, Y = -612, HeadingDeg = 160, Hour = 16.5, Day = SnowDay.spring },
+            // Tea Cup Glades: under a closed stand on the canopy grid
             new Spot { Id = "golden15", X = 235, Y = -1831, HeadingDeg = 80, Hour = 15 },
             new Spot { Id = "goldenSpring", X = 235, Y = -1831, HeadingDeg = 80, Hour = 16.5, Day = SnowDay.spring },
             // the open bowl above Two Elk Connector (the connector itself is a groomed catwalk, which scours less)
@@ -272,8 +274,15 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SpringAfternoonLowIsSlushWithMoreDragThanMidSeason()
         {
-            Assert.That(R("goldenSpring").Kind, Is.EqualTo(SnowKind.slush));
-            Assert.That(R("goldenSpring").Drag, Is.GreaterThan(R("golden15").Drag * 1.3), "drag at 10 m/s");
+            Assert.That(R("chickenSpring").Kind, Is.EqualTo(SnowKind.slush));
+            Assert.That(R("chickenSpring").Drag, Is.GreaterThan(R("chicken15").Drag * 1.3), "drag at 10 m/s");
+        }
+
+        [Test]
+        public void ASpringAfternoonUnderTheGladeIsNotSlush()
+        {
+            Assert.That(R("goldenSpring").Kind, Is.Not.EqualTo(SnowKind.slush));
+            Assert.That(R("goldenSpring").W[4], Is.LessThan(R("chickenSpring").W[4]), "slush share against the open face");
         }
 
         [Test]
