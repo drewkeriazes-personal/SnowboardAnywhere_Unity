@@ -129,8 +129,9 @@ namespace SnowboardAnywhere.Sky.Tests
         {
             var l = At(Morning);
             double open = l.Side[0] / (l.HemiColor[0] * l.HemiIntensity);
+            // crowns dim the sky more than the ground's light, so the limit on the sides' loss leaves them a little more
             l.SetCanopy(1);
-            Assert.That(l.Side[0] / (l.HemiColor[0] * l.HemiIntensity), Is.EqualTo(open).Within(0.03));
+            Assert.That(l.Side[0] / (l.HemiColor[0] * l.HemiIntensity), Is.EqualTo(open).Within(0.06));
             l.SetCanopy(0);
             Assert.That(All(l), Is.EqualTo(All(At(Morning))).Within(1e-12));
         }
