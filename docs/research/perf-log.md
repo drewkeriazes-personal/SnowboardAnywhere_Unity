@@ -116,6 +116,15 @@ The columns are those of the table below.
 | 2026-12-26 | 01aa3d0b | the same | 9.31 (eagles-nest-southwest) | not held | 1099 | 2.42 M | 638 | FEAT-861: the relief map on the far mountains. Poppyfields 6.81, Sleepy Time 6.27, Gore Range 7.36: within the runs' own spread, since the near rock noise is no longer worked out there. Menu live 18.5 to 19.1 s, runs of 18.0 to 19.7 s on both sides |
 | 2026-12-26 | 6656ca86 | the same views, a local Vail v20 with the winter rock layer added, 3 runs each against 01aa3d0b, one or two other busy programs | 9.22 (eagles-nest-southwest; 01aa3d0b 9.34) | not held | 1099 | 2.42 M | 640 | FEAT-875: the pack's winter rock on the far mountains. Poppyfields 6.83 to 6.82, Sleepy Time 6.10 to 6.28, Gore Range 7.37 to 7.37; menu live 18.4 to 18.6 s: no change past the spread |
 
+## Unity: the menu's load step (BUG-337)
+
+The `menu and screens` step of the `App: menu live` line at Vail, windowed, RTX 2070 SUPER, with other work on the PC, so read big against small. `menu ghosts` is the part of it that builds the riders behind the menu.
+
+| Build | menu and screens | menu ghosts | What |
+| --- | --- | --- | --- |
+| 2eec1580 (Dec 25) | 2.0 s, then 1.4 and 1.5 | not timed | the ghosts on the Original body |
+| e5d41066 (Dec 28) | 10.3 s | not timed | Rider v4 the default body: 52 ghosts build one each |
+
 ## Unity (FEAT-466)
 
 One row per measured build of the Unity player (`node tools/perf_budgets.mjs`, the `perf-check` skill; `docs/dev/testing.md` > Perf budgets). GPU is the worst view's 15th percentile; frame is the tuck's median and p95.

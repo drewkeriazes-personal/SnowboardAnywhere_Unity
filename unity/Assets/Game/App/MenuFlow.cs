@@ -43,13 +43,13 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// `packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker).
-        /// `metric`: Settings > Units for the menu's heights, read once as TS reads it when it builds the menu.
+        /// `settings`: the Units for the menu's heights, read once as TS reads it when it builds the menu, the ghosts' body, and
+        /// the Quality preset now, part of the kept still's key.
         /// `load`: the load's steps so far, timed from launch.
         /// `keepDir`: the player's folder for the kept still, or null to keep none (a test, a still, a perf run).
-        /// `quality`: the Quality preset now, part of the kept still's key.
         /// </summary>
-        public MenuFlow(Resort resort, int packsBuilt, string packStatus, bool metric, Camera cam, RideScene scene, ScreenStill still,
-            LoadLog load, string keepDir = null, Func<string> quality = null)
+        public MenuFlow(Resort resort, int packsBuilt, string packStatus, Settings settings, Camera cam, RideScene scene, ScreenStill still,
+            LoadLog load, string keepDir = null)
         {
             Load = load;
             _cam = cam;
@@ -61,14 +61,14 @@ namespace SnowboardAnywhere.Game.App
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
             AttractDir = content.dir;
             double ghosts = load.NowMs;
-            Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground);
+            Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground, settings);
             load.Add("menu ghosts", ghosts);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
             var numbers = ResortNumbers.Count(pack.Features);
-            var info = MenuInfo.For(pack.Meta, numbers, _shot, packsBuilt, metric);
+            var info = MenuInfo.For(pack.Meta, numbers, _shot, packsBuilt, settings.metric);
             info.preview = packStatus == "preview";
             Menu = new MainMenu(info);
-            _quality = quality ?? (() => "");
+            _quality = () => settings.str("quality");
             string build = pack.Meta.Build;
             _keep = keepDir == null ? null : MenuStillKeep.ForThisBuild(keepDir, resort.Slug, build, _shot);
             string shown = _keep?.Kept(_quality()) ?? content.StillFor(_shot, build);
