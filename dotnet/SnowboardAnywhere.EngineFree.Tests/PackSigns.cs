@@ -25,6 +25,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public readonly IReadOnlyList<string> Partly;
         /// <summary>each sign the rule asks for: whether its ground was there to ask, and its place (null: none)</summary>
         public readonly List<(TrailSignSite site, bool ready, TrailSignSpot? spot)> Own = new List<(TrailSignSite, bool, TrailSignSpot?)>();
+        /// <summary>the same places found one try a frame, and the ones a tree partly covers</summary>
+        public readonly List<TrailSignSpot?> Stepped = new List<TrailSignSpot?>();
+        public readonly IReadOnlyList<string> SteppedPartly;
         public readonly PlannedSigns Plan;
 
         /// <summary>ignores the test when the pack is not there</summary>
@@ -54,6 +57,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Own.Add((site, ready, spot));
             }
             Partly = place.Partly;
+            var steps = new TrailSignPlace(Features, slug, ground, keepOut, Trees);
+            double time = 0;
+            foreach (var (site, _, _) in Own)
+            {
+                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
+                TrailSignSpot? spot;
+                while (steps.Step(site, wide, () => time++, out spot) == TrailSignStep.Looking) { }
+                Stepped.Add(spot);
+            }
+            SteppedPartly = steps.Partly;
             Plan = Planner.Plan(Features, slug, ground, keepOut, font, new Dictionary<string, TrailSignFix>(), _ => Trees);
         }
     }

@@ -112,6 +112,34 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void ASearchTriesOnlyThePlacesAFrameHasTimeFor()
+        {
+            var pack = Vail();
+            var plan = Make(pack, null);
+            foreach (var s in plan.Signs) plan.StandAll(s.Site.X, s.Site.Y);
+            int read = 0; // a millisecond a reading: one to begin, one after each place
+            var signs = new TrailSigns(pack.Features, "vail", new PackGround(pack), null, None, TrailSignSwitch.Parse(null, Assert.Fail),
+                clock: () => read++);
+            _made.Add(signs.root);
+            int halfway = 0;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 40; i++)
+            {
+                var sign = signs.Signs[i];
+                while (!sign.Done && clock.Elapsed.TotalSeconds < 120)
+                {
+                    read = 0;
+                    int done = signs.Signs.Count(s => s.Done);
+                    signs.Maintain(sign.Site.X, sign.Site.Y, sign.Site.X, sign.Site.Y);
+                    Assert.That(read, Is.LessThanOrEqualTo(2), "one place a frame");
+                    if (read == 2 && signs.Signs.Count(s => s.Done) == done) halfway++;
+                }
+                Assert.That(sign.Spot, Is.EqualTo(plan.Signs[i].Spot), sign.Site.Id);
+            }
+            Assert.That(halfway, Is.GreaterThan(10), "a search goes on over many frames");
+        }
+
+        [Test]
         public void StandingPeopleKeepOffASignAndTheSnowItIsReadOver()
         {
             var signs = Make(Vail(), null);

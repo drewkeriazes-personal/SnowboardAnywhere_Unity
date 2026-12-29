@@ -31,6 +31,9 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>what may be wrong with a sign placed by hand: in a tree, on a run's line, over 30 m from its own, or hidden</summary>
     public enum TrailSignDoubt { Trees, Run, OffRun, Sight }
 
+    /// <summary>how far a search in steps has come: no ground to ask yet, a place still to try, or its answer</summary>
+    public enum TrailSignStep { NoGround, Looking, Done }
+
     /// <summary>
     /// Finds a sign its place across the run: on the edge of the groomed snow, or in front of the trees where nothing is groomed,
     /// but never so far out that a rider on the line can't read it; clear of every run's line and of all that stands there, and in
@@ -98,6 +101,17 @@ namespace SnowboardAnywhere.Game.Props
         readonly List<(double x, double y, double r, TrailSignLeftWhy why)> _taken =
             new List<(double, double, double, TrailSignLeftWhy)>();
         readonly double[] _px = new double[4];
+        /// <summary>the one search in steps; null: none under way</summary>
+        Half _half;
+
+        /// <summary>a search under way, and what was loaded where it looks when it began</summary>
+        sealed class Half
+        {
+            public TrailSignSite Site;
+            public IEnumerator<TrailSignSpot?> Tries;
+            public List<(double x, double y)> At;
+            public List<double> Ground;
+        }
 
         /// <summary>the signs that found no place clear of trees, so one covers an arrow or a symbol from somewhere</summary>
         public readonly List<string> Partly = new List<string>();
@@ -139,32 +153,93 @@ namespace SnowboardAnywhere.Game.Props
             double? turned = fix?.Heading * Math.PI / 180;
             if (fix?.X != null && fix.Y != null) spot = new TrailSignSpot(fix.X.Value, fix.Y.Value, turned ?? site.Stations[0].Comes);
             else if (!Loaded(site)) return false;
-            else if (Search(site, wide / 2) is TrailSignSpot found) spot = new TrailSignSpot(found.X, found.Y, turned ?? found.Heading);
-            if (spot != null) _taken.Add((spot.Value.X, spot.Value.Y, SignsApart, TrailSignLeftWhy.Sign));
+            else
+            {
+                LookRound(site);
+                if (Search(site, wide / 2).FirstOrDefault(s => s != null) is TrailSignSpot found)
+                    spot = new TrailSignSpot(found.X, found.Y, turned ?? found.Heading);
+            }
+            Take(spot);
             return true;
         }
 
-        /// <summary>the first place with all its room, else the first where only the least is kept, on a bank only if it must, and
-        /// among the trees only when nothing in the open will do; else the one the trees cover least</summary>
-        TrailSignSpot? Search(TrailSignSite site, double half)
+        /// <summary>
+        /// <see cref="Find"/> a frame at a time: it tries places until a millisecond is gone, at least one, and goes on from there
+        /// when asked again. One search is under way at a time. Another sign, or finer ground come in where it looks, starts it
+        /// over, so its answer is the one a whole search gives on what is loaded when it ends.
+        /// </summary>
+        /// <param name="clock">the time (ms)</param>
+        public TrailSignStep Step(TrailSignSite site, double wide, Func<double> clock, out TrailSignSpot? spot)
         {
-            LookRound(site);
+            const double Budget = 1;
+            spot = null;
+            double until = clock() + Budget;
+            if (_half?.Site != site || !_half.Ground.SequenceEqual(Ground(_half.At)))
+            {
+                if (!Loaded(site)) return TrailSignStep.NoGround;
+                LookRound(site);
+                var at = Looks(site);
+                _half = new Half { Site = site, Tries = Search(site, wide / 2).GetEnumerator(), At = at, Ground = Ground(at).ToList() };
+            }
+            do
+            {
+                bool more = _half.Tries.MoveNext();
+                spot = more ? _half.Tries.Current : null;
+                if (more && spot == null) continue;
+                Take(spot);
+                return TrailSignStep.Done;
+            }
+            while (clock() < until);
+            return TrailSignStep.Looking;
+        }
+
+        void Take(TrailSignSpot? spot)
+        {
+            _half = null; // it did not know of this one
+            if (spot is TrailSignSpot s) _taken.Add((s.X, s.Y, SignsApart, TrailSignLeftWhy.Sign));
+        }
+
+        /// <summary>points that every tile a search for `site` reads has one of: its stations, where they are looked at from, and
+        /// the corners round them all, which are nearer each other than a tile is wide</summary>
+        static List<(double x, double y)> Looks(TrailSignSite site)
+        {
+            const double Round = 40; // the furthest out, half a sign and the slope beside it
+            var at = site.Stations.Concat(site.Else).SelectMany(s => new[] { (x: s.X, y: s.Y), s.Eye, s.LastEye }).ToList();
+            double left = at.Min(p => p.x) - Round, right = at.Max(p => p.x) + Round;
+            double low = at.Min(p => p.y) - Round, high = at.Max(p => p.y) + Round;
+            at.AddRange(new[] { (left, low), (left, high), (right, low), (right, high) });
+            return at;
+        }
+
+        /// <summary>how fine the ground is at each, below zero before the mask is in</summary>
+        IEnumerable<double> Ground(List<(double x, double y)> at) =>
+            at.Select(p => _ground.FinestRes(p.x, p.y) * (_ground.HasMask && !_ground.MaskHas(p.x, p.y) ? -1 : 1));
+
+        /// <summary>the first place with all its room, else the first where only the least is kept, on a bank only if it must, and
+        /// among the trees only when nothing in the open will do; else the one the trees cover least. Null for each place that will
+        /// not do, then the one that does, if any (<see cref="LookRound"/> first)</summary>
+        IEnumerable<TrailSignSpot?> Search(TrailSignSite site, double half)
+        {
             foreach (var rooms in _trees == null ? new[] { InTheOpen } : new[] { InTheOpen, InForest })
                 foreach (var stations in new[] { site.Stations, site.Else })
                     foreach (var room in rooms)
                         foreach (var (at, spot) in Places(site, stations, half, room))
-                            if (Wrong(site, at, spot, half, room) == null) return spot;
-            if (_trees == null) return null;
+                            yield return Wrong(site, at, spot, half, room) == null ? spot : (TrailSignSpot?)null;
+            if (_trees == null) yield break;
             double top = TrailSignKit.TopOf(site.Panels.Count), most = 0;
             TrailSignSpot? best = null;
             foreach (var (at, spot) in Places(site, site.Stations.Concat(site.Else), half, BehindTrees))
             {
-                if (Wrong(site, at, spot, half, BehindTrees) != null) continue;
-                double shown = Views(at, spot).Sum(eye => _trees.Seen(eye, spot, half, top, _ground.Height).share);
-                if (shown > most) (best, most) = (spot, shown);
+                if (Wrong(site, at, spot, half, BehindTrees) == null)
+                {
+                    double shown = Views(at, spot).Sum(eye => _trees.Seen(eye, spot, half, top, _ground.Height).share);
+                    if (shown > most) (best, most) = (spot, shown);
+                }
+                yield return null;
             }
-            if (best != null) Partly.Add(site.Id);
-            return best;
+            if (best == null) yield break;
+            Partly.Add(site.Id);
+            yield return best;
         }
 
         /// <summary>where a rider looks at it from: far off, the last he may, and close, straight before it</summary>
@@ -188,6 +263,7 @@ namespace SnowboardAnywhere.Game.Props
         void LookRound(TrailSignSite site)
         {
             const double Round = 150; // past the farthest station and its reader
+            _half = null; // it reads the lists this replaces
             _runsNear = _runs.Where(r => r.box.Near(site.X, site.Y, Round)).ToList();
             _buildingsNear = _buildings.Where(b => b.box.Near(site.X, site.Y, Round)).ToList();
         }

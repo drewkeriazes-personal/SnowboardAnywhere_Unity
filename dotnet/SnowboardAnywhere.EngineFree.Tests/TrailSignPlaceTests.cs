@@ -23,8 +23,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public Func<double, double, bool> Has = (x, y) => true;
             public double Height(double x, double y) => Has(x, y) ? 500 + 0.2 * y + Bump(x, y) : double.NaN;
             public Func<double, double, bool> Map = (x, y) => true;
-            public bool OnMap(double x, double y) => Map(x, y);
-            public double FinestRes(double x, double y) => 1;
+            /// <summary>times it was asked: once for each place a search tries</summary>
+            public int Asked;
+            public bool OnMap(double x, double y) { Asked++; return Map(x, y); }
+            public double Res = 1;
+            public double FinestRes(double x, double y) => Res;
             public bool HasMask { get; set; } = true;
             public bool MaskHas(double x, double y) => Has(x, y);
             public double[] MaskSample(double x, double y, double[] o)
@@ -420,6 +423,67 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Stand().Y, Is.EqualTo(-22).Within(1e-6), "no lodge: just past the ramp");
             f.Buildings.Add(lodge);
             Assert.That(Stand().Y, Is.LessThan(-40));
+        }
+
+        /// <summary>every place is on a bank, so it goes through dozens before it settles for one</summary>
+        static double Banks(double x, double y) => 2 * Math.Abs(x);
+
+        [Test]
+        public void AFramesSearchTriesNoMorePlacesThanItHasTimeFor([Values(1, 4)] int places)
+        {
+            var site = Split(Runs());
+            var hill = new Hill { Bump = Banks };
+            var place = new TrailSignPlace(Runs(), "test", hill, Array.Empty<(double, double, double)>());
+            double time = 0;
+            int frames = 0, tried = 0;
+            place.Loaded(site);
+            int start = hill.Asked; // the ground is asked for once, before the first place
+            TrailSignSpot? spot;
+            for (var step = TrailSignStep.Looking; step == TrailSignStep.Looking; frames++)
+            {
+                hill.Asked = 0;
+                step = place.Step(site, Wide, () => time += 1.0 / places, out spot);
+                int now = hill.Asked - (frames == 0 ? start : 0);
+                Assert.That(now, step == TrailSignStep.Looking ? Is.EqualTo(places) : (NUnit.Framework.Constraints.IResolveConstraint)
+                    Is.InRange(1, places), $"frame {frames}");
+                tried += now;
+            }
+            Assert.That(tried, Is.GreaterThan(40));
+            Assert.That(frames, Is.EqualTo((tried + places - 1) / places));
+        }
+
+        [Test]
+        public void FinerGroundOrASignStoodMeanwhileStartsTheSearchOver()
+        {
+            var (f, site) = (Runs(), Split(Runs()));
+            double time = 0;
+            foreach (bool finer in new[] { true, false })
+            {
+                var hill = new Hill { Bump = Banks };
+                var place = new TrailSignPlace(f, "test", hill, Array.Empty<(double, double, double)>());
+                TrailSignSpot? Go(int frames)
+                {
+                    TrailSignSpot? spot = null;
+                    for (int i = 0; i < frames && place.Step(site, Wide, () => time++, out spot) == TrailSignStep.Looking; i++) { }
+                    return spot;
+                }
+                Assert.That(Go(20), Is.Null);
+                if (finer) (hill.Bump, hill.Res) = ((x, y) => 0, 0.5);
+                else place.Find(site, Wide, null, out _); // another stands where this one would
+                var whole = Find(f, hill, finer ? Array.Empty<(double, double, double)>()
+                    : new[] { (Find(f, hill).Value.X, Find(f, hill).Value.Y, 20.0) });
+                Assert.That(Go(1000), Is.EqualTo(whole), finer ? "finer ground" : "a sign stood");
+            }
+        }
+
+        [TestCase("mount-bohemia")]
+        [TestCase("breckenridge")]
+        public void ASearchInStepsGivesTheWholeSearchsPlaces(string slug)
+        {
+            var pack = PackSigns.Of(slug);
+            Assert.That(pack.Stepped, Is.EqualTo(pack.Own.Select(s => s.spot)));
+            Assert.That(pack.Stepped.Count(s => s != null), Is.GreaterThan(80));
+            Assert.That(pack.SteppedPartly, Is.EqualTo(pack.Partly));
         }
 
         [Test]
