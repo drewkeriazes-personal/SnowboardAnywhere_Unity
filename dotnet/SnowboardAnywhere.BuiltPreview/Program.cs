@@ -41,6 +41,7 @@ namespace SnowboardAnywhere.BuiltPreview
             Write(args[1], "platter", BuiltDetail.Make(f => LiftKit.Tow(false, f)));
             Write(args[1], "carpet", LiftKit.Carpet(Enumerable.Range(0, 6).Select(i => new Float3(0, 0, 4 * i)).ToList()));
             foreach (var (name, levels) in Props.Pieces()) Write(args[1], name, levels);
+            Props.Gateway(args[0], args[1], levels => Write(args[1], "gateway", levels), Row);
             File.WriteAllText(Path.Combine(args[1], "levels.json"), "[" + string.Join(",", Enumerable.Range(0, BuiltDetail.Levels)
                 .Select(i => BuiltDetail.Finest(i).ToString(CultureInfo.InvariantCulture))) + "]");
             if (args.Contains("--cost"))

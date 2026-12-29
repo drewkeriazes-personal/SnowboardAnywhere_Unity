@@ -87,6 +87,38 @@ namespace SnowboardAnywhere.Game.Props
                 Head(m, bolt + front * (float)Thick, front, 0.02);
         }
 
+        /// <summary>a flat steel plate about `at`, facing `front`, with `across` by `up` bolts</summary>
+        public static void Plate(BuiltMesh m, Float3 at, Float3 front, double wide, double high, int across, int up)
+        {
+            const double Thick = 0.012, Edge = 0.055;
+            Float3 right = BuiltMesh.Cross(Float3.Up, front);
+            m.Box(at + front * (float)(Thick / 2), right * (float)wide, Float3.Up * (float)high, front * (float)Thick, Steel, 0.003);
+            double Step(int i, int n, double size) => n == 1 ? 0 : (size - 2 * Edge) * ((double)i / (n - 1) - 0.5);
+            for (int i = 0; i < across; i++)
+                for (int k = 0; k < up; k++)
+                    Head(m, at + front * (float)Thick + right * (float)Step(i, across, wide) + Float3.Up * (float)Step(k, up, high), front, 0.019);
+        }
+
+        /// <summary>a stiff dark sleeve round a big post's foot, `high` m of it over the snow at `snow`, from radius `foot` to
+        /// `top`, with the snow that lies on its rim</summary>
+        public static void Sleeve(BuiltMesh m, Float3 snow, double high, double foot, double top)
+        {
+            const double Sunk = 0.5, Lip = 0.03;
+            double Wide(double t) => foot + (top - foot) * Math.Pow(t, 0.7);
+            var profile = new List<(double, double)> { (foot, 0) };
+            for (int i = 0; i <= 6; i++) profile.Add((Wide(i / 6.0), Sunk + high * i / 6));
+            profile.Add((top - Lip / 2, Sunk + high + Lip / 2));
+            profile.Add((0, Sunk + high + Lip / 2));
+            m.Keep = true;
+            m.Turned(snow - Float3.Up * (float)Sunk, Float3.Up, profile, 24, Pad);
+            m.Keep = false;
+            // the rolled rim
+            m.Turned(snow + Float3.Up * (float)(high - 0.05), Float3.Up,
+                new[] { (top, 0.0), (top + 0.012, 0.012), (top + 0.012, 0.045), (top, 0.057) }, 24, Strap);
+            m.Turned(snow + Float3.Up * (float)high, Float3.Up,
+                new[] { (top * 0.97, 0.0), (top * 0.9, 0.035), (top * 0.7, 0.055), (0, 0.06) }, 16, Snow);
+        }
+
         /// <summary>a bolt's head, `r` m round</summary>
         public static void Head(BuiltMesh m, Float3 at, Float3 front, double r) =>
             m.Turned(at, front, new[] { (r, 0.0), (r, 0.5 * r), (0.7 * r, 0.75 * r), (0, 0.8 * r) }, 6, Bolt);

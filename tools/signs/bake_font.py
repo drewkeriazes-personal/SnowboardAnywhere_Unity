@@ -73,7 +73,14 @@ def symbols():
     def diamond(cx, cy, wide, high):
         return [(cx, cy + high), (cx + wide, cy), (cx, cy - high), (cx - wide, cy)]
 
+    def mark():
+        """the gateway's own mark: a diamond with a mountain cut out of it"""
+        above = [(0, 1), (1, 0), (.778, -.222), (.36, .3), (.12, .06), (-.18, .42), (-.744, -.256), (-1, 0)]
+        below = [(-.7, -.3), (.7, -.3), (0, -1)]
+        return [[(0.5 + 0.5 * x, 0.5 + 0.5 * y) for x, y in p] for p in (above, below)]
+
     return {
+        "mark": mark(),
         "tile": [rounded(0, 1, 0.16)],
         "arrow": [[(0.5, 0.96), (0.9, 0.52), (0.62, 0.52), (0.62, 0.06), (0.38, 0.06), (0.38, 0.52), (0.1, 0.52)]],
         "circle": [ring(0.5, 0.5, 0.42)],

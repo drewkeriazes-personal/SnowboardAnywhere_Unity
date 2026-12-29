@@ -40,6 +40,7 @@
     <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RailKit.Pipe.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/GatewayKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />

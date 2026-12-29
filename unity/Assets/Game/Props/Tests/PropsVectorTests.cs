@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
     /// <summary>
     /// U-55: the props against TS. fixtures/props/props-vectors.json is printed from the TS world modules in Node (the
     /// generator is in the PR, #45): per pack, the SLOW sign sites, the signs after edging on an analytic mask and seating
-    /// on an analytic ground with their collider posts, each landmark's root, posts, trunks and the bounds of every mesh,
+    /// on an analytic ground with their collider posts, each landmark's root, posts and trunks,
     /// the boundary rope's posts and pieces round two points, and the time trial clusters and gates. Needs the packs
     /// (SBA_PACKS); a pack that is missing is skipped. Builds textures, so it runs with graphics (not -nographics).
     /// </summary>
@@ -166,10 +166,8 @@ namespace SnowboardAnywhere.Game.Props.Tests
             Assert.IsNull(lm.Maintain(l.x, l.y), "once a session");
         }
 
-        static readonly string[] Arch = { "timber", "footings", "sign board" };
-
         [Test]
-        public void LandmarksPlaceAndBuildAsTs([ValueSource(nameof(Slugs))] string slug)
+        public void LandmarksStandWhereTsPutsThem([ValueSource(nameof(Slugs))] string slug)
         {
             var (pack, want) = Open(slug);
             var lm = new Landmarks(pack.Meta, new Analytic(), new ColliderFeed());
@@ -190,45 +188,53 @@ namespace SnowboardAnywhere.Game.Props.Tests
                 {
                     var post = L(L(t["posts"])[k]); var trunk = L(L(t["trunks"])[k]);
                     Near(D(post[0]), lm.seats[i].posts[k][0], 1e-6, "post x"); Near(D(post[1]), lm.seats[i].posts[k][1], 1e-6, "post y");
-                    for (int q = 0; q < 6; q++) Near(D(trunk[q]), lm.seats[i].trunks[k][q], 1e-3, $"trunk {k} field {q}");
+                    // its radius is the sleeve's, which is wider than TS's concrete block (FEAT-883)
+                    for (int q = 0; q < 6; q++)
+                        Near(D(trunk[q]), lm.seats[i].trunks[k][q], 1e-3, $"trunk {k} field {q}");
                 }
-                var meshes = go.GetComponentsInChildren<MeshFilter>().OrderBy(f => f.name, StringComparer.Ordinal).ThenBy(f => -f.transform.localPosition.z).ToList();
-                var tm = L(t["meshes"]).Select(L).OrderBy(m => (string)m[0], StringComparer.Ordinal).ThenBy(m => D(m[5])).ToList();
-                // the gateway's wood, footings and blank board are one mesh here, as large as TS's three together
-                bool InArch(List<object> m) => Arch.Contains((string)m[0]);
-                var arch = meshes.Single(f => f.name == "arch");
-                meshes.Remove(arch);
-                var three = tm.Where(InArch).ToList();
-                Assert.AreEqual(Arch.Length, three.Count);
-                Assert.AreSame(BuiltLook.Material, arch.GetComponent<MeshRenderer>().sharedMaterial);
-                var ab = arch.sharedMesh.bounds;
-                for (int c = 0; c < 3; c++)
-                {
-                    // three's z runs the other way
-                    double lo = c < 2 ? three.Min(m => D(m[7 + c]) + D(m[3 + c])) : -three.Max(m => D(m[12]) + D(m[5]));
-                    double hi = c < 2 ? three.Max(m => D(m[10 + c]) + D(m[3 + c])) : -three.Min(m => D(m[9]) + D(m[5]));
-                    Near(lo, ab.min[c], 1e-3, $"arch min {c}"); Near(hi, ab.max[c], 1e-3, $"arch max {c}");
-                }
-                // the lower rail's ends, past the posts, hang at the clearance: the bounds miss a rail set too low
+                var arch = go.GetComponentInChildren<LODGroup>();
+                Assert.AreEqual(BuiltDetail.Levels, arch.GetLODs().Length, "levels");
+                Assert.AreEqual(3, arch.GetLODs()[0].renderers.Length, "the arch, its lettering and the lettering on its back");
+                Assert.AreSame(BuiltLook.Material, arch.GetLODs()[0].renderers[0].sharedMaterial);
+                // its beam and rail hang at the pack's clearance from the lower post's snow
                 double past = lm.list[i].span / 2 + 0.5;
-                Near(lm.list[i].clearance, arch.sharedMesh.vertices.Where(v => Math.Abs(v.x) > past).Min(v => v.y), 1e-3, "arch clearance");
-                tm.RemoveAll(InArch);
-                Assert.AreEqual(tm.Count, meshes.Count, "mesh count");
-                for (int k = 0; k < tm.Count; k++)
-                {
-                    var m = tm[k]; var f = meshes[k]; var mesh = f.sharedMesh;
-                    string at = $"{m[0]}";
-                    Assert.AreEqual(m[0], f.name, at);
-                    Assert.AreEqual((int)D(m[1]), mesh.vertexCount, $"{at} vertices");
-                    Assert.AreEqual((int)D(m[2]), (int)mesh.GetIndexCount(0), $"{at} indices");
-                    var lp = f.transform.localPosition;
-                    Near(D(m[3]), lp.x, 1e-5, $"{at} x"); Near(D(m[4]), lp.y, 1e-5, $"{at} y"); Near(-D(m[5]), lp.z, 1e-5, $"{at} z");
-                    var b = mesh.bounds;
-                    Near(D(m[7]), b.min.x, 1e-5, $"{at} min x"); Near(D(m[8]), b.min.y, 1e-5, $"{at} min y"); Near(-D(m[12]), b.min.z, 1e-5, $"{at} min z");
-                    Near(D(m[10]), b.max.x, 1e-5, $"{at} max x"); Near(D(m[11]), b.max.y, 1e-5, $"{at} max y"); Near(-D(m[9]), b.max.z, 1e-5, $"{at} max z");
-                }
+                Near(lm.list[i].clearance, arch.GetComponentInChildren<MeshFilter>().sharedMesh.vertices
+                    .Where(v => Math.Abs(v.x) > past && v.y > 1).Min(v => v.y), 1e-3, "clearance");
                 Debug.Log($"{slug} {lm.list[i].id}: root ({u.x}, {u.y}, {u.z}), posts {string.Join(" ", lm.seats[i].posts.Select(q => $"({q[0]:F4}, {q[1]:F4})"))} equal TS");
             }
+        }
+
+        /// <summary>a gateway waits for its ground, and is built again only when finer ground moves a post</summary>
+        [Test]
+        public void AGatewayIsBuiltWhenItsGroundComesInAndAgainOnlyWhenAPostMoves()
+        {
+            var (pack, _) = Open("vail");
+            var ground = new Settling();
+            var lm = new Landmarks(pack.Meta, ground, new ColliderFeed());
+            made.Add(lm.root);
+            LODGroup Arch() => lm.seats[0].obj.GetComponentInChildren<LODGroup>();
+            Assert.IsNull(Arch(), "no ground yet");
+            ground.At = 3000; ground.Res = 4;
+            lm.Maintain(1e9, 1e9);
+            var first = Arch();
+            Assert.IsNotNull(first);
+            ground.At = 3005;
+            lm.Maintain(1e9, 1e9);
+            Assert.AreSame(first, Arch(), "both posts moved together: it only moves");
+            Assert.AreEqual(3005, lm.seats[0].obj.transform.localPosition.y, 1e-3);
+            ground.Lean = 0.1; ground.Res = 1;
+            lm.Maintain(1e9, 1e9);
+            Assert.AreNotSame(first, Arch(), "one post stands higher now");
+        }
+
+        sealed class Settling : IPropGround
+        {
+            public double At = double.NaN, Lean, Res = double.PositiveInfinity;
+            public double Height(double x, double y) => At + Lean * x;
+            public double FinestRes(double x, double y) => Res;
+            public bool HasMask => false;
+            public bool MaskHas(double x, double y) => false;
+            public double[] MaskSample(double x, double y, double[] o) => o;
         }
 
         [Test]

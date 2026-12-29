@@ -91,7 +91,16 @@ SHOTS.update({
     "bridge_run_on": ([("bridge_run", (0, 3, 0))], (0.5, 4.7, -13), (0, 3.4, 2), 60, (300, 34)),
     "bridge_road": ([("bridge_road", (0, 3, 0))], (-11, 1.7, -9), (0, 2.6, 1), 55, (300, 34)),
 })
-SWITCHES.update({"round": 4, "tube": 3, "box": 4})
+GATE = [("gateway", (0, 0, 0)), ("gateway_print", (0, 0, 0))]
+SHOTS.update({
+    "gateway": (GATE, (0.4, 1.5, -13.5), (0, 3.0, 0), 36, (150, 34)),
+    "gateway_shade": (GATE, (0.4, 1.5, -13.5), (0, 3.0, 0), 36, (20, 30)),
+    "gateway_side": (GATE, (-8, 2.6, -9), (0, 2.6, 0), 42, (215, 34)),
+    "gateway_joint": (GATE, (-2.2, 2.6, -3.6), (-3.2, 4.2, 0), 42, (215, 34)),
+    "gateway_foot": (GATE, (-1.6, 1.5, -3.4), (-3.5, 0.75, 0), 40, (215, 34)),
+    "gateway_ride": (GATE, (2.5, 2.4, -24), (0, 2.4, 0), 55, (150, 34)),
+})
+SWITCHES.update({"gateway": 0, "round": 4, "tube": 3, "box": 4})
 
 
 class Nodes:
@@ -277,6 +286,29 @@ def surface(looks, index, swept, wall=False):
     return mat
 
 
+def printed():
+    """Props/Resources/SignPrint.shader: the colour where the letters' distance field is inside, clear elsewhere"""
+    mat = bpy.data.materials.new("print")
+    mat.node_tree.nodes.clear()
+    n = Nodes(mat.node_tree)
+    letters = n.new("ShaderNodeTexImage", image=bpy.data.images.load(os.path.join(TEX, "..", "..", "..", "..", "Props", "Resources",
+        "SignFont.png"), check_existing=True))
+    letters.image.colorspace_settings.name = "Non-Color"
+    n.link(n.new("ShaderNodeUVMap", uv_map="UV").outputs[0], letters.inputs[0])
+    tint = n.new("ShaderNodeVertexColor", layer_name="Col").outputs[0]
+    bsdf, lit, fill, drawn = (n.new(k) for k in ("ShaderNodeBsdfPrincipled", "ShaderNodeAddShader", "ShaderNodeEmission", "ShaderNodeMixShader"))
+    n.link(tint, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    n.link(n.vec("MULTIPLY", tint, tuple((a + b) / 2 for a, b in zip(SKY, GROUND))), fill.inputs[0])
+    n.link(bsdf.outputs[0], lit.inputs[0])
+    n.link(fill.outputs[0], lit.inputs[1])
+    n.link(n.smooth(letters.outputs[0], 0.47, 0.53), drawn.inputs[0])
+    n.link(n.new("ShaderNodeBsdfTransparent").outputs[0], drawn.inputs[1])
+    n.link(lit.outputs[0], drawn.inputs[2])
+    n.link(drawn.outputs[0], n.new("ShaderNodeOutputMaterial").inputs[0])
+    return mat
+
+
 MADE = {}
 
 
@@ -303,7 +335,7 @@ def mesh(name, looks):
         kind = kind + GRID * (grid[tri[::3], 0] > 0)
     slots = sorted(set(kind.tolist()))
     for k in slots:
-        m.materials.append(surface(None, k, False) if flat else surface(looks, k % GRID // 2, k % 2, k >= GRID))
+        m.materials.append(printed() if "print" in d else surface(None, k, False) if flat else surface(looks, k % GRID // 2, k % 2, k >= GRID))
     m.polygons.foreach_set("material_index", np.searchsorted(slots, kind).astype(np.int32))
     c = m.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     rgba = col[tri].copy()

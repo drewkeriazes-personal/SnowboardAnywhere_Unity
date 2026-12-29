@@ -53,6 +53,16 @@ Lengths, widths and heights are the plain stations' own, not measured ones (that
 
 - **Gondola track:** 6.4 m between the ropes, that of the ten-seat [Giggijochbahn](https://www.lift-world.info/en/lifts/18185/datas.htm) in Sölden (Doppelmayr). Gondola One's own was not found. Our cabins reach 1.27 m in from the rope, racks and all, so they pass 3.86 m apart; at TS's 3.2 m it was 0.66 m.
 
+## Gateway: the Back Bowls sign, Vail
+
+Looked at, never used in the game: [a photo print](https://art-for-gratitude.myshopify.com/products/vail-ski-resort-legendary-back-bowls-sign-fine-art-photography-print-vail-colorado-wall-art-5) and [Alamy](https://www.alamy.com/stock-photo/back-bowls-vail.html). Sizes are scaled from the pack's 7.1 m between the posts, so they are estimates.
+
+- Two square posts of very dark timber, about 0.42 m, run up behind a lower rail (0.21 m) and a deep beam (0.5 m) that reach 0.55 m past them. A 0.09 m gap between the two holds three short blocks.
+- Black steel over each joint: a plate on the beam with two columns of bolts, and a longer one along the rail with a row.
+- Dark, smooth, tapered sleeves round the posts: 1.27 m high, 0.8 m wide at the snow and 0.67 m at the top, with snow on the rim.
+- The board stands on the beam between the posts, 0.58 m high: white small caps without serifs on black, a diamond mark at the left and ELEV. 11,250 small at the right.
+- Snow is a thin broken line along the beam, and the wind keeps the feet almost clear.
+
 ## Park rail: a flat bar
 
 Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:RITFreezeFest2019RailJamYellowRail.jpg) (Wikimedia Commons).

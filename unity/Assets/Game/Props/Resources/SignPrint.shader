@@ -31,6 +31,7 @@ Shader "SnowboardAnywhere/SignPrint"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
             #include "Assets/Game/World/Shaders/BuiltLit.hlsl"
             #define PRINT_ROUGHNESS 0.5
+            #define SNOW_FILL 0.42 // half of what an upright board sees is snow, which returns about 0.85
             TEXTURE2D(_Letters);
             SAMPLER(sampler_Letters);
             CBUFFER_START(UnityPerMaterial)
@@ -70,7 +71,9 @@ Shader "SnowboardAnywhere/SignPrint"
                 b.metallic = 0;
                 b.roughness = PRINT_ROUGHNESS;
                 b.normal = normalize(i.normalWS);
-                b.glow = 0;
+                // the sunlit snow in front of a sign lights it when the sun is behind it, so white paint stays white in its own shade
+                Light sun = GetMainLight();
+                b.glow = i.color * SNOW_FILL * saturate(sun.direction.y) * sun.color * MountainSun(i.positionWS);
                 return half4(MixFog(BuiltLit(b, i.positionWS, GetWorldSpaceNormalizeViewDir(i.positionWS)), i.fog), ink);
             }
             ENDHLSL
