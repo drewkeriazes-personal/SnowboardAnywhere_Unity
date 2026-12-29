@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>From one edge to the other in Realistic: his weight, then the edge, then the turn, in good time (<see cref="EdgeShift"/>).</summary>
     public class EdgeShiftTests
     {
-        const double Full = 0.8333; // of the stick: a 60 degree edge on a groomer
+        const double Full = 0.7613; // of the stick: a 60 degree edge on a groomer
 
         static SwingHands Carving(double v = 15, SnowTriggers how = SnowTriggers.Dig, double steer = Full, On on = On.Groomer)
         {

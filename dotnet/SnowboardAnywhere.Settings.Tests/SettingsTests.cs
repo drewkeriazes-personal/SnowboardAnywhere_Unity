@@ -205,6 +205,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void RowsAreTs(string sections, string settings)
         {
             var s = settings == "defaults" ? Game.UI.Settings.TsDefaults() : FromJson(fx.GetProperty(settings).GetString());
+            s["padDead"] = 0.18; // TS's own, which a save moves off once (RideSettingsTests)
             var ts = fx.GetProperty(sections).EnumerateArray().ToArray();
             var own = SettingsRows.SECTIONS.Where(x => OwnSections.Contains($"{x.cat}/{x.title}")).SelectMany(x => x.rows).Where(r => !Added.Contains(r.id)).ToArray();
             var sectionsTs = SettingsRows.SECTIONS.Where(x => !OwnSections.Contains($"{x.cat}/{x.title}")).ToArray();
@@ -254,8 +255,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }
 
-        /// <summary>what a save gets on loading that TS does not know: moved to the new rider, and on the quiet HUD</summary>
-        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"hud\":\"quiet\"" };
+        /// <summary>what a save gets on loading that TS does not know: the new rider, the one stick dead zone and the quiet HUD</summary>
+        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"stickDeadDefault\":2", ",\"hud\":\"quiet\"" };
 
         /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
         [Test]
@@ -271,6 +272,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 string name = l.GetProperty("name").GetString();
                 // with no save to read, a new player's day is Unity's own (NewDayTests)
                 string want = name == "nothing saved" || name == "not JSON" ? Game.UI.Settings.Defaults().json : l.GetProperty("saved").GetString();
+                want = want.Replace("\"padDead\":0.18,", "\"padDead\":0.12,");
                 string saved = store.getItem("settings");
                 foreach (string moved in Moved)
                 {

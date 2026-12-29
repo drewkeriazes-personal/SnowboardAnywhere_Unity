@@ -189,6 +189,25 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         /// <summary>
+        /// the left stick reaches the ride as the pad sends it: at 0.11 the Input System's own dead zone would read nothing, so
+        /// the setting's is the only one
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheLeftStickReachesTheRideRaw()
+        {
+            yield return Boot();
+            foreach (var to in new[] { new Vector2(0.11f, 0), new Vector2(-0.11f, 0.5f), new Vector2(0, -1), Vector2.zero })
+            {
+                _pad.MakeCurrent();
+                InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = to });
+                yield return null;
+                yield return null;
+                Assert.AreEqual(to.x, Rides.Controls.Now.StickX, 1e-3);
+                Assert.AreEqual(to.y, Rides.Controls.Now.StickY, 1e-3);
+            }
+        }
+
+        /// <summary>
         /// the pad's L3 is both the strap and the boost (Settings' pad defaults); while a chase runs it boosts, through
         /// RideControls to the rider and the camera, and does not strap (LiftKeys.Strap)
         /// </summary>
