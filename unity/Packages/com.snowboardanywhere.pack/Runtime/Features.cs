@@ -106,6 +106,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("boundary")] public readonly List<BoundaryFeature> Boundary = new List<BoundaryFeature>();
         /// <summary>the terrain parks and halfpipes (<see cref="ParksBlock"/>); null when the pack has none</summary>
         [JsonProperty("parks")] public ParksBlock Parks;
+        /// <summary>the trail signs and their places; null in a pack built before they were in it</summary>
+        [JsonProperty("trailSigns"), JsonConverter(typeof(KnownTrailSigns))] public TrailSignsBlock TrailSigns;
 
         public static Features Parse(string json) => PackJson.Read<Features>(json);
     }
