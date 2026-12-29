@@ -310,6 +310,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(LandingAim.GetLow(r), Is.True, "let go again");
             r.OffKicker = true;
             Assert.That(LandingAim.GetLow(r), Is.False, "off a kicker a squat changes nothing");
+            r.OffKicker = false; r.PoppedKicker = true;
+            Assert.That(LandingAim.GetLow(r), Is.False, "nor popped off one");
         }
 
         /// <summary>over the last of a slope and down onto the flat: under him now is soft, where he comes down is not</summary>

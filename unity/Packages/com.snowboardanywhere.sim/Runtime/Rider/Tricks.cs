@@ -84,10 +84,11 @@ namespace SnowboardAnywhere.Sim
                 Absorb = r.Absorb, Bumps = Jumps.Bumps(r), Grab = input.Grab, Pipe = pipe.HasValue, CleanShare = pipe?.Cost ?? 1,
                 // tipped off a rail: what that costs is settled here, where the board meets the snow
                 TipOff = r.Rail.TipOff,
+                Popped = r.PoppedKicker,
                 Kicker = r.OffKicker && r.AirTune.Drop > 0 ? LandTune.Drop(impact) / r.AirTune.Drop : 0,
             }, tune);
             r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
-            r.OffKicker = false;
+            r.OffKicker = r.PoppedKicker = false;
             bool clean = v.Quality == LandingQuality.Clean;
             r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, v.Quality,
                 impact, Math.Acos(Math.Min(1, align)) / D2R, v.Fault));

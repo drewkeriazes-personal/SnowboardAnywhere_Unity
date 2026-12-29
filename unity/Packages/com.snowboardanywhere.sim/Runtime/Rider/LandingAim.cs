@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Sim
         public static bool GetLow(Rider r)
         {
             if (r.OnGround || r.Soaking || r.Crashed > 0 || r.Unstrapped || !OnTheHill(r) || OntoJib(r)
-                || r.OffKicker && r.AirTune.Drop > 0) return false; // a kicker's limits are the same with his legs bent
+                || r.PoppedKicker || r.OffKicker && r.AirTune.Drop > 0) return false; // off a kicker bent legs change no limit
             double x = r.X, y = r.Y, t = 0;
             for (int i = 0; i < 3; i++)
             {
