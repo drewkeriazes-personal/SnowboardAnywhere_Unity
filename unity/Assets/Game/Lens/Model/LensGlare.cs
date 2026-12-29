@@ -20,8 +20,10 @@ namespace SnowboardAnywhere.Game.Lens
         public static readonly Ghost[] Ghosts = { new Ghost(0.5, 0.06, 0.2), new Ghost(-0.35, 0.1, 0.13), new Ghost(-0.8, 0.17, 0.07) };
 
         /// <summary>the halo's light at the sun, and how far out it is half that; past it, it falls with the square of the way</summary>
-        public const double HaloPeak = 0.35, HaloSize = 0.1;
-        /// <summary>the share of the glare a black pixel takes (a white one takes it all): shade and trees stay dark, so the
+        public const double HaloPeak = 0.9, HaloSize = 0.1;
+        /// <summary>the share of the halo that falls on snow and trees: open sky takes it all, however dark its blue</summary>
+        public const double GroundHalo = 0.4;
+        /// <summary>the share of the glare a black pixel on the ground takes (a white one takes it all): shade and trees stay dark, so the
         /// snow ahead keeps its shape</summary>
         public const double DarkShare = 0.1;
         /// <summary>radians round the sun's middle that must be clear for all of the glare: the disc drawn is 0.0085, and the

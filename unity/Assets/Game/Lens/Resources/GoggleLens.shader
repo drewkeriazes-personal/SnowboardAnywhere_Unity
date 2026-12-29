@@ -68,12 +68,12 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
             #pragma vertex GlareVert
             #pragma fragment Frag
             #pragma target 4.5
-            #pragma multi_compile_local_vertex _ _SA_DEPTH_MS
+            #pragma multi_compile_local _ _SA_DEPTH_MS
 
             // lengths are half-heights of the picture from its middle
             float4 _SA_GlareSun;    // xy the sun, z the glare's strength, w how far round the sun to look for what hides it
             float4 _SA_GlareColour; // rgb the ghosts' colour, w the picture's aspect
-            float4 _SA_GlareHalo;   // x its peak, y its size squared, z the share of the glare a black pixel takes
+            float4 _SA_GlareHalo;   // x its peak, y its size squared, z the share of the glare a black pixel takes, w the halo's on the ground
             float4 _SA_Ghosts[3];   // xy the middle, z 1 / radius squared, w the peak
 
             // the camera depth attachment, its samples where it is bound multisampled (as SkyAtmosphere.shader)
@@ -112,6 +112,22 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
                 return _SA_GlareSun.z * open / LOOKS;
             }
 
+            // the share of a pixel with nothing drawn on it: open sky
+            float Sky(float2 uv)
+            {
+                float open = 0.0;
+                uint w, h;
+            #if defined(_SA_DEPTH_MS)
+                uint n;
+                _SA_DepthMS.GetDimensions(w, h, n);
+                [loop] for (uint k = 0; k < n; k++) open += _SA_DepthMS.Load(int2(uv * float2(w, h)), k) == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+                return open / n;
+            #else
+                _SA_Depth.GetDimensions(w, h);
+                return _SA_Depth.Load(int3(uv * float2(w, h), 0)) == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
+            #endif
+            }
+
             struct GlareVaryings
             {
                 Varyings blit;
@@ -129,7 +145,7 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
             float3 AddGlare(float3 c, float2 uv, float strength)
             {
                 float2 p = (2.0 * uv - 1.0) * float2(_SA_GlareColour.w, 1.0), d = p - _SA_GlareSun.xy;
-                float3 g = _SA_GlareHalo.x * _SA_GlareHalo.y / (_SA_GlareHalo.y + dot(d, d)) * _SA_Lens0.rgb;
+                float3 halo = _SA_GlareHalo.x * _SA_GlareHalo.y / (_SA_GlareHalo.y + dot(d, d)) * _SA_Lens0.rgb, g = 0.0;
                 [unroll] for (int k = 0; k < 3; k++)
                 {
                     float2 e = p - _SA_Ghosts[k].xy;
@@ -137,7 +153,9 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
                     g += _SA_Ghosts[k].w * f * f * _SA_GlareColour.rgb;
                 }
                 float L = dot(c, float3(0.2126, 0.7152, 0.0722));
-                return saturate(c + strength * g * lerp(_SA_GlareHalo.z, 1.0, L) * (1.0 - c));
+                float sky = Sky(uv), ground = lerp(_SA_GlareHalo.z, 1.0, L);
+                g = g * lerp(ground, 1.0, sky) + halo * lerp(_SA_GlareHalo.w * ground, 1.0, sky);
+                return saturate(c + strength * g * (1.0 - c));
             }
 
             float4 Frag(GlareVaryings v) : SV_Target

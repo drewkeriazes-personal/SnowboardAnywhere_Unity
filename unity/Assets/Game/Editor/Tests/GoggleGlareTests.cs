@@ -113,6 +113,24 @@ namespace SnowboardAnywhere.Game.EditorTests
             Assert.That(Added(0, W / 2 - 20), Is.EqualTo(open), "and back in the open");
         }
 
+        /// <summary>the sun is a white core in a glow, on sky however deep its blue</summary>
+        [TestCase(1)]
+        [TestCase(4)]
+        public void TheSkyRoundTheSunTakesTheWholeGlow(int samples)
+        {
+            Target(samples);
+            Color32[] on = Shot(true), off = Shot(false);
+            int Lift(float away) // half-heights to the sun's right
+            {
+                int i = (int)((SunY + 1) * H / 2) * W + (int)(W / 2 + away * H / 2);
+                return on[i].g - off[i].g;
+            }
+            TestContext.WriteLine($"lifted {Lift(0.04f)} by the sun, {Lift(0.1f)} at half, {Lift(0.4f)} further out");
+            Assert.That(Lift(0.04f), Is.GreaterThan(100), "the core");
+            Assert.That(Lift(0.1f), Is.InRange(40, 130), "the glow");
+            Assert.That(Lift(0.4f), Is.LessThan(25), "it stays near the sun");
+        }
+
         [Test]
         public void NoneWithTheSunOutOfThePicture()
         {
