@@ -274,7 +274,7 @@ Shader "SnowboardAnywhere/Terrain"
                     float2 dX = dWpX.xz, dY = dWpY.xz;
                     float closeT = 0.0, soft = lerp(1.0, GROOMED_CLOSE, wGroom), lump = 0.0;
                     float cut = max(skiedK * (1.0 - 0.5 * _TerrainSpring), 0.8 * groove.cover);
-                    TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(wp.y, ngN, vForest, wGroom)) * closeK;
+                    TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(pxy, wp.y, ngN, vForest, wGroom)) * closeK;
                     TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
                     {
                         float3 big = SnowDetail(wp.xz, dX, dY, 3.1, DETAIL_GRAIN);

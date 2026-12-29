@@ -47,9 +47,10 @@ namespace SnowboardAnywhere.Terrain.Tests
                     day = (SnowDay)(i % 3), zLow = 2475, zHigh = 3500,
                 };
                 double east = rng.NextDouble() - 0.5, north = rng.NextDouble() - 0.5, z = 2400 + 1200 * rng.NextDouble();
-                var ground = new SurfaceInfo { Groomed = i % 2 == 0 ? rng.NextDouble() : 0, Canopy = i % 4 == 0 ? rng.NextDouble() : 0 };
+                var ground = new SurfaceInfo { Groomed = i % 2 == 0 ? rng.NextDouble() : 0, Canopy = i % 4 == 0 ? rng.NextDouble() : 0,
+                    Stand = i % 7 < 3 ? rng.NextDouble() : 0 };
                 SnowConditions.snowAt(ground, new[] { east, north, Math.Sqrt(1 - east * east - north * north) }, z, w, s);
-                Assert.That(new SnowIce(w).Share(z, east, north, ground.Canopy, ground.Groomed), 
+                Assert.That(new SnowIce(w).Share(z, east, north, ground.Canopy, ground.Groomed, ground.Stand),
                     Is.EqualTo(s.ice).Within(1e-9), $"draw {i}");
                 if (s.ice > 0.2) icy++;
             }
