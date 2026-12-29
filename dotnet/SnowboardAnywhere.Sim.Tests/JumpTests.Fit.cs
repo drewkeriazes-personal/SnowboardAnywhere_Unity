@@ -114,19 +114,22 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var j = Jump(JumpSize.Medium);
             double v = Approach(j);
-            Flight At(double by, JumpMode mode) => Fly(j, v * by, null, mode);
+            // his legs bent in the air, so only the kicker's own limits count
+            Flight At(double by, JumpMode mode, bool soaks = true) =>
+                Fly(j, v * by, (r, s) => new Input { Squat = soaks && !r.OnGround }, mode);
             Assert.That(At(1, JumpMode.Real).Quality, Is.EqualTo(LandingQuality.Clean));
             Flight over = At(1.35, JumpMode.Real), far = At(1.7, JumpMode.Real);
             TestContext.WriteLine($"{over.LandS:F1} {over.Quality}, {far.LandS:F1} {far.Quality} (ends {j.EndS:F1})");
             Assert.That(over.LandS, Is.GreaterThan(j.EndS));
             Assert.That(over.Quality, Is.EqualTo(LandingQuality.Sketchy));
             Assert.That(far.Quality, Is.EqualTo(LandingQuality.Crash));
+            Assert.That(At(1.35, JumpMode.Real, false).Quality, Is.EqualTo(LandingQuality.Crash), "on straight legs it is a fall");
             Assert.That(At(1.35, JumpMode.Arcade).Quality, Is.EqualTo(LandingQuality.Clean), "Arcade: as ever");
         }
 
-        /// <summary>the drop's cost is a kicker's: a cliff, a roller or a rail is judged as before</summary>
+        /// <summary>the drop's cost is a kicker's: a cliff, a roller or a rail asks only for his legs</summary>
         [Test]
-        public void ANaturalDropAsHardIsStillClean()
+        public void ANaturalDropAsHardIsStillCleanSoaked([Values] bool soaks)
         {
             // up a natural roller and 9 m down onto the flat: 13 m/s into the snow
             var g = new ParkPlane((x, y) => y < 20 ? 0.27 * y : -3, (x, y) => (0, y < 20 ? 0.27 : 0));
@@ -134,8 +137,8 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Reset(0, 0, 0); r.Vy = 14;
             LandingQuality? quality = null;
             r.Landed += l => quality ??= l.Quality;
-            for (int i = 0; i < 600 && quality == null; i++) r.Update(Tuning.Step, new Input());
-            Assert.That(quality, Is.EqualTo(LandingQuality.Clean));
+            for (int i = 0; i < 600 && quality == null; i++) r.Update(Tuning.Step, new Input { Squat = soaks && !r.OnGround });
+            Assert.That(quality, Is.EqualTo(soaks ? LandingQuality.Clean : LandingQuality.Crash));
         }
     }
 }

@@ -167,12 +167,13 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = JumpLine.At(g, 0, 0, 0, size, out _);
             g.Edits = new TerrainEdits();
             g.Edits.Add(j);
-            var run = RideAt(j, g, j.ClearSpeed, 0, 0.0002);
+            // a metre's hump under a Large's lip on a gentle hill lifts it that much further over its landing: a wobble,
+            // with his legs bent for it
+            bool humped = size == JumpSize.Large && bumps[0] == 0.02 && bumps.Length == 2;
+            var run = RideAt(j, g, j.ClearSpeed, 0, 0.0002, humped);
             TestContext.WriteLine($"{size} on {j.HillDeg:F1} deg: {j.ClearSpeed:F2} m/s " +
                 $"({Jump(size, j.HillDeg).ClearSpeed:F2} on an even hill), down {run.LandS - j.LandingS:F2} m into a {j.LandingLength:F1} m landing, {run.Quality}");
             Assert.That(run.LandS, Is.InRange(j.LandingS, j.RunOutS));
-            // a metre's hump under a Large's lip on a gentle hill lifts it that much further over its landing: a wobble
-            bool humped = size == JumpSize.Large && bumps[0] == 0.02 && bumps.Length == 2;
             Assert.That(run.Quality, humped ? Is.Not.EqualTo(LandingQuality.Crash) : Is.EqualTo(LandingQuality.Clean));
         }
 

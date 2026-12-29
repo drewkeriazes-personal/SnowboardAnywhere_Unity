@@ -122,7 +122,7 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var line in lines) TestContext.WriteLine(line);
             Assert.That(lines, Has.Count.EqualTo(2));
             Assert.That(lines[0], Does.StartWith("fall: Crash, riding").And.Contain("in the pipe 40 m down, 4.9 m across"));
-            Assert.That(lines[1], Does.Contain("0.00 s after a Crash landing (impact ").And.Contain("flip 115").And.Not.Contain("pipe"));
+            Assert.That(lines[1], Does.Contain("0.00 s after a Crash landing (Flip, impact ").And.Contain("flip 115").And.Not.Contain("pipe"));
         }
     }
 }

@@ -84,12 +84,23 @@ The ride scenes, the ride driver, cameras, the DualSense and what rides beside y
 - **Jumps** count what he pumps on the way in ([park.md](park.md)).
 - **Knobs:** `-pump` ([command-line.md](command-line.md)); `-pump off` for a before and after. **Try it:** `-pack synth -pumpTest`. **Tests:** `PumpTests` prints what five rollers are worth with no pump, his own, timed and backwards; `PipePumpTests`, `PumpTestLineTests`, `PumpPoseTests` (Unity).
 
+## Soaking a landing
+
+Realistic, on the hill (`LandingJudge`, `LandTune`, `-landing`); Arcade and a landing in a pipe keep the first rules (`LandingJudge.FirstRules`).
+
+- **How hard** is the drop onto the flat that would hit as hard: `impact^2 / 2g`, so a slope takes most of a drop away. On straight legs a landing is sketchy from 2.24 m and a fall from `stiff` (2.8 m, so a 3 m drop onto the flat is always one). With the squat held in the air for the last `window` (0.3 s) his legs take up to `soak` (13 m, the 16 m/s that was the only limit before). The limit runs between the two with how much of the window he held it (`Rider.Absorb`), and with how much of a bump field it is, where his legs work anyway. Off a kicker the 4 m and 8 m of [Knees and the drop](park.md) count too.
+- **A soak also** halves the speed a landing costs and its jolt (`LandingShock`), and a hard one sinks the hips deeper (`Rider.LandingSoak`, read by `RiderLanding.cs`).
+- **The rotation left** after a spin of 34 degrees or more: clean to `clean` (20), then it costs more the further off, up to 40% of the speed, and past `catch` (60) the leading edge catches and he goes over it. A hop (up to 0.7 s and 3.5 m/s into the snow) never catches, so turning across to check speed still works. The spin still counts when it is sketchy.
+- **The warning:** `LandingAim.GetLow` works out how hard he will land from the snow where he will meet it. From 0.9 s out the gauge says GET LOW and the pad beats in both hands, until he bends his legs.
+- **What went wrong** is `Landing.Fault`. `LandingText` makes the toast of it, `RunStats` counts them for the run card's "Rough landings", `Replay.FaultAt` gives the replay bar its line, and `FallLog` writes it to the log.
+- Tests: `LandingAbsorbTests`, `LandingFaultTests` (Sim), `LandingTextTests`, `RideGaugeTests` (Hud), `PadEventTests` (DualSense), `LandingAbsorbTests` (Unity, the drawn dip).
+
 ## Landing across your travel
 
-A landing counts as clean with the board up to 53 degrees off the way he is going (`Tricks.Touch`). A rider who lands short of his spin [keeps the leading edge up so it can't catch](https://snowboardaddiction.com/blogs/training-education/how-to-frontside-180-on-park-jumps) and [slides the board round](https://www.outdoor.ch/en/faq/what-is-a-slide-out-or-revert-in-snowboarding). The sim read the steer back to the travel as the leading edge going in, and caught it 0.04 s after the touchdown.
+A landing with the board up to 53 degrees off the way he is going slides round; in Realistic it is clean only to 20 ([Soaking a landing](#soaking-a-landing)), in Arcade all the way. A rider who lands short of his spin [keeps the leading edge up so it can't catch](https://snowboardaddiction.com/blogs/training-education/how-to-frontside-180-on-park-jumps) and [slides the board round](https://www.outdoor.ch/en/faq/what-is-a-slide-out-or-revert-in-snowboarding). The sim read the steer back to the travel as the leading edge going in, and caught it 0.04 s after the touchdown.
 
 - **The settle** (`EdgeModel.OpenSettle`, `Settling`; Realistic on the hill, both modes in a pipe): after a landing no edge catches until the board is within 20 degrees of the travel, for at most 0.5 s and no longer than he was in the air (0.25 s flat in a pipe). Once the board is round it is over, so throwing it sideways again catches, as does still being across on the leading edge when the time is up.
-- **What it costs** is the slide. Half a second after landing a Medium park jump, against a straight landing with the same steer: about 8% of the speed at 30 degrees off and 12% at 50 with no steer, 22% at 50 steering back. Past 53 degrees it is sketchy or a fall, as before.
+- **What it costs** is the slide. Half a second after landing a Medium park jump, against a straight landing with the same steer: about 8% of the speed at 30 degrees off and 12% at 50 with no steer, 22% at 50 steering back. That was measured before Realistic charged for the angle; its own cost comes on top. Past 53 degrees the board snaps to his travel, and past 60 it catches.
 - Tests: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter LandingCatchTests` (park jumps, a wind lip and moguls, each angle and steer).
 
 ## The production ride scene (FEAT-478, #91)

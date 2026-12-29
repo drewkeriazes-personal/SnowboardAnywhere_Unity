@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Game.UI
         Moment Due(in RideReading now, bool jump, double grip)
         {
             if (now.Lost != 0 && _lostFor <= LostFor) return Moment.Lost;
-            if (now.InAir && (Math.Abs(now.Spin) >= Turned || Math.Abs(now.Flip) >= Turned)) return Moment.Air;
+            if (now.InAir && (Math.Abs(now.Spin) >= Turned || Math.Abs(now.Flip) >= Turned || now.GetLow)) return Moment.Air;
             double least = Moment == Moment.Catch ? 0.5 : 1;
             if (now.CatchRisk >= CatchFrom * least || now.Hang >= HangFrom * least) return Moment.Catch;
             if (jump) return Moment.Jump;
@@ -200,11 +200,12 @@ namespace SnowboardAnywhere.Game.UI
 
         void Air(in RideReading now, ref GaugeLook g)
         {
-            double clean = Round(Sim.LandingAim.Clean * Deg * PerDegree);
+            double clean = Round(now.Clean * Deg * PerDegree);
             // upside down no way round is clean
             if (now.Upright) g.Arc.A = new Zone(-clean, clean, Tone.Good);
             g.Arc.Marker = now.Off * Deg * PerDegree;
-            if (now.ToSnow > NearSnow || now.Upright && now.Lined) Say("", Tone.None);
+            if (now.GetLow && now.Upright) Say("GET LOW", Tone.Alarm);
+            else if (now.ToSnow > NearSnow || now.Upright && now.Lined) Say("", Tone.None);
             else if (!now.Upright) Say(Math.Abs(now.Flip) % (2 * Math.PI) > Math.PI ? "FINISH THE FLIP" : "LEVEL OUT", Tone.Caution);
             // past square across he goes on to the other end, short of it he comes back
             else Say(now.Off * now.Spin < 0 ? "TURN MORE" : "TURN BACK", Tone.Caution);

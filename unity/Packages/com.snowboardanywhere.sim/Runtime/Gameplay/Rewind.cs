@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Sim
             r.OnGround = true; r.IsOnFoot = s.on != 0; r.Crashed = 0; r.DropGrind(); r.Legs = default; r.ForgetLost();
             r.Flip = 0; r.FlipRate = 0; r.Spin = 0; r.SpinCharge = 0; r.AirTime = 0; r.SpendJump(); r.OffKicker = false;
             r.EndSkate();
-            r.LandingShock = 0; r.Washout = 0; r.CrashSide = 0; r.SettleTo = 0;
+            r.LandingShock = 0; r.LandingSoak = 0; r.Washout = 0; r.CrashSide = 0; r.SettleTo = 0;
         }
     }
 }

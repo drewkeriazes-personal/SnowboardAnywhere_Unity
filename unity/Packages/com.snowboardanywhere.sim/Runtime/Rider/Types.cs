@@ -127,10 +127,13 @@ namespace SnowboardAnywhere.Sim
         public readonly double Impact, Off;
         public readonly bool Grab;
         public readonly LandingQuality Quality;
+        /// <summary>what was wrong with it</summary>
+        public readonly LandingFault Fault;
 
-        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off)
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality, double impact, double off,
+            LandingFault fault = LandingFault.None)
         {
-            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off;
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality; Impact = impact; Off = off; Fault = fault;
         }
     }
 

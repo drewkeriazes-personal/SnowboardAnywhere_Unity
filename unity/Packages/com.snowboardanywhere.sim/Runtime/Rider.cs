@@ -102,6 +102,16 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the `-airTrick` knobs; null rides the jump mode's</summary>
         public AirTune AirKnobs;
         public AirTune AirTune => AirKnobs ?? AirTune.For(JumpMode);
+        /// <summary>the `-landing` knobs; null rides the jump mode's</summary>
+        public LandTune LandKnobs;
+        public LandTune LandTune => LandKnobs ?? LandTune.For(JumpMode);
+        /// <summary>in the air with his legs bent for the landing, and for how much of the last <see cref="Sim.LandTune.Window"/> (s)</summary>
+        public bool Soaking { get; private set; }
+        double _soakT;
+        /// <summary>how much of a landing now his legs would take, 0 straight .. 1</summary>
+        public double Absorb => Math.Min(1, _soakT / LandTune.Window);
+        /// <summary>how deep the last landing's soak sank him, 0..1: only a hard one that he soaked. For what is drawn</summary>
+        public double LandingSoak;
         /// <summary>the `-grind` knobs; null rides the jump mode's, and Press balance Off always the plain grind</summary>
         public GrindTune GrindKnobs;
         public GrindTune GrindTune => PressMode == PressMode.Off ? GrindTune.Off(JumpMode) : GrindKnobs ?? GrindTune.For(JumpMode);
@@ -303,7 +313,7 @@ namespace SnowboardAnywhere.Sim
         public void LeaveSnow(double lateFrom, bool loaded = false)
         {
             OnGround = false; AirTime = 0; Spin = 0; SpinRate = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
-            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false;
+            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false; _soakT = 0;
         }
 
         /// <summary>No late pop any more: the held jump goes if the lip had spent it.</summary>
@@ -321,7 +331,7 @@ namespace SnowboardAnywhere.Sim
             Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
             LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
-            Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
+            Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0; LandingSoak = 0; _soakT = 0; Soaking = false;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
             _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; ForgetLost();
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Mantle = 0; StepT = 0;
@@ -437,6 +447,8 @@ namespace SnowboardAnywhere.Sim
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
+                Soaking = !OnGround && input.Squat;
+                _soakT = OnGround ? 0 : Math.Max(0, Math.Min(LandTune.Window, _soakT + (Soaking ? Step : -Step)));
                 JumpHold.Step(this, input);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
                 double want = JumpHold.LeanWanted(this, input);

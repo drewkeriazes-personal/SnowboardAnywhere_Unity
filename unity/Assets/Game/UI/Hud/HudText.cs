@@ -188,7 +188,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             string ht(double m) => Units.Height(m, metric);
             string tm(double t) => $"{Math.Floor(t / 60)}:{Math.Floor(t % 60).ToString("00", CultureInfo.InvariantCulture)}";
-            return new RunCardFields
+            var card = new RunCardFields
             {
                 name = s.names.Count > 0 ? string.Join(" → ", s.names) : "Off-piste",
                 rows = new List<CardRow>
@@ -203,6 +203,25 @@ namespace SnowboardAnywhere.Game.UI
                 },
                 today = $"Today: {s.day.runs} run{(s.day.runs == 1 ? "" : "s")}{Dot}{ht(s.day.vertical)}{Dot}{s.day.lifts} lift{(s.day.lifts == 1 ? "" : "s")}",
             };
+            if (s.roughLandings > 0) card.rows.Add(new CardRow("Rough landings", Habit(s.roughLandings, s.habit)));
+            return card;
+        }
+
+        /// <summary>the run card's row: how many, and what went wrong most</summary>
+        static string Habit(int rough, LandingFault most)
+        {
+            string what = most switch
+            {
+                LandingFault.Hard => "too hard",
+                LandingFault.LateGrab => "late grab",
+                LandingFault.UnderRotated => "under-rotated",
+                LandingFault.OverRotated => "over-rotated",
+                LandingFault.Across => "across",
+                LandingFault.Flip => "flip not round",
+                LandingFault.Rail => "off a rail",
+                _ => "",
+            };
+            return what == "" ? $"{rough}" : rough == 1 ? $"1, {what}" : $"{rough}, mostly {what}";
         }
 
         // ---------------------------------------------------------------- toasts (HudEvents)
@@ -213,26 +232,6 @@ namespace SnowboardAnywhere.Game.UI
         public const string Second = "Another one.";
 
         public static string Washout(double side) => side > 0 ? "Washed out onto the hip" : "Washed out onto the butt";
-
-        /// <summary>
-        /// the toast for a fall, as he goes down: why, as far as the sim knows. `slam`: the landing he fell in, if any. Null for a
-        /// wash-out and a lost press, which have their own, and for a fall with no known cause
-        /// </summary>
-        public static string Fall(Rider r, FallReason why, Landing? slam) => why switch
-        {
-            FallReason.Rail => "Hung up on the rail",
-            FallReason.TipOff => "Tipped off the rail",
-            FallReason.Catch when r.Discipline == Discipline.Ski => "Caught an edge",
-            FallReason.Catch => r.CatchSide * r.ToeSign > 0 ? "Caught your toe edge" : "Caught your heel edge",
-            FallReason.Crash when slam is Landing l => LandingAim.Slam(l) switch
-            {
-                SlamReason.Flip => "Flip not finished",
-                SlamReason.Sideways => "Landed sideways",
-                _ => "Landed too hard",
-            },
-            FallReason.Crash when r.LastHit == "wall" => "Hit something solid",
-            _ => null,
-        };
 
         static string PressHow(PressEnd how) => how == PressEnd.Flat ? " · dropped flat" : how == PressEnd.Slam ? " · slammed" : how == PressEnd.Stall ? " · stalled" : "";
 

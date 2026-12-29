@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Sim
             return r.Vz > Geom2D.Length(r.Vx, r.Vy) * LipRise && LipShare(r) > 0.5 ? LateAtOnce : LateOpen;
         }
 
-        static double Bumps(Rider r) => Math.Min(1, r.Surface.Moguls / 0.4);
+        internal static double Bumps(Rider r) => Math.Min(1, r.Surface.Moguls / 0.4);
 
         /// <summary>
         /// Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped. With

@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.DualSense
     /// <summary>
     /// U-79: what the controller does back, ported from TS sim/PadFeedback.ts (FEAT-137). A thump on landings (by
     /// landingShock), a buzz on a crash, a texture on rock or scree, bumps at speed (the board's vertical jolt), a press
-    /// being balanced (a hum that beats faster and harder toward either end), a tick at each time-trial checkpoint, the
+    /// being balanced (a hum that beats faster and harder toward either end), a landing his straight legs would not take, a tick at each time-trial checkpoint, the
     /// Outrun monster's footfalls. Lightbar: the goggle lens colour, pulsing red as the monster closes, flashing green on a
     /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top;
     /// where they swing the board, both stiffen where the dig starts.
@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Game.DualSense
         const double BeatSlow = 2.5, BeatFast = 11, Faint = 0.12, Warned = 0.35, Alarmed = 0.65, Rest = 0.2, RestRed = 0.6;
         /// <summary>the light motor's share on the heavy one, which is felt more, and what the hand away from the fall gets of it</summary>
         const double HeavyShare = 0.8, FarHand = 0.3;
+        /// <summary>coming down too hard on straight legs: both hands, this many beats a second</summary>
+        const double LowBeat = 8;
         /// <summary>a press held, all well</summary>
         const double Hum = 0.07;
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -63,7 +65,7 @@ namespace SnowboardAnywhere.Game.DualSense
         public Func<double> random = new Random().NextDouble;
 
         readonly List<Effect> pulses = new List<Effect>();
-        double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
+        double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, lowPhase, flashT, t;
         bool prevPressing, prevSquared;
         double lastStrong = -1, lastWeak = -1;
         readonly byte[] rgb = new byte[3];
@@ -153,6 +155,13 @@ namespace SnowboardAnywhere.Game.DualSense
                 tw += 0.07;
                 if (over > 0) ts += warn * (0.25 + 0.6 * beat); else tw += warn * (0.25 + 0.6 * beat);
             }
+            if (f.riding && LandingAim.GetLow(r))
+            {
+                double beat = Warned * (0.5 + 0.5 * Math.Cos(lowPhase * Math.PI * 2)); // from its top, so it is felt at once
+                lowPhase += dt * LowBeat;
+                ts += HeavyShare * beat; tw += beat;
+            }
+            else lowPhase = 0;
             if (prevPressing && !(onSnow && r.Pressing) && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
             prevPressing = onSnow && r.Pressing;
             // the board stopping square across a rail: one tick
@@ -203,7 +212,7 @@ namespace SnowboardAnywhere.Game.DualSense
 
         /// <summary>Session over.</summary>
         public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0;
-            prevPressing = prevSquared = false; prevChop = pressPhase = 0; }
+            prevPressing = prevSquared = false; prevChop = pressPhase = lowPhase = 0; }
 
         /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
         public double StrongNow { get; private set; }

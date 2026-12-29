@@ -64,7 +64,8 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 
 1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
 2. In the air, W / S (or R1 / L1, Q / Z, with the triggers swinging) flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
-3. Shift grabs in the air.
+3. Shift grabs in the air. In Realistic, hold it (or Ctrl, the squat alone) to the snow and your legs soak the landing: bigger drops are ridden away and you keep more speed. On straight legs a drop of about 3 m onto the flat is a fall. When one is coming the gauge says GET LOW and the pad beats.
+4. In Realistic, bring a spin round to within 20 degrees of straight for a clean landing. Further off costs speed, and past 60 degrees you catch an edge. The message on landing says what went wrong ("Backside 360, sketchy: under-rotated 40 degrees"), the run card counts your rough landings, and the replay names each one.
 4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
 6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
@@ -306,7 +307,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | left stick | steer; up: point downhill, down: sit back; balance a press; pushed after jump is held, flip (Classic and Arcade: tuck and brake) |
 | L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail, and spin in the air; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
-| □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
+| □ (X) | squat (with steer: hard carve), grab in the air (held to the snow it soaks the landing), sprint on foot |
 | ○ (B) | skate (hold; in Realistic he does it himself when you push forward): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
 | R1 / L1 (RB / LB) | nose / tail press; with jump and in the air, front / back flip (Realistic) |
