@@ -5,15 +5,18 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// L2 and R2 in the air. They bring the board across under him as on a rail, hold it there and take it back once let go. Wound
-    /// up on the ramp, in a loaded flip or with the stick pushed over, they turn him round with the stick's own spin
-    /// (<see cref="Jumps.Turn"/>), and let go he comes out along his travel. Unity-only (no TS twin).
+    /// up on the ramp, with the stick pushed over, or held to the end in a flip (a cork), they turn him round with the stick's own
+    /// spin (<see cref="Jumps.Turn"/>), and let go he comes out along his travel. Unity-only (no TS twin).
     /// </summary>
     static class AirSwing
     {
         /// <summary>a squeeze this long (s) before the jump is charged, or before the lip, was meant for the air</summary>
         const double BeforeCharge = 0.15, BeforeLip = Swing.Wait;
-        /// <summary>wound up this far (of a full wind-up) they turn him round</summary>
-        const double Wound = 0.15;
+        /// <summary>
+        /// as deep as brings the board across, held till it is there, he goes on round in a flip; wound up this far (of a full
+        /// wind-up) he does from the start
+        /// </summary>
+        const double Round = Swing.Full, Wound = 0.15;
         /// <summary>nothing holds the board in the air, so it comes round quicker than on the snow (s, <see cref="BoardPace"/>)</summary>
         const double Thrown = 0.22;
         /// <summary>his shoulders start it: the board is up to speed this long after the finger (s)</summary>
@@ -23,6 +26,8 @@ namespace SnowboardAnywhere.Sim
         /// drifting thumb, which does not make a held board a spin
         /// </summary>
         const double Against = 0.4, Leans = 0.4;
+        /// <summary>how fast the board's swing dies into the spin (s)</summary>
+        const double Settle = 0.12;
         /// <summary>
         /// let go this far past an end (rad) he comes back to it, further he goes on to the next; how firmly (1/s), and the least
         /// top speed he does it at (rad/s)
@@ -46,7 +51,7 @@ namespace SnowboardAnywhere.Sim
             s.SpinsRight = Is(s.SpinsRight, s.Right, s.FirmRight);
             s.Spin = both || !his || !(charges || !r.OnGround) ? 0
                 : (s.SpinsRight ? Swing.Across(s.Right.Depth) : 0) - (s.SpinsLeft ? Swing.Across(s.Left.Depth) : 0);
-            if (r.OnGround) { s.Closing = false; s.Spinning &= s.SpinsLeft || s.SpinsRight; }
+            if (r.OnGround) { s.Closing = false; s.Whirl = 0; s.Spinning &= s.SpinsLeft || s.SpinsRight; }
 
             // still held as he lands: one that spun him waits until it is let up, one that swung the board goes on swinging it
             bool Is(bool was, Squeeze q, double firm) =>
@@ -86,16 +91,20 @@ namespace SnowboardAnywhere.Sim
                 s.Spinning = false;
                 return steer;
             }
-            bool wound = r.SpinCharge * s.Spin > 0 && Math.Abs(r.SpinCharge) > Wound, corks = r.FlipLoaded && r.FlipRate != 0;
-            if (!s.Spinning && (Math.Abs(steer) >= Leans || wound || corks)) Whole(r);
+            if (!s.Spinning && (Math.Abs(steer) >= Leans || r.SpinCharge * s.Spin > 0 && Math.Abs(r.SpinCharge) > Wound)) Whole(r);
             if (s.Spinning) return Winds(r, steer);
             if (late <= 0 || !RailAim.Helps(r)) return 0;
             turns = true;
-            double side = Math.Sign(s.Spin);
+            double side = Math.Sign(s.Spin), was = r.BrakeAmt;
             if (r.BrakeAmt == 0) r.BrakeSide = side;
             r.BrakeGamma = StopGamma; r.BrakeMod = 0; s.Load = 0;
             double held = side > 0 ? s.Right.Time : s.Left.Time;
             RailAim.Toward(r, dt * Math.Min(1, held / Start), r.BrakeSide == side ? Math.Abs(s.Spin) : 0, Thrown);
+            if (r.FlipLoaded && r.BrakeAmt == 1 && Math.Max(s.Left.Depth, s.Right.Depth) >= Round)
+            {
+                s.Whirl = side * StopGamma * (1 - Geom2D.SmoothStep(was, 0, 1)) / dt;
+                Whole(r);
+            }
             return 0;
         }
 
@@ -108,11 +117,12 @@ namespace SnowboardAnywhere.Sim
             r.Triggers.Spinning = true; r.Triggers.Closing = false;
         }
 
-        /// <summary>what comes on top of the spin's `rate` (rad/s): him coming out of it</summary>
+        /// <summary>what comes on top of the spin's `rate` (rad/s): the end of the board's swing, or him coming out of it</summary>
         internal static double Extra(Rider r, double dt, double rate)
         {
             var s = r.Triggers;
-            if (!s.Closing || Geom2D.Length(r.Vx, r.Vy) < 1) return 0;
+            s.Whirl *= Math.Exp(-dt / Settle);
+            if (!s.Closing || Geom2D.Length(r.Vx, r.Vy) < 1) return s.Spinning ? s.Whirl : 0;
             double off = RiderMath.Wrap(r.Heading - Math.Atan2(r.Vx, r.Vy)), way = r.Spin < 0 ? -1 : 1;
             double past = ((off * way) % Math.PI + Math.PI) % Math.PI, left = past <= Back ? -past : Math.PI - past;
             return way * Math.Max(-Close, Math.Min(Close, left * Firm)) - rate;
