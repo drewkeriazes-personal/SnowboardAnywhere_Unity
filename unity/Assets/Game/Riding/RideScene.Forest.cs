@@ -39,6 +39,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         void BuildForest()
         {
+            Session.Trees.Cut = LiftCut.Of(Session.Pack, ShippedContract.Value).Clear; // solid where the forest draws them
             _wind.ForcedSpeed = _options.WindSpeed;
             _vfx.Snow.Clock = _wind; // the flakes drift on the gust the trees sound
             _vfx.Stand = Session.Pack.CanopyAt; // no snow blows off a ridge the trees stand on

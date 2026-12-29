@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.Ride
     /// (x, y, z, h, ...) is a cylinder of radius max(0.15, 0.02 h) from z - 1 to z + h, kind 0; a cell is in while its
     /// centre is within Reach plus 0.71 of a cell of the rider, and dropping it takes out only its own trunks (BUG-082).
     /// Reads are synchronous (a short hitch when a cell comes in); the far crowns (farTrees/) stand outside the pack and
-    /// are never solid. With a <see cref="Burial"/> each trunk sinks by the snowpack at its base, as the drawn trees do.
+    /// are never solid. With a <see cref="Burial"/> each trunk sinks by the snowpack at its base, as the drawn trees do, and
+    /// with a <see cref="Cut"/> the trees that are not drawn are not solid.
     /// </summary>
     public sealed class TreeColliders
     {
@@ -44,9 +45,28 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 if (value == _burial) return;
                 _burial = value;
-                foreach (var c in _loaded.Values) _feed.Drop(c.key);
-                _loaded.Clear(); // the next Stream reads them in, sunk
+                DropAll();
             }
+        }
+
+        Func<float[], float[]> _cut;
+
+        /// <summary>a cell's records to the ones that stand, as the drawn trees' (null: all); a new one reads the cells in again</summary>
+        public Func<float[], float[]> Cut
+        {
+            get => _cut;
+            set
+            {
+                _cut = value;
+                DropAll();
+            }
+        }
+
+        /// <summary>every trunk out; the next Stream reads the cells in again</summary>
+        void DropAll()
+        {
+            foreach (var c in _loaded.Values) _feed.Drop(c.key);
+            _loaded.Clear();
         }
 
         /// <summary>bring in the cells near (x, y) and drop the ones the rider has left</summary>
@@ -67,6 +87,7 @@ namespace SnowboardAnywhere.Game.Ride
                     string key = $"{cx}_{cy}";
                     if (_listed != null && !_listed.Contains(key)) continue;
                     var d = _pack.ReadRecords("trees", key); // read first: a cell that throws is not marked loaded, so it is retried
+                    if (_cut != null) d = _cut(d); // on the bare ground, before the snow
                     if (_burial != null) d = _burial.Bury(d);
                     _loaded.Add((cx, cy), (key, ccx, ccy));
                     for (int i = 0; i < d.Length; i += PackReader.RecordFloats) _feed.Trunk(key, d[i], d[i + 1], d[i + 2], d[i + 3]);

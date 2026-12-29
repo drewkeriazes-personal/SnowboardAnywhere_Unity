@@ -68,6 +68,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(AppState.Ride, _app.State);
             var lift = Scene.Lifts.All.FirstOrDefault(l => l.kind == LiftKind.gondola);
             Assert.NotNull(lift, "the pack has a gondola");
+            Assert.NotNull(Session.Trees.Cut, "the trees cut from the lifts' way are not solid either");
             Session.Place(lift.bottom[0], lift.bottom[1], Math.Atan2(lift.top[0] - lift.bottom[0], lift.top[1] - lift.bottom[1]), false);
             Frame();
             Assert.True(Session.Lift.boardLift(Session.Rider, lift), "boards the gondola");
