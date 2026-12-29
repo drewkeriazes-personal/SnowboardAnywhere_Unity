@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.Snow.EditorTests
+{
+    /// <summary>
+    /// A lane's index buffer: the ribbon (submesh 0) and the stamp pass's blocks (the rest) hold the same triangles in
+    /// ranges of their own, through every way a lane changes them.
+    /// </summary>
+    public sealed class TrackLaneTests
+    {
+        static readonly int P = TrackProfile.P, QuadIndices = (TrackProfile.P - 1) * 6;
+
+        Material _material;
+        TrackLane _lane;
+        readonly List<string> _warnings = new List<string>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _warnings.Clear();
+            Application.logMessageReceived += Hear;
+            _material = new Material(Shader.Find("Hidden/InternalErrorShader"));
+            _lane = new TrackLane("test lane", _material, _material, (x, z) => 0, null);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Application.logMessageReceived -= Hear;
+            _lane.Dispose();
+            Object.DestroyImmediate(_material);
+        }
+
+        void Hear(string message, string stack, LogType type)
+        {
+            if (message.Contains("SetSubMesh")) _warnings.Add(message);
+        }
+
+        [Test]
+        public void NoSubmeshSharesIndicesWithAnother()
+        {
+            var ranges = Enumerable.Range(0, _lane.mesh.subMeshCount).Select(s => _lane.mesh.GetSubMesh(s))
+                .OrderBy(r => r.indexStart).ToList();
+            Assert.That(ranges.Count, Is.GreaterThan(1));
+            for (int i = 1; i < ranges.Count; i++)
+                Assert.That(ranges[i].indexStart, Is.EqualTo(ranges[i - 1].indexStart + ranges[i - 1].indexCount), $"range {i}");
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        /// <summary>strokes over block borders, a gap, and the join of the ring's last slot to its first</summary>
+        [Test]
+        public void TheStampBlocksHoldTheRibbonsTriangles()
+        {
+            Lay(300);
+            _lane.Gap();
+            Lay(TrackRing.Max - 300 + 1);
+            _lane.Flush();
+
+            var ribbon = AssertCopiesMatch();
+            AssertJoin(ribbon, 249, 250);
+            AssertBroken(ribbon, 300);
+            AssertJoin(ribbon, TrackRing.Max - 2, TrackRing.Max - 1);
+            AssertJoin(ribbon, TrackRing.Max - 1, 0);
+            AssertBroken(ribbon, 1);
+        }
+
+        /// <summary>slot 0 joined the ring's last slot, which is newer than it, so nothing broke that join before this stroke</summary>
+        [Test]
+        public void AStrokeStartedInAUsedSlotDropsItsOldJoin()
+        {
+            Lay(TrackRing.Max * 2);
+            _lane.Flush();
+            AssertJoin(AssertCopiesMatch(), TrackRing.Max - 1, 0);
+
+            _lane.Gap();
+            Lay(1);
+            _lane.Flush();
+            AssertBroken(AssertCopiesMatch(), 0);
+        }
+
+        /// <summary>two writers share the lane: one's overwritten section leaves the section that joined it with no quads</summary>
+        [Test]
+        public void AnOverwrittenJoinBreaksInBothCopies()
+        {
+            long first = _lane.Add(Section(0), -1);
+            _lane.Add(Section(1), -1);
+            _lane.Add(Section(2), first);
+            _lane.Flush();
+            AssertJoin(AssertCopiesMatch(), 0, 2);
+
+            _lane.Gap();
+            Lay(TrackRing.Max - 3);
+            _lane.Flush();
+            _lane.Add(Section(0), -1); // slot 0 again
+            _lane.Flush();
+            AssertBroken(AssertCopiesMatch(), 2);
+        }
+
+        [Test]
+        public void ClearEmptiesBothCopies()
+        {
+            Lay(600);
+            _lane.Flush();
+            _lane.Clear();
+            _lane.Flush();
+            Assert.That(AssertCopiesMatch(), Is.All.Zero);
+        }
+
+        void Lay(int sections)
+        {
+            for (int k = 0; k < sections; k++) _lane.Add(Section(k));
+        }
+
+        static TrackSection Section(int k)
+        {
+            var o = WorldFrame.Origin;
+            return new TrackSection
+            {
+                X = o.x, Y = o.y + k * 0.5, AcrossX = 1, HalfWidth = 0.15f, Depth = 0.05f, Fill = 1, NormalZ = 1,
+            };
+        }
+
+        /// <summary>the blocks' indices, end to end, are the ribbon's; returns them</summary>
+        int[] AssertCopiesMatch()
+        {
+            var mesh = _lane.mesh;
+            var ribbon = mesh.GetIndices(0);
+            var blocks = Enumerable.Range(1, mesh.subMeshCount - 1).SelectMany(s => mesh.GetIndices(s)).ToArray();
+            Assert.That(ribbon.Length, Is.EqualTo(TrackRing.Max * QuadIndices));
+            Assert.That(blocks.SequenceEqual(ribbon), Is.True, "the stamp's blocks differ from the ribbon");
+            return ribbon;
+        }
+
+        /// <summary>slot `to`'s quads run from slot `from`'s vertices to its own</summary>
+        static void AssertJoin(int[] ribbon, int from, int to)
+        {
+            var corners = ribbon.Skip(to * QuadIndices).Take(QuadIndices).Distinct();
+            Assert.That(corners, Is.EquivalentTo(Enumerable.Range(from * P, P).Concat(Enumerable.Range(to * P, P))),
+                $"slot {to} joins slot {from}");
+        }
+
+        static void AssertBroken(int[] ribbon, int slot) =>
+            Assert.That(ribbon.Skip(slot * QuadIndices).Take(QuadIndices), Is.All.Zero, $"slot {slot} joins nothing");
+    }
+}
