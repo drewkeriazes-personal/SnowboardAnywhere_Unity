@@ -8,7 +8,8 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     /// <summary>
     /// The soft shade under what stands on the snow, in the stills as the ride has it, once every other step has built its things:
-    /// the view's rider, the trees, and the picture of what is built round the eye. `-noskyshade` leaves it out, or parts of it.
+    /// the view's rider, the trees, and the picture of what is built round the eye. `-noskyshade` leaves it out, or parts of it;
+    /// `-skyShade` sets how strong it is.
     /// </summary>
     sealed class SkyShadeStillStep : StillStep
     {
@@ -23,6 +24,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             _last = new SkyShadeGlobals();
             _on = SkyShadeParts.On(scene.Options.NoSkyShade, out string unknown);
             if (unknown != null) throw new ArgumentException($"-noskyshade: no part is called {unknown}");
+            SkyShadeGlobals.Strength(scene.Options.SkyShade);
             SkyShadeGlobals.Trees((_on & SkyShadePart.Trees) != 0);
         }
 

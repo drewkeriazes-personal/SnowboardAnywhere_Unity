@@ -136,6 +136,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "nomountainshade": Mountains.On = Look().MountainShade; break;
                 case "nocloudshade": Sky.CloudShadows = Look().CloudShade; break;
                 case "noskyside": Sky.SkySides = !_options.NoSkySide; break;
+                case "skyShade":
                 case "noskyshade": ApplySkyShade(); break;
                 case "noforestsound": ApplyForestSound(); break;
                 case "oldsnow":

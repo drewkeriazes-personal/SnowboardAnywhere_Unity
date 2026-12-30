@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Sky
         static readonly int RiderId = Shader.PropertyToID("_SkyShadeRider"), LimbId = Shader.PropertyToID("_SkyShadeLimb"),
             PlateId = Shader.PropertyToID("_SkyShadePlate"), PlatesId = Shader.PropertyToID("_SkyShadePlates"),
             BuiltId = Shader.PropertyToID("_SkyShadeBuilt"), BuiltAtId = Shader.PropertyToID("_SkyShadeBuiltAt"),
-            TreesId = Shader.PropertyToID("_SkyShadeTrees");
+            TreesId = Shader.PropertyToID("_SkyShadeTrees"), StrengthId = Shader.PropertyToID("_SkyShadeStrength");
 
         readonly Vector4[] _limb = new Vector4[RiderShade.Limbs * 2], _plate = new Vector4[RiderShade.Plates * 3];
         Texture2D _built;
@@ -23,7 +23,11 @@ namespace SnowboardAnywhere.Game.Sky
             Rider(null);
             Built(null);
             Trees(false);
+            Strength(null);
         }
+
+        /// <summary>-skyShade: how many times life a faint shade is drawn under a grey sky; null: <see cref="SkyShade.Strength"/></summary>
+        public static void Strength(double? times) => Shader.SetGlobalFloat(StrengthId, (float)(times ?? SkyShade.Strength));
 
         public static void Trees(bool on) => Shader.SetGlobalFloat(TreesId, on ? 1 : 0);
 

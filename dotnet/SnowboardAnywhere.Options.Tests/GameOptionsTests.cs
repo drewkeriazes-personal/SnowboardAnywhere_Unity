@@ -121,6 +121,16 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void HowStrongTheSkysShadeIsIsALiveNumber()
+        {
+            Assert.That(Args().SkyShade, Is.Null, "the game's own");
+            Assert.That(Args("-skyShade", "2.5").SkyShade, Is.EqualTo(2.5));
+            Assert.That(Args("-skyShade", "-1").SkyShade, Is.Zero, "clamped");
+            Assert.That(Args("-skyShade", "3", "-noskyshade", "trees").NoSkyShade, Is.EqualTo("trees"), "beside the switch");
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "skyShade").Live, Is.True);
+        }
+
+        [Test]
         public void NoForestSoundIsALiveFlag()
         {
             Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");

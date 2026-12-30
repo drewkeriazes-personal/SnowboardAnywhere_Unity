@@ -10,6 +10,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     {
         /// <summary>half the board's width with the boots and bindings over its edges; half a ski's length and width (m)</summary>
         const float BoardAcross = 0.14f, SkiAlong = 0.85f, SkiAcross = 0.05f;
+        /// <summary>how much shorter a square-ended board is than one with round ends that hides as much (m)</summary>
+        const float RoundEnd = 0.04f;
         /// <summary>the head bone is at the neck: up it to the helmet's middle (m)</summary>
         const float HeadUp = 0.1f;
 
@@ -25,14 +27,14 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Hips = At(B.Hips),
                 Left = (At(B.LeftLeg), At(B.LeftFoot), At(B.LeftForeArm), At(B.LeftHand)),
                 Right = (At(B.RightLeg), At(B.RightFoot), At(B.RightForeArm), At(B.RightHand)),
-                Plate = Plate(carriers[0], skis),
-                Second = carriers.Length > 1 ? Plate(carriers[1], skis) : default,
+                Plate = Plate(carriers[0], rig.BoardHalf - RoundEnd, skis),
+                Second = carriers.Length > 1 ? Plate(carriers[1], SkiAlong, skis) : default,
                 TwoPlates = carriers.Length > 1,
             };
         }
 
-        static (V3, V3, V3) Plate(Transform t, bool ski) => (Of(t.position),
-            Of(t.forward * (ski ? SkiAlong : RiderRig.BOARD_HALF)), Of(t.right * (ski ? SkiAcross : BoardAcross)));
+        static (V3, V3, V3) Plate(Transform t, float along, bool ski) => (Of(t.position),
+            Of(t.forward * (ski ? SkiAlong : along)), Of(t.right * (ski ? SkiAcross : BoardAcross)));
 
         static V3 Of(Vector3 v) => new V3(v.x, v.y, v.z);
     }

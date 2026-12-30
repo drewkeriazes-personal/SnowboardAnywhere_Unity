@@ -19,30 +19,44 @@ namespace SnowboardAnywhere.Game.Sky
         public const double CrownDark = 0.5;
         /// <summary>a crown's shade ends this many crowns out, fading from half of that, so a forest's map stays cheap to draw</summary>
         public const double CrownReach = 4;
-        /// <summary>a plate's corners are kept this far over the snow's plane (m)</summary>
-        const float Least = 0.001f;
-        /// <summary>a plate whose highest corner is under this over the snow fades out: a sunk board hides nothing (m)</summary>
-        const float Sunk = 0.005f;
+        /// <summary>
+        /// how many times darker than life a faint shade is drawn under a grey sky (<see cref="Drawn"/>): the tone curve leaves a
+        /// quarter of it on snow this bright, and he has to be seen to stand on it from the chase camera. 1 is life
+        /// </summary>
+        public const double Strength = 5;
+        /// <summary>
+        /// a plate's corners count at least this far over the snow (m), so its shade has no hard edge where it lies on it; one sunk
+        /// this deep is gone
+        /// </summary>
+        public const float Soft = 0.04f;
+
+        /// <summary>
+        /// what is taken of the sky's light where things hide <paramref name="hidden"/> of it: a faint shade
+        /// <paramref name="strength"/> times over, less and less so toward <see cref="Dark"/>, which stays as it is; under 1 it is
+        /// a plain share. Only a grey sky's: in the sun it is <paramref name="hidden"/>
+        /// </summary>
+        public static double Drawn(double hidden, double strength) =>
+            strength * hidden / (1 + Math.Max(0, strength - 1) * hidden / Dark);
 
         /// <summary>
         /// A flat plate about <paramref name="middle"/>, reaching <paramref name="along"/> and <paramref name="across"/> either way,
-        /// from <paramref name="p"/> on snow facing <paramref name="up"/> (Lambert's formula for a polygon). What is under the
-        /// snow's plane is lifted onto it.
+        /// from <paramref name="p"/> on snow facing <paramref name="up"/> (Lambert's formula for a polygon). What is nearer the
+        /// snow's plane than <see cref="Soft"/>, or under it, is lifted that far over it.
         /// </summary>
         public static float Plate(Vector3 p, Vector3 up, Vector3 middle, Vector3 along, Vector3 across)
         {
             Vector3 m = middle - p;
-            float high = 0;
+            float high = -Soft;
             Vector3 Corner(Vector3 c)
             {
                 float h = Vector3.Dot(c, up);
                 high = Math.Max(high, h);
-                return Vector3.Normalize(c + up * Math.Max(0, Least - h));
+                return Vector3.Normalize(c + up * Math.Max(0, Soft - h));
             }
             Vector3 a = Corner(m - along - across), b = Corner(m + along - across), c = Corner(m + along + across),
                 d = Corner(m - along + across);
             float sum = Edge(a, b, up) + Edge(b, c, up) + Edge(c, d, up) + Edge(d, a, up);
-            return (float)(Math.Abs(sum) / (2 * Math.PI)) * Math.Min(1, high / Sunk);
+            return (float)(Math.Abs(sum) / (2 * Math.PI)) * Math.Min(1, 1 + high / Soft);
         }
 
         static float Edge(Vector3 a, Vector3 b, Vector3 up)

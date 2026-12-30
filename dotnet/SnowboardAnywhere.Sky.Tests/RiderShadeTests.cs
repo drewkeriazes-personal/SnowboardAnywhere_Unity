@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Sky.Tests
     {
         static readonly Vector3 Up = Vector3.UnitY;
 
-        static RiderJoints Pose(bool crouched, float lift = 0)
+        internal static RiderJoints Pose(bool crouched, float lift = 0)
         {
             Vector3 V(double x, double z, double y) => new Vector3((float)x, (float)y + lift, (float)z);
             var j = new RiderJoints { Plate = (V(0, 0, 0.02), new Vector3(0.78f, 0, 0), new Vector3(0, 0, 0.14f)) };
@@ -31,14 +31,18 @@ namespace SnowboardAnywhere.Sky.Tests
             return j;
         }
 
+        /// <summary>a board or ski on the snow counts a little over it, so its shade is soft there; in the air it is where it is</summary>
+        static Func<Vector3, Vector3, bool> OnSnow((Vector3 Middle, Vector3 Along, Vector3 Across) p) =>
+            SkyCount.Plate(new Vector3(p.Middle.X, Math.Max(p.Middle.Y, SkyShade.Soft), p.Middle.Z), p.Along, p.Across);
+
         static List<Func<Vector3, Vector3, bool>> Body(RiderJoints j)
         {
             var b = new List<Func<Vector3, Vector3, bool>>
             {
                 SkyCount.Limb(j.Head, j.Head + new Vector3(0, 0.001f, 0), 0.14f), SkyCount.Limb(j.Hips, j.Chest, 0.17f),
-                SkyCount.Plate(j.Plate.Middle, j.Plate.Along, j.Plate.Across),
+                OnSnow(j.Plate),
             };
-            if (j.TwoPlates) b.Add(SkyCount.Plate(j.Second.Middle, j.Second.Along, j.Second.Across));
+            if (j.TwoPlates) b.Add(OnSnow(j.Second));
             foreach (var (knee, ankle, elbow, hand) in new[] { j.Left, j.Right })
             {
                 b.Add(SkyCount.Limb(ankle, knee, 0.08f));
@@ -95,7 +99,7 @@ namespace SnowboardAnywhere.Sky.Tests
             j.Plate = (new Vector3(-0.27f, 0.02f, 0), new Vector3(0, 0, 0.85f), new Vector3(0.05f, 0, 0));
             j.Second = (new Vector3(0.27f, 0.02f, 0), new Vector3(0, 0, 0.85f), new Vector3(0.05f, 0, 0));
             var (worst, where, close) = Miss(j);
-            Assert.That(worst, Is.LessThan(0.075), $"beside a ski, under the boot: at {where}");
+            Assert.That(worst, Is.LessThan(0.04), $"beside a ski, under the boot: at {where}");
             Assert.That(close, Is.GreaterThan(0.98), "the share of the snow within 0.03");
         }
 
@@ -148,11 +152,42 @@ namespace SnowboardAnywhere.Sky.Tests
         [Test]
         public void ABoardHalfInTheSnowHidesWhatIsOverIt()
         {
-            // on edge, its lower half cut off by the snow
+            // on edge, its lower half cut off by the snow: what is under 4 cm counts as at 4 cm
             Vector3 middle = new Vector3(0, 0, 0), along = new Vector3(0.78f, 0, 0), across = new Vector3(0, 0.14f, 0);
-            var over = new[] { SkyCount.Plate(new Vector3(0, 0.07f, 0), along, across / 2) };
+            var over = new[] { SkyCount.Plate(new Vector3(0, 0.09f, 0), along, new Vector3(0, 0.05f, 0)) };
             foreach (var p in new[] { new Vector3(0, 0, 0.1f), new Vector3(0.3f, 0, 0.2f), new Vector3(-0.5f, 0, -0.15f) })
                 Assert.AreEqual(SkyCount.Hidden(p, over), SkyShade.Plate(p, Up, middle, along, across), 0.03, $"{p}");
+        }
+
+        /// <summary>the drawn base lies on the snow, give or take the millimetres between its triangles and the sim's plane</summary>
+        [Test]
+        public void ABoardFlatOnTheSnowLeavesNoLineAtItsEdge([Values(-0.003f, 0, 0.003f)] float over)
+        {
+            var j = Pose(false);
+            j.Plate.Middle = new Vector3(0, over, 0);
+            var s = Shade(j);
+            foreach (var (from, way) in new[] { (new Vector3(0.7f, 0, 0), Vector3.UnitX), (new Vector3(0, 0, 0.06f), Vector3.UnitZ) })
+            {
+                float last = s.Share(from, Up), most = 0;
+                for (int mm = 2; mm <= 200; mm += 2)
+                {
+                    float now = s.Share(from + way * (mm / 1000f), Up);
+                    most = Math.Max(most, last - now);
+                    Assert.That(now, Is.LessThan(last + 0.002f), $"darkest at the board: {mm} mm along {way}");
+                    last = now;
+                }
+                Assert.That(most, Is.LessThan(0.03f), $"the most it changes in 2 mm along {way}");
+            }
+            Assert.That(s.Share(new Vector3(0, 0, 0.14f), Up), Is.GreaterThan(0.4f), "and it is dark where they meet");
+        }
+
+        [Test]
+        public void ASunkBoardFadesOutAsItGoesDown()
+        {
+            float Hides(float deep) => SkyShade.Plate(new Vector3(0, 0, 0.1f), Up, new Vector3(0, -deep, 0), new Vector3(0.78f, 0, 0),
+                new Vector3(0, 0, 0.14f));
+            Assert.That(Hides(0.02f), Is.InRange(0.3f * Hides(0), 0.7f * Hides(0)), "2 cm down");
+            Assert.AreEqual(0, Hides(0.04f), 1e-4, "4 cm down");
         }
 
         [Test]

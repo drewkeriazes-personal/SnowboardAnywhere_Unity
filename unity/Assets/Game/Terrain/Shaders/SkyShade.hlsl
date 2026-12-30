@@ -14,12 +14,14 @@ float4 _SkyShadeRider;       // his middle (Unity world), w: 1 when on
 float4 _SkyShadeLimb[20];    // an end and the radius, then the other end; from his middle
 float4 _SkyShadePlate[6];    // a board's middle (from his), then how far it reaches along and across
 float _SkyShadePlates;
+float _SkyShadeStrength;     // how many times life a faint shade is drawn under a grey sky
 float _SunDiffuse;           // 1 under a grey sky, whose light comes from all round: nothing casts a shadow
 
 #define SKY_RIDER_REACH 6.0
 #define SKY_RIDER_FADE 3.6
 #define SKY_BLUR 0.6
 #define SKY_DARK 0.75
+#define SKY_SOFT 0.04
 // m from the camera the trees' shade fades out over: past it a patch is under the map's texel in a pixel
 #define SKY_TREES_FROM 250.0
 #define SKY_TREES_TO 400.0
@@ -42,7 +44,7 @@ float3 PlateCorner(float3 c, float3 up, inout float high)
 {
     float h = dot(c, up);
     high = max(high, h);
-    return normalize(c + up * max(0.0, 0.001 - h));
+    return normalize(c + up * max(0.0, SKY_SOFT - h));
 }
 float PlateEdge(float3 a, float3 b, float3 up)
 {
@@ -52,11 +54,11 @@ float PlateEdge(float3 a, float3 b, float3 up)
 }
 float SkyPlate(float3 m, float3 up, float3 along, float3 across)
 {
-    float high = 0.0;
+    float high = -SKY_SOFT;
     float3 a = PlateCorner(m - along - across, up, high), b = PlateCorner(m + along - across, up, high);
     float3 c = PlateCorner(m + along + across, up, high), d = PlateCorner(m - along + across, up, high);
     float sum = PlateEdge(a, b, up) + PlateEdge(b, c, up) + PlateEdge(c, d, up) + PlateEdge(d, a, up);
-    return abs(sum) / TWO_PI * min(1.0, high / 0.005);
+    return abs(sum) / TWO_PI * min(1.0, 1.0 + high / SKY_SOFT);
 }
 
 float SkyLimb(float3 a, float3 b, float3 up, float radius)
@@ -82,8 +84,9 @@ float PlateWithin(float3 hit, float3 reach, float soft)
     return saturate((len - abs(dot(hit, reach)) / len) / soft + 0.5);
 }
 // how far a plate (m its middle, from the snow's point) stands before a point of a limb
-float SkyBehind(float3 m, float3 along, float3 across, float3 to, float radius)
+float SkyBehind(float3 m, float3 up, float3 along, float3 across, float3 to, float radius)
 {
+    m += up * max(0.0, SKY_SOFT - dot(m, up));
     float3 face = cross(along, across);
     float into = dot(to, face), at = dot(m, face) / (abs(into) < 1e-6 ? 1e-6 : into);
     if (at <= 0.0 || at >= 1.0) return 0.0;
@@ -107,8 +110,8 @@ float RiderSky(float3 p, float3 up)
         [loop] for (int j = 0; j < plates; j++)
         {
             float3 m = _SkyShadePlate[j * 3].xyz - p, along = _SkyShadePlate[j * 3 + 1].xyz, across = _SkyShadePlate[j * 3 + 2].xyz;
-            hidden += 0.5 * (SkyBehind(m, along, across, lerp(from, to, 0.25), a.w)
-                + SkyBehind(m, along, across, lerp(from, to, 0.75), a.w));
+            hidden += 0.5 * (SkyBehind(m, up, along, across, lerp(from, to, 0.25), a.w)
+                + SkyBehind(m, up, along, across, lerp(from, to, 0.75), a.w));
         }
         open *= 1.0 - share * (1.0 - min(1.0, hidden));
     }
@@ -140,7 +143,8 @@ float SkyLeft(float3 ws, float2 pxy, float3 up, float stand)
     }
     float3 p = ws - _SkyShadeRider.xyz;
     [branch] if (_SkyShadeRider.w > 0.0 && dot(p, p) < SKY_RIDER_REACH * SKY_RIDER_REACH) left *= 1.0 - SKY_DARK * RiderSky(p, up);
-    return left;
+    float hidden = 1.0 - left, strength = lerp(1.0, _SkyShadeStrength, _SunDiffuse); // in the sun, as in life
+    return 1.0 - strength * hidden / (1.0 + max(0.0, strength - 1.0) * hidden / SKY_DARK); // SkyShade.Drawn
 }
 
 #endif

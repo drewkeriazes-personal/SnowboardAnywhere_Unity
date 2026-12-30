@@ -48,18 +48,23 @@ namespace SnowboardAnywhere.Game.Sky
 
         sealed class PostShape : BuiltShape
         {
+            /// <summary>
+            /// one thinner than a texel is drawn a texel wide and that much fainter, so its shade is as dark wherever it falls among them
+            /// </summary>
+            readonly double _wide;
             readonly double _x, _y, _radius, _high, _reach;
 
             public PostShape(double x, double y, double radius, double high)
             {
                 (_x, _y, _radius, _high, _reach) = (x, y, radius, high, Math.Min(WallReach, 1 + 12 * radius));
+                _wide = Math.Max(radius, BuiltShadeMap.Texel / 2);
                 Cover(x, y, _reach);
             }
 
             public override double Share(double x, double y)
             {
                 double off = Geom2D.Length(x - _x, y - _y);
-                return off >= _reach ? 0 : SkyShade.Post(off, _radius, _high) * Fade(off, _reach);
+                return off >= _reach ? 0 : SkyShade.Post(off, _wide, _high) * _radius / _wide * Fade(off, _reach);
             }
         }
 

@@ -77,6 +77,17 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
+        public void TheShadeUnderABoardEndsInsideItsRoundEnds()
+        {
+            foreach (var art in Arts)
+            {
+                var rig = Rig(Look(RiderModel.V4, art));
+                float along = RiderJointsOf.Read(rig).Plate.Along.Length(), half = Deck(rig).vertices.Max(p => p.z);
+                Assert.That(along, Is.InRange(half - 0.06f, half - 0.02f), $"{art}");
+            }
+        }
+
+        [Test]
         public void WhoWearsWhich()
         {
             Assert.AreEqual(2, Deck(Rig(Look(RiderModel.Original))).subMeshCount, "Original keeps its own plain strip");

@@ -44,10 +44,20 @@ A grey sky lights the snow from all round, so nothing casts a shadow in Overcast
 
 - What it takes: a share of the sky's fill and sheen (`SnowSurface.open`, from `SkyLeft` in `Terrain/Shaders/SkyShade.hlsl`), never of the sun, on the terrain, the tracks, the prints, a halfpipe and the rocks' caps. The share is the part of the sky a thing hides, weighted by the cosine as light on snow is.
 - The maths: `Sky/Model/SkyShade.cs` (a plate, a limb, a post, a wall, a tree), held by `dotnet test dotnet/SnowboardAnywhere.Sky.Tests` to rays counted past the same shape. The shaders copy it; `SkyShadeShaderTests` and `TreeShadeGpuTests` compare the two on the GPU.
-- The rider (`Sky/Model/RiderShade.cs`): ten limbs and his board, or two skis, read off the drawn body each frame (`Rider/RiderJointsOf.cs`), summed in each snow pixel within 6 m of him. Within 0.03 of the count nearly everywhere; up to 0.06 a hand's width beside the board of a crouched rider, where his shin, thigh and body stand one behind the other.
+- The rider (`Sky/Model/RiderShade.cs`): ten limbs and his board, or two skis, read off the drawn body each frame (`Rider/RiderJointsOf.cs`), summed in each snow pixel within 6 m of him. Within 0.03 of the count nearly everywhere, before the strength; up to 0.06 a hand's width beside the board of a crouched rider, where his shin, thigh and body stand one behind the other.
 - The trees: the second channel of the tree shade map ([trees.md](trees.md#tree-shade-map-feat-796-ts-feat-171-and-feat-168)). The forest's share takes it back out, as a closed stand's snow is dimmed already.
 - What is built: `BuiltShadeMap` (`Sky/Model/BuiltShade.cs`) draws a picture from above on a worker, 512 px over 128 m round the camera, again when he is 16 m on or something came or went. The shapes come from `Ride/StandingShapes.cs`: the parks' rails and boxes, the lifts' towers, and the posts, standing people and buildings in `ColliderFeed`. Not in it: sign faces, chairs, other riders on the move.
-- The look's numbers: `SkyShade.Dark` (0.75) and `CrownDark` (0.5), what is taken of the light a thing hides, as its own side and a crown's gaps hand some back; `RiderShade.Linger` (0.4), how much lower he counts once 5 cm off the snow, so his patch helps to read a landing, up to `LingerTo` (4 m). 0 is the sky alone.
+- **Stronger than life, on purpose.** Snow this bright sits where the tone curve is flat: 12 % less light is about 3 % darker on screen, so the true shade left the rider floating from the chase camera. Under a grey sky a faint shade is drawn `SkyShade.Strength` (5) times life, less and less so as it gets darker, and one at `Dark` (0.75) stays as it is (`SkyShade.Drawn`, the last lines of `SkyLeft`). In the sun, where shadows do the work, it is life (`_SunDiffuse`). On screen at noon in Overcast, by the game's light, exposure and tone curve (`SkyShadeScreenTests`, whose `TheTable` prints every row):
+
+  | | life | drawn |
+  | --- | --- | --- |
+  | Standing: 3 cm from the board, 0.1 m, 0.5 m, 2 m | 7, 4, 2, 0 % | 19, 13, 7, 1 % |
+  | Crouched, 2 m up | 1.5 % | 6.5 % |
+  | Under a spruce's crown, at its edge | 14, 6 % | 26, 17 % |
+
+- `-skyShade 3` (live, 0 to 20) tries another strength while riding: 1 is life, 0 none, `reset skyShade` the game's own.
+- A board lying on the snow counts as 4 cm over it (`SkyShade.Soft`), so its shade is soft from its edge outward, and fades out as it sinks as deep; its plate stops short of the drawn board's round ends (`RiderJointsOf`).
+- The look's other numbers: `SkyShade.Dark` (0.75) and `CrownDark` (0.5), what is taken of the light a thing hides, as its own side and a crown's gaps hand some back; `RiderShade.Linger` (0.4), how much lower he counts once 5 cm off the snow, so his patch helps to read a landing, up to `LingerTo` (4 m). 0 is the sky alone.
 - `-noskyshade` (live) takes it out, all or by part: `-noskyshade rider,trees,rails,built`. The perf run times it as `TerrainTerm.SkyShade`. `SkyShadeStillStep` puts it in the stills; `-withrider -riderup 2` shows him 2 m over the snow.
 
 ## The air's depth (FEAT-795)

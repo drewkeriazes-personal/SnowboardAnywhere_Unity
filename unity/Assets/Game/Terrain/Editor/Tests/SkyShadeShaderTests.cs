@@ -17,12 +17,15 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         const int Points = 64 * 32;
         SkyShadeGlobals _globals;
         Texture2DArray _noTrees;
+        float _diffuse;
 
         [SetUp]
         public void Begin()
         {
             if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
             _globals = new SkyShadeGlobals();
+            _diffuse = Shader.GetGlobalFloat("_SunDiffuse");
+            Shader.SetGlobalFloat("_SunDiffuse", 1);
             _noTrees = new Texture2DArray(1, 1, 3, TextureFormat.RGBA32, false);
         }
 
@@ -30,6 +33,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         public void Clean()
         {
             _globals?.Dispose();
+            if (_noTrees != null) Shader.SetGlobalFloat("_SunDiffuse", _diffuse);
             if (_noTrees != null) Object.DestroyImmediate(_noTrees);
         }
 
@@ -52,6 +56,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             o.GetData(got);
             return got;
         }
+
+        static double Drawn(double share) => SkyShade.Drawn(SkyShade.Dark * share, SkyShade.Strength);
 
         static RiderJoints Rider(V3 at, float lift, bool skis)
         {
@@ -91,13 +97,33 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             float darkest = 1;
             for (int i = 0; i < Points; i++)
             {
-                double want = 1 - SkyShade.Dark * shade.Share(new V3(at[i].x, at[i].y, at[i].z), up);
-                Assert.AreEqual(want, got[i], 0.01, $"at {at[i].x - foot.X:F2}, {at[i].z - foot.Z:F2}");
+                double want = 1 - Drawn(shade.Share(new V3(at[i].x, at[i].y, at[i].z), up));
+                Assert.AreEqual(want, got[i], 0.02, $"at {at[i].x - foot.X:F2}, {at[i].z - foot.Z:F2}");
                 darkest = Math.Min(darkest, got[i]);
             }
-            Assert.Less(darkest, lift > 0 ? 0.96f : 0.5f, "there is a shade to compare");
+            Assert.Less(darkest, lift > 0 ? 0.8f : 0.4f, "there is a shade to compare");
             _globals.Rider(null);
             Assert.That(Left(at, n), Is.All.EqualTo(1f), "none with him gone");
+        }
+
+        [Test]
+        public void TheStrengthIsAGreySkysAndTheSunKeepsLife()
+        {
+            var foot = new V3(3100, 2650, -4200);
+            var shade = new RiderShade();
+            shade.Set(Rider(foot, 0, false), foot, V3.UnitY);
+            _globals.Rider(shade);
+            var at = new Vector4[Points];
+            var n = new Vector4[Points];
+            for (int i = 0; i < Points; i++) (at[i], n[i]) = (new Vector3(foot.X, foot.Y, foot.Z + 0.2f + i * 0.001f), Vector3.up);
+            double life = SkyShade.Dark * shade.Share(new V3(foot.X, foot.Y, foot.Z + 0.5f), V3.UnitY);
+            var cases = new (float, double?, double)[] { (1, null, SkyShade.Strength), (1, 2, 2), (1, 0, 0), (0, 5, 1) };
+            foreach (var (diffuse, asked, used) in cases)
+            {
+                Shader.SetGlobalFloat("_SunDiffuse", diffuse);
+                SkyShadeGlobals.Strength(asked);
+                Assert.AreEqual(1 - SkyShade.Drawn(life, used), Left(at, n)[300], 0.01, $"-skyShade {asked}, grey {diffuse}");
+            }
         }
 
         [Test]
@@ -117,7 +143,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             }
             var got = Left(at, n);
             for (int i = 0; i < Points; i++)
-                Assert.AreEqual(1 - SkyShade.Dark * post.Share(at[i].x, at[i].z), got[i], 0.01, $"{at[i].x - X:F2}, {at[i].z - Y:F2}");
+                Assert.AreEqual(1 - Drawn(post.Share(at[i].x, at[i].z)), got[i], 0.02, $"{at[i].x - X:F2}, {at[i].z - Y:F2}");
             at[0] = new Vector3((float)(X + BuiltShadeMap.Width), 0, (float)Y);
             Assert.AreEqual(1f, Left(at, n)[0], "nothing past the picture");
             _globals.Built(null);

@@ -107,17 +107,19 @@ namespace SnowboardAnywhere.Game.Sky
                 Vector3 a = Xyz(Limb[i * 2]), b = Xyz(Limb[i * 2 + 1]);
                 float radius = Limb[i * 2].W, share = SkyShade.Limb(p, up, a, b, radius), hidden = 0;
                 for (int k = 0; k < PlateCount; k++)
-                    hidden += (Behind(k, p, Vector3.Lerp(a, b, 0.25f), radius) + Behind(k, p, Vector3.Lerp(a, b, 0.75f), radius)) / 2;
+                    hidden += (Behind(k, p, up, Vector3.Lerp(a, b, 0.25f), radius)
+                        + Behind(k, p, up, Vector3.Lerp(a, b, 0.75f), radius)) / 2;
                 open *= 1 - share * (1 - Math.Min(1, hidden));
             }
             return (1 - (1 - Math.Min(1, board)) * open) * (1 - t * t * (3 - 2 * t));
         }
 
         /// <summary>how far plate <paramref name="k"/> stands between <paramref name="p"/> and <paramref name="to"/>, 0 to 1</summary>
-        float Behind(int k, Vector3 p, Vector3 to, float radius)
+        float Behind(int k, Vector3 p, Vector3 up, Vector3 to, float radius)
         {
             Vector3 along = Xyz(Plate[k * 3 + 1]), across = Xyz(Plate[k * 3 + 2]), face = Vector3.Cross(along, across);
             Vector3 middle = Xyz(Plate[k * 3]) - p, way = to - p;
+            middle += up * Math.Max(0, SkyShade.Soft - Vector3.Dot(middle, up)); // as far over the snow as SkyShade.Plate has it
             float into = Vector3.Dot(way, face), at = Vector3.Dot(middle, face) / (Math.Abs(into) < 1e-6f ? 1e-6f : into);
             if (at <= 0 || at >= 1) return 0;
             Vector3 hit = way * at - middle;

@@ -100,6 +100,21 @@ namespace SnowboardAnywhere.Sky.Tests
         }
 
         [Test]
+        public void AThinPolesShadeIsAsDarkWhereverItFallsAmongTheTexels()
+        {
+            double least = 1, most = 0;
+            foreach (double at in new[] { 0, 0.04, 0.0625, 0.125 })
+            {
+                byte darkest = 0;
+                var pole = new[] { BuiltShape.Post(at, at, 0.04, 2) };
+                foreach (byte t in BuiltShadeMap.Make(-64, -64, pole).Texels) darkest = Math.Max(darkest, t);
+                (least, most) = (Math.Min(least, BuiltShadeMap.Decode(darkest)), Math.Max(most, BuiltShadeMap.Decode(darkest)));
+            }
+            Assert.That(most, Is.LessThan(2.1 * least), $"{least:F3} to {most:F3}");
+            Assert.AreEqual(SkyShade.Post(0.4, 0.04, 2), BuiltShape.Post(0, 0, 0.04, 2).Share(0.4, 0), 0.002, "past a texel it is its own");
+        }
+
+        [Test]
         public void ThePictureIsDrawnAgainWhenHeMovesOnOrSomethingChanged()
         {
             var map = new BuiltShadeMap(a => a());

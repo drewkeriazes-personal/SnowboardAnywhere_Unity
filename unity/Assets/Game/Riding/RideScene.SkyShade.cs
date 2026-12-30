@@ -30,11 +30,12 @@ namespace SnowboardAnywhere.Game.Riding
             ApplySkyShade();
         }
 
-        /// <summary>-noskyshade, at the start and live</summary>
+        /// <summary>-noskyshade and -skyShade, at the start and live</summary>
         void ApplySkyShade()
         {
             _skyShadeOn = SkyShadeParts.On(_options.NoSkyShade, out string unknown);
             if (unknown != null) Debug.LogWarning($"-noskyshade: no part is called {unknown} (rider, trees, rails, built)");
+            SkyShadeGlobals.Strength(_options.SkyShade);
             SkyShadeGlobals.Trees((_skyShadeOn & SkyShadePart.Trees) != 0);
             _askAgain++;
             _lookOver = 0;
