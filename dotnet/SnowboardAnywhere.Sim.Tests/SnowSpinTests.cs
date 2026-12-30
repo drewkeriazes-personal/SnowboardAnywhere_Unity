@@ -86,23 +86,26 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>the stick simply held back: up the hill, through flat in line, up the hill on the other edge</summary>
         [Test]
         public void OnTheRightEdgeItGoesRoundAndHeRidesAway([Values(-1, 1)] int side, [Values(180, 360)] int deg,
-            [Values(6, 12, 18)] double v, [Values(0.35, 1)] double how)
+            [Values(6, 12, 18)] double v, [Values(0.35, 1)] double how, [Values] SpinBite bite)
         {
-            double most = 0, line = 0, left = 0;
+            double most = 0, line = 0, left = 0, along = 0, across = 0;
             var h = Hands(v);
+            h.R.SpinBite = bite;
             h.R.OnStep += () =>
             {
                 most = Math.Max(most, h.R.Triggers.Hang);
-                if (h.R.Triggers.Flat) { line = Math.Max(line, Math.Abs(h.Turned)); left = h.R.Speed; }
+                if (h.R.Triggers.Flat) { line = Math.Max(line, Math.Abs(h.Turned)); left = h.R.Speed; (along, across) = (h.Turned, h.R.X); }
             };
             Spin(h, side, deg, how: how);
             Assert.That(h.Falls, Is.Empty);
             Assert.That(h.Tricks, Is.EqualTo(new[] { deg == 180 ? "Surface 180 to switch" : "Surface 360" }));
             Assert.That((h.R.Switch, h.R.BrakeAmt), Is.EqualTo((deg == 180, 0.0)));
-            TestContext.WriteLine($"{v} m/s, {deg} pulled back {how}: {left:F1} m/s left, nearest a catch {most:F2}");
+            TestContext.WriteLine($"{v} m/s, {deg} {bite} pulled back {how}: {left:F1} m/s left, {along:F0} deg and {across:F1} m off his line, {line:F0} deg at most, nearest a catch {most:F2}");
             Assert.That(most, Is.LessThan(0.35), "never near a catch");
-            Assert.That(line, Is.LessThan(9), "his line goes on");
-            Assert.That(left, Is.GreaterThan(0.6 * v), "and most of his speed");
+            // dug in all the way round he is pulled to one side and then the other
+            Assert.That(line, Is.LessThan(how < 1 ? 9 : 16), "his line goes on");
+            Assert.That(Math.Abs(along), Is.LessThan(9), "and comes out about where it went in");
+            Assert.That(left, Is.GreaterThan((how < 1 || bite == SpinBite.Soft ? 0.6 : 0.5) * v), "and most of his speed");
             Assert.That(h.R.Rail.Quarters, Is.InRange(deg / 90 - 1, deg / 90), "the pad ticks each quarter");
         }
 

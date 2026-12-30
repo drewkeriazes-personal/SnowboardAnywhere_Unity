@@ -35,6 +35,11 @@ namespace SnowboardAnywhere.Sim
         const double StopIn = 0.04, Close = 6, CloseMost = 1.8;
         /// <summary>the share of an edge's turn that bends his line while the board is loose under him</summary>
         const double Smears = 0.35;
+        /// <summary>
+        /// how far off square (its sine) the edge starts to pull him to a side, and does it in full: a stop a few degrees out is
+        /// still a stop
+        /// </summary>
+        const double Square = 0.1, Slides = 0.4;
         /// <summary>slow, he can tip the board less, and this share of <see cref="SpinTune.Guard"/> holds him</summary>
         const double Least = 0.3;
         /// <summary>the jolt of a crooked one, a wobbly landing's</summary>
@@ -140,8 +145,12 @@ namespace SnowboardAnywhere.Sim
 
         static double Guard(Rider r) => r.SpinTune.Guard * Math.Max(Least, Math.Min(1, r.Speed / Sure));
 
-        /// <summary>how much an edge bends his line: little while he smears, not at all across, the other way backwards</summary>
-        internal static double Turns(Rider r) => r.Triggers.Flat ? Smears * Math.Cos(r.Triggers.Turned) : 1;
+        /// <summary>
+        /// how much an edge bends his line: little while he smears, not at all across, the other way backwards, and less as it bites,
+        /// where <see cref="Pull"/> does it
+        /// </summary>
+        internal static double Turns(Rider r) =>
+            r.Triggers.Flat ? Smears * Math.Cos(r.Triggers.Turned) * (1 - r.Triggers.Load) : 1;
 
         /// <summary>one step on the snow, in the brake's place. False when the board is laid down: the brake has it from here</summary>
         internal static bool Step(Rider r, RideStep c, double dt)
@@ -161,18 +170,39 @@ namespace SnowboardAnywhere.Sim
             return true;
         }
 
-        /// <summary>the brake's own snow force: a smear flat, a stop on a full edge, and it takes a moment to load up</summary>
+        /// <summary>
+        /// the brake's own snow force: a smear flat, a stop on a full edge, and it takes a moment to load up. It pushes square to the
+        /// board, so with that at an angle some of it goes to the side
+        /// </summary>
         static void Drag(Rider r, RideStep c, double dt)
         {
             var s = r.Triggers;
             Butter.Set(r, c);
             double tipped = Math.Min(1, Math.Max(0, Up(r.Edge, s.Turned)) / EdgeFull * r.SpinTune.Dig) * s.Over;
-            s.Load += Math.Max(-dt / Swing.Ankles, Math.Min(dt / Swing.LoadIn, tipped - s.Load));
+            double loads = r.SpinBite == SpinBite.Quick && !s.Planted ? r.SpinTune.Load : Swing.LoadIn;
+            s.Load += Math.Max(-dt / Swing.Ankles, Math.Min(dt / loads, tipped - s.Load));
             double cut = Brake.Shallow + (Brake.Dug(Brake.Steepest(r)) - Brake.Shallow) * s.Load;
-            c.Plough = Brake.Holds(c, cut) * s.Over;
+            double holds = Brake.Holds(c, cut);
+            c.Plough = holds * s.Over;
+            double ahead = Math.Cos(s.Turned), off = Geom2D.SmoothStep(Math.Abs(ahead), Square, Slides);
+            Pull(r, c, holds * Math.Min(1, s.Load * r.SpinTune.Pull) * off * ahead * Geom2D.Sign(Math.Sin(s.Turned)), dt);
             // for the body, the pad and what is drawn: he leans against it
             r.BrakeAcc = c.Plough; r.BrakeSide = Geom2D.Sign(Math.Sin(s.Turned));
             r.Scrape += (Math.Min(1, c.Plough * c.Spd / 50) - r.Scrape) * Math.Min(1, dt * 10);
+        }
+
+        /// <summary>
+        /// his travel turned toward the end of the board that leads by `side` (m/s^2, + right), no further than onto it. The board stays
+        /// where it points and his speed as it was, so nothing drives him
+        /// </summary>
+        static void Pull(Rider r, RideStep c, double side, double dt)
+        {
+            var s = r.Triggers;
+            if (c.Spd < FakieSpeed) return;
+            double off = Math.Abs(OffEnd(s.Turned)), by = Math.Max(-off, Math.Min(off, side / c.Spd * dt));
+            double sin = Math.Sin(by), cos = Math.Cos(by);
+            (r.Vx, r.Vy) = (r.Vx * cos + r.Vy * sin, r.Vy * cos - r.Vx * sin);
+            r.Heading += by; r.TravelYaw += by; s.Turned -= by; r.Slip = s.Turned;
         }
 
         /// <summary>

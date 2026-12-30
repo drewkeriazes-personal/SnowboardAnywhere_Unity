@@ -149,6 +149,7 @@ Paths: `S/` is `unity/Packages/com.snowboardanywhere.sim/Runtime/`, `R/` is `S/R
 | Dec 30 | "harder you point your toes up the harder you stop or dig in" | One scale from edge to braking, the same with the button held and let go | #1023 |
 | Dec 30 | "O is supposed to be more like a buttering on the whole board type of thing" | A turn on the snow builds and runs on; a rail's starts and stops dead | #1023 |
 | Dec 30 | "i went sideways and pull back thats what i mean toes to the sky. pulling back doesnt seem to move the balance gauge?" | He leans where the stick points seen from his travel, not from the board; and a gauge moves with the stick, not only with the danger | #1023 |
+| Dec 30 | "does it not bite until after you let go of o?" Then "try it with both, toggleable. if you start to bite it should pull you left or right faster" | A bite has to come while the board is there to feel it, about 0.2 s of a spin; and an edge at an angle takes him to the side, not only slower | #1023 |
 | Dec 30 | "thats fine if board slides are harder" | Further across and faster round tips faster; the 50-50 stays as it was | #1021 |
 | Dec 30 | "spin speed was a little fast. both on rails and in snow. otherwise good." | A full squeeze turns him 0.8 turns a second, not 1 (`GrindTune.Turn`); the rail and the snow share the number, so they stay one pace | #1021, #1023 |
 | Dec 23 | "it should be CLEAR if you go to one side you crash, more rumble more lean more arm wobble etc." | Warn before every fall | #860 |

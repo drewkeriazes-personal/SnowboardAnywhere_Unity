@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Game.Options
                 "the spin on the snow (the skate button and a trigger) in Realistic: knobs build and run (s the turn takes to its "
                 + "pace, and runs on), flat (how fast a flat board across catches), lead (times that on the leading edge), guard "
                 + "(degrees of edge that hold him), plant (s to find it once the button is let go), dig (how hard it brakes), "
-                + "e.g. flat=2,guard=6 (Sim.SpinTune)"),
+                + "load (s the Quick bite takes), pull (how readily it turns him to the side), e.g. load=0.1,pull=3 (Sim.SpinTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),

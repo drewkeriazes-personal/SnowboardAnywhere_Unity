@@ -287,6 +287,12 @@ namespace SnowboardAnywhere.Game.UI
                         r.get = s => WireText.Of(SnowTriggersOf(s));
                         r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way." : null;
                     }),
+                Seg("spinBite", "Spin bite", O(("quick", "Quick"), ("soft", "Soft")), "How soon your edge grabs while the skate button and L2 or R2 spin the board on the snow. Quick: as soon as you pull back across, mid-spin too. Soft: it builds up over a third of a second, so a quick spin smears past it.")
+                    .Flag().With(r =>
+                    {
+                        r.get = s => WireText.Of(WireText.ParseOr(s.str("spinBite"), SpinBite.Quick));
+                        r.note = s => Arcade(s) || SnowTriggersOf(s) == SnowTriggers.Classic ? "Only where L2 and R2 swing the board, in Realistic." : null;
+                    }),
                 Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for as long as you are on a rail or box, so you have time to balance and turn. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
