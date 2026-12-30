@@ -89,6 +89,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.AreEqual(0, At(map, 0, 13, 1), "nothing past its reach");
                 if (sunUp == 0) Assert.AreEqual(0, At(map, 0, 20), "and no shadow without a sun");
             }
+            var north = Draw(new Vector2(0, -1), 0, Tree(0, 40, High, Crown, 0));
+            Assert.Greater(At(north, 0, 40, 1), 100, "north up, as the terrain reads it");
+            Assert.AreEqual(0, At(north, 0, -40, 1));
         }
 
         [Test]
