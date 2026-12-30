@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("noskyside", OptionKind.Flag, true,
                 "the sky's fill the same on every side, for the A/B: shade no warmer toward the sun"),
             new OptionSpec("noskyshade", OptionKind.FlagOrText, true,
-                "no soft shade on the snow under what hides the sky, for the A/B; bare: none at all, or a list of rider, trees, rails, built"),
+                "no soft shade on the snow under what hides the sky, for the A/B; bare: none, or a list of rider, trees, rails, built"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("oldsnow", OptionKind.Flag, true,

@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// <see cref="LingerTo"/> m. 0 is what the sky alone would leave
         /// </summary>
         public const float Linger = 0.4f, LingerTo = 4;
+        /// <summary>a lowest part this near the snow is on it, not in the air (m)</summary>
+        const float OnSnow = 0.05f;
         /// <summary>a limb's edge behind the board blurs by this share of its size</summary>
         public const float Blur = 0.6f;
 
@@ -65,7 +67,7 @@ namespace SnowboardAnywhere.Game.Sky
             Put(3, j.TwoPlates ? j.Second : default);
             Middle = j.Hips;
 
-            float over = Math.Clamp(Lowest(ground, up), 0, LingerTo);
+            float over = Math.Clamp(Lowest(ground, up) - OnSnow, 0, LingerTo);
             var down = new Vector4(up * (over * linger), 0);
             for (int i = 0; i < Limb.Length; i++) Limb[i] -= down;
             for (int i = 0; i < PlateCount; i++) Plate[i * 3] -= down;
@@ -103,9 +105,9 @@ namespace SnowboardAnywhere.Game.Sky
             for (int i = 0; i < Limbs; i++)
             {
                 Vector3 a = Xyz(Limb[i * 2]), b = Xyz(Limb[i * 2 + 1]);
-                float share = SkyShade.Limb(p, up, a, b, Limb[i * 2].W), hidden = 0;
+                float radius = Limb[i * 2].W, share = SkyShade.Limb(p, up, a, b, radius), hidden = 0;
                 for (int k = 0; k < PlateCount; k++)
-                    hidden += (Behind(k, p, Vector3.Lerp(a, b, 0.25f), Limb[i * 2].W) + Behind(k, p, Vector3.Lerp(a, b, 0.75f), Limb[i * 2].W)) / 2;
+                    hidden += (Behind(k, p, Vector3.Lerp(a, b, 0.25f), radius) + Behind(k, p, Vector3.Lerp(a, b, 0.75f), radius)) / 2;
                 open *= 1 - share * (1 - Math.Min(1, hidden));
             }
             return (1 - (1 - Math.Min(1, board)) * open) * (1 - t * t * (3 - 2 * t));

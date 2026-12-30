@@ -66,7 +66,8 @@ namespace SnowboardAnywhere.Game.Riding
             if (double.IsNaN(under)) under = z;
             var n = snow.groundNormal(x, y, null, z);
             var at = WorldFrame.ToUnity(x, y, under);
-            _riderShade.Set(joints, new System.Numerics.Vector3(at.x, at.y, at.z), new System.Numerics.Vector3((float)n[0], (float)n[2], (float)n[1]));
+            _riderShade.Set(joints, new System.Numerics.Vector3(at.x, at.y, at.z),
+                new System.Numerics.Vector3((float)n[0], (float)n[2], (float)n[1]));
         }
 
         void DrawBuilt(double x, double y)

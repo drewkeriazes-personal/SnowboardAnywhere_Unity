@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>a plate's corners are kept this far over the snow's plane (m)</summary>
         const float Least = 0.001f;
         /// <summary>a plate whose highest corner is under this over the snow fades out: a sunk board hides nothing (m)</summary>
-        const float Sunk = 0.02f;
+        const float Sunk = 0.005f;
 
         /// <summary>
         /// A flat plate about <paramref name="middle"/>, reaching <paramref name="along"/> and <paramref name="across"/> either way,

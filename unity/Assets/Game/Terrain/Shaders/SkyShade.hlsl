@@ -56,7 +56,7 @@ float SkyPlate(float3 m, float3 up, float3 along, float3 across)
     float3 a = PlateCorner(m - along - across, up, high), b = PlateCorner(m + along - across, up, high);
     float3 c = PlateCorner(m + along + across, up, high), d = PlateCorner(m - along + across, up, high);
     float sum = PlateEdge(a, b, up) + PlateEdge(b, c, up) + PlateEdge(c, d, up) + PlateEdge(d, a, up);
-    return abs(sum) / TWO_PI * min(1.0, high / 0.02);
+    return abs(sum) / TWO_PI * min(1.0, high / 0.005);
 }
 
 float SkyLimb(float3 a, float3 b, float3 up, float radius)
@@ -107,7 +107,8 @@ float RiderSky(float3 p, float3 up)
         [loop] for (int j = 0; j < plates; j++)
         {
             float3 m = _SkyShadePlate[j * 3].xyz - p, along = _SkyShadePlate[j * 3 + 1].xyz, across = _SkyShadePlate[j * 3 + 2].xyz;
-            hidden += 0.5 * (SkyBehind(m, along, across, lerp(from, to, 0.25), a.w) + SkyBehind(m, along, across, lerp(from, to, 0.75), a.w));
+            hidden += 0.5 * (SkyBehind(m, along, across, lerp(from, to, 0.25), a.w)
+                + SkyBehind(m, along, across, lerp(from, to, 0.75), a.w));
         }
         open *= 1.0 - share * (1.0 - min(1.0, hidden));
     }

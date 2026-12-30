@@ -117,12 +117,14 @@ namespace SnowboardAnywhere.Sky.Tests
         public void LingerKeepsHisPatchInTheAirAndChangesNothingOnTheSnow()
         {
             var p = new Vector3(0.3f, 0, 0.3f);
-            Assert.AreEqual(Shade(Pose(false)).Share(p, Up), Shade(Pose(false), RiderShade.Linger).Share(p, Up), 0.002, "on the snow");
+            foreach (var at in new[] { p, Vector3.Zero, new Vector3(0, 0, 0.16f) })
+                Assert.AreEqual(Shade(Pose(false)).Share(at, Up), Shade(Pose(false), RiderShade.Linger).Share(at, Up), 0.002, $"on the snow, {at}");
             float sky = Shade(Pose(false, 2)).Share(p, Up), kept = Shade(Pose(false, 2), RiderShade.Linger).Share(p, Up);
             Assert.That(kept, Is.GreaterThan(1.4f * sky), "2 m up");
-            Assert.AreEqual(Shade(Pose(false, 2 * (1 - RiderShade.Linger))).Share(p, Up), kept, 0.01, "as if he were that much lower");
+            Assert.AreEqual(Shade(Pose(false, 2 * (1 - RiderShade.Linger))).Share(p, Up), kept, 0.003, "as if he were that much lower");
             float high = Shade(Pose(false, 8), RiderShade.Linger).Share(p, Up);
-            Assert.AreEqual(Shade(Pose(false, 8 - RiderShade.LingerTo * RiderShade.Linger)).Share(p, Up), high, 0.01, "no lower than from 4 m");
+            Assert.AreEqual(Shade(Pose(false, 8 - RiderShade.LingerTo * RiderShade.Linger)).Share(p, Up), high, 0.0001,
+                "no lower than from 4 m");
         }
 
         [Test]
@@ -139,7 +141,18 @@ namespace SnowboardAnywhere.Sky.Tests
                     for (float z = -1; z <= 1; z += 0.05f)
                         Assert.That(Shade(j).Share(new Vector3(x, 0, z), Up), Is.InRange(0, 1));
             Assert.AreEqual(0, Shade(sunk).Share(new Vector3(0.2f, 0, 0.1f), Up), 1e-4, "all of him under the snow");
-            Assert.AreEqual(Shade(on).Share(new Vector3(0.4f, 0, 0.6f), Up), Shade(over).Share(new Vector3(0.4f, 0, 0.6f), Up), 1e-5, "either face");
+            var beside = new Vector3(0.4f, 0, 0.6f);
+            Assert.AreEqual(Shade(on).Share(beside, Up), Shade(over).Share(beside, Up), 1e-5, "either face");
+        }
+
+        [Test]
+        public void ABoardHalfInTheSnowHidesWhatIsOverIt()
+        {
+            // on edge, its lower half cut off by the snow
+            Vector3 middle = new Vector3(0, 0, 0), along = new Vector3(0.78f, 0, 0), across = new Vector3(0, 0.14f, 0);
+            var over = new[] { SkyCount.Plate(new Vector3(0, 0.07f, 0), along, across / 2) };
+            foreach (var p in new[] { new Vector3(0, 0, 0.1f), new Vector3(0.3f, 0, 0.2f), new Vector3(-0.5f, 0, -0.15f) })
+                Assert.AreEqual(SkyCount.Hidden(p, over), SkyShade.Plate(p, Up, middle, along, across), 0.03, $"{p}");
         }
 
         [Test]
@@ -150,7 +163,7 @@ namespace SnowboardAnywhere.Sky.Tests
             for (float x = 3.05f; x < 6.5f; x += 0.05f)
             {
                 float now = s.Share(new Vector3(x, 0, 0), Up);
-                Assert.That(Math.Abs(now - last), Is.LessThan(0.002f), $"at {x} m");
+                Assert.That(Math.Abs(now - last), Is.LessThan(x < 5.5f ? 0.002f : 0.0002f), $"at {x} m");
                 last = now;
             }
             Assert.AreEqual(0, last);

@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
 {
     /// <summary>
     /// `-withrider`: the rider in a chase view, gliding at the spot the chase camera is behind, so a still shows him on the
-    /// snow and among the trees as a ride does; `-riderup 2` puts him 2 m over it, off a jump. Off by default: the forest check's stills are of the forest alone.
+    /// snow and among the trees as a ride does; `-riderup 2` puts him 2 m over it, off a jump.
+    /// Off by default: the forest check's stills are of the forest alone.
     /// </summary>
     sealed class RiderStillStep : StillStep
     {

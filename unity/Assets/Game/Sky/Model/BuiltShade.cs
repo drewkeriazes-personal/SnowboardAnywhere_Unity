@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.Sky
 
         /// <summary>an upright post, pole or tower; null for one with nothing over the snow</summary>
         public static BuiltShape Post(double x, double y, double radius, double high) =>
-            radius > 0 && high > 0 && Real(x, y, radius, high) ? new PostShape(x, y, radius, high) : null;
+            radius > 0 && high > 0 ? new PostShape(x, y, radius, high) : null;
 
         /// <summary>
         /// walls round a closed plan (each corner once, either way round), <paramref name="high"/> over the snow at each corner; null
@@ -36,23 +36,13 @@ namespace SnowboardAnywhere.Game.Sky
         public static BuiltShape Block(double[][] corners, double[] high)
         {
             double top = 0;
-            for (int i = 0; i < corners.Length; i++)
-            {
-                if (!Real(corners[i][0], corners[i][1], high[i])) return null;
-                top = Math.Max(top, high[i]);
-            }
+            foreach (double h in high) top = Math.Max(top, h); // NaN, a corner with no snow yet, stays and fails the test below
             return corners.Length > 2 && top > 0 ? new BlockShape(corners, high, Math.Min(WallReach, 4 * top)) : null;
         }
 
         /// <summary>a pipe over the snow, its middle's height at each end</summary>
         public static BuiltShape Pipe(double x0, double y0, double z0, double x1, double y1, double z1, double radius) =>
-            radius > 0 && Real(x0, y0, z0, x1, y1, z1) ? new PipeShape(x0, y0, z0, x1, y1, z1, radius) : null;
-
-        static bool Real(params double[] values)
-        {
-            foreach (double v in values) if (double.IsNaN(v) || double.IsInfinity(v)) return false;
-            return true;
-        }
+            new PipeShape(x0, y0, z0, x1, y1, z1, radius);
 
         static double Fade(double at, double reach) => 1 - Geom2D.SmoothStep(at, reach / 2, reach);
 
@@ -150,7 +140,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>drawn again once he is this far from its middle (m)</summary>
         public const double MoveOn = 16;
 
-        /// <summary>a drawn picture: its south-west corner (pack metres) and the square root of the share a texel, 0 to 255, rows from the south</summary>
+        /// <summary>its south-west corner (pack metres); a texel is the share's square root, 0 to 255, rows from the south</summary>
         public sealed class Picture
         {
             public double X0, Y0;
@@ -167,9 +157,6 @@ namespace SnowboardAnywhere.Game.Sky
 
         /// <param name="run">runs the drawing: on a worker, or at once in a test</param>
         public BuiltShadeMap(Action<Action> run) => _run = run;
-
-        /// <summary>nothing is being drawn and nothing waits to be shown</summary>
-        public bool Settled { get { lock (_lock) return !_drawing && _done == null; } }
 
         /// <summary>he is far enough from the last picture's middle for a new one</summary>
         public bool Moved(double x, double y) => double.IsNaN(_x) || Math.Max(Math.Abs(x - _x), Math.Abs(y - _y)) > MoveOn;
@@ -218,14 +205,16 @@ namespace SnowboardAnywhere.Game.Sky
             }
         }
 
+        static int From(double m) => Math.Max(0, (int)Math.Floor(m / Texel));
+        static int To(double m) => Math.Min(Size - 1, (int)Math.Ceiling(m / Texel));
+
         /// <summary>the picture with its south-west corner at (x0, y0)</summary>
         public static Picture Make(double x0, double y0, IReadOnlyList<BuiltShape> shapes)
         {
             var open = new float[Size * Size];
             foreach (var s in shapes)
             {
-                int c0 = Math.Max(0, (int)Math.Floor((s.MinX - x0) / Texel)), c1 = Math.Min(Size - 1, (int)Math.Ceiling((s.MaxX - x0) / Texel));
-                int r0 = Math.Max(0, (int)Math.Floor((s.MinY - y0) / Texel)), r1 = Math.Min(Size - 1, (int)Math.Ceiling((s.MaxY - y0) / Texel));
+                int c0 = From(s.MinX - x0), c1 = To(s.MaxX - x0), r0 = From(s.MinY - y0), r1 = To(s.MaxY - y0);
                 for (int r = r0; r <= r1; r++)
                     for (int c = c0; c <= c1; c++)
                     {

@@ -111,7 +111,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int i = 0; i < Points; i++)
             {
                 // the texels' middles, so the filter reads one
-                at[i] = new Vector3((float)(X + (i % 64 - 32 + 0.5) * BuiltShadeMap.Texel), 0, (float)(Y - 14 + (i / 64 + 0.5) * BuiltShadeMap.Texel));
+                at[i] = new Vector3((float)(X + (i % 64 - 32 + 0.5) * BuiltShadeMap.Texel), 0,
+                    (float)(Y - 14 + (i / 64 + 0.5) * BuiltShadeMap.Texel));
                 n[i] = Vector3.up;
             }
             var got = Left(at, n);

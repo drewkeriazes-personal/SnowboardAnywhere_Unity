@@ -58,7 +58,10 @@ namespace SnowboardAnywhere.Game.Sky
             }
             if (_built == null)
                 _built = new Texture2D(BuiltShadeMap.Size, BuiltShadeMap.Size, TextureFormat.R8, false, true)
-                { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Built sky shade", hideFlags = HideFlags.DontSave };
+                {
+                    wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+                    name = "Built sky shade", hideFlags = HideFlags.DontSave,
+                };
             _built.SetPixelData(p.Texels, 0);
             _built.Apply(false);
             Shader.SetGlobalTexture(BuiltId, _built);
@@ -71,7 +74,8 @@ namespace SnowboardAnywhere.Game.Sky
             Built(null);
             Trees(false);
             if (_built == null) return;
-            if (Shader.GetGlobalTexture(BuiltId) == _built) Shader.SetGlobalTexture(BuiltId, Texture2D.blackTexture); // not the next resort's
+            // not the next resort's
+            if (Shader.GetGlobalTexture(BuiltId) == _built) Shader.SetGlobalTexture(BuiltId, Texture2D.blackTexture);
             if (Application.isPlaying) UnityEngine.Object.Destroy(_built); else UnityEngine.Object.DestroyImmediate(_built);
             _built = null;
         }

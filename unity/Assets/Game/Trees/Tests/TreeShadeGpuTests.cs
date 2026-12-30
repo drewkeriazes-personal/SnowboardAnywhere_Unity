@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         static float[] Tree(float x, float y, float h, float crown, int species) =>
             new float[] { x, y, h, crown, species, 0, 0, 0 };
 
-        /// <summary>layer 0 drawn with the sun 30 degrees up (or <c>sunUp</c>, its sine) from the pack direction <paramref name="sunFrom"/>, read back</summary>
+        /// <summary>layer 0 drawn with the sun 30 degrees up (or <c>sunUp</c>, its sine) from <paramref name="sunFrom"/> (pack), read back</summary>
         static byte[] Draw(Vector2 sunFrom, params float[][] trees) => Draw(sunFrom, 0.5f, trees);
 
         static byte[] Draw(Vector2 sunFrom, float sunUp, params float[][] trees)

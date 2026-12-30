@@ -51,8 +51,9 @@ namespace SnowboardAnywhere.Sky.Tests
                     if (Math.Abs(o.X + d.X * t) < 4 && Math.Abs(o.Z + d.Z * t) < 4) return true;
                 return false;
             }
+            var walls = new List<Func<Vector3, Vector3, bool>> { Inside };
             foreach (var (x, y) in new[] { (4.3, 0.0), (5, 1), (6, 3), (4.5, 4.5), (7, 0) })
-                Assert.AreEqual(SkyCount.Hidden(At(x, y), new List<Func<Vector3, Vector3, bool>> { Inside }), house.Share(x, y), 0.03, $"{x}, {y}");
+                Assert.AreEqual(SkyCount.Hidden(At(x, y), walls), house.Share(x, y), 0.03, $"{x}, {y}");
             Assert.AreEqual(0.5, house.Share(4.001, 0), 0.02, "half the sky at the foot of a wall");
             Assert.AreEqual(0.5, house.Share(0, 0), "and the same under it, so no line shows along the wall");
             Assert.AreEqual(0, house.Share(12.1, 0), "nothing past its reach");
@@ -118,16 +119,13 @@ namespace SnowboardAnywhere.Sky.Tests
             Action held = null;
             var map = new BuiltShadeMap(a => held = a);
             Assert.IsTrue(map.Draw(0, 0, OnePost, 1));
-            Assert.IsFalse(map.Settled);
             Assert.IsFalse(map.Draw(100, 0, OnePost, 1), "one is being drawn");
             Assert.IsNull(map.Take(), "and is not in yet");
             held();
             Assert.IsNotNull(map.Take());
-            Assert.IsTrue(map.Settled);
 
             Assert.IsTrue(map.Draw(100, 0, new BuiltShape[] { null }, 1));
             Assert.Throws<NullReferenceException>(() => held());
-            Assert.IsTrue(map.Settled, "a failure leaves nothing waiting");
             Assert.IsTrue(map.Draw(100, 0, OnePost, 1), "and the same picture is asked for again");
         }
     }

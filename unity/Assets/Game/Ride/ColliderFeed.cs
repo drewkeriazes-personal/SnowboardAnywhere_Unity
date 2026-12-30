@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Ride
         readonly Dictionary<object, List<float[]>> _posts = new Dictionary<object, List<float[]>>();
         readonly List<(double[][] points, double top)> _blocks = new List<(double[][], double)>();
 
-        /// <summary>the posts and standing people in now, not trunks or rocks: the collider's own entries, whose owner may still move them</summary>
+        /// <summary>the posts and standing people in now, not trunks or rocks: live entries their owner may still move</summary>
         public IEnumerable<float[]> Posts => _posts.Values.SelectMany(p => p);
         /// <summary>the buildings' walls and their tops (pack z)</summary>
         public IReadOnlyList<(double[][] points, double top)> Blocks => _blocks;

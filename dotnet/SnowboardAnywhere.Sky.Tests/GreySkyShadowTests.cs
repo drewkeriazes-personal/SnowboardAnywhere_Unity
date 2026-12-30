@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Sky.Tests
         }
 
         [Test]
-        public void NoneUnderAGreySky([Values(Cover.Overcast, Cover.Flurries, Cover.Storm)] Cover cover, [Values(40, 15, 2, -4, -30)] double sun) =>
+        public void NoneUnderAGreySky([Values(Cover.Overcast, Cover.Flurries, Cover.Storm)] Cover cover,
+            [Values(40, 15, 2, -4, -30)] double sun) =>
             Assert.That(Shadow(cover, sun), Is.Zero);
 
         [Test]

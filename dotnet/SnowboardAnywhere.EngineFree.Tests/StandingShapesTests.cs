@@ -8,7 +8,7 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary>What is built round the camera becomes the shapes that hide the sky (StandingShapes, ColliderFeed's posts and walls)</summary>
+    /// <summary>What is built round the camera becomes the shapes that hide the sky (StandingShapes, ColliderFeed)</summary>
     public sealed class StandingShapesTests
     {
         const double Snow = 100;
@@ -16,7 +16,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static List<BuiltShape> Round(ColliderFeed feed = null, IReadOnlyList<JibShape> jibs = null, IEnumerable<double[]> towers = null,
             double x = 0, double y = 0) => StandingShapes.Round(x, y, (a, b) => Snow, feed, jibs, towers, out _);
 
-        static double Share(List<BuiltShape> shapes, double x, double y) => 1 - shapes.Aggregate(1.0, (open, s) => open * (1 - s.Share(x, y)));
+        static double Share(List<BuiltShape> shapes, double x, double y) =>
+            1 - shapes.Aggregate(1.0, (open, s) => open * (1 - s.Share(x, y)));
 
         [Test]
         public void PostsAndWallsShadeButTrunksRocksAndRemovedThingsDoNot()
@@ -83,8 +84,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(beside, Is.InRange(least, most));
             j.Point(j.PlanLength / 2, -j.HalfTop - 0.1, out x, out y);
             Assert.AreEqual(beside, Share(s, x, y), 0.01, "either side");
-            j.Point(-0.6, 0, out x, out y);
-            Assert.That(Share(s, x, y), Is.LessThan(0.06), "off its uphill end, sunk in the snow");
+            j.Point(-0.3, 0, out x, out y);
+            TestContext.WriteLine($"beside {beside:F4}, off the end {Share(s, x, y):F4}");
+            Assert.That(Share(s, x, y), Is.LessThan(0.2 * beside), "off its uphill end, sunk in the snow");
             j.Point(j.PlanLength / 2, j.HalfTop + 6, out x, out y);
             Assert.That(Share(s, x, y), Is.LessThan(0.005));
             Assert.That(Round(jibs: new[] { j }, x: 400), Is.Empty, "far off");
