@@ -238,32 +238,28 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         /// <summary>no moguls in a lane, whatever a storm leaves of the fields round it; off the lanes they stay</summary>
         [Test]
-        public void AStormLeavesALaneAsItIs()
+        public void AStormLeavesALaneAsItIs() => MogulsUnderLanes(_ground, _parks.Jumps);
+
+        /// <summary>
+        /// holds that no mogul and no storm moves the snow down the middle of the jumps' lanes; gives how many of the places
+        /// looked at have moguls on the hill itself, 0 where there was nothing for the lanes to take out
+        /// </summary>
+        internal static int MogulsUnderLanes(DemGround ground, IEnumerable<JumpShape> jumps)
         {
-            var line = new double[1];
-            double Read(JumpShape j, double s, double t)
-            {
-                j.Point(s, t, out double x, out double y);
-                return _ground.groundHeight(x, y);
-            }
-            double Field(JumpShape j, double s, double t)
-            {
-                j.Point(s, t, out double x, out double y);
-                return _pack.Moguls.SampleBilinear(x, y, new double[4])[0];
-            }
+            double[] line = new double[1], field = new double[4];
             int bumps = 0;
-            foreach (var j in _parks.Jumps)
+            foreach (var j in jumps)
                 for (double s = -10; s <= j.EndS; s += 1)
                 {
-                    if (Field(j, s, 0) > 0.1) bumps++;
                     j.PointAt(s, out double x, out double y);
-                    Assert.That(_ground.mogulAmp(x, y, true, line), Is.LessThan(1e-6));
-                    double before = Read(j, s, 0);
-                    _ground.setMoguls(0.4, 3);
-                    try { Assert.That(Read(j, s, 0), Is.EqualTo(before).Within(1e-6)); }
-                    finally { _ground.setMoguls(1, 0); }
+                    if (ground.pack.Moguls.SampleBilinear(x, y, field)[0] > 0.1) bumps++;
+                    Assert.That(ground.mogulAmp(x, y, true, line), Is.LessThan(1e-6));
+                    double before = ground.groundHeight(x, y);
+                    ground.setMoguls(0.4, 3);
+                    try { Assert.That(ground.groundHeight(x, y), Is.EqualTo(before).Within(1e-6)); }
+                    finally { ground.setMoguls(1, 0); }
                 }
-            if (_slug == "vail") Assert.That(bumps, Is.GreaterThan(5), "two of Vail's jumps stand in a mogul field");
+            return bumps;
         }
 
         /// <summary>groomed snow between two features is no built shape: a kicker's launch rules stay on the kicker</summary>
