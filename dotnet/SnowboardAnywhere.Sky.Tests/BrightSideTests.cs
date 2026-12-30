@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Sky.Tests
         static double[] OnFlat(SkyLight l)
         {
             var got = new double[3];
-            for (int i = 0; i < 3; i++) got[i] = l.HemiColor[i] * l.HemiIntensity + l.SunColor[i] * l.SunIntensity * Math.Max(0, l.LightDirPack[2]);
+            double sun = l.SunIntensity * Math.Max(0, l.LightDirPack[2]);
+            for (int i = 0; i < 3; i++) got[i] = l.HemiColor[i] * l.HemiIntensity + l.SunColor[i] * sun;
             return got;
         }
 
@@ -42,7 +43,8 @@ namespace SnowboardAnywhere.Sky.Tests
             SkyLight was = At(Cover.Overcast, Drew, 0), now = At(Cover.Overcast);
             Assert.That(now.SunIntensity, Is.GreaterThan(3 * was.SunIntensity));
             Assert.That(now.HemiIntensity, Is.LessThan(0.6 * was.HemiIntensity));
-            Assert.That(now.HemiColor[2] / now.HemiColor[0], Is.GreaterThan(1.15 * was.HemiColor[2] / was.HemiColor[0]), "and its shade is blue");
+            double Blue(SkyLight l) => l.HemiColor[2] / l.HemiColor[0];
+            Assert.That(Blue(now), Is.GreaterThan(1.15 * Blue(was)), "and its shade is blue");
             Assert.AreEqual(was.HemiIntensity, now.WholeFill, 1e-12, "the flakes are as bright");
             Assert.That(now.Exposure, Is.EqualTo(was.Exposure));
         }
@@ -69,15 +71,16 @@ namespace SnowboardAnywhere.Sky.Tests
                 }
         }
 
-        /// <summary>screen steps of 255, the lit side less the dark, on snow leaning 12 degrees off the light with this much relief</summary>
+        /// <summary>steps of 255, the lit side less the dark, on snow leaning 12 degrees off the light with this much relief</summary>
         static double Range(SkyLight l, Cover c, double sun, double relief) =>
             255 * (ScreenSnow.Shown(l, c, sun, -12 + relief) - ScreenSnow.Shown(l, c, sun, -12 - relief));
 
         [Test]
         public void TheSnowsShapeShowsAndLessThanInTheSun([Values(12, 25, 37.35)] double sun)
         {
-            double was = Range(At(Cover.Overcast, sun, 0), Cover.Overcast, sun, 22), now = Range(At(Cover.Overcast, sun), Cover.Overcast, sun, 22),
-                sunny = Range(At(Cover.SunnySnow, sun), Cover.SunnySnow, sun, 22), storm = Range(At(Cover.Storm, sun), Cover.Storm, sun, 22);
+            double Of(Cover c) => Range(At(c, sun), c, sun, 22);
+            double was = Range(At(Cover.Overcast, sun, 0), Cover.Overcast, sun, 22);
+            double now = Of(Cover.Overcast), sunny = Of(Cover.SunnySnow), storm = Of(Cover.Storm);
             TestContext.WriteLine($"{sun} deg: storm {storm:F1}, even deck {was:F1}, now {now:F1}, sunny snow {sunny:F1}");
             Assert.That(was, Is.LessThan(6), "what Drew saw");
             Assert.That(now, Is.GreaterThan(4 * was).And.GreaterThan(15));
