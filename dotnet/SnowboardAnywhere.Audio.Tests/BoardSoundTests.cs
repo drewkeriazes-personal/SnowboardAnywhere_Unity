@@ -108,6 +108,21 @@ namespace SnowboardAnywhere.Audio.Tests
             }
         }
 
+        [TestCase(BoardSlot.Powder, BoardSlot.LandPowder)]
+        [TestCase(BoardSlot.Groomed, BoardSlot.LandGroomed)]
+        [TestCase(BoardSlot.Ice, BoardSlot.LandIce)]
+        public void SteppingOffALiftSoundsLikeTheSnowAtTheTop(BoardSlot top, BoardSlot landing)
+        {
+            var landings = new[] { BoardSlot.LandPowder, BoardSlot.LandGroomed, BoardSlot.LandIce };
+            var audio = Audio(landings.Select(s => (SoundTakes.FolderOf(s), new[] { SoundTakesTests.Noise(0.1 * (int)s) })).ToArray());
+            var chair = On(BoardSlot.Groomed);
+            chair.onLift = true;
+            Ride(audio, chair, 1);
+            audio.log.Clear();
+            Ride(audio, On(top, 0.2), 0.2);
+            Assert.That(audio.log.Single().take.Seconds, Is.EqualTo(0.1 * (int)landing).Within(0.02));
+        }
+
         [Test]
         public void YourOwnChairHasALowRollThatSlowlySwellsAndStopsWhenYouStepOff()
         {
