@@ -153,11 +153,27 @@ namespace SnowboardAnywhere.Sim.Tests
             int Fell(double seed)
             {
                 int n = 0;
-                var h = new SwingHands(14, SnowTriggers.Dig, seed: seed) { Each = s => { s.X = -0.8; s.Now.Skate = 1; s.R2 = 0.8; } };
+                var h = new SwingHands(14, SnowTriggers.Dig, On.Ice, seed: seed) { Each = s => { s.X = -0.8; s.Now.Skate = 1; s.R2 = 0.8; } };
                 while (h.Falls.Count == 0 && n++ < 500) h.Step();
                 return n;
             }
             Assert.That(new[] { 2.0, 3, 4, 5 }.Select(Fell), Is.All.EqualTo(Fell(1)));
+        }
+
+        /// <summary>slipping sideways too slowly for his heading to be his line: a straight board has a chance to catch there</summary>
+        [Test]
+        public void NoChanceInItSlippingSideways()
+        {
+            double Risk(float skate)
+            {
+                var h = new SwingHands(2.4, SnowTriggers.Dig, slope: 0);
+                h.R.Heading = h.R.BoardYaw = 80 * D;
+                double most = 0;
+                h.R.OnStep += () => { if (skate == 0 || h.R.Triggers.Flat) most = Math.Max(most, h.R.CatchRisk); };
+                h.Ride(0.1, s => { s.Now.Skate = skate; s.R2 = skate; });
+                return most;
+            }
+            Assert.That((Risk(0) > 0, Risk(1)), Is.EqualTo((true, 0.0)));
         }
 
         [Test]
@@ -182,7 +198,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void OfBothTheLaterOneTurnsItAndNobodyTucks()
         {
             var h = Mid(30);
-            h.Ride(0.3, s => { s.L2 = s.R2 = 1; });
+            h.Ride(0.5, s => { s.L2 = s.R2 = 1; });
             Assert.That(h.R.Triggers.TurnRate, Is.LessThan(-5));
             Assert.That((h.R.Triggers.Tucked, h.R.Triggers.Side), Is.EqualTo((false, 0.0)));
         }
@@ -260,8 +276,10 @@ namespace SnowboardAnywhere.Sim.Tests
         public void StandingStillHeTurnsWhereHeStands()
         {
             var h = new SwingHands(0, SnowTriggers.Dig, slope: 0);
+            h.R.Heading = h.R.BoardYaw = h.R.TravelYaw = 2;
             Spin(h, 1, 180, seconds: 2);
             Assert.That(h.Tricks, Is.EqualTo(new[] { "Surface 180 to switch" }));
+            Assert.That(angle(h.R.Heading - 2), Is.EqualTo(0).Within(3), "he faces the way he faced");
             Assert.That(Geom2D.Length(h.R.X, h.R.Y), Is.LessThan(0.5));
         }
 
@@ -269,8 +287,11 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AssistedNothingCatches()
         {
             var h = Hands(16);
+            double most = 0;
             h.R.FallLine = 0.5;
+            h.R.OnStep += () => most = Math.Max(most, h.R.Triggers.Soon);
             Assert.That(Spin(h, 1, 360, stick: -1).Falls, Is.Empty);
+            Assert.That(most, Is.Zero, "nor warns");
         }
 
         [Test]
@@ -303,6 +324,24 @@ namespace SnowboardAnywhere.Sim.Tests
             }
             Rider a = Go(0), b = Go(1);
             Assert.That((b.X, b.Y, b.BoardYaw, b.Edge, b.Triggers.Flat), Is.EqualTo((a.X, a.Y, a.BoardYaw, a.Edge, false)));
+        }
+
+        [Test]
+        public void ElsewhereOStillSkatesWithATriggerDown([Values] bool arcade)
+        {
+            var h = new SwingHands(2, arcade ? SnowTriggers.Dig : SnowTriggers.Classic, slope: 0);
+            if (arcade) h.R.JumpMode = JumpMode.Arcade;
+            h.Ride(1.5, s => { s.Now.Skate = 1; s.R2 = 1; });
+            Assert.That(h.R.Skate, Is.EqualTo(SkateState.On));
+        }
+
+        [Test]
+        public void HowQuickItTurnsMakesItNoHarder()
+        {
+            var h = Mid(20);
+            double turning = h.R.Difficulty;
+            h.Ride(0.1, s => s.R2 = 0);
+            Assert.That(h.R.Difficulty, Is.EqualTo(turning).Within(0.06));
         }
 
         [Test]
