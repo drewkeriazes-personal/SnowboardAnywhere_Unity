@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// The Fun stuff page through Main.unity: over the live menu and a paused ride, a switch that acts at once, the ways
-    /// out of the pause, and going somewhere without touching the saved start. Play mode, with packs/synth.
+    /// out of the pause, and going somewhere without touching the saved start. Play mode, with packs/synth, and
+    /// packs/breckenridge for the parks synth has none of.
     /// </summary>
     public sealed class FunStuffTests
     {
@@ -31,11 +32,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             UnityEngine.Cursor.lockState = CursorLockMode.None;
         }
 
-        IEnumerator Boot()
+        IEnumerator Boot(string pack = "synth")
         {
-            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
-                Assert.Ignore("no synth pack (set SBA_PACKS)");
-            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), pack, "meta.json")))
+                Assert.Ignore($"no {pack} pack (set SBA_PACKS)");
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", pack });
             SceneManager.LoadScene("Main");
             yield return null;
             _app = Object.FindAnyObjectByType<App>();
@@ -119,8 +120,12 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator TheParkFromAChaseAndFromTheMenuKeepsTheSavedStart()
         {
-            yield return Boot();
-            if (!(_app.Scene.Parks.DropIn("", out _) is double[] park)) { Assert.Ignore("this synth pack has no park"); yield break; }
+            yield return Boot("breckenridge");
+            if (!(_app.Scene.Parks?.DropIn("", out _) is double[] park && _app.Scene.Parks.PipeDropIn() is double[] pipe))
+            {
+                Assert.Ignore("this breckenridge pack is from before the parks and the pipe");
+                yield break;
+            }
             var start = _app.Rides.SpawnPoint;
             _app.Menu.Pick(Mode.outrun);
             yield return Pause();
@@ -135,6 +140,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             NavScreen.Press(_app.Pause.el.Q<Button>("restart"));
             AtPark(park, start);
+            _app.Rides.OpenPause();
+            _app.OpenFun();
+            yield return PressCard("superpipe");
+            Assert.False(_app.Rides.Paused);
+            AtPark(pipe, start);
 
             _app.BackToMenu();
             _app.OpenFun();
