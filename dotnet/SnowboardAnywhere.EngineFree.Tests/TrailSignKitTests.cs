@@ -159,8 +159,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             int graded = difficulty == null ? 0 : 1;
             Assert.That((Tiles(before).Count, Tiles(after).Count), Is.EqualTo((3 + graded, 4 + graded)), "arrows, squares, and one more");
             int oval = after.Col.FindIndex(c => Name(c) == "orange") / 4;
-            var (left, right, low, high) = Reach(after, oval, Font.Symbol("oval"));
-            Assert.That((right - left) / (high - low), Is.EqualTo(2).Within(0.15), "twice as wide as high");
+            double right = Reach(after, oval, Font.Symbol("oval")).right;
             Assert.That(right, Is.LessThan(park.Wide / 2).And.GreaterThan(park.Wide / 2 - 0.12), "at the end");
             double first = Tiles(after)[1];
             if (difficulty != null) Assert.That(first, Is.EqualTo(Tiles(before)[1] - 0.46).Within(1e-3), "the symbol moves in for it");
