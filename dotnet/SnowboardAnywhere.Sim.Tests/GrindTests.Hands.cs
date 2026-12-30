@@ -168,7 +168,7 @@ namespace SnowboardAnywhere.Sim.Tests
             ("tucked in, up, squeezed again", 93, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("braked in, up, squeezed again", 89, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("tucked in, held, then L2", 97, (g, t) => { Came(g, t, 1, 99); t.Pulls = t.Pulls.Append(new Pull(-1, t.Travel, t.At)).ToArray(); }),
-            ("the other one first", 90, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At, t.At + 0.2), new Pull(w, 1, t.At + 0.15) }; }),
+            ("the other one first", 87, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At, t.At + 0.2), new Pull(w, 1, t.At + 0.15) }; }),
             ("rode on, then squeezed", 72, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
         };
 
@@ -268,9 +268,9 @@ namespace SnowboardAnywhere.Sim.Tests
                 Assert.That(run.R.Grinding);
                 return RailTurn.Turned(run.R) / D * side;
             }
-            Assert.That(At(0.15), Is.InRange(20, 30), "a light one is fine work");
-            Assert.That(At(0.4), Is.InRange(100, 130));
-            Assert.That(At(0.85), Is.InRange(345, 360), "a turn a second, before the last of the trigger");
+            Assert.That(At(0.15), Is.InRange(16, 24), "a light one is fine work");
+            Assert.That(At(0.4), Is.InRange(80, 104));
+            Assert.That(At(0.85), Is.InRange(276, 288), "0.8 turns a second, before the last of the trigger");
             Assert.That(At(1), Is.EqualTo(At(0.85)).Within(1e-6));
             Assert.That(At(double.NaN), Is.EqualTo(0));
         }

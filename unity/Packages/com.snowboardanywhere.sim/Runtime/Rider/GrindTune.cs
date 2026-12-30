@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Sim
             "press", "end", "swing", "line", "set", "bite", "turn",
         };
 
-        const double Swung = 0.41, Lined = 0.3, SetBy = 0.3, Bites = 0.1, Turns = 1;
+        const double Swung = 0.41, Lined = 0.3, SetBy = 0.3, Bites = 0.1, Turns = 0.8;
 
         public static readonly GrindTune Real = new GrindTune(0.4, 35 * D2R,
             new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0, 1.5, 0.15, Swung, Lined, SetBy, Bites, Turns });

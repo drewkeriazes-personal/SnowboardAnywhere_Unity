@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double When(double deg) => (gone.FindIndex(a => a >= deg) + 1) * DT;
             TestContext.Out.WriteLine($"1 deg {When(1):F3} s, 9 {When(9):F3} s, 45 {When(45):F3} s, 80 {When(80):F3} s");
             Assert.That(When(1), Is.LessThan(0.02), "it answers the trigger");
-            Assert.That(When(45), Is.LessThan(0.17));
+            Assert.That(When(45), Is.LessThan(0.2), "45 degrees at 0.8 turns a second is 0.18 s with the start");
             double from = Turned(run.R);
             var after = Turning(run, 0.3, _ => 0);
             Assert.That(after.Last() - from, Is.InRange(1, 10), "it runs on a little");
