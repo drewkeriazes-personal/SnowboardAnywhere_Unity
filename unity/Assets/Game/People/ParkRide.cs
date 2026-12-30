@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.People
         public int Skips = -1;
         /// <summary>how high he rides in what a jump allows, 0 to 1: the better, the faster and further</summary>
         public double Place;
+        /// <summary>as that, for the set of jumps he is over: one close together can need everybody at the fast end</summary>
+        public double SetPlace;
         /// <summary>which of <see cref="Over"/>'s jumps is next, the lip he is going for (m along) and his speed there (m/s)</summary>
         public int Jump;
         public double LipAt, LipSpeed;
@@ -57,6 +59,8 @@ namespace SnowboardAnywhere.Game.People
         public double TurnsFrom;
         /// <summary>what he does with this flight</summary>
         public ParkAir Air;
+        /// <summary>past the last landing, where he next looks for a run to go on to (m along)</summary>
+        public double LooksAt;
         public ParkBody Body;
         public bool Committed => Over != null;
     }

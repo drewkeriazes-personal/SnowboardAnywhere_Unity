@@ -268,7 +268,8 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>
-        /// whether he can be at (x, y): clear of everything, or on a jump of his own, down its middle until he has landed and anywhere across
+        /// whether he can be at (x, y): clear of everything, or on a jump of his own, down its middle until he has landed and anywhere
+        /// across
         /// its landing after that; on the way in, a pipe's flat too
         /// </summary>
         bool Room(double s, int o, double x, double y)

@@ -69,6 +69,14 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>room for turns this wide or more is no limit (m)</summary>
         public const double Wide = 30;
         double[] _left, _right;
+        /// <summary>
+        /// how far down it somebody can stop, clear of the parks (NaN: not looked at yet), and whether a park is close to its end
+        /// </summary>
+        internal double Ends = double.NaN;
+        internal bool Hemmed;
+
+        /// <summary>something built is beside it somewhere, and a rider has to keep to it</summary>
+        public bool Tight => _left != null;
 
         /// <summary>how far left and right of the line there is room, every <see cref="WayFinder.Step"/> m along it</summary>
         internal void Hold(double[] left, double[] right) { _left = left; _right = right; }
@@ -76,14 +84,26 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>`off` m right of the line at `s`, held to the room there</summary>
         public double Held(double s, double off)
         {
-            if (_left == null) return off;
-            double Room(double[] room)
-            {
-                double at = Math.Max(0, Math.Min(room.Length - 1.001, s / WayFinder.Step));
-                double r = room[(int)at] + (room[(int)at + 1] - room[(int)at]) * (at - (int)at);
-                return r >= Wide ? double.PositiveInfinity : r;
-            }
-            return Math.Max(-Room(_left), Math.Min(Room(_right), off));
+            return _left == null ? off : Math.Max(-Room(_left, s), Math.Min(Room(_right, s), off));
+        }
+
+        static double Room(double[] room, double s)
+        {
+            double at = Math.Max(0, Math.Min(room.Length - 1.001, s / WayFinder.Step));
+            double r = room[(int)at] + (room[(int)at + 1] - room[(int)at]) * (at - (int)at);
+            return r >= Wide ? double.PositiveInfinity : r;
+        }
+
+        /// <summary>
+        /// how far ahead a rider at `s` going `v` aims (m): nearer where something stands close, so he keeps to the line and cuts no corner
+        /// </summary>
+        public double Ahead(double s, double v)
+        {
+            const double enough = 6, least = 0.45;
+            double ahead = Crowd.AimM + Crowd.AimS * v;
+            if (_left == null) return ahead;
+            double room = Math.Min(Math.Min(Room(_left, s), Room(_right, s)), Math.Min(Room(_left, s + ahead), Room(_right, s + ahead)));
+            return ahead * Math.Max(least, Math.Min(1, room / enough));
         }
 
         /// <summary>the distance along the line of its point nearest (x, y), and how far that point is</summary>

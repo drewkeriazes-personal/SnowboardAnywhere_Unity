@@ -43,9 +43,14 @@ namespace SnowboardAnywhere.Game.People
         public ParkRide Park;
         /// <summary>the park route he comes down his run for, to wait at its top; null: none</summary>
         public ParkRoute Bound;
-        /// <summary>the line whose end he has looked at, and where he stops there when no other goes on from it (NaN: one does)</summary>
+        /// <summary>the line whose end he has looked at, and the place he stops at there when no other goes on from it</summary>
         public CrowdLine Ending;
-        public double StopAt = double.NaN, StopAside;
+        /// <summary>beside a park he looks for a line to go on to well before the end of his: next from here (m along)</summary>
+        public double LooksAt;
+        public bool Stopping;
+        public double StopX, StopY;
+        /// <summary>he would stop, but there is nowhere free that he can get to</summary>
+        public bool NoPlace => Stopping && double.IsNaN(StopX);
         public double X, Y, Z, Vx, Vy;
         /// <summary>
         /// the way it travels and faces (unit), how far it leans into the turn (rad, + to its right: its turn is
@@ -97,6 +102,8 @@ namespace SnowboardAnywhere.Game.People
         /// </summary>
         public const double LeanMin = 20 * Math.PI / 180, MaxLean = 40 * Math.PI / 180, RollRate = 140 * Math.PI / 180;
         public const double MinRadius = 5, G = 9.81;
+        /// <summary>it closes this share of what it lacks to its speed in a second</summary>
+        const double Ease = 1.5;
         /// <summary>its turns use at most this share of its grip, leaving the rest for the run's bends and a swerve</summary>
         public const double TurnUse = 0.6;
         /// <summary>it steers at the point this far ahead on its way (m plus s of travel): a pure-pursuit follower</summary>
@@ -253,7 +260,8 @@ namespace SnowboardAnywhere.Game.People
                 else if (!Park.Move(g, dt, near ? player : null, _riders)) LeavePark(g);
                 if (near && live) Bump(g, player);
                 d = Geom2D.Length(g.X - px, g.Y - py);
-                bool gone = d > DropR || (g.State == CrowdState.Stand && g.StandLeft <= 0 && !InView(g.X - px, g.Y - py, fx, fy));
+                bool done = g.NoPlace || (g.State == CrowdState.Stand && g.StandLeft <= 0);
+                bool gone = d > DropR || (done && !InView(g.X - px, g.Y - py, fx, fy));
                 if (gone) _riders.RemoveAt(i);
             }
         }
@@ -369,8 +377,9 @@ namespace SnowboardAnywhere.Game.People
             g.State = slow < 1 || g.AsideTarget != 0 ? CrowdState.Yield : CrowdState.Ride;
             // toward its speed, gathering it no faster than the slope gives and braking no harder than its edges hold
             double gather = Math.Max(SkateAcc, G * Math.Sqrt(Math.Max(0, 1 - g.Nz * g.Nz)));
-            double dv = (Math.Min(g.Cruise * slow, AtTheEnd(g, dt)) - g.Speed) * Math.Min(1, dt * 1.5);
+            double dv = (g.Cruise * slow - g.Speed) * Math.Min(1, dt * Ease);
             g.Speed = Math.Max(0, g.Speed + Math.Max(-g.Grip * dt, Math.Min(gather * dt, dv)));
+            SlowForTheEnd(g, dt);
             double step = AsideRate * dt;
             g.Aside += Math.Max(-step, Math.Min(step, (g.AsideTarget - g.Aside) * Math.Min(1, dt / AsideEase)));
             if (player != null && _collider != null && !double.IsNaN(g.Z) && _collider.blocked(g.X, g.Y, g.Z, 1))
@@ -383,12 +392,15 @@ namespace SnowboardAnywhere.Game.People
             double ds = Math.Max(0, g.Vx * tx + g.Vy * ty) * dt; // its progress down the line; never back up it
             g.S += ds;
             g.Phase += 2 * Math.PI * ds / g.Wave;
-            if (g.S >= g.Line.Length)
+            // beside a jump the line's own room counts, so how far down it he is must not drift from where he is
+            if (g.Line.Tight)
             {
-                if (g.Ending == g.Line && !double.IsNaN(g.StopAt) || !Join(g)) Halt(g);
+                g.Line.At(g.S, out double lx, out double ly, out tx, out ty);
+                g.S += Math.Max(-ds, ((g.X - lx) * tx + (g.Y - ly) * ty) * Math.Min(1, 2 * dt));
             }
-            else if (g.S >= g.StopAt - 0.3 && g.Ending == g.Line) Halt(g);
-            else ComeIn(g, g.S - ds);
+            if (g.Stopping) { if (There(g)) Halt(g); }
+            else if (g.S < g.Line.Length) ComeIn(g, g.S - ds);
+            else if (!Join(g)) PickPlace(g);
             Ground(g);
         }
 
@@ -408,9 +420,11 @@ namespace SnowboardAnywhere.Game.People
         void Steer(CrowdRider g, double dt)
         {
             double v = g.Speed;
-            Aim(g, g.S + AimM + AimS * v, out double ax, out double ay);
-            double dx = ax - g.X, dy = ay - g.Y, d = Geom2D.Length(dx, dy);
-            double want = d > 1e-6 ? Math.Atan(2 * v * v * (dx * g.Hy - dy * g.Hx) / (d * d) / G) : 0; // + to its right
+            double ahead = g.Line.Ahead(g.S, v);
+            Aim(g, g.S + ahead, out double ax, out double ay);
+            if (g.Stopping && Geom2D.Length(g.StopX - g.X, g.StopY - g.Y) < TurnsFor(g)) (ax, ay) = (g.StopX, g.StopY);
+            double dx = ax - g.X, dy = ay - g.Y;
+            double want = Math.Atan(v * v * Curve(dx, dy, g.Hx, g.Hy, ahead) / G); // + to its right
             want = Math.Max(-g.LeanMax, Math.Min(g.LeanMax, want));
             double roll = RollRate * dt;
             g.Lean += Math.Max(-roll, Math.Min(roll, want - g.Lean));
@@ -429,6 +443,18 @@ namespace SnowboardAnywhere.Game.People
             }
             g.Vx = g.Hx * v;
             g.Vy = g.Hy * v;
+        }
+
+        /// <summary>
+        /// The bend (1/m, + to the right) that takes a rider going (hx, hy) through a point (dx, dy) from him. One he left behind or far
+        /// to a side, as after joining a line that runs another way, he turns for as if it were near
+        /// </summary>
+        static double Curve(double dx, double dy, double hx, double hy, double ahead)
+        {
+            double d = Geom2D.Length(dx, dy), right = dx * hy - dy * hx;
+            if (d < 1e-6) return 0;
+            if (dx * hx + dy * hy < 0) right = right < 0 ? -d : d;
+            return 2 * right / d / Math.Min(d, 2 * ahead);
         }
 
         /// <summary>

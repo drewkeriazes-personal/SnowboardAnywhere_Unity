@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// The park's riders (ParkRiders) on a made-up line of jumps down an 11 degree plane falling to +y: one at a time, landing where
     /// the jumps say at any frame rate, round what they can't ride, and never in your way by surprise. No pack needed.
     /// </summary>
-    public sealed class ParkRidersTests
+    public sealed partial class ParkRidersTests
     {
         const double Deg = 11;
 
@@ -386,51 +386,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 foreach (var g in crowd.Riders)
                     if (seen.Add(g.Id)) Assert.That(g.Y, Is.LessThan(y), "looking down the line, they come in from behind you");
             }
-        }
-
-        // ---- past the last jump
-
-        [Test]
-        public void WithNowhereToGoOnToTheySlowDownAndStopApart()
-        {
-            var crowd = On();
-            double end = _jumps[_jumps.Count - 1].Y + _jumps[_jumps.Count - 1].EndS;
-            var was = new Dictionary<int, double>();
-            int stood = 0;
-            Run(crowd, Watcher(), 300, 60, t =>
-            {
-                var stand = crowd.Riders.Where(g => g.State == CrowdState.Stand).ToList();
-                stood += stand.Count;
-                for (int i = 0; i < stand.Count; i++)
-                {
-                    Assert.That(stand[i].Y, Is.GreaterThan(end), "clear of the landing");
-                    for (int k = 0; k < i; k++)
-                        Assert.That(Geom2D.Length(stand[i].X - stand[k].X, stand[i].Y - stand[k].Y), Is.GreaterThan(1), $"{t:F1} s");
-                }
-                foreach (var g in crowd.Riders)
-                {
-                    double v = Geom2D.Length(g.Vx, g.Vy);
-                    if (g.Park == null && was.TryGetValue(g.Id, out double before))
-                        Assert.That(before - v, Is.LessThan(3), $"{g.State} at {g.Y:F0}, {t:F1} s");
-                    was[g.Id] = v;
-                }
-            });
-            Assert.That(stood, Is.GreaterThan(0));
-        }
-
-        [Test]
-        public void ARunBesideTheLastLandingTakesThemOn()
-        {
-            var crowd = On(7, 30);
-            var ids = new HashSet<int>();
-            int on = 0;
-            Run(crowd, Watcher(), 240, 30, _ =>
-            {
-                foreach (var g in crowd.Riders)
-                    if (g.Park != null) ids.Add(g.Id);
-                    else if (g.Line.Run >= 0 && g.Y > _jumps[1].Y && ids.Remove(g.Id)) on++;
-            });
-            Assert.That(on, Is.GreaterThan(5));
         }
 
         // ---- the queue

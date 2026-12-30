@@ -44,8 +44,8 @@ namespace SnowboardAnywhere.Game.People
             if (!(lip >= stop.LeastLip)) return ParkChoice.Slow;
             if (lip > stop.MostLip) return ParkChoice.Fast;
             // a set close together is worked out with everybody at the fast end of it
-            if (!ParkSpeeds.Lands(stop, lip, ride.Place, _ground.Ground)) ride.Place = 1;
-            if (!ParkSpeeds.Lands(stop, lip, ride.Place, _ground.Ground)) return ParkChoice.Slow;
+            ride.SetPlace = ParkSpeeds.Lands(stop, lip, ride.Place, _ground.Ground) ? ride.Place : 1;
+            if (ride.SetPlace == 1 && !ParkSpeeds.Lands(stop, lip, 1, _ground.Ground)) return ParkChoice.Slow;
             if (player != null && (Meets(g, stop, lip, player.X, player.Y, player.Vx, player.Vy)
                 || Meets(g, stop, lip, player.X, player.Y, player.Vx / 2, player.Vy / 2))) return ParkChoice.Blocked;
             foreach (var o in riders)
@@ -204,7 +204,7 @@ namespace SnowboardAnywhere.Game.People
             if (jump + 1 < stop.Jumps.Count)
             {
                 ride.Jump++;
-                Aim(g, ParkSpeeds.LipAfter(stop, jump, ride.Flight, ride.Place, _ground.Ground));
+                Aim(g, ParkSpeeds.LipAfter(stop, jump, ride.Flight, ride.SetPlace, _ground.Ground));
             }
             else ride.Over = null;
             OnSnow(g, 0, false);

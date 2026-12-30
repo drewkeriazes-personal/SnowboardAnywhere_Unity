@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.People
     /// <summary>What the player sees, for putting riders where he does not: his place, his eye and the way he looks</summary>
     public readonly struct CrowdEye
     {
-        /// <summary>the camera over his snow, and a rider's head over his (m)</summary>
-        const double EyeM = 3, HeadM = 1.9;
+        /// <summary>the camera over his snow, and a rider's head over his, with a little to spare (m)</summary>
+        const double EyeM = 3, HeadM = 2.5;
         /// <summary>nobody appears nearer than this, seen or not (m)</summary>
         const double Near = 25;
 
@@ -58,7 +58,6 @@ namespace SnowboardAnywhere.Game.People
         }
 
         readonly List<WayIn> _waysIn = new List<WayIn>();
-        readonly Dictionary<ParkRoute, CrowdLine> _waysOut = new Dictionary<ParkRoute, CrowdLine>();
         double _parkIn;
         int _parkWants;
 
@@ -73,28 +72,8 @@ namespace SnowboardAnywhere.Game.People
                     double at = line.Nearest(x, y, out double off) - LeaveAbove;
                     if (off < ComeInR && at > LeaveAbove) _waysIn.Add(new WayIn { Route = route, Line = line, At = at });
                 }
-                _waysOut[route] = WayOut(route);
             }
             return park;
-        }
-
-        /// <summary>
-        /// past a route's last landing: down to where a run can be joined, or to the route's end
-        /// </summary>
-        CrowdLine WayOut(ParkRoute route)
-        {
-            const double every = 6;
-            double from = route.Stops[route.Stops.Count - 1].End, to = from + every;
-            var points = new List<double[]>();
-            for (double s = from; s <= route.End; s += WayFinder.Step)
-            {
-                route.At(s, null, 0, out double x, out double y, out _, out _);
-                points.Add(new[] { x, y });
-                if (s < to) continue;
-                to += every;
-                if (Onward(null, x, y, ParkJoinR, ParkJoinRun, out _) != null) break;
-            }
-            return new CrowdLine(-1, Grade.Blue, points.ToArray());
         }
 
         /// <summary>
@@ -147,8 +126,9 @@ namespace SnowboardAnywhere.Game.People
             double s = chosen.At - least - _rng.next() * (Math.Min(FromAbove, chosen.At) - least);
             chosen.Line.At(s, out double x, out double y, out _, out _);
             var slot = new CrowdSlot(chosen.Line, s, x, y, 0);
-            if (eye.Distance(x, y) > ActiveR || eye.Sees(x, y) || Taken(slot)) return false;
+            if (eye.Distance(x, y) > ActiveR || Taken(slot)) return false;
             var g = Make(slot);
+            if (eye.Sees(g.X, g.Y)) return false; // his turns put him beside the line
             g.Outfit %= ParkRiders.Outfits;
             g.Skill = Math.Max(g.Skill, ParkRiders.Asks(route));
             g.Bound = route;
@@ -168,76 +148,184 @@ namespace SnowboardAnywhere.Game.People
             }
         }
 
-        /// <summary>past his last jump: one of the runs' riders again, on the way out</summary>
+        /// <summary>
+        /// past his last jump: on to a run, or a little further down the route to look again; where that ends, to a stop
+        /// </summary>
         void LeavePark(CrowdRider g)
         {
-            g.Line = _waysOut[g.Park.Route];
-            g.S = g.Line.Nearest(g.X, g.Y, out _);
+            const double every = 6, slowing = 45;
+            var ride = g.Park;
+            var route = ride.Route;
+            var line = Onward(g, g.X, g.Y, g.Hx, g.Hy, ParkJoinR, ParkJoinRun, out double s, _rng);
+            if (line == null && g.S < route.End - slowing) { ride.LooksAt = g.S + every; return; }
+            if (line == null)
+            {
+                var points = new List<double[]>();
+                for (double at = g.S; at < route.End + WayFinder.Step; at += WayFinder.Step)
+                {
+                    route.At(at, ride.Round, 0, out double x, out double y, out _, out _);
+                    points.Add(new[] { x, y });
+                }
+                line = new CrowdLine(-1, Grade.Blue, points.ToArray());
+            }
+            g.Line = line;
+            g.S = s;
             g.Park = null;
             g.State = CrowdState.Ride;
-            g.Aside = g.AsideTarget = 0;
+            g.Aside = g.AsideTarget = g.Spread = 0; // his turns come back as he goes
         }
 
         /// <summary>
-        /// The speed the end of his line leaves him: any, where another goes on from it; else he slows to a stop at a place of his own
-        /// beside those who stand there
+        /// Near his line's end he sees whether another goes on from it. None: he picks a place of his own there and brakes
+        /// to be still at it
         /// </summary>
-        double AtTheEnd(CrowdRider g, double dt)
+        void SlowForTheEnd(CrowdRider g, double dt)
         {
-            const double look = 10, back = 3, apart = 2.6;
-            const int abreast = 5, places = 20;
-            double v2 = g.Speed * g.Speed;
-            if (g.Line.Length - g.S > look + places / abreast * back + v2 / (2 * EndSlow)) return double.PositiveInfinity;
+            const double look = 10 + Rows * Back, every = 6;
             if (g.Ending != g.Line)
             {
-                g.Ending = g.Line;
-                g.StopAt = double.NaN;
-                if (JoinsOn(g, null, out _) != null) return double.PositiveInfinity;
-                for (int place = 0; place < places; place++)
+                if (double.IsNaN(g.Line.Ends)) LookAtTheEnd(g.Line);
+                double end = g.Line.Ends;
+                g.Line.At(end, out double x, out double y, out double tx, out double ty);
+                double window = look + g.Speed * g.Speed / (2 * EndSlow);
+                // with a jump below its end he never counts on a line he can't reach yet
+                if (g.Line.Hemmed && end - g.S < 2 * window && g.S >= g.LooksAt)
                 {
-                    g.StopAt = g.Line.Length - 1 - back * (place / abreast);
-                    g.StopAside = apart * ((place % abreast + 1) / 2) * (place % 2 == 0 ? 1 : -1);
-                    if (Free(g)) break;
+                    g.LooksAt = g.S + every;
+                    if (Join(g)) { g.LooksAt = 0; return; }
                 }
+                if (end - g.S > window && (end - g.S > 2 * window || Geom2D.Length(x - g.X, y - g.Y) > window)) return;
+                g.Ending = g.Line;
+                bool park = g.Line.Run < 0;
+                double reach = park ? ParkJoinR : JoinR, run = park ? ParkJoinRun : JoinRun;
+                g.Stopping = g.Line.Hemmed || Onward(g, x, y, tx, ty, reach, run, out _) == null;
+                if (g.Stopping) PickPlace(g);
             }
-            if (double.IsNaN(g.StopAt)) return double.PositiveInfinity;
-            g.AsideTarget = g.StopAside;
+            if (!g.Stopping) return;
+            double dx = g.StopX - g.X, dy = g.StopY - g.Y;
+            if (!(dx * g.Hx + dy * g.Hy > 0) && !There(g))
+            {
+                PickPlace(g); // he missed it, or there was none
+                (dx, dy) = (g.StopX - g.X, g.StopY - g.Y);
+            }
+            double want = g.NoPlace ? Creep : Math.Sqrt(2 * EndSlow * Geom2D.Length(dx, dy));
+            g.Speed = Math.Max(g.Speed - g.Grip * dt, Math.Min(g.Speed, want));
             g.Spread = Math.Max(0, g.Spread - dt);
-            return Math.Sqrt(2 * EndSlow * Math.Max(0, g.StopAt - g.S));
         }
 
-        /// <summary>whether nobody else has the place he would stop at, and nothing stands there</summary>
+        /// <summary>how far down `line` one can stop out of the jump riders' way, and whether the parks leave him less room there</summary>
+        void LookAtTheEnd(CrowdLine line)
+        {
+            const double above = 12, beyond = 40, aside = 8;
+            line.Ends = line.Length;
+            line.Hemmed = line.Tight;
+            if (_parks == null) return;
+            double x, y;
+            for (; line.Ends > 0; line.Ends -= Back)
+            {
+                line.At(line.Ends, out x, out y, out _, out _);
+                if (_parks.Quiet(x, y)) break;
+            }
+            line.At(line.Length, out x, out y, out double tx, out double ty);
+            for (double s = -above; s < beyond; s += Back)
+                for (double off = -aside; off <= aside; off += aside / 2)
+                    line.Hemmed |= !_parks.Quiet(x + tx * s + ty * off, y + ty * s - tx * off);
+        }
+
+        /// <summary>places to stop at a line's end: this many rows and this many abreast, so far apart (m)</summary>
+        const int Rows = 8, Abreast = 5;
+        const double Back = 3, Apart = 2.6;
+        /// <summary>as near a place as counts as at it (m), and how fast he goes on while he has none (m/s)</summary>
+        const double Missed = 0.6, Creep = 1.5;
+
+        /// <summary>places abreast, from the middle out: the second one right, the first left</summary>
+        static double Beside(int place) => Apart * ((place + 1) / 2) * (place % 2 == 0 ? 1 : -1);
+
+        /// <summary>
+        /// A place to stop at that he can get to: at his line's end, or else ahead of him. With none he creeps on and looks again, and is
+        /// gone once nobody sees him
+        /// </summary>
+        void PickPlace(CrowdRider g)
+        {
+            g.Ending = g.Line;
+            g.Stopping = true;
+            for (int place = 0; place < Rows * Abreast; place++)
+            {
+                double s = g.Line.Ends - 1 - Back * (place / Abreast);
+                if (s <= g.S) break;
+                g.Line.Bend(s, out double x, out double y, out double tx, out double ty);
+                if (Take(g, x, y, tx, ty, Beside(place % Abreast), true)) return;
+            }
+            double needs = g.Speed * g.Speed / (2 * EndSlow);
+            for (int place = 0; place < Rows * Abreast; place++)
+            {
+                double on = needs + Back * (place / Abreast);
+                if (Take(g, g.X + g.Hx * on, g.Y + g.Hy * on, g.Hx, g.Hy, Beside(place % Abreast), false)) return;
+            }
+            g.StopX = g.StopY = double.NaN;
+        }
+
+        /// <summary>
+        /// he stops `aside` right of (x, y) on a way that goes (tx, ty), when that is free and he can get there; `down`: it is further
+        /// down his line, which takes him most of the way
+        /// </summary>
+        bool Take(CrowdRider g, double x, double y, double tx, double ty, double aside, bool down)
+        {
+            (g.StopX, g.StopY) = (x + ty * aside, y - tx * aside);
+            return Free(g) && ((down && Geom2D.Length(g.StopX - g.X, g.StopY - g.Y) > 2 * TurnsFor(g)) || Reaches(g));
+        }
+
+        /// <summary>whether nobody else has the place he would stop at, and he is in no jump rider's way there</summary>
         bool Free(CrowdRider g)
         {
+            const double room = 2;
             foreach (var o in _riders)
-                if (o != g && o.Ending == g.Line && o.Line == g.Line && o.StopAt == g.StopAt && o.StopAside == g.StopAside) return false;
+                if (o != g && o.Stopping && Geom2D.Length(o.StopX - g.StopX, o.StopY - g.StopY) < room) return false;
             if (_parks == null) return true;
-            g.Line.Bend(g.StopAt, out double x, out double y, out double tx, out double ty);
-            return _parks.Open(x + ty * g.StopAside, y - tx * g.StopAside);
+            for (int side = -1; side <= 1; side += 2) // he may end up `Missed` from it
+                if (!_parks.Quiet(g.StopX + side * Missed, g.StopY) || !_parks.Quiet(g.StopX, g.StopY + side * Missed)) return false;
+            return _parks.Stands(g.StopX, g.StopY);
+        }
+
+        /// <summary>this near the place he stops at he leaves his line for it (m)</summary>
+        static double TurnsFor(CrowdRider g) => AimM + AimS * g.Speed;
+
+        /// <summary>whether he can brake and steer from here to the place he would stop at, with no jump in between</summary>
+        bool Reaches(CrowdRider g)
+        {
+            double dx = g.StopX - g.X, dy = g.StopY - g.Y, l = Geom2D.Length(dx, dy), v2 = g.Speed * g.Speed;
+            double along = dx * g.Hx + dy * g.Hy, right = Math.Abs(dx * g.Hy - dy * g.Hx), tightest = Math.Max(MinRadius, v2 / g.Grip);
+            if (along <= 0 || l < v2 / (2 * g.Grip) || Geom2D.Length(along, right - tightest) < tightest) return false;
+            for (double on = 1; _parks != null && on < l; on++)
+                if (!_parks.Quiet(g.X + dx * on / l, g.Y + dy * on / l)) return false;
+            return true;
+        }
+
+        /// <summary>at his place, or just past it and all but still</summary>
+        static bool There(CrowdRider g)
+        {
+            const double at = 0.4, still = 1.5;
+            double dx = g.StopX - g.X, dy = g.StopY - g.Y, off = Geom2D.Length(dx, dy);
+            return off < at || (off < Missed && dx * g.Hx + dy * g.Hy <= 0 && g.Speed < still);
         }
 
         /// <summary>at its line's end it takes the best line that goes on from there, and steers onto it. False: none.</summary>
         bool Join(CrowdRider g)
         {
-            var line = JoinsOn(g, _rng, out double s);
+            var line = Onward(g, g.X, g.Y, g.Hx, g.Hy, JoinR, JoinRun, out double s, _rng);
             if (line == null) return false;
             g.Line = line; // it stays where it is and steers onto the new line
             g.S = s;
             return true;
         }
 
-        CrowdLine JoinsOn(CrowdRider g, Rng chance, out double s)
-        {
-            bool park = g.Line.Run < 0;
-            g.Line.At(g.Line.Length, out double x, out double y, out _, out _);
-            return Onward(g, x, y, park ? ParkJoinR : JoinR, park ? ParkJoinRun : JoinRun, out s, chance);
-        }
-
         /// <summary>
-        /// The lines within `reach` of (x, y) that run on at least `run`, scored by how well the skill of `g` fits their grade,
-        /// a little `chance`, and how busy they are: the best, and where on it (x, y) is. `chance` null: only whether there is one
+        /// The lines within `reach` of (x, y) that run on at least `run`, scored by how well the skill of `g` fits their grade, a little
+        /// `chance`, and how busy they are: the best he can ride to from there, going (hx, hy), and where on it that is. `chance` null:
+        /// only whether there is one
         /// </summary>
-        CrowdLine Onward(CrowdRider g, double x, double y, double reach, double run, out double bestS, Rng chance = null)
+        CrowdLine Onward(CrowdRider g, double x, double y, double hx, double hy, double reach, double run, out double bestS,
+            Rng chance = null)
         {
             _lines.Near(x, y, reach + CrowdLines.SlotM, _slots);
             CrowdLine best = null;
@@ -247,27 +335,44 @@ namespace SnowboardAnywhere.Game.People
             foreach (var slot in _slots)
             {
                 var line = slot.Line;
-                if (line == g?.Line || _seen.Contains(line)) continue;
+                if (line == g.Line || _seen.Contains(line)) continue;
                 _seen.Add(line);
                 double s = line.Nearest(x, y, out double dist);
-                if (dist > reach || line.Length - s < run || !ClearTo(line, s, x, y)) continue;
+                if (dist > reach || line.Length - s < run || !ClearTo(line, s, x, y, hx, hy, g)) continue;
                 if (chance == null) return line;
                 int on = 0;
                 foreach (var o in _riders) if (o.Line == line) on++;
                 double score = Fit(g.Skill, line.Grade) + 0.3 * chance.next() - 0.15 * on;
+                if (line.Length - s < JoinRun) score--; // it soon ends: only where nothing else is near
                 if (score > bestScore) { bestScore = score; best = line; bestS = s; }
             }
             return best;
         }
 
-        /// <summary>whether no jump or rail is on the way from (x, y) to where he would be on `line`, a little on from `s`</summary>
-        bool ClearTo(CrowdLine line, double s, double x, double y)
+        /// <summary>
+        /// whether the way he would steer from (x, y), going (hx, hy), until he is on `line` near `s` is clear of what is built and of jump
+        /// riders' ways
+        /// </summary>
+        bool ClearTo(CrowdLine line, double s, double x, double y, double hx, double hy, CrowdRider g)
         {
             if (_parks == null) return true;
-            const int steps = 12;
-            line.At(s + AimM + AimS * SpeedCap, out double tx, out double ty, out _, out _);
-            for (int i = 1; i <= steps; i++)
-                if (!_parks.Quiet(x + (tx - x) * i / steps, y + (ty - y) * i / steps)) return false;
+            const double spare = 1.5; // he leans into a turn later than this has him do (m)
+            const double most = 40, on = 1, dt = 0.1; // s: a line that runs the other way is met only after a wide turn
+            double v = g.Speed;
+            for (double t = 0; t < most; t += dt)
+            {
+                if (!_parks.Quiet(x + hy * spare, y - hx * spare) || !_parks.Quiet(x - hy * spare, y + hx * spare)) return false;
+                line.At(s, out double lx, out double ly, out double tx, out double ty);
+                if (Geom2D.Length(x - lx, y - ly) < on && hx * tx + hy * ty > 0.9) return true;
+                v += Math.Max(-g.Grip, (g.Cruise - v) * Ease) * dt;
+                line.Bend(s + line.Ahead(s, v), out double ax, out double ay, out _, out _);
+                double bend = Curve(ax - x, ay - y, hx, hy, line.Ahead(s, v)), tightest = 1 / Math.Max(MinRadius, v * v / g.Grip);
+                double turn = Math.Max(-tightest, Math.Min(tightest, bend)) * v * dt, c = Math.Cos(turn), sin = Math.Sin(turn);
+                (hx, hy) = (hx * c + hy * sin, hy * c - hx * sin);
+                x += hx * v * dt;
+                y += hy * v * dt;
+                s += Math.Max(0, (x - lx) * tx + (y - ly) * ty);
+            }
             return true;
         }
     }

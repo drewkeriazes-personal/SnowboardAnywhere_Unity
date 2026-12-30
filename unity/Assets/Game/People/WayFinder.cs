@@ -87,7 +87,10 @@ namespace SnowboardAnywhere.Game.People
                         float least = float.PositiveInfinity;
                         sbyte next = None;
                         if (open && ends && o == on && slope == along) { least = 0; next = Done; }
-                        else if (open && i == last) { if (toTheEnd && _price[i * Wide + o + Side] == 0) { least = Off * Math.Abs(o); next = Done; } }
+                        else if (open && i == last)
+                        {
+                            if (toTheEnd && _price[i * Wide + o + Side] == 0) { least = Off * Math.Abs(o); next = Done; }
+                        }
                         else if (open)
                             for (sbyte turn = -1; turn <= 1; turn++)
                             {

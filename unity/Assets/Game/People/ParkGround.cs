@@ -49,11 +49,10 @@ namespace SnowboardAnywhere.Game.People
         public IReadOnlyList<ParkSite> Sites { get; }
         readonly List<JumpShape> _jumps;
         readonly List<ITerrainEdit> _snow;
-        readonly List<ParkPost> _posts;
-        readonly IReadOnlyList<EdgeSpan> _ropes;
+        /// <summary>what stands and what is strung, by where it is: all of it 0 to 1 m up, and asked at 0</summary>
+        readonly Collider _posts = new Collider(), _ropes = new Collider();
         /// <summary>the trunks: thousands, and only looked up once somebody rides here; null: read</summary>
         Func<IEnumerable<ParkPost>> _trunks;
-        ParkGrid _postsBy, _ropesBy;
         readonly double _minX = double.PositiveInfinity, _minY = double.PositiveInfinity;
         readonly double _maxX = double.NegativeInfinity, _maxY = double.NegativeInfinity;
 
@@ -68,8 +67,8 @@ namespace SnowboardAnywhere.Game.People
             Sites = sites;
             _jumps = sites.SelectMany(s => s.Lines).SelectMany(l => l.Jumps).ToList();
             _snow = snow.ToList();
-            _posts = (posts ?? Array.Empty<ParkPost>()).ToList();
-            _ropes = ropes ?? Array.Empty<EdgeSpan>();
+            Post(posts ?? Array.Empty<ParkPost>());
+            foreach (var r in ropes ?? Array.Empty<EdgeSpan>()) _ropes.addWall(r.X0, r.Y0, r.X1, r.Y1, 0, 1);
             _trunks = trunks;
             foreach (var e in snow)
             {
@@ -177,35 +176,18 @@ namespace SnowboardAnywhere.Game.People
 
         bool Posted(double x, double y)
         {
-            if (_postsBy == null)
-            {
-                if (_trunks != null) _posts.AddRange(_trunks());
-                _trunks = null;
-                _postsBy = new ParkGrid();
-                for (int i = 0; i < _posts.Count; i++)
-                    _postsBy.Add(i, _posts[i].X, _posts[i].Y, _posts[i].X, _posts[i].Y, _posts[i].R + PostClear);
-            }
-            var near = _postsBy.At(x, y);
-            if (near == null) return false;
-            foreach (int i in near)
-                if (Geom2D.Length(_posts[i].X - x, _posts[i].Y - y) < _posts[i].R + PostClear) return true;
-            return false;
+            if (_trunks != null) Post(_trunks());
+            _trunks = null;
+            return _posts.blocked(x, y, 0, PostClear);
+        }
+
+        void Post(IEnumerable<ParkPost> posts)
+        {
+            foreach (var p in posts) _posts.add(p.X, p.Y, p.R, 0, 1);
         }
 
         /// <summary>whether (x, y) is on a rope or a net</summary>
-        public bool Roped(double x, double y)
-        {
-            if (_ropesBy == null)
-            {
-                _ropesBy = new ParkGrid();
-                for (int i = 0; i < _ropes.Count; i++) _ropesBy.Add(i, _ropes[i].X0, _ropes[i].Y0, _ropes[i].X1, _ropes[i].Y1, RopeClear);
-            }
-            var near = _ropesBy.At(x, y);
-            if (near == null) return false;
-            foreach (int i in near)
-                if (Geom2D.SegDist(x, y, _ropes[i].X0, _ropes[i].Y0, _ropes[i].X1, _ropes[i].Y1) < RopeClear) return true;
-            return false;
-        }
+        public bool Roped(double x, double y) => _ropes.blocked(x, y, 0, RopeClear);
 
         /// <summary>on the flat between a pipe's walls, from its way in to its way out</summary>
         public bool InPipe(double x, double y)
@@ -221,7 +203,7 @@ namespace SnowboardAnywhere.Game.People
             return false;
         }
 
-        /// <summary>the pipe that stands in the `lead` m above a jump and runs its way (the jump is built for a rider out of it), or null</summary>
+        /// <summary>the pipe in the `lead` m above a jump that runs its way (the jump is built for a rider out of it), or null</summary>
         public PipeSnow PipeAbove(JumpShape jump, double lead)
         {
             const double sameWay = 0.87; // cos 30 degrees
@@ -253,28 +235,5 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>whether an ordinary rider can pass or stop here: off built snow with room, and out of every jump rider's way</summary>
         public bool Quiet(double x, double y) =>
             x < _minX || x > _maxX || y < _minY || y > _maxY || (OffSnow(x, y, SnowClear) && !InTheWay(x, y));
-    }
-
-    /// <summary>things by the squares of ground they reach, so a place looks only at what is near it</summary>
-    sealed class ParkGrid
-    {
-        const double Cell = 8;
-        readonly Dictionary<(int, int), List<int>> _cells = new Dictionary<(int, int), List<int>>();
-
-        static int Of(double v) => (int)Math.Floor(v / Cell);
-
-        /// <summary>number `i`, a straight thing between two corners that counts `reach` m round it</summary>
-        public void Add(int i, double x0, double y0, double x1, double y1, double reach)
-        {
-            for (int cx = Of(Math.Min(x0, x1) - reach); cx <= Of(Math.Max(x0, x1) + reach); cx++)
-                for (int cy = Of(Math.Min(y0, y1) - reach); cy <= Of(Math.Max(y0, y1) + reach); cy++)
-                {
-                    if (!_cells.TryGetValue((cx, cy), out var list)) _cells[(cx, cy)] = list = new List<int>();
-                    list.Add(i);
-                }
-        }
-
-        /// <summary>what may reach (x, y), or null</summary>
-        public List<int> At(double x, double y) => _cells.TryGetValue((Of(x), Of(y)), out var list) ? list : null;
     }
 }

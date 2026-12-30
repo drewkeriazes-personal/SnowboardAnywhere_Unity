@@ -38,7 +38,6 @@ namespace SnowboardAnywhere.Game.People
         readonly ParkGround _ground;
         readonly Rng _rng;
         readonly double[] _normal = new double[3];
-        readonly List<ParkRoute> _routes;
 
         public ParkRoutes Routes { get; }
 
@@ -50,14 +49,13 @@ namespace SnowboardAnywhere.Game.People
             _ground = ground;
             _rng = new Rng(seed);
             Routes = new ParkRoutes(ground);
-            _routes = new List<ParkRoute>(Routes.All);
         }
 
         /// <summary>how many more there should be with you at (px, py); 0 with no park near</summary>
         public int Wanted(List<CrowdRider> riders, CrowdDensity density, double px, double py)
         {
             bool near = false;
-            foreach (var route in _routes) near |= Within(route, px, py);
+            foreach (var route in Routes.All) near |= Within(route, px, py);
             if (!near) return 0;
             int all = 0;
             foreach (var g in riders) if (g.Park != null || g.Bound != null) all++;
@@ -75,7 +73,7 @@ namespace SnowboardAnywhere.Game.People
         {
             ParkRoute best = null;
             int fewest = int.MaxValue;
-            foreach (var route in _routes)
+            foreach (var route in Routes.All)
             {
                 if (!Within(route, px, py)) continue;
                 int on = 0;
@@ -119,7 +117,6 @@ namespace SnowboardAnywhere.Game.People
             if (ride == null) return false;
             double end = Math.Max(route.Top, ride.SlotAt - room);
             route.At(end, null, 0, out double x, out double y, out double hx, out double hy);
-            double l = Geom2D.Length(x - g.X, y - g.Y);
             if (_ground.Ground.groundHeight(g.X, g.Y) < _ground.Ground.groundHeight(x, y) + drop) return false;
             var knots = new List<double[]> { new[] { g.X, g.Y, g.Hx, g.Hy }, new[] { x, y, hx, hy } };
             var points = new List<double[]> { new[] { g.X, g.Y } };
@@ -187,9 +184,10 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>how `g` rides it: no two alike</summary>
         void Fit(CrowdRider g, ParkRide ride)
         {
-            const double sits = 0.4, speed = 12;
+            const double sits = 0.4, speed = 12, chance = 0.3;
             double least = Asks(ride.Route), better = least < 1 ? Math.Max(0, (g.Skill - least) / (1 - least)) : 1;
-            ride.Place = Math.Max(0, Math.Min(1, 0.15 + 0.7 * better + 0.3 * (_rng.next() - 0.5)));
+            // most come down high on the landing, as people do; only the best go deep
+            ride.Place = Math.Max(0, Math.Min(1, 0.06 + 0.84 * better * better + chance * (_rng.next() - 0.5)));
             ride.Skips = _rng.next() < RoundShare ? (int)(_rng.next() * ride.Route.Stops.Count) : -1;
             ride.WaitLeft = 1.5 + 6 * _rng.next();
             ride.Rests = !g.Skis && _rng.next() < sits;
@@ -207,8 +205,8 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>
-        /// One rider's frame. `player`: you, or null when you are nowhere near. False: he is past the last jump and the way round it, and
-        /// somebody else's
+        /// One rider's frame. `player`: you, or null when you are nowhere near. False: he is past the last jump, and can go on to a
+        /// run from here
         /// </summary>
         public bool Move(CrowdRider g, double dt, SimRider player, List<CrowdRider> riders)
         {
@@ -227,9 +225,8 @@ namespace SnowboardAnywhere.Game.People
 
         static bool Through(ParkRide ride, double s)
         {
-            var stops = ride.Route.Stops;
-            return ride.Phase == ParkPhase.Snow && ride.Next >= stops.Count && ride.Over == null
-                && s >= (ride.Round == null ? stops[stops.Count - 1].End : ride.Route.End - 0.01);
+            return ride.Phase == ParkPhase.Snow && ride.Next >= ride.Route.Stops.Count && ride.Over == null
+                && s >= Math.Min(ride.Route.End - 0.01, Math.Max(ride.LooksAt, ride.Route.Stops[ride.Route.Stops.Count - 1].End));
         }
 
         void Arrive(CrowdRider g, double dt)
@@ -372,7 +369,7 @@ namespace SnowboardAnywhere.Game.People
         {
             const double spare = 0.15;
             double least = stop.FlowLeast + spare, most = Math.Max(least, stop.FlowMost - spare);
-            return least + (most - least) * g.Park.Place;
+            return Math.Sqrt(least * least + (most * most - least * least) * g.Park.Place); // by its square, as the lip gives it back
         }
 
         /// <summary>
