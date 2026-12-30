@@ -64,6 +64,19 @@ namespace SnowboardAnywhere.RideSounds
             },
         };
 
+        /// <summary>on a chair, over four towers</summary>
+        static Clip Chair(string name) => new Clip
+        {
+            Name = name, Seconds = 10,
+            Ride = (r, t) =>
+            {
+                r.onLift = true;
+                r.onGround = false;
+                r.speed = 5;
+                r.chairPassed = t >= 1 && (t - 1) % 2.5 < 1 / 60.0 - 1e-6;
+            },
+        };
+
         static Clip Turning(string name, string snow, double seconds) => new Clip
         {
             Name = name, Seconds = seconds,
@@ -90,6 +103,7 @@ namespace SnowboardAnywhere.RideSounds
             Landing("landing-groomed-big", "groomed", 0.85, 1.4),
             Landing("landing-ice-small", "ice", 0.15, 0.5),
             Landing("landing-ice-big", "ice", 0.85, 1.4),
+            Chair("lift-chair"),
         };
     }
 
@@ -98,8 +112,8 @@ namespace SnowboardAnywhere.RideSounds
     {
         public double speed { get; set; }
         public bool onGround { get; set; } = true;
-        public bool onLift => false;
-        public bool chairPassed => false;
+        public bool onLift { get; set; }
+        public bool chairPassed { get; set; }
         public bool tuck => false;
         public double treeThump => 0;
         public double listenerCanopy => 0;

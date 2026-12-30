@@ -145,8 +145,9 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>
         /// A rider on the move in one of the player's own poses (<see cref="Poses"/>), the feet on the bindings with the
         /// player's knee aim (RiderView), nose toward Unity +z, posed into the bake through `frame`. A skier's poles trail.
+        /// Returns how far the worse shin leans toward the toes in its boot (deg).
         /// </summary>
-        public void Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose)
+        public float Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose)
         {
             var k = Get(skis);
             var rig = k.rig;
@@ -157,7 +158,10 @@ namespace SnowboardAnywhere.Game.People
             var fwd = rig[B.Hips].rotation * Vector3.forward;
             var nose = rig.board.rotation * Vector3.forward;
             float bow = skis ? 0 : KneeBow;
-            RiderIK.PinFeet(rig, fwd - nose * bow, fwd + nose * bow);
+            Vector3 lPole = fwd - nose * bow, rPole = fwd + nose * bow;
+            float sit = SitOverBoots(rig, lPole, rPole);
+            RiderIK.PinFeet(rig, lPole, rPole, RiderView.Boot);
+            FoldOver(rig, sit);
             if (skis)
             {
                 var trail = k.root.TransformDirection(new Vector3(0, -1, -0.5f).normalized);
@@ -165,6 +169,88 @@ namespace SnowboardAnywhere.Game.People
                 rig.poleR.rotation = Quaternion.FromToRotation(Vector3.down, trail);
             }
             Bake(k, frame);
+            return Mathf.Max(Lean(rig.ankleL, rig[B.LeftLeg]), Lean(rig.ankleR, rig[B.RightLeg]));
+
+            static float Lean(Transform boot, Transform knee)
+            {
+                var shin = Quaternion.Inverse(boot.rotation) * (knee.position - boot.position);
+                return Mathf.Atan2(shin.z, shin.y) * Mathf.Rad2Deg;
+            }
+        }
+
+        /// <summary>the most the hips go back (as RiderView's) and up for the shins to stand in their boots (m)</summary>
+        const float SitBack = 0.26f, RiseMost = 0.4f;
+        const int Tries = 10;
+        /// <summary>how far the neck comes forward for each metre the hips went back, to keep the weight over the feet; the most the
+        /// back leans (deg), and the pelvis's part of a fold</summary>
+        const float NeckForward = 1.6f, BackMost = 68, PelvisShare = 0.55f;
+
+        /// <summary>the way the toes point, level with the board</summary>
+        static Vector3 Toes(RiderRig rig) =>
+            Vector3.ProjectOnPlane(rig.ankleL.forward + rig.ankleR.forward, rig.board.up).normalized;
+
+        /// <summary>
+        /// RiderView's low stance, still and on flat snow: the hips go back, and up only where that is not enough, until both
+        /// shins can stand in their boots; held over the feet a deep pose kneels. Before the feet are pinned. Returns how far back (m)
+        /// </summary>
+        static float SitOverBoots(RiderRig rig, Vector3 lPole, Vector3 rPole)
+        {
+            Vector3 up = rig.board.up, back = -Toes(rig);
+            bool Fits(B leg, Transform boot, Vector3 pole, Vector3 by) => RiderIK.OverBoot(rig, rig[leg].position + by, boot.position,
+                boot.rotation, pole, RiderView.Boot).lean <= RiderView.Boot.forward;
+            bool Stands(Vector3 by) => Fits(B.LeftUpLeg, rig.ankleL, lPole, by) && Fits(B.RightUpLeg, rig.ankleR, rPole, by);
+            float Least(float most, System.Func<float, Vector3> move)
+            {
+                if (Stands(move(0))) return 0;
+                float low = 0;
+                for (int i = 0; i < Tries; i++)
+                {
+                    float mid = (low + most) / 2;
+                    if (Stands(move(mid))) most = mid; else low = mid;
+                }
+                return most;
+            }
+            float rise = Least(RiseMost, m => up * m + back * SitBack);
+            float sit = Least(SitBack, m => up * rise + back * m);
+            rig[B.Hips].position += up * rise + back * sit;
+            return sit;
+        }
+
+        /// <summary>
+        /// The back folded forward about the hip joints by as much as the hips `sit` back; the legs and head keep their turn, and
+        /// the hands their height, or a fold for a jump would drag one on the snow
+        /// </summary>
+        static void FoldOver(RiderRig rig, float sit)
+        {
+            Vector3 toe = Toes(rig), up = rig.board.up;
+            Transform hips = rig[B.Hips], left = rig[B.LeftUpLeg], right = rig[B.RightUpLeg];
+            var pivot = (left.position + right.position) / 2;
+            var spine = rig[B.Neck].position - pivot;
+            float x = Vector3.Dot(spine, toe), y = Vector3.Dot(spine, up), reach = Mathf.Sqrt(x * x + y * y);
+            float leans = Mathf.Atan2(x, y) * Mathf.Rad2Deg;
+            float to = Mathf.Asin(Mathf.Clamp((x + NeckForward * sit) / reach, -1, 1)) * Mathf.Rad2Deg;
+            float fold = Mathf.Min(to, BackMost) - leans;
+            if (fold <= 0) return;
+            var keep = new[] { left, right, rig[B.LeftArm], rig[B.RightArm], rig[B.Head] };
+            var was = System.Array.ConvertAll(keep, t => t.rotation);
+            float lHand = Vector3.Dot(rig[B.LeftHand].position, up), rHand = Vector3.Dot(rig[B.RightHand].position, up);
+            Quaternion Turn(float deg) => Quaternion.AngleAxis(deg, Vector3.Cross(up, toe));
+            var pelvis = Turn(fold * PelvisShare);
+            hips.position = pivot + pelvis * (hips.position - pivot);
+            hips.rotation = pelvis * hips.rotation;
+            rig[B.Spine].rotation = Turn(fold * (1 - PelvisShare)) * rig[B.Spine].rotation;
+            for (int i = 0; i < keep.Length; i++) keep[i].rotation = was[i];
+            rig.CarryShoulders();
+            Raise(rig[B.LeftArm], rig[B.LeftHand], lHand);
+            Raise(rig[B.RightArm], rig[B.RightHand], rHand);
+            rig.CarryShoulders();
+
+            void Raise(Transform arm, Transform hand, float height)
+            {
+                var reaches = hand.position - arm.position;
+                float dropped = Mathf.Max(0, height - Vector3.Dot(hand.position, up));
+                arm.rotation = Quaternion.FromToRotation(reaches, reaches + up * dropped) * arm.rotation;
+            }
         }
 
         /// <summary>

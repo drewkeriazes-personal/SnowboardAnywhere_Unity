@@ -76,10 +76,11 @@ namespace SnowboardAnywhere.Game.Props
         bool _shown = true;
 
         /// <param name="trees">the drawn trees near some signs, asked for off the main thread; null: not known</param>
+        /// <param name="bowls">the ways into the bowls, asked for off the main thread; null: not known</param>
         /// <param name="clock">the time a frame's search goes by (ms); null: the real one</param>
         public TrailSigns(Features features, string slug, IPropGround ground, ColliderFeed feed,
             IEnumerable<(double x, double y, double r)> keepOut, TrailSignSwitch asked, TrailGrading grading = TrailGrading.NorthAmerica,
-            Func<IEnumerable<TrailSignSite>, SignTrees> trees = null, Func<double> clock = null)
+            Func<IEnumerable<TrailSignSite>, SignTrees> trees = null, Func<double> clock = null, Func<BowlWays> bowls = null)
         {
             _clock = clock ?? (() => Time.realtimeSinceStartupAsDouble * 1000);
             _ground = ground; _feed = feed; _size = asked.Size; _grading = grading;
@@ -89,7 +90,7 @@ namespace SnowboardAnywhere.Game.Props
             if (packed != null && packed.Problem == null && !asked.Rule) { _planning = Task.Run(() => Packed(packed)); return; }
             if (packed?.Problem != null) Debug.LogWarning($"the {slug} pack's trail signs {packed.Problem}: worked out here instead");
             var circles = keepOut.ToList();
-            _planning = Task.Run(() => Make(features, slug, circles, trees));
+            _planning = Task.Run(() => Make(features, slug, circles, trees, bowls));
         }
 
         /// <summary>every sign of the resort; asking before the plan is made waits for it</summary>
@@ -107,9 +108,9 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         Plan Make(Features features, string slug, List<(double x, double y, double r)> keepOut,
-            Func<IEnumerable<TrailSignSite>, SignTrees> trees)
+            Func<IEnumerable<TrailSignSite>, SignTrees> trees, Func<BowlWays> bowls)
         {
-            var sites = TrailSignSites.Of(features);
+            var sites = TrailSignSites.Of(features, bowls?.Invoke());
             var plan = new Plan
             {
                 Place = new TrailSignPlace(features, slug, _ground, keepOut, trees?.Invoke(sites)),
@@ -243,7 +244,9 @@ namespace SnowboardAnywhere.Game.Props
         {
             (s.Done, s.Spot) = (true, spot);
             // further up a bend the reader faces another way, and the arrows with him
-            if (s.Spot is TrailSignSpot found) s.Kit = Look(s.Site, found.Heading);
+            if (!(s.Spot is TrailSignSpot found)) return;
+            s.Site = _plan.Place.WithBowls(s.Site, found, site => Look(site, found.Heading).Wide);
+            s.Kit = Look(s.Site, found.Heading);
         }
 
         /// <summary>take the ground at both posts from the finest terrain loaded; true when either moved</summary>

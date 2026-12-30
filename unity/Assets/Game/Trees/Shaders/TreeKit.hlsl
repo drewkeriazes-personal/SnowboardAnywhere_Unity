@@ -75,6 +75,8 @@ float4 TreeNearBand(uint species)
 {
     return TreeHasClose(species) ? float4(_TreeBandClose.zw, _TreeBandNear.zw) : _TreeBandNear;
 }
+// past this (m from the camera) a LOD0 tree casts its shadow as LOD1's cones (TreeRenderer.fullCasters)
+float _TreeFullCasters;
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)

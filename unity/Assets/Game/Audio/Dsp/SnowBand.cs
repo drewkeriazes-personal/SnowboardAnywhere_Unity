@@ -53,6 +53,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
         };
 
+        /// <summary>the low roll under the rider's own chair (<see cref="Dsp.LiftRumble"/>), as it is heard</summary>
+        public static SnowBand LiftRumble => new SnowBand(45, 220, 0.5);
+
+        /// <summary>the same band in a recording that will be played at <paramref name="speed"/> times its own</summary>
+        public SnowBand Before(double speed) => new SnowBand((float)(Low / speed), (float)(High / speed), Even);
+
         /// <summary>a loop as it sounds in this band, its last stretch run first to settle the filters</summary>
         public float[] Keep(float[] loop, double rate)
         {

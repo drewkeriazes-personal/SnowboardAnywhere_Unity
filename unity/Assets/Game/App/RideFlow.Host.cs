@@ -197,7 +197,7 @@ namespace SnowboardAnywhere.Game.App
                 _crowdWriters.Add(new CrowdTrackWriter
                 {
                     Key = g, X = g.X, Y = g.Y, Vx = g.Vx, Vy = g.Vy, Lean = g.Lean, Skis = g.Skis,
-                    Riding = g.Grounded && g.State != CrowdState.Stand,
+                    Riding = g.OnSnow,
                 });
             tracks.LayCrowd(_crowdWriters, Session.Rider.X, Session.Rider.Y);
         }

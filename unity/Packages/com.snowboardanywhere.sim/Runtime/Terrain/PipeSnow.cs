@@ -28,6 +28,7 @@ namespace SnowboardAnywhere.Sim
         const double LaneLead = 40;
 
         readonly PipeShape _pipe;
+        public PipeShape Pipe => _pipe;
         readonly bool _drawn;
         readonly double _deckEdge, _half, _planLength, _tan;
         // the snow before this, sampled once on the whole metres: chunks read an edit from worker threads, and the ground

@@ -232,7 +232,7 @@ namespace SnowboardAnywhere.Game.Options
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
         /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards, -closetrees,
         /// -nocloseorder, -quality, -newsnow, -snowday; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views,
-        /// -spots, -before, -hold; the Editor
+        /// -spots, -before, -hold, -fullcasters, -nosunshadows, -cascades; the Editor
         /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync): passed over
         /// without a warning, with the word after them when it is not an option.
         /// </summary>
@@ -244,7 +244,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "hold",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
-            "noocclusion", "midcards", "closetrees", "nocloseorder", "before", "quality", "newsnow", "snowday",
+            "noocclusion", "midcards", "closetrees", "nocloseorder", "fullcasters", "nosunshadows", "cascades", "before", "quality", "newsnow", "snowday",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
