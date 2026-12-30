@@ -216,7 +216,7 @@ namespace SnowboardAnywhere.Game.App
             Move(_maps.ClearSnow(top.Aim[0], top.Aim[1]));
             if (LampField.On(_scene.Sky.TrueSunElevation) >= 0.5) return;
             _scene.HoldNight(true);
-            _app.Hud.Toast("Night for this ride, for the lamps. Time of day on the pause menu brings the sun back.");
+            _app.Hud.Toast("Night for this ride, for the lamps. Picking a Time of day ends it.");
         }
 
         string NearestCourse()

@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Null(Page);
             Assert.AreEqual(Visibility.Visible, _app.Menu.el.style.visibility.value);
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "the menu has the keys");
-            StringAssert.DoesNotContain("new", link.text, "a first run has only what is not out yet, and the page was read");
+            StringAssert.Contains("(1 new)", link.text, "of the newest release synth has only the ghosts, and the page was read");
         }
 
         [UnityTest, Timeout(600000)]
@@ -161,8 +161,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(sun, _app.Scene.Sky.TrueSunElevation, 0.5, "a pick ends it");
             _app.Scene.HoldNight(true);
             _app.BackToMenu();
-            yield return null;
-            Assert.Greater(_app.Scene.Sky.TrueSunElevation, -10, "and so does the main menu");
+            yield return Pause(); // riding again: the menu draws its own hour
+            Assert.AreEqual(sun, _app.Scene.Sky.TrueSunElevation, 0.5, "and so does the main menu");
         }
 
         void AtPark(double[] park, double[] start)

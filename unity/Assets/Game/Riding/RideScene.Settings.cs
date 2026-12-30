@@ -162,8 +162,9 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>night over the Time of day setting, which stays as saved, until that is picked or this is let go</summary>
         public void HoldNight(bool on)
         {
-            if (_night == on) return;
+            if (!on && !_night) return;
             _night = on;
+            if (on) Sky.Clock.RestartDay(); // a running day may have come round to morning
             if (_settings != null) ApplyConditions(Look());
         }
 
