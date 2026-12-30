@@ -146,6 +146,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _board = Fill(BoardFolders.Length, i => load(FolderOf((BoardSlot)i))
                 .Select(c => i < Steady ? Take.Steady(c, SnowBand.Of((BoardSlot)i)) : Take.Hit(c)));
             _voice = Fill(VoiceFolders.Length, i => load(FolderOf((VoiceSlot)i)).Select(c => Take.Hit(c)));
+            LiftRumble = Fill(1, _ => load(WorldTakes.FolderOf(WorldSlot.LiftMotor))
+                .Select(c => Take.Steady(c, SnowBand.LiftRumble.Before(Dsp.LiftRumble.Speed))))[0];
+            LiftClunk = Fill(1, _ => load(WorldTakes.FolderOf(WorldSlot.LiftClunk)).Select(c => Take.Hit(c)))[0];
         }
 
         /// <summary>each slot's takes, without the ones that will not play (null)</summary>
@@ -154,6 +157,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         public static string FolderOf(BoardSlot slot) => $"{Root}/{BoardFolders[(int)slot]}";
         public static string FolderOf(VoiceSlot slot) => $"{Root}/voice/{VoiceFolders[(int)slot]}";
+
+        /// <summary>the rider's own chair over a tower: the recordings every other chair plays</summary>
+        public Take[] LiftClunk { get; }
+        /// <summary>the lifts' motor, levelled for the roll under the rider's own chair (<see cref="Dsp.LiftRumble"/>)</summary>
+        public Take[] LiftRumble { get; }
 
         public Take[] Of(BoardSlot slot) => _board[(int)slot];
         public Take[] Of(VoiceSlot slot) => _voice[(int)slot];

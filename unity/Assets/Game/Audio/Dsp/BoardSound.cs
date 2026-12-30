@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         const double Skim = 0.12, SoftTouch = 0.05;
         /// <summary>a jump's landing is at least this big after AirFull s: a replay carries no shock</summary>
         const double AirSize = 0.3, AirFull = 1.5;
+        /// <summary>the rider's own chair over a tower, as loud as another chair close by (LiftSounds)</summary>
+        const double ClunkLevel = 0.6;
 
         readonly SoundTakes _takes;
         readonly Rng _random;
@@ -30,6 +32,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly float[] _params;
         readonly float[] _gain = new float[SoundTakes.Steady], _high = new float[SoundTakes.Steady];
         readonly TakePicker[] _pickers = Enumerable.Range(0, 3).Select(_ => new TakePicker(false)).ToArray();
+        readonly TakePicker _clunks = new TakePicker(false);
         readonly Fresh _brake = new Fresh(BrakeFades), _push = new Fresh(PushFades);
         double _slice, _away, _air;
         int _setSide;
@@ -160,6 +163,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (!(r.crashed > 0)) RiderVoice.Landed(shock, _air);
         }
 
+        /// <summary>the chair he rides goes over a tower's wheels</summary>
+        public void Tower() => Recording(_takes.LiftClunk, _clunks, ClunkLevel, 1, 9000);
+
         double Between(double low, double high) => low + (high - low) * _random.next();
         /// <summary>a hit's level, within 1.5 dB either way</summary>
         double Level(double gain) => gain * Math.Pow(10, Between(-1.5, 1.5) / 20);
@@ -182,10 +188,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             loopStart = Between(0, 1.5), offset = Between(0, 1.5),
         });
 
-        void Recording(BoardSlot slot, double gain, double rate, double corner)
+        void Recording(BoardSlot slot, double gain, double rate, double corner) =>
+            Recording(_takes.Of(slot), _pickers[slot - BoardSlot.LandPowder], gain, rate, corner);
+
+        void Recording(Take[] takes, TakePicker picker, double gain, double rate, double corner)
         {
-            var takes = _takes.Of(slot);
-            int i = _pickers[slot - BoardSlot.LandPowder].Next(takes.Length, _random.next());
+            int i = picker.Next(takes.Length, _random.next());
             if (i >= 0) _play(Voice.Of(takes[i], Level(gain), rate * Pitch(), corner));
         }
 
