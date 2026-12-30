@@ -111,8 +111,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(_app.Rides.Paused, "one press only asks: it would end the ride");
             StringAssert.Contains("again", Page.Q("fun-superpipe").Q<Button>().text);
 
-            yield return PressCard("replays");
+            yield return PressCard("challenge-ghosts");
             Assert.False(_app.Rides.Paused);
+            Assert.AreEqual(Mode.trial, _app.Rides.Modes.Current, "turned on, and at a course");
         }
 
         /// <summary>out of a chase from the pause, then from the main menu, where a ride has to start first</summary>
