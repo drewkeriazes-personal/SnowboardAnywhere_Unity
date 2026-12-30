@@ -161,7 +161,9 @@ namespace SnowboardAnywhere.Game.People
             Vector3 lPole = fwd - nose * bow, rPole = fwd + nose * bow;
             float sit = SitOverBoots(rig, lPole, rPole);
             RiderIK.PinFeet(rig, lPole, rPole, RiderView.Boot);
-            FoldOver(rig, sit);
+            // in the air nothing has to stay over the feet, and folded forward no shoulder gets behind the front leg for a melon
+            float behind = !skis && body.Grabs(out double held) == ParkPose.Melon ? (float)held : 0;
+            FoldOver(rig, sit * (1 - behind));
             GrabMiss = ReachForGrab(rig, skis, body);
             if (skis)
             {
@@ -198,12 +200,37 @@ namespace SnowboardAnywhere.Game.People
             Vector3 hold = skis
                 ? grab == ParkPose.Indy ? other + right * ski - nose * 0.05f : grab == ParkPose.Melon ? left - right * ski - nose * 0.05f
                     : other - right * ski + nose * 0.2f
-                : middle + (grab == ParkPose.Melon ? -toe : toe) * edge + nose * (side == 1 ? -0.06f : 0.06f);
+                : middle + (grab == ParkPose.Melon ? -toe : toe) * edge + nose * (grab == ParkPose.Melon ? 0.2f : side == 1 ? -0.06f : 0.06f);
             var hand = rig[side == 0 ? B.LeftHand : B.RightHand];
+            BendTo(rig, side, hold, (float)share);
             Vector3 target = Vector3.Lerp(hand.position, hold, (float)share);
             var outward = skis ? right * (side == 0 ? -1 : 1) - nose * 0.5f : nose * (side == 0 ? 1 : -1) - toe * 0.5f;
             rig.ReachArm(side, target, outward.normalized);
             return Vector3.Distance(hand.position, target);
+        }
+
+        /// <summary>the most the back bends for a grab, over what the pose has (deg), and how much of that the head keeps out of</summary>
+        const float BendMost = 95, HeadUp = 0.8f;
+
+        /// <summary>the back bent, `share` of the way, until this side's straight arm gets to `hold`; the other arm stays up, for balance</summary>
+        static void BendTo(RiderRig rig, int side, Vector3 hold, float share)
+        {
+            Transform spine = rig[B.Spine], head = rig[B.Head], arm = rig[side == 0 ? B.LeftArm : B.RightArm];
+            Transform free = rig[side == 0 ? B.RightArm : B.LeftArm], fore = rig[side == 0 ? B.LeftForeArm : B.RightForeArm];
+            var hand = rig[side == 0 ? B.LeftHand : B.RightHand];
+            // a little left in the elbow
+            float length = 0.96f * (Vector3.Distance(arm.position, fore.position) + Vector3.Distance(fore.position, hand.position));
+            Vector3 up = arm.position - spine.position, to = hold - spine.position;
+            // the angle at the spine of a triangle with the shoulder's and the hold's distances and the arm's length for sides
+            float cos = (up.sqrMagnitude + to.sqrMagnitude - length * length) / (2 * up.magnitude * to.magnitude);
+            float bend = Vector3.Angle(up, to) - Mathf.Acos(Mathf.Clamp(cos, -1, 1)) * Mathf.Rad2Deg;
+            if (bend <= 0) return;
+            var axis = Vector3.Cross(up, to);
+            Quaternion looks = head.rotation, held = free.rotation;
+            bend = Mathf.Min(bend, BendMost) * share;
+            spine.rotation = Quaternion.AngleAxis(bend, axis) * spine.rotation;
+            head.rotation = Quaternion.Slerp(head.rotation, looks, HeadUp);
+            free.rotation = held;
         }
 
         /// <summary>the most the hips go back (as RiderView's) and up for the shins to stand in their boots (m)</summary>

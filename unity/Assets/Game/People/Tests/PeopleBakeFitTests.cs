@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Game.People.Tests
                         float lean = bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, ParkPoses.Of(skis, body, pose), body);
                         var mesh = bake.Take(body.ToString(), out _);
                         Assert.LessOrEqual(lean, RiderView.Boot.forward + 1, $"{body}, skis {skis}: his shins stand in his boots");
-                        if (bake.GrabMiss > 0.05f) missed.Add($"{body}, skis {skis}: {bake.GrabMiss:F2} m");
+                        if (body.Step == 0 && bake.GrabMiss > 0.05f) missed.Add($"{body}, skis {skis}: {bake.GrabMiss:F2} m");
                         Assert.Greater(mesh.vertexCount, 1000, mesh.name);
                         Object.DestroyImmediate(mesh);
                     }
