@@ -54,6 +54,38 @@ namespace SnowboardAnywhere.Game.People
             ty = el > 0 ? ey / el : 1;
         }
 
+        /// <summary>
+        /// as <see cref="At"/>, the direction read over <see cref="Crowd.BendM"/> either side so a drawn corner is a bend
+        /// </summary>
+        public void Bend(double s, out double x, out double y, out double tx, out double ty)
+        {
+            At(s, out x, out y, out tx, out ty);
+            At(s - Crowd.BendM, out double bx, out double by, out _, out _);
+            At(s + Crowd.BendM, out double fx, out double fy, out _, out _);
+            double l = Geom2D.Length(fx - bx, fy - by);
+            if (l > 1e-6) { tx = (fx - bx) / l; ty = (fy - by) / l; }
+        }
+
+        /// <summary>room for turns this wide or more is no limit (m)</summary>
+        public const double Wide = 30;
+        double[] _left, _right;
+
+        /// <summary>how far left and right of the line there is room, every <see cref="WayFinder.Step"/> m along it</summary>
+        internal void Hold(double[] left, double[] right) { _left = left; _right = right; }
+
+        /// <summary>`off` m right of the line at `s`, held to the room there</summary>
+        public double Held(double s, double off)
+        {
+            if (_left == null) return off;
+            double Room(double[] room)
+            {
+                double at = Math.Max(0, Math.Min(room.Length - 1.001, s / WayFinder.Step));
+                double r = room[(int)at] + (room[(int)at + 1] - room[(int)at]) * (at - (int)at);
+                return r >= Wide ? double.PositiveInfinity : r;
+            }
+            return Math.Max(-Room(_left), Math.Min(Room(_right), off));
+        }
+
         /// <summary>the distance along the line of its point nearest (x, y), and how far that point is</summary>
         public double Nearest(double x, double y, out double dist)
         {
@@ -84,7 +116,8 @@ namespace SnowboardAnywhere.Game.People
 
     /// <summary>
     /// The pack's runs as crowd lines, and a slot every <see cref="SlotM"/> along each, weighted by how busy its grade is
-    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and parks aside.
+    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and parks aside; a run a
+    /// park is built on goes round it (<see cref="ParkDetour"/>).
     /// </summary>
     public sealed class CrowdLines
     {
@@ -101,7 +134,8 @@ namespace SnowboardAnywhere.Game.People
 
         public IReadOnlyList<CrowdLine> Lines => _lines;
 
-        public CrowdLines(Features features)
+        /// <param name="parks">what is built in the parks, or null</param>
+        public CrowdLines(Features features, ParkGround parks = null)
         {
             var bottoms = LiftBottoms(features);
             for (int ri = 0; ri < features.Runs.Count; ri++)
@@ -110,17 +144,23 @@ namespace SnowboardAnywhere.Game.People
                 if (run.Area || run.Points == null || run.Points.Length < 2 || PeoplePlan.IsPark(run.Name)) continue;
                 var line = new CrowdLine(ri, GradeOf(run.Difficulty), run.Points);
                 if (line.Length < MinLength) continue;
-                _lines.Add(line);
-                for (double s = SlotM / 2; s < line.Length; s += SlotM)
-                {
-                    line.At(s, out double x, out double y, out _, out _);
-                    double perKm = PerKm(line.Grade);
-                    if (line.Grade == Grade.Green && Near(bottoms, x, y, BaseR)) perKm *= BaseBoost;
-                    var slot = new CrowdSlot(line, s, x, y, perKm * SlotM / 1000);
-                    long k = Key(x, y);
-                    if (!_cells.TryGetValue(k, out var list)) _cells[k] = list = new List<CrowdSlot>();
-                    list.Add(slot);
-                }
+                if (parks == null) Add(line, bottoms);
+                else foreach (var clear in ParkDetour.Round(line, parks)) Add(clear, bottoms);
+            }
+        }
+
+        void Add(CrowdLine line, List<double[]> bottoms)
+        {
+            _lines.Add(line);
+            for (double s = SlotM / 2; s < line.Length; s += SlotM)
+            {
+                line.At(s, out double x, out double y, out _, out _);
+                double perKm = PerKm(line.Grade);
+                if (line.Grade == Grade.Green && Near(bottoms, x, y, BaseR)) perKm *= BaseBoost;
+                var slot = new CrowdSlot(line, s, x, y, perKm * SlotM / 1000);
+                long k = Key(x, y);
+                if (!_cells.TryGetValue(k, out var list)) _cells[k] = list = new List<CrowdSlot>();
+                list.Add(slot);
             }
         }
 

@@ -106,5 +106,37 @@ namespace SnowboardAnywhere.Game.People.Tests
                 Object.DestroyImmediate(root);
             }
         }
+
+        /// <summary>every body of a jump bakes on both gears, folded lower over the lip than riding along</summary>
+        [Test]
+        public void AParkRidersBodiesBake()
+        {
+            var root = new GameObject("bake check");
+            var bake = new PeopleBake(root.transform);
+            var pose = new RiderBody.Pose();
+            try
+            {
+                foreach (bool skis in new[] { false, true })
+                {
+                    var table = skis ? Poses.Ski : Poses.Board;
+                    foreach (var body in ParkBody.All)
+                    {
+                        bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, CrowdView.PoseOf(table, body, pose));
+                        var mesh = bake.Take(body.ToString(), out _);
+                        Assert.Greater(mesh.vertexCount, 1000, mesh.name);
+                        Object.DestroyImmediate(mesh);
+                    }
+                    float rides = CrowdView.PoseOf(table, ParkBody.OnSnow(double.PositiveInfinity, 100), pose).hipsY;
+                    float folds = CrowdView.PoseOf(table, ParkBody.OnSnow(0, 100), pose).hipsY;
+                    Assert.Less(folds, rides - 0.1f);
+                    Assert.AreEqual(table.neutral.hipsY, rides, 1e-5f, "the player's own table is left alone");
+                }
+            }
+            finally
+            {
+                bake.Destroy();
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }

@@ -264,3 +264,19 @@ A red net stands along both decks, 6 m back from the lips (`ParkEdge.AlongPipe`)
 ![Before and after in the test pipe](../compare/unity/synth/pipe/before-after.jpg)
 
 **Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeAirTests` the airs, the takeoffs that reach the deck, the tricks, the landings, a run of linked hits, the friction and a replayed air; `PipePumpTests` what a pump is worth where, and a pumped run; `PipeDropTests` rolling and hopping in off the deck; `PipeCrashTests` the body's slide and fall, and getting up or off the board there; `PipeShapeTests` checks the shape, and the snow on an even hill, in a trench and where the hill levels off; `PackParksTests` a pack's pipes; `ParkEdgeTests` the fences by a pipe; `TrackLayerTests` the tracks in one; `PipeCameraTests` (EngineFree) films whole hits and holds him in frame and the view's turn rate; `PipeTestLineTests` the test pipe's place; `PipePoseTests` (Unity) the drawn body from the lip back to the wall.
+
+## Other riders on the jumps (FEAT-906)
+
+With Other riders on, some of them ride the parks' jumps (`unity/Assets/Game/People/`, engine-free but for the drawing). They wait at the top of a line, drop in one at a time and go round the rails and boxes. 3, 6 or 12 ride the parks near you by Rider density, about 70% on boards; the bigger a line's jumps, the better its riders.
+
+**Where they go** (`ParkGround`, `ParkRoutes`, planned once, when the crowd is first on). A route runs from a line's drop-in straight over each jump and on into the next line below it. Between jumps `WayFinder` finds the smoothest way clear of built snow, pipes, signs, ropes, entrances and trunks. It finds a way round every jump too, leaving about 25 m above the run-in, or as soon as he is off the landing above. Where that leaves no room, two jumps are decided as one. A jump nobody could get round is on no route; Player.log says so (`[park riders]`).
+
+**What they do at a jump** (`ParkRiders.Choose`). At that last place he works out his speed at the lip with the numbers the jump was built with (`JumpShape.LipFrom`, the gauge's own glide) and where that brings him down (`JumpShape.Fly`). He goes over when that is on the straight landing with room, and nobody is on the way or the landing when he gets there. Else, and one time in eight anyway, he goes round. Above that place he may check his speed; below it nothing changes his mind, and the flight is worked out before he leaves, so he lands in the same spot at any frame rate. If you stop under him then, it is a graze.
+
+**You and them.** Nobody drops in while you are on the line, or about to be. Standing beside it to watch holds nobody up. New riders appear out of your sight or ride in from above.
+
+**How they look** (`ParkBody`, `CrowdView`). The player's own crouch, air, grab and landing poses, four steps from one to the next, baked ahead one mesh a frame when a park rider is near. No spins or rails yet.
+
+**The runs' own riders** (`ParkDetour`). A run whose line meets built snow or a run-in is moved clear, its turns held to the room there, or cut above the park. That goes by what is built and not by the run's name: 3 Kings is an ordinary run in the pack. Standing people keep off the same ground.
+
+**Tests:** `ParkRoutesTests` the ways, the runs' detours, the flight and the bodies; `ParkRidersTests` the riding on a made-up line; `ParkRidersPackTests` every route of the packs, with one table a pack to compare builds by (`dotnet test dotnet/SnowboardAnywhere.EngineFree.Tests --filter ParkRidersPack`, packs in `SBA_PACKS`). `-withpeople` stills show four of the bodies. Keystone v10, Deer Valley v9 and the synth pack have no parks in them, so nobody rides there.

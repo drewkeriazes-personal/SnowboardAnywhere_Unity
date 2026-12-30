@@ -38,8 +38,16 @@
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdSounds.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkDetour.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkGround.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkPose.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkRide.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkRiders.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkRoute.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkRoutes.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
+    <Compile Include="../../unity/Assets/Game/People/WayFinder.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />

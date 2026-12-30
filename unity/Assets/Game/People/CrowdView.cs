@@ -14,18 +14,37 @@ namespace SnowboardAnywhere.Game.People
     /// Draws the <see cref="Crowd"/> with no rig per rider: per outfit, meshes baked on first use (riding in the player's
     /// neutral and carve poses, or stopped: a skier standing, a snowboarder sitting), instanced as each camera starts, so
     /// the crowd stays drawn under the pause menu and the lift riders sit in their chairs as placed this frame (the
-    /// carriers move in App.LateUpdate). Each instance stands on the snow's normal, faces its travel and leans into its
+    /// carriers move in App.LateUpdate). A park's riders go through their jump in a few such meshes a pose. Each instance stands
+    /// on the snow's normal, faces its travel and leans into its
     /// turn. With the lifts given, the crowd's <see cref="LiftRiders"/> too, seated in the chairs and cabins drawn, in the
     /// player's seated pose. Shadows only near the player (the lift riders: near the camera).
     /// </summary>
     public sealed class CrowdView : MonoBehaviour
     {
-        enum Look { Ride, CarveToe, CarveHeel, Stopped, Chair, Cabin }
+        enum Look { Ride, CarveToe, CarveHeel, Stopped, Chair, Cabin, Park }
 
         /// <summary>riders this near the player cast shadows (m)</summary>
         const double ShadowR = 80;
         /// <summary>a lean past this (rad) shows the carve pose for that edge</summary>
         const double CarveFrom = 0.12;
+
+        /// <summary>one mesh of the crowd: `Body` only counts for <see cref="Look.Park"/></summary>
+        readonly struct Key : System.IEquatable<Key>
+        {
+            public readonly bool Skis;
+            public readonly Look Look;
+            public readonly int Outfit;
+            public readonly ParkBody Body;
+
+            public Key(bool skis, Look look, int outfit, ParkBody body = default)
+            {
+                Skis = skis; Look = look; Outfit = outfit; Body = body;
+            }
+
+            public bool Equals(Key o) => Skis == o.Skis && Look == o.Look && Outfit == o.Outfit && Body.Equals(o.Body);
+            public override bool Equals(object o) => o is Key k && Equals(k);
+            public override int GetHashCode() => (Body.GetHashCode() * 8 + (int)Look) * 32 + Outfit * 2 + (Skis ? 1 : 0);
+        }
 
         sealed class Batch
         {
@@ -41,9 +60,14 @@ namespace SnowboardAnywhere.Game.People
         int _gathered = -1;
         PeopleBake _bake;
         RiderModel _model;
-        readonly Dictionary<(bool skis, Look look, int outfit), Batch> _batches = new Dictionary<(bool, Look, int), Batch>();
+        readonly Dictionary<Key, Batch> _batches = new Dictionary<Key, Batch>();
+        /// <summary>the park's meshes still to bake, and the outfits they are for already: one a frame, before he needs them</summary>
+        readonly Queue<Key> _toBake = new Queue<Key>();
+        readonly HashSet<(bool, int)> _dressed = new HashSet<(bool, int)>();
+        readonly Pose _pose = new Pose();
         (bool, int, int, int, int) _logged = (false, -1, -1, -1, -1);
         float _logIn;
+        bool _loggedPark;
 
         /// <summary>riders handed to the GPU last frame (the grounded ones; the camera may still cull them)</summary>
         public int Drawn { get; private set; }
@@ -86,7 +110,24 @@ namespace SnowboardAnywhere.Game.People
 
         void LateUpdate()
         {
-            if (_crowd != null) Log();
+            if (_crowd == null) return;
+            Log();
+            BakeAhead();
+        }
+
+        /// <summary>
+        /// a jump goes by in two seconds, and a mesh baked on its way would be a hitch: they are ready before he drops in
+        /// </summary>
+        void BakeAhead()
+        {
+            if (!_crowd.Enabled) return;
+            foreach (var g in _crowd.Riders)
+                if (g.Park != null && _dressed.Add((g.Skis, g.Outfit)))
+                    foreach (var body in ParkBody.All) _toBake.Enqueue(new Key(g.Skis, Look.Park, g.Outfit, body));
+            if (_toBake.Count == 0) return;
+            var key = _toBake.Dequeue();
+            if (!_batches.TryGetValue(key, out var b)) _batches[key] = b = new Batch();
+            if (b.Mesh == null) Bake(key, b);
         }
 
         /// <summary>each game and scene camera as it starts: the frame's riders gathered once, then drawn for it</summary>
@@ -117,7 +158,7 @@ namespace SnowboardAnywhere.Game.People
                 if (!g.Grounded) continue;
                 Drawn++;
                 bool near = Geom2D.Length(g.X - _crowd.PlayerX, g.Y - _crowd.PlayerY) < ShadowR;
-                Add((g.Skis, LookOf(g), g.Outfit), near, Frame(g));
+                Add(KeyOf(g), near, Frame(g));
             }
             if (_lifts != null) GatherLifts(eye);
         }
@@ -142,14 +183,14 @@ namespace SnowboardAnywhere.Game.People
                     Seated++;
                     // the bake faces +z and a carrier's front is its -z: a half turn seats a rider facing up the line
                     var seat = Matrix4x4.TRS(new Vector3(s.X, s.Y, s.Z), s.FacesBack ? Quaternion.identity : HalfTurn, Vector3.one);
-                    Add((s.Skis, s.Cabin ? Look.Cabin : Look.Chair, s.Outfit), s.Distance < ShadowR, poses[s.Carrier] * seat);
+                    Add(new Key(s.Skis, s.Cabin ? Look.Cabin : Look.Chair, s.Outfit), s.Distance < ShadowR, poses[s.Carrier] * seat);
                 }
             }
         }
 
         static readonly Quaternion HalfTurn = Quaternion.Euler(0, 180, 0);
 
-        void Add((bool skis, Look look, int outfit) key, bool near, Matrix4x4 frame)
+        void Add(Key key, bool near, Matrix4x4 frame)
         {
             if (!_batches.TryGetValue(key, out var b)) _batches[key] = b = new Batch();
             (near ? b.Near : b.Far).Add(frame);
@@ -161,6 +202,12 @@ namespace SnowboardAnywhere.Game.People
         /// </summary>
         void Log()
         {
+            if (_crowd.Enabled && !_loggedPark && _crowd.Park != null)
+            {
+                _loggedPark = true;
+                Debug.Log(_crowd.Park.Routes.Text());
+                foreach (var p in _crowd.Park.Routes.Problems) Debug.LogWarning("[park riders] " + p);
+            }
             _logIn -= Time.unscaledDeltaTime;
             var now = (_crowd.Enabled, _crowd.Target, _crowd.Riders.Count, Drawn, Seated);
             if (now == _logged || _logIn > 0) return;
@@ -169,6 +216,11 @@ namespace SnowboardAnywhere.Game.People
             Debug.Log(now.Enabled
                 ? $"[crowd] target {now.Target}, live {now.Count}, drawn {now.Drawn}, on lifts {now.Seated}" : "[crowd] off");
         }
+
+        static Key KeyOf(CrowdRider g) =>
+            g.Park != null && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
+                ? new Key(g.Skis, Look.Park, g.Outfit, g.Park.Body)
+                : new Key(g.Skis, LookOf(g), g.Outfit);
 
         static Look LookOf(CrowdRider g) =>
             g.State == CrowdState.Stand ? Look.Stopped
@@ -188,25 +240,37 @@ namespace SnowboardAnywhere.Game.People
             return Matrix4x4.TRS(pos, q, Vector3.one);
         }
 
-        void Bake((bool skis, Look look, int outfit) key, Batch b)
+        void Bake(Key key, Batch b)
         {
-            var outfit = StaticPeople.OUTFITS[key.outfit];
-            var table = key.skis ? Poses.Ski : Poses.Board;
-            if (key.look == Look.Chair || key.look == Look.Cabin)
-                _bake.Seated(Matrix4x4.identity, outfit, key.skis, key.look == Look.Cabin);
-            else if (key.look == Look.Stopped)
+            var outfit = StaticPeople.OUTFITS[key.Outfit];
+            var table = key.Skis ? Poses.Ski : Poses.Board;
+            if (key.Look == Look.Chair || key.Look == Look.Cabin)
+                _bake.Seated(Matrix4x4.identity, outfit, key.Skis, key.Look == Look.Cabin);
+            else if (key.Look == Look.Stopped)
             {
-                if (key.skis) _bake.Skier(Matrix4x4.identity, outfit, 0, 1, 0);
+                if (key.Skis) _bake.Skier(Matrix4x4.identity, outfit, 0, 1, 0);
                 else _bake.Sitter(Matrix4x4.Rotate(Quaternion.Euler(0, -90, 0)), outfit, 0); // the sitter faces +x: turn it to +z
             }
+            else if (key.Look == Look.Park)
+                _bake.Riding(Matrix4x4.identity, outfit, key.Skis, PoseOf(table, key.Body, _pose));
             else
             {
-                Pose pose = key.look == Look.CarveToe ? table.carveToe : key.look == Look.CarveHeel ? table.carveHeel : table.neutral;
-                _bake.Riding(Matrix4x4.identity, outfit, key.skis, pose);
+                Pose pose = key.Look == Look.CarveToe ? table.carveToe : key.Look == Look.CarveHeel ? table.carveHeel : table.neutral;
+                _bake.Riding(Matrix4x4.identity, outfit, key.Skis, pose);
             }
-            b.Mesh = _bake.Take($"crowd {(key.skis ? "skier" : "snowboarder")} {key.look} {outfit.name}", out b.Mats);
+            string look = key.Look == Look.Park ? $"{key.Look} {key.Body}" : key.Look.ToString();
+            b.Mesh = _bake.Take($"crowd {(key.Skis ? "skier" : "snowboarder")} {look} {outfit.name}", out b.Mats);
             // RenderMeshInstanced throws without it; a build has the instanced variants because RiderLit.mat asks for them
             foreach (var m in b.Mats) m.enableInstancing = true;
+        }
+
+        /// <summary>`body` in the player's own poses, into `into`</summary>
+        public static Pose PoseOf(PoseTable table, ParkBody body, Pose into)
+        {
+            Pose Of(ParkPose p) => p == ParkPose.Crouch ? table.crouch : p == ParkPose.Air ? table.air : p == ParkPose.Grab ? table.grab
+                : p == ParkPose.Land ? table.land : table.neutral;
+            into.Copy(Of(body.From)).LerpTo(Of(body.To), (float)body.Step / ParkBody.Steps);
+            return into;
         }
 
         void Draw(Batch b, List<Matrix4x4> frames, ShadowCastingMode shadows, Camera cam)
@@ -228,6 +292,8 @@ namespace SnowboardAnywhere.Game.People
         {
             foreach (var b in _batches.Values)
                 if (b.Mesh != null) { RiderRig.Gone(b.Mesh); b.Mesh = null; }
+            _toBake.Clear();
+            _dressed.Clear();
         }
 
         void OnDestroy()
