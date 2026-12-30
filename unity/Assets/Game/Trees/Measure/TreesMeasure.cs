@@ -29,8 +29,8 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// occlusion sees the hills. -midcards sets TreeRenderer.midCards (2000: no one-quad cards) and
     /// -closetrees TreeRenderer.closeTrees (0: LOD0 from the camera), -nocloseorder its
     /// closeOrder off, -fullcasters its fullCasters (2000: every shadow from the full cards). JSON to -out. Packs: -packs,
-    /// else SBA_PACKS. -pack the slug. For the whole run: -nosunshadows, the trees without their shadow pass (#102's 5 ms target
-    /// is that number), and -cascades, the sun's shadow maps (default the asset's 1; the game's Medium and High draw 2).
+    /// else SBA_PACKS. -pack the slug. For the whole run: -nosunshadows, the trees without their shadow pass (their 5 ms
+    /// target is that number), and -cascades, the sun's shadow maps (default the asset's 1; the game's Medium and High draw 2).
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {

@@ -2,13 +2,12 @@
 // groups of 256 per 1024-tree page. Each tree is tested against the LOD bands (all four, so a tree on a band edge goes
 // into both LODs for the dither crossfade), the impostors' thinning and far edge, the frustum with its drawn size, and
 // what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
-// that draw's instance count. Draws: LOD0 per species x variant
-// (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
-// LOD1 (122..161, and the LOD0 trees past _TreeFullCasters) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
-// cascades draw only those; then LOD0 past
-// the mid edge, one quad a branch card (162..201), and the close trees (202..241 those seen from their own +z side,
-// 242..281 from the other: the same meshes, their near parts first). The kits that are not trees (rocks, shrubs) follow: a draw
-// per kit (282..302) and its shadow caster (303..323).
+// that draw's instance count. Draws: LOD0 per species x variant (0..39), LOD1 the same (40..79), LOD2 crossed quads (80),
+// impostors (81); then the shadow casters within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or
+// not, so the shadow cascades draw only those: LOD0 (82..121), and LOD1 with the LOD0 trees past _TreeFullCasters (122..161);
+// then LOD0 past the mid edge, one quad a branch card (162..201), and the close trees (202..241 those seen from their own +z
+// side, 242..281 from the other: the same meshes, their near parts first). The kits that are not trees (rocks, shrubs) follow:
+// a draw per kit (282..302) and its shadow caster (303..323).
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
