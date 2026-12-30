@@ -310,9 +310,11 @@ namespace SnowboardAnywhere.Ride.Tests
         {
             Ride(from);
             if (from == Mode.trial) Running();
+            if (from == Mode.outrun) Assert.True(_modes.Outrun.active);
             _modes.GoTo(1, 2, 0.5);
             Assert.AreEqual(Mode.free, _modes.Current);
             Assert.False(_modes.OutrunRunning);
+            if (from == Mode.outrun) Assert.False(_modes.Outrun.active, "the chase itself has stopped");
             Assert.AreEqual((1.0, 2.0), (_host.FakeRide.Rider.X, _host.FakeRide.Rider.Y));
             CollectionAssert.AreEqual(new[] { "EndRun", "HideOutrunCard", "YetiMoved", "Place", "Placed" }, _host.Log);
             CollectionAssert.AreEqual(from == Mode.trial ? new[] { "Moved" } : new string[0], _host.Cancels);
