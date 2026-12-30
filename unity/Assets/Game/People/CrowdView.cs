@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.People
             new Dictionary<(bool, Look, int, ParkBody), Batch>();
         /// <summary>the park's meshes still to bake, and the outfits they are for already: one a frame, before he needs them</summary>
         readonly Queue<(bool skis, Look look, int outfit, ParkBody body)> _toBake = new Queue<(bool, Look, int, ParkBody)>();
-        readonly HashSet<(bool, int)> _dressed = new HashSet<(bool, int)>();
+        readonly HashSet<(bool, int, ParkAir, int)> _dressed = new HashSet<(bool, int, ParkAir, int)>();
         readonly Pose _pose = new Pose();
         (bool, int, int, int, int) _logged = (false, -1, -1, -1, -1);
         float _logIn;
@@ -99,14 +99,16 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>
-        /// a jump goes by in two seconds, and a mesh baked on its way would be a hitch: they are ready before he drops in
+        /// a jump goes by in two seconds, and a mesh baked on its way would be a hitch: a straight air's are ready before he drops in, and
+        /// a trick's as soon as he has picked it, well above the lip
         /// </summary>
         void BakeAhead()
         {
             if (!_crowd.Enabled) return;
             foreach (var g in _crowd.Riders)
-                if (g.Park != null && _dressed.Add((g.Skis, g.Outfit)))
-                    foreach (var body in ParkBody.All) _toBake.Enqueue((g.Skis, Look.Park, g.Outfit, body));
+                if (g.Park != null && _dressed.Add((g.Skis, g.Outfit, g.Park.Trick.Air, Math.Sign(g.Park.Trick.Spin))))
+                    foreach (var body in ParkBody.Through(g.Park.Trick.Air, g.Park.Trick.Spin))
+                        _toBake.Enqueue((g.Skis, Look.Park, g.Outfit, body));
             if (_toBake.Count == 0) return;
             var key = _toBake.Dequeue();
             if (!_batches.TryGetValue(key, out var b)) _batches[key] = b = new Batch();
@@ -223,13 +225,14 @@ namespace SnowboardAnywhere.Game.People
             var up = new Vector3((float)g.Nx, (float)g.Nz, (float)g.Ny);
             var lean = Quaternion.AngleAxis(-(float)(g.Lean * Mathf.Rad2Deg), Vector3.forward);
             var q = Quaternion.FromToRotation(Vector3.up, up) * face * lean;
-            return Turned(pos, q, (float)g.Turned, (float)g.Flipped);
+            return Turned(pos, q, (float)g.Turned, (float)g.Flipped, (float)g.Tipped);
         }
 
-        /// <summary>a rider at `pos` travelling along `q`'s z, turned round his own length and flipped about his middle (deg)</summary>
-        public static Matrix4x4 Turned(Vector3 pos, Quaternion q, float turned, float flipped)
+        /// <summary>a rider at `pos` travelling `q`'s way, turned round his length, flipped and tipped about his middle (deg)</summary>
+        public static Matrix4x4 Turned(Vector3 pos, Quaternion q, float turned, float flipped, float tipped = 0)
         {
-            var turn = q * Quaternion.AngleAxis(flipped, Vector3.right) * Quaternion.AngleAxis(turned, Vector3.up);
+            var turn = q * Quaternion.AngleAxis(flipped, Vector3.right) * Quaternion.AngleAxis(tipped, Vector3.forward)
+                * Quaternion.AngleAxis(turned, Vector3.up);
             var middle = Vector3.up * MiddleM;
             return Matrix4x4.TRS(pos + q * middle - turn * middle, turn, Vector3.one);
         }

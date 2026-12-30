@@ -11,6 +11,8 @@ namespace SnowboardAnywhere.Game.People
     {
         /// <summary>how far the chest and the head are turned ahead of a spin, and the arms' lift in one (deg)</summary>
         const float Ahead = 32, Look = 30, Arm = 45, Elbow = 85;
+        /// <summary>how far the chest is wound back before one, and how much of that the head looks back the other way (deg)</summary>
+        const float Back = 38, Watch = 20;
 
         static readonly RiderBody.Pose[] Board = Table(Poses.Board), Ski = Table(Poses.Ski);
 
@@ -25,6 +27,7 @@ namespace SnowboardAnywhere.Game.People
         static RiderBody.Pose[] Table(PoseTable t) => new[]
         {
             t.neutral, t.crouch, t.air, t.land, t.grab, Other(t.grab), Other(t.grab), Spin(t.air, 1), Spin(t.air, -1),
+            Wind(t.crouch, 1), Wind(t.crouch, -1),
         };
 
         /// <summary>the grab with the other hand: that arm does what this one did</summary>
@@ -38,6 +41,15 @@ namespace SnowboardAnywhere.Game.People
         }
 
         static Vector3 Mirror(Vector3 e) => new Vector3(e.x, -e.y, -e.z);
+
+        /// <summary>the shoulders wound back against a spin `way`, the arms along with them, the eyes still down the line</summary>
+        static RiderBody.Pose Wind(RiderBody.Pose crouch, float way)
+        {
+            var p = new RiderBody.Pose().Copy(crouch);
+            p.torso.y -= way * Back * RigMath.D2R;
+            p.head.y += way * Watch * RigMath.D2R;
+            return p;
+        }
 
         /// <summary>`way`: 1 to the left, as the poses' yaw goes</summary>
         static RiderBody.Pose Spin(RiderBody.Pose air, float way)

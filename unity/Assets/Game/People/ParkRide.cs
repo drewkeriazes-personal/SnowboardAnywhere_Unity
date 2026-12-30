@@ -57,7 +57,9 @@ namespace SnowboardAnywhere.Game.People
         public double Wide, Wave, Phase0;
         /// <summary>he takes them up again from here (m along)</summary>
         public double TurnsFrom;
-        /// <summary>what he does with this flight, and how far round he was as he left the lip (deg)</summary>
+        /// <summary>his own way of riding</summary>
+        public ParkFlair Flair;
+        /// <summary>what he does over the next lip, or on this flight, and how far round he was as he left it (deg)</summary>
         public ParkTrick Trick;
         public double TurnedFrom;
         /// <summary>past the last landing, where he next looks for a run to go on to (m along)</summary>

@@ -193,6 +193,7 @@ namespace SnowboardAnywhere.Game.People
             ride.Skips = _rng.next() < RoundShare ? (int)(_rng.next() * ride.Route.Stops.Count) : -1;
             ride.WaitLeft = 1.5 + 6 * _rng.next();
             ride.Rests = !g.Skis && _rng.next() < sits;
+            ride.Flair = ParkFlair.Draw(_rng);
             ride.Wide = 0.4 + 0.6 * _rng.next();
             ride.Phase0 = 2 * Math.PI * _rng.next();
             ride.Wave = Crowd.Wave(ParkDraft.MostSway * ride.Wide, speed, g.Grip * Crowd.TurnUse);

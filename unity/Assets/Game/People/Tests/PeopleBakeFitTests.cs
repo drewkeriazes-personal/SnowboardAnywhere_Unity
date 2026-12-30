@@ -149,7 +149,7 @@ namespace SnowboardAnywhere.Game.People.Tests
                         Object.DestroyImmediate(mesh);
                         return top;
                     }
-                    foreach (var body in ParkBody.All)
+                    foreach (var body in ParkBody.All())
                     {
                         float lean = bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, ParkPoses.Of(skis, body, pose), body);
                         var mesh = bake.Take(body.ToString(), out _);

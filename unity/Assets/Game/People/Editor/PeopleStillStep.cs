@@ -22,11 +22,14 @@ namespace SnowboardAnywhere.Game.People.EditorTools
         /// <summary>the park's: as above, how high off the snow (m), and what the body does</summary>
         static readonly (double ahead, double right, double up, bool skis, ParkBody body)[] Park =
         {
-            (12, -4.5, 0, false, ParkBody.OnSnow(0, 100)), (13, -1.5, 1.6, false, ParkBody.InAir(0.5, 1.4, ParkAir.Open)),
-            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, ParkAir.Indy)), (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
+            (12, -4.5, 0, false, ParkBody.OnSnow(0, 100)), (13, -1.5, 1.6, false, ParkBody.InAir(0.5, 1.4, default)),
+            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, new ParkTrick(ParkTrickKind.Grab, ParkAir.Indy))),
+            (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
         };
 
-        /// <summary>the tricks: as above, the way he faces (deg from the eye's heading), the trick and how far into it he is (0 to 1)</summary>
+        /// <summary>
+        /// the tricks: as above, the way he faces (deg from the eye's heading), the trick and how far into it he is (0 to 1)
+        /// </summary>
         static readonly (double ahead, double right, double up, bool skis, double faces, ParkTrick trick, double into)[] Tricks =
         {
             (8, -4.2, 1.2, false, -90, new ParkTrick(ParkTrickKind.Grab, ParkAir.Indy), 0.5),
@@ -37,6 +40,9 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             (12, -2, 4.6, true, 150, new ParkTrick(ParkTrickKind.Grab, ParkAir.Mute), 0.5),
             (12, 2, 4.6, true, 150, new ParkTrick(ParkTrickKind.Full, ParkAir.Right, 360), 0.4),
             (12, 5, 4.6, false, 90, new ParkTrick(ParkTrickKind.Flip, ParkAir.Balled, 0, -360), 0.35),
+            (5, -3.4, 0, false, 90, new ParkTrick(ParkTrickKind.Full, ParkAir.Left, -360), 0),
+            (5, 3.4, 0, true, 150, new ParkTrick(ParkTrickKind.Full, ParkAir.Right, 360), 0),
+            (12, 11, 4.6, false, 60, new ParkTrick(ParkTrickKind.Grab, ParkAir.Melon, tweak: 40), 0.5),
             (12, 8, 4.6, true, 90, new ParkTrick(ParkTrickKind.Flip, ParkAir.Balled, 0, -360), 0.5),
         };
 
@@ -60,7 +66,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                 {
                     var (ahead, right, up, skis, faces, trick, into) = Tricks[i];
                     double share = ParkTrick.Share(into * whole, whole);
-                    Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick.Air), trick.Spin * share, trick.Flip * share);
+                    Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick),
+                        trick.Spin * share + trick.Pushed(into * whole, whole), trick.Flip * share, trick.Pushed(into * whole, whole) / 2);
                 }
                 return;
             }
@@ -76,7 +83,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             }
 
             void Stand(double ahead, double right, double up, double turn, bool skis, int outfit, RiderBody.Pose pose,
-                ParkBody body = default, double turned = 0, double flipped = 0)
+                ParkBody body = default, double turned = 0, double flipped = 0, double tipped = 0)
             {
                 double x = eye.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = eye.y + ahead * Math.Cos(h) - right * Math.Sin(h);
                 _bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[outfit % StaticPeople.OUTFITS.Length], skis,
@@ -86,7 +93,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                 var go = new GameObject("still rider", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(_root.transform, false);
                 var frame = CrowdView.Turned(WorldFrame.ToUnity(x, y, scene.Terrain.GroundNow(x, y) + up),
-                    Quaternion.Euler(0, (float)(eye.h + turn), 0), (float)turned, (float)flipped);
+                    Quaternion.Euler(0, (float)(eye.h + turn), 0), (float)turned, (float)flipped, (float)tipped);
                 go.transform.SetPositionAndRotation(frame.GetColumn(3), frame.rotation);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
                 go.GetComponent<MeshRenderer>().sharedMaterials = mats;

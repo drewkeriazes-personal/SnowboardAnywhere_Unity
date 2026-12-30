@@ -59,10 +59,10 @@ namespace SnowboardAnywhere.Game.People
         public double Hx, Hy, Lean, Nx, Ny, Nz = 1;
 
         /// <summary>
-        /// how far round from the way it travels it faces (deg, + to its right; half way round it rides switch), and how far over a
-        /// flip has it (deg, + forward)
+        /// how far round from the way it travels it faces (deg, + to its right; half way round it rides switch), how far over a flip has
+        /// it (deg, + forward) and how far it is tipped to the left (deg)
         /// </summary>
-        public double Turned, Flipped;
+        public double Turned, Flipped, Tipped;
         double _switchS;
 
         /// <summary>down from a turn of `spin` deg started at `from`: square on, facing ahead or riding switch</summary>
@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.People
             bool round = Math.Abs(from) > 90 != (spin / 180 % 2 != 0);
             // to come round again it goes on the way it spun
             Turned = !round ? 0 : (spin != 0 ? spin : -from) > 0 ? -180 : 180;
-            Flipped = 0;
+            Flipped = Tipped = 0;
             _switchS = 0;
         }
 
@@ -332,7 +332,10 @@ namespace SnowboardAnywhere.Game.People
                 pick -= s.Weight;
                 if (pick < 0) { slot = s; break; }
             }
-            _riders.Add(Make(slot));
+            var rider = Make(slot);
+            // his turns put him off the line, which can be into view
+            if (!warm && InView(rider.X - px, rider.Y - py, fx, fy)) return false;
+            _riders.Add(rider);
             return true;
         }
 

@@ -92,6 +92,7 @@ namespace SnowboardAnywhere.Game.People
             double start = ride.Over.Starts[ride.Jump];
             ride.LipAt = start + jump.LipS;
             ride.LipSpeed = lip;
+            ride.Trick = _last = Pick(g, jump.Fly(lip).Time, jump.Size);
             ride.GlideFrom = g.S;
             ride.Glide.Clear();
             double v2 = g.Speed * g.Speed, s = g.S;
@@ -111,6 +112,16 @@ namespace SnowboardAnywhere.Game.People
             double from = Math.Max(g.S, start), rest = Math.Max(0.01, ride.LipAt - from);
             for (; s < ride.LipAt; s++) ride.Glide.Add(v2 + (lip * lip - v2) * Math.Max(0, s - from) / rest);
             ride.Glide.Add(lip * lip);
+        }
+
+        /// <summary>what he will do over it, the bigger the nearer he is to the end of the line</summary>
+        ParkTrick Pick(CrowdRider g, double time, JumpSize size)
+        {
+            var ride = g.Park;
+            var stops = ride.Route.Stops;
+            int last = stops[stops.Count - 1].First + stops[stops.Count - 1].Jumps.Count - 1;
+            double far = last > 0 ? (double)(ride.Over.First + ride.Jump) / last : 1;
+            return ParkTrick.Pick(ride.Flair, g.Skill, time, size, far, ride.Trick, _last, _rng);
         }
 
         double GlideAt(ParkRide ride, double s)
@@ -136,7 +147,7 @@ namespace SnowboardAnywhere.Game.People
             g.S += on;
             Rejoin(g);
             g.Speed = off ? ride.LipSpeed : GlideAt(ride, g.S);
-            ride.Body = ParkBody.OnSnow((ride.LipAt - g.S) / g.Speed, ride.Since);
+            ride.Body = ParkBody.OnSnow((ride.LipAt - g.S) / g.Speed, ride.Since, ride.Trick.Spin);
             OnSnow(g, part, false);
             if (off) Leave(g);
             return dt - part;
@@ -148,7 +159,6 @@ namespace SnowboardAnywhere.Game.People
             var jump = ride.Over.Jumps[ride.Jump];
             ride.Flight = jump.Fly(ride.LipSpeed);
             ride.AirT = 0;
-            ride.Trick = _last = ParkTrick.Pick(g.Skill, ride.Flight.Time, jump.Size, _last, _rng);
             ride.TurnedFrom = g.Turned;
             ride.LipZ = g.Z;
             _ground.Ground.groundNormal(g.X - 0.3 * g.Hx, g.Y - 0.3 * g.Hy, ride.LipN);
@@ -178,9 +188,11 @@ namespace SnowboardAnywhere.Game.People
             double nx = ride.LipN[0] + (ride.DownN[0] - ride.LipN[0]) * u, ny = ride.LipN[1] + (ride.DownN[1] - ride.LipN[1]) * u;
             double nz = ride.LipN[2] + (ride.DownN[2] - ride.LipN[2]) * u, l = Geom2D.Length(nx, ny, nz);
             g.Nx = nx / l; g.Ny = ny / l; g.Nz = nz / l;
-            ride.Body = ParkBody.InAir(ride.AirT, fly.Time, ride.Trick.Air);
+            ride.Body = ParkBody.InAir(ride.AirT, fly.Time, ride.Trick);
             double turned = ParkTrick.Share(ride.AirT, fly.Time);
-            g.Turned = ride.TurnedFrom + ride.Trick.Spin * turned;
+            double pushed = ride.Trick.Pushed(ride.AirT, fly.Time);
+            g.Turned = ride.TurnedFrom + ride.Trick.Spin * turned + pushed;
+            g.Tipped = pushed / 2; // the board comes up on the side it is pushed to
             g.Flipped = ride.Trick.Flip * turned;
             return dt - part;
         }
@@ -191,10 +203,11 @@ namespace SnowboardAnywhere.Game.People
             var ride = g.Park;
             var stop = ride.Over;
             int jump = ride.Jump;
+            var trick = ride.Trick;
             g.S = stop.Starts[jump] + ride.Flight.DownS;
             g.Speed = ride.Flight.After;
             g.State = CrowdState.Ride;
-            g.LandTurned(ride.TurnedFrom, ride.Trick.Spin);
+            g.LandTurned(ride.TurnedFrom, trick.Spin);
             ride.Phase = ParkPhase.Snow;
             ride.Since = 0;
             ride.Body = ParkBody.OnSnow(double.PositiveInfinity, 0);
@@ -205,7 +218,7 @@ namespace SnowboardAnywhere.Game.People
             }
             else ride.Over = null;
             OnSnow(g, 0, false);
-            Passed?.Invoke(new ParkPass(g, ride.Route, stop, jump, ParkChoice.Ride, ride.Flight.DownS, ride.Trick));
+            Passed?.Invoke(new ParkPass(g, ride.Route, stop, jump, ParkChoice.Ride, ride.Flight.DownS, trick));
         }
     }
 }

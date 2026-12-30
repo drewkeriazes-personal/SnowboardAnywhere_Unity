@@ -355,30 +355,41 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void TheBodyFoldsOpensGrabsAndLands()
         {
             const double none = double.PositiveInfinity, whole = 1.6;
+            static ParkBody In(double t, ParkTrickKind kind, ParkAir air, int spin = 0, int flip = 0) =>
+                ParkBody.InAir(t, whole, new ParkTrick(kind, air, spin, flip));
             Assert.That(ParkBody.OnSnow(none, 100).ToString(), Is.EqualTo("Ride"));
             Assert.That(ParkBody.OnSnow(0, 100).ToString(), Is.EqualTo("Crouch"));
-            Assert.That(ParkBody.InAir(0, whole, ParkAir.Open).ToString(), Is.EqualTo("Crouch"), "off the lip as he was on it");
-            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Open).ToString(), Is.EqualTo("Air"));
-            Assert.That(ParkBody.InAir(0.8, whole, ParkAir.Melon).ToString(), Is.EqualTo("Melon"));
-            Assert.That(ParkBody.InAir(whole, whole, ParkAir.Melon).ToString(), Is.EqualTo("Land"));
-            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Tucked).ToString(), Is.Not.EqualTo("Air"), "still half folded");
-            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Balled).ToString(), Is.EqualTo("Crouch"), "folded right up, upside down");
-            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Left).ToString(), Is.EqualTo("Left"));
+            Assert.That(In(0, ParkTrickKind.Straight, ParkAir.Open).ToString(), Is.EqualTo("Crouch"), "off the lip as he was on it");
+            Assert.That(In(0.7, ParkTrickKind.Straight, ParkAir.Open).ToString(), Is.EqualTo("Air"));
+            Assert.That(In(0.8, ParkTrickKind.Grab, ParkAir.Melon).ToString(), Is.EqualTo("Melon"));
+            Assert.That(In(whole, ParkTrickKind.Grab, ParkAir.Melon).ToString(), Is.EqualTo("Land"));
+            Assert.That(In(0.7, ParkTrickKind.Straight, ParkAir.Tucked).ToString(), Is.Not.EqualTo("Air"), "still half folded");
+            Assert.That(In(0.7, ParkTrickKind.Flip, ParkAir.Balled, 0, -360).ToString(), Is.EqualTo("Crouch"), "folded right up, upside down");
+            Assert.That(In(0.7, ParkTrickKind.Full, ParkAir.Left, -360).ToString(), Is.EqualTo("Left"));
+            Assert.That(ParkBody.OnSnow(0, 100, -360).ToString(), Is.EqualTo("WindLeft"), "wound up for it on the lip");
+            Assert.That(In(0, ParkTrickKind.Full, ParkAir.Melon, -360).ToString(), Is.EqualTo("WindLeft"));
             Assert.That(ParkBody.OnSnow(none, 0).ToString(), Is.EqualTo("Land"), "down as he came down");
         }
 
         [Test]
         public void EveryBodyIsBakedAhead()
         {
-            var all = ParkBody.All.ToHashSet();
-            Assert.That(all.Count, Is.EqualTo(ParkBody.All.Count()), "no body twice");
-            foreach (ParkAir air in Enum.GetValues(typeof(ParkAir)))
-                for (double t = 0; t <= 1.6; t += 0.01)
+            const double none = double.PositiveInfinity;
+            var all = ParkBody.All().ToHashSet();
+            var rng = new Rng(4);
+            for (int i = 0; i < 3000; i++)
+            {
+                double whole = 0.6 + 1.6 * rng.next();
+                var trick = ParkTrick.Pick(ParkFlair.Draw(rng), 1, whole, JumpSize.Large, 1, default, default, rng);
+                var ready = ParkBody.Through(trick.Air, trick.Spin);
+                Assert.That(all.IsSupersetOf(ready), Is.True);
+                for (double t = 0; t <= whole; t += 0.02)
                 {
-                    Assert.That(all, Does.Contain(ParkBody.InAir(t, 1.6, air)));
-                    foreach (var on in new[] { ParkBody.OnSnow(t, 100), ParkBody.OnSnow(double.PositiveInfinity, t) })
-                        if (on.ToString() != "Ride") Assert.That(all, Does.Contain(on));
+                    var on = new[] { ParkBody.InAir(t, whole, trick), ParkBody.OnSnow(t, 100, trick.Spin), ParkBody.OnSnow(none, t) };
+                    foreach (var body in on)
+                        if (body.ToString() != "Ride") Assert.That(ready, Does.Contain(body), $"{trick.Kind} {trick.Air} {trick.Spin}");
                 }
+            }
         }
     }
 }

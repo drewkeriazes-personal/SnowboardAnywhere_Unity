@@ -14,8 +14,79 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var rng = new Rng(3);
             var all = new List<ParkTrick>();
-            for (int i = 0; i < n; i++) all.Add(ParkTrick.Pick(skill, time, size, all.LastOrDefault(), rng));
+            for (int i = 0; i < n; i++)
+                all.Add(ParkTrick.Pick(ParkFlair.Draw(rng), skill, time, size, rng.next(), default, all.LastOrDefault(), rng));
             return all;
+        }
+
+        static List<ParkTrick> Of(ParkFlair who, double far, int n = 4000)
+        {
+            var rng = new Rng(5);
+            return Enumerable.Range(0, n).Select(_ => ParkTrick.Pick(who, 1, 2, JumpSize.Large, far, default, default, rng)).ToList();
+        }
+
+        /// <summary>the same rider is known again: he keeps to his grab, his way round and what he likes</summary>
+        [Test]
+        public void EachRiderHasHisOwnWay()
+        {
+            var grabber = Of(new ParkFlair(ParkTaste.Grabber, ParkAir.Mute, true), 0.5);
+            var spinner = Of(new ParkFlair(ParkTaste.Spinner, ParkAir.Indy, false), 0.5);
+            var grabs = grabber.Where(t => t.Kind == ParkTrickKind.Grab).ToList();
+            Assert.That(grabs.Count(t => t.Air == ParkAir.Mute), Is.GreaterThan(grabs.Count * 0.6));
+            var spins = spinner.Where(t => t.Spin != 0).ToList();
+            Assert.That(spins.Count(t => t.Spin < 0), Is.GreaterThan(spins.Count * 0.75));
+            Assert.That(spins.Count, Is.GreaterThan(1.4 * grabber.Count(t => t.Spin != 0)));
+            Assert.That(grabs.Count, Is.GreaterThan(2 * spinner.Count(t => t.Kind == ParkTrickKind.Grab)));
+        }
+
+        [Test]
+        public void TheBigOnesComeAtTheEnd()
+        {
+            var who = new ParkFlair(ParkTaste.Spinner, ParkAir.Indy, true);
+            int Big(double far) => Of(who, far).Count(t => t.Kind >= ParkTrickKind.OneAndHalf);
+            Assert.That(Big(1), Is.GreaterThan(1.7 * Big(0)));
+        }
+
+        /// <summary>each grab gets hold, for a moment or for most of the flight, and is let go in time</summary>
+        [TestCase(ParkBody.GrabS + 0.01, 0.04, 0.12)]
+        [TestCase(1.8, 0.3, 1.1)]
+        public void GrabsAreHeldShortAndLong(double whole, double shortest, double longest)
+        {
+            var held = new List<double>();
+            foreach (var t in Many(1, whole, JumpSize.Large, 3000).Where(t => t.Kind == ParkTrickKind.Grab))
+            {
+                double on = 0;
+                for (double s = 0; s < whole; s += 0.01)
+                {
+                    ParkBody.InAir(s, whole, t).Grabs(out double share);
+                    if (share == 1) on += 0.01;
+                    if (share > 0) Assert.That(whole - s, Is.GreaterThan(ParkBody.FeelS - 0.011), "his hands are free for the landing");
+                }
+                held.Add(on);
+            }
+            Assert.That(held.Min(), Is.InRange(0.03, shortest + 0.1));
+            Assert.That(held.Max(), Is.GreaterThan(longest));
+        }
+
+        [Test]
+        public void ThePushComesBackBeforeTheSnow()
+        {
+            const double whole = 1.8;
+            var all = Many(1, whole, JumpSize.Large, 3000);
+            Assert.That(all.Any(t => t.Tweak > 20) && all.Any(t => t.Tweak < -20), Is.True);
+            foreach (var t in all.Where(t => t.Tweak != 0).Take(200))
+            {
+                double most = 0, was = 0;
+                for (double s = 0; s <= whole; s += 1.0 / 60)
+                {
+                    double now = t.Pushed(s, whole);
+                    Assert.That(Math.Abs(now - was), Is.LessThan(8), "no snap");
+                    most = Math.Max(most, Math.Abs(now));
+                    was = now;
+                }
+                Assert.That(most, Is.EqualTo(Math.Abs(t.Tweak)).Within(3));
+                Assert.That(t.Pushed(whole - ParkBody.FeelS, whole), Is.Zero);
+            }
         }
 
         [Test]
@@ -24,7 +95,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var all = Many(1, 2, JumpSize.Large);
             var often = ((ParkTrickKind[])Enum.GetValues(typeof(ParkTrickKind))).Select(k => all.Count(t => t.Kind == k)).ToList();
             TestContext.WriteLine(string.Join(", ", often.Select((n, i) => $"{(ParkTrickKind)i} {100.0 * n / all.Count:F1}%")));
-            Assert.That(often, Is.Ordered.Descending);
+            Assert.That(often.Skip(1), Is.Ordered.Descending,
+                "of the tricks; straight airs are what most do where there is time for nothing else");
             Assert.That(often.Last(), Is.Positive, "the best do everything");
         }
 
