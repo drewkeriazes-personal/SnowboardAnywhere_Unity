@@ -28,6 +28,7 @@
 #define TERM_FAR_RELIEF (1 << 22)
 #define TERM_MOUNTAIN_SHADE (1 << 23)
 #define TERM_SKI_LINES (1 << 24)
+#define TERM_SKY_SHADE (1 << 25)
 #if defined(_TERRAIN_TERMS)
     int _TerrainTermsOff;
     #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)

@@ -135,7 +135,7 @@ namespace SnowboardAnywhere.Game.Sky
                 ApplyGolden(elevationDeg);
                 ApplyMidday(elevationDeg, ts);
             }
-            Shadow = Overcast && !Storm ? 0 : 1;
+            Shadow = Overcast || Storm ? 0 : 1; // a grey sky lights from all round: no sun to cast one
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);
             if (Night > 0) ApplyNight(azimuthDeg, trueElevationDeg);

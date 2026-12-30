@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.Snow",

@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Trees
         public int Size { get; }
         public int CellCount => _cells.Count;
         /// <summary>the last <see cref="Update"/> had nothing to redraw, and no cell has come or gone since: the map is settled
-        /// (with the sun down too, as it then draws nothing)</summary>
+        /// (with the sun down, the finest layer)</summary>
         public bool Idle { get; private set; }
 
         /// <param name="size">px per side of each layer</param>
@@ -106,19 +106,20 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>
         /// Per tick, with the camera (x, y) and the unit vector toward the sun: the layer to redraw now, finest first and at most
-        /// one, centred on the texel grid round the camera and counted as drawn; -1 for none. Nothing with the sun down.
+        /// one, centred on the texel grid round the camera and counted as drawn; -1 for none. With the sun down there are no
+        /// shadows to draw and only the finest is kept up, for the sky the crowns hide.
         /// </summary>
         public int Update(double x, double y, double sunX, double sunY, double sunZ)
         {
             Idle = true;
-            if (sunZ < SunMin) return -1;
-            if (double.IsNaN(_sunX) || _sunX * sunX + _sunY * sunY + _sunZ * sunZ < Math.Cos(SunTurn))
+            bool sun = sunZ >= SunMin;
+            if (sun && (double.IsNaN(_sunX) || _sunX * sunX + _sunY * sunY + _sunZ * sunZ < Math.Cos(SunTurn)))
             {
                 (_sunX, _sunY, _sunZ) = (sunX, sunY, sunZ);
                 foreach (var l in Layers) l.Dirty = true;
             }
             int pick = -1;
-            for (int i = 0; i < Layers.Count; i++)
+            for (int i = 0; i < (sun ? Layers.Count : 1); i++)
             {
                 var l = Layers[i];
                 if (double.IsNaN(l.Cx) || Math.Max(Math.Abs(x - l.Cx), Math.Abs(y - l.Cy)) > l.Half * Recentre) l.Dirty = true;
@@ -135,7 +136,7 @@ namespace SnowboardAnywhere.Game.Trees
             return pick;
         }
 
-        /// <summary>the sun the last redraw used (unit, toward the sun)</summary>
+        /// <summary>the sun the last redraw used (unit, toward the sun); NaN before it was first up</summary>
         public (double x, double y, double z) Sun => (_sunX, _sunY, _sunZ);
 
         /// <summary>the kept cells whose shadows can fall into layer <paramref name="layer"/> as it is centred now</summary>

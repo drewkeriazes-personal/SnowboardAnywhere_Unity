@@ -1,0 +1,16 @@
+// Runs Shaders/SkyShade.hlsl on the GPU for SkyShadeShaderTests
+#pragma kernel Left
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "../../Shaders/TerrainTerms.hlsl"
+#include "../../Shaders/SkyShade.hlsl"
+
+StructuredBuffer<float4> In0;   // the point of snow (Unity world)
+StructuredBuffer<float4> In1;   // the snow's normal
+RWStructuredBuffer<float> Out;  // what is left of the sky's fill
+
+[numthreads(64, 1, 1)]
+void Left(uint3 id : SV_DispatchThreadID)
+{
+    float3 ws = In0[id.x].xyz;
+    Out[id.x] = SkyLeft(ws, ws.xz, In1[id.x].xyz, 0.0);
+}

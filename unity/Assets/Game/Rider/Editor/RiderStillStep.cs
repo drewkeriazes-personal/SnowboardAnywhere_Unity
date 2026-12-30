@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
 using SimRider = SnowboardAnywhere.Sim.Rider;
@@ -8,7 +9,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
 {
     /// <summary>
     /// `-withrider`: the rider in a chase view, gliding at the spot the chase camera is behind, so a still shows him on the
-    /// snow and among the trees as a ride does. Off by default: the forest check's stills are of the forest alone.
+    /// snow and among the trees as a ride does; `-riderup 2` puts him 2 m over it, off a jump. Off by default: the forest check's stills are of the forest alone.
     /// </summary>
     sealed class RiderStillStep : StillStep
     {
@@ -27,18 +28,26 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             var ground = scene.Terrain.Moguls.Ground;
             var rider = new SimRider(ground, null);
             rider.Reset(at.x, at.y, h);
-            rider.Z = z;
+            double up = Math.Max(0, scene.Args.Number("-riderup", 0));
+            rider.Z = z + up;
+            if (up > 0) (rider.OnGround, rider.AirTime) = (false, 0.5);
             rider.Speed = speed;
             (rider.Vx, rider.Vy) = (Math.Sin(h) * speed, Math.Cos(h) * speed);
             ground.groundNormal(at.x, at.y, rider.Normal);
             _root = new GameObject("rider");
             var view = new RiderView(_root.transform);
             for (int i = 0; i < Frames; i++) view.Update(rider, 1 / 60f, false, false);
+
+            var snow = WorldFrame.ToUnity(at.x, at.y, z);
+            scene.RiderShade = new RiderShade();
+            scene.RiderShade.Set(RiderJointsOf.Read(view.Rig), new System.Numerics.Vector3(snow.x, snow.y, snow.z),
+                new System.Numerics.Vector3((float)rider.Normal[0], (float)rider.Normal[2], (float)rider.Normal[1]));
         }
 
         public override void AfterRender(StillScene scene, EyePose pose)
         {
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
+            scene.RiderShade = null;
         }
     }
 }

@@ -1,7 +1,11 @@
+using System;
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.EditorTools
@@ -56,6 +60,15 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         /// <summary>the -quality and -newsnow pairing being shot (the game's look at that Detail and New snow), or null</summary>
         public StillConditions Conditions { get; set; }
+
+        /// <summary>the posts and buildings standing in the still, as the ride's collider has them</summary>
+        public ColliderFeed Standing { get; } = new ColliderFeed();
+        /// <summary>the parks' rails and boxes, once the step that builds them has run</summary>
+        public IReadOnlyList<JibShape> Jibs { get; set; }
+        /// <summary>the lifts, once theirs has</summary>
+        public Func<IEnumerable<double[]>> Towers { get; set; }
+        /// <summary>the sky the view's rider hides from the snow, or null with none in it</summary>
+        public RiderShade RiderShade { get; set; }
 
         /// <summary>The ground height under the eye for this view, in metres; a step that moves the eye sets it.</summary>
         public double Ground { get; set; }

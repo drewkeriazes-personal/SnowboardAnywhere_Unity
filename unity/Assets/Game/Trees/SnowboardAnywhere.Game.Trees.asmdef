@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Game.Trees.Kit",
         "Unity.RenderPipelines.Core.Runtime",

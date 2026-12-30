@@ -68,15 +68,10 @@ namespace SnowboardAnywhere.Game.Buildings
 
         public void Build(Features features, string slug, ColliderFeed colliders = null)
         {
-            _feed = colliders;
             var shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
             _town = new BuildingMesh(features.Buildings, shelters, ShippedContract.Value.BigLodge, BuildingDress.RegionOf(slug),
                 features.Patios);
-            if (_feed != null)
-            {
-                foreach (var p in _town.Plans) p.Solid(this);
-                foreach (var p in _town.Patios) p.Solid(this);
-            }
+            if (colliders != null) Fill(colliders);
             _near = new NearTiles(_town);
             _material = new Material(BuiltLook.Whole) { name = "Buildings" };
             _gaps = new Material(BuiltLook.Material) { name = "Railings" };
@@ -93,6 +88,14 @@ namespace SnowboardAnywhere.Game.Buildings
                 _cells.Add(c);
                 Draw(c, false);
             }
+        }
+
+        /// <summary>every building's walls and posts into <paramref name="feed"/>, once</summary>
+        public void Fill(ColliderFeed feed)
+        {
+            _feed = feed;
+            foreach (var p in _town.Plans) p.Solid(this);
+            foreach (var p in _town.Patios) p.Solid(this);
         }
 
         void Draw(Cell c, bool open)

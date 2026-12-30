@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading;
 using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Game.EditorTools;
@@ -22,6 +23,7 @@ namespace SnowboardAnywhere.Game.Lifts.EditorTools
             var roofs = new StationRoofs(scene.Stream.Reader.Features, ShippedContract.Value.BigLodge);
             _lifts = new LiftNetwork(scene.Stream, roof: roofs.Over) { CarrierTime = 0 };
             _lifts.Markers.SetActive(false);
+            scene.Towers = () => _lifts.All.SelectMany(l => l.towers);
             _lines = new LiftLines(scene.Stream, _lifts.All, null);
         }
 

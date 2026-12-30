@@ -410,17 +410,17 @@ Shader "SnowboardAnywhere/Terrain"
                 base *= lerp(1.0, dye, wSnow * (1.0 - fd));
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
-                // the drawn trees' shadows past the real shadow map: none in flat light, on the canopy or with the sun down
+                // the drawn trees' shadows past the real shadow map: none under a grey sky, on the canopy or with the sun down
                 float2 treeUV = covUV(pxy, _TerrainTreeMapRect);
                 float4 treeG = float4(ddx(treeUV), ddy(treeUV));
                 float shadeGate = smoothstep(_TerrainShadeNear.x, _TerrainShadeNear.y, dist);
                 float treeShade = 0.0;
-                [branch] if (TERM_ON(TERM_TREE_SHADE) && shadeGate > 0.0 && flatL < 0.99 && fd < 0.99 && sun.direction.y >= 0.02)
+                [branch] if (TERM_ON(TERM_TREE_SHADE) && shadeGate > 0.0 && _SunDiffuse < 0.99 && fd < 0.99 && sun.direction.y >= 0.02)
                 {
                     float pixGround = max(length(dWpX), length(dWpY));
                     float3 sunTs = float3(sun.direction.x, sun.direction.y, -sun.direction.z);
                     treeShade = treeShadeAt(pxy, length(wp.xz - cam.xz), pixGround, treeG, sunTs)
-                        * shadeGate * (1.0 - fd) * (1.0 - flatL);
+                        * shadeGate * (1.0 - fd) * (1.0 - _SunDiffuse);
                 }
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
                 float reliefN = reliefK;
@@ -497,6 +497,7 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 SnowSurface s;
                 s.n = n; s.albedo = base; s.rough = rough; s.ao = aoT;
+                s.open = SkyLeft(i.ws, pxy, float3(ngN.x, ngN.y, -ngN.z), forestV);
                 s.snow = snowW; s.shade = wSnow;
                 s.wrap = WRAP * (1.0 - 0.6 * mogK);
                 s.sunKeep = lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
@@ -505,7 +506,7 @@ Shader "SnowboardAnywhere/Terrain"
                 s.sun = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);
                 lineK *= 1.0 - fd;
-                s.sun *= 1.0 - groove.shade * lineK * float2(1.0, 0.7);
+                s.sun *= 1.0 - groove.shade * lineK * (1.0 - _SunDiffuse) * float2(1.0, 0.7);
                 s.ao *= 1.0 - SKI_LINE_SKY * groove.cover * lineK;
                 float3 c = SnowLight(s, sun, v, i.ws);
 

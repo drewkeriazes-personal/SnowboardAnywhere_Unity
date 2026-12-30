@@ -200,6 +200,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("mountain shade", () => BuildMountainShade(pack));
             Step("tree snow", BuildTreeSnow);
             Step("rider", BuildRider);
+            Step("sky shade", BuildSkyShade);
             Optional("rider chair", BuildChair);
             Step("camera", BuildCamera);
             Step("sound", BuildSound);
@@ -540,6 +541,7 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
             MountainFrame(dt);
+            SkyShadeFrame(dt);
             if (view == RideView.Paused) return;
             _elapsed += dt;
             ForestFrame(view, dt);
@@ -604,6 +606,7 @@ namespace SnowboardAnywhere.Game.Riding
             _deform?.Dispose();
             _lifts?.Dispose();
             Mountains?.Dispose();
+            _skyShade?.Dispose();
             _chair?.Dispose();
             TreeFade.Off();
         }

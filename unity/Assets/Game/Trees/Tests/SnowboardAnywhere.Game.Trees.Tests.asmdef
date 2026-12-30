@@ -10,6 +10,7 @@
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "Unity.RenderPipelines.Universal.Runtime",

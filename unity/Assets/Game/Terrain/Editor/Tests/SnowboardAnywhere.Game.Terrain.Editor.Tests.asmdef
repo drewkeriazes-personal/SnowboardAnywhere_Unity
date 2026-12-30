@@ -4,6 +4,8 @@
     "references": [
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Ride",

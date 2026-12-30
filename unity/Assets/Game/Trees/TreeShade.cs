@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Sky;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,8 +8,9 @@ namespace SnowboardAnywhere.Game.Trees
 {
     /// <summary>
     /// The tree shade map on the GPU (port of game/src/world/TreeShade.ts): every loaded tree's shadow drawn from above into an
-    /// R8 array, one layer per nested square round the camera, which the terrain reads past the real shadow map
-    /// (Terrain/Shaders/TerrainTreeShade.hlsl). <see cref="TreeShadeLayers"/> decides what to redraw; this holds a buffer per
+    /// array's R, one layer per nested square round the camera, which the terrain reads past the real shadow map
+    /// (Terrain/Shaders/TerrainTreeShade.hlsl), and in the finest layer's G the sky its crown hides from the
+    /// snow round it (Terrain/Shaders/SkyShade.hlsl). <see cref="TreeShadeLayers"/> decides what to redraw; this holds a buffer per
     /// cell and draws. Globals: _TerrainShade, _TerrainShadeRect (centre x, y, half-width, 1 once drawn) and _TerrainShadeTexel.
     /// </summary>
     public sealed class TreeShade : IDisposable
@@ -34,7 +36,7 @@ namespace SnowboardAnywhere.Game.Trees
         public TreeShade(int size, Shader shader)
         {
             _layers = new TreeShadeLayers(size);
-            var desc = new RenderTextureDescriptor(size, size, RenderTextureFormat.R8, 0)
+            var desc = new RenderTextureDescriptor(size, size, RenderTextureFormat.RG16, 0)
             {
                 dimension = TextureDimension.Tex2DArray, volumeDepth = TreeShadeLayers.Halves.Length, useMipMap = false,
                 sRGB = false, msaaSamples = 1,
@@ -54,6 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
             }
             _material.SetFloatArray("_ShadeBase", crownBase);
             _material.SetFloatArray("_ShadeDark", dark);
+            _material.SetVector("_ShadeCrown", new Vector4((float)SkyShade.CrownDark, (float)SkyShade.CrownReach));
             Bind();
         }
 
@@ -107,10 +110,12 @@ namespace SnowboardAnywhere.Game.Trees
             _cmd.Clear();
             _cmd.SetRenderTarget(_target, 0, CubemapFace.Unknown, i);
             _cmd.ClearRenderTarget(false, true, Color.clear);
+            bool sun = !double.IsNaN(sx); // not once up yet: only the sky's
             foreach (var key in _layers.CellsIn(i))
             {
                 var c = _cells[key];
-                _cmd.DrawProcedural(Matrix4x4.identity, _material, 0, MeshTopology.Triangles, 6, c.count, c.props);
+                if (sun) _cmd.DrawProcedural(Matrix4x4.identity, _material, 0, MeshTopology.Triangles, 6, c.count, c.props);
+                if (i == 0) _cmd.DrawProcedural(Matrix4x4.identity, _material, 1, MeshTopology.Triangles, 6, c.count, c.props);
             }
             Graphics.ExecuteCommandBuffer(_cmd);
             Bind();

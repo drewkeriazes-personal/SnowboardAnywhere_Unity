@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Ride
@@ -26,6 +27,16 @@ namespace SnowboardAnywhere.Game.Ride
         readonly Dictionary<object, List<float[]>> _cylinders = new Dictionary<object, List<float[]>>();
         readonly Dictionary<object, List<float[]>> _brush = new Dictionary<object, List<float[]>>();
 
+        readonly Dictionary<object, List<float[]>> _posts = new Dictionary<object, List<float[]>>();
+        readonly List<(double[][] points, double top)> _blocks = new List<(double[][], double)>();
+
+        /// <summary>the posts and standing people in now, not trunks or rocks: the collider's own entries, whose owner may still move them</summary>
+        public IEnumerable<float[]> Posts => _posts.Values.SelectMany(p => p);
+        /// <summary>the buildings' walls and their tops (pack z)</summary>
+        public IReadOnlyList<(double[][] points, double top)> Blocks => _blocks;
+        /// <summary>up by one each time a post or a building comes or goes</summary>
+        public int BuiltChanges { get; private set; }
+
         static List<float[]> Of(Dictionary<object, List<float[]>> map, object owner)
         {
             if (!map.TryGetValue(owner, out var l)) map[owner] = l = new List<float[]>();
@@ -38,6 +49,11 @@ namespace SnowboardAnywhere.Game.Ride
         {
             var e = Collider.add(x, y, radius, zBase, zTop, kind, ground, tapers);
             Of(_cylinders, owner).Add(e);
+            if (kind == 0 && !tapers && double.IsNaN(ground))
+            {
+                Of(_posts, owner).Add(e);
+                BuiltChanges++;
+            }
             return e;
         }
 
@@ -60,12 +76,18 @@ namespace SnowboardAnywhere.Game.Ride
         public void SetWall(float[] wall, bool on) => Collider.setWallActive(wall, on);
 
         /// <summary>a building, counter-clockwise, for the session</summary>
-        public void Footprint(double[][] pts, double zBase, double zTop) => Collider.addFootprint(pts, zBase, zTop);
+        public void Footprint(double[][] pts, double zBase, double zTop)
+        {
+            Collider.addFootprint(pts, zBase, zTop);
+            _blocks.Add((pts, zTop));
+            BuiltChanges++;
+        }
 
         /// <summary>take out everything `owner` added, and only that</summary>
         public void Drop(object owner)
         {
             if (_cylinders.TryGetValue(owner, out var c)) { Collider.removeAll(c); _cylinders.Remove(owner); }
+            if (_posts.Remove(owner)) BuiltChanges++;
             if (_brush.TryGetValue(owner, out var b)) { foreach (var e in b) Collider.removeBrush(e); _brush.Remove(owner); }
         }
     }

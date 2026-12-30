@@ -108,6 +108,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain, out var sky);
             var scene = new StillScene(stream, cam, terrain, sky) { Conditions = conditions };
+            Object.FindFirstObjectByType<Buildings.Buildings>()?.Fill(scene.Standing);
             if (conditions != null)
             {
                 Debug.Log($"StillCapture: {conditions}: trees {conditions.Trees}, forest {conditions.Forest}, "

@@ -111,6 +111,16 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void TheSkysShadeIsSwitchedLiveWholeOrByPart()
+        {
+            Assert.That(Args().NoSkyShade, Is.Null);
+            Assert.That(Args("-noskyshade").NoSkyShade, Is.Empty);
+            Assert.That(Args("-noskyshade", "-debug").NoSkyShade, Is.Empty, "the next option is not its list");
+            Assert.That(Args("-noskyshade", "rider,trees").NoSkyShade, Is.EqualTo("rider,trees"));
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "noskyshade").Live, Is.True);
+        }
+
+        [Test]
         public void NoForestSoundIsALiveFlag()
         {
             Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");

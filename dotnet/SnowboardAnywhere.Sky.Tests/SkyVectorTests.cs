@@ -119,7 +119,9 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                     Near(sky.SunColor, tsColor, 1e-7, 1e-9, at + " sunColor");
                     Near(sky.Exposure, row.GetProperty("exposure").GetDouble(), at + " exposure");
                 }
-                Near(sky.Shadow, row.GetProperty("shadow").GetDouble(), at + " shadow");
+                // TS keeps the sun's shadow in a storm; here no grey sky casts one (docs/port-decisions.md)
+                double tsShadow = row.GetProperty("shadow").GetDouble();
+                Near(sky.Shadow, sky.Storm ? 0 : tsShadow, at + " shadow");
                 if (!golden)
                 {
                     Near(sky.HemiIntensity, row.GetProperty("hemiIntensity").GetDouble(), at + " hemiIntensity");

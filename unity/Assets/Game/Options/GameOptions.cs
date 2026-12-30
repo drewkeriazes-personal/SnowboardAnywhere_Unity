@@ -107,6 +107,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nocloudshade", OptionKind.Flag, true, "no shadows of the clouds on the mountain, for the A/B (FEAT-792)"),
             new OptionSpec("noskyside", OptionKind.Flag, true,
                 "the sky's fill the same on every side, for the A/B: shade no warmer toward the sun"),
+            new OptionSpec("noskyshade", OptionKind.FlagOrText, true,
+                "no soft shade on the snow under what hides the sky, for the A/B; bare: none at all, or a list of rider, trees, rails, built"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("oldsnow", OptionKind.Flag, true,
@@ -444,6 +446,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoMountainShade => Has("nomountainshade");
         public bool NoCloudShade => Has("nocloudshade");
         public bool NoSkySide => Has("noskyside");
+        /// <summary>the parts left out of the sky's shade (Sky.SkyShadeParts): "" when bare, null when absent</summary>
+        public string NoSkyShade => Text("noskyshade");
         public bool NoForestSound => Has("noforestsound");
         public bool OldSnow => Has("oldsnow");
         public string Groomed => Text("groomed");
