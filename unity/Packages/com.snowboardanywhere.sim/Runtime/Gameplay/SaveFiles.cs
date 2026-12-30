@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Sim
         public const int VERSION = 1;
         public static readonly string[] PREFIXES = { "ghost:", "outrun:", "pressBest:", "spawn:" };
         public static readonly string[] KEYS = { "run-pbs", "session-day", "favoriteResorts", FunTried };
-        /// <summary>the ids of the Fun stuff page's things already tried, a JSON list; the browser game has none</summary>
+        /// <summary>the ids of the What's new page's things already tried, a JSON list; the browser game has none</summary>
         public const string FunTried = "funTried";
 
         public sealed class Result

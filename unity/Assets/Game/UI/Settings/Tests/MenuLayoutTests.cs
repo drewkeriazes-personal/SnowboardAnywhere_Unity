@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var menu = VailMenu();
             var pause = new PauseMenu(s, _ => { }, () => Time.realtimeSinceStartup);
             var settings = new SettingsScreen(s);
-            menu.FunCount = () => 14; // as long as it gets
+            menu.FunNews = () => (13, "Challenge ghosts  ·  Soak up a landing  ·  Rider and outfits"); // as long as it gets
             var fun = Fun(s);
             root.Add(menu.el); root.Add(pause.el); root.Add(settings.el);
             var problems = new List<string>();

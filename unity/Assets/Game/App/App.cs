@@ -313,7 +313,7 @@ namespace SnowboardAnywhere.Game.App
             _gear.Enter();
         }
 
-        /// <summary>the Fun stuff page, over the menu or a paused ride</summary>
+        /// <summary>the What's new page, over the menu or a paused ride</summary>
         public void OpenFun()
         {
             _picker.Close();
@@ -332,7 +332,6 @@ namespace SnowboardAnywhere.Game.App
         public void SwitchResort(string slug)
         {
             NextPack = slug;
-            _fun?.Did(FunDoes.Resorts);
             // TS drops the drop-in position with the pack it was on (MainMenu.ts, FirstRun.ts, ReleaseToast.ts)
             foreach (string at in new[] { "x", "y", "h" }) _options?.Reset(at);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -350,7 +349,6 @@ namespace SnowboardAnywhere.Game.App
         internal void OnRide(Mode m)
         {
             Rides.Pick(m);
-            _fun.Did(m);
             State = AppState.Ride;
             _releases.Riding(true);
             _picker.Close();
@@ -363,7 +361,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>"or drop in from the map": the ride, with the map open over it (as TS Modes.fromMenu)</summary>
-        internal void RideFromMap(Mode m)
+        void RideFromMap(Mode m)
         {
             OnRide(_maps.FromMenu(m));
             OpenMap(fromMenu: true);
@@ -374,7 +372,6 @@ namespace SnowboardAnywhere.Game.App
         {
             if (State != AppState.Ride) return;
             State = AppState.Map;
-            _fun.Did(FunDoes.Map);
             Hud.Prompt(""); // TS ContextPrompt: none over the map
             Hud.Labels(null, false, false); // the map and the mountain view draw their own peaks
             RideFlow.ReleaseCursor();

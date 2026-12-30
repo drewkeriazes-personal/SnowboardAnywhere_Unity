@@ -32,10 +32,10 @@ namespace SnowboardAnywhere.Game.UI
         public event Action<string> OpenSettings;
         /// <summary>Gear, in the corner: the gear room (the app says so on the note line while the resort still loads)</summary>
         public event Action OpenGear;
-        /// <summary>Fun stuff, in the corner: the page of things to try</summary>
+        /// <summary>What's new, under RIDE: the page of what came out lately</summary>
         public event Action OpenFun;
-        /// <summary>how many of them are new, asked each time the button is drawn</summary>
-        public Func<int> FunCount { get; set; }
+        /// <summary>how many of them are new and the names to show, asked each time the link is drawn</summary>
+        public Func<(int count, string names)> FunNews { get; set; }
         /// <summary>Quit, in the corner: close the game</summary>
         public event Action QuitGame;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
@@ -48,8 +48,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool ready { get; private set; }
         public string note => noteEl.text;
 
-        readonly Button ride, fun;
-        readonly Label rideMode, noteEl, loadLabel;
+        readonly Button ride;
+        readonly Label rideMode, noteEl, loadLabel, newsCount, newsNames;
         readonly VisualElement loadFill, seg;
         /// <summary>RIDE or the map pressed while loading (TS waiting)</summary>
         Action<Mode> waiting;
@@ -73,8 +73,6 @@ namespace SnowboardAnywhere.Game.UI
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
             account = Add(corner, "account");
-            fun = Link(corner, "FUN STUFF", () => OpenFun?.Invoke());
-            fun.name = "fun-link";
             Link(corner, "GEAR", PressGear).name = "gear-link";
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
                 Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
@@ -94,6 +92,13 @@ namespace SnowboardAnywhere.Game.UI
             resetEl = Link(start, "reset to resort start", () => ResetStart?.Invoke());
             resetEl.style.display = DisplayStyle.None;
             noteEl = Text(go, "note", "");
+            var news = new Button(() => OpenFun?.Invoke()) { name = "fun-link" };
+            news.AddToClassList("news");
+            go.Add(news);
+            var newsHead = Add(news, "news-head");
+            Text(newsHead, "news-title", "WHAT'S NEW ›");
+            newsCount = Text(newsHead, "news-count", "");
+            newsNames = Text(news, "news-names", "");
 
             Add(el, "spacer");
             // the card row scrolls sideways where it does not fit (TS #menu .cards overflow-x: auto, narrow)
@@ -206,7 +211,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.style.display = DisplayStyle.Flex;
             Note("");
-            ShowFunCount();
+            ShowNews();
             nav.Focus(ride);
         }
 
@@ -226,11 +231,13 @@ namespace SnowboardAnywhere.Game.UI
             Map?.Invoke(mode);
         }
 
-        /// <summary>the Fun stuff button with how many are new, asked again after one may have been tried</summary>
-        public void ShowFunCount()
+        /// <summary>the What's new link with how many and which, asked again after one may have been tried</summary>
+        public void ShowNews()
         {
-            string news = FunState.CountText(FunCount?.Invoke() ?? 0);
-            fun.text = news == "" ? "FUN STUFF" : $"FUN STUFF ({news})";
+            var (count, names) = FunNews?.Invoke() ?? (0, "");
+            newsCount.text = FunState.CountText(count).ToUpperInvariant();
+            newsCount.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            newsNames.text = names;
         }
 
         public void PressGear() => OpenGear?.Invoke();

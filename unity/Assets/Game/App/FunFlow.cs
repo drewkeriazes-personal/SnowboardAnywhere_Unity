@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
-    /// The Fun stuff page over the main menu or a paused ride, and what its buttons do: a setting switched, or the menu
+    /// The What's new page over the main menu or a paused ride, and what its buttons do: a setting switched, or the menu
     /// closed and the player taken there. <see cref="FunState"/> has the rules; this reads the game for it and acts.
     /// </summary>
     sealed class FunFlow
@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.App
             Sheet.Cards = () => _state.Cards(World(), keys);
             Sheet.Pressed = Press;
             Sheet.FlagsPressed = OpenFlags;
-            _menu.FunCount = Count;
+            _menu.FunNews = () => (Count(), _state.Headline(World()));
             _pause.funCount = Count;
             _pause.closeFun = Sheet.Close;
             _rides.LiftTip = () => _state.Tip(World(), _tips++);
@@ -52,17 +52,10 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>done from outside the page too: its tag goes</summary>
         public void Did(FunDoes what) => _state.Did(what);
 
-        public void Did(Mode m)
-        {
-            if (m == Mode.trial) Did(FunDoes.Trial);
-            else if (m == Mode.outrun) Did(FunDoes.Outrun);
-        }
-
         /// <summary>the cards tagged NEW, for the menus' buttons; asked as they are drawn, so what was done since counts</summary>
         int Count()
         {
             _state.CountSwitchedOn();
-            Did(_rides.Modes.Current);
             return _state.NewCount(World());
         }
 
@@ -93,13 +86,13 @@ namespace SnowboardAnywhere.Game.App
                 return;
             }
             _menu.el.style.visibility = Visibility.Visible;
-            _menu.ShowFunCount();
+            _menu.ShowNews();
         }
 
         /// <summary>the resort has loaded behind the page: its places can be gone to, and what it has can be counted</summary>
         public void Loaded()
         {
-            _menu.ShowFunCount();
+            _menu.ShowNews();
             if (Sheet.IsOpen) Sheet.Fill();
         }
 
@@ -124,7 +117,6 @@ namespace SnowboardAnywhere.Game.App
                 Pipe = parks?.PipeDropIn() != null,
                 Lamps = _resort.Pack.Features.Lights?.Poles.Any(LampField.Whole) == true,
                 Courses = !loading && _rides.Modes.EnsureTrial().All.Count > 0,
-                OutrunRunning = _rides.OutrunRunning,
                 ReplayBlocked = _rides.Paused ? _rides.Replays.Blocked(_rides.OutrunRunning) : null,
                 Sure = _sure.Armed,
             };
@@ -145,7 +137,6 @@ namespace SnowboardAnywhere.Game.App
                     else Sheet.Fill();
                     break;
                 case FunPress.Go:
-                    if (e.Does == FunDoes.Resorts && !Sure(e)) break;
                     _state.Try(e);
                     Go(e.Does);
                     break;
@@ -173,10 +164,6 @@ namespace SnowboardAnywhere.Game.App
                 case FunDoes.Pipe: Move(_scene.Parks.PipeDropIn()); break;
                 case FunDoes.Lamps: ToLamps(); break;
                 case FunDoes.Gear: Sheet.Close(); _app.OpenGear(); break;
-                case FunDoes.Outrun:
-                    if (Resume()) _rides.Modes.RideOutrun();
-                    else _app.OnRide(Mode.outrun);
-                    break;
                 case FunDoes.Trial:
                     if (Resume()) _rides.Modes.RideCourse(NearestCourse());
                     else _app.OnRide(Mode.trial);
@@ -184,11 +171,6 @@ namespace SnowboardAnywhere.Game.App
                 case FunDoes.Replay:
                     if (Resume()) _rides.OpenReplay();
                     break;
-                case FunDoes.Map:
-                    if (Resume()) _app.OpenMap();
-                    else _app.RideFromMap(Mode.free);
-                    break;
-                case FunDoes.Resorts: PickResort(); break;
             }
         }
 

@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI.Tests
 {
     /// <summary>
-    /// The Fun stuff page alone, on a virtual keyboard and pad: every card is one stop, Enter and A press its button, the tag
+    /// The What's new page alone, on a virtual keyboard and pad: every card is one stop, Enter and A press its button, the tag
     /// goes once it is tried, the keys named follow the device, and Esc gives the menu under it back.
     /// </summary>
     public sealed class FunSheetTests : InputTestFixture
@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator DownWalksEveryCardInOrderAndEachIsInView()
         {
             var walked = new List<string>();
-            for (int i = 0; i < FunList.All.Count; i++)
+            for (int i = 0; i < FunList.All.Count - 1; i++)
             {
                 var f = _sheet.nav.focused;
                 walked.Add(f.name);
@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 Assert.LessOrEqual(f.worldBound.yMax, view.yMax + 1.5f, f.name);
                 yield return Tap(_keys.downArrowKey);
             }
-            CollectionAssert.AreEqual(FunList.All.Select(e => "fun-" + e.Id), walked);
+            CollectionAssert.AreEqual(FunList.All.Where(e => e.Id != "night-lights").Select(e => "fun-" + e.Id), walked, "Vail has no lamps");
         }
 
         [UnityTest]
@@ -176,10 +176,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.IsNull(MenuNav.top);
             _sheet.Open(_under, "Vail", false, () => { });
             Assert.AreSame(Card(FunList.All[0].Id), _sheet.nav.focused);
-            _sheet.nav.Focus(Card("skis"));
+            _sheet.nav.Focus(Card("helmet-cam"));
             _sheet.Close();
             _sheet.Open(_under, "Vail", true, () => { });
-            Assert.AreSame(Card("skis"), _sheet.nav.focused, "back from Feature flags");
+            Assert.AreSame(Card("helmet-cam"), _sheet.nav.focused, "back from Feature flags");
         }
     }
 }

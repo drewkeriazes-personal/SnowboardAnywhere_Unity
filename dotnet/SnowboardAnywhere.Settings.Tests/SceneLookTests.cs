@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(SnowDay.spring, Look("snowDay", "Spring").Day);
         }
 
-        /// <summary>the Fun stuff page's night: over the saved hour, under the menu shot's and the replay viewer's</summary>
+        /// <summary>the What's new page's night: over the saved hour, under the menu shot's and the replay viewer's</summary>
         [Test]
         public void NightHeldForTheRideLeavesTheSettingAlone()
         {

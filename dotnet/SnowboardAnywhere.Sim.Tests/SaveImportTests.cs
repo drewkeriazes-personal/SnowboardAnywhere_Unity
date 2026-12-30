@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(store.getItem("session-day"), Is.EqualTo("{\"date\":\"2026-11-30\",\"vertical\":944,\"runs\":1,\"lifts\":0}"));
         }
 
-        /// <summary>the Fun stuff page's tags put away on either PC stay away</summary>
+        /// <summary>the What's new page's tags put away on either PC stay away</summary>
         [Test]
         public void WhatWasTriedOnEitherSideStaysTried()
         {

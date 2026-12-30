@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -8,10 +10,10 @@ namespace SnowboardAnywhere.Game.UI
     {
         /// <summary>nothing to switch and nowhere to go: the card only says it is there</summary>
         Nothing,
-        Switch, Park, Pipe, Lamps, Gear, Outrun, Trial, Replay, Map, Resorts,
+        Switch, Park, Pipe, Lamps, Gear, Trial, Replay,
     }
 
-    /// <summary>One card of the Fun stuff page: what it is, when it came out and what its button does.</summary>
+    /// <summary>One card of the What's new page: what it is, when it came out and what its button does.</summary>
     public sealed class FunEntry
     {
         /// <summary>saved once it is tried, so it never changes</summary>
@@ -48,14 +50,17 @@ namespace SnowboardAnywhere.Game.UI
     }
 
     /// <summary>
-    /// The fun things in the game, newest first. To add one, put it at the top with <see cref="Next"/> for its day; the release
-    /// it ships in dates it. A new kind of button is a <see cref="FunDoes"/> that <see cref="FunState"/> describes and the
+    /// What came out lately that a player could miss, newest first and the best first within a release: a pick, not every change,
+    /// and nothing the main menu already shows (the modes, skis, the map, the resorts). To add one, put it at the top with
+    /// <see cref="Next"/> for its day; the release it ships in dates it. A new kind of button is a <see cref="FunDoes"/> that <see cref="FunState"/> describes and the
     /// app's FunFlow carries out.
     /// </summary>
     public static class FunList
     {
         /// <summary>not released yet; tools/release/package.mjs warns while a card still says so</summary>
         public static readonly DateTime? Next = null;
+        /// <summary>how long before the newest release a card moves down to the ones the player may have missed</summary>
+        const int LateDays = 8;
         static DateTime Dec(int day) => new DateTime(2026, 12, day);
 
         public static readonly IReadOnlyList<FunEntry> All = new[]
@@ -68,8 +73,13 @@ namespace SnowboardAnywhere.Game.UI
                 Row = "ghostAbilities", Needs = "timeTrials", Then = FunDoes.Trial,
                 KeyWords = "{0} goes to the nearest course", Actions = new[] { "trial" },
             },
+            new FunEntry("landings", "Soak up a landing", "In Realistic, hold your grab to the snow and your legs take the hit from a bigger drop.",
+                Dec(30), FunDoes.Nothing) { OnAtFirst = true, KeyWords = "{0} in the air", Actions = new[] { "grab" } },
             new FunEntry("night-lights", "Night lights", "Ride lit runs and parks after dark.", Dec(30), FunDoes.Lamps),
-            new FunEntry("mountain-sounds", "New sounds", "Recorded snow, lifts, birds and lodges.", Dec(28), FunDoes.Nothing),
+            new FunEntry("pumping", "Pump for speed", "In Realistic, squat over the top of a roller and let go in the dip to come out faster.",
+                Dec(28), FunDoes.Nothing) { OnAtFirst = true, KeyWords = "{0} to squat", Actions = new[] { "grab" } },
+            new FunEntry("mountain-sounds", "New sounds", "Recorded snow, lifts, birds and lodges.", Dec(28), FunDoes.Nothing)
+                { OnAtFirst = true },
             new FunEntry("superpipe", "Superpipe", "Ride wall to wall, air over the lip.", Dec(23), FunDoes.Pipe)
                 { FoundAt = "Breckenridge" },
             new FunEntry("terrain-parks", "Terrain parks", "Jumps, rails and boxes, built into the snow.", Dec(23), FunDoes.Park)
@@ -84,17 +94,17 @@ namespace SnowboardAnywhere.Game.UI
                 { Row = "otherRiders" },
             new FunEntry("replays", "Replays", "Watch your last run from any camera.", Dec(13), FunDoes.Replay)
                 { KeyWords = "{0} opens it while you ride", Actions = new[] { "replay" } },
-            new FunEntry("skis", "Skis", "Two planks and poles instead of a board.", Dec(13), FunDoes.Switch)
-                { Row = "discipline", On = "ski", Off = "board" },
-            new FunEntry("time-trials", "Time trials", "Race the ghost of your best run, gate to gate.", Dec(11), FunDoes.Trial),
-            new FunEntry("outrun", "Outrun", "A snow monster chases you down the mountain.", Dec(1), FunDoes.Outrun)
-                { KeyWords = "{0} boosts", Actions = new[] { "boost" } },
-            new FunEntry("map-drop", "Drop in anywhere", "Pick a spot on the 3D mountain and ride from it.", Dec(1), FunDoes.Map)
-                { KeyWords = "{0} opens it while you ride", Actions = new[] { "map" } },
             new FunEntry("helmet-cam", "Helmet cam", "See the run from your head.", Dec(1), FunDoes.Switch)
                 { Row = "camera", On = "helmet", Off = "chase", KeyWords = "{0} changes the camera", Actions = new[] { "camera" } },
-            new FunEntry("more-resorts", "More resorts", "Real mountains to download and ride.", Dec(1), FunDoes.Resorts),
         };
+
+        /// <summary>the heading a card stands under</summary>
+        public static string Heading(FunEntry e)
+        {
+            if (e.Day == null) return "LATEST";
+            return e.Day < All.Max(x => x.Day).Value.AddDays(-LateDays) ? "YOU MAY HAVE MISSED"
+                : e.Day.Value.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant();
+        }
 
         /// <summary>named only: there is nothing to press yet</summary>
         public static readonly IReadOnlyList<string> ComingSoon = new[]

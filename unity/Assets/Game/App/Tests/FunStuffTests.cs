@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
-    /// The Fun stuff page through Main.unity: over the live menu and a paused ride, a switch that acts at once, the ways
+    /// The What's new page through Main.unity: over the live menu and a paused ride, a switch that acts at once, the ways
     /// out of the pause, and going somewhere without touching the saved start. Play mode, with packs/synth, and
     /// packs/breckenridge for the parks synth has none of.
     /// </summary>
@@ -73,14 +73,14 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             Assert.NotNull(Page, "the page is up");
             Assert.AreEqual(Visibility.Hidden, _app.Menu.el.style.visibility.value, "the menu steps out");
-            yield return PressCard("skis");
-            Assert.AreEqual("ski", _app.Settings.str("discipline"));
-            Assert.AreEqual("ski", _app.Menu.discipline, "the menu's own switch follows");
+            yield return PressCard("helmet-cam");
+            Assert.AreEqual("helmet", _app.Settings.str("camera"));
             MenuNav.top.Handle(Intent.back, true);
             Assert.Null(Page);
             Assert.AreEqual(Visibility.Visible, _app.Menu.el.style.visibility.value);
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "the menu has the keys");
-            StringAssert.Contains("(1 new)", link.text, "of the newest release synth has only the ghosts, and the page was read");
+            Assert.AreEqual("1 NEW", link.Q<Label>(className: "news-count").text, "of the newest release synth has only the ghosts, and the page was read");
+            StringAssert.Contains("Challenge ghosts", link.Q<Label>(className: "news-names").text);
         }
 
         [UnityTest, Timeout(600000)]
@@ -107,13 +107,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.SettingsScreen.Close();
             Assert.NotNull(Page, "back from Feature flags to the page");
 
-            yield return PressCard("more-resorts");
+            yield return PressCard("superpipe");
             Assert.True(_app.Rides.Paused, "one press only asks: it would end the ride");
-            StringAssert.Contains("again", Page.Q("fun-more-resorts").Q<Button>().text);
+            StringAssert.Contains("again", Page.Q("fun-superpipe").Q<Button>().text);
 
-            yield return PressCard("outrun");
+            yield return PressCard("replays");
             Assert.False(_app.Rides.Paused);
-            Assert.True(_app.Rides.Outrun.active, "the chase is on");
         }
 
         /// <summary>out of a chase from the pause, then from the main menu, where a ride has to start first</summary>

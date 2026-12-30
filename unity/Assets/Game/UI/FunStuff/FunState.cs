@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.UI
         public bool Riding;
         /// <summary>built in this resort's snow, not only listed in its pack</summary>
         public bool Parks, Pipe;
-        public bool Lamps, Courses, OutrunRunning;
+        public bool Lamps, Courses;
         /// <summary>why the replay cannot open, or null</summary>
         public string ReplayBlocked;
         /// <summary>the card whose button leaves a paused ride and waits for its second press, or null</summary>
@@ -44,13 +44,15 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the line naming its key, "" for none</summary>
         public readonly string Key;
         public readonly FunPress Press;
+        /// <summary>false leaves it off the page: the lamps where there are none, as no other resort is known to have them</summary>
+        public readonly bool Shown;
 
-        public FunCard(bool isNew, string status, string button, string key, FunPress press) =>
-            (New, Status, Button, Key, Press) = (isNew, status, button, key, press);
+        public FunCard(bool isNew, string status, string button, string key, FunPress press, bool shown) =>
+            (New, Status, Button, Key, Press, Shown) = (isNew, status, button, key, press, shown);
     }
 
     /// <summary>
-    /// The Fun stuff page's rules without Unity: which entries were tried (saved apart from the settings, so Reset all does
+    /// The What's new page's rules without Unity: which entries were tried (saved apart from the settings, so Reset all does
     /// not bring the tags back), what each card says, what its button does, and which one a lift ride names.
     /// </summary>
     public sealed class FunState
@@ -93,6 +95,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the resort has it, whatever the player is doing right now</summary>
         bool CanDoHere(FunEntry e, FunWorld w)
         {
+            if (e.Does == FunDoes.Nothing) return true;
             (w.Loading, w.Riding, w.ReplayBlocked) = (false, true, null);
             var press = Press(e, w);
             return press != FunPress.None && press != FunPress.OtherResort;
@@ -106,6 +109,17 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public int NewCount(FunWorld w) => News(w).Count;
+
+        /// <summary>the names on the main menu's link: the first of the new ones, or of the page once they are all tried</summary>
+        public string Headline(FunWorld w)
+        {
+            var news = News(w);
+            return string.Join("  ·  ", (news.Count > 0 ? news : FunList.All.Where(e => Shown(e, w))).Take(HeadlineCards).Select(e => e.Title));
+        }
+
+        const int HeadlineCards = 3;
+
+        static bool Shown(FunEntry e, FunWorld w) => e.Does != FunDoes.Lamps || w.Lamps;
 
         /// <summary>these are tried; ids of another build stay in the save</summary>
         void Try(IEnumerable<FunEntry> entries)
@@ -167,7 +181,7 @@ namespace SnowboardAnywhere.Game.UI
             return FunList.All.Select(e =>
             {
                 var (status, button, press) = Now(e, w);
-                return new FunCard(news.Contains(e), status, button, KeyLine(e, keys), press);
+                return new FunCard(news.Contains(e), status, button, KeyLine(e, keys), press, Shown(e, w));
             }).ToList();
         }
 
@@ -180,23 +194,17 @@ namespace SnowboardAnywhere.Game.UI
             {
                 case FunDoes.Nothing: return ("Always on", "", FunPress.None);
                 case FunDoes.Switch: return Switch(e, w);
-                case FunDoes.Resorts: return ($"You are at {w.Resort}", ResortButton(e, w), FunPress.Go);
             }
             if (w.Loading) return NotLoaded;
             switch (e.Does)
             {
                 case FunDoes.Park: return Place(e, w, w.Parks, "park");
                 case FunDoes.Pipe: return Place(e, w, w.Pipe, "pipe");
-                case FunDoes.Trial: return Place(e, w, w.Courses, "courses");
-                // no button for another resort: no published pack has lamps
-                case FunDoes.Lamps: return w.Lamps ? Place(e, w, true, "") : ($"No lit runs at {w.Resort}", "", FunPress.None);
-                case FunDoes.Outrun:
-                    return w.OutrunRunning ? ("Running now", "Start again", FunPress.Go) : ("", "Start the chase", FunPress.Go);
+                case FunDoes.Lamps: return Place(e, w, w.Lamps, "lit runs");
                 case FunDoes.Replay:
                     if (!w.Riding) return ("Ride first, then watch it back", "", FunPress.None);
                     return w.ReplayBlocked != null ? (w.ReplayBlocked, "", FunPress.None) : ("", "Watch", FunPress.Go);
                 case FunDoes.Gear: return ("", "Open", FunPress.Go);
-                case FunDoes.Map: return ("", "Open the map", FunPress.Go);
                 default: throw new ArgumentOutOfRangeException(nameof(e), e.Does, "a card with no words");
             }
         }
@@ -243,7 +251,7 @@ namespace SnowboardAnywhere.Game.UI
             var left = Untried(w);
             if (left.Count == 0) return null;
             var e = left[n % left.Count];
-            return $"{e.Title}: {char.ToLowerInvariant(e.Line[0])}{e.Line.Substring(1)} Pause > Fun stuff";
+            return $"{e.Title}: {char.ToLowerInvariant(e.Line[0])}{e.Line.Substring(1)} Pause > What's new";
         }
     }
 }

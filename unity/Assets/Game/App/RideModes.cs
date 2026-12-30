@@ -192,7 +192,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// the rider put down somewhere in Free ride (the Fun stuff page): the run, the chase and the trial there were end. A
+        /// the rider put down somewhere in Free ride (the What's new page): the run, the chase and the trial there were end. A
         /// restart comes back here for as long as this Free ride lasts; where the next ride starts is left alone, unlike a
         /// map drop-in
         /// </summary>

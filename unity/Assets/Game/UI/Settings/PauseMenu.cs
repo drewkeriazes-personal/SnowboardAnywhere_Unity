@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// FEAT-455 (U-72): the TS FEAT-128 pause menu (ui/PauseMenu.ts, layout B): one column on the left over the live
-    /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Gear, Fun stuff, Settings; the quick toggles
+    /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Gear, What's new, Settings; the quick toggles
     /// (camera, weather, time of day, music; left / right change them at once) with Weather opening to Snow, New snow and
     /// Valley fog under it (FEAT-169); Quit to main menu and Quit game beside the hint bar, each pressed twice. Mode opens its own screen: Free
     /// ride, a time trial course, or Outrun with its options. B / Esc resumes. The quick rows are SettingsRows' rows.
@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.UI
         public Action openSettings;
         /// <summary>the gear room from here, the ride still paused behind it</summary>
         public Action openGear;
-        /// <summary>the Fun stuff page over this menu, what is new on it, and shutting it with the pause</summary>
+        /// <summary>the What's new page over this menu, what is new on it, and shutting it with the pause</summary>
         public Action openFun, closeFun;
         public Func<int> funCount;
         /// <summary>closes the Settings screen opened from here, with the pause (a listening slot stops, a change waiting drops)</summary>
@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.UI
             mainEl = SettingsScreen.Add(body, "main");
             var list = SettingsScreen.Add(mainEl, "list");
             foreach (var (a, label) in new[] { ("resume", "RESUME"), ("restart", "RESTART"), ("map", "MAP"), ("mode", "MODE"),
-                ("replay", "REPLAY"), ("gear", "GEAR"), ("fun", "FUN STUFF"), ("settings", "SETTINGS") })
+                ("replay", "REPLAY"), ("gear", "GEAR"), ("fun", "WHAT'S NEW"), ("settings", "SETTINGS") })
             {
                 var b = SettingsScreen.Btn(list, "item", "", () => Press(a));
                 b.name = a;

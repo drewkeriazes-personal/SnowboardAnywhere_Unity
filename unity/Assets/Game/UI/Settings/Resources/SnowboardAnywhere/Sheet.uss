@@ -1,4 +1,4 @@
-/* The side sheets over a menu (SideSheet.cs): the colour wheel, the player's own outfits and the Fun stuff page. Tokens from Theme.uss. */
+/* The side sheets over a menu (SideSheet.cs): the colour wheel, the player's own outfits and the What's new page. Tokens from Theme.uss. */
 .sheet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
 .sheet Button, .sheet Label { margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); -unity-text-align: middle-left; white-space: normal; }
 .sheet .panel { width: 30%; min-width: 380px; max-width: 460px; height: 100%; padding: var(--sp-6) var(--sp-5) var(--sp-4) var(--sp-6); background-color: rgba(16, 10, 6, 0.86); }
@@ -56,7 +56,7 @@
 .sheet .edit { flex-shrink: 0; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
 .sheet .edit > .act { min-height: 38px; margin-top: var(--sp-2); font-size: var(--fs-md); }
 
-/* the Fun stuff page: a card a thing, one focus stop each, its one button lit with it */
+/* the What's new page: a card a thing, one focus stop each, its one button lit with it */
 .sheet .day { flex-shrink: 0; margin: var(--sp-3) 0 var(--sp-2) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
 .sheet .fun { flex-shrink: 0; margin-bottom: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: var(--line); background-color: var(--fill); }
 .sheet .fun:hover { background-color: var(--fill-hi); }

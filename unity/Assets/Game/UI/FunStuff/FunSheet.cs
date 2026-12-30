@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,7 +7,7 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// The Fun stuff page: <see cref="FunList"/>'s cards, newest first under the day they came out, one focus stop each.
+    /// The What's new page: <see cref="FunList"/>'s cards, newest first under the day they came out, one focus stop each.
     /// What a card says is <see cref="FunState"/>'s; what its button does is the opener's.
     /// </summary>
     public sealed class FunSheet : SideSheet
@@ -45,10 +44,9 @@ namespace SnowboardAnywhere.Game.UI
             _flags = SettingsScreen.Btn(_list, "flags", "Feature flags ›", () => FlagsPressed());
             _flags.name = "fun-flags";
             _flags.AddToClassList("nav");
-            foreach (var day in FunList.All.GroupBy(e => e.Day))
+            foreach (var day in FunList.All.GroupBy(FunList.Heading))
             {
-                SettingsScreen.Text(_list, "day",
-                    day.Key?.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant() ?? "NEXT RELEASE");
+                SettingsScreen.Text(_list, "day", day.Key);
                 foreach (var e in day) _cards.Add(Build(e));
             }
             SettingsScreen.Text(_list, "day", "COMING SOON");
@@ -104,7 +102,7 @@ namespace SnowboardAnywhere.Game.UI
             _closed = closed;
             if (!back) _at = null;
             Fill();
-            Show(over, true, resort, "Fun stuff");
+            Show(over, true, resort, "What's new");
         }
 
         /// <summary>every card as it stands now, and the hints that name the focused one's button</summary>
@@ -118,6 +116,7 @@ namespace SnowboardAnywhere.Game.UI
         static void Draw(CardView c, FunCard now)
         {
             c.Now = now;
+            c.El.style.display = Shown(now.Shown);
             c.Tag.style.display = Shown(now.New);
             c.Status.text = now.Status;
             c.Status.EnableInClassList("on", now.Status == "On");

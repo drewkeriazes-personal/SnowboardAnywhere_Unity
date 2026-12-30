@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Game.App
                 onClose = () =>
                 {
                     _menu.el.style.visibility = Visibility.Visible;
-                    _menu.ShowFunCount(); // a switch, or an import, can have changed it
+                    _menu.ShowNews(); // a switch, or an import, can have changed it
                     closed?.Invoke();
                 },
             });

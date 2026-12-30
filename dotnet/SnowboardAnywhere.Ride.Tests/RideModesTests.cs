@@ -304,7 +304,7 @@ namespace SnowboardAnywhere.Ride.Tests
             CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
         }
 
-        /// <summary>the Fun stuff page's Take me there, out of every mode: the next ride's start is never saved over</summary>
+        /// <summary>the What's new page's Take me there, out of every mode: the next ride's start is never saved over</summary>
         [TestCase(Mode.free), TestCase(Mode.trial), TestCase(Mode.outrun)]
         public void GoingSomewhereEndsTheModeAndSavesNoStart(Mode from)
         {
