@@ -11,8 +11,8 @@ namespace SnowboardAnywhere.Sim.Tests
         static double Stops(double v, double at, double how, double side)
         {
             var h = Across(v, at, Tip.Right, how, side);
-            double from = h.T, x = h.X;
-            while (h.R.Speed > 0.5 && h.T < from + 12) h.Ride(DT, s => { s.Now.Skate = 0; s.X = x; });
+            double from = h.T, y = h.Y;
+            while (h.R.Speed > 0.5 && h.T < from + 12) h.Ride(DT, s => { s.Now.Skate = 0; s.Y = y; });
             Assert.That(h.Falls, Is.Empty);
             Assert.That(h.R.Speed, Is.LessThanOrEqualTo(0.5));
             return h.T - from;
@@ -37,8 +37,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = Across(v, 90, Tip.Right, 0.6, side);
             h.Ride(1, s =>
             {
-                double wants = Stick(s.R, side, tip, 0.6);
-                s.X = wants; s.Now.Skate = Math.Abs(s.R.Edge) < 3 * D || s.R.Triggers.Planted || !s.R.Triggers.Flat ? 0 : 1;
+                s.Y = Stick(tip, 0.6); s.Now.Skate = Math.Abs(s.R.Edge) < 3 * D || s.R.Triggers.Planted || !s.R.Triggers.Flat ? 0 : 1;
             });
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
         }
@@ -48,7 +47,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var h = Across(3.2, 85, tip, slope: 3);
             double v = h.R.Speed;
-            h.Ride(1, NoSnap(s => { s.Now.Skate = 0; s.X = 0; }));
+            h.Ride(1, NoSnap(s => { s.Now.Skate = 0; s.Y = 0; }));
             Assert.That((h.Falls.Count, h.R.Triggers.Flat, h.R.BrakeAmt), Is.EqualTo((0, false, 0.0)));
             Assert.That(h.R.Speed, Is.GreaterThan(v - 1));
         }
@@ -62,7 +61,7 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(0.1);
             double before = h.R.Speed;
             var hands = h;
-            h.Ride(0.02, s => { s.Now.Skate = 0; s.X = tip == Tip.Flat ? 0 : hands.X; });
+            h.Ride(0.02, s => { s.Now.Skate = 0; s.Y = hands.Y; });
             return 1 - h.R.Speed / before;
         }
 
@@ -80,7 +79,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(sketchy.R.LandingShock, Is.GreaterThan(0.4));
             Assert.That(edged.Tricks, Is.EqualTo(new[] { "Surface 180 to switch" }), "an edge up the hill makes it a carve");
             Assert.That(wrong, Is.GreaterThan(crooked + 0.03));
-            Assert.That(sketchy.Ride(1, s => s.X = 0).Falls, Is.Empty, "and he rides on");
+            Assert.That(sketchy.Ride(1, s => s.Y = 0).Falls, Is.Empty, "and he rides on");
         }
 
         /// <summary>no edge as he lets go, but on its way: he has a moment to stand on it</summary>
@@ -88,7 +87,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AThumbThatTipsItAsHeLetsGoIsInTime()
         {
             var h = Across(9, 85, Tip.Flat);
-            h.Ride(0.6, s => { s.Now.Skate = 0; s.X = 1; });
+            h.Ride(0.6, s => { s.Now.Skate = 0; s.Y = -1; });
             Assert.That((h.Falls.Count, h.R.Triggers.Planted), Is.EqualTo((0, true)));
         }
 
@@ -111,7 +110,7 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(0.3, s => s.Now.Skate = 0);
             Assert.That(h.R.Triggers.Planted);
             double warned = -1;
-            h.Ride(1, s => { s.X = 0; if (warned < 0 && Tipping.Held(s.R).Near > 0) warned = s.T; });
+            h.Ride(1, s => { s.Y = 0; if (warned < 0 && Tipping.Held(s.R).Near > 0) warned = s.T; });
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
             Assert.That(warned, Is.GreaterThan(0));
         }
@@ -121,7 +120,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var h = Across(14, 90, Tip.Right);
             h.Ride(0.2, NoSnap(s => s.Now.Skate = 0));
-            h.Ride(0.8, NoSnap(s => { s.R2 = 1; s.X = 0; }));
+            h.Ride(0.8, NoSnap(s => { s.R2 = 1; s.Y = 0; }));
             Assert.That((h.R.Triggers.Flat, h.R.Triggers.Swung, h.R.BrakeAmt), Is.EqualTo((false, true, 1.0)));
             h.Ride(1, NoSnap(s => s.R2 = 0));
             Assert.That((h.Falls.Count, h.R.BrakeAmt), Is.EqualTo((0, 0.0)));
@@ -147,7 +146,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double x = h.R.X, y = h.R.Y;
             h.Ride(1);
             Assert.That(Geom2D.Length(h.R.X - x, h.R.Y - y), Is.LessThan(0.01));
-            h.Ride(0.5, s => s.X = 0);
+            h.Ride(0.5, s => s.Y = 0);
             Assert.That(h.R.Triggers.Flat, Is.False);
             Assert.That(h.Tricks, Is.EqualTo(at < 100 ? new string[0] : new[] { "Surface 270" }));
         }

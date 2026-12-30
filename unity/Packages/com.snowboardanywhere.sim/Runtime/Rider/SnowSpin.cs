@@ -5,9 +5,9 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// The board spun under him on the snow, in Realistic: the skate button held and a trigger, round to its side with no stop, like
-    /// a <see cref="Butter"/> on the whole board. Across his travel only the edge up the hill holds him: the stick tips the board
-    /// onto it, the other way each half turn, and the more it is tipped the more it brakes. Flat, or on the edge that leads, he
-    /// catches. The button let go sets the board down as it is (<see cref="SwingState.Planted"/>): in line he rides on, across his
+    /// a <see cref="Butter"/> on the whole board. He leans where the stick points, seen from his travel: across it, back is the
+    /// edge up the hill, the only one that holds him, and the more it is tipped the more it brakes. Flat, or on the edge that
+    /// leads, he catches. The button let go sets the board down as it is (<see cref="SwingState.Planted"/>): in line he rides on, across his
     /// edge stops him or he falls. Unity-only (no TS twin).
     /// </summary>
     static class SnowSpin
@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Sim
         const double Drains = 2.5;
         /// <summary>he is warned of what is this far ahead at the pace he turns and tips (s)</summary>
         const double Ahead = 0.2;
+        /// <summary>how long his weight takes from one edge to the other as the board turns under him (s)</summary>
+        const double Goes = 0.1;
         /// <summary>set down further across than this (rad) his edge stops him; nearer, he rides on</summary>
         const double Stays = Math.PI / 4;
         /// <summary>set down, how fast the turn stops (s), and the board comes round where no edge holds it (1/s, at most rad/s)</summary>
@@ -42,7 +44,7 @@ namespace SnowboardAnywhere.Sim
         internal static bool Holds(Rider r, Input raw) =>
             raw.Skate && (r.Triggers.Flat || raw.AcrossLeft > 0 || raw.AcrossRight > 0)
             && Swing.On(r) && r.Discipline == Discipline.Board && r.OnGround && !r.Grinding && !r.InPipe
-            && !raw.JumpHeld && !raw.Brake && !Presses(r, raw);
+            && !raw.JumpHeld && !Presses(r, raw);
 
         /// <summary>he presses an end: mid-spin only once his weight is on it, and it is a butter from there</summary>
         static bool Presses(Rider r, Input raw) => Math.Abs(raw.Lean) > 0.5 && (!r.Triggers.Flat || Math.Abs(r.Lean) > 0.5);
@@ -62,6 +64,7 @@ namespace SnowboardAnywhere.Sim
                 double pull = right ? raw.AcrossRight : raw.AcrossLeft, side = right ? 1 : pull > 0 ? -1 : 0;
                 s.TurnRate = RailTurn.Pace(r, s.TurnRate, side, raw.AcrossKey && pull > 0 ? RailTurn.KeyDepth : pull, dt,
                     r.SpinTune.Build, r.SpinTune.Run);
+                Leans(r, raw, riding);
             }
             else if (!s.Flat) return;
             else if (r.InPipe) Butter.Lay(r);
@@ -73,12 +76,32 @@ namespace SnowboardAnywhere.Sim
             else
             {
                 riding.Skate = s.Tucked = false;
+                Leans(r, raw, riding);
                 if (s.Planted) return;
                 s.Planted = true;
                 // a trigger still down is spent: as a brake it would hold him up whatever his edge does
                 s.Left.Live = s.Right.Live = false;
                 s.Side = s.Want = s.Depth = 0;
             }
+        }
+
+        /// <summary>
+        /// the stick from his travel onto the board, where that is by the time his weight is over: left and right in line, fore and
+        /// aft across. It does nothing else: no press, no sitting back, no way down
+        /// </summary>
+        static void Leans(Rider r, Input raw, Input riding)
+        {
+            r.Triggers.Steer = raw.Steer; r.Triggers.Fore = raw.Fore;
+            riding.Steer = Lean(r, Goes);
+            riding.Fore = 0;
+        }
+
+        /// <summary>the edge the stick asks for (-1 to 1, + the board's right) with the board where it is in `ahead` s</summary>
+        static double Lean(Rider r, double ahead)
+        {
+            var s = r.Triggers;
+            double at = s.Turned + s.TurnRate * ahead;
+            return Math.Max(-1, Math.Min(1, s.Steer * Math.Cos(at) - s.Fore * Math.Sin(at)));
         }
 
         static void Begin(Rider r)
@@ -102,6 +125,16 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         static double Up(double edge, double turned) => edge * Geom2D.Sign(Math.Sin(turned));
 
+        /// <summary>
+        /// where his lean has the board, for the meter: 1 as far over as he can be here on the edge up the hill, -1 on the one that
+        /// leads, 0 flat or in line, where neither is
+        /// </summary>
+        internal static double Tipped(Rider r)
+        {
+            double full = r.WeightAcross.Full > 0 ? Math.Min(EdgeFull, r.WeightAcross.Full) : EdgeFull;
+            return Math.Max(-1, Math.Min(1, r.Edge / full)) * Math.Sin(r.Triggers.Turned);
+        }
+
         /// <summary>his edge holds him where he is</summary>
         internal static bool Holding(Rider r) => r.Triggers.Flat && Up(r.Edge, r.Triggers.Turned) >= Guard(r);
 
@@ -111,16 +144,16 @@ namespace SnowboardAnywhere.Sim
         internal static double Turns(Rider r) => r.Triggers.Flat ? Smears * Math.Cos(r.Triggers.Turned) : 1;
 
         /// <summary>one step on the snow, in the brake's place. False when the board is laid down: the brake has it from here</summary>
-        internal static bool Step(Rider r, RideStep c, double dt, Input input)
+        internal static bool Step(Rider r, RideStep c, double dt)
         {
             var s = r.Triggers;
-            if (s.Planted && Lands(r, c, dt, input)) return false;
+            if (s.Planted && Lands(r, c, dt)) return false;
             double by = s.TurnRate * dt;
             if (RailTurn.Passes(s.Turned, s.Turned + by)) r.Rail.Quarters++;
             s.Turned += by;
             if (c.Spd > FakieSpeed) Along(r, Math.Min(1, dt * HeadFollow) * s.Over);
             Drag(r, c, dt);
-            double edge = EdgeModel.EdgeIn(r, Ahead);
+            double edge = EdgeModel.EdgeIn(r, Ahead, Lean(r, Goes + Ahead / 2));
             s.Hang = Math.Max(0, Math.Min(1, s.Hang + Fills(r, c, s.Turned, r.Edge) * dt));
             double soon = s.Turned + (s.Planted ? 0 : s.TurnRate * Ahead);
             s.Soon = Math.Max(s.Hang, Math.Min(1, s.Hang + Fills(r, c, soon, edge) * Ahead));
@@ -146,7 +179,7 @@ namespace SnowboardAnywhere.Sim
         /// one step of the board set down: his edge holds it where it is, or it comes round to its nearer end by itself. True once it
         /// is near enough, he has stopped or he brakes instead, and it is laid down; what was crooked about it is paid then
         /// </summary>
-        static bool Lands(Rider r, RideStep c, double dt, Input input)
+        static bool Lands(Rider r, RideStep c, double dt)
         {
             var s = r.Triggers;
             double off = OffEnd(s.Turned);
@@ -154,7 +187,7 @@ namespace SnowboardAnywhere.Sim
             if (holds) s.Short = 0;
             else if (s.Short == 0) s.Short = Across(off, Up(r.Edge, s.Turned));
             // stopped, he stands across the hill as after a brake
-            if (Math.Abs(off) < Stays || !holds && c.Spd < ParkSpeed || holds && (s.Side != 0 || input.Brake))
+            if (Math.Abs(off) < Stays || !holds && c.Spd < ParkSpeed || holds && s.Side != 0)
             {
                 double turn = LandingJudge.Share(s.Short / D2R, r.LandTune.Clean, r.LandTune.Catch) * Quick(r, c, Sure);
                 double keeps = 1 - LandingJudge.TurnCost * turn * turn;

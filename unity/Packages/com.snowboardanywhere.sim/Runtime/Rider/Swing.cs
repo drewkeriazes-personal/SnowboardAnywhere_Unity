@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Sim
         public double AfterTuck;
         /// <summary>the stick's side to side as he holds it, before <see cref="Downhill"/> puts the way down into the steer</summary>
         public double Steer;
+        /// <summary>and fore-aft, while the board is spun on the snow: his lean along his travel</summary>
+        public double Fore;
         /// <summary>the way he pushed the stick on the snow (+1 forward, -1 back), until it is back: in the air it does not flip him</summary>
         public double Pushed;
         /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
@@ -81,7 +83,7 @@ namespace SnowboardAnywhere.Sim
         {
             Square();
             Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = Whirl = 0;
-            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
+            FirmLeft = FirmRight = AfterTuck = Steer = Fore = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
             Top = Threw = Checking = Kept = false;
         }
     }

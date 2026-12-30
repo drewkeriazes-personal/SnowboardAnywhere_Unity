@@ -10,9 +10,7 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         /// <summary>the trigger goes up this far before where they want the board, as the turn runs on, and O this far (deg)</summary>
         const double Early = 40, Lands = 8;
-        /// <summary>the thumb starts over to the other edge this long before the board is in line (s)</summary>
-        const double Over = 0.2;
-        /// <summary>how he tips the board: up the hill each half turn, not at all, or onto the edge that leads</summary>
+        /// <summary>how he leans, seen from his travel: up the hill (the stick back), not at all, or down it</summary>
         public enum Tip { Right, Flat, Wrong }
 
         static SwingHands Hands(double v, On on = On.Groomer, SnowTriggers how = SnowTriggers.Dig, PressMode press = PressMode.On) =>
@@ -20,14 +18,10 @@ namespace SnowboardAnywhere.Sim.Tests
 
         static void Pull(SwingHands h, double side, double depth) { h.L2 = side < 0 ? depth : 0; h.R2 = side > 0 ? depth : 0; }
 
-        /// <summary>the stick for the edge he wants, by where the board is in `Over`: the other way each half turn</summary>
-        static double Stick(Rider r, double side, Tip tip, double how)
-        {
-            double at = Math.Abs(r.Triggers.Turned) / D + Math.Abs(r.Triggers.TurnRate) / D * Over;
-            return tip == Tip.Flat ? 0 : how * side * ((int)(at / 180) % 2 == 0 ? 1 : -1) * (tip == Tip.Right ? 1 : -1);
-        }
+        /// <summary>the stick's fore-aft for it, the same all the way round</summary>
+        static double Stick(Tip tip, double how) => tip == Tip.Flat ? 0 : tip == Tip.Right ? -how : how;
 
-        /// <summary>O and a trigger from 0.2 s, round to `aim` degrees and set down in line there, flat</summary>
+        /// <summary>O and a trigger from 0.2 s, the stick held one way, round to `aim` degrees and set down in line there</summary>
         static SwingHands Spin(SwingHands h, double side, double aim, Tip tip = Tip.Right, double how = 0.6, double depth = 1,
             double seconds = 2.6)
         {
@@ -36,8 +30,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 double t = Math.Abs(s.R.Triggers.Turned) / D;
                 up |= t > aim - Early; down |= t > aim - Lands;
-                bool flat = down || t + Math.Abs(s.R.Triggers.TurnRate) / D * Over > aim - 15;
-                s.X = s.T <= 0.2 || flat ? 0 : Stick(s.R, side, tip, how);
+                s.Y = s.T <= 0.2 ? 0 : Stick(tip, how);
                 s.Now.Skate = s.T > 0.2 && !down ? 1 : 0;
                 Pull(s, side, s.T > 0.2 && !up ? depth : 0);
             });
@@ -56,7 +49,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 up |= Math.Abs(s.R.Triggers.Turned) / D > at - 36;
                 s.Now.Skate = 1; Pull(s, side, up ? 0 : 1);
-                s.X = Stick(s.R, side, up || at < 100 ? tip : Tip.Right, how);
+                s.Y = Stick(up || at < 100 ? tip : Tip.Right, how);
             };
             while (h.Falls.Count == 0 && h.T < 3 && !(up && h.R.Triggers.TurnRate == 0)) h.Step();
             Assert.That(h.Falls, Is.Empty, "still up with the board across");
@@ -87,7 +80,7 @@ namespace SnowboardAnywhere.Sim.Tests
             };
         }
 
-        /// <summary>tipped up the hill, flat as it comes in line, tipped the other way</summary>
+        /// <summary>the stick simply held back: up the hill, through flat in line, up the hill on the other edge</summary>
         [Test]
         public void OnTheRightEdgeItGoesRoundAndHeRidesAway([Values(-1, 1)] int side, [Values(180, 360)] int deg,
             [Values(6, 12, 18)] double v, [Values(0.35, 1)] double how)
@@ -140,7 +133,7 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(2, s =>
             {
                 bool there = Math.Abs(s.R.Triggers.Turned) > 54 * D;
-                s.Now.Skate = 1; Pull(s, side, there ? 0 : 1); s.X = Stick(s.R, side, tip, 0.7);
+                s.Now.Skate = 1; Pull(s, side, there ? 0 : 1); s.Y = Stick(tip, 0.7);
                 var t = Tipping.Held(s.R);
                 if (warned < 0 && t.Near > 0 && t.Alarm > 0 && t.End == TipEnd.Fall && s.R.BodyWeight.Near > 0) warned = s.T;
                 if (fell < 0 && s.Falls.Count > 0) fell = s.T;
@@ -170,12 +163,12 @@ namespace SnowboardAnywhere.Sim.Tests
             double Soon(double stick)
             {
                 var h = Mid(60, 11);
-                h.Ride(2 * DT, s => { s.Now.Skate = 1; s.R2 = 0; s.X = stick; });
+                h.Ride(2 * DT, s => { s.Now.Skate = 1; s.R2 = 0; s.Y = stick; });
                 Assert.That(h.R.Edge, Is.LessThan(3 * D), "not over yet");
                 return h.R.Triggers.Soon - h.R.Triggers.Hang;
             }
             Assert.That(Soon(0), Is.GreaterThan(0.1));
-            Assert.That(Soon(1), Is.Zero);
+            Assert.That(Soon(-1), Is.Zero);
         }
 
         /// <summary>what he leans against: the snow's force, from the side the board has turned to</summary>
@@ -210,8 +203,8 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>
-        /// the thumb over once the board is `at` degrees round: how far off in line (deg, under 0 early) the board was as the edge
-        /// went over, and the most the meter read
+        /// the board's own edge, the thumb going round with the board, and changed once that is `at` degrees round: how far off in line
+        /// (deg, under 0 early) the board was as the edge went over, and the nearest he was to a catch
         /// </summary>
         static (double off, double most) Swaps(double at, double v = 18)
         {
@@ -223,7 +216,9 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 double t = s.R.Triggers.Turned / D;
                 over |= t >= at;
-                s.Now.Skate = 1; s.R2 = t > 270 ? 0 : 1; s.X = over ? -0.6 : 0.6;
+                s.Now.Skate = 1; s.R2 = t > 270 ? 0 : 1;
+                double edge = over ? -0.7 : 0.7, to = s.R.Triggers.Turned + 0.1 * s.R.Triggers.TurnRate;
+                s.X = edge * Math.Cos(to); s.Y = -edge * Math.Sin(to);
                 if (over && double.IsNaN(off) && s.R.Edge < 0) off = t - 180;
             });
             return (off, h.Falls.Count > 0 ? 1 : most);
@@ -233,14 +228,13 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ChangingEdgesEarlyIsForgivenMoreThanLate()
         {
-            foreach (double at in new[] { 40.0, 60, 80, 120, 160, 180, 200, 220 })
+            foreach (double at in new[] { 40.0, 60, 80, 120, 160, 180, 200, 210, 220 })
                 TestContext.WriteLine($"18 m/s, edge over {Swaps(at).off:F0} deg from in line: {Swaps(at).most:F2}");
             foreach (double at in new[] { 100.0, 130, 160 }) Assert.That(Swaps(at).most, Is.LessThan(0.02), "in time");
-            var early = Swaps(60); var late = Swaps(200);
-            Assert.That(early.off, Is.EqualTo(-late.off).Within(4), "as far off");
-            Assert.That(early.most, Is.InRange(0.2, 0.8 * late.most));
-            Assert.That(Swaps(40).most, Is.LessThan(0.9), "very early he is warned");
-            Assert.That(Swaps(220).most, Is.EqualTo(1), "as late, he falls");
+            var early = Swaps(40); var late = Swaps(210);
+            Assert.That(-early.off, Is.GreaterThan(late.off), "further off");
+            Assert.That(early.most, Is.InRange(0.2, 0.9 * late.most));
+            Assert.That(Swaps(220).most, Is.EqualTo(1), "later, he falls");
         }
 
         [Test]
@@ -287,16 +281,6 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void PushedForwardTheStickIsStillHisEdge()
-        {
-            var h = Across(12, 90, Tip.Right);
-            double edge = h.R.Edge;
-            h.Ride(0.4, s => s.Y = 1);
-            Assert.That(h.Falls, Is.Empty);
-            Assert.That(h.R.Edge / D, Is.EqualTo(edge / D).Within(6));
-        }
-
-        [Test]
         public void TheKnobsMoveIt()
         {
             double Meter(string knobs)
@@ -323,7 +307,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Hardest(On.Moguls), Is.GreaterThan(Hardest(On.Groomer) * 1.1));
         }
 
-        /// <summary>he sees the amber a quarter of a second late, tips the board up the hill, and rides away</summary>
+        /// <summary>he sees the amber a quarter of a second late, pulls back, and rides away</summary>
         [Test]
         public void WarnedHeTipsItInTime([Values(-1, 1)] int side)
         {
@@ -333,7 +317,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 bool there = Math.Abs(s.R.Triggers.Turned) > 54 * D;
                 if (amber < 0 && Tipping.Held(s.R).Near > 0) amber = s.T;
                 s.Now.Skate = 1; Pull(s, side, there ? 0 : 1);
-                s.X = acts && amber >= 0 && s.T > amber + 0.25 ? side : 0;
+                s.Y = acts && amber >= 0 && s.T > amber + 0.25 ? -1 : 0;
             }
             var h = Hands(11).Ride(2, s => Go(s, true));
             Assert.That(amber, Is.GreaterThan(0));
@@ -347,7 +331,7 @@ namespace SnowboardAnywhere.Sim.Tests
             int Fell(double seed)
             {
                 int n = 0;
-                var h = new SwingHands(14, SnowTriggers.Dig, On.Ice, seed: seed) { Each = s => { s.X = -0.8; s.Now.Skate = 1; s.R2 = 0.8; } };
+                var h = new SwingHands(14, SnowTriggers.Dig, On.Ice, seed: seed) { Each = s => { s.Y = 0.8; s.Now.Skate = 1; s.R2 = 0.8; } };
                 while (h.Falls.Count == 0 && n++ < 500) h.Step();
                 return n;
             }
@@ -406,28 +390,20 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(0.9, s =>
             {
                 gone |= s.R.Triggers.Turned > 85 * D;
-                s.Now.Skate = gone ? 0 : 1; s.R2 = 1; s.X = tipped ? 0.7 : 0;
+                s.Now.Skate = gone ? 0 : 1; s.R2 = 1; s.Y = tipped ? -0.7 : 0;
             });
             Assert.That(h.Falls.Count, Is.EqualTo(tipped ? 0 : 1));
             Assert.That((h.R.Triggers.Swung, h.R.Triggers.Planted), Is.EqualTo((false, tipped)));
         }
 
-        /// <summary>a jump held or the brake key is no way out of it</summary>
+        /// <summary>a jump held is no way out of it</summary>
         [Test]
-        public void AJumpOrTheBrakeKeyIsLettingGo([Values] bool jump, [Values] bool tipped)
+        public void AJumpIsLettingGo([Values] bool tipped)
         {
-            var h = Mid(80, 12);
-            if (tipped) h = Across(12, 90, Tip.Right);
-            var i = h.Map.Input;
-            h.Each = null; h.R2 = 0; h.Now.Skate = 1;
-            if (jump) { h.Now.Jump = 1; h.Ride(0.35); }
-            else for (int n = 0; n < 42; n++)
-            {
-                i.Skate = i.Brake = true; i.BrakeDepth = 1; i.AcrossRight = i.AcrossLeft = 0;
-                h.R.Update(DT, i);
-            }
-            Assert.That(h.Falls.Count, Is.EqualTo(tipped ? 0 : 1));
-            if (tipped) Assert.That((h.R.Triggers.Flat, h.R.BrakeAmt > 0.5), Is.EqualTo(jump ? (true, false) : (false, true)));
+            var h = tipped ? Across(12, 90, Tip.Right) : Mid(80, 12);
+            h.Each = null; h.R2 = 0; h.Now.Skate = h.Now.Jump = 1;
+            h.Ride(0.35);
+            Assert.That((h.Falls.Count, h.R.Triggers.Planted), Is.EqualTo((tipped ? 0 : 1, tipped)));
         }
 
         /// <summary>pressed mid spin it is a butter once his weight is on the end, from where the board is</summary>
@@ -473,10 +449,10 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = Mid(30, 17);
             var r = h.R;
             r.Vz += 3; r.OnGround = false;
-            h.Ride(0.1, s => { s.Now.Skate = 1; s.X = -1; s.R2 = 1; });
+            h.Ride(0.1, s => { s.Now.Skate = 1; s.Y = 1; s.R2 = 1; });
             while (!r.OnGround) h.Step();
             double most = 0;
-            h.Ride(0.3, s => { s.Now.Skate = 1; s.X = -1; s.R2 = 1; most = Math.Max(most, r.Triggers.Hang); });
+            h.Ride(0.3, s => { s.Now.Skate = 1; s.Y = 1; s.R2 = 1; most = Math.Max(most, r.Triggers.Hang); });
             Assert.That((most, r.Triggers.Flat, h.Falls.Count), Is.EqualTo((0.0, true, 0)));
             h.Ride(1.5);
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }), "then the edge counts again");

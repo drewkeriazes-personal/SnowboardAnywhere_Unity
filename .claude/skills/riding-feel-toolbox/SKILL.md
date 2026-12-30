@@ -148,6 +148,7 @@ Paths: `S/` is `unity/Packages/com.snowboardanywhere.sim/Runtime/`, `R/` is `S/R
 | Dec 30 | "letting go of O shouldnt straighten you out perfectlty, you should eat it if you dont let go at the right time" | Letting a button go is a landing, judged as it is, never a free way out | #1023 |
 | Dec 30 | "harder you point your toes up the harder you stop or dig in" | One scale from edge to braking, the same with the button held and let go | #1023 |
 | Dec 30 | "O is supposed to be more like a buttering on the whole board type of thing" | A turn on the snow builds and runs on; a rail's starts and stops dead | #1023 |
+| Dec 30 | "i went sideways and pull back thats what i mean toes to the sky. pulling back doesnt seem to move the balance gauge?" | He leans where the stick points seen from his travel, not from the board; and a gauge moves with the stick, not only with the danger | #1023 |
 | Dec 30 | "thats fine if board slides are harder" | Further across and faster round tips faster; the 50-50 stays as it was | #1021 |
 | Dec 23 | "it should be CLEAR if you go to one side you crash, more rumble more lean more arm wobble etc." | Warn before every fall | #860 |
 

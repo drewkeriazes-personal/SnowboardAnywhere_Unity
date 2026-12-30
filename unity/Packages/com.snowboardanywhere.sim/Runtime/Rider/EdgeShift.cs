@@ -75,10 +75,11 @@ namespace SnowboardAnywhere.Sim
             edge += Math.Max(-most, Math.Min(most, (share * w.Free * w.Full - edge) * Math.Min(1, dt * EdgeEase)));
         }
 
-        /// <summary>the edge `lead` seconds from now if the stick holds (visual only)</summary>
-        internal static double Ahead(Rider r, double lead, double roll)
+        /// <summary>the edge `lead` seconds from now if the stick holds, or sends him to `ask`</summary>
+        internal static double Ahead(Rider r, double lead, double roll, double? ask = null)
         {
             var w = r.WeightAcross;
+            w.Ask = ask ?? w.Ask;
             int n = (int)Math.Ceiling(lead / 0.02);
             double e = r.Edge, pace = Pace(r, roll);
             for (int i = 0; i < n; i++) Move(ref w, ref e, pace, lead / n);

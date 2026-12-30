@@ -192,8 +192,8 @@ namespace SnowboardAnywhere.Sim
             return false;
         }
 
-        /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds (visual only)</summary>
-        public static double EdgeIn(Rider r, double lead)
+        /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds, or his weight goes to `ask`</summary>
+        public static double EdgeIn(Rider r, double lead, double? ask = null)
         {
             if (lead <= 0) return r.Edge;
             var F = FeelFor(r.Discipline);
@@ -201,7 +201,7 @@ namespace SnowboardAnywhere.Sim
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
             double rate = RollRate(r, F, Geom2D.Length(r.Vx, r.Vy));
-            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate);
+            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate, ask);
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EdgeSnap : 1);

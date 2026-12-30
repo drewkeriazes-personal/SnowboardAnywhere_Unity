@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Sim
         {
             var s = r.Triggers;
             if (!s.Buttering && s.Side == 0) return false;
-            if (s.Flat && !r.InPipe) return SnowSpin.Step(r, c, dt, input);
+            if (s.Flat && !r.InPipe) return SnowSpin.Step(r, c, dt);
             bool pressed = Pressed(r, input) && !r.InPipe;
             if (!s.Buttering)
             {

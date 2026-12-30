@@ -2,8 +2,9 @@ using System;
 
 namespace SnowboardAnywhere.Sim
 {
-    /// <summary>what going over an end of the balance costs: the trick just ends, a sketchy landing or a stop, or a fall</summary>
-    public enum TipEnd { Off, Sketchy, Fall }
+    /// <summary>what going over an end of the balance costs: the trick just ends, a sketchy landing or a stop, or a fall. None: he
+    /// cannot go over that way, however far out he leans</summary>
+    public enum TipEnd { Off, Sketchy, Fall, None }
 
     /// <summary>
     /// The one balance he has to hold now, or has just lost: a press's, a loaded jump's or a rail's, how near he is to going over and what
@@ -24,6 +25,8 @@ namespace SnowboardAnywhere.Sim
         const double RedCalm = 0.73, RedHard = 0.27, AmberLeast = 0.1;
         /// <summary>how much of it shows in the hand and the ear over an end that is no fall</summary>
         const double Mild = 0.6;
+        /// <summary>spun on the snow: flat across and what the leading edge adds, as shares of the green, and dug all the way in</summary>
+        const double FlatAcross = 0.5, Leading = 0.45, DugIn = 0.9;
 
         public readonly bool On;
         /// <summary>side to side, on a rail or box, + to the right of his travel; else end to end, + the front one</summary>
@@ -42,9 +45,11 @@ namespace SnowboardAnywhere.Sim
         public Tipping(bool across, double at, TipEnd minus, TipEnd plus, double hard = Usual, bool lost = false, double cue = 1)
         {
             On = !double.IsNaN(at); Lost = lost; Across = across; At = at; Minus = minus; Plus = plus; Hard = hard; _cue = cue;
-            Safe = SafeCalm + (SafeHard - SafeCalm) * hard;
+            Safe = Green(hard);
             Red = Math.Max(Safe + AmberLeast, RedCalm + (RedHard - RedCalm) * hard);
         }
+
+        static double Green(double hard) => SafeCalm + (SafeHard - SafeCalm) * hard;
 
         /// <summary>what the end he is going to costs</summary>
         public TipEnd End => At < 0 ? Minus : Plus;
@@ -54,7 +59,7 @@ namespace SnowboardAnywhere.Sim
         {
             get
             {
-                double a = Math.Abs(At);
+                double a = End == TipEnd.None ? 0 : Math.Abs(At);
                 if (!On || Lost || a <= Safe) return 0;
                 return _cue * (a < Red ? 0.5 * (a - Safe) / (Red - Safe) : Math.Min(1, 0.5 + 0.5 * (a - Red) / (1 - Red)));
             }
@@ -82,12 +87,24 @@ namespace SnowboardAnywhere.Sim
             if (rail && !(press && Math.Abs(r.PressBalance) > Math.Abs(r.Rail.Balance)))
                 return new Tipping(true, r.Rail.Balance, Side(r, -1), Side(r, 1), Hardness(r),
                     cue: cue * Math.Min(1, r.GrindTune.Cue));
-            if (r.Triggers.Flat) return new Tipping(false, r.Triggers.Soon, TipEnd.Off, TipEnd.Fall, Hardness(r));
+            if (r.Triggers.Flat) return new Tipping(false, Leans(r, Green(Hardness(r))), TipEnd.None, TipEnd.Fall, Hardness(r));
             if (!press) return default;
             var light = TipEnd.Off;
             var loaded = Press.Catches(r);
             return new Tipping(false, r.PressBalance, r.PressDir < 0 ? loaded : light, r.PressDir > 0 ? loaded : light, Hardness(r),
                 cue: cue);
+        }
+
+        /// <summary>
+        /// the board spun on the snow: his lean, live. Flat across it is part of the way to the fall, on the edge that leads nearly out
+        /// of the green (`safe`); the edge that just holds him is the middle, and dug in he is far the other way. How near he is to a
+        /// catch (<see cref="SwingState.Soon"/>) takes it on to the fall
+        /// </summary>
+        static double Leans(Rider r, double safe)
+        {
+            double tipped = SnowSpin.Tipped(r), flat = FlatAcross * safe * Math.Abs(Math.Sin(r.Triggers.Turned)), soon = r.Triggers.Soon;
+            double lean = flat - tipped * (tipped < 0 ? Leading * safe : flat + DugIn);
+            return Math.Max(lean, soon + (1 - soon) * Math.Min(0, lean));
         }
 
         /// <summary>what tipping off to a side of the rail costs him as he rides it now</summary>
