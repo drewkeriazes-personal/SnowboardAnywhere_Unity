@@ -25,6 +25,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         const double AirSize = 0.3, AirFull = 1.5;
         /// <summary>the rider's own chair over a tower, as loud as another chair close by (LiftSounds)</summary>
         const double ClunkLevel = 0.6;
+        /// <summary>getting on, the board set down at the top, and the chair he left</summary>
+        const double SeatLevel = 0.55, StandLevel = 0.3, EmptyLevel = 0.25;
 
         readonly SoundTakes _takes;
         readonly Rng _random;
@@ -165,6 +167,15 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         /// <summary>the chair he rides goes over a tower's wheels</summary>
         public void Tower() => Recording(_takes.LiftClunk, _clunks, ClunkLevel, 1, 9000);
+
+        /// <summary>the seat takes his weight: the chair's own knock, slow and dull, felt more than heard</summary>
+        public void Boards() => Recording(_takes.LiftClunk, _clunks, SeatLevel, 0.6, 1800);
+
+        /// <summary>he stands up at the top: the board comes down on the snow</summary>
+        public void StepsOff() => Recording(BoardSlot.LandGroomed, StandLevel, 1.1, 2200);
+
+        /// <summary>the empty chair swings on round the wheel behind him</summary>
+        public void ChairGoesOn() => Recording(_takes.LiftClunk, _clunks, EmptyLevel, 0.85, 3500);
 
         double Between(double low, double high) => low + (high - low) * _random.next();
         /// <summary>a hit's level, within 1.5 dB either way</summary>
