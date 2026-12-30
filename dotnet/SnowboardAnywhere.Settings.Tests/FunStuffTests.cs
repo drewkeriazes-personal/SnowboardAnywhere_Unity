@@ -37,7 +37,8 @@ namespace SnowboardAnywhere.Settings.Tests
         static FunEntry E(string id) => FunList.All.Single(e => e.Id == id);
         /// <summary>every card but New sounds, the superpipe and the lamps</summary>
         static int CanTryAtVail => FunList.All.Count - 3;
-        static int NotOut => FunList.All.Count(e => e.Day == null);
+        /// <summary>the newest release's cards that Vail can do, and those not out yet</summary>
+        static int NewestAtVail => FunList.All.Count(e => (e.Day == null || e.Day == FunList.All.Max(x => x.Day)) && e.Id != "night-lights");
         static FunWorld Vail => new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true };
 
         (string status, string button, FunPress press) Card(string id, FunWorld w)
@@ -232,7 +233,8 @@ namespace SnowboardAnywhere.Settings.Tests
             _fun = new FunState(_store, _settings);
             var newest = FunList.All.Max(e => e.Day).Value;
             Assert.AreEqual($"\"{newest:yyyy-MM-dd}\"", _store.getItem("funSince"), "kept from the first launch");
-            Assert.AreEqual(NotOut, _fun.NewCount(Vail), "all that is out is the baseline");
+            Assert.AreEqual(NewestAtVail, _fun.NewCount(Vail), "what came out before is the baseline");
+            Assert.True(IsNew("challenge-ghosts") && !IsNew("outrun"));
             Assert.True(Tips().Any(t => t.StartsWith("Outrun")), "a tip still names it");
         }
 
@@ -240,7 +242,8 @@ namespace SnowboardAnywhere.Settings.Tests
         public void OnlyWhatCameOutSinceIsNew()
         {
             HadThePageSince("2026-12-23");
-            Assert.False(IsNew("terrain-parks"), "out that day");
+            Assert.True(IsNew("terrain-parks"), "out that day");
+            Assert.False(IsNew("other-riders"), "out before");
             Assert.True(IsNew("challenge-ghosts"));
             Assert.False(IsNew("night-lights"), "newer, but Vail has none");
             var w = Vail;
@@ -252,7 +255,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ADayThatDoesNotReadStartsAgainFromTheNewest(string saved)
         {
             _store.setItem("funSince", saved);
-            Assert.AreEqual(NotOut, _fun.NewCount(Vail));
+            Assert.AreEqual(NewestAtVail, _fun.NewCount(Vail));
         }
 
         [Test]

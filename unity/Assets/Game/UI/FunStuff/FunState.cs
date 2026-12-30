@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class FunState
     {
-        /// <summary>the newest release the first time this PC had the page: what came out by then was never news here</summary>
+        /// <summary>the newest release the first time this PC had the page: what came out before it was never news here</summary>
         public const string SinceKey = "funSince";
         const string DayFormat = "yyyy-MM-dd";
 
@@ -98,11 +98,11 @@ namespace SnowboardAnywhere.Game.UI
             return press != FunPress.None && press != FunPress.OtherResort;
         }
 
-        /// <summary>the cards tagged NEW: untried, and out since this player first had the page (or not out yet)</summary>
+        /// <summary>the cards tagged NEW: untried, and in the release this player first had the page with, or later</summary>
         List<FunEntry> News(FunWorld w)
         {
             var since = Since();
-            return Untried(w).Where(e => !(e.Day <= since)).ToList();
+            return Untried(w).Where(e => !(e.Day < since)).ToList();
         }
 
         public int NewCount(FunWorld w) => News(w).Count;
