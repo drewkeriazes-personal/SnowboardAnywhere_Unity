@@ -188,6 +188,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(h.R.BrakeSide, Is.EqualTo(Math.Sign(h.R.Edge)), "over the edge that holds him");
         }
 
+        /// <summary>his chest and head go first and the board after them; nothing of it is left once the board is still</summary>
+        [Test]
+        public void HisChestAndHeadLeadTheTurn([Values(-1, 1)] int side)
+        {
+            var h = Hands(8);
+            h.Ride(0.15, s => { s.Now.Skate = 1; Pull(s, side, 1); });
+            var lead = h.R.BodyLead;
+            Assert.That(lead.Chest * side, Is.GreaterThan(Math.Abs(h.R.Triggers.Turned)), "further than the board has come");
+            Assert.That(lead.Head * side, Is.GreaterThan(0.1));
+            h = Across(8, 90, Tip.Right, side: side);
+            Assert.That((h.R.BodyLead.Chest, h.R.BodyLead.Head), Is.EqualTo((0.0, 0.0)));
+        }
+
         [Test]
         public void SquattingMakesNoHardCarveOfIt()
         {
