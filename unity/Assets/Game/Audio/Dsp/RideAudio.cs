@@ -441,7 +441,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Freq(Synth.L.windLo, 200 + 25 * spd);
             Lerp(G(Synth.L.windHi), Math.Min(0.12, Math.Max(0, spd - 20) * 0.012) * windV * (onSnow ? snowLeft : 1), k);
             Freq(Synth.L.windHi, 2000 + 40 * spd);
-            Lerp(Synth.LIFT, riding ? 0.08 : 0, k);
+            Lerp(Synth.LIFT, riding ? Synth.LIFT_HUM : 0, k);
             // breathing on foot
             double ex = r.onFoot ? r.exertion : 0;
             breathT += dt * (0.3 + 0.6 * ex);

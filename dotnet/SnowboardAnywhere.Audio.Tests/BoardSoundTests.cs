@@ -79,6 +79,35 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
+        public void YourOwnChairHasALowRollThatSlowlySwellsAndStopsWhenYouStepOff()
+        {
+            var motor = Enumerable.Range(1, 2).Select(i => SoundTakesTests.Noise(6, seed: (uint)i)).ToArray();
+            var chair = new RockScrapeTests.Riding { onLift = true, speed = 5 };
+            float[] Seated(RideAudio audio)
+            {
+                Ride(audio, chair, 3); // the boarding chime and the bull wheel over
+                return Ride(audio, chair, 20);
+            }
+            var rolling = Audio((WorldTakes.FolderOf(WorldSlot.LiftMotor), motor));
+            float[] with = Seated(rolling), without = Seated(Audio());
+            Assert.That(Rms(with), Is.GreaterThan(1.3 * Rms(without)), "heard over the wind and the hum");
+            // the level's swing at each rate, over a tenth of a second at a time
+            double[] level = Enumerable.Range(0, 200).Select(i => Rms(with.Skip(i * SR / 10).Take(SR / 10))).ToArray();
+            double Swing(double hz) => new System.Numerics.Complex(
+                level.Select((v, i) => v * Math.Cos(2 * Math.PI * hz * i / 10)).Average(),
+                level.Select((v, i) => v * Math.Sin(2 * Math.PI * hz * i / 10)).Average()).Magnitude;
+            foreach (double other in new[] { 0.3, 0.5, 1.2, 2, 3.1 })
+                Assert.That(Swing(LiftRumble.Swells), Is.GreaterThan(3 * Swing(other)), $"it swells slowly, not at {other} Hz");
+
+            var stopped = new RockScrapeTests.Riding { onGround = true };
+            Ride(rolling, stopped, 3);
+            var bare = Audio();
+            Seated(bare);
+            Ride(bare, stopped, 3);
+            Assert.That(Rms(Ride(rolling, stopped, 2)), Is.EqualTo(Rms(Ride(bare, stopped, 2))).Within(1e-4), "none of it once off");
+        }
+
+        [Test]
         public void EachSnowKeepsToItsOwnBandAndPowderIsNearlySilent()
         {
             float[] Glide(BoardSlot snow)

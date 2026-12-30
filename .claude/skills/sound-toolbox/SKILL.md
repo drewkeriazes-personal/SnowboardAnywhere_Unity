@@ -114,6 +114,7 @@ Used on the rock scrape (#505, PR #509: the one sound Drew asked to change, then
 | Dec 27 | "the current board sounds feel a little hollow and echoy" | Keep the snows apart by where most of their sound sits, not by cutting everything else away: a narrow band sounds like a tube. He picked the fuller version | `SnowBand`, `BoardMix` |
 | Dec 28 | "clunk b knock is better. a feels like it doesnt fit" (a chair over a tower) | A lift tower is a short metal knock, not the long roll of the wheels | `WorldSounds/lift-clunk` |
 | Dec 30 | the chair going over the rollers is "a blip 16 bit sound instead of our clunk" | A sound he picks plays everywhere that thing is heard: from the snow and from your own seat | `BoardSound.Tower` |
+| Dec 30 | "clunk is there but missing a low slow drum hum in the background" (on the chair); of four versions, "i like c" | A lift ride needs a low bed under the knocks: a rumble that slowly swells, not separate drum beats | `LiftRumble` |
 
 Written in someone else's words, so the sense is his but not the wording:
 

@@ -92,9 +92,8 @@ def render(takes):
     """every clip, by name; old-* are the browser game's"""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        clunk = TAKES.parent / "WorldSounds/lift-clunk"  # your own chair over a tower
         found = [(ogg, "RideSounds" / ogg.relative_to(takes)) for ogg in takes.rglob("*.*")]
-        for ogg, name in found + [(ogg, ogg.relative_to(TAKES.parent)) for ogg in clunk.iterdir()]:
+        for ogg, name in found + [(ogg, ogg.relative_to(TAKES.parent)) for ogg in TAKES.parent.glob("WorldSounds/lift-*/*")]:  # your own chair
             if ogg.suffix not in (".ogg", ".wav", ".mp3", ".aif", ".aiff"):
                 continue
             raw = tmp / "takes" / name.with_suffix(".f32")

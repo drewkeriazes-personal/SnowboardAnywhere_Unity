@@ -48,6 +48,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             foreach (BoardSlot slot in System.Enum.GetValues(typeof(BoardSlot)))
                 Assert.That(takes.Of(slot).Length, Is.GreaterThanOrEqualTo(slot == BoardSlot.Wind ? 1 : 2), SoundTakes.FolderOf(slot));
             Assert.That(takes.LiftClunk.Length, Is.GreaterThanOrEqualTo(2), "the rider's own chair over a tower");
+            Assert.That(takes.LiftRumble.Length, Is.GreaterThanOrEqualTo(2), "the low roll under it");
         }
 
         /// <summary>every world slot has two or more recordings, and what is asked of it reaches a stereo output on its side</summary>
