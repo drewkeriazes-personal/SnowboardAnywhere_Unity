@@ -68,7 +68,16 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(light, Is.LessThan(6), "a smear hardly turns him");
             Assert.That(some, Is.GreaterThan(light + 3));
             Assert.That(full, Is.GreaterThan(some + 3));
-            Assert.That(full, Is.GreaterThan(3 * After(1, "pull=0")));
+        }
+
+        /// <summary>biting, the edge no longer carves him round as well</summary>
+        [Test]
+        public void TheEdgeBendsHisLineOnce()
+        {
+            var h = Held(10, 45, 1, knobs: "pull=0").Ride(0.2);
+            double from = h.Turned;
+            TestContext.WriteLine($"m/s held at 45, no pull: {h.Ride(0.6).Turned - from:F2} deg in 0.6 s");
+            Assert.That(h.Turned - from, Is.LessThan(2.5));
         }
 
         /// <summary>what is left of him square across is the turn he had as the board came through 45 degrees</summary>

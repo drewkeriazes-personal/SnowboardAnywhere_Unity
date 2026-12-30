@@ -192,17 +192,16 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// his travel turned toward the end of the board that leads by `side` (m/s^2, + right), no further than onto it. The board stays
-        /// where it points and his speed as it was, so nothing drives him
+        /// his travel turned toward the end of the board that leads by `side` (m/s^2, + right). The board stays where it
+        /// points and his speed as it was, so nothing drives him
         /// </summary>
         static void Pull(Rider r, RideStep c, double side, double dt)
         {
             var s = r.Triggers;
             if (c.Spd < FakieSpeed) return;
-            double off = Math.Abs(OffEnd(s.Turned)), by = Math.Max(-off, Math.Min(off, side / c.Spd * dt));
-            double sin = Math.Sin(by), cos = Math.Cos(by);
+            double by = side / c.Spd * dt, sin = Math.Sin(by), cos = Math.Cos(by);
             (r.Vx, r.Vy) = (r.Vx * cos + r.Vy * sin, r.Vy * cos - r.Vx * sin);
-            r.Heading += by; r.TravelYaw += by; s.Turned -= by; r.Slip = s.Turned;
+            r.Heading += by; s.Turned -= by;
         }
 
         /// <summary>
