@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
     {
         static readonly SignFont Font = SignFont.Parse(File.ReadAllText(Path.Combine(Repo.Assets, "Game/Props/Resources/SignFont.json")));
 
-        static TrailPanel Panel(string name, bool groomed = false, TrailSymbol symbol = TrailSymbol.Square, double leaves = 0) =>
-            new TrailPanel { Name = name, Groomed = groomed, Symbol = symbol, Leaves = leaves };
+        static TrailPanel Panel(string name, bool groomed = false) =>
+            new TrailPanel { Name = name, Groomed = groomed, Difficulty = "intermediate" };
 
         static TrailSignKit Kit(params string[] names) => new TrailSignKit(names.Select(n => Panel(n)).ToList(), 0, Font);
 
@@ -68,6 +68,75 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Tags(true, true) - Tags(true, false), Is.EqualTo(4 * "GROOMED".Length));
         }
 
+        /// <summary>the colours a sign is printed in, in order, a colour once for each glyph run</summary>
+        static List<(float, float, float)> Colours(TrailGrading grading, TrailPanel p, out TrailSignKit kit)
+        {
+            kit = new TrailSignKit(new[] { p }, 0, Font, 1, grading);
+            return kit.Build(0, 0).print.Col.Where((c, i) => i % 4 == 0).ToList();
+        }
+
+        static readonly (float, float, float) White = TrailSignStyle.Paint, Black = TrailSignStyle.Black;
+
+        static string Name((float r, float g, float b) c) => c == White ? "white" : c == Black ? "black"
+            : c.g > c.r && c.g > c.b ? "green" : c.b > c.r ? "blue" : c.g > 0.15f ? "orange" : "red";
+
+        [TestCase("novice", "green", "circle green", "circle green")]
+        [TestCase("easy", "blue", "circle green", "circle green")]
+        [TestCase("intermediate", "red", "square red", "square blue")]
+        [TestCase("advanced", "black", "diamond black", "diamond black")]
+        [TestCase("expert", "black", "diamond black", "diamonds black")]
+        [TestCase("freeride", "orange", "diamond orange", "diamonds black")]
+        [TestCase("extreme", "orange", "diamond orange", "diamonds black")]
+        [TestCase(null, "white", null, null)]
+        public void EachCountryMarksARunItsOwnWay(string difficulty, string europe, string japan, string america)
+        {
+            var run = new TrailPanel { Name = "X", Difficulty = difficulty };
+            string Marked(TrailGrading g) => TrailSignStyle.Of(g).Mark(run) is TrailMark m ? $"{m.Shape} {Name(m.Colour)}" : null;
+            Assert.That((Marked(TrailGrading.Europe), Marked(TrailGrading.Japan), Marked(TrailGrading.NorthAmerica)),
+                Is.EqualTo(((string)null, japan, america)));
+            var printed = Colours(TrailGrading.Europe, run, out _).Select(Name).ToList();
+            Assert.That(printed, Is.EqualTo(new[] { europe, europe == "white" ? "black" : "white", "black" }), "block, arrow and name");
+        }
+
+        [Test]
+        public void AFrenchPanelIsWhiteWithItsArrowAtTheEndItPointsTo()
+        {
+            var style = TrailSignStyle.Of(TrailGrading.Europe);
+            Assert.That((style.Board.R > 0.8, style.Tags, style.Pad.R > style.Pad.B), Is.EqualTo((true, false, true)));
+            foreach (var (leaves, side) in new[] { (Math.PI / 2, 1), (-Math.PI / 2, -1), (0.0, -1) })
+            {
+                var run = new TrailPanel { Name = "Émotion", Difficulty = "easy", Groomed = true, Leaves = leaves };
+                var print = new TrailSignKit(new[] { run }, 0, Font, 1, TrailGrading.Europe).Build(0, 0).print;
+                Assert.That(Math.Sign(print.Pos[0].X + print.Pos[2].X), Is.EqualTo(side), $"{leaves}");
+                Assert.That(print.Pos.Count, Is.EqualTo(4 * (2 + run.Name.Length)), "a block, an arrow, a name: no symbol, word or tag");
+                double block = side * (print.Pos.Take(4).Min(p => side * p.X)), name = print.Pos.Skip(8).Max(p => side * p.X);
+                Assert.That(name, Is.LessThan(side * block + 0.15), "the name keeps off the arrow, but for its glyphs' empty rims");
+            }
+            var lift = Colours(TrailGrading.Europe, new TrailPanel { Name = "Up", Kind = TrailPanelKind.Lift }, out _);
+            Assert.That(lift.Take(2).Select(Name), Is.EqualTo(new[] { "black", "white" }), "a lift's block is dark");
+        }
+
+        [Test]
+        public void NorthAmericasSignIsAsItWasAndIsTheDefault()
+        {
+            var print = Kit("Run").Build(0, 0).print;
+            Assert.That(print.Pos.Count, Is.EqualTo(4 * (4 + "MoreDifficult".Length + 3)),
+                "two tiles, arrow, square, its words and the name");
+            Assert.That(print.Col.Take(8).Where((c, i) => i % 4 == 0).Select(Name), Is.EqualTo(new[] { "white", "black" }));
+            Assert.That(TrailSignStyle.Of(TrailGrading.Unknown).Board, Is.EqualTo(TrailSignStyle.Of(TrailGrading.NorthAmerica).Board));
+        }
+
+        [Test]
+        public void AccentsAreDrawn([Values("Évettes", "Pylônes", "Équilibre", "Émotion")] string name)
+        {
+            var drawn = Font.Line(name).letters.Select(l => l.glyph).ToList();
+            string plain = new string(name.Normalize(System.Text.NormalizationForm.FormD).Where(c => c < 128).ToArray());
+            Assert.That(drawn.Count, Is.EqualTo(name.Length));
+            Assert.That(drawn, Is.Not.EqualTo(Font.Line(plain).letters.Select(l => l.glyph)), "not the bare letter");
+            Assert.That(Font.Line(name.Normalize(System.Text.NormalizationForm.FormD)).letters.Select(l => l.glyph),
+                Is.EqualTo(drawn), "a letter and its accent that come as two");
+        }
+
         [Test]
         public void TheArrowTurnsClockwise()
         {
@@ -103,33 +172,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void ABrokenHandFileSaysSoAndLeavesTheRulesPlaces()
-        {
-            var said = new List<string>();
-            foreach (string bad in new[] { "{", "[]", "{\"vail\":{\"fixes\":{\"a\":{\"x\":\"east\"}}}}" })
-                Assert.That(TrailSignBook.For(bad, "vail", said.Add).Up, Is.False);
-            Assert.That(said.Count, Is.EqualTo(3));
-            foreach (string none in new[] { null, "{}", "{\"aspen\":{}}", "{\"vail\":null}", "{\"vail\":{\"fixes\":null}}" })
-                Assert.That(TrailSignBook.For(none, "vail", Assert.Fail).Fixes, Is.Empty);
-            var page = TrailSignBook.For("{\"vail\":{\"up\":true,\"fixes\":{\"c\":{\"hide\":true},\"b\":{\"x\":1.5}}}}",
-                "vail", Assert.Fail);
-            Assert.That(page.Unknown(new[] { "b" }), Is.EqualTo(new[] { "c" }));
-            Assert.That(page.Up);
-            Assert.That(page.Fixes["b"].X, Is.EqualTo(1.5));
-        }
-
-        [Test]
         public void TheSwitchTakesItsWordsTogetherAndSaysWhatItDoesNotKnow()
         {
             var said = new List<string>();
             foreach (string none in new[] { null, "" })
             {
                 var plain = TrailSignSwitch.Parse(none, said.Add);
-                Assert.That((plain.All, plain.Off, plain.Size), Is.EqualTo((false, false, 1.0)));
+                Assert.That((plain.Off, plain.Size), Is.EqualTo((false, 1.0)));
             }
-            var both = TrailSignSwitch.Parse("all,size=0.67", said.Add);
-            Assert.That((both.All, both.Off, both.Size), Is.EqualTo((true, false, 0.67)));
+            var both = TrailSignSwitch.Parse("off,size=0.67", said.Add);
+            Assert.That((both.Off, both.Size), Is.EqualTo((true, 0.67)));
+            Assert.That(TrailSignSwitch.Parse("size=0.67", said.Add).Off, Is.False);
             Assert.That(TrailSignSwitch.Parse("off", said.Add).Off);
+            var rule = TrailSignSwitch.Parse("rule,size=0.5", said.Add);
+            Assert.That((rule.Rule, rule.Off, rule.Size, both.Rule), Is.EqualTo((true, false, 0.5, false)));
             Assert.That(said, Is.Empty);
             foreach (string bad in new[] { "some", "size=big", "size=0", "size=9", "size=NaN" })
                 Assert.That(TrailSignSwitch.Parse(bad, said.Add).Size, Is.EqualTo(1), bad);

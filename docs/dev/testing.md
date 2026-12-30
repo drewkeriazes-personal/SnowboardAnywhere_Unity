@@ -87,13 +87,13 @@ node tools/forest_check.mjs [--a <checkout>] [--b <checkout>] [--a-packs <dir>] 
 
 ## Trail sign check
 
-A new pack can rename runs or move them, and then a trail sign loses its place or a hand fix stops matching. Run this on each new pack of a resort whose signs are up (`TrailSigns.json`), from the repo root; it takes seconds and needs no Unity or GPU:
+A new pack can rename runs or move them, and then a trail sign loses its place or a hand fix stops matching. MapPacker asks the sign plan when it builds a pack; to ask it yourself (seconds to half a minute, no Unity or GPU):
 
 ```
-dotnet run -c Release --project dotnet/SnowboardAnywhere.BuiltPreview -- <packs> <out> --signs vail
+dotnet run -c Release --project dotnet/SnowboardAnywhere.SignPlan -- <packs>/vail [fixes.json] > signs.json
 ```
 
-It names the pack build, counts the signs, and exits 1 with a line for each sign that has no place and each hand fix that matches none. Breckenridge v16 reports one, `top The Back 9` (closed forest). How the signs are placed: [world.md](world.md).
+It names the pack build, counts the signs and the named runs on them, lists each sign with no place and why, the signs a tree partly covers, each hand fix that matches none or stands badly, and how long the rule took, all on stderr. Breckenridge v16 has two with no place on the map, `top The Back 9` (`trees`) and `split Rendezvous, Tiger` (`lift`). `tools/signs/map.py` draws the answer, with a red cross for each sign left out. `SignPlanTests` holds a pack's signs to the game's own plan, sign by sign, and the forest hills (Mount Bohemia, Whistler Blackcomb, Tremblant, Snowbird) to the share of their signs that stand. The rule and the answer's format: [world.md](world.md#the-sign-plan).
 
 ## Tree kit and forest tools (FEAT-812)
 
