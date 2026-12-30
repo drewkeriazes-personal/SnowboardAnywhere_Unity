@@ -69,12 +69,6 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>room for turns this wide or more is no limit (m)</summary>
         public const double Wide = 30;
         double[] _left, _right;
-        /// <summary>
-        /// how far down it somebody can stop, clear of the parks (NaN: not looked at yet), and whether a park is close to its end
-        /// </summary>
-        internal double Ends = double.NaN;
-        internal bool Hemmed;
-
         /// <summary>something built is beside it somewhere, and a rider has to keep to it</summary>
         public bool Tight => _left != null;
 

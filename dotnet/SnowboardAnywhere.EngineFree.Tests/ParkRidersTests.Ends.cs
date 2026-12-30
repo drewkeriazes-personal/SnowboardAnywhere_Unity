@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ACrowdAtAnEndAboveAJumpStopsApartAndClearOfIt()
         {
-            var crowd = AtTheEnd(out var line, out var player);
+            var crowd = AtTheEnd(EndsAbove(), out var line, out var player);
             for (int i = 0; i < 60; i++) // two abreast, so they are all there together
                 Put(crowd, line, 120 + 3.5 * (i / 2), 5).X += i % 2 == 0 ? 1.5 : -1.5;
             int most = 0;
@@ -77,14 +77,31 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(most, Is.GreaterThan(40));
         }
 
+        /// <summary>
+        /// a run that ends close beside a jump: the first has the middle place, so the next has to get over to one on the far side
+        /// </summary>
+        [Test]
+        public void AtAnEndBesideAJumpHeGetsToAPlaceBesideTheMiddleOne()
+        {
+            var crowd = AtTheEnd(EndsBeside(), out var line, out var player);
+            Assert.That(line.Tight, Is.True, "the jump is close");
+            var riders = Enumerable.Range(0, 3).Select(i => Put(crowd, line, 180 + 12 * i, 9)).ToList();
+            var first = new Dictionary<CrowdRider, double>();
+            Run(crowd, player, 40, 30, _ => riders.Where(g => g.Stopping).ToList().ForEach(g => first.TryAdd(g, g.StopX)));
+            foreach (var g in riders)
+            {
+                Assert.That(g.State, Is.EqualTo(CrowdState.Stand));
+                Assert.That(g.StopX, Is.EqualTo(first[g]), "he got to the first one he chose");
+                Assert.That(Geom2D.Length(g.X - g.StopX, g.Y - g.StopY), Is.LessThan(1), "at his place");
+            }
+        }
+
         /// <summary>past the places at the end when he looks for one: he takes one ahead, not one he has left behind</summary>
         [Test]
         public void HeNeverTurnsBackForAPlaceBehindHim()
         {
-            var crowd = AtTheEnd(out var line, out var player);
-            Put(crowd, line, 200, 5);
-            Run(crowd, player, 30); // the first one there finds out where its places are
-            var g = Put(crowd, line, line.Ends - 0.5, 2);
+            var crowd = AtTheEnd(EndsBeside(), out var line, out var player);
+            var g = Put(crowd, line, line.Length - 0.5, 2);
             Run(crowd, player, 20, 30, t =>
             {
                 double ahead = (g.StopX - g.X) * g.Hx + (g.StopY - g.Y) * g.Hy;
@@ -94,9 +111,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         /// <summary>a crowd on the run that ends above the jump, with nobody on it yet and the player well to the side</summary>
-        Crowd AtTheEnd(out CrowdLine line, out Rider player)
+        Crowd AtTheEnd(Features features, out CrowdLine line, out Rider player)
         {
-            var crowd = new Crowd(EndsAbove(), _plane, null, 7, _parks) { Enabled = true };
+            var crowd = new Crowd(features, _plane, null, 7, _parks) { Enabled = true };
             player = PlayerAt(60, _jumps[0].Y - 5);
             crowd.Step(1 / 30.0, player, 0, 1, true);
             ((List<CrowdRider>)crowd.Riders).RemoveAll(g => g.Park == null);
@@ -116,15 +133,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return g;
         }
 
-        /// <summary>a run that comes down to 5 m above the first jump and ends there</summary>
-        Features EndsAbove()
+        /// <summary>a run straight down that ends 5 m above the first jump</summary>
+        Features EndsAbove() => EndsAt(0, _jumps[0].Y - 5);
+
+        /// <summary>one that ends close beside its lip</summary>
+        Features EndsBeside() => EndsAt(_jumps[0].Spec.LandingWidth / 2 + 3.5, _jumps[0].Y + _jumps[0].LipS);
+
+        Features EndsAt(double x, double end)
         {
-            double end = _jumps[0].Y - 5;
             var features = new Features();
             features.Runs.Add(new RunFeature
             {
                 Name = "Above", Difficulty = "easy",
-                Points = Enumerable.Range(0, 21).Select(i => end - 300 + 15.0 * i).Select(y => new[] { 0, y, _plane.groundHeight(0, y) })
+                Points = Enumerable.Range(0, 21).Select(i => end - 300 + 15.0 * i).Select(y => new[] { x, y, _plane.groundHeight(x, y) })
                     .ToArray(),
             });
             return features;

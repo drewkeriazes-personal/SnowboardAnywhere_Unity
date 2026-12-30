@@ -139,22 +139,33 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var crowd = On();
             var route = crowd.Park.Routes.All[0];
             route.At(route.Start, null, 0, out double x, out double y, out _, out _);
-            Run(crowd, PlayerAt(x, y - 20, 0, 9), 60);
-            Assert.That(Going(crowd).Where(g => g.S > route.Start + 3), Is.Empty, "you come in from above");
+            Run(crowd, PlayerAt(x, y - 20, 0, 9), 60, 30, t =>
+                Assert.That(Going(crowd).Where(g => g.S > route.Start + 3), Is.Empty, $"you come in from above, {t:F1} s"));
         }
 
-        [Test]
-        public void WithYouOnTheLandingTheyGoRound()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WithYouOrARiderOnTheLandingTheyGoRound(bool you)
         {
-            var crowd = On();
+            var crowd = On(7, 90);
             _jumps[0].PointAt((_jumps[0].LandingS + _jumps[0].RunOutS) / 2, out double x, out double y);
-            // on their way already when you stop there: a stopped player on the landing also keeps the next from dropping in
+            // on his way already when somebody stops there, which also keeps the next from dropping in; and not one who skips it anyway
             var player = Watcher();
-            while (!Going(crowd).Any(g => g.Park.Phase == ParkPhase.Snow && g.Park.Next == 0 && g.S > g.Park.Route.Start + 5))
+            CrowdRider comes = null;
+            for (int i = 0; i < 30 * 240 && comes == null; i++)
+            {
                 crowd.Step(1.0 / 30, player, 1, 0, true);
-            var passes = Run(crowd, PlayerAt(x, y), 12);
-            Assert.That(passes, Is.Not.Empty);
-            Assert.That(passes.Where(p => p.Stop.Jumps.Contains(_jumps[0])).Select(p => p.Choice), Has.None.EqualTo(ParkChoice.Ride));
+                comes = Going(crowd).FirstOrDefault(g => g.Park.Phase == ParkPhase.Snow && g.Park.Next == 0 && g.Park.Skips != 0
+                    && g.S > g.Park.Route.Start + 5);
+            }
+            if (you) player = PlayerAt(x, y);
+            else
+            {
+                var stands = Put(crowd, crowd.Lines.Lines[0], 300, 0);
+                (stands.X, stands.Y, stands.State, stands.StandLeft) = (x, y, CrowdState.Stand, 100);
+            }
+            var passes = Run(crowd, player, 12).Where(p => p.Who == comes && p.Stop.Jumps.Contains(_jumps[0])).ToList();
+            Assert.That(passes.Select(p => p.Choice), Is.EqualTo(new[] { ParkChoice.Blocked }));
         }
 
         [Test]
@@ -422,7 +433,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             for (int i = 0; i < 8; i++) crowd.Add(crowd.Lines.Lines[i % 4], 60 + 15 * i); // the hill above is full of them
             crowd.Step(1.0 / 30, Watcher(), 0, 1, true);
             int most = 0;
-            Run(crowd, Watcher(), 120, 30, _ =>
+            Run(crowd, Watcher(), 10, 30, _ => // before any of them is down the hill and gone by himself
             {
                 Assert.That(crowd.Riders.Count, Is.LessThanOrEqualTo(8));
                 most = Math.Max(most, crowd.Riders.Count(g => g.Park != null));

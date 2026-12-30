@@ -184,12 +184,11 @@ namespace SnowboardAnywhere.Game.People
             const double look = 10 + Rows * Back, every = 6;
             if (g.Ending != g.Line)
             {
-                if (double.IsNaN(g.Line.Ends)) LookAtTheEnd(g.Line);
-                double end = g.Line.Ends;
+                double end = g.Line.Length;
                 g.Line.At(end, out double x, out double y, out double tx, out double ty);
                 double window = look + g.Speed * g.Speed / (2 * EndSlow);
-                // with a jump below its end he never counts on a line he can't reach yet
-                if (g.Line.Hemmed && end - g.S < 2 * window && g.S >= g.LooksAt)
+                // beside a park he never counts on a line he can't reach yet
+                if (g.Line.Tight && end - g.S < 2 * window && g.S >= g.LooksAt)
                 {
                     g.LooksAt = g.S + every;
                     if (Join(g)) { g.LooksAt = 0; return; }
@@ -198,7 +197,7 @@ namespace SnowboardAnywhere.Game.People
                 g.Ending = g.Line;
                 bool park = g.Line.Run < 0;
                 double reach = park ? ParkJoinR : JoinR, run = park ? ParkJoinRun : JoinRun;
-                g.Stopping = g.Line.Hemmed || Onward(g, x, y, tx, ty, reach, run, out _) == null;
+                g.Stopping = g.Line.Tight || Onward(g, x, y, tx, ty, reach, run, out _) == null;
                 if (g.Stopping) PickPlace(g);
             }
             if (!g.Stopping) return;
@@ -211,25 +210,6 @@ namespace SnowboardAnywhere.Game.People
             double want = g.NoPlace ? Creep : Math.Sqrt(2 * EndSlow * Geom2D.Length(dx, dy));
             g.Speed = Math.Max(g.Speed - g.Grip * dt, Math.Min(g.Speed, want));
             g.Spread = Math.Max(0, g.Spread - dt);
-        }
-
-        /// <summary>how far down `line` one can stop out of the jump riders' way, and whether the parks leave him less room there</summary>
-        void LookAtTheEnd(CrowdLine line)
-        {
-            const double above = 12, beyond = 40, aside = 8;
-            line.Ends = line.Length;
-            line.Hemmed = line.Tight;
-            if (_parks == null) return;
-            double x, y;
-            for (; line.Ends > 0; line.Ends -= Back)
-            {
-                line.At(line.Ends, out x, out y, out _, out _);
-                if (_parks.Quiet(x, y)) break;
-            }
-            line.At(line.Length, out x, out y, out double tx, out double ty);
-            for (double s = -above; s < beyond; s += Back)
-                for (double off = -aside; off <= aside; off += aside / 2)
-                    line.Hemmed |= !_parks.Quiet(x + tx * s + ty * off, y + ty * s - tx * off);
         }
 
         /// <summary>places to stop at a line's end: this many rows and this many abreast, so far apart (m)</summary>
@@ -251,7 +231,7 @@ namespace SnowboardAnywhere.Game.People
             g.Stopping = true;
             for (int place = 0; place < Rows * Abreast; place++)
             {
-                double s = g.Line.Ends - 1 - Back * (place / Abreast);
+                double s = g.Line.Length - 1 - Back * (place / Abreast);
                 if (s <= g.S) break;
                 g.Line.Bend(s, out double x, out double y, out double tx, out double ty);
                 if (Take(g, x, y, tx, ty, Beside(place % Abreast), true)) return;
