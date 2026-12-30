@@ -40,12 +40,17 @@ namespace SnowboardAnywhere.Sim
         /// <summary>one step of how fast the triggers turn the board (rad/s)</summary>
         internal static double Rate(Rider r, double dt)
         {
-            var g = r.Rail;
-            double side = RailAim.Asked(g, out double depth), most = Most(r);
-            double want = side * most * Math.Pow(Math.Min(1, depth / FullAt), Fine);
-            bool builds = want * g.Rate >= 0 && Math.Abs(want) > Math.Abs(g.Rate);
+            double side = RailAim.Asked(r.Rail, out double depth);
+            return r.Rail.Rate = Pace(r, r.Rail.Rate, side, depth, dt);
+        }
+
+        /// <summary>`rate` (rad/s) one step on, for a trigger squeezed `depth` deep to `side`; on the snow too (<see cref="SnowSpin"/>)</summary>
+        internal static double Pace(Rider r, double rate, double side, double depth, double dt)
+        {
+            double most = Most(r), want = side * most * Math.Pow(Math.Min(1, depth / FullAt), Fine);
+            bool builds = want * rate >= 0 && Math.Abs(want) > Math.Abs(rate);
             double step = most * dt / (builds ? BuildIn : StopIn);
-            return g.Rate += Math.Max(-step, Math.Min(step, want - g.Rate));
+            return rate + Math.Max(-step, Math.Min(step, want - rate));
         }
 
         /// <summary>one step in the hop onto a jib: the triggers are already the jib's. False when they ask nothing of the board.</summary>
@@ -116,7 +121,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>from `a` to `b` (rad) the board comes to a quarter turn or goes over it; one it starts on does not count</summary>
-        static bool Passes(double a, double b)
+        internal static bool Passes(double a, double b)
         {
             const double Quarter = Math.PI / 2;
             return b > a ? Math.Floor(b / Quarter + Rounding) > Math.Floor(a / Quarter + Rounding)

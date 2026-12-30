@@ -135,7 +135,7 @@ namespace SnowboardAnywhere.Sim
             double ax = c.Ax, ay = c.Ay;
             double vAlong = r.Vx * hx + r.Vy * hy;
             double vLat = r.Vx * lx + r.Vy * ly;
-            r.CatchSide = r.Triggers.Hang > 0 ? -Geom2D.Sign(Math.Sin(r.Triggers.Turned)) : Geom2D.Sign(vLat);
+            r.CatchSide = r.Triggers.Warns > 0 ? -Geom2D.Sign(Math.Sin(r.Triggers.Turned)) : Geom2D.Sign(vLat);
             // lateral grip: a little on the flat base and the rest as the edge rolls in (FEAT-127, FEAT-133, FEAT-134)
             double gripFlat = F.GripFlat - (F.GripFlat - GripFlatReal) * r.FallLine;
             double maxLat = G * gripBase * (gripFlat + (F.GripFlat + F.GripEdge - gripFlat) * bite);
@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Sim
             r.Skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.CarveShort / HardSkid)) - r.Skid) * Math.Min(1, dt * 10);
             // the edge catch (FEAT-134, realistic only): the board sliding sideways toward an edge that meets the snow
             r.CatchRisk = 0;
-            if (r.FallLine >= 1 && r.Crashed <= 0 && Swing.Straight(r) && spd > 0.5)
+            if (r.FallLine >= 1 && r.Crashed <= 0 && Swing.Straight(r) && !r.Triggers.Flat && spd > 0.5)
             {
                 double slipA = Math.Asin(Math.Min(1, Math.Abs(vLat) / spd));
                 double exposed = Math.Min(1, Math.Max(0, (Math.Abs(vLat) - CatchDrift) / CatchDriftSpan)) * Math.Min(1, Math.Max(0, (slipA - CatchSlip) / CatchSlipSpan));
@@ -184,7 +184,8 @@ namespace SnowboardAnywhere.Sim
         internal static bool Settling(Rider r, RideStep c)
         {
             if (r.Steps >= r.SettleTo) return false;
-            if (Math.Abs(r.Vx * c.Lx + r.Vy * c.Ly) > Math.Sin(CatchSlip) * c.Spd) return true;
+            // spun flat, his heading is his travel already
+            if (r.Triggers.Flat || Math.Abs(r.Vx * c.Lx + r.Vy * c.Ly) > Math.Sin(CatchSlip) * c.Spd) return true;
             r.SettleTo = 0;
             return false;
         }

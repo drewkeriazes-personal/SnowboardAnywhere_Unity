@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.UI
             return $"{steer} steer{(s.Swings && usingPad ? $"{Dot}{stick} up downhill" : "")}{Dot}{tuck} tuck{Dot}{stop}{Dot}hold {K("jump")} jump (+ {steer}{(s.Swings ? $" or {across}" : "")} winds up a spin; "
                 + $"{loads}){Dot}"
                 + $"{K("grab")} squat (+ steer: hard carve){Dot}{press}{Dot}"
-                + $"hold {K("skate")} skate (back foot out)\n"
+                + $"hold {K("skate")} skate (back foot out{(s.Swings ? $"; + {across}: spin the board flat" : "")})\n"
                 + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{pause}";
         }
 

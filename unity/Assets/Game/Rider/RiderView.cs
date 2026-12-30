@@ -85,7 +85,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         PoseTable P => discipline == Discipline.Ski ? Poses.Ski : Poses.Board;
         bool Board => discipline == Discipline.Board;
         /// <summary>his triggers have the board, or a rail does: it is drawn where it is</summary>
-        static bool Held(SimRider r) => r.Grinding ? RailAim.Helps(r) : Swing.On(r) && (r.OnGround ? r.Triggers.Swung : r.Triggers.Spin != 0);
+        static bool Held(SimRider r) => r.Grinding ? RailAim.Helps(r) : Swing.On(r)
+            && (r.OnGround ? r.Triggers.Swung || r.Triggers.Flat : r.Triggers.Spin != 0);
 
         /// <summary>FEAT-139: -1 while the board and body are drawn turned round (riding switch, or goofy, not both)</summary>
         public float Facing { get; private set; } = 1;

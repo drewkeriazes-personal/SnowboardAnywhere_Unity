@@ -445,7 +445,7 @@ namespace SnowboardAnywhere.Sim
                 Skater.Look(this, raw, Step);
                 var input = Swing.Read(this, raw, _riding, Step);
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                if (OneFooted) input = Skater.OneFooted(raw, _skateIn);
+                if (OneFooted) input = Skater.OneFooted(this, raw, _skateIn);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);

@@ -82,6 +82,7 @@ namespace SnowboardAnywhere.Sim
             if (rail && !(press && Math.Abs(r.PressBalance) > Math.Abs(r.Rail.Balance)))
                 return new Tipping(true, r.Rail.Balance, Side(r, -1), Side(r, 1), Hardness(r),
                     cue: cue * Math.Min(1, r.GrindTune.Cue));
+            if (r.Triggers.Flat) return new Tipping(false, r.Triggers.Soon, TipEnd.Off, TipEnd.Fall, Hardness(r));
             if (!press) return default;
             var light = TipEnd.Off;
             var loaded = Press.Catches(r);
