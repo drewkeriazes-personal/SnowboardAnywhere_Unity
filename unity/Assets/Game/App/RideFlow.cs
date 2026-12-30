@@ -180,19 +180,32 @@ namespace SnowboardAnywhere.Game.App
             SpawnChanged?.Invoke(s);
         }
 
+        /// <summary>the parks as built, for the other riders; null where no jump is</summary>
+        ParkGround ParkPeople()
+        {
+            var furniture = _scene.Furniture;
+            if (furniture == null) return null; // no jump or rail built, or the parks failed to build
+            return ParkGround.Of(_resort.Pack.Features, _scene.Parks, _scene.ParkLines, Session.Ground,
+                furniture.Signs, furniture.Edges, Session.Trees);
+        }
+
         /// <summary>the session, made on the first ride, with the HUD's side of the news (TS HudEvents): toasts and the after-run card</summary>
         internal RideSession EnsureSession()
         {
             if (Session != null) return Session;
             Session = _scene.Session;
             var people = PeoplePlan.ModeOf(RunOptions.Current.People);
+            var parks = ParkPeople();
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
             {
                 GroundReady = _scene.Terrain.GroundReady,
-                RoomAt = _scene.RoomBySigns,
+                RoomAt = (x, y) => parks != null && !parks.Quiet(x, y) ? false : _scene.RoomBySigns(x, y),
                 Model = RiderModelSetting,
             };
-            Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted, Density = CrowdDensitySetting };
+            Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount, parks)
+            {
+                Enabled = CrowdWanted, Density = CrowdDensitySetting,
+            };
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;
             var passing = new CrowdSounds();

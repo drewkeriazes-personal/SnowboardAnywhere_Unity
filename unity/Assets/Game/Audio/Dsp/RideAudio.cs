@@ -221,6 +221,25 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Burst(FilterType.bandpass, 1800, 0.08, 0.1, 2);
         }
 
+        void Boards()
+        {
+            if (Board != null) { Board.Boards(); return; }
+            Chime();
+            BullWheel();
+        }
+
+        void StepsOff(IRideSounds r)
+        {
+            if (Board != null)
+            {
+                Board.StepsOff(r);
+                Later(0.45, Board.ChairGoesOn);
+                return;
+            }
+            UnloadChime();
+            BullWheel();
+        }
+
         void BullWheel() { Burst(FilterType.lowpass, 120, 1.2, 0.3); Tone(70, 1.0, 0.1, OscType.triangle); }
 
         /// <summary>
@@ -481,8 +500,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Boughs = 0;
             if (shrub > 0.05 && (brushT <= 0 || wasShrub <= 0.05)) { brushT = 0.1 + random() * 0.15; ShrubBrush(shrub, Math.Min(1, spd / 15)); }
             wasShrub = shrub;
-            if (riding && !wasRiding) { Chime(); BullWheel(); }
-            if (!riding && wasRiding) { UnloadChime(); BullWheel(); }
+            if (riding && !wasRiding) Boards();
+            if (!riding && wasRiding) StepsOff(r);
             if (r.chairPassed)
             {
                 if (Board != null) Board.Tower(); else TowerClunk();

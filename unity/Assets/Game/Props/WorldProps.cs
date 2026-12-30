@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.Props
             this.trailSigns = new TrailSigns(pack.Features, pack.Meta.Slug, ground, feed,
                 TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
                 TrailSignSwitch.Parse(trailSigns, Debug.LogWarning), pack.Meta.Grading,
-                sites => SignTrees.Near(pack, contract, sites));
+                sites => SignTrees.Near(pack, contract, sites), bowls: () => BowlWays.Of(pack));
             foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root, lamps.root })
                 if (go != null) go.transform.SetParent(root.transform, false);
         }

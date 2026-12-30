@@ -94,6 +94,34 @@ namespace SnowboardAnywhere.Game.Ride
                 }
         }
 
+        /// <summary>
+        /// the trunks that stand within `reach` m of any of `round` (x, y each), read from the pack now and kept nowhere: for planning
+        /// a way through a place before the rider is near it
+        /// </summary>
+        public List<(double x, double y, double r)> Trunks(IEnumerable<double[]> round, double reach)
+        {
+            var trunks = new List<(double, double, double)>();
+            if (_inst == null) return trunks;
+            var places = new List<double[]>(round);
+            var cells = new HashSet<(int x, int y)>();
+            int Cell(double at, double min, int count) => Math.Max(0, Math.Min(count - 1, (int)Math.Floor((at - min) / _inst.CellSize)));
+            foreach (var p in places)
+                for (int cy = Cell(p[1] - reach, _inst.MinY, _inst.CellsY); cy <= Cell(p[1] + reach, _inst.MinY, _inst.CellsY); cy++)
+                    for (int cx = Cell(p[0] - reach, _inst.MinX, _inst.CellsX); cx <= Cell(p[0] + reach, _inst.MinX, _inst.CellsX); cx++)
+                        cells.Add((cx, cy));
+            foreach (var c in cells)
+            {
+                string key = $"{c.x}_{c.y}";
+                if (_listed != null && !_listed.Contains(key)) continue;
+                var d = _pack.ReadRecords("trees", key);
+                if (_cut != null) d = _cut(d);
+                for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
+                    if (places.Exists(p => Near(d[i], d[i + 1], p[0], p[1], reach)))
+                        trunks.Add((d[i], d[i + 1], Math.Max(ColliderFeed.LeastTrunk, d[i + 3] * ColliderFeed.TrunkShare)));
+            }
+            return trunks;
+        }
+
         static bool Near(double cx, double cy, double x, double y, double r) => Math.Sqrt((cx - x) * (cx - x) + (cy - y) * (cy - y)) <= r;
     }
 }

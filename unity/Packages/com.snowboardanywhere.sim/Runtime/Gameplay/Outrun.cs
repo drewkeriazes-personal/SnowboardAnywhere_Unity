@@ -290,19 +290,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>Line of sight between two points: 2 m march, the line must stay above the ground.</summary>
-        bool lineOfSight(double x0, double y0, double z0, double x1, double y1, double z1)
-        {
-            double L = Geom2D.Length(x1 - x0, y1 - y0);
-            double n = Math.Max(1, Math.Ceiling(L / 2));
-            for (int i = 1; i < n; i++)
-            {
-                double u = i / n;
-                double x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, z = z0 + (z1 - z0) * u;
-                double g = pack.groundHeight(x, y);
-                if (!double.IsNaN(g) && g + 0.6 > z) return false;
-            }
-            return true;
-        }
+        bool lineOfSight(double x0, double y0, double z0, double x1, double y1, double z1) =>
+            Sight.Clear(pack, x0, y0, z0, x1, y1, z1, 0.6);
 
         double ground(double x, double y, double fallback) { double g = pack.groundHeight(x, y); return double.IsNaN(g) ? fallback : g; }
 

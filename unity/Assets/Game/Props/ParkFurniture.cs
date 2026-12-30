@@ -45,6 +45,9 @@ namespace SnowboardAnywhere.Game.Props
         readonly List<ParkSign> _signs;
         readonly List<ParkEdge> _edges;
         bool _metric;
+        /// <summary>where the signs, ropes and entrances stand, for riders to keep off them</summary>
+        public IReadOnlyList<ParkSign> Signs => _signs;
+        public IReadOnlyList<ParkEdge> Edges => _edges;
 
         /// <summary>`height`: the ridden ground (pack metres), the parks' built snow included; NaN where there is none</summary>
         public ParkFurniture(Features features, IReadOnlyList<IReadOnlyList<JumpShape>> lines, IReadOnlyList<JibShape> jibs,

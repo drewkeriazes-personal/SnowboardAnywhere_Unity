@@ -193,6 +193,25 @@ namespace SnowboardAnywhere.Game.Props
             return TrailSignStep.Looking;
         }
 
+        /// <summary>
+        /// `site`'s sign where it now stands, with as many of its bowls as leave it as good a place, the nearest first. It never
+        /// moves for them, so no other sign does. Asked once, when its place is found. Where the sign alone would
+        /// not do, so one put there by hand, it takes them all
+        /// </summary>
+        /// <param name="wide">how wide a sign is (m)</param>
+        public TrailSignSite WithBowls(TrailSignSite site, TrailSignSpot spot, Func<TrailSignSite, double> wide)
+        {
+            if (site.Bowls.Count == 0) return site;
+            LookRound(site);
+            var at = site.Stations.Concat(site.Else).OrderBy(s => s.Comes == spot.Heading ? 0 : 1)
+                .ThenBy(s => Geom2D.Length(s.X - spot.X, s.Y - spot.Y)).First();
+            bool Fits(TrailSignSite sign, Room room) => Wrong(sign, at, spot, wide(sign) / 2, room, true) == null;
+            var rooms = _trees == null ? InTheOpen : InTheOpen.Concat(InForest).Append(BehindTrees);
+            var had = rooms.FirstOrDefault(room => Fits(site, room));
+            return Enumerable.Range(0, site.Bowls.Count).Select(less => site.With(site.Panels.Concat(site.Bowls.SkipLast(less))))
+                .FirstOrDefault(sign => had == null || Fits(sign, had)) ?? site;
+        }
+
         void Take(TrailSignSpot? spot)
         {
             _half = null; // it did not know of this one
@@ -374,12 +393,14 @@ namespace SnowboardAnywhere.Game.Props
             new[] { spot.Across(-half), (spot.X, spot.Y), spot.Across(half) };
 
         /// <summary>the first thing wrong with a place, null when it is good</summary>
-        TrailSignLeftWhy? Wrong(TrailSignSite site, TrailStation at, TrailSignSpot spot, double half, Room room)
+        /// <param name="stands">it has the place already, so its own circle is not in its way</param>
+        TrailSignLeftWhy? Wrong(TrailSignSite site, TrailStation at, TrailSignSpot spot, double half, Room room, bool stands = false)
         {
             var feet = Feet(spot, half);
             if (!_ground.OnMap(spot.X, spot.Y)) return TrailSignLeftWhy.OffMap;
             foreach (var (x, y) in feet)
-                foreach (var t in _taken) if (Geom2D.Length(t.x - x, t.y - y) < t.r) return t.why;
+                foreach (var t in _taken)
+                    if (Geom2D.Length(t.x - x, t.y - y) < t.r && !(stands && t.x == spot.X && t.y == spot.Y)) return t.why;
             if (feet.Any(p => Indoors(p.x, p.y))) return TrailSignLeftWhy.Building;
             if (feet.Any(p => _parks.Any(o => Geom2D.PointInPolygon(o, p.x, p.y)))) return TrailSignLeftWhy.Park;
             if (feet.Any(p => !(room.Tight ? _liftsTight : _lifts)(p.x, p.y))) return TrailSignLeftWhy.Lift;
