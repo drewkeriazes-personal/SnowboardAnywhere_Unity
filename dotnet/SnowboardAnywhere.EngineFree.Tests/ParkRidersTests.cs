@@ -320,7 +320,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     Assert.That(g.OnSnow, Is.False);
                     Assert.That(g.Park.Body.From, Is.Not.EqualTo(ParkPose.Ride));
                     high |= g.Z - _plane.groundHeight(g.X, g.Y) > 1;
-                    grab |= g.Park.Body.From == ParkPose.Grab;
+                    g.Park.Body.Grabs(out double held);
+                    grab |= held == 1;
                 }
             });
             Assert.That(high, Is.True);
@@ -467,7 +468,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 crowd.Step(1.0 / 30, Watcher(), 1, 0, true);
                 foreach (var g in crowd.Riders)
                 {
-                    if (g.Park?.Phase == ParkPhase.Air) airs.Add(g.Park.Air);
+                    if (g.Park?.Phase == ParkPhase.Air) airs.Add(g.Park.Trick.Air);
                     sat |= g.Park != null && g.Park.Sits;
                 }
             }

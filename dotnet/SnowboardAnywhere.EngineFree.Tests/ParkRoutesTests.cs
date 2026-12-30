@@ -359,9 +359,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(ParkBody.OnSnow(0, 100).ToString(), Is.EqualTo("Crouch"));
             Assert.That(ParkBody.InAir(0, whole, ParkAir.Open).ToString(), Is.EqualTo("Crouch"), "off the lip as he was on it");
             Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Open).ToString(), Is.EqualTo("Air"));
-            Assert.That(ParkBody.InAir(0.8, whole, ParkAir.Grab).ToString(), Is.EqualTo("Grab"));
-            Assert.That(ParkBody.InAir(whole, whole, ParkAir.Grab).ToString(), Is.EqualTo("Land"));
+            Assert.That(ParkBody.InAir(0.8, whole, ParkAir.Melon).ToString(), Is.EqualTo("Melon"));
+            Assert.That(ParkBody.InAir(whole, whole, ParkAir.Melon).ToString(), Is.EqualTo("Land"));
             Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Tucked).ToString(), Is.Not.EqualTo("Air"), "still half folded");
+            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Balled).ToString(), Is.EqualTo("Crouch"), "folded right up, upside down");
+            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Left).ToString(), Is.EqualTo("Left"));
             Assert.That(ParkBody.OnSnow(none, 0).ToString(), Is.EqualTo("Land"), "down as he came down");
         }
 

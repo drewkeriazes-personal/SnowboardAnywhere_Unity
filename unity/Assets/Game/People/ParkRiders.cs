@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.People
 
         readonly ParkGround _ground;
         readonly Rng _rng;
+        /// <summary>the last trick anybody did: the next rider rarely does the same</summary>
+        ParkTrick _last;
         readonly double[] _normal = new double[3];
 
         public ParkRoutes Routes { get; }

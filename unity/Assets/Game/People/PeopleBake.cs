@@ -147,7 +147,7 @@ namespace SnowboardAnywhere.Game.People
         /// player's knee aim (RiderView), nose toward Unity +z, posed into the bake through `frame`. A skier's poles trail.
         /// Returns how far the worse shin leans toward the toes in its boot (deg).
         /// </summary>
-        public float Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose)
+        public float Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose, ParkBody body = default)
         {
             var k = Get(skis);
             var rig = k.rig;
@@ -162,6 +162,7 @@ namespace SnowboardAnywhere.Game.People
             float sit = SitOverBoots(rig, lPole, rPole);
             RiderIK.PinFeet(rig, lPole, rPole, RiderView.Boot);
             FoldOver(rig, sit);
+            GrabMiss = ReachForGrab(rig, skis, body);
             if (skis)
             {
                 var trail = k.root.TransformDirection(new Vector3(0, -1, -0.5f).normalized);
@@ -176,6 +177,33 @@ namespace SnowboardAnywhere.Game.People
                 var shin = Quaternion.Inverse(boot.rotation) * (knee.position - boot.position);
                 return Mathf.Atan2(shin.z, shin.y) * Mathf.Rad2Deg;
             }
+        }
+
+        /// <summary>how far the last <see cref="Riding"/> body's hand stops short of its grab (m); 0 with none</summary>
+        public float GrabMiss { get; private set; }
+
+        /// <summary>
+        /// A grab's hand to the edge it holds, as far on its way as `body` is into the grab: a grab that stops short of the board reads
+        /// as a wave. Returns how far short it stops (m)
+        /// </summary>
+        static float ReachForGrab(RiderRig rig, bool skis, ParkBody body)
+        {
+            // the board's half width, a ski's, and the soles under the ankles (m)
+            const float edge = 0.13f, ski = 0.06f, sole = 0.09f;
+            var grab = body.Grabs(out double share);
+            if (share <= 0) return 0;
+            Vector3 up = rig.board.up, toe = Toes(rig), nose = rig.board.forward, right = rig.board.right;
+            Vector3 left = rig.ankleL.position - up * sole, other = rig.ankleR.position - up * sole, middle = (left + other) / 2;
+            int side = grab == ParkPose.Indy ? 1 : 0;
+            Vector3 hold = skis
+                ? grab == ParkPose.Indy ? other + right * ski - nose * 0.05f : grab == ParkPose.Melon ? left - right * ski - nose * 0.05f
+                    : other - right * ski + nose * 0.2f
+                : middle + (grab == ParkPose.Melon ? -toe : toe) * edge + nose * (side == 1 ? -0.06f : 0.06f);
+            var hand = rig[side == 0 ? B.LeftHand : B.RightHand];
+            Vector3 target = Vector3.Lerp(hand.position, hold, (float)share);
+            var outward = skis ? right * (side == 0 ? -1 : 1) - nose * 0.5f : nose * (side == 0 ? 1 : -1) - toe * 0.5f;
+            rig.ReachArm(side, target, outward.normalized);
+            return Vector3.Distance(hand.position, target);
         }
 
         /// <summary>the most the hips go back (as RiderView's) and up for the shins to stand in their boots (m)</summary>

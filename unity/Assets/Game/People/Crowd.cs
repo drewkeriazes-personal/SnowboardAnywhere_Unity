@@ -58,6 +58,33 @@ namespace SnowboardAnywhere.Game.People
         /// </summary>
         public double Hx, Hy, Lean, Nx, Ny, Nz = 1;
 
+        /// <summary>
+        /// how far round from the way it travels it faces (deg, + to its right; half way round it rides switch), and how far over a
+        /// flip has it (deg, + forward)
+        /// </summary>
+        public double Turned, Flipped;
+        double _switchS;
+
+        /// <summary>down from a turn of `spin` deg started at `from`: square on, facing ahead or riding switch</summary>
+        public void LandTurned(double from, int spin)
+        {
+            bool round = Math.Abs(from) > 90 != (spin / 180 % 2 != 0);
+            // to come round again it goes on the way it spun
+            Turned = !round ? 0 : (spin != 0 ? spin : -from) > 0 ? -180 : 180;
+            Flipped = 0;
+            _switchS = 0;
+        }
+
+        /// <summary>riding switch, it turns to face ahead again after a while, but not while it is `busy` with a jump</summary>
+        public void ComeRound(double dt, bool busy)
+        {
+            const double rides = 1.6, turns = 0.7;
+            if (Turned == 0 || (busy && _switchS <= rides)) return;
+            _switchS += dt;
+            double left = 1 - Geom2D.SmoothStep(_switchS, rides, rides + turns);
+            Turned = left > 0 ? Math.Sign(Turned) * 180 * left : 0;
+        }
+
         /// <summary>the ground under it is in (else it is not drawn this frame)</summary>
         public bool Grounded => !double.IsNaN(Z);
         /// <summary>moving on the snow: it marks it and is heard</summary>
@@ -258,6 +285,7 @@ namespace SnowboardAnywhere.Game.People
                 bool near = d < PerceiveR;
                 if (g.Park == null) Move(g, dt, near ? player : null);
                 else if (!Park.Move(g, dt, near ? player : null, _riders)) LeavePark(g);
+                if (g.State != CrowdState.Air) g.ComeRound(dt, g.Park != null && g.Park.Committed);
                 if (near && live) Bump(g, player);
                 d = Geom2D.Length(g.X - px, g.Y - py);
                 bool done = g.NoPlace || (g.State == CrowdState.Stand && g.StandLeft <= 0);

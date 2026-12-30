@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
 using UnityEngine;
@@ -107,6 +108,26 @@ namespace SnowboardAnywhere.Game.People.Tests
             }
         }
 
+        /// <summary>a turn round his length keeps his feet where they are; a flip goes round his middle and ends as it began</summary>
+        [Test]
+        public void ASpinAndAFlipComeOutSquare()
+        {
+            var at = new Vector3(3, 50, -7);
+            var slope = Quaternion.Euler(20, 35, 0);
+            Vector3 Feet(float turned, float flipped) => CrowdView.Turned(at, slope, turned, flipped).MultiplyPoint3x4(Vector3.zero);
+            Vector3 Nose(float turned, float flipped) => CrowdView.Turned(at, slope, turned, flipped).MultiplyVector(Vector3.forward);
+            foreach (float turn in new[] { 0f, 90, 180, 540 }) Assert.Less(Vector3.Distance(Feet(turn, 0), at), 1e-4f, $"{turn}");
+            foreach (float flip in new[] { -360f, 360 })
+            {
+                Assert.Less(Vector3.Distance(Feet(0, flip), at), 1e-4f);
+                Assert.Less(Vector3.Distance(Nose(0, flip), slope * Vector3.forward), 1e-4f);
+            }
+            Assert.Less(Vector3.Distance(Nose(180, 0), slope * Vector3.back), 1e-4f, "switch");
+            Assert.Greater(Vector3.Dot(Nose(90, 0), slope * Vector3.right), 0.99f, "+ to his right");
+            Assert.Greater(Vector3.Dot(Feet(0, 180) - at, slope * Vector3.up), 1, "upside down his board is over him");
+            Assert.Less(Vector3.Dot(Nose(0, 90), slope * Vector3.up), -0.99f, "+ forward");
+        }
+
         /// <summary>every body of a jump bakes on both gears, folded lower over the lip than riding along, and none kneels</summary>
         [Test]
         public void AParkRidersBodiesBake()
@@ -116,12 +137,13 @@ namespace SnowboardAnywhere.Game.People.Tests
             var pose = new RiderBody.Pose();
             try
             {
+                var missed = new List<string>();
                 foreach (bool skis in new[] { false, true })
                 {
                     var table = skis ? Poses.Ski : Poses.Board;
                     float Top(ParkBody body)
                     {
-                        bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, CrowdView.PoseOf(table, body, pose));
+                        bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, ParkPoses.Of(skis, body, pose), body);
                         var mesh = bake.Take(body.ToString(), out _);
                         float top = mesh.bounds.max.y;
                         Object.DestroyImmediate(mesh);
@@ -129,18 +151,20 @@ namespace SnowboardAnywhere.Game.People.Tests
                     }
                     foreach (var body in ParkBody.All)
                     {
-                        float lean = bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, CrowdView.PoseOf(table, body, pose));
+                        float lean = bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, ParkPoses.Of(skis, body, pose), body);
                         var mesh = bake.Take(body.ToString(), out _);
                         Assert.LessOrEqual(lean, RiderView.Boot.forward + 1, $"{body}, skis {skis}: his shins stand in his boots");
+                        if (bake.GrabMiss > 0.05f) missed.Add($"{body}, skis {skis}: {bake.GrabMiss:F2} m");
                         Assert.Greater(mesh.vertexCount, 1000, mesh.name);
                         Object.DestroyImmediate(mesh);
                     }
-                    float rides = CrowdView.PoseOf(table, ParkBody.OnSnow(double.PositiveInfinity, 100), pose).hipsY;
-                    float folds = CrowdView.PoseOf(table, ParkBody.OnSnow(0, 100), pose).hipsY;
+                    float rides = ParkPoses.Of(skis, ParkBody.OnSnow(double.PositiveInfinity, 100), pose).hipsY;
+                    float folds = ParkPoses.Of(skis, ParkBody.OnSnow(0, 100), pose).hipsY;
                     Assert.Less(folds, rides - 0.1f);
                     Assert.Less(Top(ParkBody.OnSnow(0, 100)), Top(ParkBody.OnSnow(double.PositiveInfinity, 100)) - 0.1f, "drawn lower too");
                     Assert.AreEqual(table.neutral.hipsY, rides, 1e-5f, "the player's own table is left alone");
                 }
+                Assert.IsEmpty(missed, "every grab gets hold of the board");
             }
             finally
             {

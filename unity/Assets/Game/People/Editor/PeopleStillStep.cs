@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
 {
     /// <summary>
     /// `-withpeople`: other riders on the snow ahead of the eye, in the crowd's own bodies and materials, so a still shows how
-    /// they are lit, and behind them four on a park jump: folding on the run-in, in the air, grabbing, landing. Off by default: the compare stills are of the mountain alone.
+    /// they are lit, and behind them four on a park jump: folding on the run-in, in the air, grabbing, landing. `-withtricks` stands
+    /// up every trick of theirs instead. Off by default: the compare stills are of the mountain alone.
     /// </summary>
     sealed class PeopleStillStep : StillStep
     {
@@ -22,7 +23,21 @@ namespace SnowboardAnywhere.Game.People.EditorTools
         static readonly (double ahead, double right, double up, bool skis, ParkBody body)[] Park =
         {
             (12, -4.5, 0, false, ParkBody.OnSnow(0, 100)), (13, -1.5, 1.6, false, ParkBody.InAir(0.5, 1.4, ParkAir.Open)),
-            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, ParkAir.Grab)), (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
+            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, ParkAir.Indy)), (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
+        };
+
+        /// <summary>the tricks: as above, the way he faces (deg from the eye's heading), the trick and how far into it he is (0 to 1)</summary>
+        static readonly (double ahead, double right, double up, bool skis, double faces, ParkTrick trick, double into)[] Tricks =
+        {
+            (8, -4.2, 1.2, false, -90, new ParkTrick(ParkTrickKind.Grab, ParkAir.Indy), 0.5),
+            (8, -1.4, 1.2, false, 90, new ParkTrick(ParkTrickKind.Grab, ParkAir.Melon), 0.5),
+            (8, 1.4, 1.2, false, -90, new ParkTrick(ParkTrickKind.Grab, ParkAir.Mute), 0.5),
+            (8, 4.2, 1.2, false, 150, new ParkTrick(ParkTrickKind.Full, ParkAir.Left, -360), 0.4),
+            (12, -6, 4.6, true, 150, new ParkTrick(ParkTrickKind.Grab, ParkAir.Indy), 0.5),
+            (12, -2, 4.6, true, 150, new ParkTrick(ParkTrickKind.Grab, ParkAir.Mute), 0.5),
+            (12, 2, 4.6, true, 150, new ParkTrick(ParkTrickKind.Full, ParkAir.Right, 360), 0.4),
+            (12, 5, 4.6, false, 90, new ParkTrick(ParkTrickKind.Flip, ParkAir.Balled, 0, -360), 0.35),
+            (12, 8, 4.6, true, 90, new ParkTrick(ParkTrickKind.Flip, ParkAir.Balled, 0, -360), 0.5),
         };
 
         readonly List<Mesh> _meshes = new List<Mesh>();
@@ -31,12 +46,24 @@ namespace SnowboardAnywhere.Game.People.EditorTools
 
         public override int Order => 610;
 
-        public override void BeforeRender(StillScene scene, EyePose pose)
+        public override void BeforeRender(StillScene scene, EyePose eye)
         {
-            if (!scene.Args.Has("-withpeople")) return;
+            bool tricks = scene.Args.Has("-withtricks");
+            if (!tricks && !scene.Args.Has("-withpeople")) return;
             _root = new GameObject("people");
             _bake = new PeopleBake(_root.transform);
-            double h = pose.h * Math.PI / 180;
+            double h = eye.h * Math.PI / 180;
+            if (tricks)
+            {
+                const double whole = 1.7;
+                for (int i = 0; i < Tricks.Length; i++)
+                {
+                    var (ahead, right, up, skis, faces, trick, into) = Tricks[i];
+                    double share = ParkTrick.Share(into * whole, whole);
+                    Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick.Air), trick.Spin * share, trick.Flip * share);
+                }
+                return;
+            }
             for (int i = 0; i < Places.Length; i++)
             {
                 var (ahead, right, turn, skis) = Places[i];
@@ -45,19 +72,22 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             for (int i = 0; i < Park.Length; i++)
             {
                 var (ahead, right, up, skis, body) = Park[i];
-                Stand(ahead, right, up, 60, skis, i, CrowdView.PoseOf(skis ? Poses.Ski : Poses.Board, body, new RiderBody.Pose()));
+                Stand(ahead, right, up, 60, skis, i, null, body);
             }
 
-            void Stand(double ahead, double right, double up, double turn, bool skis, int outfit, RiderBody.Pose body)
+            void Stand(double ahead, double right, double up, double turn, bool skis, int outfit, RiderBody.Pose pose,
+                ParkBody body = default, double turned = 0, double flipped = 0)
             {
-                double x = pose.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = pose.y + ahead * Math.Cos(h) - right * Math.Sin(h);
-                _bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[outfit % StaticPeople.OUTFITS.Length], skis, body);
+                double x = eye.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = eye.y + ahead * Math.Cos(h) - right * Math.Sin(h);
+                _bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[outfit % StaticPeople.OUTFITS.Length], skis,
+                    pose ?? ParkPoses.Of(skis, body, new RiderBody.Pose()), body);
                 var mesh = _bake.Take("still rider", out var mats);
                 _meshes.Add(mesh);
                 var go = new GameObject("still rider", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(_root.transform, false);
-                go.transform.position = WorldFrame.ToUnity(x, y, scene.Terrain.GroundNow(x, y) + up);
-                go.transform.rotation = Quaternion.Euler(0, (float)(pose.h + turn), 0);
+                var frame = CrowdView.Turned(WorldFrame.ToUnity(x, y, scene.Terrain.GroundNow(x, y) + up),
+                    Quaternion.Euler(0, (float)(eye.h + turn), 0), (float)turned, (float)flipped);
+                go.transform.SetPositionAndRotation(frame.GetColumn(3), frame.rotation);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
                 go.GetComponent<MeshRenderer>().sharedMaterials = mats;
             }

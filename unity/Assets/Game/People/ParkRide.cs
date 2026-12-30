@@ -57,8 +57,9 @@ namespace SnowboardAnywhere.Game.People
         public double Wide, Wave, Phase0;
         /// <summary>he takes them up again from here (m along)</summary>
         public double TurnsFrom;
-        /// <summary>what he does with this flight</summary>
-        public ParkAir Air;
+        /// <summary>what he does with this flight, and how far round he was as he left the lip (deg)</summary>
+        public ParkTrick Trick;
+        public double TurnedFrom;
         /// <summary>past the last landing, where he next looks for a run to go on to (m along)</summary>
         public double LooksAt;
         public ParkBody Body;
@@ -75,10 +76,12 @@ namespace SnowboardAnywhere.Game.People
         public readonly int Jump;
         public readonly ParkChoice Choice;
         public readonly double DownS;
+        public readonly ParkTrick Trick;
 
-        public ParkPass(CrowdRider who, ParkRoute route, ParkStop stop, int jump, ParkChoice choice, double downS)
+        public ParkPass(CrowdRider who, ParkRoute route, ParkStop stop, int jump, ParkChoice choice, double downS,
+            ParkTrick trick = default)
         {
-            Who = who; Route = route; Stop = stop; Jump = jump; Choice = choice; DownS = downS;
+            Who = who; Route = route; Stop = stop; Jump = jump; Choice = choice; DownS = downS; Trick = trick;
         }
     }
 }

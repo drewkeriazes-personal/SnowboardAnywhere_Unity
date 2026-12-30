@@ -32,6 +32,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public readonly Dictionary<JumpShape, List<double>> Speeds = new Dictionary<JumpShape, List<double>>();
             /// <summary>how far past the knuckle each comes down (m)</summary>
             public readonly List<double> Depths = new List<double>();
+            public readonly List<(JumpSize size, double time, ParkTrickKind kind)> Tricks =
+                new List<(JumpSize size, double time, ParkTrickKind kind)>();
             /// <summary>what went wrong, who did it and where</summary>
             public readonly List<string> Notes = new List<string>();
             public int In, Out, Stops, Built, Seen, Halts, Overlaps, Appeared;
@@ -114,6 +116,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var n in never)
                 TestContext.WriteLine("ridden by nobody: " + n);
             foreach (var p in routes.Problems) TestContext.WriteLine("left out: " + p);
+            foreach (var size in all.SelectMany(t => t.Tricks).GroupBy(t => t.size).OrderBy(g => g.Key))
+                TestContext.WriteLine(string.Format(CultureInfo.InvariantCulture, "tricks, {0}: {1} jumps of {2:F2} to {3:F2} s | {4}", size.Key,
+                    size.Count(), size.Min(t => t.time), size.Max(t => t.time),
+                    string.Join(" | ", size.GroupBy(t => t.kind).OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Count()}"))));
 
             Assert.That(routes.All, Is.Not.Empty, "a pack with jumps has routes");
             Assert.Multiple(() =>
@@ -149,6 +155,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (!tally.Speeds.TryGetValue(jump, out var speeds)) tally.Speeds[jump] = speeds = new List<double>();
                 speeds.Add(p.Who.Park.Flight.Speed);
                 tally.Depths.Add(p.DownS - jump.KnuckleS);
+                tally.Tricks.Add((jump.Size, p.Who.Park.Flight.Time, p.Trick.Kind));
                 if (p.DownS >= jump.LandingS && p.DownS <= jump.RunOutS) tally.In++; else tally.Out++;
             };
             var first = route.Stops[0].Jumps[0];

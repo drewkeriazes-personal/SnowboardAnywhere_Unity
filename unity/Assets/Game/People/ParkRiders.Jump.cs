@@ -148,7 +148,8 @@ namespace SnowboardAnywhere.Game.People
             var jump = ride.Over.Jumps[ride.Jump];
             ride.Flight = jump.Fly(ride.LipSpeed);
             ride.AirT = 0;
-            ride.Air = Style(g, ride.Flight.Time);
+            ride.Trick = _last = ParkTrick.Pick(g.Skill, ride.Flight.Time, jump.Size, _last, _rng);
+            ride.TurnedFrom = g.Turned;
             ride.LipZ = g.Z;
             _ground.Ground.groundNormal(g.X - 0.3 * g.Hx, g.Y - 0.3 * g.Hy, ride.LipN);
             jump.PointAt(ride.Flight.DownS, out double x, out double y);
@@ -156,14 +157,6 @@ namespace SnowboardAnywhere.Game.People
             ride.Phase = ParkPhase.Air;
             g.State = CrowdState.Air;
             g.Lean = 0;
-        }
-
-        /// <summary>the good ones reach for the board when there is time; the rest stay folded or open up, each time as it comes</summary>
-        ParkAir Style(CrowdRider g, double time)
-        {
-            const double grabs = 0.6, tucks = 0.35;
-            double chance = _rng.next();
-            return time > ParkBody.GrabS && chance < grabs * g.Skill ? ParkAir.Grab : chance > 1 - tucks ? ParkAir.Tucked : ParkAir.Open;
         }
 
         /// <summary>on in the air; the time left over once he is down</summary>
@@ -185,7 +178,10 @@ namespace SnowboardAnywhere.Game.People
             double nx = ride.LipN[0] + (ride.DownN[0] - ride.LipN[0]) * u, ny = ride.LipN[1] + (ride.DownN[1] - ride.LipN[1]) * u;
             double nz = ride.LipN[2] + (ride.DownN[2] - ride.LipN[2]) * u, l = Geom2D.Length(nx, ny, nz);
             g.Nx = nx / l; g.Ny = ny / l; g.Nz = nz / l;
-            ride.Body = ParkBody.InAir(ride.AirT, fly.Time, ride.Air);
+            ride.Body = ParkBody.InAir(ride.AirT, fly.Time, ride.Trick.Air);
+            double turned = ParkTrick.Share(ride.AirT, fly.Time);
+            g.Turned = ride.TurnedFrom + ride.Trick.Spin * turned;
+            g.Flipped = ride.Trick.Flip * turned;
             return dt - part;
         }
 
@@ -198,6 +194,7 @@ namespace SnowboardAnywhere.Game.People
             g.S = stop.Starts[jump] + ride.Flight.DownS;
             g.Speed = ride.Flight.After;
             g.State = CrowdState.Ride;
+            g.LandTurned(ride.TurnedFrom, ride.Trick.Spin);
             ride.Phase = ParkPhase.Snow;
             ride.Since = 0;
             ride.Body = ParkBody.OnSnow(double.PositiveInfinity, 0);
@@ -208,7 +205,7 @@ namespace SnowboardAnywhere.Game.People
             }
             else ride.Over = null;
             OnSnow(g, 0, false);
-            Passed?.Invoke(new ParkPass(g, ride.Route, stop, jump, ParkChoice.Ride, ride.Flight.DownS));
+            Passed?.Invoke(new ParkPass(g, ride.Route, stop, jump, ParkChoice.Ride, ride.Flight.DownS, ride.Trick));
         }
     }
 }
