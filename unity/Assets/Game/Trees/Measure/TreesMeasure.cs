@@ -11,6 +11,8 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Game.Terrain;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
 namespace SnowboardAnywhere.Game.Trees.Measure
@@ -26,8 +28,9 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
     /// occlusion sees the hills. -midcards sets TreeRenderer.midCards (2000: no one-quad cards) and
     /// -closetrees TreeRenderer.closeTrees (0: LOD0 from the camera), -nocloseorder its
-    /// closeOrder off. JSON to -out. Packs: -packs,
-    /// else SBA_PACKS. -pack the slug.
+    /// closeOrder off, -fullcasters its fullCasters (2000: every shadow from the full cards). JSON to -out. Packs: -packs,
+    /// else SBA_PACKS. -pack the slug. For the whole run: -nosunshadows, the trees without their shadow pass (their 5 ms
+    /// target is that number), and -cascades, the sun's shadow maps (default the asset's 1; the game's Medium and High draw 2).
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {
@@ -56,6 +59,9 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             hold = (float)Args.Number("-hold", hold);
+            if (Args.Has("-nosunshadows")) RenderSettings.sun.shadows = LightShadows.None;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                urp.shadowCascadeCount = (int)Args.Number("-cascades", urp.shadowCascadeCount);
             var after = Switches.Of(trees).With(Args);
             after.Apply(trees);
             var passes = new List<Pass> { new Pass("after", true, after) };
@@ -130,25 +136,26 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         readonly struct Switches
         {
             readonly bool occlusion, shadowReach, closeOrder;
-            readonly float midCards, closeTrees;
+            readonly float midCards, closeTrees, fullCasters;
 
-            Switches(bool occlusion, bool shadowReach, bool closeOrder, float midCards, float closeTrees)
+            Switches(bool occlusion, bool shadowReach, bool closeOrder, float midCards, float closeTrees, float fullCasters)
             {
                 this.occlusion = occlusion; this.shadowReach = shadowReach; this.closeOrder = closeOrder; this.midCards = midCards;
-                this.closeTrees = closeTrees;
+                this.closeTrees = closeTrees; this.fullCasters = fullCasters;
             }
 
             public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.shadowReach, t.closeOrder,
-                t.midCards, t.closeTrees);
+                t.midCards, t.closeTrees, t.fullCasters);
 
             public Switches With(CommandArgs a) => new Switches(
                 occlusion && !a.Has("-noocclusion"), shadowReach && !a.Has("-noshadowreach"), closeOrder && !a.Has("-nocloseorder"),
-                (float)a.Number("-midcards", midCards), (float)a.Number("-closetrees", closeTrees));
+                (float)a.Number("-midcards", midCards), (float)a.Number("-closetrees", closeTrees),
+                (float)a.Number("-fullcasters", fullCasters));
 
             public void Apply(TreeRenderer t)
             {
                 t.occlusion = occlusion; t.shadowReach = shadowReach; t.closeOrder = closeOrder; t.midCards = midCards;
-                t.closeTrees = closeTrees;
+                t.closeTrees = closeTrees; t.fullCasters = fullCasters;
             }
         }
 
