@@ -25,6 +25,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly double _sampleRate;
         readonly Rng _random;
 
+        /// <summary>the roll under the rider's own chair; the synth plays it with its lift hum</summary>
+        public LiftRumble Lift { get; }
+
         public BoardVoice(double sampleRate, SoundTakes takes, uint seed)
         {
             _sampleRate = sampleRate;
@@ -32,6 +35,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             var slots = Enumerable.Range(0, SoundTakes.Steady).Select(i => (BoardSlot)i).ToArray();
             _readers = slots.Select(s => new GrainReader(Playable(takes.Of(s), SnowBand.Of(s)), sampleRate, _random)).ToArray();
             _bands = slots.Select(s => new SnowBand.Filter(SnowBand.Of(s))).ToArray();
+            Lift = new LiftRumble(sampleRate, takes.LiftRumble, new Rng(seed + 2));
             for (int i = 0; i < SoundTakes.Steady; i++) Params[High + i] = _q[High + i] = SnowBand.Of((BoardSlot)i).High;
         }
 
@@ -76,6 +80,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public void Clear()
         {
             foreach (var band in _bands) band.Clear();
+            Lift.Clear();
             Array.Clear(_level, 0, _level.Length);
         }
     }

@@ -296,7 +296,9 @@ Shader "Game/Trees/Near"
             float StandSun(Tree t, float y)
             {
                 float3 at = TreeShadePoint(t.pos, t.h, t.r, y * t.h, _MainLightPosition.xyz);
-                return lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(at)), 1.0, GetMainLightShadowFade(at));
+                float fade = GetMainLightShadowFade(at), lit = 1.0;
+                UNITY_BRANCH if (fade < 1.0) lit = MainLightRealtimeShadow(TransformWorldToShadowCoord(at));
+                return lerp(lit, 1.0, fade);
             }
 
             // once a vertex: the mountains' shade hardly changes across a tree, and the stand's changes with the height
@@ -334,12 +336,20 @@ Shader "Game/Trees/Near"
                 view /= far;
                 // the snow's pads: the noise led by the card's snow map, the needles fraying its edge, cut over a pixel up close
                 float load = i.snow.z, ghost = i.snow.w, ghostK = ghost * (1.0 - shed), pad = TreePadOf(i.color.a, ghostK);
-                float4 soft = SAMPLE_TEXTURE2D_BIAS(_TreeAtlas, sampler_TreeAtlas, i.uv, 3.0);
-                float needles = (tex.g - soft.g) * close, lump = pad * close;
+                // most trees in view stand past the pads' fade, where all of this comes to nothing: they skip its reads and noises
+                float needles = 0.0, lump = pad * close, softA = 0.0, lumps = sn, lie = sn;
                 float4 mound = float4(0.5, 0.0, 0.0, 0.0);
-                UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, length(fwidth(i.snowRel)));
-                float lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound.x, PAD_LUMP * lump) - LUMP_GAP * lump * load;
-                float lie = lumps - PAD_FRAY * pad * needles;
+                float2 softX = 8.0 * ddx(i.uv), softY = 8.0 * ddy(i.uv); // three mips down
+                float px = length(fwidth(i.snowRel));
+                UNITY_BRANCH if (close > 0.0)
+                {
+                    float4 soft = SAMPLE_TEXTURE2D_GRAD(_TreeAtlas, sampler_TreeAtlas, i.uv, softX, softY);
+                    needles = (tex.g - soft.g) * close;
+                    softA = soft.a;
+                    UNITY_BRANCH if (lump * load > 0.0) mound = TreeSnowLumps(i.snowRel, px);
+                    lumps = TreePadNoise(TreePadLie(sn, det.a, pad), mound.x, PAD_LUMP * lump) - LUMP_GAP * lump * load;
+                    lie = lumps - PAD_FRAY * pad * needles;
+                }
                 float edge = lerp(TREE_SNOW_EDGE, clamp(fwidth(lie), 0.01, TREE_SNOW_EDGE), close * _TreeSnowPads);
                 float3 gN = normalize(cross(ddx(i.snowRel), ddy(i.snowRel)));
                 if (dot(gN, view) < 0.0) gN = -gN;
@@ -351,7 +361,7 @@ Shader "Game/Trees/Near"
                 float over = TreeSnowOver(i.snow.x, i.snow.y, lumps, l2, _SnowK);
                 // a deep pad bridges the gaps between its twigs, inside the spray's own outline
                 a = max(a, lump * step(0.001, load) * smoothstep(0.0, 0.3, gN.y) * smoothstep(0.0, 2.0 * PAD_BRIDGE, over)
-                    * smoothstep(0.1, 0.45, soft.a));
+                    * smoothstep(0.1, 0.45, softA));
                 // a card seen along its edge is a line, not a bough
                 a *= lerp(1.0, smoothstep(0.03, 0.15, abs(dot(gN, view))), saturate(i.color.a) * close);
                 if (_A2C > 0.5)
@@ -409,12 +419,22 @@ Shader "Game/Trees/Near"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
+            // how much wider a stand-in cone casts than it draws: at this the snow behind a stand is as dark as under the cards
+            #define STAND_IN_WIDE 1.5
             Varyings ShadowVert(Attributes v)
             {
                 Varyings o = Vert(v);
-                // the shadow switches at the middle of each band edge
-                if (o.lod.x < 0.5) { o.positionCS = float4(0, 0, -2, 1); return o; }
+                // the shadow switches at the middle of each band edge, but for the cones that stand in for LOD0 past
+                // _TreeFullCasters: the cull queues those once, whatever their band
+                float3 foot = _Trees[_Visible[_Base + v.iid]].pos;
+                bool standIn = _Lod == 1.0 && distance(foot, _TreeLodCam) >= _TreeFullCasters;
+                if (o.lod.x < 0.5 && !standIn) { o.positionCS = float4(0, 0, -2, 1); return o; }
                 o.lod.x = 1; o.lod.y = 1;
+                if (standIn)
+                {
+                    o.positionWS.xz = lerp(foot.xz, o.positionWS.xz, STAND_IN_WIDE);
+                    o.normalWS = 0; // no normal bias: it would shrink a cone by most of a far texel, and no tree reads its own shadow
+                }
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(o.positionWS, o.normalWS, _LightDirection));
             #if UNITY_REVERSED_Z
                 cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);

@@ -8,6 +8,8 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
-        "SnowboardAnywhere.Game.Terrain"
+        "SnowboardAnywhere.Game.Terrain",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ]
 }

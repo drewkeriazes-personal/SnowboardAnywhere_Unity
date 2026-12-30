@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public const int GRIND = 0, DRAG = 1, SKID = 2;
         const int QUANTUM = 128;
         const float ROCK_QUIET = 1e-3f;
+        /// <summary>the lift hum's gain while seated on a lift</summary>
+        public const float LIFT_HUM = 0.08f;
         /// <summary>the layers off the self bus: the wind at the ears is not the rider's sound</summary>
         static readonly bool[] Past = { false, false, false, false, false, false, false, true, true, false, false };
 
@@ -160,6 +162,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             for (int v = voices.Count - 1; v >= 0; v--)
                 if (!voices[v].Mix(self, left, right, send, n)) voices.RemoveAt(v);
             if (board != null && board.Quantum(self, left, right, n) > 0) _faults++;
+            board?.Lift.Quantum(q[LIFT] / LIFT_HUM, left, right, n);
             forest.Process(self, send, left, right, n);
             if (!Finite(n)) Silence(n);
         }
