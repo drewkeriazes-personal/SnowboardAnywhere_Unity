@@ -11,6 +11,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Props/BowlWays.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
