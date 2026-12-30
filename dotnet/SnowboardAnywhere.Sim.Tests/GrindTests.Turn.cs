@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 return !r.Grinding;
             });
             Assert.That(most, Is.GreaterThan(450), "no stop anywhere");
-            Assert.That(step, Is.LessThan(3.1), "at the pace of a turn a second");
+            Assert.That(step, Is.LessThan(2.5), "at the pace of 0.8 turns a second");
             Assert.That(jump, Is.LessThan(6.5), "drawn with no snap");
         }
 
@@ -135,8 +135,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 return side * RailTurn.Turned(run.R) / D;
             }
             Assert.That(Key(0.08, 1), Is.InRange(8, 30));
-            Assert.That(Key(0.75, 1), Is.InRange(165, 200), "a half turn in three quarters of a second");
-            Assert.That(Key(0.75, 0.2), Is.EqualTo(Key(0.75, 1)), "one pace, whatever depth the key reads");
+            Assert.That(Key(0.9, 1), Is.InRange(165, 200), "a half turn in nine tenths of a second");
+            Assert.That(Key(0.9, 0.2), Is.EqualTo(Key(0.9, 1)), "one pace, whatever depth the key reads");
         }
 
         [TestCase(0, LandingQuality.Clean)]
