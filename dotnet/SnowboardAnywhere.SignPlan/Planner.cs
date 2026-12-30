@@ -12,32 +12,38 @@ namespace SnowboardAnywhere.SignPlan
     {
         /// <param name="fixes">by sign id, as the game's hand file has them</param>
         /// <param name="trees">the drawn trees near the signs; null when they are not known</param>
+        /// <param name="bowls">the ways into the bowls; null when they are not known</param>
         public static PlannedSigns Plan(Features features, string slug, IPropGround ground,
             IEnumerable<(double x, double y, double r)> keepOut, SignFont font, IReadOnlyDictionary<string, TrailSignFix> fixes,
-            Func<IEnumerable<TrailSignSite>, SignTrees> trees = null, TrailGrading grading = TrailGrading.NorthAmerica)
+            Func<IEnumerable<TrailSignSite>, SignTrees> trees = null, TrailGrading grading = TrailGrading.NorthAmerica,
+            Func<BowlWays> bowls = null)
         {
             var plan = new PlannedSigns();
             var clock = Stopwatch.StartNew();
             double Lap() { double ms = clock.Elapsed.TotalMilliseconds; clock.Restart(); return ms; }
-            var sites = TrailSignSites.Of(features);
+            var ways = bowls?.Invoke();
+            var sites = TrailSignSites.Of(features, ways);
             plan.Took.Rule = Lap();
             var place = new TrailSignPlace(features, slug, ground, keepOut, trees?.Invoke(sites));
             plan.Took.Trees = Lap();
             var noPlace = new HashSet<string>();
+            double Wide(TrailSignSite site) => new TrailSignKit(site.Panels, site.Stations[0].Comes, font, 1, grading).Wide;
             foreach (var site in sites)
             {
                 fixes.TryGetValue(site.Id, out var fix);
                 if (fix?.Hide == true) continue;
-                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font, 1, grading).Wide;
+                double wide = Wide(site);
                 clock.Restart();
                 bool ready = place.Find(site, wide, fix, out var spot);
+                var stood = spot is TrailSignSpot found ? place.WithBowls(site, found, Wide) : site;
+                noPlace.UnionWith(site.Bowls.Select(p => p.Name).Except(stood.Panels.Select(p => p.Name)));
                 double took = Lap();
                 (plan.Took.Place, plan.Took.Slowest) = (plan.Took.Place + took, Math.Max(plan.Took.Slowest, took));
                 if (spot is TrailSignSpot at)
                 {
-                    plan.TrailSigns.Signs.Add(Sign(site, at));
+                    plan.TrailSigns.Signs.Add(Sign(stood, at));
                     if (fix?.X != null)
-                        plan.FixWarnings.AddRange(place.Doubts(site, at, wide)
+                        plan.FixWarnings.AddRange(place.Doubts(stood, at, Wide(stood))
                             .Select(w => new PlannedSigns.FixWarning { Id = site.Id, Why = w }));
                     continue;
                 }
@@ -50,11 +56,11 @@ namespace SnowboardAnywhere.SignPlan
             }
             plan.UnknownFixes.AddRange(fixes.Keys.Except(sites.Select(s => s.Id)).OrderBy(id => id, StringComparer.Ordinal));
             plan.Partly = place.Partly;
-            Count(features, plan, noPlace);
+            Count(features, plan, noPlace, ways);
             return plan;
         }
 
-        static void Count(Features features, PlannedSigns plan, ICollection<string> noPlace)
+        static void Count(Features features, PlannedSigns plan, ICollection<string> noPlace, BowlWays ways)
         {
             var signed = new HashSet<string>(plan.TrailSigns.Signs.SelectMany(s => s.Panels).Where(p => p.Kind == TrailPanelKind.Run)
                 .Select(p => p.Name));
@@ -62,14 +68,26 @@ namespace SnowboardAnywhere.SignPlan
             {
                 plan.Runs.Named++;
                 if (signed.Contains(run.Key)) { plan.Runs.Signed++; continue; }
-                var why = run.Select(RunLines.Why).ToList();
                 plan.Runs.Unsigned.Add(new PlannedSigns.UnsignedRun
                 {
                     Name = run.Key,
-                    Why = noPlace.Contains(run.Key) ? PlannedSigns.UnsignedWhy.NoPlace
-                        : why.Contains(null) ? PlannedSigns.UnsignedWhy.Other : (PlannedSigns.UnsignedWhy)why.Min(),
+                    Why = noPlace.Contains(run.Key) ? PlannedSigns.UnsignedWhy.NoPlace : Why(run, ways),
                 });
             }
+        }
+
+        static PlannedSigns.UnsignedWhy Why(IGrouping<string, RunFeature> run, BowlWays ways)
+        {
+            var why = run.Select(RunLines.Why).ToList();
+            if (why.Contains(null)) return PlannedSigns.UnsignedWhy.Other;
+            var line = why.Min().Value;
+            if (line != NoLine.Area || ways == null) return (PlannedSigns.UnsignedWhy)line;
+            return ways.Why(run.Key) switch
+            {
+                BowlWhy.Lesson => PlannedSigns.UnsignedWhy.Lesson, BowlWhy.Climb => PlannedSigns.UnsignedWhy.Climb,
+                BowlWhy.Far => PlannedSigns.UnsignedWhy.Far, BowlWhy.HasWay => PlannedSigns.UnsignedWhy.Other,
+                _ => PlannedSigns.UnsignedWhy.Area,
+            };
         }
 
         static PackTrailSign Sign(TrailSignSite site, TrailSignSpot at)

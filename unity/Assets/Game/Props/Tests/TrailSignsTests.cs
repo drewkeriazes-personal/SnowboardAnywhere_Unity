@@ -275,6 +275,23 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void ALiftsSignIsDrawnWithTheBowlItHasARowFor()
+        {
+            const string Bowl = "Kangaroo Cornice";
+            var pack = Vail();
+            var trees = SignTrees.Near(pack, ShippedContract.Value, TrailSignSites.Of(pack.Features));
+            var signs = new TrailSigns(pack.Features, "vail", new PackGround(pack), null, None, TrailSignSwitch.Parse(null, Assert.Fail),
+                TrailGrading.NorthAmerica, _ => trees, bowls: () => BowlWays.Of(pack));
+            _made.Add(signs.root);
+            var asked = signs.Signs.Where(s => s.Site.Bowls.Any(p => p.Name == Bowl)).ToList();
+            foreach (var s in asked) signs.StandAll(s.Site.X, s.Site.Y);
+            var named = asked.Where(s => s.Site.Panels.Any(p => p.Name == Bowl)).ToList();
+            Assert.That(named, Is.Not.Empty);
+            foreach (var s in named)
+                Assert.That(s.Kit.Top, Is.EqualTo(TrailSignKit.TopOf(s.Site.Panels.Count)).Within(1e-9), s.Site.Id);
+        }
+
+        [Test]
         public void AnEmptyBlockMeansNone()
         {
             var pack = Vail();

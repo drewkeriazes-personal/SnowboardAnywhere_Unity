@@ -42,9 +42,9 @@ namespace SnowboardAnywhere.SignPlan
             [JsonProperty("why"), JsonConverter(typeof(StringEnumConverter), typeof(CamelCaseNamingStrategy))] public UnsignedWhy Why;
         }
 
-        /// <summary>no way down it could be told (<see cref="Game.Props.NoLine"/>), or no sign of it found a place; Other is also one
-        /// whose sign is hidden by hand</summary>
-        public enum UnsignedWhy { Flat, NoHeights, Area, Other, NoPlace }
+        /// <summary>no way down it could be told (<see cref="Game.Props.NoLine"/>), or no sign of it found a place, or
+        /// why no lift's sign names a bowl (<see cref="Game.Props.BowlWhy"/>); Other is also one whose sign is hidden by hand</summary>
+        public enum UnsignedWhy { Flat, NoHeights, Area, Other, NoPlace, Climb, Far, Lesson }
 
         public sealed class FixWarning
         {
