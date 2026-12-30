@@ -104,6 +104,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = Hands(forward ? 14 : 9);
             var i = h.Map.Input;
             bool done = false, brakes = false;
+            double up = 0;
             // the keys' travels are their own: 1 and 3 are not on S and W as L2 and R2 are
             void Keys(double seconds, Func<bool> spins)
             {
@@ -115,15 +116,17 @@ namespace SnowboardAnywhere.Sim.Tests
                     h.R.Update(DT, h.Map.Map(k, h.R));
                     brakes |= i.Brake || i.Tuck;
                     done |= h.Tricks.Count > 0;
+                    if (on) up = Math.Max(up, h.R.Edge * Math.Sin(h.R.Triggers.Turned) / D);
                 }
             }
             Keys(1.6, () => !done && Math.Abs(h.R.Triggers.Turned) < 345 * D);
             Assert.That(h.Falls.Count, Is.EqualTo(forward ? 1 : 0));
             if (forward) return;
+            Assert.That(up, Is.GreaterThan(30), "up the hill with 1 or 3 still down");
             Assert.That(h.Tricks, Is.EqualTo(new[] { "Surface 360" }));
             Assert.That((brakes, h.R.BrakeAmt), Is.EqualTo((false, 0.0)), "not till it is pressed anew");
-            var up = new RideSnapshot(); var down = new RideSnapshot { Brake = 1 };
-            h.R.Update(DT, h.Map.Map(up, h.R));
+            var none = new RideSnapshot(); var down = new RideSnapshot { Brake = 1 };
+            h.R.Update(DT, h.Map.Map(none, h.R));
             Assert.That(h.Map.Map(down, h.R).Brake);
         }
     }

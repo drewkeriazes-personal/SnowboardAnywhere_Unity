@@ -115,6 +115,16 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(warned, Is.GreaterThan(0));
         }
 
+        /// <summary>the brake takes a stop over, not a fall</summary>
+        [Test]
+        public void AFreshPullSavesNobodyWithNoEdge()
+        {
+            var h = Across(14, 90, Tip.Flat);
+            h.Raw = true;
+            h.Ride(0.6, s => { s.R2 = s.R.Triggers.Planted ? 1 : 0; s.Now.Skate = 0; });
+            Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Catch }));
+        }
+
         [Test]
         public void AFreshPullTakesTheStopOverAndRidesHimOut()
         {

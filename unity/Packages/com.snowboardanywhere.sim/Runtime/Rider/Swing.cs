@@ -174,8 +174,7 @@ namespace SnowboardAnywhere.Sim
             // back, he sits back a little: it never lifts an end
             if (r.OnGround && !r.Grinding && riding.Lean == 0 && !riding.JumpHeld) riding.Lean = SitBack * Math.Min(0, riding.Fore);
             s.Steer = raw.Steer;
-            // spinning, the stick is his edge and nothing else
-            if (!s.Flat) Downhill.Step(r, riding, dt);
+            Downhill.Step(r, riding, dt);
             return riding;
         }
 
