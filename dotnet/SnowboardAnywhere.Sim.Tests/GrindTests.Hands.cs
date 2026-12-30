@@ -16,7 +16,12 @@ namespace SnowboardAnywhere.Sim.Tests
         readonly struct Pull
         {
             public readonly double Side, Travel, From, To;
-            public Pull(double side, double travel, double from, double to = 99) { Side = side; Travel = travel; From = from; To = to; }
+            /// <summary>he means to let go with the board this far round (degrees), as well as he can judge it</summary>
+            public readonly double Till;
+            public Pull(double side, double travel, double from, double to = 99, double till = 90)
+            {
+                Side = side; Travel = travel; From = from; To = to; Till = till;
+            }
         }
 
         /// <summary>one try at a jib: the way in and what the hands do</summary>
@@ -51,6 +56,8 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>the thumb's and the finger's fastest (full throws a second), and how late he sees a tip (s)</summary>
         const double Thumb = 12, Sees = 0.15, TriggerDead = 0.3;
+        /// <summary>the finger takes this long to let the board go (s), and he lets up that much ahead</summary>
+        const double Slack = 0.04;
 
         static Tried Go(Try t)
         {
@@ -87,7 +94,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double since = double.NaN, stick = 0, left = 0, right = 0;
             var seen = new Queue<double>();
             double Ease(double now, double want) => now + Math.Max(-Thumb * DT, Math.Min(Thumb * DT, want - now));
-            double Pulled(double side, double now) => t.Pulls.Where(p => p.Side == side && now >= p.From && now < p.To)
+            var done = new HashSet<Pull>();
+            double Pulled(double side, double now) => t.Pulls.Where(p => p.Side == side && now >= p.From && now < p.To && !done.Contains(p))
                 .Select(p => p.Travel).DefaultIfEmpty(0).Max();
             double Depth(double travel) => Math.Max(0, (travel - TriggerDead) / (1 - TriggerDead));
             Ride(run, 6, r =>
@@ -107,6 +115,9 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (r.Grinding && r.Rail.Time > Sees) want = Clamp1(-4 * tip);
                 i.Steer = stick = Ease(stick, want);
                 double now = popped ? since : -to;
+                if (popped)
+                    foreach (var p in t.Pulls)
+                        if (now >= p.From && r.Rail.Rate * p.Side > 0 && Toward(r, (p.Till - Slack * Math.Abs(r.Rail.Rate) / D) * p.Side) != p.Side) done.Add(p);
                 left = Ease(left, Pulled(-1, now)); right = Ease(right, Pulled(1, now));
                 // as RideMapping reads them: tuck and brake, a lean while jump is held
                 i.AcrossLeft = Depth(left); i.AcrossRight = Depth(right);
@@ -119,7 +130,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 o.On |= r.Grinding;
                 o.Short |= since > 0.05 && r.OnGround && !o.On;
-                double a = angle(r.BoardYaw - t.Jib.Heading);
+                double a = r.Grinding ? RailTurn.Turned(r) / D : 0;
                 // a brake he rode in with has the board across for a moment, and lets it go
                 bool across = r.Grinding && Math.Abs(a) > 45 && Math.Abs(a) < 135 && (r.Rail.ToLeft.Live || r.Rail.ToRight.Live || r.Rail.Time > 0.2);
                 if (across && (double.IsNaN(o.Across) || o.Side != Math.Sign(a))) { o.Across = since; o.Side = Math.Sign(a); }
@@ -141,7 +152,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static double Way(Random g) => g.Next(2) * 2 - 1;
         static double LineOf(Random g) => Way(g) * U(g, 0.1, 0.5);
 
-        static void Squeeze(Random g, Try t) => t.Pulls = t.Pulls.Append(new Pull(Way(g), t.Travel, t.At)).ToArray();
+        static void Squeeze(Random g, Try t) => t.Pulls = t.Pulls.Append(new Pull(Way(g), t.Travel, t.At, till: U(g, 70, 110))).ToArray();
         /// <summary>tucked (+1) or braked (-1) in, from well before the jump till `to` s after its release</summary>
         static void Came(Random g, Try t, double side, double to) =>
             t.Pulls = t.Pulls.Append(new Pull(side, U(g, 0.4, 1), -U(g, 0.2, 1.2), to)).ToArray();
@@ -157,7 +168,7 @@ namespace SnowboardAnywhere.Sim.Tests
             ("tucked in, up, squeezed again", 93, (g, t) => { Came(g, t, 1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("braked in, up, squeezed again", 89, (g, t) => { Came(g, t, -1, 0); t.At += 0.15; Squeeze(g, t); }),
             ("tucked in, held, then L2", 97, (g, t) => { Came(g, t, 1, 99); t.Pulls = t.Pulls.Append(new Pull(-1, t.Travel, t.At)).ToArray(); }),
-            ("the other one first", 90, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At), new Pull(w, 1, t.At + 0.15) }; }),
+            ("the other one first", 90, (g, t) => { double w = Way(g); t.Pulls = new[] { new Pull(-w, 1, t.At, t.At + 0.2), new Pull(w, 1, t.At + 0.15) }; }),
             ("rode on, then squeezed", 72, (g, t) => { t.Hop = false; t.At += t.Early + 0.1; Squeeze(g, t); }),
         };
 
@@ -248,25 +259,27 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void HowDeepIsHowFarAcross([Values(-1.0, 1.0)] double side)
+        public void HowDeepIsHowFast([Values(-1.0, 1.0)] double side)
         {
             double At(double depth)
             {
-                var run = Hopped(Jib(length: 14), Ask(side, depth: depth), until: r => r.Rail.Time > 0.4);
-                return angle(run.R.BoardYaw - run.R.TravelYaw);
+                var run = Drop(FlatRail(40), 1, 0, v: 7, press: PressMode.Off);
+                Ride(run, 1, _ => Across(new Input(), side, depth));
+                Assert.That(run.R.Grinding);
+                return RailTurn.Turned(run.R) / D * side;
             }
-            Assert.That(At(0.15), Is.EqualTo(22.5 * side).Within(0.5));
-            Assert.That(At(0.3), Is.EqualTo(45 * side).Within(0.5));
-            Assert.That(At(0.6), Is.EqualTo(90 * side).Within(0.5), "all the way before the last of the trigger");
-            Assert.That(At(1), Is.EqualTo(90 * side).Within(0.5));
+            Assert.That(At(0.15), Is.InRange(20, 30), "a light one is fine work");
+            Assert.That(At(0.4), Is.InRange(100, 130));
+            Assert.That(At(0.85), Is.InRange(345, 360), "a turn a second, before the last of the trigger");
+            Assert.That(At(1), Is.EqualTo(At(0.85)).Within(1e-6));
             Assert.That(At(double.NaN), Is.EqualTo(0));
         }
 
-        [TestCase(0.25, GrindStyle.FiftyFifty)]
-        [TestCase(0.35, GrindStyle.Boardslide)]
-        public void ASmallAngleIsAFiftyFiftyAndPastHalfWayABoardslide(double depth, GrindStyle style)
+        [TestCase(35, GrindStyle.FiftyFifty)]
+        [TestCase(55, GrindStyle.Boardslide)]
+        public void ASmallAngleIsAFiftyFiftyAndPastHalfWayABoardslide(double to, GrindStyle style)
         {
-            var run = Hopped(Jib(length: 10), Ask(1, depth: depth));
+            var run = Hopped(Jib(length: 10), Ask(1, to: to));
             Assert.That((run.Ends.Single().Style, run.Ends[0].How), Is.EqualTo((style, GrindExit.End)));
         }
 
@@ -278,11 +291,11 @@ namespace SnowboardAnywhere.Sim.Tests
             var sides = new List<double>();
             foreach (double later in new[] { 0.0, 1, 0 })
             {
-                Ride(run, 0.8, _ => new Input
+                Ride(run, 0.3, _ => new Input
                 {
                     AcrossLeft = first < 0 ? 1 : later, AcrossRight = first < 0 ? later : 1, Steer = Clamp1(-6 * r.Rail.Balance),
                 });
-                sides.Add(r.BrakeAmt * r.BrakeSide);
+                sides.Add(Math.Sign(r.Rail.Rate));
             }
             Assert.That(sides, Is.EqualTo(new[] { first, -first, first }));
         }

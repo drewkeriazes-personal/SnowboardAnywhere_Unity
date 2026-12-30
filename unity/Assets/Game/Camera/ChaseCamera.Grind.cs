@@ -6,9 +6,9 @@ namespace SnowboardAnywhere.Game.Cameras
 {
     /// <summary>
     /// The chase cameras on a rail or box, in Realistic: low and tight behind him, looking down it. With the board along the
-    /// rail it is straight behind; with the board across, it is off to the side the board is turned to. The game runs slower
-    /// as they come in. The view goes by one weight, a spring that starts <see cref="GrindIn"/> before he is on and lets go
-    /// <see cref="GrindOut"/> before the end; off a rail nothing changes.
+    /// rail it is straight behind; with the board across, it is off to the side the board is turned to, and while the board goes
+    /// on round it stays there. The game runs slower as they come in. The view goes by one weight, a spring that starts
+    /// <see cref="GrindIn"/> before he is on and lets go <see cref="GrindOut"/> before the end; off a rail nothing changes.
     /// </summary>
     public sealed partial class ChaseCamera
     {
@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Game.Cameras
         const double GrindIn = 0.5, GrindOut = 0.5;
         /// <summary>the time on a rail that is worth the whole move (s); less is a share of it</summary>
         const double GrindWhole = 1;
+        /// <summary>the share of square across under which the board is in line, and over which it is square</summary>
+        const double InLine = 0.1, Square = 0.95;
         /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its depth (a share)</summary>
         const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.3;
         /// <summary>the springs' rates, and how fast the camera follows its place there (1/s)</summary>
@@ -38,6 +40,9 @@ namespace SnowboardAnywhere.Game.Cameras
         float _grind, _grindV, _slow, _slowV;
         /// <summary>where between the sides it is: -1 left, 0 the middle, 1 right</summary>
         float _side, _sideV;
+        /// <summary>the side he turned the board to (+1 right), and whether he is going on round past square</summary>
+        int _way;
+        bool _round;
         /// <summary>how fast the game ran his last frame</summary>
         float _ran = 1;
 
@@ -73,6 +78,7 @@ namespace SnowboardAnywhere.Game.Cameras
         {
             _jib = null;
             _grind = _grindV = _slow = _slowV = _side = _sideV = 0;
+            _way = 0; _round = false;
         }
 
         void FollowGrind(Rider r, float dt)
@@ -82,9 +88,22 @@ namespace SnowboardAnywhere.Game.Cameras
             if (_jib == null) return;
             Spring(ref _grind, ref _grindV, view, GrindRate, dt);
             Spring(ref _slow, ref _slowV, slow, SlowRate, dt);
-            // his travel turns with a spin in the air, so one he has not landed yet is no side
-            Spring(ref _side, ref _sideV, (float)Math.Sin(r.BoardYaw - r.TravelYaw), SideRate, dt);
+            Spring(ref _side, ref _sideV, SideOf(r), SideRate, dt);
             if (view == 0 && slow == 0 && _grind < 0.002f && _slow < 0.002f) LeaveGrind();
+        }
+
+        /// <summary>
+        /// the side it is going to, by how far across the board is: the way he turned it from in line. On his way round past square it
+        /// stays all the way there, or a spin would swing it to and fro
+        /// </summary>
+        float SideOf(Rider r)
+        {
+            // his travel turns with a spin in the air, so one he has not landed yet is no side
+            double turned = Math.Sin(RailTurn.Turned(r)), across = Math.Abs(turned), rate = r.Rail.Rate;
+            if (!r.Grinding || !r.Rail.Asked) _way = Math.Sign(turned);
+            else if (across < InLine && rate != 0) _way = Math.Sign(rate);
+            _round = r.Grinding && rate * _way > 0 && (_round || across > Square || _side * _way > 0.5f);
+            return (float)(_way * (_round ? 1 : across));
         }
 
         /// <summary>where the two weights are going: the view's share of the whole move, and the share of its speed the game loses</summary>
@@ -100,8 +119,10 @@ namespace SnowboardAnywhere.Game.Cameras
             double on = r.Grinding ? g.Time : 0;
             double left = r.Grinding ? (g.Dir > 0 ? _jib.PlanLength - g.S : g.S) / g.Speed : g.NextFor;
             double end = r.Grinding ? left : g.NextIn + left;
+            // with the grind's own slowing on, his way in goes to that and is held until the grind has it
+            double grinds = Grind.Slowing(r);
             return ((float)(end > GrindOut ? Math.Min(1, (on + left) / GrindWhole) : 0),
-                (float)(on < SlowOn && end > SlowOut ? Slowing : 0));
+                (float)(on < SlowOn && (grinds > 0 || end > SlowOut) ? grinds > 0 ? grinds : Slowing : 0));
         }
 
         /// <summary>

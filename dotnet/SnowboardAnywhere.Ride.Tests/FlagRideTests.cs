@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         // ---------------------------------------------------------------- grind slow motion
 
-        /// <summary>the seconds the ride and the trial run in a 0.1 s frame, 0.25 s into a rail</summary>
+        /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>
         (double ride, double trial) FrameOnARail()
         {
             var host = new FakeHost();
@@ -116,7 +116,7 @@ namespace SnowboardAnywhere.Ride.Tests
             var r = host.FakeRide.Rider;
             Apply(r);
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
-            r.Rail.Time = 0.25;
+            r.Rail.Slowed = 1;
             double before = modes.Trial.time;
             modes.Step(0.1, new Input(), false);
             return (host.Ridden, modes.Trial.time - before);
@@ -215,13 +215,13 @@ namespace SnowboardAnywhere.Ride.Tests
             return least;
         }
 
-        [TestCase("off", true, 0.7), TestCase("light", true, 0.7), TestCase("strong", true, 0.5)]
+        [TestCase("off", true, 0.7), TestCase("light", true, 0.8), TestCase("strong", true, 0.5)]
         [TestCase("off", false, 1), TestCase("light", false, 0.8), TestCase("strong", false, 0.5)]
-        public void WithTheGrindCameraTheSlowerOfTheTwoHolds(string slowMotion, bool camera, double least)
+        public void WithTheGrindCameraTheSettingIsHowSlowItGets(string slowMotion, bool camera, double least)
         {
             Set("grindSlow", slowMotion);
             Set("grindCam", camera);
-            Assert.That(SlowestOverARail(), Is.EqualTo(least).Within(0.02), "never the two multiplied");
+            Assert.That(SlowestOverARail(), Is.EqualTo(least).Within(0.02), "never the two multiplied, and one depth from the way in to the end");
         }
 
         // ---------------------------------------------------------------- line assist

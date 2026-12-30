@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.App
         public Discipline Discipline { get; private set; }
         /// <summary>what L2 and R2 do on the snow, in Realistic</summary>
         public SnowTriggers SnowTriggers { get; private set; }
-        /// <summary>Realistic's slow motion at the start of a grind, the share of its speed the game loses (0 off)</summary>
+        /// <summary>Realistic's slow motion on a rail or box, the share of its speed the game loses (0 off)</summary>
         public double GrindSlow { get; private set; }
         /// <summary>Arcade's line assist, in Realistic</summary>
         public bool LineAssist { get; private set; }

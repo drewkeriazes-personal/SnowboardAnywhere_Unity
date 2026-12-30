@@ -135,21 +135,18 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             Assert.That(Tipped(Press(0.9 * end, end)).strong, Is.EqualTo(0), "Vibration off");
         }
 
-        [TestCase(JumpMode.Real, true, 1)]
-        [TestCase(JumpMode.Real, false, 0)]
-        [TestCase(JumpMode.Arcade, true, 0)]
-        public void TheBoardStoppingSquareOnARailTicksOnce(JumpMode mode, bool asked, int ticks)
+        [TestCase(true, 2)]
+        [TestCase(false, 0)]
+        public void TheBoardPassingAQuarterTurnOnARailTicksOnce(bool turns, int ticks)
         {
-            var r = new Rider(null, null) { JumpMode = mode };
-            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
-            r.Rail.Asked = asked;
+            var r = new Rider(null, null);
             int n = 0;
             double was = 0;
             for (int i = 0; i < 60; i++)
             {
-                r.BrakeAmt = Math.Min(1, i / 10.0);
+                if (turns && (i == 10 || i == 40)) r.Rail.Quarters++;
                 _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
-                if (_pad.Weak > 0 && was == 0) { n++; Assert.That(i, Is.EqualTo(10), "as it stops"); }
+                if (_pad.Weak > 0 && was == 0) { n++; Assert.That(i, Is.EqualTo(10).Or.EqualTo(40), "as it passes"); }
                 was = _pad.Weak;
             }
             Assert.That((n, was), Is.EqualTo((ticks, 0.0)), "and quiet again");

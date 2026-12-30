@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool landed = r.Steps - r.LandStep <= LandedFor && r.Steps >= r.LandStep;
             if (landRise > 0) knee.Kick(-KneeKick * landRise - (landed ? SoakKick * (float)r.LandingSoak : 0));
             prevShockW = w;
-            bool squared = Grind.Squared(r);
+            bool squared = RailTurn.Squared(r);
             if (squared && !prevSquared && !fresh) knee.Kick(-SquareKick);
             prevSquared = squared;
         }

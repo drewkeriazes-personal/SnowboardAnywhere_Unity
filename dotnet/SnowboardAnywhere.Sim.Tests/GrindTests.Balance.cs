@@ -298,20 +298,24 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheSlowStartIsOffUntilSetAndEndsWithTheGrind()
+        public void TheSlowingIsOffUntilSetAndLastsAsLongAsTheGrind()
         {
             var plain = Drop(FlatRail(), 0.8, 0);
             Ride(plain, 0.25);
             Assert.That((plain.R.Grinding, Grind.TimeScale(plain.R)), Is.EqualTo((true, 1.0)), "off by default");
             var run = Drop(FlatRail(), 0.8, 0, set: r => r.GrindKnobs = GrindTune.Parse("slow=0.4", JumpMode.Real));
-            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "eases in");
+            Assert.That(Grind.TimeScale(run.R), Is.GreaterThan(0.98), "eases in");
             Ride(run, 0.25);
             Assert.That(Grind.TimeScale(run.R), Is.EqualTo(0.6).Within(1e-6));
             Ride(run, 0.4);
-            Assert.That((run.R.Grinding, Grind.TimeScale(run.R)), Is.EqualTo((true, 1.0)), "over");
-            run.R.Rail.Time = 0.25;
+            Assert.That((run.R.Grinding, Grind.TimeScale(run.R)), Is.EqualTo((true, 0.6)), "still");
             run.R.DropGrind();
+            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(0.6), "no jump as he leaves it");
+            Ride(run, 0.3);
             Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "off the rail");
+            run.R.Rail.Slowed = 1;
+            run.R.Reset(0, 0, 0);
+            Assert.That(Grind.TimeScale(run.R), Is.EqualTo(1), "nor does a new start carry it on");
         }
 
         [Test]
