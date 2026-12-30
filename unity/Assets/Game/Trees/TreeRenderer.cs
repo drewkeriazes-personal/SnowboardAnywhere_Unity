@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Game.Trees
         public bool shadowReach = true;
         [Tooltip("m: past this a LOD0 tree casts its shadow as LOD1's cones, a fifth of the triangles: the far shadow map's "
             + "texels are too wide to show the boughs (2000: the full cards always)")]
-        public float fullCasters = 80;
+        public float fullCasters = 150;
         [Tooltip("levels finer of the occlusion pyramid a tree in LOD0's band is tested at (0: the level every other tree gets)")]
         [Range(0, 3)] public int occlusionDetail = 2;
         [Tooltip("draw the near cards, the one-quad cards, LOD1, LOD2 and the impostors in that order (off: the shader's queue)")]

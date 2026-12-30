@@ -294,7 +294,7 @@ MonoBehaviour:
   midCards: 150
   closeTrees: 16
   castShadows: 1
-  fullCasters: 80
+  fullCasters: 150
   uploadBudget: 131072
   snowLoad: 0.35
   snowMelt: 0

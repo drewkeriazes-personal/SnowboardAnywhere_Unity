@@ -419,14 +419,22 @@ Shader "Game/Trees/Near"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
+            // how much wider a stand-in cone casts than it draws: at this the snow behind a stand is as dark as under the cards
+            #define STAND_IN_WIDE 1.5
             Varyings ShadowVert(Attributes v)
             {
                 Varyings o = Vert(v);
                 // the shadow switches at the middle of each band edge, but for the cones that stand in for LOD0 past
                 // _TreeFullCasters: the cull queues those once, whatever their band
-                bool standIn = _Lod == 1.0 && distance(_Trees[_Visible[_Base + v.iid]].pos, _TreeLodCam) >= _TreeFullCasters;
+                float3 foot = _Trees[_Visible[_Base + v.iid]].pos;
+                bool standIn = _Lod == 1.0 && distance(foot, _TreeLodCam) >= _TreeFullCasters;
                 if (o.lod.x < 0.5 && !standIn) { o.positionCS = float4(0, 0, -2, 1); return o; }
                 o.lod.x = 1; o.lod.y = 1;
+                if (standIn)
+                {
+                    o.positionWS.xz = lerp(foot.xz, o.positionWS.xz, STAND_IN_WIDE);
+                    o.normalWS = 0; // no normal bias: it would shrink a cone by most of a far texel, and no tree reads its own shadow
+                }
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(o.positionWS, o.normalWS, _LightDirection));
             #if UNITY_REVERSED_Z
                 cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);

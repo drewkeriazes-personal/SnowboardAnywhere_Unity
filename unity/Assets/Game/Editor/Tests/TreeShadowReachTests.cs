@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.EditorTests
 
         /// <summary>
         /// past TreeRenderer.fullCasters a tree casts as LOD1's cones: with the game's two shadow maps the same trees cast, each
-        /// once, and the shadows hold the picture (without them it moves several times as much)
+        /// once, the snow is as dark in all, and the picture moves by a fraction of what it does without them
         /// </summary>
         [TestCase(78.5, 11.7, 75, 60)]
         [TestCase(357.3, 6.7, 90, 300)]
@@ -80,11 +80,13 @@ namespace SnowboardAnywhere.Game.EditorTests
                     var none = StillCapture.Render(cam, rt);
 
                     long moved = Moved(cards, cones), shadows = Moved(cards, none);
+                    double shade = (Light(none) - Light(cones)) / (Light(none) - Light(cards));
                     TestContext.WriteLine($"{castCards} casters as cards, {castCones} with cones past {reach} m; {moved} pixels moved "
-                        + $"more than {Seen}, {shadows} without the trees' shadows");
+                        + $"more than {Seen}, {shadows} without the trees' shadows; {shade:0.000} of the shade");
                     Assert.Greater(castCards, 1000, "a dense stand casts");
                     Assert.AreEqual(castCards, castCones, "every caster still casts, once");
                     Assert.Greater(shadows, 5000, "the trees' shadows are in the picture");
+                    Assert.AreEqual(1, shade, 0.1, "the cones shade as much as the cards");
                     Assert.Less(moved, shadows / 5, "the cones' shadows stand in for the cards'");
                     foreach (var t in new[] { cards, cones, none }) Object.DestroyImmediate(t);
                 }
@@ -92,6 +94,14 @@ namespace SnowboardAnywhere.Game.EditorTests
             });
 
         const int Seen = 8;
+
+        /// <summary>the sum of a frame's channels</summary>
+        static double Light(Texture2D x)
+        {
+            double sum = 0;
+            foreach (var p in x.GetPixels32()) sum += p.r + p.g + p.b;
+            return sum;
+        }
 
         /// <summary>the pixels a channel of which differs by more than <see cref="Seen"/> between two frames</summary>
         static long Moved(Texture2D x, Texture2D y)
