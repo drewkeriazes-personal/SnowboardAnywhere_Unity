@@ -256,6 +256,16 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void ANewPlayerRidesWithTheLineAssistAndOneWhoSwitchedItOffDoesNot()
+        {
+            double off = OffTheLine();
+            _settings = Settings.Defaults();
+            Assert.That(OffTheLine(), Is.LessThan(0.5 * off));
+            Set("lineAssist", false);
+            Assert.That(OffTheLine(), Is.EqualTo(off));
+        }
+
+        [Test]
         public void LineAssistIsArcadesOwnInArcade()
         {
             Set("jumpMode", "arcade");

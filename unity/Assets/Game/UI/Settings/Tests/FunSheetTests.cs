@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         FunState _state;
         FunSheet _sheet;
         readonly List<string> _pressed = new List<string>();
-        int _closed;
+        int _closed, _asked;
 
         public override void Setup()
         {
@@ -54,14 +54,16 @@ namespace SnowboardAnywhere.Game.UI.Tests
             _root.Add(_under);
 
             var settings = Settings.Defaults();
-            _state = new FunState(new MemorySaveStore(), settings);
+            var store = new MemorySaveStore();
+            store.setItem(FunState.SinceKey, "\"2026-11-30\""); // he has had the page since before all of it came out
+            _state = new FunState(store, settings);
             var labels = new KeyLabels(settings, k => k);
             var world = new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true };
             _pressed.Clear();
             _closed = 0;
             _sheet = new FunSheet
             {
-                Card = e => _state.Card(e, world), KeyLine = e => FunState.KeyLine(e, labels),
+                Cards = () => { _asked++; return _state.Cards(world, labels); },
                 Pressed = e => { _pressed.Add(e.Id); _state.Try(e); _sheet.Fill(); }, FlagsPressed = () => _pressed.Add("flags"),
             };
             _sheet.Open(_under, "Vail", false, () => _closed++);
@@ -94,7 +96,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator DownWalksEveryCardInOrderAndEachIsInView()
         {
             var walked = new List<string>();
-            for (int i = 0; i <= FunList.All.Count; i++)
+            for (int i = 0; i < FunList.All.Count; i++)
             {
                 var f = _sheet.nav.focused;
                 walked.Add(f.name);
@@ -104,7 +106,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 Assert.LessOrEqual(f.worldBound.yMax, view.yMax + 1.5f, f.name);
                 yield return Tap(_keys.downArrowKey);
             }
-            CollectionAssert.AreEqual(FunList.All.Select(e => "fun-" + e.Id).Append("fun-flags"), walked);
+            CollectionAssert.AreEqual(FunList.All.Select(e => "fun-" + e.Id), walked);
+        }
+
+        [UnityTest]
+        public IEnumerator FeatureFlagsIsOnePressUpFromTheFirstCard()
+        {
+            yield return Tap(_keys.upArrowKey);
+            Assert.AreEqual("fun-flags", _sheet.nav.focused.name);
+            StringAssert.Contains("Open", HintText);
             yield return Tap(_keys.enterKey);
             CollectionAssert.AreEqual(new[] { "flags" }, _pressed);
         }
@@ -112,13 +122,28 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnityTest]
         public IEnumerator EnterAndAPressTheCardOnceAndItsTagGoes()
         {
-            var tag = Card("challenge-ghosts").Q(className: "tag");
+            string first = FunList.All[0].Id;
+            var tag = Card(first).Q(className: "tag");
             Assert.AreEqual(DisplayStyle.Flex, tag.style.display.value);
             yield return Tap(_keys.enterKey);
-            CollectionAssert.AreEqual(new[] { "challenge-ghosts" }, _pressed);
+            CollectionAssert.AreEqual(new[] { first }, _pressed);
             Assert.AreEqual(DisplayStyle.None, tag.style.display.value);
             yield return Tap(_pad.buttonSouth);
             Assert.AreEqual(2, _pressed.Count);
+        }
+
+        string HintText => string.Join(" ", _sheet.el.Query<Label>(className: "hint-text").ToList().Select(l => l.text));
+
+        [UnityTest]
+        public IEnumerator TheHintSaysWhatTheButtonDoesAndTheGameIsReadOnceAFill()
+        {
+            StringAssert.Contains("Turn off", HintText);
+            _sheet.nav.Focus(Card("terrain-parks"));
+            StringAssert.Contains("Take me there", HintText);
+            _asked = 0;
+            _sheet.Fill();
+            Assert.AreEqual(1, _asked);
+            yield return null;
         }
 
         [UnityTest]
@@ -126,6 +151,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         {
             _sheet.nav.Focus(Card("mountain-sounds"));
             Assert.AreEqual(DisplayStyle.None, Card("mountain-sounds").Q<Button>().style.display.value);
+            Assert.AreEqual("Move Back", HintText);
             yield return Tap(_keys.enterKey);
             Assert.IsEmpty(_pressed);
         }
@@ -133,11 +159,11 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnityTest]
         public IEnumerator TheKeysNamedFollowTheDevice()
         {
-            var line = Card("helmet-cam").Q<Label>(className: "keyline");
+            var line = Card("replays").Q<Label>(className: "keyline");
             yield return Tap(_keys.downArrowKey);
-            Assert.AreEqual("C changes the camera", line.text);
+            Assert.AreEqual("K opens it while you ride", line.text);
             yield return Tap(_pad.dpad.down);
-            Assert.AreNotEqual("C changes the camera", line.text);
+            Assert.AreNotEqual("K opens it while you ride", line.text);
         }
 
         [UnityTest]

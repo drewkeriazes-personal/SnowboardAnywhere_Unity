@@ -385,6 +385,7 @@ namespace SnowboardAnywhere.Game.App
         public void BackToMenu()
         {
             Rides.End();
+            Scene.HoldNight(false);
             _maps.Close();
             EnterMenu();
         }

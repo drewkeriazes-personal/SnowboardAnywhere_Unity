@@ -5,8 +5,8 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>
     /// The corner hints' clock over a ride: <see cref="KeyHints.Text"/> redrawn at 4 Hz, not every frame (the text only
     /// changes with what the rider does, so the 0.25 s lag is part of what the player sees), with the one-time key layout
-    /// note bold above them for its first 25 s, or a tip on every third lift ride. One per ride flow; <see cref="Start"/>
-    /// begins each session as TS's new RideFrame does. Port of the hints in game/src/states/RideFrame.ts (hudAndMap).
+    /// note bold above them for its first 25 s, or a tip on the first lift ride and every third after it. One per ride flow;
+    /// <see cref="Start"/> begins each session as TS's new RideFrame does. Port of the hints in game/src/states/RideFrame.ts (hudAndMap).
     /// </summary>
     public sealed class RideHints
     {
@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.UI
         public const double Every = 0.25;
         /// <summary>how long the key layout note stays over the hints (s)</summary>
         public const double NoteFor = 25;
-        /// <summary>a tip on every this many lift rides</summary>
+        /// <summary>a tip on the first lift ride, then on every this many</summary>
         public const int TipEvery = 3;
 
         /// <summary>asked as a lift ride due a tip begins: its line, null for none</summary>
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.UI
             bool boarded = state.OnLift && !_onLift;
             _onLift = state.OnLift;
             if (!state.OnLift || state.OutrunRunning) _tip = "";
-            if (boarded && ++_liftRides % TipEvery == 0 && !state.OutrunRunning) _tip = LiftTip?.Invoke() ?? "";
+            if (boarded && _liftRides++ % TipEvery == 0 && !state.OutrunRunning) _tip = LiftTip?.Invoke() ?? "";
         }
     }
 }

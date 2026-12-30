@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using SnowboardAnywhere.Sim;
 
@@ -12,8 +13,6 @@ namespace SnowboardAnywhere.Game.UI
         None,
         /// <summary>switch its setting the other way</summary>
         Switch,
-        /// <summary>it was on all along: only put the tag away</summary>
-        Seen,
         /// <summary>take the player to it</summary>
         Go,
         /// <summary>this resort has none: open the resort picker</summary>
@@ -33,6 +32,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool Lamps, Courses, OutrunRunning;
         /// <summary>why the replay cannot open, or null</summary>
         public string ReplayBlocked;
+        /// <summary>the card whose button leaves a paused ride and waits for its second press, or null</summary>
+        public string Sure;
     }
 
     /// <summary>A card as drawn.</summary>
@@ -40,10 +41,12 @@ namespace SnowboardAnywhere.Game.UI
     {
         public readonly bool New;
         public readonly string Status, Button;
+        /// <summary>the line naming its key, "" for none</summary>
+        public readonly string Key;
         public readonly FunPress Press;
 
-        public FunCard(bool isNew, string status, string button, FunPress press) =>
-            (New, Status, Button, Press) = (isNew, status, button, press);
+        public FunCard(bool isNew, string status, string button, string key, FunPress press) =>
+            (New, Status, Button, Key, Press) = (isNew, status, button, key, press);
     }
 
     /// <summary>
@@ -52,35 +55,63 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class FunState
     {
+        /// <summary>the newest release the first time this PC had the page: what came out by then was never news here</summary>
+        public const string SinceKey = "funSince";
+        const string DayFormat = "yyyy-MM-dd";
+
         readonly ISaveStore _store;
         readonly Settings _settings;
 
-        public FunState(ISaveStore store, Settings settings) => (_store, _settings) = (store, settings);
+        public FunState(ISaveStore store, Settings settings)
+        {
+            (_store, _settings) = (store, settings);
+            Since(); // from the first launch, not from the first time the page opens
+        }
 
-        // ---------------------------------------------------------------- tried
+        // ---------------------------------------------------------------- tried and new
 
         /// <summary>read on each ask: an import replaces it under a running game</summary>
         List<string> Tried() =>
             (JsonOut.read(_store, SaveImport.FunTried) as List<object>)?.OfType<string>().ToList() ?? new List<string>();
 
-        static bool CanTry(FunEntry e) => e.Does != FunDoes.Nothing;
-
-        public bool IsNew(FunEntry e) => CanTry(e) && !Tried().Contains(e.Id);
-
-        public int NewCount
+        DateTime Since()
         {
-            get
-            {
-                var tried = Tried();
-                return FunList.All.Count(e => CanTry(e) && !tried.Contains(e.Id));
-            }
+            if (DateTime.TryParseExact(JsonOut.read(_store, SinceKey) as string, DayFormat, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var since)) return since;
+            since = FunList.All.Max(e => e.Day).Value;
+            _store.setItem(SinceKey, JsonOut.str(since.ToString(DayFormat, CultureInfo.InvariantCulture)));
+            return since;
         }
+
+        /// <summary>what has not been tried and can be, at this resort and in this jump mode</summary>
+        List<FunEntry> Untried(FunWorld w)
+        {
+            var tried = Tried();
+            return FunList.All.Where(e => !tried.Contains(e.Id) && CanDoHere(e, w)).ToList();
+        }
+
+        /// <summary>the resort has it, whatever the player is doing right now</summary>
+        bool CanDoHere(FunEntry e, FunWorld w)
+        {
+            (w.Loading, w.Riding, w.ReplayBlocked) = (false, true, null);
+            var press = Press(e, w);
+            return press != FunPress.None && press != FunPress.OtherResort;
+        }
+
+        /// <summary>the cards tagged NEW: untried, and out since this player first had the page (or not out yet)</summary>
+        List<FunEntry> News(FunWorld w)
+        {
+            var since = Since();
+            return Untried(w).Where(e => !(e.Day <= since)).ToList();
+        }
+
+        public int NewCount(FunWorld w) => News(w).Count;
 
         /// <summary>these are tried; ids of another build stay in the save</summary>
         void Try(IEnumerable<FunEntry> entries)
         {
             var tried = Tried();
-            var more = entries.Where(CanTry).Select(e => e.Id).Except(tried).ToList();
+            var more = entries.Select(e => e.Id).Except(tried).ToList();
             if (more.Count == 0) return;
             _store.setItem(SaveImport.FunTried, JsonOut.arr(tried.Concat(more).Select(JsonOut.str)));
         }
@@ -88,16 +119,26 @@ namespace SnowboardAnywhere.Game.UI
         public void Try(FunEntry e) => Try(new[] { e });
 
         /// <summary>done from anywhere in the game, which counts as much as from the page</summary>
-        public void Did(FunDoes what) => Try(FunList.All.Where(e => e.Does == what && what != FunDoes.Switch));
+        public void Did(FunDoes what) => Try(FunList.All.Where(e => e.Does == what));
 
         /// <summary>what the player switched on elsewhere is tried too</summary>
-        public void CountSwitchedOn() => Try(FunList.All.Where(e => e.Does == FunDoes.Switch && !e.OnAtFirst && IsOn(e)));
+        public void CountSwitchedOn() => Try(FunList.All.Where(e => !e.OnAtFirst && IsOn(e)));
+
+        /// <summary>the page was read: what is on without being chosen has no more to try</summary>
+        public void Seen(FunWorld w) => Try(FunList.All.Where(e => e.OnAtFirst && CanDoHere(e, w)));
 
         // ---------------------------------------------------------------- switches
 
-        public bool IsOn(FunEntry e) => e.Does == FunDoes.Switch
-            && Equals(SettingsRows.ById(e.Row).get(_settings), e.On)
-            && (e.Needs == null || Equals(SettingsRows.ById(e.Needs).get(_settings), true));
+        public bool IsOn(FunEntry e)
+        {
+            if (e.Does != FunDoes.Switch) return false;
+            object now = SettingsRows.ById(e.Row).get(_settings);
+            return (Equals(now, e.On) || Equals(now, e.AlsoOn))
+                && (e.Needs == null || Equals(SettingsRows.ById(e.Needs).get(_settings), true));
+        }
+
+        /// <summary>why another setting has the last word on a switch (Arcade rides its own way), or null</summary>
+        string Held(FunEntry e) => SettingsRows.ById(e.Row).note?.Invoke(_settings);
 
         /// <summary>switched the other way; the settings to apply, in order</summary>
         public IReadOnlyList<string> Flip(FunEntry e)
@@ -119,29 +160,36 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- the cards
 
-        public FunCard Card(FunEntry e, in FunWorld w)
+        /// <summary>every card of <see cref="FunList.All"/> as it stands, in its order</summary>
+        public IReadOnlyList<FunCard> Cards(FunWorld w, KeyLabels keys)
         {
-            bool isNew = IsNew(e);
-            var (status, button, press) = Now(e, w, isNew);
-            return new FunCard(isNew, status, button, press);
+            var news = News(w);
+            return FunList.All.Select(e =>
+            {
+                var (status, button, press) = Now(e, w);
+                return new FunCard(news.Contains(e), status, button, KeyLine(e, keys), press);
+            }).ToList();
         }
 
-        (string status, string button, FunPress press) Now(FunEntry e, in FunWorld w, bool isNew)
+        /// <summary>what the card's button does now</summary>
+        public FunPress Press(FunEntry e, FunWorld w) => Now(e, w).press;
+
+        (string status, string button, FunPress press) Now(FunEntry e, FunWorld w)
         {
             switch (e.Does)
             {
                 case FunDoes.Nothing: return ("Always on", "", FunPress.None);
-                case FunDoes.Switch: return Switch(e, isNew);
-                case FunDoes.Resorts: return ($"You are at {w.Resort}", "Change resort", FunPress.Go);
+                case FunDoes.Switch: return Switch(e, w);
+                case FunDoes.Resorts: return ($"You are at {w.Resort}", ResortButton(e, w), FunPress.Go);
             }
-            if (w.Loading) return ("Once the resort has loaded", "", FunPress.None);
+            if (w.Loading) return NotLoaded;
             switch (e.Does)
             {
-                case FunDoes.Park: return Place(w.Parks, "park", w.Resort);
-                case FunDoes.Pipe: return Place(w.Pipe, "pipe", w.Resort);
-                case FunDoes.Trial: return Place(w.Courses, "courses", w.Resort);
+                case FunDoes.Park: return Place(e, w, w.Parks, "park");
+                case FunDoes.Pipe: return Place(e, w, w.Pipe, "pipe");
+                case FunDoes.Trial: return Place(e, w, w.Courses, "courses");
                 // no button for another resort: no published pack has lamps
-                case FunDoes.Lamps: return w.Lamps ? Place(true, "", w.Resort) : ($"No lit runs at {w.Resort}", "", FunPress.None);
+                case FunDoes.Lamps: return w.Lamps ? Place(e, w, true, "") : ($"No lit runs at {w.Resort}", "", FunPress.None);
                 case FunDoes.Outrun:
                     return w.OutrunRunning ? ("Running now", "Start again", FunPress.Go) : ("", "Start the chase", FunPress.Go);
                 case FunDoes.Replay:
@@ -153,23 +201,31 @@ namespace SnowboardAnywhere.Game.UI
             }
         }
 
-        static (string, string, FunPress) Place(bool here, string what, string resort) => here
-            ? ($"At {resort}", "Take me there", FunPress.Go)
-            : ($"No {what} at {resort}", "Change resort", FunPress.OtherResort);
+        static readonly (string, string, FunPress) NotLoaded = ("Once the resort has loaded", "", FunPress.None);
 
-        (string, string, FunPress) Switch(FunEntry e, bool isNew)
+        static (string, string, FunPress) Place(FunEntry e, FunWorld w, bool here, string what)
         {
-            if (!IsOn(e)) return ("Off", "Turn on", FunPress.Switch);
-            // on, but the setting says something else holds it back (Arcade has no swing or dig)
-            string status = SettingsRows.ById(e.Row).note?.Invoke(_settings) ?? "On";
-            return isNew && e.OnAtFirst ? (status, "Got it", FunPress.Seen) : (status, "Turn off", FunPress.Switch);
+            if (here) return ($"At {w.Resort}", "Take me there", FunPress.Go);
+            string other = e.FoundAt == null || e.FoundAt == w.Resort ? "" : $". {e.FoundAt} has one.";
+            return ($"No {what} at {w.Resort}{other}", ResortButton(e, w), FunPress.OtherResort);
         }
 
-        /// <summary>the card's key in the words for it, "" when it has none or one of its actions is not bound</summary>
-        public static string KeyLine(FunEntry e, IKeyLabels keys)
+        static string ResortButton(FunEntry e, FunWorld w) => w.Sure == e.Id ? "Press again to leave" : "Change resort";
+
+        (string, string, FunPress) Switch(FunEntry e, FunWorld w)
         {
-            var bound = e.Actions.Select(keys.K).ToArray();
-            return bound.Length == 0 || bound.Any(string.IsNullOrEmpty) ? "" : string.Format(e.KeyWords, bound);
+            if (Held(e) is string held) return (held, "", FunPress.None);
+            if (IsOn(e)) return ("On", "Turn off", FunPress.Switch);
+            if (e.Then != FunDoes.Trial) return ("Off", "Turn on", FunPress.Switch);
+            return w.Loading ? NotLoaded : w.Courses ? ("Off", "Turn on and race", FunPress.Switch) : Place(e, w, false, "courses");
+        }
+
+        /// <summary>the card's keys on the device in hand, "" while it is off or when one of its actions has none there</summary>
+        string KeyLine(FunEntry e, KeyLabels keys)
+        {
+            if (e.Actions.Count == 0 || e.Does == FunDoes.Switch && (!IsOn(e) || Held(e) != null)) return "";
+            var bound = e.Actions.Select(keys.InHand).ToArray();
+            return bound.Any(string.IsNullOrEmpty) ? "" : string.Format(e.KeyWords, bound);
         }
 
         /// <summary>the count beside the page's button, "" with nothing new</summary>
@@ -178,15 +234,13 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- the lift tip
 
         /// <summary>
-        /// The line for the <paramref name="n"/>th tip: the untried things this resort can show, round and round; null with
-        /// none left or the tips switched off.
+        /// The line for tip number <paramref name="n"/>: the untried things this resort has, old or new, round and round; null
+        /// with none left or the tips switched off.
         /// </summary>
         public string Tip(FunWorld w, int n)
         {
             if (!_settings.LiftTips) return null;
-            (w.Loading, w.Riding, w.ReplayBlocked) = (false, true, null); // he is on a lift now, not when he tries it
-            var left = FunList.All.Where(e => Card(e, w) is var c && c.New && c.Press != FunPress.None && c.Press != FunPress.OtherResort)
-                .ToList();
+            var left = Untried(w);
             if (left.Count == 0) return null;
             var e = left[n % left.Count];
             return $"{e.Title}: {char.ToLowerInvariant(e.Line[0])}{e.Line.Substring(1)} Pause > Fun stuff";

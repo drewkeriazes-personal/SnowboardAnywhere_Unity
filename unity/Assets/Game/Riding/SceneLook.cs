@@ -94,13 +94,15 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// `held`: the menu shot's conditions, drawn over the six settings they name (TS `shotCond ?? settings`). The shot's
-        /// weather wins over -weather too (TS currentWeather); -valleyfog still forces the fog on.
+        /// weather wins over -weather too (TS currentWeather); -valleyfog still forces the fog on. `night`: the Night preset over
+        /// the Time of day setting.
         /// </summary>
-        public static SceneLook Of(Settings s, GameOptions o, double? replayHour, ShotConditions held = null)
+        public static SceneLook Of(Settings s, GameOptions o, double? replayHour, ShotConditions held = null,
+            bool night = false)
         {
             bool reduceMotion = s.on("reduceMotion");
             string quality = s.str("quality");
-            object tod = replayHour ?? (held != null ? held.Hour ?? (object)"pack" : s["timeOfDay"]);
+            object tod = replayHour ?? (held != null ? held.Hour ?? (object)"pack" : night ? SettingsRows.Night : s["timeOfDay"]);
             int month = held?.Month ?? (int)s.num("month");
             return new SceneLook
             {

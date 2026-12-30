@@ -64,12 +64,10 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         [UnityTest, Timeout(600000)]
-        public IEnumerator FromTheMenuASwitchActsAndTheCountFalls()
+        public IEnumerator FromTheMenuASwitchActsAndTheMenuComesBack()
         {
             yield return Boot();
             var link = _app.Menu.el.Q<Button>("fun-link");
-            string before = link.text;
-            StringAssert.Contains("new", before);
             NavScreen.Press(link);
             yield return null;
             Assert.NotNull(Page, "the page is up");
@@ -81,7 +79,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Null(Page);
             Assert.AreEqual(Visibility.Visible, _app.Menu.el.style.visibility.value);
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "the menu has the keys");
-            Assert.AreNotEqual(before, link.text);
+            StringAssert.DoesNotContain("new", link.text, "a first run has only what is not out yet, and the page was read");
         }
 
         [UnityTest, Timeout(600000)]
@@ -108,6 +106,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.SettingsScreen.Close();
             Assert.NotNull(Page, "back from Feature flags to the page");
 
+            yield return PressCard("more-resorts");
+            Assert.True(_app.Rides.Paused, "one press only asks: it would end the ride");
+            StringAssert.Contains("again", Page.Q("fun-more-resorts").Q<Button>().text);
+
             yield return PressCard("outrun");
             Assert.False(_app.Rides.Paused);
             Assert.True(_app.Rides.Outrun.active, "the chase is on");
@@ -128,6 +130,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(_app.Rides.Paused);
             Assert.False(_app.Rides.Outrun.active, "the chase ends");
             AtPark(park, start);
+            _app.Scene.Session.Place(park[0] + 200, park[1], 0, false);
+            _app.Rides.OpenPause();
+            yield return null;
+            NavScreen.Press(_app.Pause.el.Q<Button>("restart"));
+            AtPark(park, start);
 
             _app.BackToMenu();
             _app.OpenFun();
@@ -135,6 +142,27 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(AppState.Ride, _app.State);
             Assert.False(_app.Rides.Outrun.active, "Free ride, whatever the cards say");
             AtPark(park, start);
+        }
+
+        /// <summary>the lamps' night is this ride's: the saved Time of day is not touched, and the menu gives it back</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator NightHeldForARideGoesWithIt()
+        {
+            yield return Boot();
+            yield return Pause();
+            object saved = _app.Settings["timeOfDay"];
+            double sun = _app.Scene.Sky.TrueSunElevation;
+            _app.Scene.HoldNight(true);
+            yield return null;
+            Assert.Less(_app.Scene.Sky.TrueSunElevation, -10);
+            Assert.AreEqual(saved, _app.Settings["timeOfDay"]);
+            _app.SettingChanged("timeOfDay");
+            yield return null;
+            Assert.AreEqual(sun, _app.Scene.Sky.TrueSunElevation, 0.5, "a pick ends it");
+            _app.Scene.HoldNight(true);
+            _app.BackToMenu();
+            yield return null;
+            Assert.Greater(_app.Scene.Sky.TrueSunElevation, -10, "and so does the main menu");
         }
 
         void AtPark(double[] park, double[] start)

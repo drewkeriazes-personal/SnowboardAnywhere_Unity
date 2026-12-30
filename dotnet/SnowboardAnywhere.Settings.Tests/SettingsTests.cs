@@ -255,8 +255,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }
 
-        /// <summary>what a save gets on loading that TS does not know: the new rider, the one stick dead zone and the quiet HUD</summary>
-        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"stickDeadDefault\":2", ",\"hud\":\"quiet\"" };
+        /// <summary>what a save gets on loading that TS does not know: the new rider, one dead zone, the quiet HUD and the line assist</summary>
+        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"stickDeadDefault\":2", ",\"hud\":\"quiet\"", ",\"lineAssist\":true" };
 
         /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
         [Test]

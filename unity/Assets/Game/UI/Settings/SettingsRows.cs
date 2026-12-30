@@ -287,7 +287,7 @@ namespace SnowboardAnywhere.Game.UI
                 Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for the first half second on a rail or box, so you can find your balance. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
-                Toggle("lineAssist", "Line assist", "Arcade's help in the glades, in Realistic: a light pull along the good line through the trees, and a check on your speed before a tight turn. Steer against it and it lets go. Changing it ends a running time trial, and bests ridden with it are kept apart.")
+                Toggle("lineAssist", "Line assist", "The small moves you make in real glades, done for you: your rider holds the good line through the trees and checks speed before a tight turn. Steer against it and it lets go. Off leaves all of it to you. Changing it ends a running time trial, and bests ridden with it are kept apart.")
                     .Flag().Over(FlagOptions.LineAssistOver).With(r => { r.get = s => s.on("lineAssist"); r.note = s => Arcade(s) ? "Arcade always has it." : null; }),
             } },
             new Section { cat = "gameplay", title = "Rider", rows = new[] {
@@ -310,7 +310,7 @@ namespace SnowboardAnywhere.Game.UI
                 Outrun(RowKind.toggle, "gentle", "Outrun gentle", null, "When it catches you, you are swallowed whole: no rip."),
             } },
             new Section { cat = "gameplay", title = "Tips", rows = new[] {
-                Toggle("liftTips", "Lift tips", "Every third lift ride, one line over the keys names something on the Fun stuff page you have not tried. Never while you ride.").Flag().With(r => r.get = s => s.LiftTips),
+                Toggle("liftTips", "Lift tips", "On your first lift ride and every third after it, one line over the keys names something on the Fun stuff page you have not tried. Never while you ride.").Flag().With(r => r.get = s => s.LiftTips),
             } },
             new Section { cat = "gameplay", title = "Saves", rows = new[] {
                 Action("saves-export", "Export saves", "Export", "saves-export", "Writes one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this game, in the browser version's save export format."),

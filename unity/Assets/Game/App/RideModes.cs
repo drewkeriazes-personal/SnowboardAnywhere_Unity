@@ -185,14 +185,16 @@ namespace SnowboardAnywhere.Game.App
             else
             {
                 if (TrialsOn) _trialMode.Trial.cancel("Moved"); // TS modes.interrupt
+                if (_mode is FreeRide) _mode = new FreeRide(); // a restart comes back to this drop, not to an earlier GoTo
                 Ride.Place(x, y, h, false);
             }
             _host.Placed();
         }
 
         /// <summary>
-        /// the rider put down somewhere in Free ride (the Fun stuff page): the run, the chase and the trial there were end,
-        /// and where the next ride starts is left alone, unlike a map drop-in
+        /// the rider put down somewhere in Free ride (the Fun stuff page): the run, the chase and the trial there were end. A
+        /// restart comes back here for as long as this Free ride lasts; where the next ride starts is left alone, unlike a
+        /// map drop-in
         /// </summary>
         public void GoTo(double x, double y, double h)
         {
@@ -201,6 +203,7 @@ namespace SnowboardAnywhere.Game.App
             _host.YetiMoved();
             if (TrialsOn) _trialMode.Trial.cancel("Moved");
             ToFreeRide();
+            _mode = new FreeRide(new StartPoint { X = x, Y = y, Heading = h });
             Ride.Place(x, y, h, false);
             _host.Placed();
         }

@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Game.App
         public SnowTriggers SnowTriggers { get; private set; }
         /// <summary>Realistic's slow motion at the start of a grind, the share of its speed the game loses (0 off)</summary>
         public double GrindSlow { get; private set; }
-        /// <summary>Arcade's line assist, in Realistic</summary>
+        /// <summary>the line assist in Realistic (Arcade has its own)</summary>
         public bool LineAssist { get; private set; }
         /// <summary>the time trial's Challenge: the ghost style whose path changes the ride; null in Speed</summary>
         public GhostStyle? Challenge { get; private set; }

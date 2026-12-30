@@ -125,8 +125,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
         {
             var state = new FunState(new SnowboardAnywhere.Sim.MemorySaveStore(), s);
             var keys = new KeyLabels(s, k => k);
-            var world = new FunWorld { Resort = "Breckenridge" };
-            return new FunSheet { Card = e => state.Card(e, world), KeyLine = e => FunState.KeyLine(e, keys) };
+            var world = new FunWorld { Resort = "Park City Mountain" };
+            return new FunSheet { Cards = () => state.Cards(world, keys) };
         }
 
         [UnityTest, Timeout(600000)]
@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var menu = VailMenu();
             var pause = new PauseMenu(s, _ => { }, () => Time.realtimeSinceStartup);
             var settings = new SettingsScreen(s);
-            menu.FunCount = () => 14; // the longest it says: a first run
+            menu.FunCount = () => 14; // as long as it gets
             var fun = Fun(s);
             root.Add(menu.el); root.Add(pause.el); root.Add(settings.el);
             var problems = new List<string>();
@@ -168,7 +168,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                     problems.AddRange(Check(pause.el, $"{at} pause > Mode > Outrun"));
                     pause.Hide();
 
-                    fun.Open(pause.el, "Breckenridge", false, () => { });
+                    fun.Open(pause.el, "Park City Mountain", false, () => { });
                     yield return null;
                     yield return null;
                     problems.AddRange(Check(fun.el, $"{at} fun stuff"));

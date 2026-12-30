@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var s = Game.UI.Settings.Defaults();
             var store = new MemorySaveStore();
-            foreach (var id in new[] { "snowTriggers", "grindSlow", "lineAssist", "yeti", "treeSnow" })
+            foreach (var id in new[] { "snowTriggers", "grindSlow", "yeti", "treeSnow" })
             {
                 Assert.False(s.v.ContainsKey(id), $"{id}: an old save loads and saves back as it was");
                 R(id).set(s, Other(R(id), s));
@@ -102,6 +102,7 @@ namespace SnowboardAnywhere.Settings.Tests
             }
             Assert.AreEqual("Default: 68°", e.DefaultLine(R("fov")));
             Assert.AreEqual("Default: Off", e.DefaultLine(R("grindSlow")));
+            Assert.AreEqual("Default: On", e.DefaultLine(R("lineAssist")));
             Assert.AreEqual("Default: Snow day", e.DefaultLine(R("outfit.preset")));
         }
 

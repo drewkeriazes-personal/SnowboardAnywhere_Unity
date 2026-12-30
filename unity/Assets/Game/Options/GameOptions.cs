@@ -177,7 +177,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
-                "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
+                "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic as its setting): off, on, or knobs "
                 + "pull, speed, rate, aim, cone, free, ahead, check, e.g. pull=0.5,speed=0.3 (Sim.LineAssistTune)"),
             new OptionSpec("jumpHold", OptionKind.Text, true,
                 "what holding jump costs, over the jump mode's: knobs drift (a loaded ollie's drift, 1 a press's), centre (the "

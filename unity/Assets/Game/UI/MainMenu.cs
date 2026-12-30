@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.UI
         public event Action OpenGear;
         /// <summary>Fun stuff, in the corner: the page of things to try</summary>
         public event Action OpenFun;
-        /// <summary>how many of them are untried, asked each time the button is drawn</summary>
+        /// <summary>how many of them are new, asked each time the button is drawn</summary>
         public Func<int> FunCount { get; set; }
         /// <summary>Quit, in the corner: close the game</summary>
         public event Action QuitGame;
@@ -226,7 +226,7 @@ namespace SnowboardAnywhere.Game.UI
             Map?.Invoke(mode);
         }
 
-        /// <summary>the Fun stuff button with how many are untried, asked again after one may have been</summary>
+        /// <summary>the Fun stuff button with how many are new, asked again after one may have been tried</summary>
         public void ShowFunCount()
         {
             string news = FunState.CountText(FunCount?.Invoke() ?? 0);

@@ -25,8 +25,10 @@ namespace SnowboardAnywhere.Game.App
         readonly FunState _state;
         /// <summary>opened over the pause menu, not the main menu</summary>
         bool _overPause;
-        /// <summary>the tips given since the game started</summary>
-        int _tips;
+        /// <summary>a button that leaves a paused ride takes two presses, as the pause menu's quits do</summary>
+        readonly DoublePress _sure = new DoublePress();
+        /// <summary>the next tip's number; each launch starts from another card</summary>
+        int _tips = new System.Random().Next(FunList.All.Count);
 
         public FunSheet Sheet { get; } = new FunSheet();
 
@@ -36,8 +38,7 @@ namespace SnowboardAnywhere.Game.App
             (_scene, _rides, _menu, _pause) = (app.Scene, app.Rides, app.Menu, app.Pause);
             _state = new FunState(app.Saves, app.Settings);
             var keys = new KeyLabels(app.Settings, k => k);
-            Sheet.Card = e => _state.Card(e, World());
-            Sheet.KeyLine = e => FunState.KeyLine(e, keys);
+            Sheet.Cards = () => _state.Cards(World(), keys);
             Sheet.Pressed = Press;
             Sheet.FlagsPressed = OpenFlags;
             _menu.FunCount = Count;
@@ -45,6 +46,7 @@ namespace SnowboardAnywhere.Game.App
             _pause.closeFun = Sheet.Close;
             _rides.LiftTip = () => _state.Tip(World(), _tips++);
             _rides.ReplayOpened += () => Did(FunDoes.Replay);
+            _scene.Session.Rider.GrindEnded += _ => Did(FunDoes.Park); // the only rails are the parks'
         }
 
         /// <summary>done from outside the page too: its tag goes</summary>
@@ -56,12 +58,12 @@ namespace SnowboardAnywhere.Game.App
             else if (m == Mode.outrun) Did(FunDoes.Outrun);
         }
 
-        /// <summary>the untried things, for the menus' buttons; asked as they are drawn, so what was done since counts</summary>
+        /// <summary>the cards tagged NEW, for the menus' buttons; asked as they are drawn, so what was done since counts</summary>
         int Count()
         {
             _state.CountSwitchedOn();
             Did(_rides.Modes.Current);
-            return _state.NewCount;
+            return _state.NewCount(World());
         }
 
         // ---------------------------------------------------------------- the page
@@ -73,6 +75,7 @@ namespace SnowboardAnywhere.Game.App
             bool menu = _app.State == AppState.Menu;
             if (Sheet.IsOpen || !menu && !_rides.Paused) return;
             _overPause = !menu;
+            _sure.Clear();
             _state.CountSwitchedOn();
             // the menu under it steps out, as under Settings
             if (menu) _menu.el.style.visibility = Visibility.Hidden;
@@ -82,6 +85,7 @@ namespace SnowboardAnywhere.Game.App
 
         void Closed()
         {
+            _state.Seen(World());
             if (_overPause)
             {
                 _pause.Behind(false);
@@ -92,9 +96,10 @@ namespace SnowboardAnywhere.Game.App
             _menu.ShowFunCount();
         }
 
-        /// <summary>the resort has loaded behind the page: its places can be gone to</summary>
+        /// <summary>the resort has loaded behind the page: its places can be gone to, and what it has can be counted</summary>
         public void Loaded()
         {
+            _menu.ShowFunCount();
             if (Sheet.IsOpen) Sheet.Fill();
         }
 
@@ -109,17 +114,19 @@ namespace SnowboardAnywhere.Game.App
         FunWorld World()
         {
             var parks = _scene.Parks;
+            bool loading = _app.State == AppState.Menu && !_menu.ready;
             return new FunWorld
             {
                 Resort = _resort.Name,
-                Loading = _app.State == AppState.Menu && !_menu.ready,
+                Loading = loading,
                 Riding = _rides.Paused,
                 Parks = parks?.DropIn("", out _) != null,
                 Pipe = parks?.PipeDropIn() != null,
                 Lamps = _resort.Pack.Features.Lights?.Poles.Any(LampField.Whole) == true,
-                Courses = _rides.Modes.EnsureTrial().All.Count > 0,
+                Courses = !loading && _rides.Modes.EnsureTrial().All.Count > 0,
                 OutrunRunning = _rides.OutrunRunning,
                 ReplayBlocked = _rides.Paused ? _rides.Replays.Blocked(_rides.OutrunRunning) : null,
+                Sure = _sure.Armed,
             };
         }
 
@@ -127,27 +134,35 @@ namespace SnowboardAnywhere.Game.App
 
         void Press(FunEntry e)
         {
-            switch (_state.Card(e, World()).Press)
+            switch (_state.Press(e, World()))
             {
                 case FunPress.Switch:
                     var changed = _state.Flip(e);
                     _state.Try(e);
                     _settings.Changed("save");
                     foreach (string what in changed) _settings.Changed(what);
-                    Sheet.Fill();
-                    break;
-                case FunPress.Seen:
-                    _state.Try(e);
-                    Sheet.Fill();
+                    if (_state.IsOn(e) && e.Then != FunDoes.Nothing) Go(e.Then);
+                    else Sheet.Fill();
                     break;
                 case FunPress.Go:
+                    if (e.Does == FunDoes.Resorts && !Sure(e)) break;
                     _state.Try(e);
                     Go(e.Does);
                     break;
                 case FunPress.OtherResort:
-                    PickResort();
+                    if (Sure(e)) PickResort();
                     break;
             }
+        }
+
+        /// <summary>true to leave now; over a paused ride the first press only asks</summary>
+        bool Sure(FunEntry e)
+        {
+            if (!_rides.Paused || _sure.Press(e.Id, Time.realtimeSinceStartup)) return true;
+            Sheet.Fill();
+            Sheet.el.schedule.Execute(() => { if (_sure.Expire(Time.realtimeSinceStartup)) Sheet.Fill(); })
+                .Every(100).Until(() => _sure.Armed == null);
+            return false;
         }
 
         void Go(FunDoes what)
@@ -193,18 +208,15 @@ namespace SnowboardAnywhere.Game.App
             _rides.Modes.GoTo(at[0], at[1], at[2]);
         }
 
-        /// <summary>the highest lamp, so the lit run is below him, and night if the lamps are out at this hour</summary>
+        /// <summary>the highest lamp, so the lit run is below him, and night for this ride if the lamps are out at this hour</summary>
         void ToLamps()
         {
             var pack = _resort.Pack;
             var top = pack.Features.Lights.Poles.Where(LampField.Whole).OrderByDescending(p => pack.DemHeight(p.X, p.Y)).First();
             Move(_maps.ClearSnow(top.Aim[0], top.Aim[1]));
             if (LampField.On(_scene.Sky.TrueSunElevation) >= 0.5) return;
-            var hour = SettingsRows.ById("timeOfDay");
-            hour.set(_app.Settings, SettingsRows.Night);
-            _settings.Changed("save");
-            _settings.Changed(hour.What);
-            _app.Hud.Toast("Night, for the lamps. Time of day on the pause menu brings the sun back.");
+            _scene.HoldNight(true);
+            _app.Hud.Toast("Night for this ride, for the lamps. Time of day on the pause menu brings the sun back.");
         }
 
         string NearestCourse()

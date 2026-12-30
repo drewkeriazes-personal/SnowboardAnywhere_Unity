@@ -19,11 +19,11 @@ namespace SnowboardAnywhere.Game.UI
             public VisualElement El;
             public Label Tag, Status, Key;
             public Button Go;
+            public FunCard Now;
         }
 
-        /// <summary>a card as it stands, and the line naming its key</summary>
-        public Func<FunEntry, FunCard> Card;
-        public Func<FunEntry, string> KeyLine;
+        /// <summary>every card as it stands, in <see cref="FunList.All"/>'s order; asked once a <see cref="Fill"/></summary>
+        public Func<IReadOnlyList<FunCard>> Cards;
         /// <summary>a card with a button was pressed</summary>
         public Action<FunEntry> Pressed;
         public Action FlagsPressed;
@@ -42,21 +42,22 @@ namespace SnowboardAnywhere.Game.UI
         {
             _list.AddToClassList("list");
             panel.Add(_list);
+            _flags = SettingsScreen.Btn(_list, "flags", "Feature flags ›", () => FlagsPressed());
+            _flags.name = "fun-flags";
+            _flags.AddToClassList("nav");
             foreach (var day in FunList.All.GroupBy(e => e.Day))
             {
-                SettingsScreen.Text(_list, "day", day.Key.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant());
+                SettingsScreen.Text(_list, "day",
+                    day.Key?.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant() ?? "NEXT RELEASE");
                 foreach (var e in day) _cards.Add(Build(e));
             }
             SettingsScreen.Text(_list, "day", "COMING SOON");
             foreach (string soon in FunList.ComingSoon) SettingsScreen.Text(_list, "soon", soon);
-            _flags = SettingsScreen.Btn(_list, "flags", "Feature flags ›", () => FlagsPressed());
-            _flags.name = "fun-flags";
-            _flags.AddToClassList("nav");
             SettingsScreen.Add(panel, "spacer");
             Finish();
 
             nav.primary = () => _at ?? _cards[0].El;
-            nav.onInputKind = () => { Hints(); Fill(); }; // the keys named are the pad's or the keyboard's
+            nav.onInputKind = Fill; // the keys named are the pad's or the keyboard's
             nav.onIntent = (i, down) =>
             {
                 if (!down || i != Intent.select || !(nav.focused?.userData is CardView c)) return false;
@@ -66,7 +67,8 @@ namespace SnowboardAnywhere.Game.UI
             nav.onFocus = e =>
             {
                 _at = e;
-                if (e == _cards[0].El) _list.scrollOffset = Vector2.zero; // the day over the first card shows with it
+                if (e == _cards[0].El) _list.scrollOffset = Vector2.zero; // the link and the day over the first card show with it
+                Hints(); // they say what this one's button does
             };
         }
 
@@ -91,7 +93,7 @@ namespace SnowboardAnywhere.Game.UI
 
         void Press(CardView c)
         {
-            if (Card(c.Entry).Press != FunPress.None) Pressed(c.Entry);
+            if (c.Now.Press != FunPress.None) Pressed(c.Entry);
         }
 
         /// <param name="over">the menu it lies over</param>
@@ -105,21 +107,27 @@ namespace SnowboardAnywhere.Game.UI
             Show(over, true, resort, "Fun stuff");
         }
 
-        /// <summary>every card as it stands now</summary>
+        /// <summary>every card as it stands now, and the hints that name the focused one's button</summary>
         public void Fill()
         {
-            foreach (var c in _cards)
-            {
-                var now = Card(c.Entry);
-                c.Tag.style.display = now.New ? DisplayStyle.Flex : DisplayStyle.None;
-                c.Status.text = now.Status;
-                c.Status.EnableInClassList("on", now.Status == "On");
-                c.Go.text = now.Button;
-                c.Go.style.display = now.Press == FunPress.None ? DisplayStyle.None : DisplayStyle.Flex;
-                c.Key.text = KeyLine(c.Entry);
-                c.Key.style.display = c.Key.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
-            }
+            var now = Cards();
+            for (int i = 0; i < _cards.Count; i++) Draw(_cards[i], now[i]);
+            Hints();
         }
+
+        static void Draw(CardView c, FunCard now)
+        {
+            c.Now = now;
+            c.Tag.style.display = Shown(now.New);
+            c.Status.text = now.Status;
+            c.Status.EnableInClassList("on", now.Status == "On");
+            c.Go.text = now.Button;
+            c.Go.style.display = Shown(now.Press != FunPress.None);
+            c.Key.text = now.Key;
+            c.Key.style.display = Shown(now.Key != "");
+        }
+
+        static DisplayStyle Shown(bool on) => on ? DisplayStyle.Flex : DisplayStyle.None;
 
         protected override void Back() => Close();
 
@@ -130,6 +138,11 @@ namespace SnowboardAnywhere.Game.UI
             _closed();
         }
 
-        protected override (string what, string label)[] HintList => new[] { ("move", "Move"), ("select", "Try it"), ("back", "Back") };
+        protected override (string what, string label)[] HintList => new[]
+        {
+            (what: "move", label: "Move"),
+            (what: "select", label: nav.focused == _flags ? "Open" : (nav.focused?.userData as CardView)?.Now.Button),
+            (what: "back", label: "Back"),
+        }.Where(h => !string.IsNullOrEmpty(h.label)).ToArray();
     }
 }

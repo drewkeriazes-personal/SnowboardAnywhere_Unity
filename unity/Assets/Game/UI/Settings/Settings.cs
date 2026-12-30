@@ -183,13 +183,14 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// a fresh copy of what a new player starts on: TS's defaults with a bluebird winter day in place of its plain one, light
-        /// snow falling in the sun on 6 in of new snow and fresh corduroy, under a mid-morning sun with long shadows, and the quiet HUD
+        /// snow falling in the sun on 6 in of new snow and fresh corduroy, under a mid-morning sun with long shadows, the quiet HUD
+        /// and the line assist
         /// </summary>
         public static Settings Defaults()
         {
             var s = TsDefaults();
             s["month"] = 2.0; s["clouds"] = "sunnysnow"; s["newSnow"] = "6in"; s["snowDay"] = "fresh";
-            s["timeOfDay"] = 9.5; s["hud"] = WireText.Of(HudWords.Quiet);
+            s["timeOfDay"] = 9.5; s["hud"] = WireText.Of(HudWords.Quiet); s["lineAssist"] = true;
             s[RiderModelDefault] = 2.0;
             MigrateStick(s);
             return s;
@@ -330,11 +331,13 @@ namespace SnowboardAnywhere.Game.UI
         const string RiderModelDefault = "riderModelDefault";
 
         /// <summary>
-        /// a save from before the quiet HUD or the modelled rider gets both; it never chose the full HUD, so it has no pick to keep
+        /// a save from before the quiet HUD, the line assist's default or the modelled rider gets them; with no word saved it never
+        /// chose the full HUD or no assist, so it has no pick to keep
         /// </summary>
         static void MigrateLook(Settings s)
         {
             s.v.TryAdd("hud", WireText.Of(HudWords.Quiet));
+            s.v.TryAdd("lineAssist", true);
             if (s[RiderModelDefault] is double d && d == 2) return;
             var outfit = s.obj("outfit");
             if (outfit.TryGetValue("model", out var m) && m as string == "original") outfit["model"] = OUTFIT_LOOK["model"];
