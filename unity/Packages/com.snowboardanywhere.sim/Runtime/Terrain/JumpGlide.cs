@@ -6,10 +6,16 @@ namespace SnowboardAnywhere.Sim
     /// A straight glide on groomed snow in plain energy, by the ride's own snow and upright air drag: down or up the hill a metre
     /// at a time, up a kicker, and off its lip. Speeds down the hill are over the map, which is what gravity and drag change there.
     /// </summary>
-    internal static class JumpGlide
+    public static class JumpGlide
     {
         const double G = 9.81, D2R = Math.PI / 180;
-        static readonly double Snow = new SnowState().drag0, Air = Tuning.FeelBoard.Aero;
+        public static readonly double Snow = new SnowState().drag0;
+        static readonly double Air = Tuning.FeelBoard.Aero;
+
+        /// <summary>
+        /// how fast the speed over the map grows (m/s²) at `v` on snow that falls `drop` m a metre: what the squares below add up
+        /// </summary>
+        public static double Pull(double v, double drop) => G * drop / (1 + drop * drop) - Snow - Air * v * v;
 
         /// <summary>the squared speed a metre further down, after a fall of `drop` m over it; 0: he stops</summary>
         public static double Down(double v2, double drop) => Over(v2, drop, 1);

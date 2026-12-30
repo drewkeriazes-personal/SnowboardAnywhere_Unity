@@ -26,6 +26,9 @@ namespace SnowboardAnywhere.Game.Ride
         readonly Dictionary<object, List<float[]>> _cylinders = new Dictionary<object, List<float[]>>();
         readonly Dictionary<object, List<float[]>> _brush = new Dictionary<object, List<float[]>>();
 
+        /// <summary>a trunk's least radius (m), and its share of the tree's height</summary>
+        public const double LeastTrunk = 0.15, TrunkShare = 0.02;
+
         static List<float[]> Of(Dictionary<object, List<float[]>> map, object owner)
         {
             if (!map.TryGetValue(owner, out var l)) map[owner] = l = new List<float[]>();
@@ -43,8 +46,8 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>a tree's trunk from its record's base z and height h (TS Vegetation): radius max(0.15, 0.02 h), z - 1 to z + h,
         /// tapering for a rider in the air</summary>
-        public float[] Trunk(object owner, double x, double y, double z, double h, double minRadius = 0.15) =>
-            Cylinder(owner, x, y, System.Math.Max(minRadius, h * 0.02), z - 1, z + h, tapers: true);
+        public float[] Trunk(object owner, double x, double y, double z, double h, double minRadius = LeastTrunk) =>
+            Cylinder(owner, x, y, System.Math.Max(minRadius, h * TrunkShare), z - 1, z + h, tapers: true);
 
         /// <summary>brush the board slows through (TS Collider.addBrush)</summary>
         public float[] Brush(object owner, double x, double y, double radius, double zTop, double drag)
