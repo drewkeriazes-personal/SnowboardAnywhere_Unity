@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Null(Page);
             Assert.AreEqual(Visibility.Visible, _app.Menu.el.style.visibility.value);
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "the menu has the keys");
-            Assert.AreEqual("1 NEW", link.Q<Label>(className: "news-count").text, "of the newest release synth has only the ghosts, and the page was read");
+            Assert.AreEqual(DisplayStyle.None, link.Q<Label>(className: "news-count").style.display.value, "the page was read");
             StringAssert.Contains("Challenge ghosts", link.Q<Label>(className: "news-names").text);
         }
 

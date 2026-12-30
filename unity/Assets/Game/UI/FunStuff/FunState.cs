@@ -57,8 +57,10 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class FunState
     {
-        /// <summary>the newest release the first time this PC had the page: what came out before it was never news here</summary>
+        /// <summary>the newest release out the first time this PC had the page: what came out before it was never news here</summary>
         public const string SinceKey = "funSince";
+        /// <summary>the ids of the cards read on the page, which are not NEW again; on this PC only</summary>
+        public const string ReadKey = "funRead";
         const string DayFormat = "yyyy-MM-dd";
 
         readonly ISaveStore _store;
@@ -73,14 +75,25 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- tried and new
 
         /// <summary>read on each ask: an import replaces it under a running game</summary>
-        List<string> Tried() =>
-            (JsonOut.read(_store, SaveImport.FunTried) as List<object>)?.OfType<string>().ToList() ?? new List<string>();
+        List<string> Tried() => Ids(SaveImport.FunTried);
+
+        List<string> Ids(string key) =>
+            (JsonOut.read(_store, key) as List<object>)?.OfType<string>().ToList() ?? new List<string>();
+
+        /// <summary>these are added to a saved list; ids of another build stay in it</summary>
+        void Add(string key, IEnumerable<FunEntry> entries)
+        {
+            var had = Ids(key);
+            var more = entries.Select(e => e.Id).Except(had).ToList();
+            if (more.Count > 0) _store.setItem(key, JsonOut.arr(had.Concat(more).Select(JsonOut.str)));
+        }
 
         DateTime Since()
         {
             if (DateTime.TryParseExact(JsonOut.read(_store, SinceKey) as string, DayFormat, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var since)) return since;
-            since = FunList.All.Max(e => e.Day).Value;
+            // the release before the build's own: dating a new card for its release must not make the last one's old
+            since = FunList.All.Select(e => e.Day).Distinct().ElementAt(1).Value;
             _store.setItem(SinceKey, JsonOut.str(since.ToString(DayFormat, CultureInfo.InvariantCulture)));
             return since;
         }
@@ -95,40 +108,34 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the resort has it, whatever the player is doing right now</summary>
         bool CanDoHere(FunEntry e, FunWorld w)
         {
-            if (e.Does == FunDoes.Nothing) return true;
+            if (e.Does == FunDoes.Nothing) return Held(e) == null;
             (w.Loading, w.Riding, w.ReplayBlocked) = (false, true, null);
             var press = Press(e, w);
             return press != FunPress.None && press != FunPress.OtherResort;
         }
 
-        /// <summary>the cards tagged NEW: untried, and in the release this player first had the page with, or later</summary>
+        /// <summary>the cards tagged NEW: not read, not tried, and out since the player first had the page</summary>
         List<FunEntry> News(FunWorld w)
         {
             var since = Since();
-            return Untried(w).Where(e => !(e.Day < since)).ToList();
+            var read = Ids(ReadKey);
+            return Untried(w).Where(e => !(e.Day < since) && !read.Contains(e.Id)).ToList();
         }
 
         public int NewCount(FunWorld w) => News(w).Count;
 
-        /// <summary>the names on the main menu's link: the first of the new ones, or of the page once they are all tried</summary>
+        /// <summary>the names on the main menu's link: the first new ones, else untried ones, else the top of the page</summary>
         public string Headline(FunWorld w)
         {
-            var news = News(w);
-            return string.Join("  ·  ", (news.Count > 0 ? news : FunList.All.Where(e => Shown(e, w))).Take(HeadlineCards).Select(e => e.Title));
+            var from = new[] { News(w), Untried(w), FunList.All.Where(e => Shown(e, w)).ToList() }.First(l => l.Count > 0);
+            return string.Join("  ·  ", from.Take(HeadlineCards).Select(e => e.Title));
         }
 
         const int HeadlineCards = 3;
 
         static bool Shown(FunEntry e, FunWorld w) => e.Does != FunDoes.Lamps || w.Lamps;
 
-        /// <summary>these are tried; ids of another build stay in the save</summary>
-        void Try(IEnumerable<FunEntry> entries)
-        {
-            var tried = Tried();
-            var more = entries.Select(e => e.Id).Except(tried).ToList();
-            if (more.Count == 0) return;
-            _store.setItem(SaveImport.FunTried, JsonOut.arr(tried.Concat(more).Select(JsonOut.str)));
-        }
+        void Try(IEnumerable<FunEntry> entries) => Add(SaveImport.FunTried, entries);
 
         public void Try(FunEntry e) => Try(new[] { e });
 
@@ -138,8 +145,12 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>what the player switched on elsewhere is tried too</summary>
         public void CountSwitchedOn() => Try(FunList.All.Where(e => !e.OnAtFirst && IsOn(e)));
 
-        /// <summary>the page was read: what is on without being chosen has no more to try</summary>
-        public void Seen(FunWorld w) => Try(FunList.All.Where(e => e.OnAtFirst && CanDoHere(e, w)));
+        /// <summary>the page was read: nothing on it is NEW any more, and what is on without being chosen has no more to try</summary>
+        public void Seen(FunWorld w)
+        {
+            Add(ReadKey, FunList.All.Where(e => Shown(e, w) && Held(e) == null));
+            Try(FunList.All.Where(e => e.OnAtFirst && CanDoHere(e, w)));
+        }
 
         // ---------------------------------------------------------------- switches
 
@@ -151,8 +162,10 @@ namespace SnowboardAnywhere.Game.UI
                 && (e.Needs == null || Equals(SettingsRows.ById(e.Needs).get(_settings), true));
         }
 
-        /// <summary>why another setting has the last word on a switch (Arcade rides its own way), or null</summary>
-        string Held(FunEntry e) => SettingsRows.ById(e.Row).note?.Invoke(_settings);
+        /// <summary>why another setting has the last word on it (Arcade rides its own way), or null</summary>
+        string Held(FunEntry e) =>
+            e.RealisticOnly && SettingsRows.Arcade(_settings) ? "Realistic only"
+            : e.Row == null ? null : SettingsRows.ById(e.Row).note?.Invoke(_settings);
 
         /// <summary>switched the other way; the settings to apply, in order</summary>
         public IReadOnlyList<string> Flip(FunEntry e)
@@ -192,7 +205,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             switch (e.Does)
             {
-                case FunDoes.Nothing: return ("Always on", "", FunPress.None);
+                case FunDoes.Nothing: return (Held(e) ?? "", "", FunPress.None);
                 case FunDoes.Switch: return Switch(e, w);
             }
             if (w.Loading) return NotLoaded;
@@ -231,7 +244,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the card's keys on the device in hand, "" while it is off or when one of its actions has none there</summary>
         string KeyLine(FunEntry e, KeyLabels keys)
         {
-            if (e.Actions.Count == 0 || e.Does == FunDoes.Switch && (!IsOn(e) || Held(e) != null)) return "";
+            if (e.Actions.Count == 0 || Held(e) != null || e.Does == FunDoes.Switch && !IsOn(e)) return "";
             var bound = e.Actions.Select(keys.InHand).ToArray();
             return bound.Any(string.IsNullOrEmpty) ? "" : string.Format(e.KeyWords, bound);
         }

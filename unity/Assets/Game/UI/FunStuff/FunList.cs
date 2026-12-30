@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Game.UI
         public string Needs { get; internal set; }
         /// <summary>on before the player ever chose it: there is nothing to try, so having seen the card is enough</summary>
         public bool OnAtFirst { get; internal set; }
+        /// <summary>a move Arcade does not have: the card says so there, with no tag and no tip</summary>
+        public bool RealisticOnly { get; internal set; }
         /// <summary>where turning a switch on also takes the player, <see cref="FunDoes.Nothing"/> to stay on the page</summary>
         public FunDoes Then { get; internal set; }
 
@@ -61,47 +63,60 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly DateTime? Next = null;
         /// <summary>how long before the newest release a card moves down to the ones the player may have missed</summary>
         const int LateDays = 8;
-        static DateTime Dec(int day) => new DateTime(2026, 12, day);
+        static DateTime On(int year, int month, int day) => new DateTime(year, month, day);
 
         public static readonly IReadOnlyList<FunEntry> All = new[]
         {
-            new FunEntry("line-assist", "Line assist", "Your rider holds the good line in the trees and checks speed before a tight turn.",
+            new FunEntry("line-assist", "Line assist",
+                "Now on by default: your rider holds the good line in the trees and checks speed before a tight turn.",
                 Next, FunDoes.Switch) { Row = "lineAssist", OnAtFirst = true },
-            new FunEntry("challenge-ghosts", "Challenge ghosts", "Set a time, then race its ghost: the trail it leaves changes your ride.",
-                Dec(30), FunDoes.Switch)
+            new FunEntry("challenge-ghosts", "Challenge ghosts",
+                "Set a time, then race its ghost. Its trail is fast ice, or fire that slows you down.",
+                On(2026, 12, 30), FunDoes.Switch)
             {
                 Row = "ghostAbilities", Needs = "timeTrials", Then = FunDoes.Trial,
                 KeyWords = "{0} goes to the nearest course", Actions = new[] { "trial" },
             },
-            new FunEntry("landings", "Soak up a landing", "In Realistic, hold your grab to the snow and your legs take the hit from a bigger drop.",
-                Dec(30), FunDoes.Nothing) { OnAtFirst = true, KeyWords = "{0} in the air", Actions = new[] { "grab" } },
-            new FunEntry("night-lights", "Night lights", "Ride lit runs and parks after dark.", Dec(30), FunDoes.Lamps),
-            new FunEntry("pumping", "Pump for speed", "In Realistic, squat over the top of a roller and let go in the dip to come out faster.",
-                Dec(28), FunDoes.Nothing) { OnAtFirst = true, KeyWords = "{0} to squat", Actions = new[] { "grab" } },
-            new FunEntry("mountain-sounds", "New sounds", "Recorded snow, lifts, birds and lodges.", Dec(28), FunDoes.Nothing)
+            new FunEntry("landings", "Soak up a landing", "Hold grab until you touch down and your legs take the hit from a bigger drop.",
+                On(2026, 12, 30), FunDoes.Nothing)
+                { OnAtFirst = true, RealisticOnly = true, KeyWords = "{0} in the air", Actions = new[] { "grab" } },
+            new FunEntry("trail-signs", "Trail signs", "Posts before each split name the runs and point the way, at every resort.",
+                On(2026, 12, 30), FunDoes.Nothing) { OnAtFirst = true },
+            new FunEntry("night-lights", "Night lights", "Ride lit runs and parks after dark.", On(2026, 12, 30), FunDoes.Lamps),
+            new FunEntry("pumping", "Pump for speed", "Squat over the top of a roller and let go in the dip to come out faster.",
+                On(2026, 12, 28), FunDoes.Nothing)
+                { OnAtFirst = true, RealisticOnly = true, KeyWords = "{0} to squat", Actions = new[] { "grab" } },
+            new FunEntry("mountain-sounds", "New sounds", "Recorded snow, lifts, birds and lodges.", On(2026, 12, 28), FunDoes.Nothing)
                 { OnAtFirst = true },
-            new FunEntry("superpipe", "Superpipe", "Ride wall to wall, air over the lip.", Dec(23), FunDoes.Pipe)
+            new FunEntry("superpipe", "Superpipe", "Ride wall to wall, air over the lip.", On(2026, 12, 23), FunDoes.Pipe)
                 { FoundAt = "Breckenridge" },
-            new FunEntry("terrain-parks", "Terrain parks", "Jumps, rails and boxes, built into the snow.", Dec(23), FunDoes.Park)
+            new FunEntry("terrain-parks", "Terrain parks", "Jumps, rails and boxes, built into the snow.", On(2026, 12, 23), FunDoes.Park)
                 { FoundAt = "Breckenridge" },
-            new FunEntry("snow-triggers", "Swing and dig", "Swing the board round or dig it in, by feel.", Dec(23), FunDoes.Switch)
+            new FunEntry("snow-triggers", "Swing and dig", "Swing the board round or dig it in, by feel.", On(2026, 12, 23), FunDoes.Switch)
             {
                 Row = "snowTriggers", On = "dig", AlsoOn = "swing", Off = "classic", OnAtFirst = true,
                 KeyWords = "{0} and {1} on snow", Actions = new[] { "acrossLeft", "acrossRight" },
             },
-            new FunEntry("gear-room", "Rider and outfits", "Dress your rider by the stove. Mind the yeti.", Dec(23), FunDoes.Gear),
-            new FunEntry("other-riders", "Other riders", "Share the runs and the chairs with a crowd.", Dec(21), FunDoes.Switch)
+            new FunEntry("butters", "Butters", "Press onto the nose or tail, then squeeze a trigger to swing the board round.",
+                On(2026, 12, 23), FunDoes.Nothing)
+            {
+                OnAtFirst = true, RealisticOnly = true,
+                KeyWords = "{0} or {1}, then {2} or {3}", Actions = new[] { "pressNose", "pressTail", "acrossLeft", "acrossRight" },
+            },
+            new FunEntry("gear-room", "Rider and outfits",
+                "Outfits, boards and boots, by the stove. Mind the yeti.", On(2026, 12, 23), FunDoes.Gear),
+            new FunEntry("other-riders", "Other riders", "Share the runs and the chairs with a crowd.", On(2026, 12, 21), FunDoes.Switch)
                 { Row = "otherRiders" },
-            new FunEntry("replays", "Replays", "Watch your last run from any camera.", Dec(13), FunDoes.Replay)
+            new FunEntry("replays", "Replays", "Watch your last run from any camera.", On(2026, 12, 13), FunDoes.Replay)
                 { KeyWords = "{0} opens it while you ride", Actions = new[] { "replay" } },
-            new FunEntry("helmet-cam", "Helmet cam", "See the run from your head.", Dec(1), FunDoes.Switch)
+            new FunEntry("helmet-cam", "Helmet cam", "See the run from your head.", On(2026, 12, 1), FunDoes.Switch)
                 { Row = "camera", On = "helmet", Off = "chase", KeyWords = "{0} changes the camera", Actions = new[] { "camera" } },
         };
 
         /// <summary>the heading a card stands under</summary>
         public static string Heading(FunEntry e)
         {
-            if (e.Day == null) return "LATEST";
+            if (e.Day == null) return "JUST ADDED";
             return e.Day < All.Max(x => x.Day).Value.AddDays(-LateDays) ? "YOU MAY HAVE MISSED"
                 : e.Day.Value.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant();
         }

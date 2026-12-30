@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Game.UI
                     + "in the air they spin you. Stick forward goes downhill. A light squeeze skims, the last fifth of the pull digs the edge in.";
             }
         }
-        static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
+        internal static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
 

@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.UI
         sealed class CardView
         {
             public FunEntry Entry;
-            public VisualElement El;
+            public VisualElement El, Foot;
             public Label Tag, Status, Key;
             public Button Go;
             public FunCard Now;
@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.UI
             var key = SettingsScreen.Text(el, "keyline", "");
             var foot = SettingsScreen.Add(el, "foot");
             var status = SettingsScreen.Text(foot, "status", "");
-            var c = new CardView { Entry = e, El = el, Tag = tag, Status = status, Key = key };
+            var c = new CardView { Entry = e, El = el, Foot = foot, Tag = tag, Status = status, Key = key };
             c.Go = SettingsScreen.Btn(foot, "try", "", () => Press(c));
             el.userData = c;
             el.RegisterCallback<ClickEvent>(_ => nav.Focus(el, false));
@@ -118,6 +118,7 @@ namespace SnowboardAnywhere.Game.UI
             c.Now = now;
             c.El.style.display = Shown(now.Shown);
             c.Tag.style.display = Shown(now.New);
+            c.Foot.style.display = Shown(now.Status != "" || now.Press != FunPress.None);
             c.Status.text = now.Status;
             c.Status.EnableInClassList("on", now.Status == "On");
             c.Go.text = now.Button;

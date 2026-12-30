@@ -41,7 +41,7 @@ const stills = process.argv.indexOf('--menu-stills');
 if (stills > 0) fs.cpSync(process.argv[stills + 1], path.join(ROOT, 'unity', 'Assets', 'StreamingAssets', 'attract'), { recursive: true });
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
-// the What's new page would list these under LATEST in the release itself; "::warning::" shows it on the run's page
+// the What's new page would list these under JUST ADDED in the release itself; "::warning::" shows it on the run's page
 const FUN_LIST = 'unity/Assets/Game/UI/FunStuff/FunList.cs';
 const undated = [...fs.readFileSync(path.join(ROOT, FUN_LIST), 'utf8')
   .matchAll(/new FunEntry\("([^"]+)"[^;{]*?,\s*Next,/g)].map((m) => m[1]);
