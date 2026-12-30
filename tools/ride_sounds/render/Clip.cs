@@ -77,6 +77,19 @@ namespace SnowboardAnywhere.RideSounds
             },
         };
 
+        /// <summary>slides up to the chair, sits, rides, and steps off at 5 s</summary>
+        static Clip OnAndOff(string name) => new Clip
+        {
+            Name = name, Seconds = 8,
+            Ride = (r, t) =>
+            {
+                Snow(r, "groomed");
+                r.onLift = t >= 1.5 && t < 5;
+                r.onGround = !r.onLift;
+                r.speed = r.onLift ? 5 : 2;
+            },
+        };
+
         static Clip Turning(string name, string snow, double seconds) => new Clip
         {
             Name = name, Seconds = seconds,
@@ -104,6 +117,7 @@ namespace SnowboardAnywhere.RideSounds
             Landing("landing-ice-small", "ice", 0.15, 0.5),
             Landing("landing-ice-big", "ice", 0.85, 1.4),
             Chair("lift-chair"),
+            OnAndOff("lift-on-off"),
         };
     }
 

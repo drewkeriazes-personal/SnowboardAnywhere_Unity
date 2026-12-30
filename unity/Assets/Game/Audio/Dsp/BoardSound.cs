@@ -25,6 +25,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         const double AirSize = 0.3, AirFull = 1.5;
         /// <summary>the rider's own chair over a tower, as loud as another chair close by (LiftSounds)</summary>
         const double ClunkLevel = 0.6;
+        /// <summary>getting on, the board set down at the top, and the chair he left</summary>
+        const double SeatLevel = 0.55, StandLevel = 0.3, EmptyLevel = 0.25;
 
         readonly SoundTakes _takes;
         readonly Rng _random;
@@ -137,7 +139,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         {
             double shock = SnowShares.Unit(r.landingShock), size = Math.Max(shock, AirSize * SnowShares.Unit(_air / AirFull));
             if (_air < Skim && shock < SoftTouch) return;
-            var snow = SnowShares.Of(r.snow, r.slopeDeg, r.surface.Canopy).Landing(SnowShares.Unit(r.surface.Rock + 0.6 * r.surface.Scree));
+            var snow = LandingOn(r);
             _away = Math.Max(_away, size);
             double k = 0.12 + 0.88 * size;
             switch (snow)
@@ -163,8 +165,21 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (!(r.crashed > 0)) RiderVoice.Landed(shock, _air);
         }
 
+        /// <summary>the landing the snow under the board makes</summary>
+        static BoardSlot LandingOn(IRideSounds r) => SnowShares.Of(r.snow, r.slopeDeg, r.surface.Canopy)
+            .Landing(SnowShares.Unit(r.surface.Rock + 0.6 * r.surface.Scree));
+
         /// <summary>the chair he rides goes over a tower's wheels</summary>
         public void Tower() => Recording(_takes.LiftClunk, _clunks, ClunkLevel, 1, 9000);
+
+        /// <summary>the seat takes his weight: the chair's own knock, slow and dull, felt more than heard</summary>
+        public void Boards() => Recording(_takes.LiftClunk, _clunks, SeatLevel, 0.6, 1800);
+
+        /// <summary>he stands up at the top: the board comes down on the snow that is there</summary>
+        public void StepsOff(IRideSounds r) => Recording(LandingOn(r), StandLevel, 1.1, 2200);
+
+        /// <summary>the empty chair swings on round the wheel behind him</summary>
+        public void ChairGoesOn() => Recording(_takes.LiftClunk, _clunks, EmptyLevel, 0.85, 3500);
 
         double Between(double low, double high) => low + (high - low) * _random.next();
         /// <summary>a hit's level, within 1.5 dB either way</summary>
