@@ -197,10 +197,11 @@ namespace SnowboardAnywhere.Game.People
             Vector3 up = rig.board.up, toe = Toes(rig), nose = rig.board.forward, right = rig.board.right;
             Vector3 left = rig.ankleL.position - up * sole, other = rig.ankleR.position - up * sole, middle = (left + other) / 2;
             int side = grab == ParkPose.Indy ? 1 : 0;
+            float along = grab == ParkPose.Melon ? 0.2f : side == 1 ? -0.06f : 0.06f;
             Vector3 hold = skis
                 ? grab == ParkPose.Indy ? other + right * ski - nose * 0.05f : grab == ParkPose.Melon ? left - right * ski - nose * 0.05f
                     : other - right * ski + nose * 0.2f
-                : middle + (grab == ParkPose.Melon ? -toe : toe) * edge + nose * (grab == ParkPose.Melon ? 0.2f : side == 1 ? -0.06f : 0.06f);
+                : middle + (grab == ParkPose.Melon ? -toe : toe) * edge + nose * along;
             var hand = rig[side == 0 ? B.LeftHand : B.RightHand];
             BendTo(rig, side, hold, (float)share);
             Vector3 target = Vector3.Lerp(hand.position, hold, (float)share);
@@ -212,7 +213,9 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>the most the back bends for a grab, over what the pose has (deg), and how much of that the head keeps out of</summary>
         const float BendMost = 95, HeadUp = 0.8f;
 
-        /// <summary>the back bent, `share` of the way, until this side's straight arm gets to `hold`; the other arm stays up, for balance</summary>
+        /// <summary>
+        /// the back bent, `share` of the way, until this side's straight arm gets to `hold`; the other arm stays up, for balance
+        /// </summary>
         static void BendTo(RiderRig rig, int side, Vector3 hold, float share)
         {
             Transform spine = rig[B.Spine], head = rig[B.Head], arm = rig[side == 0 ? B.LeftArm : B.RightArm];
