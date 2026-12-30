@@ -15,9 +15,9 @@ namespace SnowboardAnywhere.Game.People
         /// </summary>
         public const double Step = 3, Across = 0.3;
         /// <summary>
-        /// how far off the line it looks (places each side: 18 m), and the steepest it crosses (places a step: 22 degrees)
+        /// how far off the line it looks (places each side: 22.5 m), and the steepest it crosses (places a step: 22 degrees)
         /// </summary>
-        public const int Side = 60, Steep = 4;
+        public const int Side = 75, Steep = 4;
         const int Wide = 2 * Side + 1, Ways = 2 * Steep + 1, Cell = Wide * Ways;
         /// <summary>what a change of direction costs, and each place off the line for each step it lasts</summary>
         const float Turn = 1, Off = 0.02f;
@@ -32,45 +32,62 @@ namespace SnowboardAnywhere.Game.People
         public int Count { get; }
 
         /// <summary>
-        /// `open`: whether a place (the step down the line, the places right of it) can be ridden; `price`: what it costs to
+        /// `open`: whether a place can be ridden (steps down the line, halves too, and the places right of it); `price`: what it costs
+        /// to. A place is open when it is half a step above and below as well: a rope is thinner than a step
         /// </summary>
-        public WayFinder(int count, Func<int, int, bool> open, Func<int, int, double> price)
+        public WayFinder(int count, Func<double, int, bool> open, Func<int, int, double> price)
         {
             Count = count;
             _open = new bool[count * Wide];
             _price = new float[count * Wide];
+            bool[] above = new bool[Wide], on = new bool[Wide], below = new bool[Wide];
+            for (int k = 0; k < Wide; k++) above[k] = open(-0.5, k - Side);
             for (int i = 0; i < count; i++)
-                for (int o = -Side; o <= Side; o++)
-                {
-                    int at = i * Wide + o + Side;
-                    _open[at] = open(i, o);
-                    if (_open[at]) _price[at] = (float)price(i, o);
-                }
+            {
+                for (int k = 0; k < Wide; k++) { on[k] = open(i, k - Side); below[k] = open(i + 0.5, k - Side); }
+                for (int k = 0; k < Wide; k++)
+                    if (_open[i * Wide + k] = above[k] && on[k] && below[k]) _price[i * Wide + k] = (float)price(i, k - Side);
+                (above, below) = (below, above);
+            }
             _cost = new float[count * Cell];
             _next = new sbyte[count * Cell];
+            Array.Fill(_cost, float.PositiveInfinity);
+        }
+
+        /// <summary>the same places as `other`, for another search</summary>
+        public WayFinder(WayFinder other)
+        {
+            Count = other.Count;
+            _open = other._open;
+            _price = other._price;
+            _cost = new float[other._cost.Length];
+            _next = new sbyte[other._next.Length];
+            Array.Fill(_cost, float.PositiveInfinity);
         }
 
         static int At(int i, int o, int slope) => i * Cell + (o + Side) * Ways + slope + Steep;
 
         /// <summary>
         /// Solves for ways that end on `main` (a place for each step; null: the line itself), going its way, where `done` says; and,
-        /// `toTheEnd`, for ones that reach the last step anywhere.
+        /// `toTheEnd`, for ones that reach step `last` anywhere out of others' way. Between steps `first` and `last` only; `shut`: a
+        /// place that is shut this time, or null.
         /// </summary>
-        public void Solve(Func<int, bool> done, bool toTheEnd, IReadOnlyList<int> main = null)
+        public void Solve(Func<int, bool> done, bool toTheEnd, int first, int last, IReadOnlyList<int> main = null,
+            Func<int, int, bool> shut = null)
         {
-            for (int i = Count - 1; i >= 0; i--)
+            for (int i = last; i >= first; i--)
             {
                 int on = main?[i] ?? 0, along = main != null && i > 0 ? on - main[i - 1] : 0;
                 bool ends = done(i);
                 for (int o = -Side; o <= Side; o++)
                 {
-                    bool open = _open[i * Wide + o + Side];
+                    bool open = _open[i * Wide + o + Side] && (shut == null || !shut(i, o));
                     for (int slope = -Steep; slope <= Steep; slope++)
                     {
                         float least = float.PositiveInfinity;
                         sbyte next = None;
                         if (open && ends && o == on && slope == along) { least = 0; next = Done; }
-                        else if (open && i == Count - 1) { if (toTheEnd) { least = Off * Math.Abs(o); next = Done; } }
+                        else if (open && i == last) { if (toTheEnd && _price[i * Wide + o + Side] == 0) { least = Off * Math.Abs(o); next = Done; } }
                         else if (open)
                             for (sbyte turn = -1; turn <= 1; turn++)
                             {
@@ -89,15 +106,18 @@ namespace SnowboardAnywhere.Game.People
             }
         }
 
-        /// <summary>what the way on costs from here, riding along the line; infinite when there is none</summary>
-        public double Cost(int i, int o) => i >= 0 && i < Count && Math.Abs(o) <= Side ? _cost[At(i, o, 0)] : double.PositiveInfinity;
+        public bool IsOpen(int i, int o) => _open[i * Wide + o + Side];
+
+        /// <summary>what the way on costs from here, going `slope` places across a step; infinite when there is none</summary>
+        public double Cost(int i, int o, int slope = 0) =>
+            i >= 0 && i < Count && Math.Abs(o) <= Side && Math.Abs(slope) <= Steep ? _cost[At(i, o, slope)] : double.PositiveInfinity;
 
         /// <summary>the way on from here: its place at each step, to where it ends; null when there is none</summary>
-        public List<int> Way(int i, int o)
+        public List<int> Way(int i, int o, int slope = 0)
         {
-            if (double.IsPositiveInfinity(Cost(i, o))) return null;
+            if (double.IsPositiveInfinity(Cost(i, o, slope))) return null;
             var way = new List<int>();
-            for (int slope = 0; ; i++)
+            for (; ; i++)
             {
                 way.Add(o);
                 sbyte next = _next[At(i, o, slope)];

@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Game.People
                 x += ty * off; // (ty, -tx) is right of travel
                 y -= tx * off;
             }
-            bool Open(int i, int o)
+            bool Open(double i, int o)
             {
                 Place(from + i * WayFinder.Step, o * WayFinder.Across, out double x, out double y);
                 return parks.Quiet(x, y) && parks.Stands(x, y);
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.People
                 return parks.Roped(x, y) ? Rope : 0;
             }
             var find = new WayFinder(count, Open, Price);
-            find.Solve(i => i == count - 1, to >= line.Length);
+            find.Solve(i => i == count - 1, to >= line.Length, 0, count - 1);
             var way = find.Way(0, 0);
             if (way == null) return null;
             var points = new List<double[]>();

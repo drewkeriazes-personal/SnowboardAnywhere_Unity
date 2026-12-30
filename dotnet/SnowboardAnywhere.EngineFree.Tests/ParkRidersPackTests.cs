@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using NUnit.Framework;
@@ -21,13 +22,29 @@ namespace SnowboardAnywhere.EngineFree.Tests
     public sealed class ParkRidersPackTests
     {
         const double Minutes = 6, Fps = 30;
+        /// <summary>nobody loses more speed than this from one frame to the next but at a landing (m/s)</summary>
+        const double MostLost = 3;
+        /// <summary>jumps nobody has to ride, "pack: the line's name and jump", each with why</summary>
+        static readonly Dictionary<string, string> Unridden = new Dictionary<string, string>();
 
         sealed class Tally
         {
             public readonly Dictionary<ParkChoice, int> Did = new Dictionary<ParkChoice, int>();
-            public int In, Out, Stops;
+            public readonly HashSet<JumpShape> Ridden = new HashSet<JumpShape>();
+            public readonly Dictionary<JumpShape, List<double>> Speeds = new Dictionary<JumpShape, List<double>>();
+            public int In, Out, Stops, Built, Seen, Halts, Overlaps, Appeared;
             public int Of(ParkChoice c) => Did.TryGetValue(c, out int n) ? n : 0;
+            public double Share => 100.0 * Of(ParkChoice.Ride) / Math.Max(1, Did.Values.Sum());
+            /// <summary>how far apart the riders' speeds off a lip are: the mean over the jumps of each one's standard deviation</summary>
+            public double Spread => Speeds.Count == 0 ? 0 : Speeds.Values.Average(v =>
+            {
+                double mean = v.Average();
+                return Math.Sqrt(v.Average(x => (x - mean) * (x - mean)));
+            });
         }
+
+        /// <summary>where the player stands to watch, and which way he looks</summary>
+        enum Spot { Beside, Below }
 
         [TestCase("vail")]
         [TestCase("breckenridge")]
@@ -49,22 +66,30 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 .Select(p => ParkEdge.Plan(p, pack.Features, laid.Jumps, laid.Jibs, laid.PipeSnows)).Where(e => e != null).ToList();
             var signs = ParkSignPlan.Plan(laid.JumpLines, laid.Jibs, laid.PipeSnows, edges, out _);
             var parks = ParkGround.Of(pack.Features, laid, laid.JumpLines, session.Ground, signs, edges, session.Trees);
+            var clock = Stopwatch.StartNew();
             var routes = new ParkRoutes(parks);
+            double planned = clock.Elapsed.TotalMilliseconds;
 
-            TestContext.WriteLine($"{slug}: {routes.All.Count} routes");
+            TestContext.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0}: {1} routes, planned in {2:F0} ms", slug,
+                routes.All.Count, planned));
             TestContext.WriteLine("route | jumps | taken | choice | slow | fast | blocked | no speed | landed in | landed out"
-                + " | stops | on built snow");
-            int on = 0, outside = 0, stopped = 0;
-            foreach (var route in routes.All)
+                + " | stops | on built snow | from | seen a minute | ridden % | lip spread m/s | halts | overlaps | appeared");
+            var all = new List<Tally>();
+            for (int r = 0; r < routes.All.Count; r++)
             {
-                var tally = Watch(pack.Features, session, parks, laid, route.Name, out int built);
-                on += built; outside += tally.Out; stopped += tally.Stops;
-                TestContext.WriteLine(string.Join(" | ", new object[]
+                var route = routes.All[r];
+                foreach (Spot spot in Enum.GetValues(typeof(Spot)))
                 {
-                    route.Name, route.Stops.Sum(s => s.Jumps.Count), tally.Of(ParkChoice.Ride), tally.Of(ParkChoice.Choice),
-                    tally.Of(ParkChoice.Slow), tally.Of(ParkChoice.Fast), tally.Of(ParkChoice.Blocked), tally.Of(ParkChoice.NoSpeed),
-                    tally.In, tally.Out, tally.Stops, built,
-                }.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture))));
+                    var tally = Watch(pack.Features, session, parks, r, spot);
+                    all.Add(tally);
+                    TestContext.WriteLine(string.Join(" | ", new object[]
+                    {
+                        route.Name, route.Stops.Sum(s => s.Jumps.Count), tally.Of(ParkChoice.Ride), tally.Of(ParkChoice.Choice),
+                        tally.Of(ParkChoice.Slow), tally.Of(ParkChoice.Fast), tally.Of(ParkChoice.Blocked), tally.Of(ParkChoice.NoSpeed),
+                        tally.In, tally.Out, tally.Stops, tally.Built, spot, Math.Round(tally.Seen / Minutes, 1), Math.Round(tally.Share),
+                        Math.Round(tally.Spread, 2), tally.Halts, tally.Overlaps, tally.Appeared,
+                    }.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture))));
+                }
                 foreach (var s in route.Stops)
                     TestContext.WriteLine(string.Format(CultureInfo.InvariantCulture,
                         "    jump {0}{1}: {2:F0} m from the start, decides {3:F0} m above, {4:F1} to {5:F1} m/s there, "
@@ -73,46 +98,102 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         s.Starts[0] - route.Start, s.Starts[0] - s.At,
                         s.Least, s.Most, s.LeastLip, s.MostLip));
             }
+            var ridden = all.SelectMany(t => t.Ridden).ToHashSet();
+            var never = (from site in parks.Sites from line in site.Lines from i in Enumerable.Range(0, line.Jumps.Count)
+                where !ridden.Contains(line.Jumps[i]) select $"{slug}: {site.Name} / {line.Name} {i + 1}").ToList();
+            foreach (var n in never)
+                TestContext.WriteLine($"ridden by nobody: {n}{(Unridden.TryGetValue(n, out string why) ? ", " + why : "")}");
             foreach (var p in routes.Problems) TestContext.WriteLine("left out: " + p);
 
             Assert.That(routes.All, Is.Not.Empty, "a pack with jumps has routes");
-            Assert.That(outside, Is.Zero, "everybody lands on a landing");
-            Assert.That(stopped, Is.Zero, "nobody stops on a run-in, a jump or a landing");
-            Assert.That(on, Is.Zero, "the runs' own riders keep off what is built");
+            Assert.Multiple(() =>
+            {
+                Assert.That(never.Where(n => !Unridden.ContainsKey(n)), Is.Empty, "every jump is ridden by somebody");
+                Assert.That(all.Sum(t => t.Out), Is.Zero, "everybody lands on a landing");
+                Assert.That(all.Sum(t => t.Stops), Is.Zero, "nobody stops on a run-in, a jump or a landing");
+                Assert.That(all.Sum(t => t.Built), Is.Zero, "the runs' own riders keep off what is built");
+                Assert.That(all.Sum(t => t.Halts), Is.Zero, "nobody stops dead");
+                Assert.That(all.Sum(t => t.Overlaps), Is.Zero, "nobody stands in another at a line's end");
+                Assert.That(all.Sum(t => t.Appeared), Is.Zero, "nobody appears in sight");
+            });
         }
 
-        /// <summary>one route watched from beside its first jump, with nobody in the way</summary>
-        static Tally Watch(Features features, RideSession session, ParkGround parks, PackParks laid, string name, out int built)
+        /// <summary>
+        /// one route watched with nobody in the way: from beside its first jump looking across at it, or from beside its landing
+        /// looking up at the queue
+        /// </summary>
+        static Tally Watch(Features features, RideSession session, ParkGround parks, int which, Spot spot)
         {
+            const double clear = 15; // from the landing's edge: out of the way of those who go round as well
             var tally = new Tally();
-            built = 0;
             var crowd = new Crowd(features, session.Ground, session.Colliders.Collider, 5, parks)
             { Enabled = true, Density = CrowdDensity.Busy };
-            var route = crowd.Park.Routes.All.First(r => r.Name == name);
+            var route = crowd.Park.Routes.All[which];
             crowd.Park.Passed += p =>
             {
                 if (p.Route != route) return;
                 tally.Did[p.Choice] = tally.Of(p.Choice) + 1;
                 if (p.Choice != ParkChoice.Ride) return;
                 var jump = p.Stop.Jumps[p.Jump];
+                tally.Ridden.Add(jump);
+                if (!tally.Speeds.TryGetValue(jump, out var speeds)) tally.Speeds[jump] = speeds = new List<double>();
+                speeds.Add(p.Who.Park.Flight.Speed);
                 if (p.DownS >= jump.LandingS && p.DownS <= jump.RunOutS) tally.In++; else tally.Out++;
             };
             var first = route.Stops[0].Jumps[0];
-            first.Point(0, 40, out double x, out double y);
+            double aside = first.Spec.LandingWidth / 2 + clear;
+            first.Point(spot == Spot.Beside ? 0 : first.RunOutS, spot == Spot.Beside ? 40 : aside, out double x, out double y);
             session.Surround(x, y);
             var player = new Rider(session.Ground, null) { X = x, Y = y, Z = session.Ground.groundHeight(x, y) };
+            first.PointAt(0, out double tx, out double ty);
+            if (spot == Spot.Below) route.At(route.Start, null, 0, out tx, out ty, out _, out _);
+            double fx = tx - x, fy = ty - y, l = Geom2D.Length(fx, fy);
+            fx /= l; fy /= l;
+
             var still = new HashSet<int>();
             var over = new HashSet<int>();
+            var seen = new HashSet<int>();
+            var known = new HashSet<int>();
+            var was = new Dictionary<int, (double v, bool air)>();
+            var pairs = new HashSet<(int, int)>();
             for (int i = 0; i < Minutes * 60 * Fps; i++)
             {
-                crowd.Step(1 / Fps, player, 0, 0, true);
+                crowd.Step(1 / Fps, player, fx, fy, true);
                 foreach (var g in crowd.Riders)
                 {
                     if (g.Speed < 0.5 && !parks.Quiet(g.X, g.Y) && g.State != CrowdState.Wait && still.Add(g.Id)) tally.Stops++;
-                    if (g.Park == null && !parks.OffSnow(g.X, g.Y, -0.8) && over.Add(g.Id)) built++;
+                    if (g.Park == null && !parks.OffSnow(g.X, g.Y, -0.8) && over.Add(g.Id)) tally.Built++;
+                    bool fresh = known.Add(g.Id);
+                    if ((fresh || i % 10 == 0) && !seen.Contains(g.Id) && Sees(session.Ground, player, fx, fy, g))
+                    {
+                        seen.Add(g.Id);
+                        if (fresh && i > 0) tally.Appeared++;
+                    }
+                    double v = Geom2D.Length(g.Vx, g.Vy);
+                    bool air = g.State == CrowdState.Air;
+                    if (was.TryGetValue(g.Id, out var before) && !before.air && !air && before.v - v > MostLost) tally.Halts++;
+                    was[g.Id] = (v, air);
+                    if (g.State != CrowdState.Stand) continue;
+                    foreach (var o in crowd.Riders)
+                        if (o.Id < g.Id && o.State == CrowdState.Stand && Geom2D.Length(o.X - g.X, o.Y - g.Y) < 0.8
+                            && pairs.Add((o.Id, g.Id))) tally.Overlaps++;
                 }
             }
+            tally.Seen = seen.Count;
             return tally;
+        }
+
+        /// <summary>the player looking along (fx, fy) has the rider in his view, with no hill between them</summary>
+        static bool Sees(IGround ground, Rider player, double fx, double fy, CrowdRider g)
+        {
+            const double eye = 2, head = 1.7, turn = 10; // his turns swing him this far off the place he was put at
+            double dx = g.X - player.X, dy = g.Y - player.Y, d = Geom2D.Length(dx, dy);
+            double cone = Crowd.ViewHalfDeg * Math.PI / 180 - Math.Atan2(turn, d);
+            if (d > Crowd.HideR - turn || (d > 1 && (dx * fx + dy * fy) / d < Math.Cos(cone))) return false;
+            double from = player.Z + eye, to = ground.groundHeight(g.X, g.Y) + head;
+            for (double s = 3; s < d - 3; s += 3)
+                if (ground.groundHeight(player.X + dx * s / d, player.Y + dy * s / d) > from + (to - from) * s / d) return false;
+            return true;
         }
     }
 }

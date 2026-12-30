@@ -6,6 +6,9 @@ namespace SnowboardAnywhere.Game.People
     /// <summary>the poses a park rider goes through over a jump, each the player's own</summary>
     public enum ParkPose { Ride, Crouch, Air, Grab, Land }
 
+    /// <summary>how he holds himself in the air: opened up, still half folded, or with a hand on the board</summary>
+    public enum ParkAir { Open, Tucked, Grab }
+
     /// <summary>
     /// What a park rider's body does now: so many of <see cref="Steps"/> steps from one pose to the next. Steps and not a smooth blend,
     /// because the crowd draws baked meshes: every one of them is one more.
@@ -60,11 +63,16 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>`t` s into a flight of `whole` s</summary>
-        public static ParkBody InAir(double t, double whole, bool grab)
+        public static ParkBody InAir(double t, double whole, ParkAir style)
         {
             double left = whole - t;
             if (left < FeelS) return new ParkBody(ParkPose.Air, ParkPose.Land, 1 - left / FeelS);
-            if (t < OpenS || !grab) return new ParkBody(ParkPose.Crouch, ParkPose.Air, t / OpenS);
+            if (style == ParkAir.Tucked && left > LetGoS) return new ParkBody(ParkPose.Crouch, ParkPose.Air, Math.Min(0.5, t / OpenS));
+            if (t < OpenS || style != ParkAir.Grab)
+            {
+                double open = style == ParkAir.Tucked ? 1 - (left - FeelS) / (LetGoS - FeelS) / 2 : t / OpenS;
+                return new ParkBody(ParkPose.Crouch, ParkPose.Air, open);
+            }
             return left < LetGoS
                 ? new ParkBody(ParkPose.Grab, ParkPose.Air, (LetGoS - left) / (LetGoS - FeelS))
                 : new ParkBody(ParkPose.Air, ParkPose.Grab, (t - OpenS) / ReachS);

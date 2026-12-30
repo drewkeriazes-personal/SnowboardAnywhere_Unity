@@ -21,8 +21,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
         /// <summary>the park's: as above, how high off the snow (m), and what the body does</summary>
         static readonly (double ahead, double right, double up, bool skis, ParkBody body)[] Park =
         {
-            (12, -4.5, 0, false, ParkBody.OnSnow(0, 100)), (13, -1.5, 1.6, false, ParkBody.InAir(0.5, 1.4, false)),
-            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, true)), (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
+            (12, -4.5, 0, false, ParkBody.OnSnow(0, 100)), (13, -1.5, 1.6, false, ParkBody.InAir(0.5, 1.4, ParkAir.Open)),
+            (13, 1.5, 1.6, true, ParkBody.InAir(0.8, 1.4, ParkAir.Grab)), (12, 4.5, 0, true, ParkBody.OnSnow(double.PositiveInfinity, 0)),
         };
 
         readonly List<Mesh> _meshes = new List<Mesh>();

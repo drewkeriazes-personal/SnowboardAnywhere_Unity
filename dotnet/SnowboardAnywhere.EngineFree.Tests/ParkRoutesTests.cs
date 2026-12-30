@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var (plane, jumps) = Lay(0, JumpSize.Large);
             var route = Only(Ground(plane, jumps));
             var stop = route.Stops[0];
-            Assert.That(stop.Starts[0] - stop.At, Is.InRange(ParkRoutes.Decide - WayFinder.Step, ParkRoutes.Decide));
+            Assert.That(stop.Starts[0] - stop.At, Is.InRange(ParkDraft.Decide - WayFinder.Step, ParkDraft.Decide));
             double sharpest = 0;
             for (double s = stop.At; s < stop.RoundEnd; s++)
             {
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var (plane, jumps) = Lay(0, JumpSize.Medium);
             double y = jumps[0].Y + 5;
             // ropes from its sides out past anything a rider would look at
-            var walls = new[] { -21, -15, -9, 3, 9, 15 }.Select(x => new EdgeSpan(x, y, x + 6, y, true)).ToList();
+            var walls = new[] { -33, -27, -21, -15, -9, 3, 9, 15, 21, 27 }.Select(x => new EdgeSpan(x, y, x + 6, y, true)).ToList();
             var routes = new ParkRoutes(Ground(plane, jumps, null, walls));
             Assert.That(routes.All, Is.Empty);
             Assert.That(string.Join(";", routes.Problems), Does.Contain("no way round it"));
@@ -128,6 +128,54 @@ namespace SnowboardAnywhere.EngineFree.Tests
             route.At(route.Top, null, 0, out _, out double top, out _, out _);
             Assert.That(top, Is.GreaterThan(y));
             Assert.That(route.Start, Is.GreaterThan(free.Start));
+        }
+
+        /// <summary>a jump under a pipe is built for the speed out of it: ridden from a stand below the pipe it is too slow</summary>
+        [Test]
+        public void APipeAboveTheJumpIsRiddenThrough()
+        {
+            var (plane, jumps) = Lay(0, JumpSize.Medium);
+            const double length = 90;
+            double top = jumps[0].Y - 40 - length;
+            var shape = PipeShape.Build(PipeSpec.Sized(5, 18, length), 0, top, plane.groundHeight(0, top), 0, Deg);
+            var pipe = new PipeSnow(shape, (x, y) => plane.groundHeight(x, y));
+            var site = new ParkSite { Name = "Park" };
+            site.Lines.Add(new ParkRow("Main", jumps));
+            var route = Only(new ParkGround(plane, new[] { site }, new ITerrainEdit[] { jumps[0], pipe }));
+            route.At(route.Start, null, 0, out _, out double from, out _, out _);
+            Assert.That(from, Is.LessThan(top), "they wait above it");
+            for (double s = route.Start; s < route.Stops[0].At; s++)
+            {
+                route.At(s, null, 0, out double x, out double y, out _, out _);
+                if (y > top && y < top + length) Assert.That(Math.Abs(x), Is.LessThan(shape.Spec.Flat / 2), $"down its flat at {y:F0}");
+            }
+        }
+
+        /// <summary>
+        /// Real parks stand their jumps closer than a test line does: 3 Kings' under 30 m apart, Vail's Small Features 5 m. Each is on
+        /// the route, alone where there is room to leave the line between them
+        /// </summary>
+        [TestCase(5)]
+        [TestCase(28)]
+        [TestCase(45)]
+        public void JumpsCloseTogetherAreAllOnTheRoute(double gap)
+        {
+            var plane = ParkPlane.Falling(Deg);
+            var jumps = new List<JumpShape>();
+            double y = 100;
+            for (int i = 0; i < 3; i++)
+            {
+                var jump = JumpLine.At(plane, 0, y, 0, JumpSize.Small, out _, i > 0 ? jumps[i - 1] : null);
+                Assert.That(jump, Is.Not.Null);
+                jumps.Add(jump);
+                y += jump.EndS + gap;
+            }
+            Build(plane, jumps);
+            var routes = new ParkRoutes(Ground(plane, jumps));
+            Assert.That(routes.All.Count, Is.EqualTo(1), string.Join("; ", routes.Problems));
+            Assert.That(routes.All[0].Stops.SelectMany(s => s.Jumps), Is.EqualTo(jumps));
+            Assert.That(routes.All[0].Stops.All(s => s.Rideable), Is.True);
+            Assert.That(routes.Problems, Is.Empty);
         }
 
         [Test]
@@ -309,10 +357,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
             const double none = double.PositiveInfinity, whole = 1.6;
             Assert.That(ParkBody.OnSnow(none, 100).ToString(), Is.EqualTo("Ride"));
             Assert.That(ParkBody.OnSnow(0, 100).ToString(), Is.EqualTo("Crouch"));
-            Assert.That(ParkBody.InAir(0, whole, false).ToString(), Is.EqualTo("Crouch"), "off the lip as he was on it");
-            Assert.That(ParkBody.InAir(0.7, whole, false).ToString(), Is.EqualTo("Air"));
-            Assert.That(ParkBody.InAir(0.8, whole, true).ToString(), Is.EqualTo("Grab"));
-            Assert.That(ParkBody.InAir(whole, whole, true).ToString(), Is.EqualTo("Land"));
+            Assert.That(ParkBody.InAir(0, whole, ParkAir.Open).ToString(), Is.EqualTo("Crouch"), "off the lip as he was on it");
+            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Open).ToString(), Is.EqualTo("Air"));
+            Assert.That(ParkBody.InAir(0.8, whole, ParkAir.Grab).ToString(), Is.EqualTo("Grab"));
+            Assert.That(ParkBody.InAir(whole, whole, ParkAir.Grab).ToString(), Is.EqualTo("Land"));
+            Assert.That(ParkBody.InAir(0.7, whole, ParkAir.Tucked).ToString(), Is.Not.EqualTo("Air"), "still half folded");
             Assert.That(ParkBody.OnSnow(none, 0).ToString(), Is.EqualTo("Land"), "down as he came down");
         }
 
@@ -321,10 +370,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var all = ParkBody.All.ToHashSet();
             Assert.That(all.Count, Is.EqualTo(ParkBody.All.Count()), "no body twice");
-            foreach (bool grab in new[] { false, true })
+            foreach (ParkAir air in Enum.GetValues(typeof(ParkAir)))
                 for (double t = 0; t <= 1.6; t += 0.01)
                 {
-                    Assert.That(all, Does.Contain(ParkBody.InAir(t, 1.6, grab)));
+                    Assert.That(all, Does.Contain(ParkBody.InAir(t, 1.6, air)));
                     foreach (var on in new[] { ParkBody.OnSnow(t, 100), ParkBody.OnSnow(double.PositiveInfinity, t) })
                         if (on.ToString() != "Ride") Assert.That(all, Does.Contain(on));
                 }

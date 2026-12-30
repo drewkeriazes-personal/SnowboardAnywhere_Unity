@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Sim
     public static class JumpGlide
     {
         const double G = 9.81, D2R = Math.PI / 180;
-        internal static readonly double Snow = new SnowState().drag0;
+        public static readonly double Snow = new SnowState().drag0;
         static readonly double Air = Tuning.FeelBoard.Aero;
 
         /// <summary>

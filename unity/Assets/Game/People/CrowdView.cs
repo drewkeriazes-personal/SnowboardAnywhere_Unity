@@ -218,12 +218,14 @@ namespace SnowboardAnywhere.Game.People
         }
 
         static Key KeyOf(CrowdRider g) =>
-            g.Park != null && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
+            g.Park != null && !Sits(g) && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
                 ? new Key(g.Skis, Look.Park, g.Outfit, g.Park.Body)
                 : new Key(g.Skis, LookOf(g), g.Outfit);
 
+        static bool Sits(CrowdRider g) => g.Park != null && g.Park.Sits;
+
         static Look LookOf(CrowdRider g) =>
-            g.State == CrowdState.Stand ? Look.Stopped
+            g.State == CrowdState.Stand || Sits(g) ? Look.Stopped
             : g.Lean > CarveFrom ? Look.CarveToe
             : g.Lean < -CarveFrom ? Look.CarveHeel
             : Look.Ride;
@@ -233,7 +235,7 @@ namespace SnowboardAnywhere.Game.People
         {
             var pos = WorldFrame.ToUnity(g.X, g.Y, g.Z);
             var face = Quaternion.LookRotation(new Vector3((float)g.Hx, 0, (float)g.Hy));
-            if (g.State == CrowdState.Stand) return Matrix4x4.TRS(pos, face, Vector3.one);
+            if (g.State == CrowdState.Stand || Sits(g)) return Matrix4x4.TRS(pos, face, Vector3.one);
             var up = new Vector3((float)g.Nx, (float)g.Nz, (float)g.Ny);
             var lean = Quaternion.AngleAxis(-(float)(g.Lean * Mathf.Rad2Deg), Vector3.forward);
             var q = Quaternion.FromToRotation(Vector3.up, up) * face * lean;
@@ -284,7 +286,8 @@ namespace SnowboardAnywhere.Game.People
                 };
                 // the lifts can seat more than one draw holds
                 for (int start = 0; start < frames.Count; start += BuiltInstances.MaxPerDraw)
-                    Graphics.RenderMeshInstanced(rp, b.Mesh, sub, frames, Mathf.Min(BuiltInstances.MaxPerDraw, frames.Count - start), start);
+                    Graphics.RenderMeshInstanced(rp, b.Mesh, sub, frames,
+                        Mathf.Min(BuiltInstances.MaxPerDraw, frames.Count - start), start);
             }
         }
 

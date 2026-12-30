@@ -51,6 +51,8 @@ namespace SnowboardAnywhere.Game.People
         public const int CabinSeats = 8;
 
         readonly IReadOnlyList<LiftRuntime> _lifts;
+        readonly CrowdLines _lines;
+        /// <summary>the riders expected at each one's foot; NaN until it is asked: the lines take a moment to make</summary>
         readonly double[] _expected;
         readonly int[] _salt;
         readonly double[] _at = new double[3];
@@ -60,19 +62,24 @@ namespace SnowboardAnywhere.Game.People
         public LiftRiders(IReadOnlyList<LiftRuntime> lifts, CrowdLines lines)
         {
             _lifts = lifts;
+            _lines = lines;
             _expected = new double[lifts.Count];
             _salt = new int[lifts.Count];
-            var scratch = new List<CrowdSlot>();
             for (int i = 0; i < lifts.Count; i++)
             {
                 var l = lifts[i];
-                _expected[i] = lines.Expected(l.bottom[0], l.bottom[1], CrowdLines.BaseR, scratch);
+                _expected[i] = double.NaN;
                 _salt[i] = unchecked((int)Hash.fnv1a($"{l.feature.Name}|{l.feature.Type}|{i}"));
             }
         }
 
         /// <summary>the share of lift i's seats taken at the Rider density's <paramref name="scale"/> (Few 0.5, Busy 2)</summary>
-        public double Share(int i, double scale) => Quiet + (Full - Quiet) * (1 - Math.Exp(-_expected[i] * scale / BusyE));
+        public double Share(int i, double scale)
+        {
+            if (double.IsNaN(_expected[i]))
+                _expected[i] = _lines.Expected(_lifts[i].bottom[0], _lifts[i].bottom[1], CrowdLines.BaseR, new List<CrowdSlot>());
+            return Quiet + (Full - Quiet) * (1 - Math.Exp(-_expected[i] * scale / BusyE));
+        }
 
         /// <summary>
         /// Lift i's seated riders at <paramref name="time"/> (the carriers' clock) into <paramref name="into"/> (cleared

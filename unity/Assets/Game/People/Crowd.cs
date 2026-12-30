@@ -41,6 +41,11 @@ namespace SnowboardAnywhere.Game.People
         public double StandLeft;
         /// <summary>its ride over the park's jumps; null on an ordinary run</summary>
         public ParkRide Park;
+        /// <summary>the park route he comes down his run for, to wait at its top; null: none</summary>
+        public ParkRoute Bound;
+        /// <summary>the line whose end he has looked at, and where he stops there when no other goes on from it (NaN: one does)</summary>
+        public CrowdLine Ending;
+        public double StopAt = double.NaN, StopAside;
         public double X, Y, Z, Vx, Vy;
         /// <summary>
         /// the way it travels and faces (unit), how far it leans into the turn (rad, + to its right: its turn is
@@ -59,7 +64,7 @@ namespace SnowboardAnywhere.Game.People
     /// spawned out of sight, each a light path follower down its line with turns, a forward look that gives way, and a
     /// soft bump. Engine-free; <see cref="CrowdView"/> draws it.
     /// </summary>
-    public sealed class Crowd
+    public sealed partial class Crowd
     {
         /// <summary>the most riders at any density (Busy's cap)</summary>
         public const int Max = 80;
@@ -113,8 +118,6 @@ namespace SnowboardAnywhere.Game.People
         public const double GrazeKeep = 0.85;
         /// <summary>a line's end joins another line within JoinR that runs on at least JoinRun (m)</summary>
         public const double JoinR = 30, JoinRun = 100;
-        /// <summary>off a park's last landing he goes this far to a run (m)</summary>
-        const double ParkJoinR = 60;
 
         static readonly double ViewCos = Math.Cos(ViewHalfDeg * Math.PI / 180);
 
@@ -130,7 +133,7 @@ namespace SnowboardAnywhere.Game.People
         double _scale = 1;
         bool _enabled, _started;
         readonly ParkGround _parks;
-        double _redrawIn, _spawnIn, _parkIn, _lastX, _lastY, _drawnX, _drawnY;
+        double _redrawIn, _spawnIn, _lastX, _lastY, _drawnX, _drawnY;
         int _target, _made;
 
         public IReadOnlyList<CrowdRider> Riders => _riders;
@@ -158,7 +161,7 @@ namespace SnowboardAnywhere.Game.People
         /// those of it who ride the parks; null where no jump is built. Their routes take a moment to plan: not before they are
         /// asked for
         /// </summary>
-        public ParkRiders Park => _parks == null ? null : _park ??= new ParkRiders(_parks, _parkSeed);
+        public ParkRiders Park => _parks == null ? null : _park ??= PlanPark();
         ParkRiders _park;
         readonly uint _parkSeed;
         /// <summary>how many riders the crowd is filling to now</summary>
@@ -186,7 +189,7 @@ namespace SnowboardAnywhere.Game.People
         {
             _lines = new CrowdLines(features, parks);
             _parks = parks;
-            // its own chance, so a park changes nothing about the runs' riders
+            // its own chance: how the park is ridden does not hang on who came down the runs before
             _parkSeed = seed ^ 0x9e3779b9;
             _ground = ground;
             _collider = collider;
@@ -227,14 +230,15 @@ namespace SnowboardAnywhere.Game.People
             }
             double vl = Geom2D.Length(viewX, viewY);
             double fx = vl > 0 ? viewX / vl : 0, fy = vl > 0 ? viewY / vl : 0;
-            StepPark(dt, px, py, fx, fy, warm);
+            int wanted = Park == null ? 0 : StepPark(dt, new CrowdEye(_ground, px, py, player.Z, fx, fy), warm);
+            int cap = Cap - wanted; // a full crowd leaves the park its share
             int onRuns = 0;
             foreach (var g in _riders) if (g.Park == null) onRuns++;
-            if (warm) while (onRuns < _target && _riders.Count < Cap && Spawn(px, py, fx, fy, true)) onRuns++;
+            if (warm) while (onRuns < _target && _riders.Count < cap && Spawn(px, py, fx, fy, true)) onRuns++;
             else
             {
                 _spawnIn -= dt;
-                if (_spawnIn <= 0 && onRuns < _target && _riders.Count < Cap)
+                if (_spawnIn <= 0 && onRuns < _target && _riders.Count < cap)
                 {
                     Spawn(px, py, fx, fy, false);
                     _spawnIn = SpawnGapS;
@@ -254,37 +258,8 @@ namespace SnowboardAnywhere.Game.People
             }
         }
 
-        /// <summary>
-        /// new riders for the parks round the player: all at once when he has just come here, else one at a time out of sight
-        /// </summary>
-        void StepPark(double dt, double px, double py, double fx, double fy, bool warm)
-        {
-            if (Park == null) return;
-            _parkIn -= dt;
-            if (!warm && _parkIn > 0) return;
-            _parkIn = SpawnGapS;
-            bool Unseen(double x, double y) => Geom2D.Length(x - px, y - py) > 25 && !InView(x - px, y - py, fx, fy);
-            while (_riders.Count < Cap)
-            {
-                var g = Park.Spawn(_riders, _density, px, py, warm, Unseen);
-                if (g == null) return;
-                g.Id = _made++;
-                _riders.Add(g);
-                if (!warm) return;
-            }
-        }
-
-        /// <summary>past his last jump: one of the runs' riders again, or stopped where no run is near</summary>
-        void LeavePark(CrowdRider g)
-        {
-            g.Park = null;
-            g.State = CrowdState.Ride;
-            g.Aside = g.AsideTarget = 0;
-            if (!Join(g, g.X, g.Y, ParkJoinR)) Halt(g);
-        }
-
         /// <summary>the offset (dx, dy) from the player is in the camera's view: in its cone and nearer than HideR</summary>
-        static bool InView(double dx, double dy, double fx, double fy)
+        internal static bool InView(double dx, double dy, double fx, double fy)
         {
             double d = Geom2D.Length(dx, dy);
             if (d > HideR) return false;
@@ -394,7 +369,7 @@ namespace SnowboardAnywhere.Game.People
             g.State = slow < 1 || g.AsideTarget != 0 ? CrowdState.Yield : CrowdState.Ride;
             // toward its speed, gathering it no faster than the slope gives and braking no harder than its edges hold
             double gather = Math.Max(SkateAcc, G * Math.Sqrt(Math.Max(0, 1 - g.Nz * g.Nz)));
-            double dv = (g.Cruise * slow - g.Speed) * Math.Min(1, dt * 1.5);
+            double dv = (Math.Min(g.Cruise * slow, AtTheEnd(g, dt)) - g.Speed) * Math.Min(1, dt * 1.5);
             g.Speed = Math.Max(0, g.Speed + Math.Max(-g.Grip * dt, Math.Min(gather * dt, dv)));
             double step = AsideRate * dt;
             g.Aside += Math.Max(-step, Math.Min(step, (g.AsideTarget - g.Aside) * Math.Min(1, dt / AsideEase)));
@@ -410,18 +385,18 @@ namespace SnowboardAnywhere.Game.People
             g.Phase += 2 * Math.PI * ds / g.Wave;
             if (g.S >= g.Line.Length)
             {
-                g.Line.At(g.Line.Length, out double ex, out double ey, out _, out _);
-                if (!Join(g, ex, ey, JoinR)) Halt(g);
+                if (g.Ending == g.Line && !double.IsNaN(g.StopAt) || !Join(g)) Halt(g);
             }
+            else if (g.S >= g.StopAt - 0.3 && g.Ending == g.Line) Halt(g);
+            else ComeIn(g, g.S - ds);
             Ground(g);
         }
 
         void Halt(CrowdRider g)
         {
-            g.S = g.Line.Length;
             g.State = CrowdState.Stand;
             g.StandLeft = 20 + 40 * _rng.next();
-            g.Lean = 0;
+            g.Lean = g.Speed = 0;
             g.Vx = g.Vy = 0;
         }
 
@@ -506,45 +481,6 @@ namespace SnowboardAnywhere.Game.People
             foreach (var o in _riders) if (o != g && o.State != CrowdState.Stand && o.State != CrowdState.Wait) See(o.X, o.Y);
             g.AsideTarget = push != 0 ? Math.Max(-AsideMax, Math.Min(AsideMax, g.Aside + push * 2)) : 0;
             return slow;
-        }
-
-        /// <summary>
-        /// At its line's end (ex, ey): the lines starting or passing within `reach` that run on at least JoinRun, scored by how well its
-        /// skill fits their grade, a little chance, and how busy they are; it takes the best and steers onto it. False: none.
-        /// </summary>
-        bool Join(CrowdRider g, double ex, double ey, double reach)
-        {
-            _lines.Near(ex, ey, reach + CrowdLines.SlotM, _slots);
-            CrowdLine best = null;
-            double bestScore = double.NegativeInfinity, bestS = 0;
-            _seen.Clear();
-            foreach (var slot in _slots)
-            {
-                var line = slot.Line;
-                if (line == g.Line || _seen.Contains(line)) continue;
-                _seen.Add(line);
-                double s = line.Nearest(ex, ey, out double dist);
-                if (dist > reach || line.Length - s < JoinRun || !Free(line, s, ex, ey)) continue;
-                int on = 0;
-                foreach (var o in _riders) if (o.Line == line) on++;
-                double score = Fit(g.Skill, line.Grade) + 0.3 * _rng.next() - 0.15 * on;
-                if (score > bestScore) { bestScore = score; best = line; bestS = s; }
-            }
-            if (best == null) return false;
-            g.Line = best; // it stays where it is and steers onto the new line
-            g.S = bestS;
-            return true;
-        }
-
-        /// <summary>whether no jump or rail is on the way from (x, y) to where he would be on `line`, a little on from `s`</summary>
-        bool Free(CrowdLine line, double s, double x, double y)
-        {
-            if (_parks == null) return true;
-            const int steps = 12;
-            line.At(s + AimM + AimS * SpeedCap, out double tx, out double ty, out _, out _);
-            for (int i = 1; i <= steps; i++)
-                if (!_parks.Quiet(x + (tx - x) * i / steps, y + (ty - y) * i / steps)) return false;
-            return true;
         }
 
         /// <summary>how well a skill suits a grade: greens suit the new, blues the middle, blacks the strong</summary>

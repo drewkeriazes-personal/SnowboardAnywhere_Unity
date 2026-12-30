@@ -132,11 +132,21 @@ namespace SnowboardAnywhere.Game.People
         readonly List<CrowdLine> _lines = new List<CrowdLine>();
         readonly Dictionary<long, List<CrowdSlot>> _cells = new Dictionary<long, List<CrowdSlot>>();
 
-        public IReadOnlyList<CrowdLine> Lines => _lines;
+        readonly Features _features;
+        readonly ParkGround _parks;
+        bool _made;
+
+        public IReadOnlyList<CrowdLine> Lines { get { Make(); return _lines; } }
 
         /// <param name="parks">what is built in the parks, or null</param>
-        public CrowdLines(Features features, ParkGround parks = null)
+        public CrowdLines(Features features, ParkGround parks = null) { _features = features; _parks = parks; }
+
+        /// <summary>once somebody asks: the way round a park takes a moment to find, and Other riders may be off</summary>
+        void Make()
         {
+            if (_made) return;
+            _made = true;
+            var (features, parks) = (_features, _parks);
             var bottoms = LiftBottoms(features);
             for (int ri = 0; ri < features.Runs.Count; ri++)
             {
@@ -180,6 +190,7 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>every slot within <paramref name="r"/> of (x, y) into <paramref name="into"/> (cleared first)</summary>
         public void Near(double x, double y, double r, List<CrowdSlot> into)
         {
+            Make();
             into.Clear();
             long c0 = Cell(x - r), c1 = Cell(x + r), r0 = Cell(y - r), r1 = Cell(y + r);
             for (long cy = r0; cy <= r1; cy++)

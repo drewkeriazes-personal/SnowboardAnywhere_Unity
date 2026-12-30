@@ -43,7 +43,18 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return site;
         }
 
-        Crowd On(uint seed = 7) => new Crowd(new Features(), _plane, null, seed, _parks) { Enabled = true };
+        Crowd On(uint seed = 7, params double[] runs)
+        {
+            var features = new Features();
+            foreach (double x in runs)
+                features.Runs.Add(new RunFeature
+                {
+                    Name = "Run " + x, Difficulty = "intermediate",
+                    Points = Enumerable.Range(0, 41).Select(i => -350 + 30.0 * i)
+                        .Select(y => new[] { x, y, _plane.groundHeight(x, y) }).ToArray(),
+                });
+            return new Crowd(features, _plane, null, seed, _parks) { Enabled = true };
+        }
 
         Rider PlayerAt(double x, double y, double vx = 0, double vy = 0) =>
             new Rider(_plane, null) { X = x, Y = y, Z = _plane.groundHeight(x, y), Vx = vx, Vy = vy };
@@ -162,7 +173,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             ride.Over.Jumps[ride.Jump].PointAt(ride.Flight.DownS + 1, out double x, out double y);
             var player = PlayerAt(x, y);
             var passes = Run(crowd, player, 3, 60, _ => { player.Vx = player.Vy = 0; });
-            Assert.That(player.Crashed, Is.False);
+            Assert.That(player.Crashed, Is.Zero);
             Assert.That(passes.Any(p => p.Who == up && p.Choice == ParkChoice.Ride), Is.True, "he lands all the same");
         }
 
@@ -375,6 +386,128 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 foreach (var g in crowd.Riders)
                     if (seen.Add(g.Id)) Assert.That(g.Y, Is.LessThan(y), "looking down the line, they come in from behind you");
             }
+        }
+
+        // ---- past the last jump
+
+        [Test]
+        public void WithNowhereToGoOnToTheySlowDownAndStopApart()
+        {
+            var crowd = On();
+            double end = _jumps[_jumps.Count - 1].Y + _jumps[_jumps.Count - 1].EndS;
+            var was = new Dictionary<int, double>();
+            int stood = 0;
+            Run(crowd, Watcher(), 300, 60, t =>
+            {
+                var stand = crowd.Riders.Where(g => g.State == CrowdState.Stand).ToList();
+                stood += stand.Count;
+                for (int i = 0; i < stand.Count; i++)
+                {
+                    Assert.That(stand[i].Y, Is.GreaterThan(end), "clear of the landing");
+                    for (int k = 0; k < i; k++)
+                        Assert.That(Geom2D.Length(stand[i].X - stand[k].X, stand[i].Y - stand[k].Y), Is.GreaterThan(1), $"{t:F1} s");
+                }
+                foreach (var g in crowd.Riders)
+                {
+                    double v = Geom2D.Length(g.Vx, g.Vy);
+                    if (g.Park == null && was.TryGetValue(g.Id, out double before))
+                        Assert.That(before - v, Is.LessThan(3), $"{g.State} at {g.Y:F0}, {t:F1} s");
+                    was[g.Id] = v;
+                }
+            });
+            Assert.That(stood, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ARunBesideTheLastLandingTakesThemOn()
+        {
+            var crowd = On(7, 30);
+            var ids = new HashSet<int>();
+            int on = 0;
+            Run(crowd, Watcher(), 240, 30, _ =>
+            {
+                foreach (var g in crowd.Riders)
+                    if (g.Park != null) ids.Add(g.Id);
+                    else if (g.Line.Run >= 0 && g.Y > _jumps[1].Y && ids.Remove(g.Id)) on++;
+            });
+            Assert.That(on, Is.GreaterThan(5));
+        }
+
+        // ---- the queue
+
+        /// <summary>looking up at the top all the while: nobody appears there, and there is always somebody on the way</summary>
+        [Test]
+        public void WatchedFromBelowTheyKeepComing()
+        {
+            var crowd = On(7, 40);
+            _jumps[0].Point(_jumps[0].RunOutS, 16, out double x, out double y);
+            var player = PlayerAt(x, y);
+            crowd.Step(1.0 / 30, player, 0, -1, true);
+            var known = crowd.Riders.Select(g => g.Id).ToHashSet();
+            int late = 0;
+            crowd.Park.Passed += _ => late++;
+            for (int i = 0; i < 30 * 600; i++)
+            {
+                if (i == 30 * 300) late = 0;
+                crowd.Step(1.0 / 30, player, 0, -1, true);
+                foreach (var g in crowd.Riders)
+                    if (known.Add(g.Id))
+                        Assert.That(g.Y > y || Geom2D.Length(g.X - x, g.Y - y) > 290
+                            || Math.Abs(g.X - x) > 2.7 * (y - g.Y), Is.True, $"{g.State} at ({g.X:F0}, {g.Y:F0})");
+            }
+            Assert.That(late, Is.GreaterThan(10), "in the last five minutes");
+        }
+
+        [Test]
+        public void AFullCrowdLeavesTheParkItsShare()
+        {
+            var crowd = On(7, -90, -60, 60, 90);
+            crowd.Cap = 8;
+            crowd.Step(1.0 / 30, PlayerAt(0, 3000), 0, 1, true);
+            for (int i = 0; i < 8; i++) crowd.Add(crowd.Lines.Lines[i % 4], 60 + 15 * i); // the hill above is full of them
+            crowd.Step(1.0 / 30, Watcher(), 0, 1, true);
+            int most = 0;
+            Run(crowd, Watcher(), 120, 30, _ =>
+            {
+                Assert.That(crowd.Riders.Count, Is.LessThanOrEqualTo(8));
+                most = Math.Max(most, crowd.Riders.Count(g => g.Park != null));
+            });
+            Assert.That(most, Is.GreaterThan(3));
+        }
+
+        [Test]
+        public void NobodyDropsInAheadOfSomebodyFastFromFarAbove()
+        {
+            var crowd = On();
+            var route = crowd.Park.Routes.All[0];
+            route.At(route.Start, null, 0, out double x, out double y, out _, out _);
+            Run(crowd, PlayerAt(x, y - 120, 0, 22), 60);
+            Assert.That(Going(crowd), Is.Empty, "he would be on the first landing with them");
+            Assert.That(Run(crowd, PlayerAt(x + 60, y - 120, 0, 22), 60), Is.Not.Empty, "past the side of it he is in nobody's way");
+        }
+
+        // ---- no two alike
+
+        [Test]
+        public void EachRidesItHisOwnWay()
+        {
+            var crowd = On();
+            var lips = new List<double>();
+            var airs = new HashSet<ParkAir>();
+            bool sat = false;
+            crowd.Park.Passed += p => { if (p.Choice == ParkChoice.Ride && p.Stop.First == 1) lips.Add(p.Who.Park.Flight.Speed); };
+            for (int i = 0; i < 30 * 600; i++)
+            {
+                crowd.Step(1.0 / 30, Watcher(), 1, 0, true);
+                foreach (var g in crowd.Riders)
+                {
+                    if (g.Park?.Phase == ParkPhase.Air) airs.Add(g.Park.Air);
+                    sat |= g.Park != null && g.Park.Sits;
+                }
+            }
+            Assert.That(lips.Max() - lips.Min(), Is.GreaterThan(0.8), "m/s between the slowest and the fastest");
+            Assert.That(airs.Count, Is.GreaterThan(1));
+            Assert.That(sat, Is.True, "some sit down to wait");
         }
     }
 }

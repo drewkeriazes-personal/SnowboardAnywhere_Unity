@@ -17,11 +17,15 @@ namespace SnowboardAnywhere.Game.People
         public ParkRoute Route;
         public ParkPhase Phase;
         /// <summary>
-        /// the next place he decides at (its number on the route), and the jumps he is over and the way round he is on now, or
-        /// null
+        /// which of the route's stops he decides at next, and that stop as he meets it off a way round, or null; the jumps he is over
+        /// and the way round he is on now, or null
         /// </summary>
         public int Next;
-        public ParkStop Over, Round;
+        public ParkStop Instead, Over, Round;
+        /// <summary>the stop he goes round because he feels like it; -1: none</summary>
+        public int Skips = -1;
+        /// <summary>how high he rides in what a jump allows, 0 to 1: the better, the faster and further</summary>
+        public double Place;
         /// <summary>which of <see cref="Over"/>'s jumps is next, the lip he is going for (m along) and his speed there (m/s)</summary>
         public int Jump;
         public double LipAt, LipSpeed;
@@ -36,14 +40,23 @@ namespace SnowboardAnywhere.Game.People
         public readonly double[] LipN = new double[3], DownN = new double[3];
         /// <summary>seconds since he last landed, and to wait before he goes</summary>
         public double Since = 100, WaitLeft;
+        /// <summary>the way he comes in on, from his run to the route's line, and how far along it he is; null: he is on the line</summary>
+        public CrowdLine In;
+        public double InS;
         /// <summary>where he waits: m along the route and to the right of it; he rides in to it and out of it</summary>
         public int Slot;
         public double SlotAt, SlotAside;
-        /// <summary>turns between jumps: their length (m) and where in one he is; goes for a grab when there is time</summary>
-        public double Wave, Phase0;
+        /// <summary>he sits down to wait, as many on a board do</summary>
+        public bool Rests;
+        public bool Sits => Rests && Phase == ParkPhase.Wait && WaitLeft > UpS;
+        /// <summary>and is up again this long before his turn (s)</summary>
+        const double UpS = 1.5;
+        /// <summary>turns between jumps: how wide (share of the room), how long (m) and where in one he is</summary>
+        public double Wide, Wave, Phase0;
         /// <summary>he takes them up again from here (m along)</summary>
         public double TurnsFrom;
-        public bool Grabs;
+        /// <summary>what he does with this flight</summary>
+        public ParkAir Air;
         public ParkBody Body;
         public bool Committed => Over != null;
     }

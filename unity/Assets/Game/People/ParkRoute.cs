@@ -14,8 +14,10 @@ namespace SnowboardAnywhere.Game.People
         public readonly List<JumpShape> Jumps = new List<JumpShape>();
         /// <summary>where each jump's run-in starts</summary>
         public readonly List<double> Starts = new List<double>();
-        /// <summary>which of the route's jumps the first is</summary>
-        public int First;
+        /// <summary>the fastest lip speed that lands each of them well (m/s)</summary>
+        public readonly List<double> Tops = new List<double>();
+        /// <summary>which of the route's jumps the first is, and which of its stops this is</summary>
+        public int First, Index;
         /// <summary>where he decides, and where the last landing ends</summary>
         public double At, End;
         /// <summary>
@@ -24,12 +26,24 @@ namespace SnowboardAnywhere.Game.People
         /// </summary>
         public double LeastLip, MostLip, Least, Most;
         public bool Rideable => MostLip > LeastLip;
+        /// <summary>the speeds at the decision, within those, that leave him fit for the next stop as well</summary>
+        public double FlowLeast, FlowMost;
+        /// <summary>
+        /// at each step above the decision, what the snow takes from there to it (m²/s² of squared speed): on the flat before a jump he
+        /// needs more than he decides with
+        /// </summary>
+        public double[] Costs = { 0 };
         /// <summary>
         /// the way round: m right of the guide at each step from step <see cref="RoundFrom"/>, and where it is back on the line
         /// </summary>
         public double[] Round;
         public int RoundFrom;
         public double RoundEnd;
+        /// <summary>
+        /// the stop as he meets it off this way round when that comes back just above its run-in: he decides on his way there. Null: he
+        /// is back in time to decide as everybody does, or past it
+        /// </summary>
+        public ParkStop After;
     }
 
     /// <summary>
@@ -45,6 +59,33 @@ namespace SnowboardAnywhere.Game.People
         public readonly List<ParkStop> Stops = new List<ParkStop>();
         /// <summary>at each step of the guide: how far right of it the line runs, and how wide the turns there can be (m)</summary>
         public double[] Line, Sway;
+        /// <summary>seconds from setting off to each step of the guide, as far as the first landing's end (0 above the start)</summary>
+        public double[] Clock;
+        double _minX, _minY, _maxX = double.NegativeInfinity, _maxY;
+
+        /// <summary>how far down the route (x, y) is, and how far off its line; infinite when that is more than `reach` m</summary>
+        public double Near(double x, double y, double reach, out double off)
+        {
+            const double wide = WayFinder.Side * WayFinder.Across;
+            if (double.IsNegativeInfinity(_maxX))
+            {
+                (_minX, _minY, _maxY) = (double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity);
+                for (double s = Top; s <= End; s += WayFinder.Step)
+                {
+                    Guide.At(s, out double gx, out double gy, out _, out _);
+                    _minX = Math.Min(_minX, gx); _maxX = Math.Max(_maxX, gx);
+                    _minY = Math.Min(_minY, gy); _maxY = Math.Max(_maxY, gy);
+                }
+            }
+            off = double.PositiveInfinity;
+            double far = reach + wide;
+            if (x < _minX - far || x > _maxX + far || y < _minY - far || y > _maxY + far) return 0;
+            double at = Guide.Nearest(x, y, out _);
+            Place(at, null, 0, out double lx, out double ly);
+            off = Geom2D.Length(x - lx, y - ly);
+            if (off > reach) off = double.PositiveInfinity;
+            return at;
+        }
 
         /// <summary>
         /// The point `s` m down the route and the unit way it goes: on the line, or on the way round `round`; `aside` m further right
@@ -77,7 +118,7 @@ namespace SnowboardAnywhere.Game.People
             Guide.At(s + over, out double ax, out double ay, out _, out _);
             double l = Geom2D.Length(ax - bx, ay - by);
             if (l > 1e-6) { tx = (ax - bx) / l; ty = (ay - by) / l; }
-            double off = aside + (round != null && s < round.RoundEnd
+            double off = aside + (round != null && (s < round.RoundEnd || round.RoundEnd >= End)
                 ? WayFinder.Between(round.Round, round.RoundFrom, s) : WayFinder.Between(Line, 0, s));
             x += ty * off; // (ty, -tx) is right of travel
             y -= tx * off;
