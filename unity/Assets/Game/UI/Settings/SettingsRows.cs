@@ -284,7 +284,7 @@ namespace SnowboardAnywhere.Game.UI
                         r.get = s => WireText.Of(SnowTriggersOf(s));
                         r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way." : null;
                     }),
-                Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for the first half second on a rail or box, so you can find your balance. Light takes a fifth off the speed, Strong half. Realistic only.")
+                Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for as long as you are on a rail or box, so you have time to balance and turn. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
                 Toggle("lineAssist", "Line assist", "Arcade's help in the glades, in Realistic: a light pull along the good line through the trees, and a check on your speed before a tight turn. Steer against it and it lets go. Changing it ends a running time trial, and bests ridden with it are kept apart.")

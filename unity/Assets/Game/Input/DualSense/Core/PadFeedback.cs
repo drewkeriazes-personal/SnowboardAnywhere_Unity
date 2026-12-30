@@ -66,7 +66,8 @@ namespace SnowboardAnywhere.Game.DualSense
 
         readonly List<Effect> pulses = new List<Effect>();
         double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, lowPhase, flashT, t;
-        bool prevPressing, prevSquared;
+        bool prevPressing;
+        int prevQuarters;
         double lastStrong = -1, lastWeak = -1;
         readonly byte[] rgb = new byte[3];
 
@@ -164,10 +165,9 @@ namespace SnowboardAnywhere.Game.DualSense
             else lowPhase = 0;
             if (prevPressing && !(onSnow && r.Pressing) && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
             prevPressing = onSnow && r.Pressing;
-            // the board stopping square across a rail: one tick
-            bool squared = f.riding && Grind.Squared(r);
-            if (squared && !prevSquared) Pulse(0.05, 0.35, 0.6);
-            prevSquared = squared;
+            // the board passing each quarter turn on a rail: a tick, so he can feel where it is
+            if (f.riding && r.Rail.Quarters != prevQuarters) Pulse(0.05, 0.35, 0.6);
+            prevQuarters = r.Rail.Quarters;
             // combine
             double sm = ts, wm = tw;
             for (int i = pulses.Count - 1; i >= 0; i--)
@@ -212,7 +212,7 @@ namespace SnowboardAnywhere.Game.DualSense
 
         /// <summary>Session over.</summary>
         public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0;
-            prevPressing = prevSquared = false; prevChop = pressPhase = lowPhase = 0; }
+            prevPressing = false; prevChop = pressPhase = lowPhase = 0; }
 
         /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
         public double StrongNow { get; private set; }

@@ -4,7 +4,7 @@ using static SnowboardAnywhere.Sim.Tuning;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// A trigger that asks the board across a jib: how deep it is now and for how long it has been down (s), and whether it is
+    /// A trigger that turns the board on a jib: how deep it is now and for how long it has been down (s), and whether it is
     /// meant for the jib and not for the tuck or brake he came in with
     /// </summary>
     public struct Squeeze
@@ -40,8 +40,8 @@ namespace SnowboardAnywhere.Sim
         public double Lift;
         public bool Lifted => Drop > 0;
         /// <summary>
-        /// a slide's stance, and the side of the travel (+1 right) its leading end points to, both as he came on: the lock's
-        /// turn round flips them past 90 degrees, for the same landing
+        /// a slide's stance, and the side of the travel (+1 right) its leading end points to, both as it began: past 90 degrees
+        /// the turn round flips them, for the same slide
         /// </summary>
         public bool CameSwitch;
         public double Front;
@@ -50,17 +50,30 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how long the nose and the tail have been pressed on it (s)</summary>
         public double NoseT, TailT;
         /// <summary>
-        /// -1 where the lock turned a slide round: the press keys keep the ends he came on with, until he lands; else 1
+        /// -1 where the board came round past 90 degrees: the press keys keep the ends he pressed with, until he lets go in line or
+        /// lands; else 1
         /// </summary>
         public double KeySide = 1;
-        /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
+        /// <summary>the player has turned the board for this jib (<see cref="RailTurn"/>), and how fast it turns (rad/s, + right)</summary>
         public bool Asked;
-        /// <summary>a butter brought the board across onto it: it goes on out and stays, until he asks with a trigger</summary>
-        public bool Buttered;
-        public double AcrossT;
-        /// <summary>how long a trigger has been bringing it there, not half the way yet (s)</summary>
+        public double Rate;
+        /// <summary>a swing he carried on from the snow goes back in line, as it would there, until he asks with a trigger</summary>
+        public bool Homing;
+        /// <summary>the half turns the board has come round since it was along his travel (+ right)</summary>
+        public int Halves;
+        /// <summary>counts up at every 90 degrees it passes</summary>
+        public int Quarters;
+        /// <summary>he left the last jib with the board turned or turning, and lands as it is</summary>
+        public bool Crooked;
+        /// <summary>the time it has been across this jib, and held there and not on its way round (s)</summary>
+        public double AcrossT, HeldT;
+        /// <summary>how long it has been on its way there, not half of it yet (s)</summary>
         public double TurningT;
-        /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
+        /// <summary>he came onto it riding switch</summary>
+        public bool OnSwitch;
+        /// <summary>how far into <see cref="Grind.TimeScale"/>'s slowing he is (0 to 1): it outlives the grind, to ease out</summary>
+        public double Slowed;
+        /// <summary>the two triggers that turn it, and whether he has let go of jump on his way to the jib, so they do</summary>
         public Squeeze ToLeft, ToRight;
         public bool Hopped;
         /// <summary>the rider's step on which he was last coming onto a jib, and riding at one on the snow</summary>
@@ -74,8 +87,8 @@ namespace SnowboardAnywhere.Sim
 
         public void Clear()
         {
-            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = TurningT = 0; KeySide = 1;
-            Asked = Hopped = Buttered = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
+            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = HeldT = TurningT = Rate = 0; KeySide = 1;
+            Asked = Hopped = Homing = Crooked = false; Halves = 0; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 
@@ -109,8 +122,10 @@ namespace SnowboardAnywhere.Sim
         public const double SketchyAt = 0.5, FallAt = 1;
         /// <summary>the speed along the jib at which a tip-off costs in full (m/s); slower ones cost less</summary>
         const double FullCost = 6;
-        /// <summary>the slow start: how long it lasts and eases in and out over (s on the jib), and its most (a share)</summary>
-        const double SlowFor = 0.5, SlowEase = 0.1, SlowMost = 0.8;
+        /// <summary>how long the slowing takes to come in and to go once he is off (s of the ride), and its most (a share)</summary>
+        const double SlowIn = 0.1, SlowOut = 0.25, SlowMost = 0.8;
+        /// <summary>a slide held this long is one, on his way round to a half turn (s)</summary>
+        const double HeldLeast = 0.15;
 
         /// <summary>
         /// After a step on the snow or in the air from (px, py, pz): lock onto a jib the board meets at a fair angle, or
@@ -173,12 +188,12 @@ namespace SnowboardAnywhere.Sim
             bool fromAir = !r.OnGround;
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double toe = r.ToeSign;
-            g.Buttered = Butter.Onto(r);
+            bool butter = Butter.Onto(r);
             double travel = Math.Atan2(ux * dir, uy * dir);
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
             if (Math.Abs(a) > Math.PI / 2 && r.Discipline == Discipline.Board) { r.TurnRound(); a = RiderMath.Wrap(a + Math.PI); }
-            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = g.TurningT = 0;
+            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = g.HeldT = g.TurningT = 0;
             g.Corr = r.LeanRate = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
             g.Lift = 0; g.Charged = g.Held; g.Held = false;
             var tune = r.GrindTune;
@@ -192,7 +207,11 @@ namespace SnowboardAnywhere.Sim
             bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
             bool slide = spun || swung && r.BrakeAmt >= 0.5;
             if (swung) { g.CameSwitch = r.Switch; g.Front = r.BrakeSide; }
-            g.Asked = swung && !g.Buttered; // nothing spun him there, so with no trigger held it comes back
+            bool his = swung && g.Asked;
+            if (!his) { g.Halves = 0; g.Rate = 0; }
+            g.Asked = his; g.Crooked = false;
+            g.Homing = swung && !his && !butter; // the snow's swing, and nothing holds it here
+            g.OnSwitch = slide && !swung ? g.CameSwitch : r.Switch != (g.Halves % 2 != 0);
             g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
             g.From = fromAir ? Tricks.SpinName(r.Spin, toe, spun) : "";
             r.Heading = travel; r.TravelYaw = travel;
@@ -218,7 +237,7 @@ namespace SnowboardAnywhere.Sim
         {
             var g = r.Rail;
             g.NoseT = g.TailT = 0;
-            g.KeySide = OneMeter(r) && slide && g.CameSwitch != r.Switch ? -1 : 1;
+            g.KeySide = OneMeter(r) && slide && g.CameSwitch != r.Switch || g.Halves % 2 != 0 ? -1 : 1;
             if (!OneMeter(r) || !r.Pressing) return;
             if (r.Loading) r.PressBalance = 0;
             else Press.EndPress(r, PressEnd.Clean);
@@ -226,9 +245,6 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>how far across the jib the board scrapes it, 0 along it to 1 square; Arcade's slide never does</summary>
         public static double Scrape(Rider r) => r.Grinding && RailAim.Helps(r) ? Geom2D.SmoothStep(r.BrakeAmt, 0, 1) : 0;
-
-        /// <summary>his trigger has the board square across the jib, where it stops: felt in the hand and the knees</summary>
-        public static bool Squared(Rider r) => r.Rail.Asked && Scrape(r) == 1;
 
         /// <summary>on a jib whose balance is also a press's (GrindTune.Press)</summary>
         public static bool OneMeter(Rider r) => r.Grinding && r.GrindTune.Press > 0;
@@ -267,7 +283,7 @@ namespace SnowboardAnywhere.Sim
             var g = r.Rail;
             var j = g.Jib;
             g.Time += dt;
-            RailAim.RailTurn(r, dt, input);
+            RailTurn.Step(r, dt, input);
             if (g.Style == GrindStyle.Boardslide) g.AcrossT += dt;
             if (Balance(r, g, dt, input))
             {
@@ -401,12 +417,18 @@ namespace SnowboardAnywhere.Sim
                 if (how == GrindExit.End && r.PressMode != PressMode.Off) r.LatePop.Open(r.AirTune.Pop, r.Normal);
             }
             r.Edge = 0; r.EdgeTarget = 0; r.BrakePsi = 0;
+            int turned = RailTurn.Degrees(r);
             // a load popped late off the end is worth what it was here; the light end's sign, so back on the snow it cannot slam
             if (how == GrindExit.End && r.Loading && OneMeter(r)) r.PressBalance = -Math.Abs(g.Balance) * r.PressDir;
             var ridden = Ridden(g);
             bool slid = ridden == GrindStyle.Boardslide || ridden == GrindStyle.Noseslide || ridden == GrindStyle.Tailslide;
-            bool sw = slid ? g.CameSwitch : r.Switch;
-            if (!again) r.RaiseGrindEnded(new GrindEnded(ridden, how, sw, g.Distance, g.Time, g.From, j.Type));
+            // a half turn is a slide's way out only if he held the slide; else it is the trick
+            if (turned >= 180 && g.HeldT < HeldLeast) ridden = GrindStyle.FiftyFifty;
+            bool sw = slid && turned < 180 ? g.CameSwitch : RailAim.Helps(r) ? g.OnSwitch : r.Switch;
+            if (!again) r.RaiseGrindEnded(new GrindEnded(ridden, how, sw, g.Distance, g.Time, g.From, j.Type, turned));
+            // tipped off a side he gathers the board under him; any other way he lands it as it is
+            if (how != GrindExit.Side && RailAim.Helps(r)) RailTurn.Leave(r); else g.Rate = 0;
+            g.Halves = 0;
             g.Jib = null; g.Left = j; g.AgainT = again ? 0 : Again; g.Balance = 0;
         }
 
@@ -443,17 +465,19 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// How fast the game runs just after a lock (GrindTune.Slow), 1 the rest of the time. On the grind's own clock, so
-        /// leaving the jib in any way ends it.
+        /// How fast the game runs: slower by <see cref="Slowing"/> from the lock till he leaves the jib in any way, eased in and out
+        /// on the ride's own clock.
         /// </summary>
-        public static double TimeScale(Rider r)
-        {
-            double slow = Math.Min(SlowMost, r.GrindTune.Slow), t = r.Rail.Time;
-            if (!r.Grinding || !(slow > 0)) return 1;
-            return 1 - slow * Math.Max(0, Math.Min(1, Math.Min(t, SlowFor - t) / SlowEase));
-        }
+        public static double TimeScale(Rider r) => 1 - Slowing(r) * Geom2D.SmoothStep(r.Rail.Slowed, 0, 1);
 
-        /// <summary>"Backside 180 to switch 50-50", "Boardslide", "Switch tailslide"</summary>
+        /// <summary>the share of its speed the game loses on a jib (GrindTune.Slow)</summary>
+        public static double Slowing(Rider r) => Math.Min(SlowMost, r.GrindTune.Slow);
+
+        /// <summary>one step of the slowing on its way in or out, whatever he does</summary>
+        internal static void EaseSlow(GrindState g, double dt) =>
+            g.Slowed = Math.Max(0, Math.Min(1, g.Slowed + (g.Jib != null ? dt / SlowIn : -dt / SlowOut)));
+
+        /// <summary>"Backside 180 to switch 50-50", "Switch tailslide", "Boardslide to switch", "Surface 360"</summary>
         public static string Name(in GrindEnded e)
         {
             string style = e.Style switch
@@ -465,6 +489,8 @@ namespace SnowboardAnywhere.Sim
                 GrindStyle.Tailslide => "tailslide",
                 _ => "50-50",
             };
+            if (e.Turned > 180 || e.Turned == 180 && e.Style == GrindStyle.FiftyFifty) style = "surface " + e.Turned;
+            else if (e.Turned == 180) style += e.Switch ? " to regular" : " to switch";
             string name = (e.Switch ? "switch " : "") + style;
             name = e.From.Length > 0 ? e.From + " to " + name : name;
             return char.ToUpperInvariant(name[0]) + name.Substring(1);
