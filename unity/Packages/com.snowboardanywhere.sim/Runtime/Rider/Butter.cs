@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Sim
             var s = r.Triggers;
             if (!s.Buttering) return;
             // a turn made flat on the snow has its own name: only what is past its last half is the air's
-            if (s.Flat) { SnowSpin.Name(r, false); SnowSpin.Unbrake(r); }
+            if (s.Flat) SnowSpin.Name(r, false);
             r.Heading += s.Turned; r.Spin += s.Flat ? s.Turned - Math.Round(s.Turned / Math.PI) * Math.PI : s.Turned;
             r.BoardYaw = r.Heading;
             s.Square();

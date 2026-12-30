@@ -163,6 +163,39 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Hold(v, Tip.Right, side).fell, Is.EqualTo(-1), "on the right one he stands on it");
         }
 
+        /// <summary>the warning looks ahead at where his edge goes, so it eases as he answers it and not once the board is over</summary>
+        [Test]
+        public void TheWarningEasesAsHeTipsIt()
+        {
+            double Soon(double stick)
+            {
+                var h = Mid(60, 11);
+                h.Ride(2 * DT, s => { s.Now.Skate = 1; s.R2 = 0; s.X = stick; });
+                Assert.That(h.R.Edge, Is.LessThan(3 * D), "not over yet");
+                return h.R.Triggers.Soon - h.R.Triggers.Hang;
+            }
+            Assert.That(Soon(0), Is.GreaterThan(0.1));
+            Assert.That(Soon(1), Is.Zero);
+        }
+
+        /// <summary>what he leans against: the snow's force, from the side the board has turned to</summary>
+        [Test]
+        public void HeLeansIntoTheHill([Values(-1, 1)] int side, [Values(90, 270)] double at)
+        {
+            var h = Across(12, at, Tip.Right, 1, side);
+            h.Ride(0.3);
+            Assert.That(h.R.BrakeAcc, Is.GreaterThan(8));
+            Assert.That(h.R.BrakeSide, Is.EqualTo(Math.Sign(h.R.Edge)), "over the edge that holds him");
+        }
+
+        [Test]
+        public void SquattingMakesNoHardCarveOfIt()
+        {
+            var h = Across(12, 90, Tip.Right, 1);
+            h.Ride(0.5, s => s.Now.Squat = 1);
+            Assert.That((h.R.Squat > 0.5, h.R.HardCarve), Is.EqualTo((true, 0.0)));
+        }
+
         [Test]
         public void SlowNothingCatches([Values] Tip tip) => Assert.That(Hold(3.5, tip), Is.EqualTo((-1.0, -1.0)));
 
@@ -356,6 +389,8 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var h = Mid(40);
             h.Press(1);
+            h.Ride(0.05, s => { s.Now.Skate = 1; s.R2 = 1; });
+            Assert.That(h.R.Triggers.Flat, "his weight is still over both feet");
             h.Ride(0.6, NoSnap(s => { s.Now.Skate = 1; s.R2 = 1; }));
             Assert.That((h.R.Triggers.Flat, h.R.Triggers.Buttering, h.R.BrakeSide), Is.EqualTo((false, true, 0.0)));
             Assert.That(h.Tricks, Is.Empty);
@@ -380,7 +415,7 @@ namespace SnowboardAnywhere.Sim.Tests
             h.R.Vz += 3; h.R.OnGround = false;
             h.Step();
             Assert.That(h.Tricks, Is.EqualTo(new[] { "Surface 180 to switch" }));
-            Assert.That((h.R.Triggers.Buttering, h.R.Triggers.Flat), Is.EqualTo((false, false)));
+            Assert.That((h.R.Triggers.Buttering, h.R.Triggers.Flat, h.R.BrakeSide), Is.EqualTo((false, false, 0.0)));
             Assert.That(h.R.Spin / D, Is.EqualTo(turned - 180).Within(6));
         }
 
