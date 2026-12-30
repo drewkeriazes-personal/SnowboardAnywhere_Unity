@@ -275,6 +275,34 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void ALiftsSignIsDrawnWithTheBowlItHasARowFor()
+        {
+            const string Bowl = "Test Bowl";
+            var pack = Vail();
+            // its own bowl, 60 m wide down a run that starts at a lift: whether a pack draws one as an outline changes with its build
+            var panel = TrailSignSites.Of(pack.Features).First(s => s.Reason == TrailSignReason.LiftTop && s.Panels.Count <= 3)
+                .Panels.First(p => p.Kind == TrailPanelKind.Run);
+            var down = pack.Features.Runs.Where(r => r.Name == panel.Name && RunLines.Why(r) == null)
+                .OrderByDescending(r => Math.Abs(r.Points[0][2] - r.Points[r.Points.Length - 1][2])).First().Points;
+            double[] Beside(double[] at, double east) => new[] { at[0] + east, at[1], at[2] };
+            pack.Features.Runs.Add(new RunFeature
+            {
+                Name = Bowl, Area = true, Difficulty = "expert",
+                Points = down.Select(at => Beside(at, -30)).Concat(down.Reverse().Select(at => Beside(at, 30))).ToArray(),
+            });
+            var trees = SignTrees.Near(pack, ShippedContract.Value, TrailSignSites.Of(pack.Features));
+            var signs = new TrailSigns(pack.Features, "vail", new PackGround(pack), null, None, TrailSignSwitch.Parse(null, Assert.Fail),
+                TrailGrading.NorthAmerica, _ => trees, bowls: () => BowlWays.Of(pack));
+            _made.Add(signs.root);
+            var asked = signs.Signs.Where(s => s.Site.Bowls.Any(p => p.Name == Bowl)).ToList();
+            foreach (var s in asked) signs.StandAll(s.Site.X, s.Site.Y);
+            var named = asked.Where(s => s.Site.Panels.Any(p => p.Name == Bowl)).ToList();
+            Assert.That(named, Is.Not.Empty);
+            foreach (var s in named)
+                Assert.That(s.Kit.Top, Is.EqualTo(TrailSignKit.TopOf(s.Site.Panels.Count)).Within(1e-9), s.Site.Id);
+        }
+
+        [Test]
         public void AnEmptyBlockMeansNone()
         {
             var pack = Vail();
