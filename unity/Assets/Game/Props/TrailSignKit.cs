@@ -9,16 +9,19 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// A trail sign as Vail makes them: a flat blue panel a run on two padded wooden posts, its arrow at the left end and its
-    /// symbol at the right, each on a white tile, with an orange tag beside a groomed run; other countries' colours and marks are
-    /// <see cref="TrailSignStyle"/>'s. Four or more stand in a heavy timber
-    /// frame with steel on its corners. Sizes are guessed from photos with nobody in them, and larger than real so a name reads
-    /// at riding speed. Local space: x to the reader's right, y up from the higher post's snow, the faces toward -z.
+    /// symbol at the right, each on a white tile, a park's oval on one more, with an orange tag beside a groomed run; other
+    /// countries' colours and marks are <see cref="TrailSignStyle"/>'s. Four or more stand in a heavy timber frame with steel on
+    /// its corners. Sizes are guessed from photos with nobody in them, and larger than real so a name reads at riding speed.
+    /// Local space: x to the reader's right, y up from the higher post's snow, the faces toward -z.
     /// </summary>
     public sealed class TrailSignKit
     {
         /// <summary>a panel and the gap to the next (m, before Size); a capital's height; the tiles; the board's thickness</summary>
         const double High = 0.5, Gap = 0.05, Cap = 0.25, Tile = 0.42, Edge = 0.04, Thick = 0.035;
         const double Narrowest = 2.3, Widest = 3.3, TagWide = 0.62, TagHigh = 0.2;
+        /// <summary>a symbol's share of its tile, and EX's, whose letters need the room: how high they are, how far each is from the
+        /// middle, on its own diamond (m, before Size), and how narrow, to keep black round the X</summary>
+        const double SymbolShare = 0.84, ExShare = 1, ExCap = 0.115, ExAside = 0.24 * Tile * ExShare, ExSqueeze = 0.85;
         /// <summary>the lowest panel's foot over the snow, the padding's height and width, the posts, and how deep they go (m)</summary>
         const double Foot = 1.45, PadHigh = 1.15, PadWide = 0.34, PostWide = 0.15, FramePost = 0.24, Sink = 1.2;
         const int Framed = 4;
@@ -36,6 +39,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>of a board's width, what is not the name's (m, before Size)</summary>
         readonly double _ends;
         readonly bool _tags;
+        readonly ParkRuns _parks;
 
         /// <summary>the whole sign's width, and how far each post stands from its middle (m)</summary>
         public double Wide { get; }
@@ -45,9 +49,11 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <param name="heading">the way its reader faces (radians clockwise from north)</param>
         /// <param name="size">1: as designed, for reading at speed</param>
+        /// <param name="parks">null: none known. They change no width, so a sign planned without them stands where it was</param>
         public TrailSignKit(IReadOnlyList<TrailPanel> panels, double heading, SignFont font, double size = 1,
-            TrailGrading grading = TrailGrading.NorthAmerica)
+            TrailGrading grading = TrailGrading.NorthAmerica, ParkRuns parks = null)
         {
+            _parks = parks ?? ParkRuns.None;
             (_panels, _font, _heading, _size) = (panels, font, heading, size);
             _style = TrailSignStyle.Of(grading);
             _tags = _style.Tags && panels.Any(p => p.Groomed);
@@ -138,15 +144,19 @@ namespace SnowboardAnywhere.Game.Props
             var (block, arrow) = _style.Arrow(p);
             print.Symbol("tile", x + arrowEnd * tile, y, face, Tile * k, block);
             print.Symbol("arrow", x + arrowEnd * tile, y, face, Tile * 0.9 * k, arrow, turn);
-            if (_style.Mark(p) is TrailMark mark) Grade(print, mark, x + tile, y, face);
-            Name(print, p.Name, _style.ColourAtArrow ? x - arrowEnd * (Tile + Edge) / 2 * k : x, y, face);
+            var marks = _style.Marks(p, _parks.Has(p)).ToList();
+            for (int i = 0; i < marks.Count; i++) Mark(print, marks[i], x + tile - (marks.Count - 1 - i) * (Tile + Edge) * k, y, face);
+            // tiles past the first take their room from the name
+            double more = Math.Max(0, marks.Count - 1) * (Tile + Edge);
+            double middle = _style.ColourAtArrow ? x - arrowEnd * (Tile + Edge) / 2 * k : x - more / 2 * k;
+            Name(print, p.Name, middle, y, face, _board - (_ends + more) * k);
             if (_tags && p.Groomed) print.Line("GROOMED", tag, y, face, 0.085 * k,
                 Math.Min(1, 0.54 * _font.CapHeight / (0.085 * _font.Line("GROOMED").wide)), _style.Letters);
         }
 
-        void Name(SignPrint print, string name, double x, double y, double z)
+        void Name(SignPrint print, string name, double x, double y, double z, double room)
         {
-            double cap = Cap * _size, room = _board - _ends * _size;
+            double cap = Cap * _size;
             var (lines, squeeze, size) = _font.Fit(name, room * _font.CapHeight / cap);
             double apart = 1.45 * cap * size;
             for (int i = 0; i < lines.Length; i++)
@@ -154,11 +164,16 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>the symbol on its tile, with any small letters under it</summary>
-        void Grade(SignPrint print, TrailMark mark, double x, double y, double z)
+        void Mark(SignPrint print, TrailMark mark, double x, double y, double z)
         {
-            double k = _size;
+            double k = _size, middle = y + (mark.Label == null ? 0 : 0.03 * k);
             print.Symbol("tile", x, y, z, Tile * k, TrailSignStyle.Paint);
-            print.Symbol(mark.Shape, x, y + (mark.Label == null ? 0 : 0.03 * k), z, Tile * 0.84 * k, mark.Colour);
+            print.Symbol(mark.Shape, x, middle, z, Tile * (mark.Ex ? ExShare : SymbolShare) * k, mark.Colour);
+            if (mark.Ex)
+            {
+                print.Line("E", x - ExAside * k, middle, z, ExCap * k, ExSqueeze, TrailSignStyle.Paint);
+                print.Line("X", x + ExAside * k, middle, z, ExCap * k, ExSqueeze, TrailSignStyle.Paint);
+            }
             if (mark.Label == null) return;
             print.Line(mark.Label, x, y - 0.17 * k, z, 0.032 * k, Math.Min(1, (Tile - 0.06)
                 * _font.CapHeight / (0.032 * _font.Line(mark.Label).wide)), TrailSignStyle.Black);

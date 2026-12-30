@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Props
             return font;
         }
 
-        /// <summary>a symbol by its name: tile, arrow, circle, square, diamond, diamonds</summary>
+        /// <summary>a symbol by its name: tile, arrow, circle, square, diamond, diamonds, oval</summary>
         public SignGlyph Symbol(string name) => _glyphs[name];
 
         /// <summary>

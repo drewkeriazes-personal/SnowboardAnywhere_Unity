@@ -53,6 +53,7 @@
     <Compile Include="../../unity/Assets/Game/Props/BowlWays.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/ParkRuns.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RunLines.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignFont.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignPrint.cs" />
