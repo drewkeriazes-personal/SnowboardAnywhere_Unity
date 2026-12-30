@@ -214,6 +214,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             });
         }
 
+        /// <summary>TS's, for the parity tests: with recordings it is <see cref="BoardSound.Tower"/></summary>
         void TowerClunk()
         {
             switch (Pick(3)) { case 0: Tone(140, 0.18, 0.2, OscType.square, 90); break; case 1: Tone(160, 0.16, 0.2, OscType.square, 95); break; default: Tone(125, 0.2, 0.22, OscType.square, 85); break; }
@@ -482,7 +483,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             wasShrub = shrub;
             if (riding && !wasRiding) { Chime(); BullWheel(); }
             if (!riding && wasRiding) { UnloadChime(); BullWheel(); }
-            if (r.chairPassed) TowerClunk();
+            if (r.chairPassed)
+            {
+                if (Board != null) Board.Tower(); else TowerClunk();
+            }
             if (Recorded) Board.Step(r, onSnow, snowLeft, dt); else Board?.Rest(dt); // after Lands, which reads the time in the air
             wasOnGround = r.onGround;
             wasRiding = riding;

@@ -55,6 +55,30 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
+        public void YourOwnChairKnocksOverATowerWithTheRecordingsAndNeverBeeps()
+        {
+            var clips = Enumerable.Range(1, 3).Select(i => SoundTakesTests.Noise(0.2 * i, seed: (uint)i)).ToArray();
+            var audio = Audio((WorldTakes.FolderOf(WorldSlot.LiftClunk), clips));
+            var chair = new RockScrapeTests.Riding { onLift = true, speed = 5 };
+            Ride(audio, chair, 1); // boarded, its chime over
+            audio.log.Clear();
+            var knocks = new List<Voice>();
+            for (int tower = 0; tower < 12; tower++)
+            {
+                chair.chairPassed = true;
+                Ride(audio, chair, Dt);
+                chair.chairPassed = false;
+                Ride(audio, chair, 1);
+                Assert.That(audio.log, Has.Count.EqualTo(1), "one knock a tower, and no tone");
+                Assert.That(audio.log[0].take, Is.Not.Null, "a recording");
+                knocks.Add(audio.log[0]);
+                audio.log.Clear();
+            }
+            for (int i = 1; i < knocks.Count; i++) Assert.That(knocks[i].take, Is.Not.SameAs(knocks[i - 1].take), "never the same one twice running");
+            Assert.That(knocks.Select(k => k.rate).Distinct().Count(), Is.EqualTo(12), "nor at the same pitch");
+        }
+
+        [Test]
         public void EachSnowKeepsToItsOwnBandAndPowderIsNearlySilent()
         {
             float[] Glide(BoardSlot snow)

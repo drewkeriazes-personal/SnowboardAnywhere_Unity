@@ -92,10 +92,12 @@ def render(takes):
     """every clip, by name; old-* are the browser game's"""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        for ogg in takes.rglob("*.*"):
+        clunk = TAKES.parent / "WorldSounds/lift-clunk"  # your own chair over a tower
+        found = [(ogg, "RideSounds" / ogg.relative_to(takes)) for ogg in takes.rglob("*.*")]
+        for ogg, name in found + [(ogg, ogg.relative_to(TAKES.parent)) for ogg in clunk.iterdir()]:
             if ogg.suffix not in (".ogg", ".wav", ".mp3", ".aif", ".aiff"):
                 continue
-            raw = tmp / "takes/RideSounds" / ogg.relative_to(takes).with_suffix(".f32")
+            raw = tmp / "takes" / name.with_suffix(".f32")
             raw.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["ffmpeg", "-v", "error", "-i", str(ogg), "-ac", "1", "-ar", str(RATE), "-f", "f32le", str(raw)],
                            check=True)
@@ -142,7 +144,7 @@ def main(out, takes):
         print(f"{k:22} {repeat(new[k]):6.2f} {repeat(clips['old-' + k]):6.2f}")
     for k, x in new.items():
         save(x, out / f"{k}.mp3")
-    for k in TEST:
+    for k in TEST + ["lift-chair"]:
         save(clips["old-" + k], out / f"before-{k}.mp3")
     order = random.Random(911).sample(TEST, len(TEST))
     for n, k in enumerate(order, 1):
