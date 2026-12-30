@@ -178,7 +178,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var twice = Sites(Lift(Bowl("Bowl", -100, 100, -200, -100), Bowl("Bowl", -100, 100, -400, -250)));
             Assert.That(twice.SelectMany(s => s.Panels).Select(p => p.Name), Is.EqualTo(new[] { "Bowl" }));
-            var beside = Sites(Lift(Line("Run", (0, -12), (0, -600)), Bowl("Bowl", -100, 100, -200, -100), Bowl("Bowl", -100, 100, -400, -250)));
+            var beside = Sites(Lift(Line("Run", (0, -12), (0, -600)),
+                Bowl("Bowl", -100, 100, -200, -100), Bowl("Bowl", -100, 100, -400, -250)));
             Assert.That(beside.Single().Bowls.Select(p => p.Name), Is.EqualTo(new[] { "Bowl" }), "on a run's sign");
             var drawn = Sites(Lift(Line("Bowl", (0, -12), (0, -600)), Bowl("Bowl", -100, 100, -400, -100)));
             Assert.That(drawn.Single().Bowls, Is.Empty);
@@ -228,7 +229,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Bowl("Bowl", -300, -100, -300, -100));
             var site = Sites(f).Single();
             Assert.That(site.Panels.Select(p => p.Name), Is.EqualTo(new[] { "West", "East" }));
-            var place = new TrailSignPlace(f, "test", new TrailSignPlaceTests.Hill { Trees = 999 }, Array.Empty<(double, double, double)>());
+            var place = new TrailSignPlace(f, "test", new TrailSignPlaceTests.Hill { Trees = 999 },
+                Array.Empty<(double, double, double)>());
             Assert.That(place.Find(site, Wide(site), null, out var spot) && spot != null);
             Assert.That(place.WithBowls(site, spot.Value, Wide).Panels.Select(p => p.Name), Is.EqualTo(new[] { "Bowl", "West", "East" }));
         }
