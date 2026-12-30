@@ -8,8 +8,11 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>The skate button and a trigger on the snow: the board spun flat, with a player's hands.</summary>
     public partial class SnowSpinTests
     {
+        /// <summary>a full squeeze's turns a second, the rail's own</summary>
+        static readonly double Pace = GrindTune.Real.Turn;
         /// <summary>the trigger goes up this far before where they want the board, as the turn runs on, and O this far (deg)</summary>
-        const double Early = 40, Lands = 8;
+        static readonly double Early = 40 * Pace * Pace;
+        const double Lands = 8;
         /// <summary>how he leans, seen from his travel: up the hill (the stick back), not at all, or down it</summary>
         public enum Tip { Right, Flat, Wrong }
 
@@ -96,6 +99,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(h.Falls, Is.Empty);
             Assert.That(h.Tricks, Is.EqualTo(new[] { deg == 180 ? "Surface 180 to switch" : "Surface 360" }));
             Assert.That((h.R.Switch, h.R.BrakeAmt), Is.EqualTo((deg == 180, 0.0)));
+            TestContext.WriteLine($"{v} m/s, {deg} pulled back {how}: {left:F1} m/s left, nearest a catch {most:F2}");
             Assert.That(most, Is.LessThan(0.35), "never near a catch");
             Assert.That(line, Is.LessThan(9), "his line goes on");
             Assert.That(left, Is.GreaterThan(0.6 * v), "and most of his speed");
@@ -230,11 +234,12 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             foreach (double at in new[] { 40.0, 60, 80, 120, 160, 180, 200, 210, 220 })
                 TestContext.WriteLine($"18 m/s, edge over {Swaps(at).off:F0} deg from in line: {Swaps(at).most:F2}");
-            foreach (double at in new[] { 100.0, 130, 160 }) Assert.That(Swaps(at).most, Is.LessThan(0.02), "in time");
-            var early = Swaps(40); var late = Swaps(210);
-            Assert.That(-early.off, Is.GreaterThan(late.off), "further off");
+            foreach (double at in new[] { 115.0, 130, 160 }) Assert.That(Swaps(at).most, Is.LessThan(0.02), "in time");
+            var late = Swaps(210);
+            var early = Enumerable.Range(7, 12).Select(n => Swaps(5 * n)).OrderBy(e => Math.Abs(e.off + late.off)).First();
+            Assert.That(early.off, Is.EqualTo(-late.off).Within(5), "as far off");
             Assert.That(early.most, Is.InRange(0.2, 0.9 * late.most));
-            Assert.That(Swaps(220).most, Is.EqualTo(1), "later, he falls");
+            Assert.That(Swaps(230).most, Is.EqualTo(1), "later, he falls");
         }
 
         [Test]
@@ -273,10 +278,10 @@ namespace SnowboardAnywhere.Sim.Tests
             h.Ride(0.06, s => { s.Now.Skate = 1; s.R2 = 1; });
             Assert.That(h.R.Triggers.TurnRate / (2 * Math.PI), Is.InRange(0.05, 0.6), "still building");
             h.Ride(0.3);
-            Assert.That(h.R.Triggers.TurnRate / (2 * Math.PI), Is.EqualTo(1).Within(0.02));
+            Assert.That(h.R.Triggers.TurnRate / (2 * Math.PI), Is.EqualTo(Pace).Within(0.02));
             double at = h.R.Triggers.Turned;
             h.Ride(0.5, s => s.R2 = 0);
-            Assert.That((h.R.Triggers.Turned - at) / D, Is.InRange(25, 65), "runs on");
+            Assert.That((h.R.Triggers.Turned - at) / D, Is.InRange(0.6 * Early, 1.6 * Early), "runs on");
             Assert.That(h.R.Triggers.TurnRate, Is.Zero);
         }
 

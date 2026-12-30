@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (was * h.R.Edge < 0) { flat++; Assert.That(Math.Abs(Math.Sin(s.Turned)), Is.LessThan(0.42), "flat in line"); }
                 was = h.R.Edge;
             };
-            h.Ride(2.2, s => { s.Now.Skate = 1; Pull(s, side, depth); s.Y = -how; });
+            h.Ride(2.2 / Pace, s => { s.Now.Skate = 1; Pull(s, side, depth); s.Y = -how; });
             Assert.That(h.Falls, Is.Empty);
             Assert.That(most, Is.Zero);
             Assert.That(flat, Is.EqualTo(depth < 1 ? 1 : 4));
@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     if (on) up = Math.Max(up, h.R.Edge * Math.Sin(h.R.Triggers.Turned) / D);
                 }
             }
-            Keys(1.6, () => !done && Math.Abs(h.R.Triggers.Turned) < 345 * D);
+            Keys(1.6 / Pace, () => !done && Math.Abs(h.R.Triggers.Turned) < 345 * D);
             Assert.That(h.Falls.Count, Is.EqualTo(forward ? 1 : 0));
             if (forward) return;
             Assert.That(up, Is.GreaterThan(30), "up the hill with 1 or 3 still down");
