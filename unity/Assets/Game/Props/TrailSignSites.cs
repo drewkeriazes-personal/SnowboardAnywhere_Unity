@@ -55,13 +55,23 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the side to try first: 1 right of the way down, -1 left</summary>
         public int Side = 1;
         public List<TrailPanel> Panels = new List<TrailPanel>();
+        /// <summary>bowls for the rows it has left, the nearest first: on it only where it stands with them
+        /// (<see cref="TrailSignPlace.WithBowls"/>)</summary>
+        public IReadOnlyList<TrailPanel> Bowls = Array.Empty<TrailPanel>();
         public double X => Stations[0].X;
         public double Y => Stations[0].Y;
+
+        /// <summary>the same sign with these panels, left arrows at the top, as a rider's eye goes</summary>
+        public TrailSignSite With(IEnumerable<TrailPanel> panels) => new TrailSignSite
+        {
+            Id = Id, Reason = Reason, Stations = Stations, Else = Else, Side = Side,
+            Panels = panels.OrderBy(p => TrailSignSites.Turn(p.Leaves - Stations[0].Comes)).ToList(),
+        };
     }
 
     /// <summary>
-    /// Which signs a resort needs, from its run lines and lifts alone: the packs hold no real sign positions, so every place is
-    /// an estimate. A sign stands at a lift's top for the runs that start there, above a split while there is time to choose, and
+    /// Which signs a resort needs, from its run lines and lifts, and the ways into its bowls where they are known: the packs hold
+    /// no real sign positions, so every place is an estimate. A sign stands at a lift's top for the runs that start there, above a split while there is time to choose, and
     /// at the top of a run no other sign has named. Where it stands across the run is <see cref="TrailSignPlace"/>'s.
     /// </summary>
     public static class TrailSignSites
@@ -100,7 +110,13 @@ namespace SnowboardAnywhere.Game.Props
         public const int MostPanels = 7;
         const double Step = 5;
 
-        public static List<TrailSignSite> Of(Features features) => Of(features, RunLines.Of(features));
+        /// <param name="bowls">null: not known, so none is named</param>
+        public static List<TrailSignSite> Of(Features features, BowlWays bowls = null)
+        {
+            var sites = Of(features, RunLines.Of(features));
+            if (bowls != null) AddBowls(sites, bowls.Ways);
+            return sites;
+        }
 
         public static List<TrailSignSite> Of(Features features, IReadOnlyList<RunLine> lines)
         {
@@ -134,15 +150,47 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>more than a sign can hold goes on a second one, which finds its own place beside the first</summary>
         static IEnumerable<TrailSignSite> Halved(TrailSignSite s)
         {
-            // left arrows at the top, as a rider's eye goes
-            var panels = s.Panels.OrderBy(p => Turn(p.Leaves - s.Stations[0].Comes)).ToList();
-            for (int i = 0; i < panels.Count; i += MostPanels)
-                yield return new TrailSignSite
-                {
-                    Reason = s.Reason, Stations = s.Stations, Else = s.Else, Side = s.Side,
-                    Panels = panels.Skip(i).Take(MostPanels).ToList(),
-                };
+            var panels = s.With(s.Panels).Panels;
+            for (int i = 0; i < panels.Count; i += MostPanels) yield return s.With(panels.Skip(i).Take(MostPanels));
         }
+
+        /// <summary>
+        /// the bowls a rider can drop into, on the rows the signs at their lifts' tops have left. One with a row on none gets a
+        /// board at its nearest lift, last of all, so it takes no other sign's place
+        /// </summary>
+        /// <param name="ways">the shortest first</param>
+        static void AddBowls(List<TrailSignSite> sites, IReadOnlyList<BowlWay> ways)
+        {
+            // by where he gets off, not by the sign: that is a way past it
+            double Off(TrailSignSite s, BowlWay way) => s.Stations.Min(at => Geom2D.Length(at.Eye.x - way.Top[0], at.Eye.y - way.Top[1]));
+            var tops = sites.Where(s => s.Reason == TrailSignReason.LiftTop).ToDictionary(s => s, s => new List<TrailPanel>());
+            var named = new HashSet<string>();
+            foreach (var way in ways)
+            {
+                var here = tops.Where(t => Off(t.Key, way) < LiftsShare).OrderBy(t => Off(t.Key, way)).ToList();
+                if (here.Any(t => t.Value.Any(p => p.Name == way.Bowl.Name))) continue;
+                var room = here.FirstOrDefault(t => t.Key.Panels.Count + t.Value.Count < MostPanels);
+                if (room.Key == null) continue;
+                room.Value.Add(Panel(way));
+                named.Add(way.Bowl.Name);
+            }
+            foreach (var (site, bowls) in tops) site.Bowls = bowls;
+            var own = new List<TrailSignSite>();
+            foreach (var way in ways)
+            {
+                if (!named.Add(way.Bowl.Name)) continue;
+                var board = own.FirstOrDefault(s => s.Panels.Count < MostPanels && Off(s, way) < LiftsShare);
+                if (board == null)
+                    own.Add(board = new TrailSignSite { Reason = TrailSignReason.LiftTop, Stations = Past(way.Bottom, way.Top) });
+                board.Panels.Add(Panel(way));
+            }
+            sites.AddRange(Named(own.Select(s => s.With(s.Panels)).ToList()));
+        }
+
+        static TrailPanel Panel(BowlWay way) => new TrailPanel
+        {
+            Name = way.Bowl.Name, Difficulty = way.Bowl.Difficulty, Groomed = way.Bowl.Groomed, Leaves = way.Leaves,
+        };
 
         static List<TrailSignSite> Named(List<TrailSignSite> sites)
         {
@@ -290,13 +338,17 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        static List<TrailSignSite> LiftTops(Features features, IReadOnlyList<RunLine> lines)
-        {
-            var lifts = features.Lifts.Where(l => l.Stations != null && l.Stations.Length >= 2).Select(l =>
+        /// <summary>every lift with its lower and its upper end</summary>
+        internal static List<(LiftFeature lift, double[] bottom, double[] top)> LiftEnds(Features features) =>
+            features.Lifts.Where(l => l.Stations != null && l.Stations.Length >= 2).Select(l =>
             {
                 double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
                 return (lift: l, bottom: a[2] <= b[2] ? a : b, top: a[2] <= b[2] ? b : a);
             }).ToList();
+
+        static List<TrailSignSite> LiftTops(Features features, IReadOnlyList<RunLine> lines)
+        {
+            var lifts = LiftEnds(features);
             var signs = new List<(double[] top, List<RunLine> runs, TrailSignSite site)>();
             foreach (var (lift, bottom, top) in lifts)
             {

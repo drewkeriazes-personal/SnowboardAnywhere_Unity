@@ -50,6 +50,7 @@
     <Compile Include="../../unity/Assets/Game/Props/LampField.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BowlWays.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
     <Compile Include="../../unity/Assets/Game/Props/RunLines.cs" />
