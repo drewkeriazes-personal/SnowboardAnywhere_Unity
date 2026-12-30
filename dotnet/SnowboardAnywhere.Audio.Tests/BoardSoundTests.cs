@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Audio.Tests
                 knocks.Add(audio.log[0]);
                 audio.log.Clear();
             }
-            for (int i = 1; i < knocks.Count; i++) Assert.That(knocks[i].take, Is.Not.SameAs(knocks[i - 1].take), "never the same one twice running");
+            for (int i = 1; i < knocks.Count; i++)
+                Assert.That(knocks[i].take, Is.Not.SameAs(knocks[i - 1].take), "never the same one twice running");
             Assert.That(knocks.Select(k => k.rate).Distinct().Count(), Is.EqualTo(12), "nor at the same pitch");
         }
 
