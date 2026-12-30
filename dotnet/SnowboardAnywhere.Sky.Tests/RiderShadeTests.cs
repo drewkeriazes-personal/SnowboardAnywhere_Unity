@@ -31,18 +31,19 @@ namespace SnowboardAnywhere.Sky.Tests
             return j;
         }
 
-        /// <summary>a board or ski on the snow counts a little over it, so its shade is soft there; in the air it is where it is</summary>
-        static Func<Vector3, Vector3, bool> OnSnow((Vector3 Middle, Vector3 Along, Vector3 Across) p) =>
-            SkyCount.Plate(new Vector3(p.Middle.X, Math.Max(p.Middle.Y, SkyShade.Soft), p.Middle.Z), p.Along, p.Across);
+        /// <summary>a level board or ski lies on the snow at <paramref name="p"/>, or a hand off</summary>
+        static bool Covered(Vector3 p, (Vector3 Middle, Vector3 Along, Vector3 Across) b) => b.Middle.Y < SkyShade.Rests
+            && Math.Abs(Vector3.Dot(p - b.Middle, b.Along)) <= b.Along.Length() * (b.Along.Length() + 0.05f)
+            && Math.Abs(Vector3.Dot(p - b.Middle, b.Across)) <= b.Across.Length() * (b.Across.Length() + 0.05f);
 
         static List<Func<Vector3, Vector3, bool>> Body(RiderJoints j)
         {
             var b = new List<Func<Vector3, Vector3, bool>>
             {
                 SkyCount.Limb(j.Head, j.Head + new Vector3(0, 0.001f, 0), 0.14f), SkyCount.Limb(j.Hips, j.Chest, 0.17f),
-                OnSnow(j.Plate),
+                SkyCount.Plate(j.Plate.Middle, j.Plate.Along, j.Plate.Across),
             };
-            if (j.TwoPlates) b.Add(OnSnow(j.Second));
+            if (j.TwoPlates) b.Add(SkyCount.Plate(j.Second.Middle, j.Second.Along, j.Second.Across));
             foreach (var (knee, ankle, elbow, hand) in new[] { j.Left, j.Right })
             {
                 b.Add(SkyCount.Limb(ankle, knee, 0.08f));
@@ -72,6 +73,7 @@ namespace SnowboardAnywhere.Sky.Tests
                 for (float z = -1.55f; z < 3; z += 0.3f)
                 {
                     var p = new Vector3(x, 0, z);
+                    if (Covered(p, j.Plate) || j.TwoPlates && Covered(p, j.Second)) continue;
                     double miss = Math.Abs(shade.Share(p, Up) - SkyCount.Hidden(p, body));
                     if (miss > worst) (worst, where) = (miss, p);
                     all++;
@@ -159,35 +161,77 @@ namespace SnowboardAnywhere.Sky.Tests
                 Assert.AreEqual(SkyCount.Hidden(p, over), SkyShade.Plate(p, Up, middle, along, across), 0.03, $"{p}");
         }
 
-        /// <summary>the drawn base lies on the snow, give or take the millimetres between its triangles and the sim's plane</summary>
+        static readonly Vector3 Along = new Vector3(0.78f, 0, 0), Across = new Vector3(0, 0, 0.14f);
+
+        static float Board(Vector3 p, float over) => SkyShade.Over(p, Up, new Vector3(0, over, 0), Along, Across)
+            * SkyShade.Plate(p, Up, new Vector3(0, over, 0), Along, Across);
+
+        /// <summary>the snow drawn over a board that rides on it or in it must not show the board's shape</summary>
         [Test]
-        public void ABoardFlatOnTheSnowLeavesNoLineAtItsEdge([Values(-0.003f, 0, 0.003f)] float over)
+        public void ABoardOnOrInTheSnowLeavesNoPatchOnTheSnowOverIt(
+            [Values(0.05f, 0.02f, 0.003f, 0, -0.003f, -0.02f, -0.1f, -0.4f)] float over)
         {
             var j = Pose(false);
             j.Plate.Middle = new Vector3(0, over, 0);
-            var s = Shade(j);
-            foreach (var (from, way) in new[] { (new Vector3(0.7f, 0, 0), Vector3.UnitX), (new Vector3(0, 0, 0.06f), Vector3.UnitZ) })
-            {
-                float last = s.Share(from, Up), most = 0;
-                for (int mm = 2; mm <= 200; mm += 2)
+            var gone = j;
+            gone.Plate.Middle = new Vector3(0, -50, 0);
+            RiderShade with = Shade(j), without = Shade(gone);
+            for (float x = -1.2f; x <= 1.2f; x += 0.02f)
+                for (float z = -0.3f; z <= 0.3f; z += 0.02f)
                 {
-                    float now = s.Share(from + way * (mm / 1000f), Up);
-                    most = Math.Max(most, last - now);
-                    Assert.That(now, Is.LessThan(last + 0.002f), $"darkest at the board: {mm} mm along {way}");
-                    last = now;
+                    var p = new Vector3(x, 0, z);
+                    Assert.AreEqual(without.Share(p, Up), with.Share(p, Up), 1e-5, $"the board shows at {p}");
                 }
-                Assert.That(most, Is.LessThan(0.03f), $"the most it changes in 2 mm along {way}");
-            }
-            Assert.That(s.Share(new Vector3(0, 0, 0.14f), Up), Is.GreaterThan(0.4f), "and it is dark where they meet");
         }
 
         [Test]
-        public void ASunkBoardFadesOutAsItGoesDown()
+        public void ItComesInAsTheBoardLeavesTheSnowAndNoStepShowsWhereItEnds()
         {
-            float Hides(float deep) => SkyShade.Plate(new Vector3(0, 0, 0.1f), Up, new Vector3(0, -deep, 0), new Vector3(0.78f, 0, 0),
-                new Vector3(0, 0, 0.14f));
-            Assert.That(Hides(0.02f), Is.InRange(0.3f * Hides(0), 0.7f * Hides(0)), "2 cm down");
-            Assert.AreEqual(0, Hides(0.04f), 1e-4, "4 cm down");
+            float last = 0;
+            for (float over = 0.06f; over <= 0.13f; over += 0.01f)
+            {
+                float now = Board(Vector3.Zero, over);
+                Assert.That(now, Is.GreaterThan(last), $"{over} m over the snow");
+                last = now;
+            }
+            float whole = SkyShade.Plate(Vector3.Zero, Up, new Vector3(0, 0.16f, 0), Along, Across);
+            Assert.AreEqual(whole, Board(Vector3.Zero, 0.16f), 1e-6, "whole");
+            foreach (float over in new[] { 0.08f, 0.1f, 0.15f })
+                for (float x = 0.6f; x < 1; x += 0.002f)
+                {
+                    float here = Board(new Vector3(x, 0, 0), over), next = Board(new Vector3(x + 0.002f, 0, 0), over);
+                    Assert.AreEqual(here, next, 0.02f, $"past the tail, {over} m over");
+                }
+        }
+
+        [Test]
+        public void ATiltedBoardCountsByTheHeightOfItsOwnEnds()
+        {
+            var tilted = new Vector3(0.6f, 0.05f, 0);
+            float Past(float x) => SkyShade.Over(new Vector3(x, 0, 0), Up, new Vector3(0, 0.1f, 0), tilted, Across);
+            Assert.AreEqual(0, Past(-1.2f), 1e-3, "past the low end");
+            Assert.AreEqual(1, Past(1.2f), 1e-3, "past the high end");
+            var level = new Vector3(0.6f, 0.02f, 0);
+            float Far(float x) => SkyShade.Over(new Vector3(x, 0, 0), Up, new Vector3(0, 0.1f, 0), level, Across);
+            Assert.AreEqual(Far(0.7f), Far(3), 1e-3, "no higher the further off the snow is");
+            Assert.AreEqual(Far(-0.7f), Far(-3), 1e-3, "nor lower");
+        }
+
+        [Test]
+        public void HisPatchFirmsUpAllTheWayDownToTheSnow()
+        {
+            foreach (var p in new[] { new Vector3(0.27f, 0, 0.2f), new Vector3(0, 0, 0.3f) })
+            {
+                float last = 0;
+                // on the snow the board's own share goes
+                foreach (float lift in new[] { 3f, 2, 1.5f, 1, 0.7f, 0.5f, 0.3f, 0 })
+                {
+                    float now = Shade(Pose(true, lift), RiderShade.Linger).Share(p, Up);
+                    TestContext.WriteLine($"{p} {lift} m: {now:F3}");
+                    Assert.That(now, Is.GreaterThan(lift == 0 ? 0.93f * last : last), $"at {p}, {lift} m up");
+                    last = now;
+                }
+            }
         }
 
         [Test]

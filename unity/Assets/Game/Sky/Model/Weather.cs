@@ -65,14 +65,11 @@ namespace SnowboardAnywhere.Game.Sky
         public static Cover Drawn(Cover c, bool overview) => !overview ? c
             : c == Cover.Storm || c == Cover.Flurries ? Cover.Overcast : c == Cover.SunnySnow ? Cover.Few : c;
 
-        /// <summary>how flat the light leaves the snow (TS terrain.setFlatLight): 1 hides the most of its shape</summary>
-        public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
-
         /// <summary>
-        /// how much of the direct light a mountain's shade takes away, 0 to 1: as strong as a cast shadow, and none where the
-        /// light comes from all round
+        /// how grey the light on the snow is (TS terrain.setFlatLight): duller, and with less of the sky's blue. Its shape is lost
+        /// by this too, less where a deck has a bright side (FlatPull in TerrainSnow.hlsl)
         /// </summary>
-        public static double MountainShade(SkyLight l, Cover c) => l.Shadow * (1 - FlatLight(c));
+        public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
 
         /// <summary>
         /// U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them. Sunny snow has

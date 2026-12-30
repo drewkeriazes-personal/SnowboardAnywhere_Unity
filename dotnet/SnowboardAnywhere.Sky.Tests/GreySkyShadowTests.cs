@@ -3,7 +3,9 @@ using SnowboardAnywhere.Game.Sky;
 
 namespace SnowboardAnywhere.Sky.Tests
 {
-    /// <summary>The sun casts shadows in the sun and in sunny snow, and none under a grey sky, by day and under the moon.</summary>
+    /// <summary>
+    /// The sun casts whole shadows in the sun and in sunny snow, none in a storm, and a deck's bright side soft ones by day alone
+    /// </summary>
     public sealed class GreySkyShadowTests
     {
         static double Shadow(Cover cover, double sun)
@@ -11,15 +13,20 @@ namespace SnowboardAnywhere.Sky.Tests
             var light = new SkyLight(2500, 3000);
             Weather.Set(light, cover, false);
             light.Set(200, sun, sun);
-            Assert.AreEqual(light.Shadow, Weather.MountainShade(light, cover), "the mountains' shade goes with it");
-            if (light.Shadow == 0) Assert.AreEqual(0, CloudShade.StrengthOf(light, cover), "and the clouds'");
+            if (cover == Cover.Storm || Weather.IsOvercast(cover)) Assert.AreEqual(0, CloudShade.StrengthOf(light, cover), "and the clouds'");
             return light.Shadow;
         }
 
         [Test]
-        public void NoneUnderAGreySky([Values(Cover.Overcast, Cover.Flurries, Cover.Storm)] Cover cover,
-            [Values(40, 15, 2, -4, -30)] double sun) =>
-            Assert.That(Shadow(cover, sun), Is.Zero);
+        public void NoneInAStorm([Values(40, 15, 2, -4, -30)] double sun) => Assert.That(Shadow(Cover.Storm, sun), Is.Zero);
+
+        [Test]
+        public void ADecksBrightSideCastsThemUntilTheSunIsDown([Values(Cover.Overcast, Cover.Flurries)] Cover cover)
+        {
+            foreach (double sun in new[] { 40, 15, 6 }) Assert.That(Shadow(cover, sun), Is.EqualTo(SkyLight.BrightSide), $"{sun} degrees");
+            Assert.That(Shadow(cover, 2), Is.InRange(0.3, 0.5), "going");
+            foreach (double sun in new[] { -2, -4, -30 }) Assert.That(Shadow(cover, sun), Is.Zero, $"{sun} degrees, the moon included");
+        }
 
         [Test]
         public void WholeInEveryOther(

@@ -121,6 +121,15 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void HowMuchOfADecksLightComesFromTheSunsSideIsALiveNumber()
+        {
+            Assert.That(Args().BrightSide, Is.Null, "the game's own");
+            Assert.That(Args("-brightSide", "0.5").BrightSide, Is.EqualTo(0.5));
+            Assert.That(Args("-brightSide", "3").BrightSide, Is.EqualTo(1), "clamped");
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "brightSide").Live, Is.True);
+        }
+
+        [Test]
         public void HowStrongTheSkysShadeIsIsALiveNumber()
         {
             Assert.That(Args().SkyShade, Is.Null, "the game's own");

@@ -365,7 +365,7 @@ Shader "SnowboardAnywhere/Terrain"
                 Light sun = GetMainLight(); // the perf run's shadow lookups off: lit everywhere
                 TERM_BRANCH if (TERM_ON(TERM_SHADOW_LOOKUPS)) sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
-                float3 sunSide = sun.direction * (1.0 - flatL); // flat light leaves the bumps no sunny side
+                float3 sunSide = sun.direction * (1.0 - FlatPull()); // flat light leaves the bumps no sunny side
                 float mogK = 0.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sunSide, nMog, baseH);
                 SoftBumpShade(i.expo.zw, wSnow, sunSide, nMog, baseH); // a busy groomer's afternoon bumps
@@ -410,7 +410,7 @@ Shader "SnowboardAnywhere/Terrain"
                 base *= lerp(1.0, dye, wSnow * (1.0 - fd));
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
-                // the drawn trees' shadows past the real shadow map: none under a grey sky, on the canopy or with the sun down
+                // the drawn trees' shadows past the real shadow map: none with light from all round, on the canopy or with the sun down
                 float2 treeUV = covUV(pxy, _TerrainTreeMapRect);
                 float4 treeG = float4(ddx(treeUV), ddy(treeUV));
                 float shadeGate = smoothstep(_TerrainShadeNear.x, _TerrainShadeNear.y, dist);
@@ -474,7 +474,7 @@ Shader "SnowboardAnywhere/Terrain"
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, ReliefNormal(relief, ngW), reliefN));
                 nn = normalize(nn + float3(toEye.x, 0.0, toEye.y) * (FAR_CROWN_SIDE * fd * lerp(1.0, BARE_OPACITY, _ForestBare)));
-                nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
+                nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * FlatPull() * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
                 float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow
                     + rockR * rockCov + screeR * screeCov, 1.0, fd);
                 rough = lerp(rough, 0.25, iceK * snowW);

@@ -171,7 +171,7 @@ namespace SnowboardAnywhere.Game.Sky
             Sun.intensity = (float)(L.SunIntensity / Math.PI);
             Sun.shadowStrength = (float)L.Shadow;
             Shader.SetGlobalFloat(FlatLightId, (float)Weather.FlatLight(Drawn)); // every snow shader reads it
-            Shader.SetGlobalFloat(DiffuseId, 1 - (float)L.Shadow); // nor do the tracks' and prints' walls cast the sun's shadow
+            Shader.SetGlobalFloat(DiffuseId, 1 - (float)L.Shadow); // the shadows and the relief no shadow map holds
 
             ApplyFill();
             if (skyViewVersion != L.SkyViewVersion)

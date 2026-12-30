@@ -112,6 +112,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("skyShade", OptionKind.Number, true,
                 "how many times darker than life the soft shade under things is drawn under a grey sky; default 5, 1 is life, 0 none",
                 min: 0, max: 20, clamp: true),
+            new OptionSpec("brightSide", OptionKind.Number, true,
+                "how much of an overcast or light snow day's light comes from the sun's side: its shadows and the snow's shape; default 0.75, 0 is even",
+                min: 0, max: 1, clamp: true),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
                 "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("oldsnow", OptionKind.Flag, true,
@@ -453,6 +456,8 @@ namespace SnowboardAnywhere.Game.Options
         public string NoSkyShade => Text("noskyshade");
         /// <summary>times life; null for Sky.SkyShade.Strength</summary>
         public double? SkyShade => Num("skyShade");
+        /// <summary>null for Sky.SkyLight.BrightSide</summary>
+        public double? BrightSide => Num("brightSide");
         public bool NoForestSound => Has("noforestsound");
         public bool OldSnow => Has("oldsnow");
         public string Groomed => Text("groomed");

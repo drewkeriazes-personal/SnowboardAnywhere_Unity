@@ -14,6 +14,18 @@ namespace SnowboardAnywhere.Game.Sky
             set { if (Light.Sides == value) return; Light.Sides = value; ApplyClock(); }
         }
 
+        /// <summary>-brightSide: how much of a deck's light comes from the sun's side; null: <see cref="SkyLight.BrightSide"/></summary>
+        public double? BrightSide
+        {
+            set
+            {
+                double side = value ?? SkyLight.BrightSide;
+                if (Light.DeckSide == side) return;
+                Light.DeckSide = side;
+                ApplyClock();
+            }
+        }
+
         /// <summary>the probe's terms, in <see cref="SphericalHarmonicsL2"/>'s order</summary>
         const int Up = 1, North = 2, East = 3, EastUp = 4, UpNorth = 5, NorthSquare = 6, EastNorth = 7, EastSquare = 8;
 

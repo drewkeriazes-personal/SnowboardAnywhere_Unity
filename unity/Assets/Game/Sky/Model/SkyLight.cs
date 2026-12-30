@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Sky
         public bool Bluebird;
         /// <summary>snowstorm: no sky, grey dome, fog to about 400 m, flat light</summary>
         public bool Storm;
-        /// <summary>FEAT-078 overcast: grey deck, no sun disc, shadowless soft light, more haze</summary>
+        /// <summary>overcast: grey deck, no sun disc, soft light with a bright side (SkyLight.Deck.cs), more haze</summary>
         public bool Overcast;
         /// <summary>FEAT-084: thin high cloud on the dome</summary>
         public bool Cirrus;
@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>linear RGB, max 1 (TS env.sun.color), and intensity (three.js units, after the canopy)</summary>
         public readonly double[] SunColor = new double[3];
         public double SunIntensity;
-        /// <summary>sun shadow strength: 0 under an overcast deck</summary>
+        /// <summary>the main light's shadow strength: 1 in the sun, a deck's bright side, 0 in a storm</summary>
         public double Shadow;
         /// <summary>three.js toneMappingExposure</summary>
         public double Exposure;
@@ -135,7 +135,8 @@ namespace SnowboardAnywhere.Game.Sky
                 ApplyGolden(elevationDeg);
                 ApplyMidday(elevationDeg, ts);
             }
-            Shadow = Overcast || Storm ? 0 : 1; // a grey sky lights from all round: no sun to cast one
+            _side = Overcast && !Storm ? DeckSide * up : 0;
+            Shadow = Overcast || Storm ? _side : 1;
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);
             if (Night > 0) ApplyNight(azimuthDeg, trueElevationDeg);
@@ -160,6 +161,7 @@ namespace SnowboardAnywhere.Game.Sky
             SunIntensity = BaseSun * (1 - SnowConditions.CanopySun * c);
             HemiIntensity = BaseHemi * (1 - CanopyHemi * c);
             Rgb(HemiColor, BaseHemiColor[0] * (1 - CanopyCool[0] * c), BaseHemiColor[1] * (1 - CanopyCool[1] * c), BaseHemiColor[2]);
+            ApplyBrightSide();
             UpdateSides();
         }
 

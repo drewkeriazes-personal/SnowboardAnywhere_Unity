@@ -91,7 +91,8 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         public void LightAndAtmosphereMatchTs()
         {
             var fx = Fixture("light");
-            var sky = new SkyLight(fx.GetProperty("valleyY").GetDouble(), fx.GetProperty("viewerAlt").GetDouble());
+            var sky = new SkyLight(fx.GetProperty("valleyY").GetDouble(), fx.GetProperty("viewerAlt").GetDouble())
+                { DeckSide = 0 }; // TS's deck is even
             int n = 0, goldenRows = 0;
             foreach (var row in fx.GetProperty("light").EnumerateArray())
             {

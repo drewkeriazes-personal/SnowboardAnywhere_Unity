@@ -100,14 +100,19 @@ namespace SnowboardAnywhere.Game.Sky
             float t = Math.Clamp((Vector3.Distance(p, Middle) - FadeFrom) / (Reach - FadeFrom), 0, 1);
             if (t >= 1) return 0;
             float board = 0, open = 1;
+            Span<float> over = stackalloc float[Plates];
             for (int i = 0; i < PlateCount; i++)
-                board += SkyShade.Plate(p, up, Xyz(Plate[i * 3]), Xyz(Plate[i * 3 + 1]), Xyz(Plate[i * 3 + 2]));
+            {
+                Vector3 middle = Xyz(Plate[i * 3]), along = Xyz(Plate[i * 3 + 1]), across = Xyz(Plate[i * 3 + 2]);
+                over[i] = SkyShade.Over(p, up, middle, along, across);
+                board += over[i] * SkyShade.Plate(p, up, middle, along, across);
+            }
             for (int i = 0; i < Limbs; i++)
             {
                 Vector3 a = Xyz(Limb[i * 2]), b = Xyz(Limb[i * 2 + 1]);
                 float radius = Limb[i * 2].W, share = SkyShade.Limb(p, up, a, b, radius), hidden = 0;
                 for (int k = 0; k < PlateCount; k++)
-                    hidden += (Behind(k, p, up, Vector3.Lerp(a, b, 0.25f), radius)
+                    hidden += over[k] * (Behind(k, p, up, Vector3.Lerp(a, b, 0.25f), radius)
                         + Behind(k, p, up, Vector3.Lerp(a, b, 0.75f), radius)) / 2;
                 open *= 1 - share * (1 - Math.Min(1, hidden));
             }

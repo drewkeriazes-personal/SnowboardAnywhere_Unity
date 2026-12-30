@@ -60,6 +60,9 @@ float3 snowTone(float3 wp, float dist, float pixM)
     return lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
 }
 
+// how much of its shape the snow loses to the light, 0 to 1: the grey of the day, less where a deck has a bright side
+float FlatPull() { return _TerrainFlat * _SunDiffuse; }
+
 // the blue a snow surface (the share `snow` of it) takes from the sky's fill: under a grey sky most of it goes
 float3 SkyTint(float snow) { return lerp(1.0, SHADE_TINT, snow * (1.0 - 0.6 * _TerrainFlat)); }
 

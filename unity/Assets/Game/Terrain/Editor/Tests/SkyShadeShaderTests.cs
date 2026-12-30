@@ -101,7 +101,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 Assert.AreEqual(want, got[i], 0.02, $"at {at[i].x - foot.X:F2}, {at[i].z - foot.Z:F2}");
                 darkest = Math.Min(darkest, got[i]);
             }
-            Assert.Less(darkest, lift > 0 ? 0.8f : 0.4f, "there is a shade to compare");
+            Assert.Less(darkest, lift > 0 ? 0.8f : 0.5f, "there is a shade to compare");
             _globals.Rider(null);
             Assert.That(Left(at, n), Is.All.EqualTo(1f), "none with him gone");
         }
@@ -117,7 +117,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var n = new Vector4[Points];
             for (int i = 0; i < Points; i++) (at[i], n[i]) = (new Vector3(foot.X, foot.Y, foot.Z + 0.2f + i * 0.001f), Vector3.up);
             double life = SkyShade.Dark * shade.Share(new V3(foot.X, foot.Y, foot.Z + 0.5f), V3.UnitY);
-            var cases = new (float, double?, double)[] { (1, null, SkyShade.Strength), (1, 2, 2), (1, 0, 0), (0, 5, 1) };
+            var cases = new (float, double?, double)[] { (1, null, SkyShade.Strength), (1, 2, 2), (1, 0, 0), (0.25f, null, SkyShade.Strength), (0, 5, 1) };
             foreach (var (diffuse, asked, used) in cases)
             {
                 Shader.SetGlobalFloat("_SunDiffuse", diffuse);

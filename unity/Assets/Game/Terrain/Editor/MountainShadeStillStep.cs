@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
         public override void BeforeRender(StillScene scene, EyePose pose)
         {
             double[] light = scene.Sky.Light.LightDirPack;
-            double strength = Weather.MountainShade(scene.Sky.Light, scene.Sky.Drawn);
+            double strength = scene.Sky.Light.Shadow;
             var clock = Stopwatch.StartNew();
             bool baking = _shade.On && !_shade.Ready;
             for (_shade.Frame(light, strength, 1); !_shade.Settled(light); _shade.Frame(light, strength, 1))

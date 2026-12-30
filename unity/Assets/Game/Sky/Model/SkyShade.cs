@@ -25,10 +25,14 @@ namespace SnowboardAnywhere.Game.Sky
         /// </summary>
         public const double Strength = 5;
         /// <summary>
-        /// a plate's corners count at least this far over the snow (m), so its shade has no hard edge where it lies on it; one sunk
-        /// this deep is gone
+        /// a plate's corners count at least this far over the snow (m), so its shade has no hard edge where one side of it touches
         /// </summary>
         public const float Soft = 0.04f;
+        /// <summary>
+        /// how far over a point of snow a plate has to stand to hide any of its sky, and all it hides (m). The snow drawn over a
+        /// board that lies on it or in it, and its track pulled a hand toward the camera, sees the sky and not the board
+        /// </summary>
+        public const float Rests = 0.05f, Stands = 0.15f;
 
         /// <summary>
         /// what is taken of the sky's light where things hide <paramref name="hidden"/> of it: a faint shade
@@ -41,22 +45,28 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>
         /// A flat plate about <paramref name="middle"/>, reaching <paramref name="along"/> and <paramref name="across"/> either way,
         /// from <paramref name="p"/> on snow facing <paramref name="up"/> (Lambert's formula for a polygon). What is nearer the
-        /// snow's plane than <see cref="Soft"/>, or under it, is lifted that far over it.
+        /// snow's plane than <see cref="Soft"/>, or under it, is lifted that far over it. <see cref="Over"/> says how much of it counts.
         /// </summary>
         public static float Plate(Vector3 p, Vector3 up, Vector3 middle, Vector3 along, Vector3 across)
         {
             Vector3 m = middle - p;
-            float high = -Soft;
-            Vector3 Corner(Vector3 c)
-            {
-                float h = Vector3.Dot(c, up);
-                high = Math.Max(high, h);
-                return Vector3.Normalize(c + up * Math.Max(0, Soft - h));
-            }
+            Vector3 Corner(Vector3 c) => Vector3.Normalize(c + up * Math.Max(0, Soft - Vector3.Dot(c, up)));
             Vector3 a = Corner(m - along - across), b = Corner(m + along - across), c = Corner(m + along + across),
                 d = Corner(m - along + across);
             float sum = Edge(a, b, up) + Edge(b, c, up) + Edge(c, d, up) + Edge(d, a, up);
-            return (float)(Math.Abs(sum) / (2 * Math.PI)) * Math.Min(1, 1 + high / Soft);
+            return (float)(Math.Abs(sum) / (2 * Math.PI));
+        }
+
+        /// <summary>
+        /// 0 to 1: how far the plate stands clear over <paramref name="p"/>, by its place nearest to there, so nothing steps where
+        /// it ends
+        /// </summary>
+        public static float Over(Vector3 p, Vector3 up, Vector3 middle, Vector3 along, Vector3 across)
+        {
+            Vector3 m = middle - p;
+            float Nearest(Vector3 reach) => Math.Clamp(-Vector3.Dot(m, reach) / Math.Max(reach.LengthSquared(), 1e-6f), -1, 1);
+            float t = Math.Clamp((Vector3.Dot(m + along * Nearest(along) + across * Nearest(across), up) - Rests) / (Stands - Rests), 0, 1);
+            return t * t * (3 - 2 * t);
         }
 
         static float Edge(Vector3 a, Vector3 b, Vector3 up)

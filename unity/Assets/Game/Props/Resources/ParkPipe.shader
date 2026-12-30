@@ -149,7 +149,7 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float2 lumps = fbm2G(float2(s, i.sheet.y) * 0.45, max(pix.x, pix.y) * 0.45) * 0.09 * onWall;
                 n = normalize(n - along * lumps.x - across * sign(i.sheet.y + 1e-5) * lumps.y);
                 float flatL = _TerrainFlat;
-                n = normalize(lerp(n, float3(0.0, 1.0, 0.0), 0.6 * flatL));
+                n = normalize(lerp(n, float3(0.0, 1.0, 0.0), 0.6 * FlatPull()));
                 float rough = 0.9 * lerp(0.6, 1.1, flatL) * (1.0 - onWall * (0.12 + 0.42 * cutter.ice));
 
                 // the walls hide some of the sky from the floor and from each other

@@ -123,6 +123,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             sky.CloudTime = Args.Number("-cloudtime", 0);
             sky.CloudShadows = !Options.NoCloudShade;
             sky.SkySides = !Options.NoSkySide;
+            sky.BrightSide = Options.BrightSide;
             foreach (var asked in poses)
             {
                 scene.View = asked;
