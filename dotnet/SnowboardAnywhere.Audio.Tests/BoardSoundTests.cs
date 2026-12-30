@@ -80,6 +80,50 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
+        public void GettingOnAndOffALiftPlaysRecordingsAndNeverBeeps()
+        {
+            var clunks = Enumerable.Range(1, 3).Select(i => SoundTakesTests.Noise(0.2 * i, seed: (uint)i)).ToArray();
+            var audio = Audio((WorldTakes.FolderOf(WorldSlot.LiftClunk), clunks),
+                (SoundTakes.FolderOf(BoardSlot.LandGroomed), new[] { SoundTakesTests.Noise(0.3, seed: 9) }));
+            var r = new RockScrapeTests.Riding { onGround = true };
+            Ride(audio, r, 1);
+            Take last = null;
+            for (int lap = 0; lap < 8; lap++)
+            {
+                audio.log.Clear();
+                r.onLift = true;
+                Ride(audio, r, 1);
+                Assert.That(audio.log, Has.Count.EqualTo(1), "the seat, and no tone");
+                var seat = audio.log[0];
+                Assert.That(seat.take, Is.Not.Null.And.Not.SameAs(last), "a recording, not the last one again");
+
+                audio.log.Clear();
+                r.onLift = false;
+                Ride(audio, r, 1);
+                Assert.That(audio.log, Has.Count.EqualTo(2), "the board on the snow, then the empty chair");
+                Assert.That(audio.log.Select(v => v.take), Has.None.Null);
+                Assert.That(audio.log[1].take, Is.Not.SameAs(seat.take));
+                Assert.That(audio.log[0].take, Is.Not.SameAs(audio.log[1].take), "getting off is not getting on");
+                last = audio.log[1].take;
+            }
+        }
+
+        [TestCase(BoardSlot.Powder, BoardSlot.LandPowder)]
+        [TestCase(BoardSlot.Groomed, BoardSlot.LandGroomed)]
+        [TestCase(BoardSlot.Ice, BoardSlot.LandIce)]
+        public void SteppingOffALiftSoundsLikeTheSnowAtTheTop(BoardSlot top, BoardSlot landing)
+        {
+            var landings = new[] { BoardSlot.LandPowder, BoardSlot.LandGroomed, BoardSlot.LandIce };
+            var audio = Audio(landings.Select(s => (SoundTakes.FolderOf(s), new[] { SoundTakesTests.Noise(0.1 * (int)s) })).ToArray());
+            var chair = On(BoardSlot.Groomed);
+            chair.onLift = true;
+            Ride(audio, chair, 1);
+            audio.log.Clear();
+            Ride(audio, On(top, 0.2), 0.2);
+            Assert.That(audio.log.Single().take.Seconds, Is.EqualTo(0.1 * (int)landing).Within(0.02));
+        }
+
+        [Test]
         public void YourOwnChairHasALowRollThatSlowlySwellsAndStopsWhenYouStepOff()
         {
             var motor = Enumerable.Range(1, 2).Select(i => SoundTakesTests.Noise(6, seed: (uint)i)).ToArray();
