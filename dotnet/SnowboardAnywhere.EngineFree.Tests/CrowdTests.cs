@@ -258,11 +258,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             Assert.That(g.Line.Run, Is.EqualTo(1), "joined the line that runs on");
             Assert.That(jump, Is.LessThan(2.5), "with no jump in any frame");
-            // alone: it stops and stands, then goes once out of sight
+            // alone: he was put down 2 m from the end at riding speed, so he brakes past it, stands, and goes once out of sight
             var lone = On(With(Run("intermediate", 0, 0, 400)));
             lone.Cap = 0;
             var h = lone.Add(lone.Lines.Lines[0], lone.Lines.Lines[0].Length - 2);
-            for (int i = 0; i < 10 && h.State != CrowdState.Stand; i++) lone.Step(0.1, p, 1, 0, true);
+            const double brakes = 8; // s
+            for (double t = 0; t < brakes && h.State != CrowdState.Stand; t += 0.1) lone.Step(0.1, p, 1, 0, true);
             Assert.That(h.State, Is.EqualTo(CrowdState.Stand));
             for (int i = 0; i < 700 && lone.Riders.Count > 0; i++) lone.Step(0.1, p, -1, 0, true); // looking away
             Assert.That(lone.Riders, Is.Empty, "gone after its stop, unseen");
