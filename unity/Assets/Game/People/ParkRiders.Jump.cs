@@ -189,11 +189,8 @@ namespace SnowboardAnywhere.Game.People
             double nz = ride.LipN[2] + (ride.DownN[2] - ride.LipN[2]) * u, l = Geom2D.Length(nx, ny, nz);
             g.Nx = nx / l; g.Ny = ny / l; g.Nz = nz / l;
             ride.Body = ParkBody.InAir(ride.AirT, fly.Time, ride.Trick);
-            double turned = ParkTrick.Share(ride.AirT, fly.Time);
-            double pushed = ride.Trick.Pushed(ride.AirT, fly.Time);
-            g.Turned = ride.TurnedFrom + ride.Trick.Spin * turned + pushed;
-            g.Tipped = pushed / 2; // the board comes up on the side it is pushed to
-            g.Flipped = ride.Trick.Flip * turned;
+            (g.Turned, g.Flipped, g.Tipped) = ride.Trick.At(ride.AirT, fly.Time);
+            g.Turned += ride.TurnedFrom;
             return dt - part;
         }
 

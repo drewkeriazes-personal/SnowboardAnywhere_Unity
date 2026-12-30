@@ -150,6 +150,13 @@ namespace SnowboardAnywhere.Game.People
             return u < 1 - slows ? top * (u - starts / 2) : 1 - top * (1 - u) * (1 - u) / (2 * slows);
         }
 
+        /// <summary>how far round, over and to the left he is `t` s into `whole` (deg); a pushed board comes up on that side</summary>
+        public (double turned, double flipped, double tipped) At(double t, double whole)
+        {
+            double share = Share(t, whole), pushed = Pushed(t, whole);
+            return (Spin * share + pushed, Flip * share, pushed / 2);
+        }
+
         /// <summary>how far the board is pushed round then (deg): out once he has hold of it, and back as he lets go</summary>
         public double Pushed(double t, double whole)
         {

@@ -65,9 +65,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                 for (int i = 0; i < Tricks.Length; i++)
                 {
                     var (ahead, right, up, skis, faces, trick, into) = Tricks[i];
-                    double share = ParkTrick.Share(into * whole, whole);
-                    Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick),
-                        trick.Spin * share + trick.Pushed(into * whole, whole), trick.Flip * share, trick.Pushed(into * whole, whole) / 2);
+                    var (turned, flipped, tipped) = trick.At(into * whole, whole);
+                    Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick), turned, flipped, tipped);
                 }
                 return;
             }
