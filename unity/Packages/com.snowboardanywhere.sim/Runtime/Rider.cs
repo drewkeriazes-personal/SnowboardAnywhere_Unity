@@ -117,6 +117,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the `-grind` knobs; null rides the jump mode's, and Press balance Off always the plain grind</summary>
         public GrindTune GrindKnobs;
         public GrindTune GrindTune => PressMode == PressMode.Off ? GrindTune.Off(JumpMode) : GrindKnobs ?? GrindTune.For(JumpMode);
+        /// <summary>the spin on the snow's feel numbers (`-spin`)</summary>
+        public SpinTune SpinTune = SpinTune.Real;
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;

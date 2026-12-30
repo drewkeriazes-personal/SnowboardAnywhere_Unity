@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.Sim
             var n = c.N; var F = c.F; var snow = c.Snow;
             double ax = c.Ax, ay = c.Ay, hx = c.Hx, hy = c.Hy, lx = c.Lx, ly = c.Ly, spd = c.Spd, powder = c.Powder, deepPow = c.DeepPow, gripBase = c.GripBase;
             // ---- FEAT-148 hard carve: the squat key held while steering drives the edge in (eased over HardIn)
-            bool hardWant = input.Squat && Math.Abs(input.Steer) > HardSteer && !input.Brake && r.BrakeAmt == 0 && !r.Pressing && spd > HardMinSpeed;
+            bool hardWant = input.Squat && Math.Abs(input.Steer) > HardSteer && !input.Brake && r.BrakeAmt == 0
+                && !r.Pressing && !r.Triggers.Flat && spd > HardMinSpeed;
             r.HardCarve = hardWant ? Math.Min(1, r.HardCarve + dt / HardIn) : Math.Max(0, r.HardCarve - dt / HardIn);
             double H = r.HardCarve;
 
@@ -80,7 +81,8 @@ namespace SnowboardAnywhere.Sim
             double pivotRate = (input.Steer * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, input.Steer) * Yaw(c, 0, H)) * (1 - r.BrakeAmt);
             if (r.FallLine > 0 && spd < 1 && fall > 0.03 && input.Steer * gLat < 0) pivotRate *= spd;
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
-            double turnRate = carveRate + pivotRate + fallRate + c.LinePull;
+            double along = SnowSpin.Turns(r);
+            double turnRate = carveRate * along + pivotRate * along + fallRate * Math.Abs(along) + c.LinePull;
             // FEAT-053 chop: a small random jolt every ChopGap s or so, from the seeded rng so replays match
             if (snow.jolt > 0.05 && spd > 2 && Swing.Straight(r))
             {
@@ -184,7 +186,7 @@ namespace SnowboardAnywhere.Sim
         internal static bool Settling(Rider r, RideStep c)
         {
             if (r.Steps >= r.SettleTo) return false;
-            // spun flat, his heading is his travel already
+            // spun on the snow, his heading is his travel already
             if (r.Triggers.Flat || Math.Abs(r.Vx * c.Lx + r.Vy * c.Ly) > Math.Sin(CatchSlip) * c.Spd) return true;
             r.SettleTo = 0;
             return false;

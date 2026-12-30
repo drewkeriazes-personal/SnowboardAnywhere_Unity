@@ -149,7 +149,8 @@ namespace SnowboardAnywhere.Sim
             if (spd < 0.3 && !input.Tuck && fall > 0.03 && r.SlopeDeg < 55 && r.Skate == SkateState.None)
             {
                 double across = Math.Abs(Math.Sin(r.BoardYaw - Math.Atan2(n[0], n[1])));
-                bool held = r.FallLine <= 0 || -Geom2D.Sign(gLat) * r.Edge > StandEdge * r.FallLine || r.BrakeAmt > 0.5;
+                bool held = r.FallLine <= 0 || -Geom2D.Sign(gLat) * r.Edge > StandEdge * r.FallLine || r.BrakeAmt > 0.5
+                    || SnowSpin.Holding(r);
                 if (across > 0.75 && held) { r.Vx = r.Vy = 0; ax = ay = 0; }
             }
             // FEAT-139: going backwards along the heading, the steering axis turns round to the direction of travel

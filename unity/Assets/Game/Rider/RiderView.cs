@@ -70,6 +70,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float LEAN_RATE = 8, BOARD_RATE = 5;
         /// <summary>how fast he comes round (1/s) from a pipe's wall to stand over the deck he is thrown out on</summary>
         const float DECK_TURN = 5;
+        /// <summary>how low he rides spinning on the snow, as a share of the hardest brake's crouch</summary>
+        const float SPIN_LOW = 0.35f;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
@@ -250,7 +252,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         bool Incline(SimRider r, float dt)
         {
             float brakeG = Facing * (float)(r.BrakeSide * r.BrakeAcc / 9.81);
-            float latG = Facing * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
+            // spun on the snow the board is off his line, so what the turn throws him to is measured on the board
+            float turned = r.Triggers.Flat ? Mathf.Cos((float)r.Triggers.Turned) : 1;
+            float latG = Facing * turned * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
             bool live = r.OnGround && !seated && r.Crashed <= 0;
             float edgeAhead = live ? (float)(r.PredictEdge(LeadHips) - r.Edge) : 0;
             float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.BrakeAmt);
@@ -333,7 +337,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 t.hipsY = hy;
             }
             // knees bent and hips low in proportion to how hard the brake's edge bites
-            float bite = b * Mathf.Min(1, (float)r.BrakeAcc / 8);
+            float bite = Mathf.Max(b, (float)r.Triggers.Over) * Mathf.Min(1, (float)r.BrakeAcc / 8);
+            // spinning on the whole board he stays low over both feet
+            if (r.Triggers.Flat) bite = Mathf.Max(bite, SPIN_LOW);
             if (bite > 0) { t.LerpTo(P.crouch, 0.45f * bite); t.hipsY -= 0.05f * bite; }
             return roll;
         }

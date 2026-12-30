@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Sim
         {
             var s = r.Triggers;
             if (!s.Buttering && s.Side == 0) return false;
-            if (s.Flat && !r.InPipe) { SnowSpin.Step(r, c, dt); return true; }
+            if (s.Flat && !r.InPipe) return SnowSpin.Step(r, c, dt, input);
             bool pressed = Pressed(r, input) && !r.InPipe;
             if (!s.Buttering)
             {
@@ -107,20 +107,21 @@ namespace SnowboardAnywhere.Sim
         static void Slide(Rider r, RideStep c, double dt)
         {
             var s = r.Triggers;
-            double across = Scrub(r, c);
+            double across = Set(r, c);
+            c.Plough = Mu * G * across;
             double hang = Math.Min(1, Math.Max(0, (c.Spd - HangFrom) / (HangFull - HangFrom)))
                 * Math.Min(1, Math.Max(0, (across - 0.5) / 0.3));
             s.Hang = hang > 0 ? s.Hang + hang * dt / HangFor : 0;
         }
 
-        /// <summary>the flat base set down as far round as it is turned, and its drag; returns how far across it is (0..1)</summary>
-        internal static double Scrub(Rider r, RideStep c)
+        /// <summary>the board set down as far round as it is turned; returns how far across it is (0..1)</summary>
+        internal static double Set(Rider r, RideStep c)
         {
             double turned = r.Triggers.Turned, across = Math.Abs(Math.Sin(turned));
             if (c.Spd > 0.5) r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
             r.BoardYaw = r.Heading + turned;
             r.Slip = turned;
-            c.Swing = across; c.Plough = Mu * G * across;
+            c.Swing = across;
             return across;
         }
 
@@ -150,10 +151,10 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>out of the butter with the board where it is, as a swing across from the nearer end</summary>
-        internal static void Lay(Rider r)
+        internal static void Lay(Rider r, bool sketchy = false)
         {
             var s = r.Triggers;
-            if (s.Flat) SnowSpin.Name(r);
+            if (s.Flat) SnowSpin.Name(r, sketchy);
             double end = Math.Round(s.Turned / Math.PI), off = s.Turned - end * Math.PI;
             Round(r, (int)Math.Abs(end));
             s.Square();
@@ -183,7 +184,7 @@ namespace SnowboardAnywhere.Sim
             var s = r.Triggers;
             if (!s.Buttering) return;
             // a turn made flat on the snow has its own name: only what is past its last half is the air's
-            if (s.Flat) SnowSpin.Name(r);
+            if (s.Flat) { SnowSpin.Name(r, false); SnowSpin.Unbrake(r); }
             r.Heading += s.Turned; r.Spin += s.Flat ? s.Turned - Math.Round(s.Turned / Math.PI) * Math.PI : s.Turned;
             r.BoardYaw = r.Heading;
             s.Square();

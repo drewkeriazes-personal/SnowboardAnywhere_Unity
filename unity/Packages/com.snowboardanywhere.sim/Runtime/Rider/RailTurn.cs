@@ -45,11 +45,12 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>`rate` (rad/s) one step on, for a trigger squeezed `depth` deep to `side`; on the snow too (<see cref="SnowSpin"/>)</summary>
-        internal static double Pace(Rider r, double rate, double side, double depth, double dt)
+        internal static double Pace(Rider r, double rate, double side, double depth, double dt,
+            double build = BuildIn, double stop = StopIn)
         {
             double most = Most(r), want = side * most * Math.Pow(Math.Min(1, depth / FullAt), Fine);
             bool builds = want * rate >= 0 && Math.Abs(want) > Math.Abs(rate);
-            double step = most * dt / (builds ? BuildIn : StopIn);
+            double step = most * dt / (builds ? build : stop);
             return rate + Math.Max(-step, Math.Min(step, want - rate));
         }
 

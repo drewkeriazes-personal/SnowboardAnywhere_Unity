@@ -51,6 +51,11 @@ namespace SnowboardAnywhere.Sim
         public bool Buttering;
         /// <summary>it is a flat one, with no press (<see cref="SnowSpin"/>)</summary>
         public bool Flat;
+        /// <summary>that one set down again, for his edge to stop him or not, and how far across it was with none (rad)</summary>
+        public bool Planted;
+        public double Short;
+        /// <summary>how far across that one is (0..1)</summary>
+        public double Over => Flat ? Math.Abs(Math.Sin(Turned)) : 0;
         /// <summary>how near that one is to a catch a moment from now (0..1), for the warning; a butter's is <see cref="Hang"/></summary>
         public double Soon;
         public double Warns => Flat ? Soon : Hang;
@@ -66,7 +71,11 @@ namespace SnowboardAnywhere.Sim
         public double Deepest;
 
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = Flat = false; Turned = TurnRate = Hang = Soon = Stood = Load = 0; Set = false; }
+        public void Square()
+        {
+            Swung = Caught = Buttering = Flat = Planted = Set = false;
+            Turned = TurnRate = Hang = Soon = Short = Stood = Load = 0;
+        }
 
         public void Clear()
         {
@@ -114,7 +123,7 @@ namespace SnowboardAnywhere.Sim
         /// the snow takes `LoadIn` (s) to load up under a squeeze to the end, however quick the finger; from then on his ankles
         /// follow it at once, a full press or let-up in `Ankles`
         /// </summary>
-        const double LoadIn = 0.33, Ankles = 0.1;
+        internal const double LoadIn = 0.33, Ankles = 0.1;
         /// <summary>the bite of a slammed trigger before that, against a depth (0..1)</summary>
         const double Slammed = 0.2;
         /// <summary>the stick's turn with the board all the way across, against the carve's: thrown into it, and the other way</summary>
@@ -163,7 +172,8 @@ namespace SnowboardAnywhere.Sim
             // back, he sits back a little: it never lifts an end
             if (r.OnGround && !r.Grinding && riding.Lean == 0 && !riding.JumpHeld) riding.Lean = SitBack * Math.Min(0, riding.Fore);
             s.Steer = raw.Steer;
-            Downhill.Step(r, riding, dt);
+            // spinning, the stick is his edge and nothing else
+            if (!s.Flat) Downhill.Step(r, riding, dt);
             return riding;
         }
 

@@ -4,47 +4,76 @@ using static SnowboardAnywhere.Sim.Tuning;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// The board spun flat under him on the snow, in Realistic: the skate button held and a trigger, round to its side at the
-    /// rail's own pace (<see cref="RailTurn"/>), left where it is once the trigger is let go. A <see cref="Butter"/> with no press.
-    /// A flat board is safe. The edge that faces his travel catches when it is down as the board comes across. The button let go, the
-    /// triggers swing the board from where it is. Unity-only (no TS twin).
+    /// The board spun under him on the snow, in Realistic: the skate button held and a trigger, round to its side with no stop, like
+    /// a <see cref="Butter"/> on the whole board. Across his travel only the edge up the hill holds him: the stick tips the board
+    /// onto it, the other way each half turn, and the more it is tipped the more it brakes. Flat, or on the edge that leads, he
+    /// catches. The button let go sets the board down as it is (<see cref="SwingState.Planted"/>): in line he rides on, across his
+    /// edge stops him or he falls. Unity-only (no TS twin).
     /// </summary>
     static class SnowSpin
     {
-        /// <summary>no edge catches under `Calm` m/s, and it is as bad as speed alone makes it from `Fast`</summary>
-        const double Calm = 4, Fast = 18;
+        /// <summary>no edge catches under `Calm` m/s; it is as bad as speed alone makes it from `Fast`, set down from `Sure`</summary>
+        const double Calm = 4, Fast = 18, Sure = 7;
         /// <summary>how far across (its sine) the danger starts, and all of it is there</summary>
         const double From = 0.35, Full = 0.85;
-        /// <summary>
-        /// the share of the way to a catch each second square across at `Fast` with the leading edge all the way down (`Set` rad), and
-        /// what drains each second in line or on the other edge
-        /// </summary>
-        const double Rate = 5.5, Set = 50 * D2R, Drains = 2.5;
-        /// <summary>he is warned of what is this far ahead at the pace he turns (s): seen late, he can still let go</summary>
-        const double Ahead = 0.25;
+        /// <summary>the leading edge down this far (rad) is as bad as it gets, and counts as `Worse` further across (rad)</summary>
+        const double Digs = 25 * D2R, Worse = 15 * D2R;
+        /// <summary>what drains of the way to a catch each second, in line or held up by his edge</summary>
+        const double Drains = 2.5;
+        /// <summary>he is warned of what is this far ahead at the pace he turns and tips (s)</summary>
+        const double Ahead = 0.2;
+        /// <summary>set down further across than this (rad) his edge stops him; nearer, he rides on</summary>
+        const double Stays = Math.PI / 4;
+        /// <summary>set down, how fast the turn stops (s), and the board comes round where no edge holds it (1/s, at most rad/s)</summary>
+        const double StopIn = 0.04, Close = 6, CloseMost = 1.8;
+        /// <summary>the share of an edge's turn that bends his line while the board is loose under him</summary>
+        const double Smears = 0.35;
+        /// <summary>slow, he can tip the board less, and this share of <see cref="SpinTune.Guard"/> holds him</summary>
+        const double Least = 0.3;
+        /// <summary>the jolt of a crooked one, a wobbly landing's</summary>
+        const double Jolt = 0.6;
 
         /// <summary>the skate button is this spin's and not a skate's: a trigger is down with it, or was and the board is still his</summary>
         internal static bool Holds(Rider r, Input raw) =>
             raw.Skate && (r.Triggers.Flat || raw.AcrossLeft > 0 || raw.AcrossRight > 0)
             && Swing.On(r) && r.Discipline == Discipline.Board && r.OnGround && !r.Grinding && !r.InPipe
-            && !raw.JumpHeld && !raw.Brake && Math.Abs(raw.Lean) <= 0.5;
+            && !raw.JumpHeld && !raw.Brake && !Presses(r, raw);
+
+        /// <summary>he presses an end: mid-spin only once his weight is on it, and it is a butter from there</summary>
+        static bool Presses(Rider r, Input raw) => Math.Abs(raw.Lean) > 0.5 && (!r.Triggers.Flat || Math.Abs(r.Lean) > 0.5);
 
         /// <summary>the step's triggers, once <see cref="Swing"/> has read them: taken for the spin while it is on</summary>
         internal static void Read(Rider r, Input raw, Input riding, double dt)
         {
             var s = r.Triggers;
-            if (!Holds(r, raw))
+            if (Holds(r, raw))
             {
-                if (s.Flat) Butter.Lay(r);
-                return;
+                if (!s.Flat) Begin(r);
+                s.Planted = false; s.Short = 0;
+                riding.Skate = s.Tucked = false;
+                s.Side = s.Want = s.Depth = 0;
+                // of two the later one has the board
+                bool right = raw.AcrossRight > 0 && !(raw.AcrossLeft > 0 && s.FirmLeft < s.FirmRight);
+                double pull = right ? raw.AcrossRight : raw.AcrossLeft, side = right ? 1 : pull > 0 ? -1 : 0;
+                s.TurnRate = RailTurn.Pace(r, s.TurnRate, side, raw.AcrossKey && pull > 0 ? RailTurn.KeyDepth : pull, dt,
+                    r.SpinTune.Build, r.SpinTune.Run);
             }
-            if (!s.Flat) Begin(r);
-            riding.Skate = s.Tucked = false;
-            s.Side = s.Want = s.Depth = 0;
-            // of two the later one has the board
-            bool right = raw.AcrossRight > 0 && !(raw.AcrossLeft > 0 && s.FirmLeft < s.FirmRight);
-            double pull = right ? raw.AcrossRight : raw.AcrossLeft, side = right ? 1 : pull > 0 ? -1 : 0;
-            s.TurnRate = RailTurn.Pace(r, s.TurnRate, side, raw.AcrossKey && pull > 0 ? RailTurn.KeyDepth : pull, dt);
+            else if (!s.Flat) return;
+            else if (r.InPipe) Butter.Lay(r);
+            else if (Presses(r, raw) && !raw.JumpHeld)
+            {
+                s.Flat = s.Planted = false;
+                Unbrake(r);
+            }
+            else
+            {
+                riding.Skate = s.Tucked = false;
+                if (s.Planted) return;
+                s.Planted = true;
+                // a trigger still down is spent: as a brake it would hold him up whatever his edge does
+                s.Left.Live = s.Right.Live = false;
+                s.Side = s.Want = s.Depth = 0;
+            }
         }
 
         static void Begin(Rider r)
@@ -62,40 +91,120 @@ namespace SnowboardAnywhere.Sim
             r.Heading += by; r.Triggers.Turned -= by;
         }
 
-        /// <summary>one step on the snow, in the brake's place</summary>
-        internal static void Step(Rider r, RideStep c, double dt)
+        /// <summary>
+        /// how far the edge up the hill is down with the board turned `turned` (rad); under 0 it is the one that leads. `edge` is the
+        /// board's own, so the side that is right swaps each half turn
+        /// </summary>
+        static double Up(double edge, double turned) => edge * Geom2D.Sign(Math.Sin(turned));
+
+        /// <summary>his edge holds him where he is</summary>
+        internal static bool Holding(Rider r) => r.Triggers.Flat && Up(r.Edge, r.Triggers.Turned) >= Guard(r);
+
+        static double Guard(Rider r) => r.SpinTune.Guard * Math.Max(Least, Math.Min(1, r.Speed / Sure));
+
+        /// <summary>how much an edge bends his line: little while he smears, not at all across, the other way backwards</summary>
+        internal static double Turns(Rider r) => r.Triggers.Flat ? Smears * Math.Cos(r.Triggers.Turned) : 1;
+
+        /// <summary>one step on the snow, in the brake's place. False when the board is laid down: the brake has it from here</summary>
+        internal static bool Step(Rider r, RideStep c, double dt, Input input)
         {
             var s = r.Triggers;
+            if (s.Planted && Lands(r, c, dt, input)) return false;
             double by = s.TurnRate * dt;
             if (RailTurn.Passes(s.Turned, s.Turned + by)) r.Rail.Quarters++;
             s.Turned += by;
-            if (c.Spd > FakieSpeed) Along(r, Math.Min(1, dt * HeadFollow) * Math.Abs(Math.Sin(s.Turned)));
-            Butter.Scrub(r, c);
-            r.Scrape += (Math.Min(1, c.Plough * c.Spd / 50) - r.Scrape) * Math.Min(1, dt * 10);
-            s.Hang = Math.Max(0, Math.Min(1, s.Hang + Fills(r, c, s.Turned) * dt));
-            s.Soon = Math.Max(s.Hang, Math.Min(1, s.Hang + Fills(r, c, s.Turned + s.TurnRate * Ahead) * Ahead));
+            if (c.Spd > FakieSpeed) Along(r, Math.Min(1, dt * HeadFollow) * s.Over);
+            Drag(r, c, dt);
+            double edge = EdgeModel.EdgeIn(r, Ahead);
+            s.Hang = Math.Max(0, Math.Min(1, s.Hang + Fills(r, c, s.Turned, r.Edge) * dt));
+            double soon = s.Turned + (s.Planted ? 0 : s.TurnRate * Ahead);
+            s.Soon = Math.Max(s.Hang, Math.Min(1, s.Hang + Fills(r, c, soon, edge) * Ahead));
             if (s.Hang >= 1) r.LoseBalance(false, 1, TipEnd.Fall);
+            return true;
+        }
+
+        /// <summary>the brake's own snow force: a smear flat, a stop on a full edge, and it takes a moment to load up</summary>
+        static void Drag(Rider r, RideStep c, double dt)
+        {
+            var s = r.Triggers;
+            Butter.Set(r, c);
+            double tipped = Math.Min(1, Math.Max(0, Up(r.Edge, s.Turned)) / EdgeFull * r.SpinTune.Dig) * s.Over;
+            s.Load += Math.Max(-dt / Swing.Ankles, Math.Min(dt / Swing.LoadIn, tipped - s.Load));
+            double cut = Brake.Shallow + (Brake.Dug(Brake.Steepest(r)) - Brake.Shallow) * s.Load;
+            c.Plough = Brake.Holds(c, cut) * s.Over;
+            // for the body, the pad and what is drawn: he leans against it
+            r.BrakeAcc = c.Plough; r.BrakeSide = Geom2D.Sign(Math.Sin(s.Turned));
+            r.Scrape += (Math.Min(1, c.Plough * c.Spd / 50) - r.Scrape) * Math.Min(1, dt * 10);
         }
 
         /// <summary>
-        /// how fast the leading edge comes to a catch (a share a second, under 0 as it drains) with the board turned `turned` (rad);
-        /// at 1 (<see cref="SwingState.Hang"/>) <see cref="EdgeModel.Grip"/> trips him
+        /// one step of the board set down: his edge holds it where it is, or it comes round to its nearer end by itself. True once it
+        /// is near enough, he has stopped or he brakes instead, and it is laid down; what was crooked about it is paid then
         /// </summary>
-        static double Fills(Rider r, RideStep c, double turned)
+        static bool Lands(Rider r, RideStep c, double dt, Input input)
         {
-            double sin = Math.Sin(turned), leads = Math.Max(0, Math.Min(1, -r.Edge * Geom2D.Sign(sin) / Set));
-            double down = Geom2D.SmoothStep(Math.Abs(sin), From, Full) * leads;
-            double fast = r.FallLine < 1 ? 0 : Math.Max(0, Math.Min(1, (c.Spd - Calm) / (Fast - Calm)));
-            return Rate * fast * r.Difficulty * down * c.Weight - Drains * (1 - down);
+            var s = r.Triggers;
+            double off = OffEnd(s.Turned);
+            bool holds = Holding(r);
+            if (holds) s.Short = 0;
+            else if (s.Short == 0) s.Short = Across(off, Up(r.Edge, s.Turned));
+            // stopped, he stands across the hill as after a brake
+            if (Math.Abs(off) < Stays || !holds && c.Spd < ParkSpeed || holds && (s.Side != 0 || input.Brake))
+            {
+                double turn = LandingJudge.Share(s.Short / D2R, r.LandTune.Clean, r.LandTune.Catch) * Quick(r, c, Sure);
+                double keeps = 1 - LandingJudge.TurnCost * turn * turn;
+                r.Vx *= keeps; r.Vy *= keeps;
+                if (turn > 0) r.LandingShock = Math.Max(r.LandingShock, Jolt);
+                Butter.Lay(r, turn > 0);
+                return true;
+            }
+            double want = holds ? 0 : Math.Max(-CloseMost, Math.Min(CloseMost, -off * Close));
+            s.TurnRate += (want - s.TurnRate) * Math.Min(1, dt / StopIn);
+            return false;
         }
 
-        /// <summary>the spin is over: the half turns he made, for the toast ("Surface 180 to switch")</summary>
-        internal static void Name(Rider r)
+        /// <summary>the board off its nearer end (rad, + right)</summary>
+        static double OffEnd(double turned) => turned - Math.Round(turned / Math.PI) * Math.PI;
+
+        static double Lead(double up) => Math.Max(0, Math.Min(1, -up / Digs));
+
+        /// <summary>how far across he is set down (rad), `off` its nearer end: on the edge that leads it is further</summary>
+        static double Across(double off, double up) => Math.Abs(off) + Worse * Lead(up);
+
+        /// <summary>what his speed makes of it, 0 to 1 at `full`; nothing as a landing settles or with the fall line assisted</summary>
+        static double Quick(Rider r, RideStep c, double full) =>
+            r.FallLine < 1 ? 0 : Math.Max(0, Math.Min(1, (c.Spd - Calm) / (full - Calm))) * c.Weight;
+
+        /// <summary>
+        /// how fast he comes to a catch (a share a second, under 0 as it drains) with the board turned `turned` and tipped `edge` (rad);
+        /// at 1 (<see cref="SwingState.Hang"/>) <see cref="EdgeModel.Grip"/> trips him
+        /// </summary>
+        static double Fills(Rider r, RideStep c, double turned, double edge)
         {
-            int halves = (int)Math.Round(Math.Abs(r.Triggers.Turned) / Math.PI);
+            var t = r.SpinTune;
+            double up = Up(edge, turned), lead = Lead(up);
+            double open = 1 - Math.Max(0, Math.Min(1, up / Guard(r)));
+            if (r.Triggers.Planted)
+            {
+                bool falls = Across(OffEnd(turned), up) >= r.LandTune.Catch * D2R;
+                return falls && open > 0 ? open * (1 + lead) * Quick(r, c, Sure) / t.Plant : -Drains;
+            }
+            open *= Geom2D.SmoothStep(Math.Abs(Math.Sin(turned)), From, Full);
+            return t.Flat * (1 + (t.Lead - 1) * lead) * Quick(r, c, Fast) * r.Difficulty * open - Drains * (1 - open);
+        }
+
+        /// <summary>his edge brakes nothing any more</summary>
+        internal static void Unbrake(Rider r) => r.BrakeSide = r.BrakeAcc = 0;
+
+        /// <summary>the spin is over: what he turned, for the toast ("Surface 180 to switch"); stopped across, the quarter too</summary>
+        internal static void Name(Rider r, bool sketchy)
+        {
+            double turned = Math.Abs(r.Triggers.Turned);
+            bool across = Math.Abs(OffEnd(turned)) >= Stays;
+            int halves = (int)(across ? Math.Floor(turned / Math.PI) : Math.Round(turned / Math.PI));
             if (halves == 0) return;
-            string end = halves % 2 == 0 ? "" : r.Switch ? " to regular" : " to switch";
-            r.RaiseTrickLanded("Surface " + 180 * halves + end);
+            string end = across || halves % 2 == 0 ? "" : r.Switch ? " to regular" : " to switch";
+            r.RaiseTrickLanded("Surface " + (180 * halves + (across ? 90 : 0)) + end + (sketchy ? ", sketchy" : ""));
         }
     }
 }
