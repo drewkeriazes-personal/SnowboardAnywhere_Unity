@@ -106,5 +106,47 @@ namespace SnowboardAnywhere.Game.People.Tests
                 Object.DestroyImmediate(root);
             }
         }
+
+        /// <summary>every body of a jump bakes on both gears, folded lower over the lip than riding along, and none kneels</summary>
+        [Test]
+        public void AParkRidersBodiesBake()
+        {
+            var root = new GameObject("bake check");
+            var bake = new PeopleBake(root.transform);
+            var pose = new RiderBody.Pose();
+            try
+            {
+                foreach (bool skis in new[] { false, true })
+                {
+                    var table = skis ? Poses.Ski : Poses.Board;
+                    float Top(ParkBody body)
+                    {
+                        bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, CrowdView.PoseOf(table, body, pose));
+                        var mesh = bake.Take(body.ToString(), out _);
+                        float top = mesh.bounds.max.y;
+                        Object.DestroyImmediate(mesh);
+                        return top;
+                    }
+                    foreach (var body in ParkBody.All)
+                    {
+                        float lean = bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[0], skis, CrowdView.PoseOf(table, body, pose));
+                        var mesh = bake.Take(body.ToString(), out _);
+                        Assert.LessOrEqual(lean, RiderView.Boot.forward + 1, $"{body}, skis {skis}: his shins stand in his boots");
+                        Assert.Greater(mesh.vertexCount, 1000, mesh.name);
+                        Object.DestroyImmediate(mesh);
+                    }
+                    float rides = CrowdView.PoseOf(table, ParkBody.OnSnow(double.PositiveInfinity, 100), pose).hipsY;
+                    float folds = CrowdView.PoseOf(table, ParkBody.OnSnow(0, 100), pose).hipsY;
+                    Assert.Less(folds, rides - 0.1f);
+                    Assert.Less(Top(ParkBody.OnSnow(0, 100)), Top(ParkBody.OnSnow(double.PositiveInfinity, 100)) - 0.1f, "drawn lower too");
+                    Assert.AreEqual(table.neutral.hipsY, rides, 1e-5f, "the player's own table is left alone");
+                }
+            }
+            finally
+            {
+                bake.Destroy();
+                Object.DestroyImmediate(root);
+            }
+        }
     }
 }
