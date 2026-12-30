@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.People
         {
             (ParkTrickKind.Straight, 28, 0, 0, 0, JumpSize.Small),
             (ParkTrickKind.Grab, 26, 0, 0.35, ParkBody.GrabS, JumpSize.Small),
-            (ParkTrickKind.Half, 15, 180, 0.45, 0.75, JumpSize.Medium),
+            (ParkTrickKind.Half, 15, 180, 0.5, 0.65, JumpSize.Small),
             (ParkTrickKind.Full, 13, 360, 0.55, 0.95, JumpSize.Medium),
             (ParkTrickKind.OneAndHalf, 8, 540, 0.75, 1.15, JumpSize.Large),
             (ParkTrickKind.Flip, 6, 360, 0.85, 1.3, JumpSize.Large),

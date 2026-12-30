@@ -43,7 +43,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(t.Air < ParkAir.Indy || t.Air > ParkAir.Mute || time >= ParkBody.GrabS, Is.True, "time for a grab");
             }
             int most = all.Max(t => Math.Max(Math.Abs(t.Spin), Math.Abs(t.Flip)));
-            Assert.That(most, Is.LessThanOrEqualTo(skill < 0.45 || time < 0.75 || size == JumpSize.Small ? 0 : size == JumpSize.Medium || skill < 0.75 ? 360 : 540));
+            int allowed = skill < 0.5 || time < 0.65 ? 0 : size == JumpSize.Small ? 180
+                : size == JumpSize.Medium || skill < 0.75 ? 360 : 540;
+            Assert.That(most, Is.LessThanOrEqualTo(allowed));
         }
 
         [Test]
