@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using SnowboardAnywhere.Game.EditorTools;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.EditorTests
 {
@@ -47,5 +49,58 @@ namespace SnowboardAnywhere.Game.EditorTests
                 Assert.AreEqual(0, differ, $"pixels that changed of {rt.width * rt.height}");
                 Object.DestroyImmediate(all); Object.DestroyImmediate(culled);
             });
+
+        /// <summary>
+        /// past TreeRenderer.fullCasters a tree casts as LOD1's cones: with the game's two shadow maps the same trees cast, each
+        /// once, and the shadows hold the picture (without them it moves several times as much)
+        /// </summary>
+        [TestCase(78.5, 11.7, 75, 60)]
+        [TestCase(357.3, 6.7, 90, 300)]
+        public void FarTreesCastAsConesAndTheShadowsHold(double heading, double pitch, double fov, float sunOff) =>
+            TreeOcclusionTests.AtWildwood(heading, pitch, fov, (cam, trees, rt) =>
+            {
+                var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+                int was = urp.shadowCascadeCount;
+                float reach = trees.fullCasters;
+                var sun = Object.FindFirstObjectByType<Light>();
+                sun.shadows = LightShadows.Soft;
+                RenderSettings.sun = sun;
+                sun.transform.rotation = Quaternion.Euler(SunElevation, cam.transform.eulerAngles.y + sunOff, 0);
+                trees.occlusion = false;
+                try
+                {
+                    urp.shadowCascadeCount = 2;
+                    trees.fullCasters = 2000;
+                    var cards = StillCapture.Render(cam, rt);
+                    long castCards = trees.DrawnCasters();
+                    trees.fullCasters = reach;
+                    var cones = StillCapture.Render(cam, rt);
+                    long castCones = trees.DrawnCasters();
+                    trees.castShadows = false;
+                    var none = StillCapture.Render(cam, rt);
+
+                    long moved = Moved(cards, cones), shadows = Moved(cards, none);
+                    TestContext.WriteLine($"{castCards} casters as cards, {castCones} with cones past {reach} m; {moved} pixels moved "
+                        + $"more than {Seen}, {shadows} without the trees' shadows");
+                    Assert.Greater(castCards, 1000, "a dense stand casts");
+                    Assert.AreEqual(castCards, castCones, "every caster still casts, once");
+                    Assert.Greater(shadows, 5000, "the trees' shadows are in the picture");
+                    Assert.Less(moved, shadows / 5, "the cones' shadows stand in for the cards'");
+                    foreach (var t in new[] { cards, cones, none }) Object.DestroyImmediate(t);
+                }
+                finally { urp.shadowCascadeCount = was; }
+            });
+
+        const int Seen = 8;
+
+        /// <summary>the pixels a channel of which differs by more than <see cref="Seen"/> between two frames</summary>
+        static long Moved(Texture2D x, Texture2D y)
+        {
+            var a = x.GetPixels32(); var b = y.GetPixels32();
+            long n = 0;
+            for (int i = 0; i < a.Length; i++)
+                if (Mathf.Max(Mathf.Abs(a[i].r - b[i].r), Mathf.Abs(a[i].g - b[i].g), Mathf.Abs(a[i].b - b[i].b)) > Seen) n++;
+            return n;
+        }
     }
 }

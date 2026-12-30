@@ -320,6 +320,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.occlusion = !Args.Has("-noocclusion");
             t.midCards = (float)Args.Number("-midcards", t.midCards);
             t.closeTrees = (float)Args.Number("-closetrees", t.closeTrees);
+            t.fullCasters = (float)Args.Number("-fullcasters", t.fullCasters);
             t.Init(pack);
             return t;
         }

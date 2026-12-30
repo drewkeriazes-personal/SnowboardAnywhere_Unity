@@ -291,9 +291,10 @@ MonoBehaviour:
   density: 1
   forest: 1
   lod0: 1
-  midCards: 250
+  midCards: 150
   closeTrees: 16
   castShadows: 1
+  fullCasters: 80
   uploadBudget: 131072
   snowLoad: 0.35
   snowMelt: 0

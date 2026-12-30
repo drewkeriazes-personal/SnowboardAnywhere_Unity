@@ -47,9 +47,9 @@ namespace SnowboardAnywhere.Game.Trees
         public ForestKnobs knobs = new ForestKnobs();
         /// <summary>the snowpack the trees sink into (<see cref="TreeGenerator.Burial"/>; null: on the bare ground)</summary>
         public Sim.TreeBurial burial;
-        [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
+        [Tooltip("m: past this LOD0 draws each bent branch card as one quad; at or past "
             + "LOD0's reach, never")]
-        public float midCards = 250;
+        public float midCards = 150;
         [Tooltip("m: nearer than this the spires draw their close mesh, boughs of several sprays with the snow as lumps on them; 0 off")]
         public float closeTrees = 16;
         [Tooltip("draw a close tree's near boughs first (off: always in the one order)")]
@@ -73,6 +73,9 @@ namespace SnowboardAnywhere.Game.Trees
         public bool occlusion = true;
         [Tooltip("cast only where the shadow can reach the view (off: every LOD0 and LOD1 tree in the shadow distance casts)")]
         public bool shadowReach = true;
+        [Tooltip("m: past this a LOD0 tree casts its shadow as LOD1's cones, a fifth of the triangles: the far shadow map's "
+            + "texels are too wide to show the boughs (2000: the full cards always)")]
+        public float fullCasters = 80;
         [Tooltip("levels finer of the occlusion pyramid a tree in LOD0's band is tested at (0: the level every other tree gets)")]
         [Range(0, 3)] public int occlusionDetail = 2;
         [Tooltip("draw the near cards, the one-quad cards, LOD1, LOD2 and the impostors in that order (off: the shader's queue)")]
@@ -409,6 +412,7 @@ namespace SnowboardAnywhere.Game.Trees
             // the near trees cast within the main light's shadow distance (and a crown's reach past it) where their shadow can
             // reach the view, in view or not
             float shadowDist = CasterReach(urp);
+            Shader.SetGlobalFloat(Id("_TreeFullCasters"), fullCasters);
             var reach = shadowReach ? ShadowReach.Of(RenderSettings.sun, cam, urp) : ShadowReach.KeepAll;
             foreach (var s in Slots.Live)
             {

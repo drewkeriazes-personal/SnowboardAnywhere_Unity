@@ -4,7 +4,7 @@
 // what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
 // that draw's instance count. Draws: LOD0 per species x variant
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
-// LOD1 (122..161) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
+// LOD1 (122..161, and the LOD0 trees past _TreeFullCasters) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
 // cascades draw only those; then LOD0 past
 // the mid edge, one quad a branch card (162..201), and the close trees (202..241 those seen from their own +z side,
 // 242..281 from the other: the same meshes, their near parts first). The kits that are not trees (rocks, shrubs) follow: a draw
@@ -152,8 +152,9 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
         TreeDrawBox(t.pos, TreeDrawSize(t, _HalfWMax, 1.0, 1.0), slo, shi);
         if (ShadowReaches((slo + shi) * 0.5, length(shi - slo) * 0.5))
         {
-            if (on[0]) Append(82u + kit, i);
-            if (on[1]) Append(122u + kit, i);
+            bool cards = on[0] && d < _TreeFullCasters;
+            if (cards) Append(82u + kit, i);
+            if (on[1] || on[0] && !cards) Append(122u + kit, i);
         }
     }
     // the drawn size: impostors grow with the stems they stand in for, the thinning and the widening; near crowns lean

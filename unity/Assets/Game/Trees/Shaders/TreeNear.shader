@@ -296,9 +296,9 @@ Shader "Game/Trees/Near"
             float StandSun(Tree t, float y)
             {
                 float3 at = TreeShadePoint(t.pos, t.h, t.r, y * t.h, _MainLightPosition.xyz);
-                float fade = GetMainLightShadowFade(at);
-                UNITY_BRANCH if (fade >= 1.0) return 1.0; // past the shadow map
-                return lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(at)), 1.0, fade);
+                float fade = GetMainLightShadowFade(at), lit = 1.0;
+                UNITY_BRANCH if (fade < 1.0) lit = MainLightRealtimeShadow(TransformWorldToShadowCoord(at));
+                return lerp(lit, 1.0, fade);
             }
 
             // once a vertex: the mountains' shade hardly changes across a tree, and the stand's changes with the height
@@ -422,8 +422,10 @@ Shader "Game/Trees/Near"
             Varyings ShadowVert(Attributes v)
             {
                 Varyings o = Vert(v);
-                // the shadow switches at the middle of each band edge
-                if (o.lod.x < 0.5) { o.positionCS = float4(0, 0, -2, 1); return o; }
+                // the shadow switches at the middle of each band edge, but for the cones that stand in for LOD0 past
+                // _TreeFullCasters: the cull queues those once, whatever their band
+                bool standIn = _Lod == 1.0 && distance(_Trees[_Visible[_Base + v.iid]].pos, _TreeLodCam) >= _TreeFullCasters;
+                if (o.lod.x < 0.5 && !standIn) { o.positionCS = float4(0, 0, -2, 1); return o; }
                 o.lod.x = 1; o.lod.y = 1;
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(o.positionWS, o.normalWS, _LightDirection));
             #if UNITY_REVERSED_Z
