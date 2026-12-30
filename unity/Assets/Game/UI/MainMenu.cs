@@ -32,6 +32,10 @@ namespace SnowboardAnywhere.Game.UI
         public event Action<string> OpenSettings;
         /// <summary>Gear, in the corner: the gear room (the app says so on the note line while the resort still loads)</summary>
         public event Action OpenGear;
+        /// <summary>Fun stuff, in the corner: the page of things to try</summary>
+        public event Action OpenFun;
+        /// <summary>how many of them are untried, asked each time the button is drawn</summary>
+        public Func<int> FunCount { get; set; }
         /// <summary>Quit, in the corner: close the game</summary>
         public event Action QuitGame;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
@@ -44,7 +48,7 @@ namespace SnowboardAnywhere.Game.UI
         public bool ready { get; private set; }
         public string note => noteEl.text;
 
-        readonly Button ride;
+        readonly Button ride, fun;
         readonly Label rideMode, noteEl, loadLabel;
         readonly VisualElement loadFill, seg;
         /// <summary>RIDE or the map pressed while loading (TS waiting)</summary>
@@ -69,6 +73,8 @@ namespace SnowboardAnywhere.Game.UI
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
             account = Add(corner, "account");
+            fun = Link(corner, "FUN STUFF", () => OpenFun?.Invoke());
+            fun.name = "fun-link";
             Link(corner, "GEAR", PressGear).name = "gear-link";
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
                 Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
@@ -200,6 +206,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.style.display = DisplayStyle.Flex;
             Note("");
+            ShowFunCount();
             nav.Focus(ride);
         }
 
@@ -217,6 +224,13 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (!ready) { waiting = m => Map?.Invoke(m); ride.Q<Label>("ride-label").text = "LOADING..."; return; }
             Map?.Invoke(mode);
+        }
+
+        /// <summary>the Fun stuff button with how many are untried, asked again after one may have been</summary>
+        public void ShowFunCount()
+        {
+            string news = FunState.CountText(FunCount?.Invoke() ?? 0);
+            fun.text = news == "" ? "FUN STUFF" : $"FUN STUFF ({news})";
         }
 
         public void PressGear() => OpenGear?.Invoke();

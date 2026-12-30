@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>
+    /// The Fun stuff page: <see cref="FunList"/>'s cards, newest first under the day they came out, one focus stop each.
+    /// What a card says is <see cref="FunState"/>'s; what its button does is the opener's.
+    /// </summary>
+    public sealed class FunSheet : SideSheet
+    {
+        sealed class CardView
+        {
+            public FunEntry Entry;
+            public VisualElement El;
+            public Label Tag, Status, Key;
+            public Button Go;
+        }
+
+        /// <summary>a card as it stands, and the line naming its key</summary>
+        public Func<FunEntry, FunCard> Card;
+        public Func<FunEntry, string> KeyLine;
+        /// <summary>a card with a button was pressed</summary>
+        public Action<FunEntry> Pressed;
+        public Action FlagsPressed;
+
+        readonly ScrollView _list = new ScrollView(ScrollViewMode.Vertical)
+        {
+            verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+        };
+        readonly List<CardView> _cards = new List<CardView>();
+        readonly Button _flags;
+        /// <summary>the focus to come back to, null for the first card</summary>
+        VisualElement _at;
+        Action _closed;
+
+        public FunSheet() : base("fun-stuff")
+        {
+            _list.AddToClassList("list");
+            panel.Add(_list);
+            foreach (var day in FunList.All.GroupBy(e => e.Day))
+            {
+                SettingsScreen.Text(_list, "day", day.Key.ToString("MMM d", CultureInfo.InvariantCulture).ToUpperInvariant());
+                foreach (var e in day) _cards.Add(Build(e));
+            }
+            SettingsScreen.Text(_list, "day", "COMING SOON");
+            foreach (string soon in FunList.ComingSoon) SettingsScreen.Text(_list, "soon", soon);
+            _flags = SettingsScreen.Btn(_list, "flags", "Feature flags ›", () => FlagsPressed());
+            _flags.name = "fun-flags";
+            _flags.AddToClassList("nav");
+            SettingsScreen.Add(panel, "spacer");
+            Finish();
+
+            nav.primary = () => _at ?? _cards[0].El;
+            nav.onInputKind = () => { Hints(); Fill(); }; // the keys named are the pad's or the keyboard's
+            nav.onIntent = (i, down) =>
+            {
+                if (!down || i != Intent.select || !(nav.focused?.userData is CardView c)) return false;
+                Press(c);
+                return true;
+            };
+            nav.onFocus = e =>
+            {
+                _at = e;
+                if (e == _cards[0].El) _list.scrollOffset = Vector2.zero; // the day over the first card shows with it
+            };
+        }
+
+        CardView Build(FunEntry e)
+        {
+            var el = SettingsScreen.Add(_list, "fun");
+            el.name = "fun-" + e.Id;
+            el.AddToClassList("nav");
+            var head = SettingsScreen.Add(el, "head");
+            SettingsScreen.Text(head, "name", e.Title);
+            var tag = SettingsScreen.Text(head, "tag", "NEW");
+            SettingsScreen.Text(el, "what", e.Line);
+            var key = SettingsScreen.Text(el, "keyline", "");
+            var foot = SettingsScreen.Add(el, "foot");
+            var status = SettingsScreen.Text(foot, "status", "");
+            var c = new CardView { Entry = e, El = el, Tag = tag, Status = status, Key = key };
+            c.Go = SettingsScreen.Btn(foot, "try", "", () => Press(c));
+            el.userData = c;
+            el.RegisterCallback<ClickEvent>(_ => nav.Focus(el, false));
+            return c;
+        }
+
+        void Press(CardView c)
+        {
+            if (Card(c.Entry).Press != FunPress.None) Pressed(c.Entry);
+        }
+
+        /// <param name="over">the menu it lies over</param>
+        /// <param name="back">come back to the card or link last on, not to the top</param>
+        public void Open(VisualElement over, string resort, bool back, Action closed)
+        {
+            if (IsOpen) return;
+            _closed = closed;
+            if (!back) _at = null;
+            Fill();
+            Show(over, true, resort, "Fun stuff");
+        }
+
+        /// <summary>every card as it stands now</summary>
+        public void Fill()
+        {
+            foreach (var c in _cards)
+            {
+                var now = Card(c.Entry);
+                c.Tag.style.display = now.New ? DisplayStyle.Flex : DisplayStyle.None;
+                c.Status.text = now.Status;
+                c.Status.EnableInClassList("on", now.Status == "On");
+                c.Go.text = now.Button;
+                c.Go.style.display = now.Press == FunPress.None ? DisplayStyle.None : DisplayStyle.Flex;
+                c.Key.text = KeyLine(c.Entry);
+                c.Key.style.display = c.Key.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+        }
+
+        protected override void Back() => Close();
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            Hide();
+            _closed();
+        }
+
+        protected override (string what, string label)[] HintList => new[] { ("move", "Move"), ("select", "Try it"), ("back", "Back") };
+    }
+}

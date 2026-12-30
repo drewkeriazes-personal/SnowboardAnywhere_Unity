@@ -142,6 +142,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(store.getItem("session-day"), Is.EqualTo("{\"date\":\"2026-11-30\",\"vertical\":944,\"runs\":1,\"lifts\":0}"));
         }
 
+        /// <summary>the Fun stuff page's tags put away on either PC stay away</summary>
+        [Test]
+        public void WhatWasTriedOnEitherSideStaysTried()
+        {
+            var store = new MemorySaveStore();
+            Assert.That(SaveImport.import(file("{\"funTried\":[\"skis\"]}"), store).imported, Is.EquivalentTo(new[] { "funTried" }));
+            SaveImport.import(file("{\"funTried\":[\"outrun\",\"skis\",3]}"), store);
+            Assert.That(store.getItem("funTried"), Is.EqualTo("[\"skis\",\"outrun\"]"));
+            var bad = SaveImport.import(file("{\"funTried\":\"skis\"}"), store);
+            Assert.That(bad.skipped, Is.EquivalentTo(new[] { "funTried" }));
+            Assert.That(store.getItem("funTried"), Is.EqualTo("[\"skis\",\"outrun\"]"), "a list of another shape changes nothing");
+        }
+
         /// <summary>a Challenge best goes in beside Speed's, and only a better one of its own keeps it out</summary>
         [Test]
         public void ChallengeBestsImportApart()

@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.Game.Riding
     {
         /// <summary>the jumps in the snow, for the HUD's gauge on the way to one</summary>
         public IReadOnlyList<JumpShape> ParkJumps { get; private set; } = System.Array.Empty<JumpShape>();
+        /// <summary>the pack's parks and pipes as built in the snow, null before the build</summary>
+        public PackParks Parks { get; private set; }
         ParkFurniture _furniture;
 
         /// <summary>the drop-in above what -parkTest, -pipeTest or -pumpTest names (pack x, y, heading in radians), or null</summary>
@@ -31,6 +33,7 @@ namespace SnowboardAnywhere.Game.Riding
             PackParks.LoadGround(pack.Fine, pack.Features.Parks, pack.Moguls);
             var ground = Terrain.Moguls.Ground;
             var parks = PackParks.Lay(pack.Features, ground, _options.PipeTest);
+            Parks = parks;
             foreach (var p in parks.Problems) Debug.LogWarning("Parks: " + p);
             if (pack.Features.Parks != null) Debug.Log(parks.Text());
             if (parks.Jumps.Count > 0 || parks.Jibs.Count > 0 || parks.Pipes.Count > 0)

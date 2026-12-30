@@ -1,10 +1,12 @@
+using System;
+
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// The corner hints' clock over a ride: <see cref="KeyHints.Text"/> redrawn at 4 Hz, not every frame (the text only
     /// changes with what the rider does, so the 0.25 s lag is part of what the player sees), with the one-time key layout
-    /// note bold above them for its first 25 s. One per ride flow; <see cref="Start"/> begins each session as TS's new
-    /// RideFrame does. Port of the hints in game/src/states/RideFrame.ts (hudAndMap).
+    /// note bold above them for its first 25 s, or a tip on every third lift ride. One per ride flow; <see cref="Start"/>
+    /// begins each session as TS's new RideFrame does. Port of the hints in game/src/states/RideFrame.ts (hudAndMap).
     /// </summary>
     public sealed class RideHints
     {
@@ -12,10 +14,17 @@ namespace SnowboardAnywhere.Game.UI
         public const double Every = 0.25;
         /// <summary>how long the key layout note stays over the hints (s)</summary>
         public const double NoteFor = 25;
+        /// <summary>a tip on every this many lift rides</summary>
+        public const int TipEvery = 3;
+
+        /// <summary>asked as a lift ride due a tip begins: its line, null for none</summary>
+        public Func<string> LiftTip { get; set; }
 
         readonly IKeyLabels _keys;
         double _redrawIn, _noteLeft;
-        string _note = "";
+        string _note = "", _tip = "";
+        bool _onLift;
+        int _liftRides;
 
         public RideHints(IKeyLabels keys) => _keys = keys;
 
@@ -35,10 +44,20 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>after <paramref name="dt"/> s: the hints to draw when a redraw is due, else null (keep what is shown)</summary>
         public string Tick(double dt, bool usingPad, in HintState state)
         {
+            TipFrame(state);
             if (_note.Length > 0 && (_noteLeft -= dt) <= 0) _note = "";
             if ((_redrawIn -= dt) > 0) return null;
             _redrawIn = Every;
-            return KeyHints.WithNote(_note, KeyHints.Text(_keys, usingPad, state));
+            return KeyHints.WithNote(_note.Length > 0 ? _note : _tip, KeyHints.Text(_keys, usingPad, state));
+        }
+
+        /// <summary>a tip only sits over a lift ride: never while riding, and never with a monster behind him</summary>
+        void TipFrame(in HintState state)
+        {
+            bool boarded = state.OnLift && !_onLift;
+            _onLift = state.OnLift;
+            if (!state.OnLift || state.OutrunRunning) _tip = "";
+            if (boarded && ++_liftRides % TipEvery == 0 && !state.OutrunRunning) _tip = LiftTip?.Invoke() ?? "";
         }
     }
 }

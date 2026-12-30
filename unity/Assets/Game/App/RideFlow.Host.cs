@@ -140,7 +140,11 @@ namespace SnowboardAnywhere.Game.App
         bool IRideHost.ViewerOpen => _replays.ViewerOpen;
         bool IRideHost.Rewinding => _replays.Rewinding;
         string IRideHost.ReplayBlocked(bool outrunRunning) => _replays.Blocked(outrunRunning);
-        void IRideHost.OpenViewer() => _replays.OpenViewer();
+        void IRideHost.OpenViewer()
+        {
+            _replays.OpenViewer();
+            ReplayOpened?.Invoke();
+        }
         void IRideHost.CloseViewer() => CloseReplay();
         void IRideHost.ViewerFrame(float dt) => ReplayFrame(dt, ReplayFlow.ReadKeys(Keyboard.current, Gamepad.current));
         bool IRideHost.RewindWanted(bool held, bool outrunRunning) => _replays.RewindWanted(held, outrunRunning);

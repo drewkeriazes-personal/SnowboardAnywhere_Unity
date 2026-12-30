@@ -304,6 +304,32 @@ namespace SnowboardAnywhere.Ride.Tests
             CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
         }
 
+        /// <summary>the Fun stuff page's Take me there, out of every mode: the next ride's start is never saved over</summary>
+        [TestCase(Mode.free), TestCase(Mode.trial), TestCase(Mode.outrun)]
+        public void GoingSomewhereEndsTheModeAndSavesNoStart(Mode from)
+        {
+            Ride(from);
+            if (from == Mode.trial) Running();
+            _modes.GoTo(1, 2, 0.5);
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.False(_modes.OutrunRunning);
+            Assert.AreEqual((1.0, 2.0), (_host.FakeRide.Rider.X, _host.FakeRide.Rider.Y));
+            CollectionAssert.AreEqual(new[] { "EndRun", "HideOutrunCard", "YetiMoved", "Place", "Placed" }, _host.Log);
+            CollectionAssert.AreEqual(from == Mode.trial ? new[] { "Moved" } : new string[0], _host.Cancels);
+        }
+
+        [Test]
+        public void GoingSomewhereKeepsTheGatesTheSettingPutOut()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.GoTo(1, 2, 0.5);
+            CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
+            Assert.True(_modes.TrialsOn);
+            Assert.True(_modes.EnsureTrial().Attached);
+        }
+
         [Test]
         public void OutrunFromTheMapStartsWhenItCloses()
         {

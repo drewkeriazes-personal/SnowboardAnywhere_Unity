@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// FEAT-455 (U-72): the TS FEAT-128 pause menu (ui/PauseMenu.ts, layout B): one column on the left over the live
-    /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Settings; the quick toggles
+    /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Gear, Fun stuff, Settings; the quick toggles
     /// (camera, weather, time of day, music; left / right change them at once) with Weather opening to Snow, New snow and
     /// Valley fog under it (FEAT-169); Quit to main menu and Quit game beside the hint bar, each pressed twice. Mode opens its own screen: Free
     /// ride, a time trial course, or Outrun with its options. B / Esc resumes. The quick rows are SettingsRows' rows.
@@ -23,6 +23,9 @@ namespace SnowboardAnywhere.Game.UI
         public Action openSettings;
         /// <summary>the gear room from here, the ride still paused behind it</summary>
         public Action openGear;
+        /// <summary>the Fun stuff page over this menu, what is new on it, and shutting it with the pause</summary>
+        public Action openFun, closeFun;
+        public Func<int> funCount;
         /// <summary>closes the Settings screen opened from here, with the pause (a listening slot stops, a change waiting drops)</summary>
         public Action closeSettings;
         public readonly NavScreen screen, modeScreen;
@@ -74,7 +77,7 @@ namespace SnowboardAnywhere.Game.UI
             mainEl = SettingsScreen.Add(body, "main");
             var list = SettingsScreen.Add(mainEl, "list");
             foreach (var (a, label) in new[] { ("resume", "RESUME"), ("restart", "RESTART"), ("map", "MAP"), ("mode", "MODE"),
-                ("replay", "REPLAY"), ("gear", "GEAR"), ("settings", "SETTINGS") })
+                ("replay", "REPLAY"), ("gear", "GEAR"), ("fun", "FUN STUFF"), ("settings", "SETTINGS") })
             {
                 var b = SettingsScreen.Btn(list, "item", "", () => Press(a));
                 b.name = a;
@@ -225,6 +228,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (a == "settings") { openSettings?.Invoke(); return; }
             if (a == "gear") { openGear?.Invoke(); return; }
+            if (a == "fun") { openFun?.Invoke(); return; }
             if (a == "mode") { OpenMode(); return; }
             if (a == "replay" && info?.replayBlocked != null) return;
             // pressed twice, so a quit isn't hit by accident
@@ -358,6 +362,7 @@ namespace SnowboardAnywhere.Game.UI
             replay.EnableInClassList("blocked", i.replayBlocked != null);
             replay.tooltip = i.replayBlocked ?? "";
             el.Q<Label>("v-replay").text = i.replayBlocked ?? "";
+            el.Q<Label>("v-fun").text = FunState.CountText(funCount?.Invoke() ?? 0);
             DrawCourses();
             FillRows();
         }
@@ -388,6 +393,7 @@ namespace SnowboardAnywhere.Game.UI
             if (!open) return;
             open = false;
             closeSettings?.Invoke(); // TS PauseMenu.hide: Options or Start over Settings closes both
+            closeFun?.Invoke();
             if (modeEl.style.display != DisplayStyle.None) { modeEl.style.display = DisplayStyle.None; mainEl.style.display = DisplayStyle.Flex; MenuNav.Pop(modeScreen); }
             el.style.display = DisplayStyle.None;
             MenuNav.Pop(screen);

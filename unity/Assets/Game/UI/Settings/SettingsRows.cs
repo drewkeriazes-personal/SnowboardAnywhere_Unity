@@ -309,6 +309,9 @@ namespace SnowboardAnywhere.Game.UI
                 Outrun(RowKind.seg, "escape", "Outrun escape", O(("base", "Reach the base"), ("endless", "Endless")), "Reach the base to escape, or ride endless: a second monster joins at 3 minutes."),
                 Outrun(RowKind.toggle, "gentle", "Outrun gentle", null, "When it catches you, you are swallowed whole: no rip."),
             } },
+            new Section { cat = "gameplay", title = "Tips", rows = new[] {
+                Toggle("liftTips", "Lift tips", "Every third lift ride, one line over the keys names something on the Fun stuff page you have not tried. Never while you ride.").Flag().With(r => r.get = s => s.LiftTips),
+            } },
             new Section { cat = "gameplay", title = "Saves", rows = new[] {
                 Action("saves-export", "Export saves", "Export", "saves-export", "Writes one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this game, in the browser version's save export format."),
                 Action("saves-import", "Import saves", "Import", "saves-import", "Reads a save export from the browser version (Settings > Gameplay > Saves > Export there): its time trial bests and ghosts, Outrun and press bests, run records, today's totals, favorite resorts and saved starts. Where this game already has a better best, that one stays."),

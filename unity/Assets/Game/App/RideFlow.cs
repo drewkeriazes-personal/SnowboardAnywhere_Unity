@@ -82,6 +82,10 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pause menu's Quit to main menu, and its Quit game</summary>
         internal event Action Quit, QuitGame;
         internal event Action<double[]> SpawnChanged;
+        /// <summary>the replay viewer opened, whatever opened it</summary>
+        internal event Action ReplayOpened;
+        /// <summary>the line for a lift ride that is due a tip, or null (<see cref="RideHints.LiftTip"/>)</summary>
+        internal Func<string> LiftTip { set => _rideHud.LiftTip = value; }
         /// <summary>a session's start showed Settings' one-time key layout note and cleared it: save the settings</summary>
         internal event Action KeysNoteShown { add => _rideHud.KeysNoteShown += value; remove => _rideHud.KeysNoteShown -= value; }
 

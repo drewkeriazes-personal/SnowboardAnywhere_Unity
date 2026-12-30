@@ -1,4 +1,4 @@
-/* The side sheets over a menu (SideSheet.cs): the colour wheel and the player's own outfits. Tokens from Theme.uss. */
+/* The side sheets over a menu (SideSheet.cs): the colour wheel, the player's own outfits and the Fun stuff page. Tokens from Theme.uss. */
 .sheet { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
 .sheet Button, .sheet Label { margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); -unity-text-align: middle-left; white-space: normal; }
 .sheet .panel { width: 30%; min-width: 380px; max-width: 460px; height: 100%; padding: var(--sp-6) var(--sp-5) var(--sp-4) var(--sp-6); background-color: rgba(16, 10, 6, 0.86); }
@@ -55,6 +55,26 @@
 .sheet .own .chip { width: 14px; height: 22px; flex-shrink: 0; border-width: 1px; border-color: var(--line); }
 .sheet .edit { flex-shrink: 0; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
 .sheet .edit > .act { min-height: 38px; margin-top: var(--sp-2); font-size: var(--fs-md); }
+
+/* the Fun stuff page: a card a thing, one focus stop each, its one button lit with it */
+.sheet .day { flex-shrink: 0; margin: var(--sp-3) 0 var(--sp-2) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
+.sheet .fun { flex-shrink: 0; margin-bottom: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: var(--line); background-color: var(--fill); }
+.sheet .fun:hover { background-color: var(--fill-hi); }
+.sheet .fun.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
+.sheet .fun .head { flex-direction: row; align-items: center; }
+.sheet .fun .name { flex-grow: 1; flex-shrink: 1; flex-basis: 0; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-lg); }
+.sheet .fun .tag { flex-shrink: 0; padding: 0 var(--sp-2); border-radius: 4px; background-color: var(--accent); color: var(--accent-ink); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 1px; white-space: nowrap; }
+.sheet .fun .what { font-size: var(--fs-md); color: rgba(255, 255, 255, 0.85); }
+.sheet .fun .keyline { font-size: var(--fs-sm); color: var(--dim); }
+.sheet .fun .foot { flex-direction: row; align-items: center; min-height: 32px; margin-top: var(--sp-1); }
+.sheet .fun .status { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: var(--sp-2); font-size: var(--fs-sm); color: var(--dim); }
+.sheet .fun .status.on { color: var(--accent); }
+.sheet .fun .try { flex-shrink: 0; min-height: 30px; padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; white-space: nowrap; }
+.sheet .fun .try:hover, .sheet .fun.nav-focus .try { color: var(--accent-ink); border-color: var(--accent); background-color: var(--accent); }
+.sheet .soon { flex-shrink: 0; margin: 0 0 var(--sp-1) var(--sp-3); font-size: var(--fs-md); color: var(--dim); }
+.sheet .flags { flex-shrink: 0; min-height: 40px; margin: var(--sp-3) 0 var(--sp-2) 0; padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); }
+.sheet .flags:hover { background-color: var(--fill); }
+.sheet .flags.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
 
 .sheet .kbd { padding: 0 var(--sp-1); margin-right: var(--sp-1); border-radius: 4px; background-color: var(--fill-hi); border-width: 1px; border-color: var(--line-strong); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); -unity-text-align: middle-center; }
 .sheet .kbd.pad { background-color: rgba(0, 0, 0, 0); border-width: 0; }

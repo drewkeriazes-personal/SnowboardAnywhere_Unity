@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             Assert.AreEqual(new[]
             {
-                "Gameplay: snowTriggers, grindSlow, lineAssist, discipline, timeTrials, ghostAbilities",
+                "Gameplay: snowTriggers, grindSlow, lineAssist, discipline, timeTrials, ghostAbilities, liftTips",
                 "Controls: inputView, padTriggers, padGyro",
                 "Camera: speedFov, camShake, speedLines, grindCam",
                 "Conditions: valleyFog, treeSnow, dayClock",

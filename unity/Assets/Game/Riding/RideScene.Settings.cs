@@ -43,6 +43,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (what == "goggleLens" || what == "outfit" || what == "reset") _options.Reset("lens");
             var look = Look();
             if (all) RideCamera.StartMode = look.StartCamera;
+            if (what == "camera" || what == "reset") RideCamera.SetMode(look.StartCamera);
             _fov = look.Fov;
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)

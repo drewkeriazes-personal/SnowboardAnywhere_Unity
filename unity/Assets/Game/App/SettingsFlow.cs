@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.App
             _pause = screens.Pause;
             _pause.openSettings = () => OpenOverGame();
             _pause.closeSettings = _screen.Close; // the pause is only open on a ride, so the screen is the one over it
-            menu.OpenSettings += OpenOverMenu;
+            menu.OpenSettings += cat => OpenOverMenu(cat);
             menu.DisciplineChanged += d => { settings["discipline"] = d; Changed("save"); Changed("discipline"); };
             rides.CameraCycled += m => { settings["camera"] = m.ToString(); Changed("save"); };
             rides.KeysNoteShown += () => Changed("save");
@@ -82,25 +82,37 @@ namespace SnowboardAnywhere.Game.App
             Title = c.track.title, Artist = c.track.artist, License = c.track.license, Url = c.track.url, Playlist = c.list,
         });
 
-        void OpenOverMenu(string cat)
+        /// <summary>the Feature flags page over the menu that is up; <paramref name="closed"/> once it has shut</summary>
+        public void OpenFlags(System.Action closed)
+        {
+            if (_rides.Paused) OpenOverGame(SettingsRows.Flags, closed);
+            else OpenOverMenu(SettingsRows.Flags, closed);
+        }
+
+        void OpenOverMenu(string cat, System.Action closed = null)
         {
             // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
             _menu.el.style.visibility = Visibility.Hidden;
             _screen.Open(new SettingsOpen
             {
                 overGame = false, onChange = Changed, onPreview = Preview, cat = cat, credits = Credits,
-                onClose = () => _menu.el.style.visibility = Visibility.Visible,
+                onClose = () =>
+                {
+                    _menu.el.style.visibility = Visibility.Visible;
+                    _menu.ShowFunCount(); // a switch, or an import, can have changed it
+                    closed?.Invoke();
+                },
             });
         }
 
         /// <summary>Settings from the pause menu: over the live game, with the frame rate and Peek</summary>
-        public void OpenOverGame(string cat = null)
+        public void OpenOverGame(string cat = null, System.Action closed = null)
         {
             _pause.Behind(true);
             _screen.Open(new SettingsOpen
             {
                 overGame = true, onChange = Changed, onPreview = Preview, fps = () => _rides.Fps, cat = cat, credits = Credits,
-                onClose = () => { _pause.Behind(false); _pause.Refresh(); },
+                onClose = () => { _pause.Behind(false); _pause.Refresh(); closed?.Invoke(); },
             });
         }
     }

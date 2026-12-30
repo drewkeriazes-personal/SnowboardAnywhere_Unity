@@ -49,6 +49,8 @@ namespace SnowboardAnywhere.Game.UI
         public double AmbienceVolume => this["ambience"] is double d ? Math.Max(0, Math.Min(1, d)) : 1;
         /// <summary>Settings > Audio > Rider voice: on until switched off, and not in the saved settings until then</summary>
         public bool RiderVoice => !(this["riderVoice"] is false);
+        /// <summary>Settings > Gameplay > Lift tips: on until switched off, and not in the saved settings until then</summary>
+        public bool LiftTips => !(this["liftTips"] is false);
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
         public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>

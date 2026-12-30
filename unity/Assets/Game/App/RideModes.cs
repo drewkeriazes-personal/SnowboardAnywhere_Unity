@@ -190,6 +190,21 @@ namespace SnowboardAnywhere.Game.App
             _host.Placed();
         }
 
+        /// <summary>
+        /// the rider put down somewhere in Free ride (the Fun stuff page): the run, the chase and the trial there were end,
+        /// and where the next ride starts is left alone, unlike a map drop-in
+        /// </summary>
+        public void GoTo(double x, double y, double h)
+        {
+            _host.EndRun();
+            _host.HideOutrunCard();
+            _host.YetiMoved();
+            if (TrialsOn) _trialMode.Trial.cancel("Moved");
+            ToFreeRide();
+            Ride.Place(x, y, h, false);
+            _host.Placed();
+        }
+
         /// <summary>the prepared Outrun from where the rider is (the map has closed)</summary>
         public void StartOutrunHere()
         {
