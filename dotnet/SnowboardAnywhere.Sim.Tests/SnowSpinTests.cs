@@ -196,6 +196,40 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That((h.R.Squat > 0.5, h.R.HardCarve), Is.EqualTo((true, 0.0)));
         }
 
+        /// <summary>
+        /// the thumb over once the board is `at` degrees round: how far off in line (deg, under 0 early) the board was as the edge
+        /// went over, and the most the meter read
+        /// </summary>
+        static (double off, double most) Swaps(double at, double v = 18)
+        {
+            double off = double.NaN, most = 0;
+            bool over = false;
+            var h = Hands(v);
+            h.R.OnStep += () => most = Math.Max(most, h.R.Triggers.Hang);
+            h.Ride(1.05, s =>
+            {
+                double t = s.R.Triggers.Turned / D;
+                over |= t >= at;
+                s.Now.Skate = 1; s.R2 = t > 270 ? 0 : 1; s.X = over ? -0.6 : 0.6;
+                if (over && double.IsNaN(off) && s.R.Edge < 0) off = t - 180;
+            });
+            return (off, h.Falls.Count > 0 ? 1 : most);
+        }
+
+        /// <summary>the time to change edges is as the board comes in line; as far off it early costs less than late</summary>
+        [Test]
+        public void ChangingEdgesEarlyIsForgivenMoreThanLate()
+        {
+            foreach (double at in new[] { 40.0, 60, 80, 120, 160, 180, 200, 220 })
+                TestContext.WriteLine($"18 m/s, edge over {Swaps(at).off:F0} deg from in line: {Swaps(at).most:F2}");
+            foreach (double at in new[] { 100.0, 130, 160 }) Assert.That(Swaps(at).most, Is.LessThan(0.02), "in time");
+            var early = Swaps(60); var late = Swaps(200);
+            Assert.That(early.off, Is.EqualTo(-late.off).Within(4), "as far off");
+            Assert.That(early.most, Is.InRange(0.2, 0.8 * late.most));
+            Assert.That(Swaps(40).most, Is.LessThan(0.9), "very early he is warned");
+            Assert.That(Swaps(220).most, Is.EqualTo(1), "as late, he falls");
+        }
+
         [Test]
         public void SlowNothingCatches([Values] Tip tip) => Assert.That(Hold(3.5, tip), Is.EqualTo((-1.0, -1.0)));
 
@@ -423,7 +457,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ALandingSettlesFirst()
         {
-            var h = Mid(30, 14);
+            var h = Mid(30, 17);
             var r = h.R;
             r.Vz += 3; r.OnGround = false;
             h.Ride(0.1, s => { s.Now.Skate = 1; s.X = -1; s.R2 = 1; });

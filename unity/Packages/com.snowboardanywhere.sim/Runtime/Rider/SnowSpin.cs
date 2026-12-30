@@ -18,6 +18,11 @@ namespace SnowboardAnywhere.Sim
         const double From = 0.35, Full = 0.85;
         /// <summary>the leading edge down this far (rad) is as bad as it gets, and counts as `Worse` further across (rad)</summary>
         const double Digs = 25 * D2R, Worse = 15 * D2R;
+        /// <summary>
+        /// the share taken off for the leading edge as the board turns to in line, all of it from `Settled` rad/s: over to it early, it
+        /// is about to be the right one; late, it only gets worse
+        /// </summary>
+        const double Early = 0.6, Settled = Math.PI;
         /// <summary>what drains of the way to a catch each second, in line or held up by his edge</summary>
         const double Drains = 2.5;
         /// <summary>he is warned of what is this far ahead at the pace he turns and tips (s)</summary>
@@ -190,7 +195,9 @@ namespace SnowboardAnywhere.Sim
                 return falls && open > 0 ? open * (1 + lead) * Quick(r, c, Sure) / t.Plant : -Drains;
             }
             open *= Geom2D.SmoothStep(Math.Abs(Math.Sin(turned)), From, Full);
-            return t.Flat * (1 + (t.Lead - 1) * lead) * Quick(r, c, Fast) * r.Difficulty * open - Drains * (1 - open);
+            double toLine = -r.Triggers.TurnRate * Math.Sin(2 * turned) / Settled;
+            double early = 1 - Early * lead * Math.Max(0, Math.Min(1, toLine));
+            return t.Flat * (1 + (t.Lead - 1) * lead) * early * Quick(r, c, Fast) * r.Difficulty * open - Drains * (1 - open);
         }
 
         /// <summary>his edge brakes nothing any more</summary>
