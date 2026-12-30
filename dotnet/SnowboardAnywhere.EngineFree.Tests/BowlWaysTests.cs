@@ -90,6 +90,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Ways(Slope, Bowl("Away", -100, 100, -3000, -2000)).Why("Away"), Is.EqualTo(BowlWhy.Far));
         }
 
+        [Test]
+        public void OverACliffIsNoWayIn()
+        {
+            // 60 m down in 10, right across the way
+            double Ground(double x, double y) => Slope(x, y) - Math.Max(0, Math.Min(60, -6 * (y + 60)));
+            var ways = Ways(Ground, Bowl("Bowl", -100, 100, -400, -100, Ground));
+            Assert.That(ways.Ways, Is.Empty);
+            Assert.That(ways.Why("Bowl"), Is.EqualTo(BowlWhy.Far));
+        }
+
         [TestCase("expert", BowlWhy.HasWay)]
         [TestCase("extreme", BowlWhy.Climb)]
         public void AnExtremeBowlThatStartsOverTheLiftIsHikedTo(string difficulty, BowlWhy why)
@@ -168,6 +178,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var twice = Sites(Lift(Bowl("Bowl", -100, 100, -200, -100), Bowl("Bowl", -100, 100, -400, -250)));
             Assert.That(twice.SelectMany(s => s.Panels).Select(p => p.Name), Is.EqualTo(new[] { "Bowl" }));
+            var beside = Sites(Lift(Line("Run", (0, -12), (0, -600)), Bowl("Bowl", -100, 100, -200, -100), Bowl("Bowl", -100, 100, -400, -250)));
+            Assert.That(beside.Single().Bowls.Select(p => p.Name), Is.EqualTo(new[] { "Bowl" }), "on a run's sign");
             var drawn = Sites(Lift(Line("Bowl", (0, -12), (0, -600)), Bowl("Bowl", -100, 100, -400, -100)));
             Assert.That(drawn.Single().Bowls, Is.Empty);
         }
