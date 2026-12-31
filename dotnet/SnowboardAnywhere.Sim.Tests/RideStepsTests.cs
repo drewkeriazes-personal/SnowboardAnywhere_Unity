@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using static SnowboardAnywhere.Sim.Tests.GameplayWorld;
 
@@ -75,6 +77,36 @@ namespace SnowboardAnywhere.Sim.Tests
             Ride(1.0 / 30, e: true);
             Assert.That(_clock.OnLift, "boarded, not boarded and skipped to the top");
             Assert.That(_lift.up, Is.EqualTo(3 * PerStep).Within(1e-9), "and carried by the frame's other steps");
+        }
+
+        [Test]
+        public void TheHandsAreReadAheadOfEachStepOverTheWholeFrame()
+        {
+            var shares = new List<double>();
+            _clock.Reading = shares.Add;
+            foreach (double dt in new[] { 1.0 / 30, Half, Tuning.Step, 0.1 })
+            {
+                shares.Clear();
+                int before = _stepped;
+                Ride(dt);
+                Assert.That(shares.Count, Is.EqualTo(_stepped - before), "once a step");
+                for (int i = 0; i < shares.Count; i++) Assert.That(shares[i], Is.EqualTo((i + 1.0) / shares.Count).Within(1e-9));
+                if (shares.Count > 0) Assert.That(shares.Last(), Is.EqualTo(1), "the last has the hands as they are now");
+            }
+            shares.Clear();
+            _clock.Hold(0.1);
+            _clock.Carry(0.1);
+            Assert.That(shares, Is.Empty, "held or behind the map nobody asks");
+        }
+
+        [Test]
+        public void AReleaseIsTakenOnceWithALogToo()
+        {
+            _clock.Log = new RunLog(_rider);
+            _input.JumpReleased = true;
+            Ride(1.0 / 30);
+            Assert.That(_input.JumpReleased, Is.False, "the step cleared it, as with no log");
+            Assert.That(_clock.Log.Parts.Single().Steps.Count, Is.EqualTo(4));
         }
 
         [TestCase("map")]

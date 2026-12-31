@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Sim
         [JsonProperty(NullValueHandling = NullValueHandling.Include)] public string shot, build;
         /// <summary>FEAT-181: seconds after the menu goes live before it first sets off, and how often it sets off again (null: at once, on its own length)</summary>
         [JsonProperty] public double? delay, every;
+        /// <summary>its inputs (<see cref="RunRecording"/>), its times from <see cref="RunRecording.From"/>; null: none kept</summary>
+        [JsonProperty(Order = 2)] public string run;
         public readonly Replay replay = new Replay();
         [JsonProperty("samples", Order = 1, ObjectCreationHandling = ObjectCreationHandling.Reuse)]
         List<ReplaySample> Samples => replay.samples;
