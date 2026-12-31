@@ -122,6 +122,7 @@ namespace SnowboardAnywhere.Lifts.Tests
             Assert.False(_session.OnLift, "40 m out: outside the ring");
             Assert.AreSame(_express, _session.Lift.nearby, "but near enough for the prompt");
             AtTheRing(20);
+            Tick(); // he is put down half a metre up: let him settle
             UpTheLine(10);
             Tick(e: true);
             Assert.False(_session.OnLift, "too fast to board");

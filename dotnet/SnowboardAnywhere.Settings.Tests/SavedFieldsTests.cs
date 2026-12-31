@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(OwnOutfits.All(s).Select(o => o.Name), Is.EqualTo(new[] { "Mine" }));
             OwnOutfits.Rename(s, "Mine", "Yours");
             Assert.That(s.json, Does.Contain($"\"outfits\":[{{\"name\":\"Yours\",{colours},"
-                + "\"head\":\"hood\",\"onePiece\":true,\"lens\":\"blue\"}}]"));
+                + "\"head\":\"hood\",\"onePiece\":true,\"lens\":\"blue\"}]"));
             Assert.That(OwnOutfits.All(FromJson(s.json)).Single().Pieces["onePiece"], Is.EqualTo(true));
         }
 

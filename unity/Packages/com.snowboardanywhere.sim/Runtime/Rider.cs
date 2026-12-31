@@ -331,7 +331,7 @@ namespace SnowboardAnywhere.Sim
         public void Reset(double x, double y, double heading, double seed = 1)
         {
             X = x; Y = y; Z = Pack.groundHeight(x, y) + 0.5;
-            Vx = Vy = Vz = 0;
+            Vx = Vy = Vz = Speed = 0;
             Heading = heading; Switch = false; OnGround = true; AirTime = 0; SpendJump();
             Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
             LateFrom = LateOpen; FlipLoaded = false; OffKicker = PoppedKicker = false;
