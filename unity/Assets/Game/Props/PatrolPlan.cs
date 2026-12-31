@@ -172,7 +172,8 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         IEnumerable<RunLine> RunsFrom(Top top) => _lines.Where(l => l.Highest
-            && Geom2D.Length(l.Top[0] - top.At[0], l.Top[1] - top.At[1]) < TrailSignSites.AtLift && l.Top[2] < top.At[2] + TrailSignSites.OverLift);
+            && Geom2D.Length(l.Top[0] - top.At[0], l.Top[1] - top.At[1]) < TrailSignSites.AtLift
+            && l.Top[2] < top.At[2] + TrailSignSites.OverLift);
 
         void Stand(Top top, TrailSignSpot at, bool pair, bool highest)
         {
