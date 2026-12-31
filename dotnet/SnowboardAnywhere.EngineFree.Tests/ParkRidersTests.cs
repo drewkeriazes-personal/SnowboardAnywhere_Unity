@@ -130,6 +130,34 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(sent, Is.GreaterThan(0), "some came down a run to it");
         }
 
+        /// <summary>of those riding past its top, only one dressed for it turns in, in what he has on</summary>
+        [Test]
+        public void OnlyTheParksHalfTurnIn()
+        {
+            int turned = 0;
+            for (uint seed = 1; seed <= 30; seed++)
+            {
+                var crowd = On(seed, 40);
+                crowd.Density = CrowdDensity.Busy;
+                _jumps[0].Point(_jumps[0].RunOutS, 16, out double x, out double y);
+                var passing = new Dictionary<int, int>();
+                for (int i = 0; i < 30 * 120; i++)
+                {
+                    foreach (var g in crowd.Riders)
+                        if (g.Park == null && g.Bound == null) passing[g.Id] = g.Outfit;
+                        else if (g.Bound != null) passing.Remove(g.Id);
+                    crowd.Step(1.0 / 30, PlayerAt(x, y), 0, -1, true);
+                    foreach (var g in crowd.Riders)
+                        if (g.Park != null && passing.Remove(g.Id, out int wore))
+                        {
+                            turned++;
+                            Assert.That(g.Outfit, Is.EqualTo(wore).And.LessThan(Wardrobe.Park), $"seed {seed}, step {i}");
+                        }
+                }
+            }
+            Assert.That(turned, Is.GreaterThan(3), "enough of them");
+        }
+
         [Test]
         public void NobodyStopsOnARunInAJumpOrALanding()
         {
