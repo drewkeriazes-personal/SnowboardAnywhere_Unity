@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -48,8 +49,7 @@ namespace SnowboardAnywhere.Game.UI
         public static string LineAssistOver(GameOptions o) =>
             Sets("lineAssist", o.LineAssist, LineAssistTune.Parse, "on", "off", "pull", "speed");
 
-        public static string WeightDelayOver(GameOptions o) => Sets("edge", o.Edge, EdgeTune.Parse, "off", "push", "ankle", "feet");
-        public static string WeightTimeOver(GameOptions o) => Sets("edge", o.Edge, EdgeTune.Parse, "off", "push");
+        public static string BodySwayOver(GameOptions o) => Sets("lead", o.Lead, (text, _) => LeadTune.Parse(text), "sway");
 
         /// <summary>the option's name when its text parses (else it is ignored) and gives one of <paramref name="knobs"/></summary>
         static string Sets<T>(string option, string given, Func<string, JumpMode, T> parse, params string[] knobs)

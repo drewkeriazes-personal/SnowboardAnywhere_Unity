@@ -33,6 +33,19 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(Cover.Scattered, l.Cover);
             Assert.AreEqual(SnowDay.mid, l.Day);
             Assert.AreEqual(0, l.NewSnow);
+            Assert.AreEqual(0.8f, l.BodySway);
+        }
+
+        [Test]
+        public void TheBodySwaysAsItsRowsSay()
+        {
+            var s = S();
+            s["bodySwayTime"] = 0.5;
+            Assert.AreEqual(0.5f, SceneLook.Of(s, None, null).BodySway);
+            s["bodySwayTime"] = 9.0; // a hand edit
+            Assert.AreEqual(1.2f, SceneLook.Of(s, None, null).BodySway);
+            s["bodySway"] = false;
+            Assert.AreEqual(0f, SceneLook.Of(s, None, null).BodySway);
         }
 
         /// <summary>a saved camera or snow day reads by its name in any case; a number or an unknown name is the default</summary>

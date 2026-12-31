@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the lead / lag chain from the -lead knobs</summary>
         public void SetLead(LeadTune t)
         {
-            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag; balance.Share = t.Balance;
+            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag; balance.Share = t.Balance; Sway.Time = t.Sway;
         }
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
         /// <summary>
@@ -94,13 +94,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float Facing { get; private set; } = 1;
         /// <summary>worst ankle-to-binding distance after the last solve (m); 0 means the boots are on the bindings</summary>
         public float FootGap { get; private set; }
-        public float LeanAngle => leanF.x;
+        public float LeanAngle { get; private set; }
+        /// <summary>his body coming over after his legs and the board</summary>
+        public BodySway Sway { get; } = new BodySway { Time = LeadTune.Default.Sway };
         /// <summary>
         /// The lead chain this frame, as the pose checks read it: the edge (share of full) the shoulders' and the hips'
         /// pose are built for, the board's drawn roll and the physics roll it follows (rad), the shoulders' yaw lead and
         /// the drawn board yaw (rad)
         /// </summary>
-        public float EdgeUpper => edgeUpperF.x;
+        public float EdgeUpper { get; private set; }
         public float EdgeHips => edgeHipsF.x;
         public float BoardRollDrawn => rollF.x;
         public float PhysRoll { get; private set; }
@@ -184,7 +186,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             ShowBoard();
             this.seated = seated;
             // FEAT-139: a snowboard is drawn turned round riding switch or goofy (not both); skis and the chair never are
+            float faced = Facing;
             Facing = Board && !seated && r.Switch != r.Goofy ? -1 : 1;
+            if (Facing != faced) Sway.Reset(leanF.x); // turned round, his toes are where his heels were
             if (DrawOnFoot(r, dt, seated)) { PinCloth(); return; }
             // on foot with no ground to walk on (no gait) the board sits at the sim's height
             bool strapped = r.FootU <= 0;
@@ -267,6 +271,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (live) phi += Facing * (float)railAcross * RailLean + balance.Now.Lean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
             leanF.Ease(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE, BoardFollow.Accel);
+            // a brake leans him against what stops him, and on a rail or in the air there is no edge to go over to
+            bool sways = live && Board && Swing.On(r) && !r.Grinding && !r.Triggers.Flat;
+            LeanAngle = Sway.Lean(leanF.x, sways ? 1 - Mathf.Clamp01((float)r.BrakeAmt) : 0, dt);
             return live;
         }
 
@@ -366,7 +373,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                     Mathf.Clamp(Facing * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
                 edgeUpperF.Spring(EdgeFor(LeadUpper), BODY_RESPONSE, dt);
                 edgeHipsF.Spring(EdgeFor(LeadHips), BODY_RESPONSE, dt);
-                roll = RidingPose(t, r, tuck, b, edgeUpperF.x, Facing * (float)r.PredictLean(LeadUpper));
+                EdgeUpper = Sway.Shoulders(edgeUpperF.x, dt);
+                roll = RidingPose(t, r, tuck, b, EdgeUpper, Facing * (float)r.PredictLean(LeadUpper));
                 var h = hipsTarget.Copy(P.neutral);
                 RidingPose(h, r, tuck, b, edgeHipsF.x, Facing * (float)r.PredictLean(LeadHips));
                 t.hipsY = h.hipsY; t.hipsRot = h.hipsRot; t.lHip = h.lHip; t.rHip = h.rHip; t.lKnee = h.lKnee; t.rKnee = h.rKnee;

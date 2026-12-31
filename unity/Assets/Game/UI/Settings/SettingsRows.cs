@@ -302,7 +302,7 @@ namespace SnowboardAnywhere.Game.UI
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
                 Toggle("lineAssist", "Line assist", "The small moves you make in real glades, done for you: your rider holds the good line through the trees and checks speed before a tight turn. Steer against it and it lets go. Off leaves all of it to you. Changing it ends a running time trial, and bests ridden with it are kept apart.")
                     .Flag().Over(FlagOptions.LineAssistOver).With(r => { r.get = s => s.on("lineAssist"); r.note = s => Arcade(s) ? "Arcade always has it." : null; }),
-                WeightDelayRow(), WeightTimeRow(),
+                BodySwayRow(), BodySwayTimeRow(),
             } },
             new Section { cat = "gameplay", title = "Rider", rows = new[] {
                 Seg("discipline", "Ride", O(("board", "Snowboard"), ("ski", "Skis")), _ => $"Snowboard or skis. {Settings.KeyName("KeyB")} on the main menu switches too.").Flag(),

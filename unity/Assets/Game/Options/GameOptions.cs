@@ -140,8 +140,8 @@ namespace SnowboardAnywhere.Game.Options
                 "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
                 + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
-                "the body's lead and the board's lag over the defaults, seconds, and how much his balancing shows, e.g. "
-                + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
+                "the body's lead and the board's lag over the defaults, seconds, how much his balancing shows and how long his body sways, e.g. "
+                + "upper=0.2,hips=0.12,lag=0.08,balance=1,sway=0.8 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2, sway 0 or 0.3 to 1.2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),
@@ -218,10 +218,6 @@ namespace SnowboardAnywhere.Game.Options
                 + "pace, and runs on), flat (how fast a flat board across catches), lead (times that on the leading edge), guard "
                 + "(degrees of edge that hold him), plant (s to find it once the button is let go), dig (how hard it brakes), "
                 + "load (s the Quick bite takes), pull (how readily it turns him to the side), e.g. load=0.1,pull=3 (Sim.SpinTune)"),
-            new OptionSpec("edge", OptionKind.Text, true,
-                "how his weight goes from edge to edge on a snowboard in Realistic: off (no limit on his weight), or knobs push (how "
-                + "hard he can be pushed across; higher is quicker), ankle (how near a move is his ankles' alone) and feet (0 to 1: how much of a "
-                + "slow turn comes at once with the stick), e.g. push=35,feet=0.5 (Sim.EdgeTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -524,8 +520,6 @@ namespace SnowboardAnywhere.Game.Options
         public string Grind => Text("grind");
         /// <summary>as given; Sim.SpinTune.Parse reads it</summary>
         public string Spin => Text("spin");
-        /// <summary>as given; Sim.EdgeTune.Parse reads it</summary>
-        public string Edge => Text("edge");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");

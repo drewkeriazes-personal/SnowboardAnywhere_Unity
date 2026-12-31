@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Follow spinLeadF = new Follow();
         /// <summary>the shoulders' counter-turn (rad) at a full spin wind-up, coiled against the spin to come. Taste value</summary>
         const float COIL_TWIST = 0.5f;
+        /// <summary>how much later the shoulders turn into a turn when his body sways (of its time)</summary>
+        const float SwayTurn = 0.3f;
         /// <summary>how fast the chest turns to the travel as his triggers bring the board round (1/s); 6 when he steers</summary>
         const float RailTwist = 14;
         /// <summary>a board this little past square still counts as square, so rounding does not turn the chest off and on (rad)</summary>
@@ -62,7 +64,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             else twist -= twist * Ease(6, dt);
             // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)
             float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * LeadUpper : 0;
-            yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
+            yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE + SwayTurn * Sway.Time * Sway.Wait, dt);
             // the skier splits the twist and the lead between the pelvis and the chest (SKI_HIP_TWIST); the snowboarder's twist
             // is all in the chest
             float hipShare = Board ? 0 : SKI_HIP_TWIST, hipYaw = Board ? HIP_YAW_SHARE : SKI_HIP_TWIST;

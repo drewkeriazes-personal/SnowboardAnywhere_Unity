@@ -5,15 +5,13 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>From one edge to the other in Realistic: his weight, then the edge, then the turn, in good time (<see cref="EdgeShift"/>).</summary>
-    public partial class EdgeShiftTests
+    public class EdgeShiftTests
     {
         const double Full = 0.7613; // of the stick: a 60 degree edge on a groomer
 
-        static SwingHands Carving(double v = 15, SnowTriggers how = SnowTriggers.Dig, double steer = Full, On on = On.Groomer,
-            EdgeTune tune = null)
+        static SwingHands Carving(double v = 15, SnowTriggers how = SnowTriggers.Dig, double steer = Full, On on = On.Groomer)
         {
             var h = new SwingHands(v, how, on) { Raw = true };
-            h.R.EdgeTune = tune ?? EdgeTune.Real;
             h.Ride(0.8, s => s.X = steer);
             h.T = 0;
             return h;
@@ -21,13 +19,12 @@ namespace SnowboardAnywhere.Sim.Tests
 
         [Test]
         public void HisWeightGoesThenTheEdgeThenTheTurn([Values(10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder)] object on,
-            [Values(1, -1)] double side, [Values] bool limit)
+            [Values(1, -1)] double side)
         {
-            var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, side, limit ? EdgeTune.Real : EdgeTune.Off);
+            var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, side);
             TestContext.WriteLine($"weight {c.Weight:F3} edge flat {c.Flat:F3} over {c.Edge:F3} turn {c.Board:F3} s");
             Assert.That(c.Weight, Is.LessThan(c.Flat));
-            // with the limit he is over in a step, and the hill turns him as soon as the old edge has nothing on it
-            Assert.That(c.Board, Is.GreaterThanOrEqualTo(limit ? c.Weight : c.Weight + 0.02), "the stick never turns the board ahead of him");
+            Assert.That(c.Board, Is.GreaterThan(c.Weight + 0.02), "the stick never turns the board ahead of him");
             // the hill draws the board round a moment before it is flat, as the old edge lets go
             Assert.That(c.Board, Is.GreaterThan(c.Flat - 0.03));
             Assert.That(c.Board, Is.LessThan(c.Edge));
@@ -35,11 +32,11 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void WithNoLimitAQuickStickIsAQuickChangeButNoSnap([Values(5, 10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder, On.Moguls)] object on)
+        public void AQuickStickIsAQuickChangeButNoSnap([Values(5, 10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder, On.Moguls)] object on)
         {
             if ((On)on == On.Moguls && v > 15) Assert.Ignore("he is in the air off the bumps");
             EdgeShiftMeasure.Change was = EdgeShiftMeasure.Over(v, SnowTriggers.Classic, (On)on, DT, 0.8, Full),
-                now = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, tune: EdgeTune.Off);
+                now = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full);
             TestContext.WriteLine($"90% over in {now.Edge:F3} s ({was.Edge:F3} before), 1 m off the line in {now.OneMetre:F3} s ({was.OneMetre:F3})");
             Assert.That(now.Edge, Is.InRange(was.Edge + 0.01, 0.3));
             Assert.That(now.OneMetre, Is.LessThan(was.OneMetre + 0.1), "a dodge is in time");
@@ -47,9 +44,9 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void WithNoLimitHisWeightIsAheadFromTheFirstStep()
+        public void HisWeightMovesInTheFirstStep()
         {
-            var h = Carving(tune: EdgeTune.Off);
+            var h = Carving();
             double at = h.R.WeightAcross.At, edge = h.R.Edge / h.R.WeightAcross.Full;
             h.X = -Full; h.Each = null;
             h.Step();
@@ -67,19 +64,18 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase(0, 1, 0.05)]
         public void ASmallCorrectionStaysQuick(double from, double to, double later)
         {
-            double Time(SnowTriggers how, EdgeTune tune)
+            double Time(SnowTriggers how)
             {
-                double e0, end = Carving(15, how, to, tune: tune).R.Edge, t = double.NaN;
-                var h = Carving(15, how, from, tune: tune);
-                e0 = h.R.Edge;
+                var h = Carving(15, how, from);
+                double e0 = h.R.Edge, end = Carving(15, how, to).R.Edge, t = double.NaN;
+                h.Ride(0.6, s => s.X = to);
+                h = Carving(15, how, from);
                 h.Each = s => s.X = to;
                 while (h.T < 0.6 && double.IsNaN(t)) { h.Step(); if (Math.Abs(h.R.Edge - e0) > 0.9 * Math.Abs(end - e0)) t = h.T; }
                 return t;
             }
-            double was = Time(SnowTriggers.Classic, EdgeTune.Off), free = Time(SnowTriggers.Dig, EdgeTune.Off), now = Time(SnowTriggers.Dig, EdgeTune.Real);
-            TestContext.WriteLine($"{now:F3} s, {free:F3} with no limit, {was:F3} in Classic");
-            Assert.That(free, Is.LessThan(was + later));
-            if (Math.Abs(to - from) < 0.5) Assert.That(now, Is.LessThan(free + 0.0101));
+            double was = Time(SnowTriggers.Classic), now = Time(SnowTriggers.Dig);
+            Assert.That(now, Is.LessThan(was + later), $"{now:F3} s, {was:F3} before");
         }
 
         [Test]
@@ -116,7 +112,6 @@ namespace SnowboardAnywhere.Sim.Tests
             double landed = h.R.Edge;
             h.X = -Full; h.Each = null;
             h.Step();
-            Assert.That(h.R.PredictIncline(0) / Alone(h.R).lean, Is.GreaterThan(0.8), "his turn is there from the first step");
             Assert.That(h.R.WeightAcross.At, Is.EqualTo(landed / h.R.WeightAcross.Full).Within(0.12), "not where he had it on the ramp");
             h.Ride(0.5);
             Assert.That(h.R.Edge / D, Is.LessThan(-40), "and the new edge comes");
@@ -130,10 +125,9 @@ namespace SnowboardAnywhere.Sim.Tests
             h.X = -Full; h.Each = null;
             for (int i = 0; i < 8; i++) h.Step();
             var r = h.R;
-            double ahead = r.PredictEdge(0.12), at = r.WeightAcross.At, rate = r.WeightAcross.Rate, lean = r.PredictIncline(0.12);
+            double ahead = r.PredictEdge(0.12), at = r.WeightAcross.At, rate = r.WeightAcross.Rate;
             r.TurnRound();
             Assert.That(r.PredictEdge(0.12), Is.EqualTo(-ahead).Within(1e-12));
-            Assert.That(r.PredictIncline(0.12), Is.EqualTo(-lean).Within(1e-12));
             Assert.That((r.WeightAcross.At, r.WeightAcross.Rate), Is.EqualTo((-at, -rate)));
         }
 
@@ -149,15 +143,14 @@ namespace SnowboardAnywhere.Sim.Tests
             var rp = new Replay();
             rp.overlay(r, new ReplaySample { f = 1, e = 0.5, vy = 15 }, h.R.Pack);
             Assert.That(r.PredictEdge(0.2), Is.EqualTo(r.Edge).Within(1e-9));
-            Assert.That(r.PredictIncline(0.2), Is.GreaterThan(0.2), "and leans on that edge alone");
             rp.restore(r);
             Assert.That((r.WeightAcross.At, r.WeightAcross.Rate, r.WeightAcross.Full), Is.EqualTo((was.At, was.Rate, was.Full)));
         }
 
         [Test]
-        public void WithNoLimitTheBodySeesHisWeightGoFirstAndNothingInASteadyCarve()
+        public void TheBodySeesHisWeightGoFirstAndNothingInASteadyCarve()
         {
-            var h = Carving(tune: EdgeTune.Off);
+            var h = Carving();
             Assert.That(h.R.BodyWeight.PushAcross, Is.EqualTo(0).Within(0.03), "set on an edge");
             h.X = -Full; h.Each = null;
             double most = 0;

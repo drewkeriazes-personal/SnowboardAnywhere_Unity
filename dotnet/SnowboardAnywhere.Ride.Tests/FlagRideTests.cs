@@ -128,53 +128,6 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.IsTrue(RideSettings.Reads("spin"), "from the console mid-ride too");
         }
 
-        [Test]
-        public void TheWeightDelayFollowsItsSwitchAndSliderAtOnce()
-        {
-            var r = new Rider(Flat.Ground, null);
-            Set("weightDelayTime", 0.6);
-            Apply(r);
-            Assert.AreEqual((EdgeTune.PushFor(0.6), EdgeTune.Real.Ankle), (r.EdgeTune.Push, r.EdgeTune.Ankle), "changed in the pause menu");
-            Assert.That(r.EdgeTune.Push, Is.LessThan(EdgeTune.Real.Push), "longer is a softer push");
-            _options = Parsed("-edge", "ankle=0.2");
-            Apply(r);
-            Assert.AreEqual((EdgeTune.PushFor(0.6), 0.2), (r.EdgeTune.Push, r.EdgeTune.Ankle), "the option wins only on what it gives");
-            Set("weightDelay", false);
-            _options = Parsed();
-            Apply(r);
-            Assert.AreSame(EdgeTune.Off, r.EdgeTune);
-            _options = Parsed("-edge", "sideways");
-            Apply(r);
-            Assert.AreSame(EdgeTune.Off, r.EdgeTune, "a bad option leaves the switch in charge");
-            _options = Parsed("-edge", "push=30");
-            Apply(r);
-            Assert.AreEqual(30, r.EdgeTune.Push, "a good one wins");
-            _options = Parsed();
-            Set("weightDelay", true);
-            Set("weightDelayTime", EdgeTune.RealTime);
-            Apply(r);
-            Assert.AreSame(EdgeTune.Real, r.EdgeTune);
-        }
-
-        [Test]
-        public void HisWeightFromEdgeToEdgeTakesItsKnobs()
-        {
-            var r = new Rider(Flat.Ground, null);
-            Apply(r);
-            Assert.AreSame(EdgeTune.Real, r.EdgeTune);
-            _options = Parsed("-edge", "push=30,feet=0.5");
-            Apply(r);
-            Assert.AreEqual((30.0, EdgeTune.Real.Ankle, 0.5), (r.EdgeTune.Push, r.EdgeTune.Ankle, r.EdgeTune.Feet));
-            _options = Parsed("-edge", "off");
-            Apply(r);
-            Assert.AreSame(EdgeTune.Off, r.EdgeTune);
-            Assert.That(_warned, Is.Empty);
-            _options = Parsed("-edge", "push=-1");
-            Apply(r);
-            Assert.AreEqual((EdgeTune.Real.ToString(), 1), (r.EdgeTune.ToString(), _warned.Count), "Realistic's numbers, and a warning");
-            Assert.IsTrue(RideSettings.Reads("edge"), "from the console mid-ride too");
-        }
-
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>

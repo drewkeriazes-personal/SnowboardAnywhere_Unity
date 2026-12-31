@@ -25,20 +25,19 @@ namespace SnowboardAnywhere.Sim
             double roll = RollRate(r, F, spd) * dt * (want * r.Edge < 0 ? EdgeSnap : 1);
             if (EdgeShift.On(r)) EdgeShift.Step(r, input.Steer, 1 - r.BrakeAmt, cap, RollRate(r, F, spd), dt);
             else r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
-            // the turn is of the edge he stands on: the board can be over before he is
-            double psi = Math.Abs(r.Edge), stands = EdgeShift.Stands(r), leans = Math.Min(psi, stands);
+            double psi = Math.Abs(r.Edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
             double phiMax = PhiMax + (HardPhi - PhiMax) * H;
             double gInRaw = (ax * lx + ay * ly) * Geom2D.Sign(r.Edge);
             double gIn = gInRaw < 0 ? gInRaw * GinFight : gInRaw;
-            double aLat = Balance(leans, spd, snow.turn, F, phiMax, n[2], gIn);
+            double aLat = Balance(psi, spd, snow.turn, F, phiMax, n[2], gIn);
             // FEAT-148: the press asks for the turn of the target edge; more than the edge holds skids, far more washes out
             double hardHold = 0;
             r.CarveShort = 0;
             if (H > 0)
             {
                 r.HardDrive = r.Edge * want > 0 ? Math.Min(1, r.HardDrive + dt / HardDriveT) : 0;
-                double psiAsk = Math.Min(stands, psi + Math.Max(0, Math.Abs(want) - psi) * r.HardDrive);
+                double psiAsk = psi + Math.Max(0, Math.Abs(want) - psi) * r.HardDrive;
                 double aAsk = Math.Min(HardG * G, Balance(psiAsk, spd, snow.turn, F, phiMax, n[2], gIn));
                 hardHold = Math.Min(aLat * Math.Min(1, snow.grip), HardG * G * gripBase / (GroomedGrip * (1 + SquatGrip * r.Squat)));
                 r.CarveShort = H * Math.Max(0, aAsk - hardHold) / G;
@@ -79,10 +78,8 @@ namespace SnowboardAnywhere.Sim
                 if (fall > 0.03) fallRate += FallYaw * fall * Math.Sin(toFall) * lead * climb * flat / (1 + spd / FallYawSpeed);
             }
             // slow or flat: a pivot straight from the steer, gone by F.PivotFade; then a small steer yaw (SteerYaw)
-            double steers = EdgeShift.Steers(r, input.Steer);
-            double pivotRate = (steers * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, steers) * Yaw(c, 0, H))
-                * (1 - r.BrakeAmt);
-            if (r.FallLine > 0 && spd < 1 && fall > 0.03 && steers * gLat < 0) pivotRate *= spd;
+            double pivotRate = (input.Steer * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, input.Steer) * Yaw(c, 0, H)) * (1 - r.BrakeAmt);
+            if (r.FallLine > 0 && spd < 1 && fall > 0.03 && input.Steer * gLat < 0) pivotRate *= spd;
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
             double along = SnowSpin.Turns(r);
             double turnRate = carveRate * along + pivotRate * along + fallRate * Math.Abs(along) + c.LinePull;
@@ -196,18 +193,15 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds, or his weight goes to `ask`</summary>
-        public static double EdgeIn(Rider r, double lead, double? ask = null) => EdgeIn(r, lead, ask, out _);
-
-        static double EdgeIn(Rider r, double lead, double? ask, out double stands)
+        public static double EdgeIn(Rider r, double lead, double? ask = null)
         {
-            stands = EdgeShift.Stands(r);
             if (lead <= 0) return r.Edge;
             var F = FeelFor(r.Discipline);
             double want = r.EdgeTarget;
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
             double rate = RollRate(r, F, Geom2D.Length(r.Vx, r.Vy));
-            if (EdgeShift.Live(r)) return EdgeShift.Ahead(r, lead, rate, ask, out stands);
+            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate, ask);
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EdgeSnap : 1);
@@ -219,7 +213,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>BUG-056: the inclination (rad, + toward the toe edge) that balances the edge `lead` seconds from now (visual only)</summary>
         public static double InclineIn(Rider r, double lead)
         {
-            double e = EdgeIn(r, lead, null, out double stands), psi = Math.Min(Math.Abs(e), stands);
+            double e = EdgeIn(r, lead), psi = Math.Abs(e);
             var F = FeelFor(r.Discipline);
             double spd = Geom2D.Length(r.Vx, r.Vy);
             double phi = Math.Min(PhiMax + (HardPhi - PhiMax) * r.HardCarve, psi * (1 - F.Angulation));

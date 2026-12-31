@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             Assert.AreEqual(new[]
             {
-                "Gameplay: snowTriggers, spinBite, grindSlow, lineAssist, weightDelay, discipline, timeTrials, ghostAbilities, liftTips",
+                "Gameplay: snowTriggers, spinBite, grindSlow, lineAssist, bodySway, discipline, timeTrials, ghostAbilities, liftTips",
                 "Controls: inputView, padTriggers, padGyro",
                 "Camera: speedFov, camShake, speedLines, grindCam",
                 "Conditions: valleyFog, treeSnow, dayClock",
@@ -212,10 +212,9 @@ namespace SnowboardAnywhere.Settings.Tests
         [TestCase("lineAssist", "-lineAssist on", "lineAssist")]
         [TestCase("lineAssist", "-lineAssist pull=0.5", "lineAssist")]
         [TestCase("lineAssist", "-lineAssist rate=0.5", null)]
-        [TestCase("weightDelay", "-edge off", "edge")]
-        [TestCase("weightDelay", "-edge ankle=0.2", "edge")] // knobs ride the delay whatever the switch says
-        [TestCase("weightDelayTime", "-edge push=40", "edge")]
-        [TestCase("weightDelayTime", "-edge ankle=0.2", null)]
+        [TestCase("bodySway", "-lead sway=0", "lead")]
+        [TestCase("bodySwayTime", "-lead sway=0.5", "lead")]
+        [TestCase("bodySwayTime", "-lead upper=0.3", null)]
         [TestCase("yeti", "-yetiodds 1", "yetiodds")]
         [TestCase("treeSnow", "-unload 0", "unload")]
         [TestCase("inputView", "-inputView", "inputView")]

@@ -74,6 +74,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float Share { get; set; } = 1;
         /// <summary>Reduce motion: half as big, and none of the small moves</summary>
         public bool Calm { get; set; }
+        /// <summary>how much of the chest's lean with his weight across is held back, 0 to 1: it comes later (<see cref="BodySway"/>)</summary>
+        public float ChestStays { get; set; }
         /// <summary>as of the last <see cref="Step"/></summary>
         public Pose Now { get; private set; }
 
@@ -118,7 +120,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     sway * SwayHips * Sway(0), Body),
                 Along = k * pushAlong * HipPush * more + Eased(1, along * HipAlong + sway * SwayHips * Sway(1), Body),
                 Drop = Eased(2, work * KneesReady + Grown(tip) * KneesTip + push * KneesPush + save * KneesSave, Body),
-                Pitch = k * pushAcross * ChestPush * more + Eased(3, -across * ChestAcross * counter + goAcross * fall * FallAcross +
+                Pitch = k * pushAcross * ChestPush * (1 - ChestStays) * more + Eased(3, -across * ChestAcross * counter + goAcross * fall * FallAcross +
                     sway * SwayChest * Sway(2), Body),
                 Roll = k * pushAlong * ChestPush * more + Eased(4, -along * ChestAlong * counter + goAlong * fall * FallAlong +
                     sway * SwayChest * Sway(3), Body),

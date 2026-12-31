@@ -219,10 +219,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// leadcheck's ride: speed up straight past 12 m/s in a tuck, hold the left edge, switch sides four times (50 frames
         /// each, the frame each link first crosses 0.02 onto the new side), then tap left and right every 8 frames 22 times
         /// </summary>
-        LeadRun RideLeadCheck(SnowTriggers triggers)
+        LeadRun RideLeadCheck(SnowTriggers triggers, bool sways = true)
         {
             var r = OnThePlane(0, triggers);
             var view = View();
+            if (!sways) view.SetLead(LeadTune.Default.WithSway(0));
             var input = new Sim.Input();
             var o = new LeadRun();
             for (int i = 0; i < 60; i++) Step(r, view, input);
@@ -284,7 +285,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void LeadChain([Values(SnowTriggers.Classic, SnowTriggers.Dig)] SnowTriggers triggers)
         {
-            var o = RideLeadCheck(triggers);
+            var o = RideLeadCheck(triggers, sways: false);
             var fails = new List<string>();
             for (int t = 0; t < o.crossings.Count; t++)
             {
@@ -300,6 +301,54 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             if (!(o.yawErrMax < 15 * Mathf.Deg2Rad))
                 fails.Add($"the drawn yaw stays within 15 deg of the physics yaw: max {o.yawErrMax * Mathf.Rad2Deg:F1} deg over " +
                     $"{o.frames} frames");
+            Assert.IsEmpty(fails, string.Join("\n", fails));
+        }
+
+        /// <summary>
+        /// Body sway: he steers with his ankles and knees, so the board is over first, then the body, and the chest last, by about as
+        /// much to his toes as to his heels, with his boots in the bindings and his legs over the deck all the way
+        /// </summary>
+        [Test]
+        public void TheBoardGoesFirstAndHisBodySwaysOverAfterIt([Values(0.3f, 0.8f, 1.2f)] float time)
+        {
+            var r = OnThePlane(14, SnowTriggers.Dig);
+            var view = View();
+            view.SetLead(LeadTune.Default.WithSway(time));
+            var input = new Sim.Input { Steer = -1 };
+            for (int i = 0; i < 90; i++) Step(r, view, input);
+            var fails = new List<string>();
+            var chests = new List<float>();
+            var baked = new Mesh();
+            made.Add(baked);
+            for (int t = 0; t < 4; t++)
+            {
+                int side = t % 2 == 0 ? 1 : -1;
+                input.Steer = side;
+                float board = -1, body = -1, chest = -1, gap = 0;
+                var o = new PoseRun();
+                for (int i = 0; i < 90; i++)
+                {
+                    Step(r, view, input);
+                    var line = view.Group.InverseTransformVector(view.Rig[B.Spine2].position - view.Rig[B.Hips].position);
+                    float at = i / 60f;
+                    if (board < 0 && view.BoardRollDrawn * side > 0.02f) board = at;
+                    if (body < 0 && view.LeanAngle * side > 0.02f) body = at;
+                    if (chest < 0 && view.LeanAngle * side + view.Sway.Chest * side > 0.02f) chest = at;
+                    gap = Mathf.Max(gap, view.FootGap);
+                    if (i % 3 == 0) Measure(view, o, baked);
+                    if (i % 6 == 0) TestContext.WriteLine($"  {at:F2} board {view.BoardRollDrawn * Mathf.Rad2Deg,4:F0} " +
+                        $"body {view.LeanAngle * Mathf.Rad2Deg,4:F0} chest {view.Sway.Chest * Mathf.Rad2Deg,4:F0} spine {Mathf.Atan2(line.x, line.y) * Mathf.Rad2Deg,4:F0}");
+                }
+                chests.Add(chest);
+                string on = $"{time} s, switch {t + 1} ({(side > 0 ? "toes" : "heels")}): board {board:F2}, body {body:F2}, chest {chest:F2} s, " +
+                    $"boots {gap * 100:F1} cm off, legs {o.Worst * 100:F1} cm over the deck";
+                TestContext.WriteLine(on);
+                if (!(board >= 0 && board <= body && body < chest)) fails.Add("board, body, chest in order: " + on);
+                if (gap > 0.01f) fails.Add("boots in the bindings: " + on);
+                if (o.Worst < 0) fails.Add("no leg through the deck: " + on);
+            }
+            if (Mathf.Abs(chests[0] - chests[1]) > 0.1f) fails.Add($"as long to his toes as to his heels: {chests[0]:F2}, {chests[1]:F2} s");
+            Assert.LessOrEqual(r.Crashed, 0, "he rode it all");
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 

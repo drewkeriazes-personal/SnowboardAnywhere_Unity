@@ -139,7 +139,6 @@ namespace SnowboardAnywhere.Sim.Tests
             ["the press setting"] = r => r.PressMode = r.PressMode == PressMode.Off ? PressMode.On : PressMode.Off,
             ["the fall line setting"] = r => r.FallLine = 0,
             ["the trigger setting"] = r => r.SnowTriggers = r.SnowTriggers == SnowTriggers.Dig ? SnowTriggers.Swing : SnowTriggers.Dig,
-            ["the edge knobs"] = r => r.EdgeTune = EdgeTune.Parse("push=40", JumpMode.Real),
             ["skis"] = r => r.Discipline = Discipline.Ski,
         };
         static IEnumerable<string> OutsideNames => Outside.Keys;
