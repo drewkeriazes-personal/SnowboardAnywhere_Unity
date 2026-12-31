@@ -241,34 +241,5 @@ namespace SnowboardAnywhere.Game.Props
                 _looked[(top, climbs)] = places = Down(top, Looked, climbs);
             return places;
         }
-
-        /// <summary>one height set, each tile read when it is first asked for and kept, whatever the game has loaded of it</summary>
-        sealed class WholeGround
-        {
-            readonly HeightSet _pack, _own;
-            readonly bool[,] _asked;
-
-            public WholeGround(HeightSet pack)
-            {
-                (_pack, _own) = (pack, new HeightSet("", pack.Meta));
-                _asked = new bool[pack.Meta.TilesX, pack.Meta.TilesY];
-            }
-
-            public double Height(double x, double y)
-            {
-                // a height is made of the samples half a cell round it, which may be in the next tile
-                double round = _pack.Meta.Res / 2;
-                int Tile(double at) => (int)Math.Floor(at / _pack.Size);
-                double east = x - _pack.Meta.MinX, north = y - _pack.Meta.MinY;
-                for (int tx = Tile(east - round); tx <= Tile(east + round); tx++)
-                    for (int ty = Tile(north - round); ty <= Tile(north + round); ty++)
-                    {
-                        if (tx < 0 || ty < 0 || tx >= _pack.Meta.TilesX || ty >= _pack.Meta.TilesY || _asked[tx, ty]) continue;
-                        _asked[tx, ty] = true;
-                        if (_pack.ReadTile(tx, ty) is float[] heights) _own.SetTile(tx, ty, heights);
-                    }
-                return _own.Sample(x, y);
-            }
-        }
     }
 }

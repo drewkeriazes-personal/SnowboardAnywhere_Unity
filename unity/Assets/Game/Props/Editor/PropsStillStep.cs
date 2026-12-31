@@ -6,7 +6,7 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
     /// <summary>
-    /// SLOW signs, trail signs, unload signs, lamps, the boundary rope and landmarks in the stills; no trial gates, as in TS.
+    /// SLOW signs, trail signs, unload signs, patrol signs, lamps, the boundary rope and landmarks in the stills; no trial gates, as in TS.
     /// </summary>
     sealed class PropsStillStep : StillStep
     {
@@ -25,6 +25,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
             LoadMask(scene.Stream.Reader.Mask, pose.x, pose.y);
             _props.trailSigns.StandAll(pose.x, pose.y);
             _props.unloadSigns.StandAll(pose.x, pose.y);
+            _props.patrolSigns.StandAll(pose.x, pose.y);
             _props.lamps.SetSun(scene.Sky.TrueSunElevation);
             _props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
         }

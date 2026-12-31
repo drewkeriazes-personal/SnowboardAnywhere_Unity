@@ -54,6 +54,9 @@ namespace SnowboardAnywhere.Game.Props
 
         public RunFeature PieceAt(double s) => _pieces[Step(s)];
 
+        /// <summary>what it is joined from, from the top</summary>
+        public IEnumerable<RunFeature> Pieces => _pieces.Distinct();
+
         int Step(double s)
         {
             int i = 1;
