@@ -117,6 +117,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the `-grind` knobs; null rides the jump mode's, and Press balance Off always the plain grind</summary>
         public GrindTune GrindKnobs;
         public GrindTune GrindTune => PressMode == PressMode.Off ? GrindTune.Off(JumpMode) : GrindKnobs ?? GrindTune.For(JumpMode);
+        /// <summary>the spin on the snow's feel numbers (`-spin`)</summary>
+        public SpinTune SpinTune = SpinTune.Real;
+        public SpinBite SpinBite;
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
@@ -445,7 +448,7 @@ namespace SnowboardAnywhere.Sim
                 Skater.Look(this, raw, Step);
                 var input = Swing.Read(this, raw, _riding, Step);
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                if (OneFooted) input = Skater.OneFooted(raw, _skateIn);
+                if (OneFooted) input = Skater.OneFooted(this, raw, _skateIn);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);

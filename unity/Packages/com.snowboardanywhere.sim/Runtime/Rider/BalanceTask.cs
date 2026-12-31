@@ -81,7 +81,8 @@ namespace SnowboardAnywhere.Sim
                 _leftFor += dt;
                 _left *= Math.Exp(-dt / Gather);
             }
-            Difficulty = !On(r) || r.Crashed > 0 ? 1 : r.Grinding ? OnJib(r) : r.Pressing && !r.Loading ? OnSnow(r) : 1;
+            Difficulty = r.Crashed > 0 ? 1 : r.Triggers.Flat ? OnSnow(r) : !On(r) ? 1
+                : r.Grinding ? OnJib(r) : r.Pressing && !r.Loading ? OnSnow(r) : 1;
         }
 
         double OnSnow(Rider r)

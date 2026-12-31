@@ -102,6 +102,32 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.AreEqual(0, r.PumpTune.Auto, "Arcade never pumps");
         }
 
+        [TestCase(null, SpinBite.Quick), TestCase("quick", SpinBite.Quick), TestCase("soft", SpinBite.Soft)]
+        [TestCase("a later build's word", SpinBite.Quick)]
+        public void TheSpinsBiteFollowsItsRowAtOnce(string pick, SpinBite want)
+        {
+            var r = new Rider(Flat.Ground, null);
+            if (pick != null) Set("spinBite", pick);
+            Apply(r);
+            Assert.AreEqual(want, r.SpinBite);
+            Set("spinBite", "soft");
+            Apply(r);
+            Assert.AreEqual(SpinBite.Soft, r.SpinBite, "changed in the pause menu");
+        }
+
+        [Test]
+        public void TheSpinOnTheSnowTakesItsKnobs()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Apply(r);
+            Assert.AreSame(SpinTune.Real, r.SpinTune);
+            _options = Parsed("-spin", "guard=5,flat=2,load=0.1,pull=3");
+            Apply(r);
+            Assert.AreEqual((5 * Tuning.D2R, 2.0, SpinTune.Real.Lead), (r.SpinTune.Guard, r.SpinTune.Flat, r.SpinTune.Lead));
+            Assert.AreEqual((0.1, 3.0), (r.SpinTune.Load, r.SpinTune.Pull));
+            Assert.IsTrue(RideSettings.Reads("spin"), "from the console mid-ride too");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>

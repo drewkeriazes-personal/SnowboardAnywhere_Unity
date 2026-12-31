@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Sim
         /// the swing and the edge, and the snow cut that brakes and turns the rider.</summary>
         public static void BrakeStep(Rider r, RideStep c, double dt, Input input)
         {
-            var n = c.N; var F = c.F;
-            double spd = c.Spd, rock = c.Rock, dHeading = c.DHeading;
+            var F = c.F;
+            double spd = c.Spd, dHeading = c.DHeading;
             if (Butter.Step(r, c, dt, input)) return;
             double ax = c.Ax, ay = c.Ay;
             var snow = r.Triggers;
@@ -64,13 +64,13 @@ namespace SnowboardAnywhere.Sim
             {
                 if (r.BrakeGamma > 0)
                 {
-                    double cutMax = Math.Min(68, Math.Max(45, r.SlopeDeg + 12)) * D2R;
-                    double cut = 15 * D2R + (cutMax - 15 * D2R) * swing;
-                    cut += r.BrakeMod > 0 ? (Math.Min(68 * D2R, cutMax + PsiDig) - cut) * r.BrakeMod : (Math.Max(cut, PsiSoft) - PsiSoft) * r.BrakeMod;
+                    double cutMax = Steepest(r);
+                    double cut = Shallow + (cutMax - Shallow) * swing;
+                    cut += r.BrakeMod > 0 ? (Dug(cutMax) - cut) * r.BrakeMod : (Math.Max(cut, PsiSoft) - PsiSoft) * r.BrakeMod;
                     double bx = Math.Cos(r.BoardYaw), by = -Math.Sin(r.BoardYaw); // the board's right-hand side
                     double fx = Math.Sin(r.BoardYaw), fy = Math.Cos(r.BoardYaw); // along the board
                     double nvx = r.Vx + ax * dt, nvy = r.Vy + ay * dt; // after this step's gravity
-                    double aMax = Math.Min(BrakeMax, G * n[2] * Math.Tan(cut)) * (1 - 0.4 * rock) * bite;
+                    double aMax = Holds(c, cut) * bite;
                     double aB = -Math.Max(-aMax, Math.Min(aMax, (nvx * bx + nvy * by) / dt));
                     double aF = -Math.Max(-aMax * BrakeTrench, Math.Min(aMax * BrakeTrench, (nvx * fx + nvy * fy) / BrakeTrenchT)) * swing;
                     double sx = aB * bx + aF * fx, sy = aB * by + aF * fy;
@@ -91,6 +91,15 @@ namespace SnowboardAnywhere.Sim
             r.Scrape += (Math.Min(1, (brakeAcc * spd) / 50) - r.Scrape) * Math.Min(1, dt * 10);
             c.Ax = ax; c.Ay = ay; c.Swing = swing; c.Plough = plough;
         }
+
+        /// <summary>how far over the board cuts the snow (rad): as it starts across, all the way across, and dug in from there</summary>
+        internal const double Shallow = 15 * D2R;
+        const double Deepest = 68;
+        internal static double Steepest(Rider r) => Math.Min(Deepest, Math.Max(45, r.SlopeDeg + 12)) * D2R;
+        internal static double Dug(double steepest) => Math.Min(Deepest * D2R, steepest + PsiDig);
+
+        /// <summary>the most this snow holds a board tipped `cut` against (m/s^2)</summary>
+        internal static double Holds(RideStep c, double cut) => Math.Min(BrakeMax, G * c.N[2] * Math.Tan(cut)) * (1 - 0.4 * c.Rock);
 
         /// <summary>the side of the travel the nose swings to: the steer's, else the toe side on a toe edge and the heel side</summary>
         internal static double PickSide(Rider r, Input input) =>
