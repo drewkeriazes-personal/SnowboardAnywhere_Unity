@@ -116,7 +116,8 @@ namespace SnowboardAnywhere.Sim
                 }
                 JToken have = GameJson.Parse(store.getItem(key));
                 JToken merged = merge(key, have, value, out bool ownBetter);
-                if (merged == null) { r.skipped.Add(kv.Key); continue; }
+                // an export writes null for a save it could not read
+                if (merged == null || merged.Type == JTokenType.Null) { r.skipped.Add(kv.Key); continue; }
                 if (ownBetter) { r.kept.Add(key); continue; }
                 store.setItem(key, GameJson.Write(merged));
                 r.imported.Add(key);

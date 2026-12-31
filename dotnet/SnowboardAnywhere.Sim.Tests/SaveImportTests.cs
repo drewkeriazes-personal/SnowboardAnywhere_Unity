@@ -34,6 +34,19 @@ namespace SnowboardAnywhere.Sim.Tests
         static string exportFile => repoFile("saves", "snowboardanywhere-saves-synth.json");
         static Dictionary<string, object> exported => (Dictionary<string, object>)FixtureJson.File(exportFile)["saves"];
 
+        [TestCase("favoriteResorts", "[\"vail\"]")]
+        [TestCase("spawn:synth", "{\"x\":1}")]
+        [TestCase("session-day", "{\"runs\":3}")]
+        public void ASaveTheExportCouldNotReadLeavesYoursAlone(string key, string mine)
+        {
+            var store = new MemorySaveStore();
+            store.setItem(key, mine);
+            var r = SaveImport.import($"{{\"format\":\"{SaveImport.FORMAT}\",\"version\":{SaveImport.VERSION},\"saves\":{{\"{key}\":null}}}}", store);
+            Assert.That(r.error, Is.Null);
+            Assert.That(store.getItem(key), Is.EqualTo(mine));
+            Assert.That(r.skipped, Is.EqualTo(new[] { key }));
+        }
+
         [Test]
         public void BrowserExportLoads()
         {
