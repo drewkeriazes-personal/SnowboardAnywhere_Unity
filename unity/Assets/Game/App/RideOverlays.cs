@@ -47,8 +47,8 @@ namespace SnowboardAnywhere.Game.App
                 Speed = r.Speed, Skid = r.Skid, LandingShock = r.LandingShock, OnGround = r.OnGround,
                 Rock = r.Surface.Rock, Scree = r.Surface.Scree, Groomed = r.Surface.Groomed,
             };
-            _hud.goggles.Frame(rider, dt, fp, fp && _settings.on("fpVignette"), onLift, _settings.num("goggleStrength"), swatch);
-            _hud.speedLines.lines.Enabled = _settings.on("speedLines") && !_settings.on("reduceMotion");
+            _hud.goggles.Frame(rider, dt, fp, fp && _settings.FpVignette, onLift, _settings.GoggleStrength, swatch);
+            _hud.speedLines.lines.Enabled = _settings.SpeedLines && !_settings.ReduceMotion;
             _hud.speedLines.Frame(r.Speed, dt, !replaying && !_scene.Detached && !onLift && !eating && !r.IsOnFoot);
         }
     }

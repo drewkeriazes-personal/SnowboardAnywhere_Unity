@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Settings.Tests
             if (r.id.StartsWith("outfit.") && r.id != "outfit.model")
             {
                 s = s.Copy();
-                s.obj("outfit")["model"] = "original";
+                s.Outfit["model"] = "original";
             }
             object v = r.get(s);
             if (r.kind == RowKind.toggle) return !(v is bool b && b);
@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var store = new MemorySaveStore();
             foreach (var id in new[] { "snowTriggers", "spinBite", "grindSlow", "yeti", "treeSnow" })
             {
-                Assert.False(s.v.ContainsKey(id), $"{id}: an old save loads and saves back as it was");
+                Assert.False(s.Has(id), $"{id}: an old save loads and saves back as it was");
                 R(id).set(s, Other(R(id), s));
             }
             string set = s.json;
@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Settings.Tests
             foreach (var r in SettingsRows.All.Where(SettingsEditor.HasDefault))
             {
                 var e = Editor();
-                if (r.id != "outfit.model") e.Live.obj("outfit")["model"] = "original"; // a piece v4 can't wear reads as its default
+                if (r.id != "outfit.model") e.Live.Outfit["model"] = "original"; // a piece v4 can't wear reads as its default
                 e.Change(r, Other(r, e.Source(r)));
                 Assert.True(e.IsChanged(r), r.id);
                 Assert.That(e.DefaultLine(r), Does.StartWith("Changed, put back to "), r.id);
@@ -169,16 +169,16 @@ namespace SnowboardAnywhere.Settings.Tests
             var e = Editor();
             foreach (var (action, _) in Game.UI.Settings.DEFAULT_KEYS) Assert.False(e.IsSlotChanged(action, false), action);
             foreach (var (action, _) in Game.UI.Settings.DEFAULT_PAD) Assert.False(e.IsSlotChanged(action, true), action);
-            e.Live.obj("keys")["jump"] = new List<object> { "KeyJ" };
-            e.Live.obj("keys")["left"] = new List<object>();
-            e.Live.obj("padKeys")["jump"] = new List<object> { 5.0 };
+            e.Live.KeyMap["jump"] = new List<string> { "KeyJ" };
+            e.Live.KeyMap["left"] = new List<string>();
+            e.Live.PadMap["jump"] = new List<int> { 5 };
             Assert.True(e.IsSlotChanged("jump", false) && e.IsSlotChanged("left", false) && e.IsSlotChanged("jump", true));
             Assert.AreEqual("keys", e.PutBackSlot("jump", false));
             Assert.AreEqual("padKeys", e.PutBackSlot("jump", true));
             CollectionAssert.AreEqual(new[] { "Space" }, e.Live.keys("jump"));
             CollectionAssert.AreEqual(new[] { 0 }, e.Live.padKeys("jump"));
             Assert.True(e.IsSlotChanged("left", false), "the others stay as picked");
-            ((List<object>)e.Live.obj("keys")["jump"]).Add("KeyK");
+            (e.Live.KeyMap["jump"]).Add("KeyK");
             CollectionAssert.AreEqual(new[] { "Space" }, e.DefaultKeys("jump"), "the default is a copy of its own");
         }
 

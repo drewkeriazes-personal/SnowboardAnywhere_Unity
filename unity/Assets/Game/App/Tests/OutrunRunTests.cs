@@ -5,6 +5,7 @@ using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -42,7 +43,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(900000)]
         public IEnumerator RunMatchesTs()
         {
-            var want = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "outrun", "vail-outrun.json"))));
+            var want = FixtureJson.File(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "outrun", "vail-outrun.json")));
             SceneManager.LoadScene("Main");
             yield return null;
             var app = UnityEngine.Object.FindAnyObjectByType<App>();

@@ -5,6 +5,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
@@ -56,11 +57,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
         /// <summary>a 2 s take north up the field at 10 m/s from (x, 0), sampled at 20 Hz</summary>
         static AttractGhost Take(string discipline, string stance, string outfit, double x = 0)
         {
-            string N(double v) => JsonOut.num(v);
-            var samples = Enumerable.Range(0, 41).Select(k => JsonOut.obj(("t", N(k / 20.0)), ("x", N(x)), ("y", N(k / 2.0)), ("z", "0"),
-                ("h", "0"), ("hd", "0"), ("vy", "10"), ("f", stance == "goofy" ? "17" : "1")));
-            var json = JsonOut.obj(("version", "1"), ("discipline", JsonOut.str(discipline)), ("stance", JsonOut.str(stance)),
-                ("outfit", outfit == null ? "null" : JsonOut.str(outfit)), ("samples", JsonOut.arr(samples)));
+            var samples = Enumerable.Range(0, 41).Select(k =>
+                new { t = k / 20.0, x, y = k / 2.0, z = 0, h = 0, hd = 0, vy = 10, f = stance == "goofy" ? 17 : 1 });
+            string json = GameJson.Write(new { version = 1, discipline, stance, outfit, samples });
             return new AttractGhost(AttractTake.parse(json), discipline);
         }
 
@@ -156,13 +155,13 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public void StartsOnThePickedBody()
         {
             var s = Settings.Defaults();
-            s.obj("outfit")["model"] = "original";
+            s.Outfit["model"] = "original";
             _ghosts = new AttractGhosts(new List<AttractGhost> { Take("board", "regular", "Classic red") }, _field, s);
             var rig = _ghosts.View(0).Rig;
             Assert.AreEqual(RiderModel.Original, rig.Look.Model);
             _ghosts.Dress(s);
             Assert.AreSame(rig, _ghosts.View(0).Rig, "the same pick builds nothing");
-            s.obj("outfit")["model"] = "v4";
+            s.Outfit["model"] = "v4";
             _ghosts.Dress(s);
             Assert.AreEqual(RiderModel.V4, _ghosts.View(0).Rig.Look.Model, "another pick does");
         }
@@ -193,7 +192,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Fading(g, 0.5, "half way through the 0.5 s fade");
             // the body picked in Settings while it fades
             var other = Settings.Defaults();
-            other.obj("outfit")["model"] = model == RiderModel.V4 ? "original" : "v4";
+            other.Outfit["model"] = model == RiderModel.V4 ? "original" : "v4";
             g.Dress(other);
             g.Update(0.125);
             yield return null;

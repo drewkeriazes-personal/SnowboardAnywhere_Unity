@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Ride.Tests
@@ -31,7 +32,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
         }
 
         static Dictionary<string, object> Trace(string name) =>
-            (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "traces", name + ".json"))));
+            FixtureJson.File(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "traces", name + ".json")));
 
         static Sim.Input ToInput(Dictionary<string, object> o) => new Sim.Input
         {

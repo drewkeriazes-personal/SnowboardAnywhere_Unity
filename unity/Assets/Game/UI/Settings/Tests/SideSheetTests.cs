@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             MenuNav.Frame(0.02f);
         }
 
-        string Worn(string piece) => (string)s.obj("outfit")[piece];
+        string Worn(string piece) => (string)s.Outfit[piece];
 
         IEnumerator OpenSettings(System.Action<SettingsScreen> got)
         {
@@ -217,7 +217,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             yield return OpenGear(x => gear = x);
             yield return Tap(pad.dpad.down);
             Assert.AreEqual(SettingsRows.MyOutfits, gear.nav.focused.userData);
-            s.obj("outfit")["jacket"] = "#0f766e";
+            s.Outfit["jacket"] = "#0f766e";
             yield return Tap(pad.buttonSouth);
             Assert.True(gear.Outfits.IsOpen);
             Assert.AreEqual("outfit-keep", MenuNav.top.focused.name);
