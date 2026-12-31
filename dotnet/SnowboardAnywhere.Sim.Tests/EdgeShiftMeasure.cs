@@ -6,12 +6,17 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
-    /// <summary>The numbers a change of edge is tuned by, beside Classic's, which rolls as the TS game does; run by name.</summary>
+    /// <summary>The numbers a change of edge is tuned by, beside `-edge off` (no limit on his weight) and Classic's, which rolls as the TS game does; run by name.</summary>
     [Explicit("prints tables")]
     public class EdgeShiftMeasure
     {
         internal static readonly double[] Speeds = { 5, 10, 15, 20, 25 };
         static readonly On[] Snows = { On.Groomer, On.Ice, On.Powder, On.Moguls };
+
+        static readonly (string Name, SnowTriggers How, EdgeTune Tune)[] Laws =
+        {
+            ("Classic", SnowTriggers.Classic, EdgeTune.Off), ("off", SnowTriggers.Dig, EdgeTune.Off), ("now", SnowTriggers.Dig, EdgeTune.Real),
+        };
 
         internal sealed class Change
         {
@@ -25,10 +30,12 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>set on a full edge for `held` s (at `deg` of it, or as far as he can), then the stick thrown across in `sweep` s</summary>
-        internal static Change Over(double v, SnowTriggers how, On on, double sweep, double held = 0.8, double full = 1, double from = 1)
+        internal static Change Over(double v, SnowTriggers how, On on, double sweep, double held = 0.8, double full = 1, double from = 1,
+            EdgeTune tune = null)
         {
             var h = new SwingHands(v, how, on) { Raw = true };
             var stay = new SwingHands(v, how, on) { Raw = true };
+            h.R.EdgeTune = stay.R.EdgeTune = tune ?? EdgeTune.Real;
             stay.Ride(held, s => s.X = from * full);
             h.Ride(held, s => s.X = from * full);
             var r = h.R; var c = new Change { From = Math.Abs(r.Edge) / D };
@@ -52,6 +59,36 @@ namespace SnowboardAnywhere.Sim.Tests
 
         static string Ms(double s) => double.IsNaN(s) ? "  -" : $"{s * 1000,3:F0}";
 
+        /// <summary>the card's table: about 10 degrees, half and a full lay-over from side to side, with no limit and as it is</summary>
+        [Test]
+        public void Swings()
+        {
+            foreach (var (size, steer) in new[] { ("10 deg", 0.233), ("half", 0.442), ("full", 0.7613) })
+                foreach (var on in Snows)
+                    foreach (var v in new[] { 5.0, 15, 25 })
+                    {
+                        string row = $"{size,-6} {on,-8}{v,3} |";
+                        foreach (var law in Laws.Skip(1))
+                        {
+                            var c = Over(v, law.How, on, DT, 0.8, steer, 1, law.Tune);
+                            row += $" {law.Name,-3} {c.From,2:F0}' weight {Ms(c.Weight)} flat {Ms(c.Flat)} turn {Ms(c.Board)} edge {Ms(c.Edge)} 1m {Ms(c.OneMetre)} 2m {Ms(c.TwoMetres)}{(c.Fell ? " FELL" : "")} |";
+                        }
+                        TestContext.WriteLine(row);
+                    }
+        }
+
+        /// <summary>what each knob does to a full lay-over and to a correction at 15 m/s on a groomer</summary>
+        [Test]
+        public void Knobs()
+        {
+            foreach (string knobs in new[] { "off", "push=60", "push=45", "push=36", "push=28", "", "push=20", "ankle=0.1", "ankle=0.4" })
+            {
+                var tune = EdgeTune.Parse(knobs, JumpMode.Real);
+                Change full = Over(15, SnowTriggers.Dig, On.Groomer, DT, 0.8, 0.7613, 1, tune), small = Over(15, SnowTriggers.Dig, On.Groomer, DT, 0.8, 0.233, 1, tune);
+                TestContext.WriteLine($"{tune,-20} | full: weight {Ms(full.Weight)} flat {Ms(full.Flat)} turn {Ms(full.Board)} edge {Ms(full.Edge)} 1m {Ms(full.OneMetre)} | 10 deg: edge {Ms(small.Edge)} 1m {Ms(small.OneMetre)}");
+            }
+        }
+
         [Test]
         public void Changes()
         {
@@ -60,10 +97,10 @@ namespace SnowboardAnywhere.Sim.Tests
                     foreach (var v in Speeds)
                     {
                         string row = $"{sweep:F2}s {on,-8}{v,3} |";
-                        foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+                        foreach (var law in Laws)
                         {
-                            var c = Over(v, how, on, sweep, 0.8, 0.7613);
-                            row += $" {how,-7} {c.From,2:F0}' weight {Ms(c.Weight)} flat {Ms(c.Flat)} edge {Ms(c.Edge)} turn {Ms(c.Board)} 1m {Ms(c.OneMetre)} 2m {Ms(c.TwoMetres)} max {c.Fastest,3:F0} kink {c.Kink,3:F0}{(c.Fell ? " FELL" : "")} |";
+                            var c = Over(v, law.How, on, sweep, 0.8, 0.7613, 1, law.Tune);
+                            row += $" {law.Name,-7} {c.From,2:F0}' weight {Ms(c.Weight)} flat {Ms(c.Flat)} edge {Ms(c.Edge)} turn {Ms(c.Board)} 1m {Ms(c.OneMetre)} 2m {Ms(c.TwoMetres)} max {c.Fastest,3:F0} kink {c.Kink,3:F0}{(c.Fell ? " FELL" : "")} |";
                         }
                         TestContext.WriteLine(row);
                     }
@@ -77,13 +114,14 @@ namespace SnowboardAnywhere.Sim.Tests
                 foreach (var (a, b) in new[] { (0.0, 0.2), (0.0, 0.5), (0.0, 1.0), (0.2, -0.2), (0.5, 0.7), (0.7, 0.3), (0.4, 1.0) })
                 {
                     string row = $"{v,3} {a,4} -> {b,4} |";
-                    foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+                    foreach (var law in Laws)
                     {
-                        var h = new SwingHands(v, how) { Raw = true }.Ride(0.8, s => s.X = a);
+                        var h = new SwingHands(v, law.How) { Raw = true };
+                        h.R.EdgeTune = law.Tune; h.Ride(0.8, s => s.X = a);
                         double e0 = h.R.Edge, t90 = double.NaN, end; h.T = 0; h.Each = s => s.X = b;
                         var es = new List<double>(); while (h.T < 0.8) { h.Step(); es.Add(h.R.Edge); }
                         end = es.Last(); int k = es.FindIndex(e => Math.Abs(e - e0) > 0.9 * Math.Abs(end - e0)); t90 = (k + 1) * DT;
-                        row += $" {how,-7} {e0 / D,4:F0} to {end / D,4:F0} in {Ms(t90)} |";
+                        row += $" {law.Name,-7} {e0 / D,4:F0} to {end / D,4:F0} in {Ms(t90)} |";
                     }
                     TestContext.WriteLine(row);
                 }
@@ -93,12 +131,14 @@ namespace SnowboardAnywhere.Sim.Tests
         /// A rider steering for gates set side to side, by eye: he looks `look` s ahead, sees and moves with a hand's delay.
         /// Mean miss (m), and the runs that missed one by more than 1.5 m or fell.
         /// </summary>
-        internal static (double miss, int bad, int runs) Weave(double v, SnowTriggers how, On on, double gap, double width, double look, double late)
+        internal static (double miss, int bad, int runs) Weave(double v, SnowTriggers how, On on, double gap, double width, double look, double late,
+            EdgeTune tune)
         {
             double sum = 0; int n = 0, bad = 0, runs = 0;
                     for (int seed = 1; seed <= 3; seed++)
                     {
                         var h = new SwingHands(v, how, on, PressMode.On, seed, 12);
+                        h.R.EdgeTune = tune;
                         double down = on == On.Moguls ? -1 : 1, worst = 0; int gate = 1; var seen = new Queue<double>();
                         double At(int k) => k == 0 ? 0 : (k % 2 == 0 ? -1 : 1) * width / 2;
                         h.Each = s =>
@@ -126,11 +166,11 @@ namespace SnowboardAnywhere.Sim.Tests
                 foreach (var (v, gap, width) in new[] { (5.0, 7.0, 3.0), (8, 9, 4), (8, 7, 3), (12, 14, 5), (12, 11, 3), (18, 24, 7), (25, 38, 9) })
                 {
                     string row = $"{on,-8}{v,3} gates {gap,2} m, {width} m wide |";
-                    foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+                    foreach (var law in Laws)
                     {
-                        row += $" {how,-7}";
+                        row += $" {law.Name,-7}";
                         foreach (var (look, late) in new[] { (0.45, 0.1), (0.6, 0.1), (0.8, 0.1), (0.6, 0.2), (0.8, 0.2) })
-                            row += $" {Weave(v, how, on, gap, width, look, late).miss:F2}";
+                            row += $" {Weave(v, law.How, on, gap, width, look, late, law.Tune).miss:F2}";
                         row += " |";
                     }
                     TestContext.WriteLine(row);
@@ -142,18 +182,18 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void Bumps()
         {
-            foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+            foreach (var law in Laws)
                 foreach (var (lo, hi) in new[] { (5.0, 10.0), (10.0, 15.0) })
                 {
                     var one = new List<double>(); var two = new List<double>(); int fell = 0;
                     for (double v = lo; v < hi; v += 0.25)
                         foreach (var side in new[] { 1, -1 })
                         {
-                            var c = Over(v, how, On.Moguls, DT, 0.8, 0.7613, side);
+                            var c = Over(v, law.How, On.Moguls, DT, 0.8, 0.7613, side, law.Tune);
                             one.Add(double.IsNaN(c.OneMetre) ? 9 : c.OneMetre); two.Add(double.IsNaN(c.TwoMetres) ? 9 : c.TwoMetres); if (c.Fell) fell++;
                         }
                     one.Sort(); two.Sort();
-                    TestContext.WriteLine($"{how,-7} {lo} to {hi} m/s | 1 m {Ms(one[one.Count / 2])}, worst {Ms(one[one.Count - 1])} | 2 m {Ms(two[two.Count / 2])}, worst {Ms(two[two.Count - 1])} | {fell}/{one.Count} fell");
+                    TestContext.WriteLine($"{law.Name,-7} {lo} to {hi} m/s | 1 m {Ms(one[one.Count / 2])}, worst {Ms(one[one.Count - 1])} | 2 m {Ms(two[two.Count / 2])}, worst {Ms(two[two.Count - 1])} | {fell}/{one.Count} fell");
                 }
         }
 
@@ -164,17 +204,18 @@ namespace SnowboardAnywhere.Sim.Tests
                 foreach (var half in new[] { 0.35, 0.5, 0.8, 1.2 })
                 {
                     string row = $"{on,-8} every {half:F2} s |";
-                    foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+                    foreach (var law in Laws)
                     {
                         double risk = 0, lost = 0; int falls = 0, runs = 0;
                         foreach (var v in Speeds)
                             for (int seed = 1; seed <= 6; seed++)
                             {
-                                var h = new SwingHands(v, how, on, PressMode.On, seed, 12);
+                                var h = new SwingHands(v, law.How, on, PressMode.On, seed, 12);
+                                h.R.EdgeTune = law.Tune;
                                 h.Ride(6, s => { s.X = (int)((s.T + half / 2) / half) % 2 == 0 ? 1 : -1; risk += s.R.CatchRisk * DT; });
                                 runs++; if (h.Falls.Count > 0) falls++; lost += h.R.Speed;
                             }
-                        row += $" {how,-7} catches due {risk / runs:F3} a run, {falls}/{runs} fell, ends at {lost / runs:F1} m/s |";
+                        row += $" {law.Name,-7} catches due {risk / runs:F3} a run, {falls}/{runs} fell, ends at {lost / runs:F1} m/s |";
                     }
                     TestContext.WriteLine(row);
                 }
@@ -184,13 +225,14 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void Track()
         {
-            foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+            foreach (var law in Laws)
             {
-                var h = new SwingHands(15, how) { Raw = true }.Ride(0.8, s => s.X = 1);
+                var h = new SwingHands(15, law.How) { Raw = true };
+                h.R.EdgeTune = law.Tune; h.Ride(0.8, s => s.X = 1);
                 h.T = 0; h.Each = s => s.X = -1;
                 for (int i = 0; i < 12; i++)
                 {
-                    TestContext.WriteLine($"{how,-7} {h.T * 1000,4:F0} ms weight {h.R.WeightAcross.At,5:F2} edge {h.R.Edge / D,4:F0} turn {h.R.TurnRate,5:F2}");
+                    TestContext.WriteLine($"{law.Name,-7} {h.T * 1000,4:F0} ms weight {h.R.WeightAcross.At,5:F2} edge {h.R.Edge / D,4:F0} turn {h.R.TurnRate,5:F2}");
                     for (int k = 0; k < 4; k++) h.Step();
                 }
             }

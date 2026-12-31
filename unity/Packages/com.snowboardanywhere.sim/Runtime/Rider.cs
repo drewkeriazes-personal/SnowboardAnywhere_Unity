@@ -120,6 +120,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the spin on the snow's feel numbers (`-spin`)</summary>
         public SpinTune SpinTune = SpinTune.Real;
         public SpinBite SpinBite;
+        /// <summary>how his weight goes from edge to edge (`-edge`)</summary>
+        public EdgeTune EdgeTune = EdgeTune.Real;
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;

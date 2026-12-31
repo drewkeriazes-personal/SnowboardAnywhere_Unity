@@ -128,6 +128,25 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.IsTrue(RideSettings.Reads("spin"), "from the console mid-ride too");
         }
 
+        [Test]
+        public void HisWeightFromEdgeToEdgeTakesItsKnobs()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Apply(r);
+            Assert.AreSame(EdgeTune.Real, r.EdgeTune);
+            _options = Parsed("-edge", "push=30");
+            Apply(r);
+            Assert.AreEqual((30.0, EdgeTune.Real.Ankle), (r.EdgeTune.Push, r.EdgeTune.Ankle));
+            _options = Parsed("-edge", "off");
+            Apply(r);
+            Assert.AreSame(EdgeTune.Off, r.EdgeTune);
+            Assert.That(_warned, Is.Empty);
+            _options = Parsed("-edge", "push=-1");
+            Apply(r);
+            Assert.AreEqual((EdgeTune.Real.ToString(), 1), (r.EdgeTune.ToString(), _warned.Count), "Realistic's numbers, and a warning");
+            Assert.IsTrue(RideSettings.Reads("edge"), "from the console mid-ride too");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>

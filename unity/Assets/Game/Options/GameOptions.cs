@@ -218,6 +218,9 @@ namespace SnowboardAnywhere.Game.Options
                 + "pace, and runs on), flat (how fast a flat board across catches), lead (times that on the leading edge), guard "
                 + "(degrees of edge that hold him), plant (s to find it once the button is let go), dig (how hard it brakes), "
                 + "load (s the Quick bite takes), pull (how readily it turns him to the side), e.g. load=0.1,pull=3 (Sim.SpinTune)"),
+            new OptionSpec("edge", OptionKind.Text, true,
+                "how his weight goes from edge to edge on a snowboard in Realistic: off (no limit), or knobs push (how hard he can be "
+                + "pushed across; higher is quicker) and ankle (how far the board may roll ahead of him), e.g. push=30 (Sim.EdgeTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -520,6 +523,8 @@ namespace SnowboardAnywhere.Game.Options
         public string Grind => Text("grind");
         /// <summary>as given; Sim.SpinTune.Parse reads it</summary>
         public string Spin => Text("spin");
+        /// <summary>as given; Sim.EdgeTune.Parse reads it</summary>
+        public string Edge => Text("edge");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");
