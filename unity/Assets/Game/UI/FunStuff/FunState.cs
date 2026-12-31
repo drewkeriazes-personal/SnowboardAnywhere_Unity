@@ -165,6 +165,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>why another setting has the last word on it (Arcade rides its own way), or null</summary>
         string Held(FunEntry e) =>
             e.RealisticOnly && SettingsRows.Arcade(_settings) ? "Realistic only"
+            : e.NeedsSwing && SettingsRows.SnowTriggersOf(_settings) == SnowTriggers.Classic ? "Needs Swing or Swing + dig"
             : e.Row == null ? null : SettingsRows.ById(e.Row).note?.Invoke(_settings);
 
         /// <summary>switched the other way; the settings to apply, in order</summary>

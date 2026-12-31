@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.UI
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
         /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
         public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
-        static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
+        internal static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
         /// <summary>what each choice of <see cref="SnowTriggers"/> feels like under the finger</summary>
         static string SnowTriggersDesc(Settings s)
         {

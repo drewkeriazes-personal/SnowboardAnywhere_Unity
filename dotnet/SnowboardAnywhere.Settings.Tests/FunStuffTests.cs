@@ -123,7 +123,7 @@ namespace SnowboardAnywhere.Settings.Tests
             (w.Riding, w.Loading) = (false, true);
             foreach (string id in new[] { "terrain-parks", "challenge-ghosts", "gear-room" })
                 Assert.AreEqual(FunPress.None, Of(id, w).Press, id);
-            Assert.AreEqual(FunPress.Switch, Of("other-riders", w).Press);
+            Assert.AreEqual(FunPress.Switch, Of("park-riders", w).Press);
         }
 
         [Test]
@@ -205,6 +205,17 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.True(IsNew(id), "back in Realistic he still has it to see");
         }
 
+        [TestCase("butters")]
+        public void AMoveMadeWithTheSwingSaysSoInClassic(string id)
+        {
+            _settings["snowTriggers"] = "classic";
+            Assert.AreEqual(("Needs Swing or Swing + dig", "", FunPress.None), Card(id, Vail));
+            Assert.AreEqual((false, ""), (IsNew(id), Key(id)));
+            _settings["snowTriggers"] = "swing";
+            Assert.AreEqual("", Of(id, Vail).Status);
+            Assert.True(IsNew(id) && Key(id) != "");
+        }
+
         [Test]
         public void ThePageReadLeavesNothingNewButWhatCameAfter()
         {
@@ -218,8 +229,8 @@ namespace SnowboardAnywhere.Settings.Tests
             lit.Lamps = true;
             Assert.True(Of("night-lights", lit).New, "Vail's page did not show it");
             Assert.False(IsNew("snow-triggers") || IsNew("line-assist") || IsNew("mountain-sounds"));
-            Assert.False(IsNew("other-riders"), "read, so no longer news");
-            Assert.True(Tips().Any(t => t.StartsWith("Other riders")), "and still something to try");
+            Assert.False(IsNew("park-riders"), "read, so no longer news");
+            Assert.True(Tips().Any(t => t.StartsWith("Riders in the park")), "and still something to try");
             Assert.False(Tips().Any(t => t.StartsWith("Line assist")));
         }
 
@@ -241,7 +252,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             HadThePageSince("2026-12-23");
             Assert.True(IsNew("terrain-parks"), "out that day");
-            Assert.False(IsNew("other-riders"), "out before");
+            Assert.False(IsNew("replays"), "out before");
             Assert.True(IsNew("challenge-ghosts"));
             Assert.False(IsNew("night-lights"), "newer, but Vail has none");
             var w = Vail;
@@ -296,7 +307,7 @@ namespace SnowboardAnywhere.Settings.Tests
             _fun.CountSwitchedOn();
             _settings["camera"] = "chase";
             Assert.False(IsNew("helmet-cam"), "switched on in Settings");
-            Assert.True(IsNew("other-riders"));
+            Assert.True(IsNew("park-riders"));
             Assert.AreEqual(CanTryAtVail - 2, _fun.NewCount(Vail));
         }
 
@@ -334,7 +345,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void OlderThingsStandTogetherAsMissed()
         {
             Assert.AreEqual("DEC 23", FunList.Heading(E("superpipe")));
-            foreach (string id in new[] { "other-riders", "replays", "helmet-cam" })
+            foreach (string id in new[] { "replays", "helmet-cam" })
                 Assert.AreEqual("YOU MAY HAVE MISSED", FunList.Heading(E(id)), id);
             Assert.AreEqual("JUST ADDED", FunList.Heading(new FunEntry("x", "X", "X.", FunList.Next, FunDoes.Nothing)));
         }
@@ -342,14 +353,14 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void TheMenusLinkNamesTheNewestUntriedAndNeverGoesBlank()
         {
-            Assert.AreEqual("Line assist  ·  Challenge ghosts  ·  Soak up a landing", _fun.Headline(Vail));
+            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Challenge ghosts", _fun.Headline(Vail));
             _fun.Try(E("challenge-ghosts"));
-            Assert.AreEqual("Line assist  ·  Soak up a landing  ·  Trail signs", _fun.Headline(Vail));
+            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Soak up a landing", _fun.Headline(Vail));
             foreach (var e in FunList.All) _fun.Try(e);
-            Assert.AreEqual("Line assist  ·  Challenge ghosts  ·  Soak up a landing", _fun.Headline(Vail), "all tried: the page's first");
+            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Challenge ghosts", _fun.Headline(Vail), "all tried: the page's first");
             _store.items.Clear();
             _fun.Seen(Vail);
-            Assert.AreEqual("Challenge ghosts  ·  Superpipe  ·  Terrain parks", _fun.Headline(Breck), "all read: what is left to try");
+            Assert.AreEqual("Riders in the park  ·  Challenge ghosts  ·  Superpipe", _fun.Headline(Breck), "all read: what is left to try");
         }
 
         // ---------------------------------------------------------------- the keys named
@@ -389,8 +400,9 @@ namespace SnowboardAnywhere.Settings.Tests
             w.ReplayBlocked = "not on a lift";
             var tips = Enumerable.Range(0, 40).Select(i => _fun.Tip(w, i)).Distinct().ToList();
             Assert.AreEqual(CanTryAtVail, tips.Count);
-            StringAssert.StartsWith("Line assist: now on by default", tips[0]);
-            StringAssert.StartsWith("Challenge ghosts: set a time", tips[1], "another launch starts further on");
+            StringAssert.StartsWith(FunList.All[0].Title + ": ", tips[0]);
+            StringAssert.StartsWith(FunList.All[1].Title + ": ", tips[1], "another launch starts further on");
+            Assert.True(tips.Any(t => t.StartsWith("Line assist: now on by default")), "the sentence runs on in lower case");
             StringAssert.EndsWith("Pause > What's new", tips[0]);
             Assert.True(tips.Any(t => t.StartsWith("Replays")), "he can watch once he is off the lift");
             Assert.False(tips.Any(t => t.StartsWith("Superpipe") || t.StartsWith("Night lights")),

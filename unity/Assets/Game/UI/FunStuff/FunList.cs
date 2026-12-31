@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool OnAtFirst { get; internal set; }
         /// <summary>a move Arcade does not have: the card says so there, with no tag and no tip</summary>
         public bool RealisticOnly { get; internal set; }
+        /// <summary>done by swinging the board with the triggers, which Classic does not do</summary>
+        public bool NeedsSwing { get; internal set; }
         /// <summary>where turning a switch on also takes the player, <see cref="FunDoes.Nothing"/> to stay on the page</summary>
         public FunDoes Then { get; internal set; }
 
@@ -54,8 +56,8 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>
     /// What came out lately that a player could miss, newest first and the best first within a release: a pick, not every change,
     /// and nothing the main menu already shows (the modes, skis, the map, the resorts). To add one, put it at the top with
-    /// <see cref="Next"/> for its day; the release it ships in dates it. A new kind of button is a <see cref="FunDoes"/> that <see cref="FunState"/> describes and the
-    /// app's FunFlow carries out.
+    /// <see cref="Next"/> for its day; the release it ships in dates it. A new kind of button is a <see cref="FunDoes"/>
+    /// that <see cref="FunState"/> describes and the app's FunFlow carries out.
     /// </summary>
     public static class FunList
     {
@@ -67,6 +69,9 @@ namespace SnowboardAnywhere.Game.UI
 
         public static readonly IReadOnlyList<FunEntry> All = new[]
         {
+            new FunEntry("park-riders", "Riders in the park",
+                "Some other riders now hit the jumps, and the rest share your runs and lifts.",
+                Next, FunDoes.Switch) { Row = "otherRiders" },
             new FunEntry("line-assist", "Line assist",
                 "Now on by default: your rider holds the good line in the trees and checks speed before a tight turn.",
                 Next, FunDoes.Switch) { Row = "lineAssist", OnAtFirst = true },
@@ -100,13 +105,11 @@ namespace SnowboardAnywhere.Game.UI
             new FunEntry("butters", "Butters", "Press onto the nose or tail, then squeeze a trigger to swing the board round.",
                 On(2026, 12, 23), FunDoes.Nothing)
             {
-                OnAtFirst = true, RealisticOnly = true,
+                OnAtFirst = true, RealisticOnly = true, NeedsSwing = true,
                 KeyWords = "{0} or {1}, then {2} or {3}", Actions = new[] { "pressNose", "pressTail", "acrossLeft", "acrossRight" },
             },
             new FunEntry("gear-room", "Rider and outfits",
                 "Outfits, boards and boots, by the stove. Mind the yeti.", On(2026, 12, 23), FunDoes.Gear),
-            new FunEntry("other-riders", "Other riders", "Share the runs and the chairs with a crowd.", On(2026, 12, 21), FunDoes.Switch)
-                { Row = "otherRiders" },
             new FunEntry("replays", "Replays", "Watch your last run from any camera.", On(2026, 12, 13), FunDoes.Replay)
                 { KeyWords = "{0} opens it while you ride", Actions = new[] { "replay" } },
             new FunEntry("helmet-cam", "Helmet cam", "See the run from your head.", On(2026, 12, 1), FunDoes.Switch)
