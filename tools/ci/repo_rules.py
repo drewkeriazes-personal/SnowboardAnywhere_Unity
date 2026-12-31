@@ -148,7 +148,7 @@ def missing_news(base, head):
 
 
 def annotate(kind, msg, path=None, line=None):
-    loc = f" file={path},line={line}" if path else ""
+    loc = f" file={path}" + (f",line={line}" if line else "") if path else ""
     print(f"::{kind}{loc}::{msg}")
 
 
