@@ -163,7 +163,7 @@ namespace SnowboardAnywhere.Game.People
         /// from a run keeps his own
         /// </summary>
         public static int Unworn(int drawn, List<CrowdRider> riders) =>
-            Wardrobe.Unworn(drawn, Wardrobe.Park, o => riders.Exists(g => g.Outfit == o && (g.Park != null || g.Bound != null)));
+            Wardrobe.Unworn(drawn, o => riders.Exists(g => g.Outfit == o && (g.Park != null || g.Bound != null)));
 
         /// <summary>somebody new to ride it, on its first spot; his turns are for the runs he goes on to</summary>
         CrowdRider Seat(ParkRide ride, ParkPhase phase, List<CrowdRider> riders)

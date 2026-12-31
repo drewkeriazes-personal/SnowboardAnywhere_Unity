@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
     /// <summary>
     /// `-withpeople`: other riders on the snow ahead of the eye, in the crowd's own bodies and materials, so a still shows how
     /// they are lit, and behind them four on a park jump: folding on the run-in, in the air, grabbing, landing. `-withtricks` stands
-    /// up every trick of theirs instead. Off by default: the compare stills are of the mountain alone.
+    /// up every trick of theirs instead, `-withwardrobe` everybody's outfits, a row of the wardrobe at a time, facing the
+    /// eye. Off by default: the compare stills are of the mountain alone.
     /// </summary>
     sealed class PeopleStillStep : StillStep
     {
@@ -54,8 +55,8 @@ namespace SnowboardAnywhere.Game.People.EditorTools
 
         public override void BeforeRender(StillScene scene, EyePose eye)
         {
-            bool tricks = scene.Args.Has("-withtricks");
-            if (!tricks && !scene.Args.Has("-withpeople")) return;
+            bool tricks = scene.Args.Has("-withtricks"), wardrobe = scene.Args.Has("-withwardrobe");
+            if (!tricks && !wardrobe && !scene.Args.Has("-withpeople")) return;
             _root = new GameObject("people");
             _bake = new PeopleBake(_root.transform);
             double h = eye.h * Math.PI / 180;
@@ -67,6 +68,18 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                     var (ahead, right, up, skis, faces, trick, into) = Tricks[i];
                     var (turned, flipped, tipped) = trick.At(into * whole, whole);
                     Stand(ahead, right, up, faces, skis, i, null, ParkBody.InAir(into * whole, whole, trick), turned, flipped, tipped);
+                }
+                return;
+            }
+            if (wardrobe)
+            {
+                const int across = 6;
+                for (int i = 0; i < Wardrobe.All.Count; i++)
+                {
+                    bool skis = i % 2 == 0;
+                    int line = i / across;
+                    Stand(6 + 2.6 * line, (i % across - 2.5) * (1.25 + 0.4 * line) + 0.3 * (line % 2), 0, skis ? 170 : 80, skis, i,
+                        (skis ? Poses.Ski : Poses.Board).neutral);
                 }
                 return;
             }
@@ -85,9 +98,9 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                 ParkBody body = default, double turned = 0, double flipped = 0, double tipped = 0)
             {
                 double x = eye.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = eye.y + ahead * Math.Cos(h) - right * Math.Sin(h);
-                _bake.Riding(Matrix4x4.identity, Wardrobe.All[outfit % Wardrobe.All.Count], skis,
+                _bake.Riding(Matrix4x4.identity, Wardrobe.Row(outfit % Wardrobe.All.Count, outfit), skis,
                     pose ?? ParkPoses.Of(skis, body, new RiderBody.Pose()), body);
-                var mesh = _bake.Take("still rider", out var mats);
+                var mesh = _bake.Take("still rider");
                 _meshes.Add(mesh);
                 var go = new GameObject("still rider", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(_root.transform, false);
@@ -95,7 +108,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                     Quaternion.Euler(0, (float)(eye.h + turn), 0), (float)turned, (float)flipped, (float)tipped);
                 go.transform.SetPositionAndRotation(frame.GetColumn(3), frame.rotation);
                 go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                go.GetComponent<MeshRenderer>().sharedMaterials = mats;
+                go.GetComponent<MeshRenderer>().sharedMaterial = _bake.Material;
             }
         }
 

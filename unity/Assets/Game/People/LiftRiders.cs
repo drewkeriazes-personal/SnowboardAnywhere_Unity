@@ -17,12 +17,14 @@ namespace SnowboardAnywhere.Game.People
         public readonly bool Cabin;
         public readonly bool Skis;
         public readonly int Outfit;
+        /// <summary>which person he is (<see cref="Wardrobe.Row"/>, <see cref="Wardrobe.Height"/>)</summary>
+        public readonly int Who;
         /// <summary>the carrier's distance from the focus (m, on the map)</summary>
         public readonly double Distance;
 
-        public LiftSeat(int carrier, float x, float y, float z, bool facesBack, bool cabin, bool skis, int outfit, double distance)
+        public LiftSeat(int carrier, float x, float y, float z, bool facesBack, bool cabin, bool skis, int outfit, int who, double distance)
         {
-            Carrier = carrier; X = x; Y = y; Z = z; FacesBack = facesBack; Cabin = cabin; Skis = skis; Outfit = outfit;
+            Carrier = carrier; X = x; Y = y; Z = z; FacesBack = facesBack; Cabin = cabin; Skis = skis; Outfit = outfit; Who = who;
             Distance = distance;
         }
     }
@@ -107,7 +109,8 @@ namespace SnowboardAnywhere.Game.People
                     int outfits = Wardrobe.All.Count, outfit = Math.Min(outfits - 1, (int)(Hash.treeLine01(_salt[i] + 2, k, trip) * outfits));
                     // no two side by side match; a plain loop, for this runs every frame and Wardrobe.Unworn takes a closure
                     for (int n = 0; n < outfits && WornBeside(into, first, outfit); n++) outfit = (outfit + 1) % outfits;
-                    into.Add(Seat(k, s, seats, cabin, skis, outfit, d));
+                    int who = (int)(Hash.treeLine01(_salt[i] + 3, k, trip) * 1000);
+                    into.Add(Seat(k, s, seats, cabin, skis, outfit, who, d));
                 }
             }
         }
@@ -124,13 +127,13 @@ namespace SnowboardAnywhere.Game.People
         /// the seat top (as the player's own chair seats them); in a cabin, four a bench, the back bench facing up the line
         /// and the front one facing down it
         /// </summary>
-        public static LiftSeat Seat(int carrier, int s, int seats, bool cabin, bool skis, int outfit, double distance)
+        public static LiftSeat Seat(int carrier, int s, int seats, bool cabin, bool skis, int outfit, int who, double distance)
         {
             if (!cabin)
             {
                 double w = LiftRuntime.ChairWidth(seats);
                 return new LiftSeat(carrier, (float)(-w / 2 + w / seats * (s + 0.5)),
-                    (float)(LiftRuntime.CHAIR_SEAT_TOP - LiftRuntime.SEAT_TOP), 0, false, false, skis, outfit, distance);
+                    (float)(LiftRuntime.CHAIR_SEAT_TOP - LiftRuntime.SEAT_TOP), 0, false, false, skis, outfit, who, distance);
             }
             const int perBench = CabinSeats / 2;
             double bench = LiftRuntime.CABIN_W - 0.2; // the bench's length across the cabin (LiftKit.CabinShell)
@@ -138,7 +141,7 @@ namespace SnowboardAnywhere.Game.People
             double x = -bench / 2 + bench / perBench * (s % perBench + 0.5);
             double y = LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H - LiftRuntime.SEAT_TOP;
             double z = front ? -LiftRuntime.CABIN_SEAT_Z : LiftRuntime.CABIN_SEAT_Z;
-            return new LiftSeat(carrier, (float)x, (float)y, (float)z, front, true, skis, outfit, distance);
+            return new LiftSeat(carrier, (float)x, (float)y, (float)z, front, true, skis, outfit, who, distance);
         }
     }
 }

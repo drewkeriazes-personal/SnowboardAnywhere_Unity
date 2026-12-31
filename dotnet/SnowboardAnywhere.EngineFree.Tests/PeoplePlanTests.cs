@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     // the wardrobe is the port's own; which one each wears is still TS's draw, read here into TS's six
                     double draw = StaticPeople.OutfitDraw(p, k);
                     Assert.That(TsOutfits[(int)(draw * TsOutfits.Length)], Is.EqualTo(outfits[k]), $"{at}: outfit {k}");
-                    Assert.That(StaticPeople.OutfitOf(p, k), Is.SameAs(Wardrobe.All[(int)(draw * Wardrobe.All.Count)]), $"{at}: outfit {k}");
+                    Assert.That(StaticPeople.OutfitOf(p, k), Is.EqualTo((int)(draw * Wardrobe.All.Count)), $"{at}: outfit {k}");
                 }
 
                 // settle it on the same tiles TS had: everything within 160 m of every spot so far

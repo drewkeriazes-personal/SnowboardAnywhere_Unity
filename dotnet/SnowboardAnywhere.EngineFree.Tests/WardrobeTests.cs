@@ -23,8 +23,39 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void EveryColourReads()
         {
-            foreach (var o in Wardrobe.All)
-                foreach (string hex in new[] { o.Jacket, o.Pants, o.Head, o.Board, o.Hands }) Sv(hex);
+            for (int row = 0; row < Wardrobe.Rows; row++)
+                foreach (PersonPart part in Enum.GetValues(typeof(PersonPart)))
+                {
+                    Sv(Wardrobe.Colour(row, part));
+                    Assert.That(Wardrobe.Gloss(row, part), Is.InRange(0, 1));
+                }
+        }
+
+        /// <summary>a row is one outfit on one kind of person: the clothes stay, the skin and lens change</summary>
+        [Test]
+        public void TheSameOutfitOnSomebodyElse()
+        {
+            var o = Wardrobe.All[7];
+            var people = Enumerable.Range(0, Wardrobe.People).Select(who => Wardrobe.Row(7, who)).ToList();
+            Assert.That(people, Is.Unique.And.All.InRange(0, Wardrobe.Rows - 1));
+            Assert.That(o.Sleeves, Is.Not.EqualTo(o.Jacket), "a two-tone jacket");
+            foreach (int row in people)
+            {
+                Assert.That(Wardrobe.Worn(row), Is.SameAs(o));
+                Assert.That(Wardrobe.Colour(row, PersonPart.Sleeves), Is.EqualTo(o.Sleeves));
+            }
+            Assert.That(people.Select(r => Wardrobe.Colour(r, PersonPart.Skin)), Is.Unique);
+            Assert.That(people.Select(r => Wardrobe.Colour(r, PersonPart.Goggles)), Is.Unique);
+            Assert.That(Wardrobe.Row(7, 1000 * Wardrobe.People + 2), Is.EqualTo(people[2]), "any number is somebody");
+        }
+
+        [Test]
+        public void PeopleAreOfManyHeights()
+        {
+            var tall = Enumerable.Range(0, 1000).Select(Wardrobe.Height).ToList();
+            Assert.That(tall, Is.All.InRange(0.93, 1.05));
+            Assert.That(tall.Max() - tall.Min(), Is.GreaterThan(0.11));
+            Assert.That(tall.Zip(tall.Skip(1), (a, b) => Math.Abs(a - b)).Min(), Is.GreaterThan(0.03), "no two in a row alike");
         }
 
         [Test]
@@ -55,9 +86,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void TheNextOneNobodyWears()
         {
-            Assert.That(Wardrobe.Unworn(3, 5, o => false), Is.EqualTo(3), "free: as drawn");
-            Assert.That(Wardrobe.Unworn(3, 5, o => o >= 3), Is.EqualTo(0), "round past the end");
-            Assert.That(Wardrobe.Unworn(3, 5, o => true), Is.EqualTo(3), "all worn: as drawn");
+            int park = Wardrobe.Park;
+            Assert.That(Wardrobe.Unworn(3, o => false), Is.EqualTo(3), "free: as drawn");
+            Assert.That(Wardrobe.Unworn(3, o => o >= 3), Is.EqualTo(0), "the park's go round among themselves");
+            Assert.That(Wardrobe.Unworn(park + 3, o => o < park || o >= park + 3), Is.EqualTo(park), "and so do the rest");
+            Assert.That(Wardrobe.Unworn(3, o => true), Is.EqualTo(3), "all worn: as drawn");
         }
     }
 }

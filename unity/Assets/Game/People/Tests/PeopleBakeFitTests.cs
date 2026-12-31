@@ -7,27 +7,31 @@ namespace SnowboardAnywhere.Game.People.Tests
 {
     /// <summary>
     /// FEAT-596: the baked people inherit the rider's default fit (baggy, the flared hem) and its colour stream, and still
-    /// bake: a skier and a sitter each come out as one mesh with triangles in every outfit colour
+    /// bake: a skier and a sitter each come out as one mesh and one draw, coloured from their row of the palette
     /// </summary>
     public sealed class PeopleBakeFitTests
     {
+        static bool Has(Mesh m, PersonPart part, int row) =>
+            System.Array.Exists(m.uv, at => Vector2.Distance(at, PeopleBake.Texel(part, row)) < 1e-4f);
+
         [Test]
         public void BakesWithTheDefaultFit()
         {
             var root = new GameObject("bake check");
             var bake = new PeopleBake(root.transform);
-            var outfit = new Outfit("check", "#ef4444", "#1f2937", "#111111", "#1d4ed8", "#111111");
+            const int outfit = 0;
             try
             {
                 bake.Skier(Matrix4x4.identity, outfit, 0.2f, 1, 0);
-                var skier = bake.Take("skier", out var skierMats);
+                var skier = bake.Take("skier");
                 bake.Sitter(Matrix4x4.identity, outfit, 0.2f);
-                var sitter = bake.Take("sitter", out var sitterMats);
-                foreach (var (m, mats) in new[] { (skier, skierMats), (sitter, sitterMats) })
+                var sitter = bake.Take("sitter");
+                foreach (var m in new[] { skier, sitter })
                 {
                     Assert.Greater(m.vertexCount, 1000, m.name);
-                    Assert.AreEqual(mats.Length, m.subMeshCount, m.name);
-                    for (int i = 0; i < m.subMeshCount; i++) Assert.Greater(m.GetTriangles(i).Length, 0, $"{m.name} {mats[i].name}");
+                    Assert.AreEqual(1, m.subMeshCount, m.name);
+                    foreach (PersonPart part in System.Enum.GetValues(typeof(PersonPart)))
+                        Assert.IsTrue(Has(m, part, outfit), $"{m.name}: {part}");
                     Object.DestroyImmediate(m);
                 }
             }
@@ -47,19 +51,19 @@ namespace SnowboardAnywhere.Game.People.Tests
         {
             var root = new GameObject("bake check");
             var bake = new PeopleBake(root.transform);
-            var outfit = new Outfit("check", "#ff0000", "#00ff00", "#0000ff", "#123456", "#000000");
+            const int outfit = 0;
             (Bounds bounds, bool gear) Bake(bool skis, bool cabin)
             {
                 bake.Seated(Matrix4x4.identity, outfit, skis, cabin);
-                var mesh = bake.Take("seated", out var mats);
-                var r = (mesh.bounds, System.Array.Exists(mats, m => m.name.Contains("123456")));
+                var mesh = bake.Take("seated");
+                var r = (mesh.bounds, Has(mesh, PersonPart.Board, outfit));
                 Object.DestroyImmediate(mesh);
                 return r;
             }
             try
             {
                 bake.Skier(Matrix4x4.identity, outfit, 0, 1, 0);
-                var standing = bake.Take("standing", out _);
+                var standing = bake.Take("standing");
                 float tall = standing.bounds.max.y;
                 Object.DestroyImmediate(standing);
                 foreach (bool skis in new[] { false, true })
@@ -82,8 +86,8 @@ namespace SnowboardAnywhere.Game.People.Tests
         }
 
         /// <summary>
-        /// a crowd mesh has every part anybody wears, so one serves every outfit, and an outfit colours one head and one hand piece;
-        /// no gear in a cabin; the poles are never the head's colour
+        /// a crowd mesh has every head and hand piece, so one serves every outfit; no gear in a cabin; the poles are not part of
+        /// what is on the head
         /// </summary>
         [TestCase(RiderModel.Original)]
         [TestCase(RiderModel.V4)]
@@ -96,29 +100,60 @@ namespace SnowboardAnywhere.Game.People.Tests
                 foreach (bool skis in new[] { false, true })
                 {
                     bake.Riding(Matrix4x4.identity, null, skis, (skis ? Poses.Ski : Poses.Board).neutral);
-                    var mesh = bake.TakeParts("everyone", out var parts);
-                    CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(PersonPart)), parts);
-                    float Low(PersonPart part) => mesh.GetSubMesh(System.Array.IndexOf(parts, part)).bounds.min.y;
-                    Assert.Greater(Low(PersonPart.Helmet), 1, "no pole in it");
-                    Assert.Greater(Low(PersonPart.Beanie), 1, "nor in this");
-                    int Corners(PersonPart part) => mesh.GetTriangles(System.Array.IndexOf(parts, part)).Length;
-                    Assert.AreNotEqual(Corners(PersonPart.Helmet), Corners(PersonPart.Beanie), "two head pieces, not one twice");
+                    var mesh = bake.TakePieces("everyone", out var pieces);
+                    CollectionAssert.AreEqual(System.Enum.GetValues(typeof(PersonPiece)), pieces);
+                    int Sub(PersonPiece piece) => System.Array.IndexOf(pieces, piece);
+                    foreach (var piece in new[] { PersonPiece.Helmet, PersonPiece.Beanie })
+                        Assert.Greater(mesh.GetSubMesh(Sub(piece)).bounds.min.y, 1, $"no pole in the {piece}");
+                    int Corners(PersonPiece piece) => mesh.GetTriangles(Sub(piece)).Length;
+                    Assert.AreNotEqual(Corners(PersonPiece.Helmet), Corners(PersonPiece.Beanie), "two head pieces, not one twice");
+                    var (uv, at) = (mesh.uv, mesh.vertices);
+                    foreach (int i in mesh.GetTriangles(0))
+                        Assert.That(uv[i].x, Is.Not.EqualTo(PeopleBake.Texel(PersonPart.Head, 0).x).Within(1e-4f),
+                            "the body has no head piece");
+                    // where a sleeve meets the jacket there are two vertices in one place, and no crease
+                    var chest = new Dictionary<Vector3, Vector3>();
+                    var normals = mesh.normals;
+                    float jacket = PeopleBake.Texel(PersonPart.Jacket, 0).x, sleeve = PeopleBake.Texel(PersonPart.Sleeves, 0).x;
+                    for (int i = 0; i < at.Length; i++) if (Mathf.Abs(uv[i].x - jacket) < 1e-4f) chest[at[i]] = normals[i];
+                    int seam = 0;
+                    for (int i = 0; i < at.Length; i++)
+                        if (Mathf.Abs(uv[i].x - sleeve) < 1e-4f && chest.TryGetValue(at[i], out var n)
+                            && Vector3.Distance(n, normals[i]) < 1e-3f) seam++;
+                    Assert.Greater(seam, 5);
                     Object.DestroyImmediate(mesh);
                     bake.Seated(Matrix4x4.identity, null, skis, true);
-                    Object.DestroyImmediate(bake.TakeParts("cabin", out parts));
-                    CollectionAssert.DoesNotContain(parts, PersonPart.Board);
+                    var cabin = bake.TakePieces("cabin", out _);
+                    Assert.IsFalse(Has(cabin, PersonPart.Board, 0));
+                    Object.DestroyImmediate(cabin);
                 }
-                foreach (var o in Wardrobe.All)
-                {
-                    var paints = bake.Paints(o);
-                    bool beanie = o.HeadPiece == HeadPiece.Beanie, mitts = o.HandPiece == HandPiece.Mitts;
-                    Color Of(PersonPart part) => paints[(int)part].GetColor("_BaseColor");
-                    ColorUtility.TryParseHtmlString(o.Head, out var head);
-                    Assert.AreEqual(head, Of(beanie ? PersonPart.Beanie : PersonPart.Helmet), o.Name);
-                    Assert.IsNull(paints[(int)(beanie ? PersonPart.Helmet : PersonPart.Beanie)], o.Name);
-                    Assert.IsNull(paints[(int)(mitts ? PersonPart.Gloves : PersonPart.Mitts)], o.Name);
-                    Assert.IsTrue(System.Array.TrueForAll(paints, m => m == null || m.enableInstancing), o.Name);
-                }
+            }
+            finally
+            {
+                bake.Destroy();
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>each part's texel is its colour in the wardrobe, its smoothness in the alpha</summary>
+        [Test]
+        public void ThePaletteIsTheWardrobe()
+        {
+            var root = new GameObject("bake check");
+            var bake = new PeopleBake(root.transform);
+            try
+            {
+                Assert.IsTrue(bake.Material.enableInstancing);
+                var map = (Texture2D)bake.Material.GetTexture("_BaseMap");
+                for (int row = 0; row < Wardrobe.Rows; row++)
+                    foreach (PersonPart part in System.Enum.GetValues(typeof(PersonPart)))
+                    {
+                        var at = PeopleBake.Texel(part, row);
+                        Color32 got = map.GetPixel(Mathf.FloorToInt(at.x * map.width), Mathf.FloorToInt(at.y * map.height));
+                        string hex = "#" + ColorUtility.ToHtmlStringRGB(got).ToLowerInvariant();
+                        Assert.AreEqual(Wardrobe.Colour(row, part), hex, $"{row} {part}");
+                        Assert.AreEqual(Wardrobe.Gloss(row, part), got.a / 255.0, 0.003, $"{row} {part}");
+                    }
             }
             finally
             {
@@ -133,12 +168,12 @@ namespace SnowboardAnywhere.Game.People.Tests
         {
             var root = new GameObject("bake check");
             var bake = new PeopleBake(root.transform);
-            var outfit = new Outfit("check", "#ff0000", "#00ff00", "#0000ff", "#ffffff", "#000000");
+            const int outfit = 0;
             int Tris(RiderModel m)
             {
                 bake.Model = m;
                 bake.Sitter(Matrix4x4.identity, outfit, 0.3f);
-                var mesh = bake.Take("check", out _);
+                var mesh = bake.Take("check");
                 int n = mesh.triangles.Length / 3;
                 Object.DestroyImmediate(mesh);
                 return n;
@@ -189,16 +224,16 @@ namespace SnowboardAnywhere.Game.People.Tests
                     var table = skis ? Poses.Ski : Poses.Board;
                     float Top(ParkBody body)
                     {
-                        bake.Riding(Matrix4x4.identity, Wardrobe.All[0], skis, ParkPoses.Of(skis, body, pose), body);
-                        var mesh = bake.Take(body.ToString(), out _);
+                        bake.Riding(Matrix4x4.identity, 0, skis, ParkPoses.Of(skis, body, pose), body);
+                        var mesh = bake.Take(body.ToString());
                         float top = mesh.bounds.max.y;
                         Object.DestroyImmediate(mesh);
                         return top;
                     }
                     foreach (var body in ParkBody.All())
                     {
-                        float lean = bake.Riding(Matrix4x4.identity, Wardrobe.All[0], skis, ParkPoses.Of(skis, body, pose), body);
-                        var mesh = bake.Take(body.ToString(), out _);
+                        float lean = bake.Riding(Matrix4x4.identity, 0, skis, ParkPoses.Of(skis, body, pose), body);
+                        var mesh = bake.Take(body.ToString());
                         Assert.LessOrEqual(lean, RiderView.Boot.forward + 1, $"{body}, skis {skis}: his shins stand in his boots");
                         if (body.Step == 0 && bake.GrabMiss > 0.05f) missed.Add($"{body}, skis {skis}: {bake.GrabMiss:F2} m");
                         Assert.Greater(mesh.vertexCount, 1000, mesh.name);

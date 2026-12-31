@@ -77,7 +77,10 @@ namespace SnowboardAnywhere.Game.People
         public static double OutfitDraw(PlannedPerson p, int k) => (p.seed * 997 + k * 0.618) % 1;
 
         /// <summary>the outfit person `k` wears</summary>
-        public static Outfit OutfitOf(PlannedPerson p, int k) => Wardrobe.All[(int)(OutfitDraw(p, k) * Wardrobe.All.Count)];
+        public static int OutfitOf(PlannedPerson p, int k) => (int)(OutfitDraw(p, k) * Wardrobe.All.Count);
+
+        /// <summary>which person `k` is (<see cref="Wardrobe.Row"/>)</summary>
+        public static int WhoOf(PlannedPerson p, int k) => (int)(p.seed * 1000) + k;
 
         public int Placed { get { int n = 0; foreach (var s in spots) if (s.state == State.placed) n++; return n; } }
         public int Shown { get { int n = 0; foreach (var s in spots) if (s.built) n++; return n; } }

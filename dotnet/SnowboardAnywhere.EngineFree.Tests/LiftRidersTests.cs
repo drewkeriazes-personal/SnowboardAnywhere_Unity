@@ -204,7 +204,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 var o = new double[3];
                 l.CarrierAt(0, t, o);
                 _riders.Fill(i, t, -1, o[0], o[1], _crowd, _seats);
-                string load = string.Join(";", _seats.Where(s => s.Carrier == 0).Select(s => $"{s.X},{s.Skis},{s.Outfit}"));
+                string load = string.Join(";", _seats.Where(s => s.Carrier == 0).Select(s => $"{s.X},{s.Skis},{s.Outfit},{s.Who}"));
                 if (trip == null) trip = load;
                 else Assert.That(load, Is.EqualTo(trip), $"the chair's riders changed on the way up at {t} s");
             }
@@ -255,7 +255,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return upRope && up > 60 && up < LiftRiders.DrawR - 30;
         }
 
-        static string Key(LiftSeat s) => $"{s.Carrier}:{s.X}:{s.Skis}:{s.Outfit}";
+        static string Key(LiftSeat s) => $"{s.Carrier}:{s.X}:{s.Skis}:{s.Outfit}:{s.Who}";
 
         [Test]
         public void FarChairsDrawNobody()
@@ -277,17 +277,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 double w = LiftRuntime.ChairWidth(seats);
                 for (int s = 0; s < seats; s++)
                 {
-                    var seat = LiftRiders.Seat(0, s, seats, false, true, 0, 0);
+                    var seat = LiftRiders.Seat(0, s, seats, false, true, 0, 0, 0);
                     Assert.That(Math.Abs(seat.X), Is.LessThan(w / 2 - 0.2), "inside the chair's arms");
                     Assert.That(seat.Y, Is.EqualTo(LiftRuntime.CHAIR_SEAT_TOP - LiftRuntime.SEAT_TOP).Within(1e-6));
                     Assert.False(seat.FacesBack || seat.Cabin);
                 }
-                var xs = Enumerable.Range(0, seats).Select(s => LiftRiders.Seat(0, s, seats, false, true, 0, 0).X).ToList();
+                var xs = Enumerable.Range(0, seats).Select(s => LiftRiders.Seat(0, s, seats, false, true, 0, 0, 0).X).ToList();
                 Assert.That(xs, Is.Ordered.And.Unique, "one rider a seat");
             }
             for (int s = 0; s < LiftRiders.CabinSeats; s++)
             {
-                var seat = LiftRiders.Seat(0, s, LiftRiders.CabinSeats, true, true, 0, 0);
+                var seat = LiftRiders.Seat(0, s, LiftRiders.CabinSeats, true, true, 0, 0, 0);
                 Assert.That(Math.Abs(seat.X), Is.LessThan((LiftRuntime.CABIN_W - 0.2) / 2), "on the bench");
                 Assert.That(seat.Y, Is.EqualTo(LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H - LiftRuntime.SEAT_TOP).Within(1e-6));
                 // Unity model space: -z is up the line; the back bench (+z) faces up it, the front bench faces back
