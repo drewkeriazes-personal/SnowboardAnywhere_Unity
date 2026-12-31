@@ -40,6 +40,18 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             Object.DestroyImmediate(b.gameObject);
         }
 
+        /// <summary>the shader reads a wall's windows from every mesh, and one that has no such data is not given zeros</summary>
+        [Test]
+        public void APieceOnItsOwnSaysItHasNoWindows()
+        {
+            var piece = new BuiltMesh();
+            piece.Box(default, new Float3(1, 0, 0), new Float3(0, 1, 0), new Float3(0, 0, 1), Coat.Of(Surface.Enamel, "#808080"));
+            var mesh = BuiltLook.ToMesh(piece, "a box");
+            Assert.IsTrue(mesh.HasVertexAttribute(VertexAttribute.TexCoord1));
+            Assert.IsTrue(mesh.uv2.All(w => w == Vector2.zero));
+            Object.DestroyImmediate(mesh);
+        }
+
         /// <summary>a missing or wrongly imported texture logs an error, which fails the test by itself</summary>
         [Test]
         public void EverySurfaceIsInTheSharedArrays()
