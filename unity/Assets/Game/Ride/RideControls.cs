@@ -169,7 +169,7 @@ namespace SnowboardAnywhere.Game.Ride
             _changed = double.NaN;
         }
 
-        /// <summary>This frame's hands, for its sim steps to take in turn (<see cref="Step"/>); the input as the last step left it</summary>
+        /// <summary>This frame's hands, for its sim steps to take (<see cref="Step"/>); the input as the last step left it</summary>
         public Sim.Input Read()
         {
             var s = Hands();
