@@ -1,0 +1,63 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.People;
+using SnowboardAnywhere.Game.RiderBody;
+
+namespace SnowboardAnywhere.EngineFree.Tests
+{
+    /// <summary>The other people's outfits (Wardrobe): colours that read, mostly muted over dark pants, and the park's half</summary>
+    public sealed class WardrobeTests
+    {
+        /// <summary>a colour's saturation and value (HSV), 0 to 1; throws on one that is not "#rrggbb", which the rig would skip</summary>
+        static (double s, double v) Sv(string hex)
+        {
+            Assert.That(hex, Does.Match("^#[0-9a-f]{6}$"));
+            var c = Enumerable.Range(0, 3).Select(i => int.Parse(hex.Substring(1 + 2 * i, 2), NumberStyles.HexNumber) / 255.0).ToArray();
+            return (c.Max() > 0 ? (c.Max() - c.Min()) / c.Max() : 0, c.Max());
+        }
+
+        static bool Loud(string hex) => Sv(hex).s > 0.6 && Sv(hex).v > 0.7;
+
+        [Test]
+        public void EveryColourReads()
+        {
+            foreach (var o in Wardrobe.All)
+                foreach (string hex in new[] { o.Jacket, o.Pants, o.Head, o.Board, o.Hands }) Sv(hex);
+        }
+
+        [Test]
+        public void MostAreMutedOverDarkOrEarthPants()
+        {
+            var all = Wardrobe.All;
+            Assert.That(all.Count(o => Loud(o.Jacket)), Is.InRange(3, all.Count / 4), "a few loud jackets");
+            Assert.That(all.Where(o => Sv(o.Pants).v > 0.6 || Loud(o.Pants)).Select(o => o.Name), Is.Empty, "no bright pants");
+            Assert.That(all.Select(o => (o.Jacket, o.Pants)), Is.Unique, "no two look alike");
+            Assert.That(all.Select(o => o.Name), Is.Unique);
+        }
+
+        [Test]
+        public void MostWearAHelmetAndTheParkHasTheBeanies()
+        {
+            var all = Wardrobe.All;
+            int Beanies(Func<Outfit, int, bool> who) => all.Where(who).Count(o => o.HeadPiece == HeadPiece.Beanie);
+            Assert.That(all.All(o => o.HeadPiece is HeadPiece.Helmet or HeadPiece.Beanie), "the pieces the crowd's body has");
+            Assert.That(Beanies((o, i) => true), Is.InRange(1, all.Count / 5));
+            Assert.That(Beanies((o, i) => i < Wardrobe.Park), Is.GreaterThan(Beanies((o, i) => i >= Wardrobe.Park)));
+            Assert.That(all.Select(o => o.HandPiece).Distinct().Count(), Is.EqualTo(2));
+        }
+
+        /// <summary>half, as when three of six were the park's: who turns into one, and every draw after it, hangs on it (Crowd.ComeIn)</summary>
+        [Test]
+        public void HalfOfThemAreTheParks() => Assert.That(2 * Wardrobe.Park, Is.EqualTo(Wardrobe.All.Count));
+
+        [Test]
+        public void TheNextOneNobodyWears()
+        {
+            Assert.That(Wardrobe.Unworn(3, 5, o => false), Is.EqualTo(3), "free: as drawn");
+            Assert.That(Wardrobe.Unworn(3, 5, o => o >= 3), Is.EqualTo(0), "round past the end");
+            Assert.That(Wardrobe.Unworn(3, 5, o => true), Is.EqualTo(3), "all worn: as drawn");
+        }
+    }
+}

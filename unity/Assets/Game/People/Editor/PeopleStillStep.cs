@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
                 ParkBody body = default, double turned = 0, double flipped = 0, double tipped = 0)
             {
                 double x = eye.x + ahead * Math.Sin(h) + right * Math.Cos(h), y = eye.y + ahead * Math.Cos(h) - right * Math.Sin(h);
-                _bake.Riding(Matrix4x4.identity, StaticPeople.OUTFITS[outfit % StaticPeople.OUTFITS.Length], skis,
+                _bake.Riding(Matrix4x4.identity, Wardrobe.All[outfit % Wardrobe.All.Count], skis,
                     pose ?? ParkPoses.Of(skis, body, new RiderBody.Pose()), body);
                 var mesh = _bake.Take("still rider", out var mats);
                 _meshes.Add(mesh);

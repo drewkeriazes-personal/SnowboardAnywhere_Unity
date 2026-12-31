@@ -18,8 +18,6 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>a route this near you has riders (m), and no more than this many wait at its top</summary>
         const double Reach = 350;
         const int Slots = 5;
-        /// <summary>they wear this many of the crowd's outfits: each is a set of baked meshes</summary>
-        public const int Outfits = 3;
         /// <summary>one in this many goes round a jump of the line because he feels like it</summary>
         const double RoundShare = 0.125;
         /// <summary>
@@ -102,11 +100,11 @@ namespace SnowboardAnywhere.Game.People
             var ride = Slot(route, riders);
             if (ride == null) return null;
             route.At(ride.SlotAt, null, ride.SlotAside, out double x, out double y, out _, out _);
-            if (any ? eye.Distance(x, y) > near : !eye.Sees(x, y)) return Seat(ride, ParkPhase.Wait);
+            if (any ? eye.Distance(x, y) > near : !eye.Sees(x, y)) return Seat(ride, ParkPhase.Wait, riders);
             route.At(route.Top, null, 0, out x, out y, out _, out _);
             if (route.Start - route.Top < room || (any ? eye.Distance(x, y) <= near : eye.Sees(x, y))) return null;
             foreach (var g in riders) if (Geom2D.Length(g.X - x, g.Y - y) < apart) return null; // one behind the other
-            return Seat(ride, ParkPhase.Arrive);
+            return Seat(ride, ParkPhase.Arrive, riders);
         }
 
         /// <summary>
@@ -160,8 +158,15 @@ namespace SnowboardAnywhere.Game.People
             return null;
         }
 
+        /// <summary>
+        /// the park outfit for somebody new: `drawn`, or the next that nobody in a park or on his way to one wears. One who turns in
+        /// from a run keeps his own
+        /// </summary>
+        public static int Unworn(int drawn, List<CrowdRider> riders) =>
+            Wardrobe.Unworn(drawn, Wardrobe.Park, o => riders.Exists(g => g.Outfit == o && (g.Park != null || g.Bound != null)));
+
         /// <summary>somebody new to ride it, on its first spot; his turns are for the runs he goes on to</summary>
-        CrowdRider Seat(ParkRide ride, ParkPhase phase)
+        CrowdRider Seat(ParkRide ride, ParkPhase phase, List<CrowdRider> riders)
         {
             const double boards = 0.7; // most of a park rides a board
             bool waits = phase == ParkPhase.Wait;
@@ -172,7 +177,7 @@ namespace SnowboardAnywhere.Game.People
             {
                 Park = ride, Line = ride.Route.Guide, State = waits ? CrowdState.Wait : CrowdState.Ride,
                 S = waits ? ride.SlotAt : ride.Route.Top, Speed = waits ? 0 : 4, Skis = _rng.next() >= boards, Skill = skill,
-                Outfit = (int)(_rng.next() * Outfits), Cruise = Cruise * (0.85 + 0.3 * _rng.next()), LeanMax = lean,
+                Outfit = Unworn((int)(_rng.next() * Wardrobe.Park), riders), Cruise = Cruise * (0.85 + 0.3 * _rng.next()), LeanMax = lean,
                 Grip = Crowd.G * Math.Tan(lean), Amp = 3 + 3 * _rng.next(), Phase = 2 * Math.PI * _rng.next(),
             };
             g.Wave = Crowd.Wave(g.Amp, g.Cruise, g.Grip * Crowd.TurnUse);

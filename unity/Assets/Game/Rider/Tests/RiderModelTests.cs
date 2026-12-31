@@ -127,6 +127,23 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(3, bind.sharedMaterials.Length, "plate, highback, straps");
         }
 
+        /// <summary>the crowd's body in every head and hand piece keeps to the far body's triangles</summary>
+        [Test]
+        public void EveryFarBodyIsLight()
+        {
+            foreach (var head in new[] { HeadPiece.Helmet, HeadPiece.Beanie })
+                foreach (var hands in new[] { HandPiece.Gloves, HandPiece.Mitts })
+                {
+                    var mesh = Rig(RiderModel.V4, Discipline.Board, head, hands, true).core.sharedMesh;
+                    int Of(M slot) => mesh.GetTriangles((int)slot).Length / 3;
+                    string at = $"{head} {hands}: helmet slot {Of(M.Helmet)}, gloves slot {Of(M.Gloves)}, all {mesh.triangles.Length / 3}";
+                    TestContext.WriteLine(at);
+                    Assert.Less(mesh.triangles.Length / 3, 3500, at);
+                    Assert.Greater(Of(M.Helmet), 100, at);
+                    Assert.Greater(Of(M.Gloves), 60, at);
+                }
+        }
+
         /// <summary>the texture set on the player's rider and the gear room's, never on a ghost's or the crowd's far bake</summary>
         [Test]
         public void WearsTheTextureSet()
