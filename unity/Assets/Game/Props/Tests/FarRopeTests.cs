@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
             Assert.That(Hidden().Average() / near, Is.InRange(0.42, 0.55), "half as wide");
         }
 
-        /// <summary>the eye beside the rope, which runs from 25 m off to 150 m: the tube gives way to the line at 48 m</summary>
+        /// <summary>the eye beside the rope, which runs from 25 m off to 150 m: the tube gives way to the line where it is two pixels wide</summary>
         [Test]
         public void TheTubeBecomesTheLineWithNoGap()
         {
