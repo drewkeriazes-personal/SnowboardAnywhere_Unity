@@ -85,6 +85,12 @@ namespace SnowboardAnywhere.Sim.Tests
             check(egg3.wakes == 1 && !egg3.on, "left far behind (30 m/s), it gives up");
             check(!store.items.Keys.Any(k => k.StartsWith("outrun:")), "no Outrun best score written");
 
+            var egg4 = egg(1);
+            rider.Y = 560; rider.Vy = 12; egg4.update(rider, dt, false, false, false); ride(egg4, 10);
+            check(egg4.on, "out again");
+            egg4.step(rider, Tuning.Step, true);
+            check(!egg4.on, "carried off on a lift mid-frame, it ends on that step");
+
             var egg0 = egg(0);
             rider.Y = 560; rider.Vy = 12; egg0.update(rider, dt, false, false, false); ride(egg0, 10);
             check(egg0.wakes == 0 && egg0.last != Crossed.hit, "?yetiodds=0: never");

@@ -148,7 +148,6 @@ namespace SnowboardAnywhere.Sim
             rider.Vx = rider.Vy = rider.Vz = 0; rider.Speed = 0; rider.Skid = 0; rider.Crashed = 0;
             place(rider);
             upWas = up; cableWas = cableY;
-            rider.SnapPose(); // sat down in one step
         }
 
         void place(Rider rider)

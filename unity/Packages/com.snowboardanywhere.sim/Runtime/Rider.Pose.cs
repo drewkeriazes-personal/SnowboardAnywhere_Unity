@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>put down here: nothing to blend from</summary>
-        public void SnapPose()
+        void SnapPose()
         {
             KeepPose();
             TakePose();
