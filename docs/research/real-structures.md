@@ -26,6 +26,14 @@ Photo: [Wedgewood Lodge](https://commons.wikimedia.org/wiki/File:Wedgewood_Lodge
 
 Photo: [a Winter Park day lodge](https://commons.wikimedia.org/wiki/File:Winter_Park_Colorado_-_massive_day_lodge_(expensive_food)_-_(13843523774).jpg) (Wikimedia Commons). Honey-coloured timber, fieldstone at the ground, wide panes, a shake roof under snow. Source of the lodges on the mountain at every resort.
 
+## Small huts
+
+Photos: [huts at Bosco Gurin](https://commons.wikimedia.org/wiki/File:Bosco_gurin_20100117_0150_1.jpg), [Munggä Hüttä, Elm](https://commons.wikimedia.org/wiki/File:CH.GL.Elm_2024-01-04_munggae-huettae.jpg) and [Peggy Hill Cabin, Colorado](https://commons.wikimedia.org/wiki/File:1._Peggy_Hill_Cabin_-_Exterior_-_Shutters_Closed_(East_Elevation).jpg) (Wikimedia Commons).
+
+- One low storey under a plain gable, about 30 to 45 degrees (estimated), with the snow lying thick on it. The roof is about as high as the wall, never a spire.
+- Short eaves of dark boards that end above the door's head; nothing hangs from them.
+- In the woods the trees stand well over the ridge. From the air a small hut's roof and the tree beside it are easy to take for one another.
+
 ## Lift tower: Gondola One and the Wildwood Express, Vail
 
 Photos: [Gondola One, tower 7](https://liftblog.com/wp-content/uploads/2015/11/img_3476.jpg) and [Wildwood Express](https://liftblog.com/wp-content/uploads/2015/11/img_3514.jpg) (Lift Blog).

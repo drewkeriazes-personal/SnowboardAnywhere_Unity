@@ -33,6 +33,11 @@ namespace SnowboardAnywhere.Game.Buildings
         static readonly double[] Pitches = { 0.75, 0.85, 0.8, 0.9, 0.3 };
         /// <summary>eaves brought down to meet a measured ridge stop here (m)</summary>
         const double LowEaves = 3, LeastRise = 0.3;
+        /// <summary>
+        /// the steepest pitch anyone builds, an A-frame's 60 degrees. A ridge measured higher than that over its walls is the tree
+        /// beside a hut, not its roof
+        /// </summary>
+        static readonly double Steepest = Math.Sqrt(3);
         /// <summary>a yurt's wall (m), and its cone's rise as a share of its radius</summary>
         const double YurtWall = 2.1, YurtRise = 0.55;
 
@@ -61,7 +66,7 @@ namespace SnowboardAnywhere.Game.Buildings
         public double Height => Top - Ground;
 
         /// <param name="guessed">the pack has no height of its own, so `height` may give way to `ridge`</param>
-        /// <param name="ridge">the roof's measured top over the highest ground (m)</param>
+        /// <param name="ridge">the roof's measured top over the highest ground (m); unused where no roof could reach it</param>
         public BuildingPlan(List<double[]> points, double[] corner, double area, double lowest, double highest, double height,
             BuildingStyle style, BuildingDress dress, bool named, string kind, Shelter shelter, bool guessed = false, double? ridge = null)
         {
@@ -76,7 +81,7 @@ namespace SnowboardAnywhere.Game.Buildings
             if (kind == "yurt" && !Canopy) (Middle, Radius, Flat) = (Centre(points), Math.Sqrt(area / Math.PI), false);
             Rise = Round ? Radius * YurtRise : Box.Rise(Pitches[(int)style]);
             if (Round) height = guessed ? YurtWall : Math.Max(YurtWall, height - Rise);
-            if (ridge is double r && !Canopy)
+            if (ridge is double r && !Canopy && r - height <= (Flat ? double.PositiveInfinity : Steepest * Box.Half))
             {
                 if (Flat) height = Math.Max(LowEaves, r);
                 else
