@@ -70,6 +70,11 @@ def symbols():
             out += [(cx + r * np.cos(t), cy + r * np.sin(t)) for t in a]
         return out
 
+    def pill(x0, x1, cy, r):
+        a = np.linspace(-0.5, 0.5, 49) * np.pi
+        right = [(x1 - r + r * np.cos(t), cy + r * np.sin(t)) for t in a]
+        return right + [(x0 + x1 - x, 2 * cy - y) for x, y in right]
+
     def diamond(cx, cy, wide, high):
         return [(cx, cy + high), (cx + wide, cy), (cx, cy - high), (cx - wide, cy)]
 
@@ -83,6 +88,7 @@ def symbols():
         "mark": mark(),
         "tile": [rounded(0, 1, 0.16)],
         "arrow": [[(0.5, 0.96), (0.9, 0.52), (0.62, 0.52), (0.62, 0.06), (0.38, 0.06), (0.38, 0.52), (0.1, 0.52)]],
+        "oval": [pill(0.02, 0.98, 0.5, 0.24)],
         "circle": [ring(0.5, 0.5, 0.42)],
         "square": [rounded(0.12, 0.88, 0.02)],
         "diamond": [diamond(0.5, 0.5, 0.36, 0.48)],

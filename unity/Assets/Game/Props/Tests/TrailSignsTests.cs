@@ -260,6 +260,21 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void APacksSignMarksItsParkAndDrawsNoMoreOften()
+        {
+            var plain = Make(WithItsOwn(out var own), null);
+            var pack = WithItsOwn(out _);
+            pack.Features.Runs.Add(new RunFeature { Name = "Left", PisteType = "snow_park" });
+            var park = Make(pack, null);
+            foreach (var s in new[] { plain, park }) s.StandAll(own.X, own.Y);
+            MeshFilter[] Drawn(TrailSigns s) => s.Signs.Single().Drawn.GetComponentsInChildren<MeshFilter>();
+            int Printed(TrailSigns s) => Drawn(s).First(m => m.name == "print").sharedMesh.vertexCount;
+            Assert.That(Printed(park) - Printed(plain), Is.EqualTo(4 * (2 + "FreestyleTerrain".Length)), "a tile, the oval and its words");
+            Assert.That(Drawn(park).Length, Is.EqualTo(Drawn(plain).Length));
+            Assert.That(park.Signs.Single().Kit.Wide, Is.EqualTo(plain.Signs.Single().Kit.Wide));
+        }
+
+        [Test]
         public void TheRulesSignsKeepOutOfTheDrawnTrees()
         {
             var pack = Vail();

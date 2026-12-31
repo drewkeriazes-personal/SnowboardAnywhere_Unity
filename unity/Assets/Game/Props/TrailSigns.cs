@@ -66,6 +66,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly ColliderFeed _feed;
         readonly double _size;
         readonly TrailGrading _grading;
+        readonly ParkRuns _parks;
         readonly Func<double> _clock;
         readonly Queue<Sign> _waiting = new Queue<Sign>();
         /// <summary>the sign whose next step is due before the others get a turn</summary>
@@ -84,6 +85,7 @@ namespace SnowboardAnywhere.Game.Props
         {
             _clock = clock ?? (() => Time.realtimeSinceStartupAsDouble * 1000);
             _ground = ground; _feed = feed; _size = asked.Size; _grading = grading;
+            _parks = ParkRuns.Of(features);
             if (asked.Off) { _plan = new Plan(); return; }
             _font = SignLook.Font;
             var packed = features.TrailSigns;
@@ -124,7 +126,8 @@ namespace SnowboardAnywhere.Game.Props
             return plan;
         }
 
-        TrailSignKit Look(TrailSignSite site, double heading) => new TrailSignKit(site.Panels, heading, _font, _size, _grading);
+        TrailSignKit Look(TrailSignSite site, double heading) =>
+            new TrailSignKit(site.Panels, heading, _font, _size, _grading, _parks);
 
         bool Planned(bool wait)
         {

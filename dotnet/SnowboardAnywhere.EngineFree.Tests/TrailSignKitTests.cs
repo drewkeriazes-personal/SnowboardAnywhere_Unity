@@ -86,16 +86,97 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase("advanced", "black", "diamond black", "diamond black")]
         [TestCase("expert", "black", "diamond black", "diamonds black")]
         [TestCase("freeride", "orange", "diamond orange", "diamonds black")]
-        [TestCase("extreme", "orange", "diamond orange", "diamonds black")]
+        [TestCase("extreme", "orange", "diamond orange", "diamonds black EX")]
         [TestCase(null, "white", null, null)]
         public void EachCountryMarksARunItsOwnWay(string difficulty, string europe, string japan, string america)
         {
             var run = new TrailPanel { Name = "X", Difficulty = difficulty };
-            string Marked(TrailGrading g) => TrailSignStyle.Of(g).Mark(run) is TrailMark m ? $"{m.Shape} {Name(m.Colour)}" : null;
+            string Marked(TrailGrading g, bool park = false) => string.Join(", ", TrailSignStyle.Of(g).Marks(run, park)
+                .Select(m => $"{m.Shape} {Name(m.Colour)}{(m.Ex ? " EX" : "")}"));
             Assert.That((Marked(TrailGrading.Europe), Marked(TrailGrading.Japan), Marked(TrailGrading.NorthAmerica)),
-                Is.EqualTo(((string)null, japan, america)));
+                Is.EqualTo(("", japan ?? "", america ?? "")));
+            Assert.That((Marked(TrailGrading.Europe, true), Marked(TrailGrading.Japan, true)), Is.EqualTo(("", japan ?? "")),
+                "no oval there");
+            foreach (var grading in new[] { TrailGrading.NorthAmerica, TrailGrading.Unknown })
+                Assert.That(Marked(grading, true), Is.EqualTo(america == null ? "oval orange" : america + ", oval orange"));
             var printed = Colours(TrailGrading.Europe, run, out _).Select(Name).ToList();
             Assert.That(printed, Is.EqualTo(new[] { europe, europe == "white" ? "black" : "white", "black" }), "block, arrow and name");
+        }
+
+        /// <summary>how far a quad's shape reaches, without the rim of the atlas's distances round it</summary>
+        static (double left, double right, double low, double high) Reach(SignPrint print, int quad, SignGlyph g)
+        {
+            var at = print.Pos.Skip(4 * quad).Take(4).ToList();
+            double rim = Font.Spread / g.Wide * (at.Max(p => p.X) - at.Min(p => p.X));
+            double lip = Font.Spread / g.High * (at.Max(p => p.Y) - at.Min(p => p.Y));
+            return (at.Min(p => p.X) + rim, at.Max(p => p.X) - rim, at.Min(p => p.Y) + lip, at.Max(p => p.Y) - lip);
+        }
+
+        [Test]
+        public void ExtremeTerrainHasAWhiteLetterInsideEachDiamond()
+        {
+            SignPrint Print(string difficulty) =>
+                new TrailSignKit(new[] { new TrailPanel { Name = "Z", Difficulty = difficulty } }, 0, Font).Build(0, 0).print;
+            var ex = Print("extreme");
+            // two tiles, the arrow, the diamonds, E, X
+            Assert.That(ex.Col.Where((c, i) => i % 4 == 0).Skip(3).Take(3).Select(Name), Is.EqualTo(new[] { "black", "white", "white" }));
+            var both = Reach(ex, 3, Font.Symbol("diamonds"));
+            // bake_font.py: each diamond 0.24 of the symbol's square to a side and 0.4 up and down, 0.24 from the middle
+            double middle = (both.left + both.right) / 2, wide = 0.24 * (both.right - both.left), high = 0.4 * (both.high - both.low);
+            foreach (var (quad, letter, side) in new[] { (4, "E", -1), (5, "X", 1) })
+            {
+                var g = Font.Line(letter).letters.Single().glyph;
+                Assert.That(ex.Uv[4 * quad].u * Font.Side, Is.EqualTo(g.X).Within(1e-2), letter);
+                var (left, right, low, up) = Reach(ex, quad, g);
+                double x = middle + side * wide, y = (both.low + both.high) / 2;
+                double reach = Math.Max(right - x, x - left) / wide + Math.Max(up - y, y - low) / high;
+                Assert.That(reach, Is.LessThan(0.85), $"{letter}'s corners are inside its diamond");
+                Assert.That(up - low, Is.GreaterThan(0.1), $"{letter} is as big as there is room for");
+            }
+            Assert.That(ex.Pos.Count - Print("expert").Pos.Count, Is.EqualTo(4 * (2 + "ExtremeTerrain".Length - "ExpertsOnly".Length)));
+        }
+
+        static ParkRuns Parks(params string[] names)
+        {
+            var features = new Features();
+            foreach (string name in names) features.Runs.Add(new RunFeature { Name = name, PisteType = "snow_park" });
+            return ParkRuns.Of(features);
+        }
+
+        [Test]
+        public void AParksOvalComesAfterItsSymbolAndTheNameMakesRoom([Values("Kings", "Golden Peak Terrain Park")] string name,
+            [Values(null, "intermediate")] string difficulty)
+        {
+            var panels = new[] { new TrailPanel { Name = name, Difficulty = difficulty }, Panel(name + "s") };
+            TrailSignKit plain = new TrailSignKit(panels, 0, Font), park = new TrailSignKit(panels, 0, Font, parks: Parks(name));
+            Assert.That((park.Wide, park.PostAside), Is.EqualTo((plain.Wide, plain.PostAside)), "it stands where it was planned");
+            var tile = Font.Symbol("tile");
+            bool IsTile(SignPrint print, int quad) => Math.Abs(print.Uv[4 * quad].u * Font.Side - tile.X) < 1e-2
+                && Math.Abs((1 - print.Uv[4 * quad + 1].v) * Font.Side - tile.Y) < 1e-2;
+            List<double> Tiles(SignPrint print) => Enumerable.Range(0, print.Pos.Count / 4).Where(q => IsTile(print, q))
+                .Select(q => Reach(print, q, tile).left).ToList();
+            SignPrint before = plain.Build(0, 0).print, after = park.Build(0, 0).print;
+            int graded = difficulty == null ? 0 : 1;
+            Assert.That((Tiles(before).Count, Tiles(after).Count), Is.EqualTo((3 + graded, 4 + graded)), "arrows, squares, and one more");
+            int oval = after.Col.FindIndex(c => Name(c) == "orange") / 4;
+            double right = Reach(after, oval, Font.Symbol("oval")).right;
+            Assert.That(right, Is.LessThan(park.Wide / 2).And.GreaterThan(park.Wide / 2 - 0.12), "at the end");
+            double first = Tiles(after)[1];
+            if (difficulty != null) Assert.That(first, Is.EqualTo(Tiles(before)[1] - 0.46).Within(1e-3), "the symbol moves in for it");
+            int words = oval + 1 + "FreestyleTerrain".Length, letters = name.Count(c => c != ' ');
+            var said = after.Pos.Skip(4 * words).Take(4 * letters).ToList();
+            Assert.That(said.Max(p => p.X), Is.LessThan(first), "the name keeps off the marks");
+            Assert.That(said.Min(p => p.X), Is.GreaterThan(Tiles(after)[0] + 0.42), "and off the arrow");
+            int second = 4 * (words + letters), was = before.Pos.Count - (after.Pos.Count - second);
+            Assert.That(after.Pos.Skip(second), Is.EqualTo(before.Pos.Skip(was)), "the row under it is as it was");
+        }
+
+        [Test]
+        public void ALiftWithAParksNameHasNoOval()
+        {
+            var lift = new TrailPanel { Name = "Groove Park", Kind = TrailPanelKind.Lift };
+            Assert.That(new TrailSignKit(new[] { lift }, 0, Font, parks: Parks(lift.Name)).Build(0, 0).print.Pos,
+                Is.EqualTo(new TrailSignKit(new[] { lift }, 0, Font).Build(0, 0).print.Pos));
         }
 
         [Test]
