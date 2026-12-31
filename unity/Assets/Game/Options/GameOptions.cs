@@ -196,7 +196,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
                 + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
                 + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), "
-                + "popHard and popDrop (a pop off it that lands sketchy, and that is a fall), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+                + "pophard and popdrop (a pop off it that lands sketchy, and that is a fall), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
             new OptionSpec("landing", OptionKind.Text, true,
                 "how a landing is judged in Realistic: off (the first rules, as Arcade), or knobs clean and catch (degrees off his travel "
                 + "after a spin: still clean, and an edge catches), stiff and soak (m of drop onto the flat that is a fall, legs straight and "

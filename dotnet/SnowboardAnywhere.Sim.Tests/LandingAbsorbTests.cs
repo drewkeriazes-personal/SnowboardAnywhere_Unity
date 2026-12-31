@@ -301,7 +301,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void APopsLimitTurnedOffLeavesItToHisLegs()
         {
-            var off = AirTune.Parse("popDrop=0", JumpMode.Real);
+            var off = AirTune.Parse("popdrop=0", JumpMode.Real);
             bool told = false;
             var d = Drop(3, hands: (r, i) => { r.AirKnobs = off; r.PoppedKicker = true; told |= LandingAim.GetLow(r); });
             Assert.That((d.L.Quality, told), Is.EqualTo((LandingQuality.Crash, true)), "and he is told to get low");

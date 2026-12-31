@@ -9,20 +9,24 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         public enum Trick { None, Spin180, Spin360, Front, Back }
 
+        /// <summary>how long before the lip a spin winds up (s): held much longer, the steer carves him off the jump</summary>
+        const double Winds = 0.2;
+
         /// <summary>popped on the lip, the trick set up with the jump and let go as it comes round</summary>
         static Func<Rider, double, Input> Popping(JumpShape j, Trick trick = Trick.None)
         {
             var jump = HeldUntil(j, (r, s) => s >= j.LipS - 0.15);
             double turn = trick == Trick.Spin180 ? Math.PI : trick == Trick.Spin360 ? 2 * Math.PI : 0;
             int way = trick == Trick.Front ? 1 : trick == Trick.Back ? -1 : 0;
-            bool flew = false;
             return (r, s) =>
             {
                 var i = jump(r, s);
-                if (r.OnGround) { if (s >= j.LipS - 8) i.Lean = way; return i; }
-                // wound up in full, without a turn on the ramp that would take him off the line
-                if (!flew && turn > 0) r.SpinCharge = 1;
-                flew = true;
+                if (r.OnGround)
+                {
+                    if (s >= j.LipS - 8) i.Lean = way;
+                    if (turn > 0 && s >= j.LipS - Winds * r.Speed) i.Steer = 1;
+                    return i;
+                }
                 i.Steer = r.Spin < turn - 0.05 ? 1 : 0;
                 bool flips = Math.Abs(r.Flip) < 260 * D;
                 i.Tuck = flips && way > 0;
@@ -38,6 +42,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var f = Fly(j, Approach(j), Popping(j, trick));
             TestContext.WriteLine($"{size} {trick}: down at {f.LandS - j.LandingS:F1} m, a {f.Drop:F2} m drop, spun {f.Spin / D:F0}, flipped {f.Flip / D:F0}");
             Assert.That(f.LandS, Is.InRange(j.LandingS, j.EndS));
+            if (trick == Trick.Spin360) Assert.That(f.Spin / D, Is.GreaterThan(330), "it comes round");
             if (trick == Trick.Front || trick == Trick.Back) Assert.That(f.Flip / D, Is.GreaterThan(300), "it goes round");
             Assert.That(f.Quality, Is.EqualTo(LandingQuality.Clean));
         }

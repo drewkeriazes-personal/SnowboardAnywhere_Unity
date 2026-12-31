@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim
         public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0, 0, 0, 0, 0);
         public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8, 8.5, 11);
 
-        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop", "popHard", "popDrop" };
+        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop", "pophard", "popdrop" };
 
         /// <summary>the share of the full spin rate the steer has with no wind-up; a wind-up adds from there to all of it</summary>
         public readonly double Spin;
@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Sim
         public static AirTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
         /// <summary>
-        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip`, `soak`, `drop`, `popHard`, `popDrop` over the jump mode's
+        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip`, `soak`, `drop`, `pophard`, `popdrop` over the jump mode's
         /// numbers (<see cref="Knobs.Read"/>). Null or empty is <see cref="For"/>.
         /// </summary>
         public static AirTune Parse(string text, JumpMode mode)
@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "spin={0},flip={1},pop={2},ramp={3},lip={4},soak={5},drop={6},popHard={7},popDrop={8}",
+            "spin={0},flip={1},pop={2},ramp={3},lip={4},soak={5},drop={6},pophard={7},popdrop={8}",
             Spin, Flip, Pop, Ramp, Lip, Soak, Drop, PopHard, PopDrop);
     }
 
