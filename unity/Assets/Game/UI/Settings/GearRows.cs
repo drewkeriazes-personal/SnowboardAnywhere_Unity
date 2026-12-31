@@ -18,8 +18,7 @@ namespace SnowboardAnywhere.Game.UI
     {
         static readonly (string id, GearPart part, string label)[] Rider =
         {
-            ("outfit.preset", GearPart.Whole, null), (SettingsRows.MyOutfits, GearPart.Whole, null),
-            ("outfit.model", GearPart.Whole, null), ("outfit.boardArt", GearPart.Board, "Board"),
+            (SettingsRows.Outfit, GearPart.Whole, "Whole outfit"), ("outfit.model", GearPart.Whole, null), ("outfit.boardArt", GearPart.Board, "Board"),
             ("outfit.board", GearPart.Board, "Board colour"), ("outfit.boots", GearPart.Board, null),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
@@ -39,8 +38,8 @@ namespace SnowboardAnywhere.Game.UI
         static (string id, GearPart part, string label)[] All(GearStop stop) =>
             stop == GearStop.Rider ? Rider : stop == GearStop.Outfit ? Outfit : Goggles;
 
-        /// <summary>the row opens a sheet on select: the colour wheel, or the player's outfits</summary>
-        public static bool Opens(string id) => id == SettingsRows.MyOutfits || SettingsRows.ById(id).kind == RowKind.color;
+        /// <summary>the row opens a sheet on select: the colour wheel, or every outfit as tiles</summary>
+        public static bool Opens(string id) => id == SettingsRows.Outfit || SettingsRows.ById(id).kind == RowKind.color;
 
         static IEnumerable<(string id, GearPart part, string label)> Every => Rider.Concat(Outfit).Concat(Goggles);
 

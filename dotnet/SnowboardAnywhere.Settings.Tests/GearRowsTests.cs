@@ -23,9 +23,10 @@ namespace SnowboardAnywhere.Settings.Tests
         public void EveryOutfitSettingHasItsPlaceInTheRoom()
         {
             var here = Stops.SelectMany(GearRows.Ids).ToList();
-            var outfit = SettingsRows.All.Where(r => r.id.StartsWith("outfit.")).Select(r => r.id);
+            var outfit = SettingsRows.All.Where(r => r.id.StartsWith("outfit.") && r.id != SettingsRows.MyOutfits).Select(r => r.id);
             Assert.That(here, Is.EquivalentTo(outfit.Concat(new[] { "goggleLens", "lensStrength" })),
-                "a new outfit row needs a stop here");
+                "a new outfit row needs a stop here; your own outfits are among the tiles");
+            Assert.That(GearRows.Opens(SettingsRows.Outfit), Is.True, "the tiles");
         }
 
         [Test]
@@ -78,7 +79,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 {
                     var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();
                     Assert.That(shown, Is.Not.Empty, $"{model} {stop}: the pad's focus needs a row");
-                    foreach (string id in shown.Where(id => id != SettingsRows.MyOutfits && GearRows.Off(s, id) == null)) // My outfits opens a sheet
+                    foreach (string id in shown.Where(id => GearRows.Off(s, id) == null))
                         Assert.That(Step(s.Copy(), id, 1) || Step(s.Copy(), id, -1), Is.True, $"{model} {id} does something");
                 }
             }

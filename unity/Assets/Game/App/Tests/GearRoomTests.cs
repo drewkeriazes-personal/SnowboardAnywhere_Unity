@@ -163,6 +163,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             string lens = Game.UI.Settings.OUTFIT_LENS[GearRows.Value(_app.Settings, "outfit.preset")];
             Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room");
 
+            NavScreen.Press(gear.Q("g-outfit.preset").Q<Button>(className: "open"));
+            var tiles = MenuNav.top.root;
+            MenuNav.top.Focus(tiles.Query(className: "tile").Where(t => t.Q<Label>(className: "lbl").text == "Powder blue").First());
+            Assert.AreEqual(Swatch("blue"), Goggles(GameObject.Find(RoomObject).transform), "an outfit only tried on brings its lens");
+            NavScreen.Press(tiles.Q("outfits-done"));
+            Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "and it goes with it");
+
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
             Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");

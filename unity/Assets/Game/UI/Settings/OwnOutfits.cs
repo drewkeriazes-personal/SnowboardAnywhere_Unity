@@ -24,7 +24,9 @@ namespace SnowboardAnywhere.Game.UI
     public static class OwnOutfits
     {
         public const int Max = 12, MaxName = 24, MaxRecent = 8;
-        const string ListKey = "outfits", PickKey = "outfitPick", RecentKey = "recentColours";
+        /// <summary>the setting that names the outfit of your own last picked</summary>
+        internal const string PickKey = "outfitPick";
+        const string ListKey = "outfits", RecentKey = "recentColours";
 
         static IEnumerable<string> ColourKeys => Settings.OUTFIT_PRESETS["Classic red"].Keys;
         static IEnumerable<string> PieceKeys => Settings.OUTFIT_LOOK.Keys.Where(k => k != "model");
