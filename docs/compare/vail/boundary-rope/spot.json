@@ -1,0 +1,131 @@
+{
+  "name": "The boundary rope from 20 m to 500 m, Vail's west edge by Ptarmigan Ridge",
+  "proposed": "worked out from the pack's own boundary (Boundary.fromFeatures) with its heights and trees; no photo of this place",
+  "game": {
+    "x": -2415.8,
+    "y": -776.7
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "near-20-snow",
+      "note": "20 m, snow behind: as wide as it is, so it must not change",
+      "eye": {
+        "x": -2448.7,
+        "y": -736.5,
+        "h": -151.9,
+        "pitch": -0.5,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "mid-80-snow",
+      "note": "80 m, snow behind the whole rope",
+      "eye": {
+        "x": -1833.7,
+        "y": -1018.5,
+        "h": -111.9,
+        "pitch": -7.7,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "mid-80-trees",
+      "note": "80 m, trees behind most of it",
+      "eye": {
+        "x": -2483.9,
+        "y": -694.9,
+        "h": -91.9,
+        "pitch": 4.5,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-200-snow",
+      "note": "200 m, snow behind: the card's target, an unbroken line",
+      "eye": {
+        "x": -1907.1,
+        "y": -835.7,
+        "h": -131.9,
+        "pitch": 0.9,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-200-trees",
+      "note": "200 m, trees behind most of it",
+      "eye": {
+        "x": -2448.6,
+        "y": -645.8,
+        "h": -91.9,
+        "pitch": 4.7,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-200-sky",
+      "note": "200 m, up at a ridge: half of the spans have sky behind them",
+      "eye": {
+        "x": -2532.5,
+        "y": -680.8,
+        "h": -31.2,
+        "pitch": 9.5,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-350-snow",
+      "note": "350 m, snow behind",
+      "eye": {
+        "x": -2366.2,
+        "y": -430.3,
+        "h": -171.9,
+        "pitch": -2.6,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-350-trees",
+      "note": "350 m, trees behind most of it",
+      "eye": {
+        "x": -2544.9,
+        "y": -784.9,
+        "h": -11.2,
+        "pitch": 6.7,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "far-500-snow",
+      "note": "500 m, snow behind, looking down on it",
+      "eye": {
+        "x": -2497.4,
+        "y": -298.7,
+        "h": 168.1,
+        "pitch": -8.5,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "along",
+      "note": "1.5 m inside the rope, looking along it: 37 of the next 40 posts in sight, 12 to 480 m off",
+      "eye": {
+        "x": -2652.1,
+        "y": -561.3,
+        "h": 146.1,
+        "pitch": -8.6,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}

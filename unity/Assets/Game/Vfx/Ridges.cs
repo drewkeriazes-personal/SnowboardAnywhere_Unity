@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.Vfx
             LowCount = low.Live.Count;
         }
 
-        /// <summary>the haze's and the fog's extinction at this height (per metre), as SkyAtmosphere.shader's AtmoLayer has them</summary>
+        /// <summary>the haze's and the fog's extinction at this height (per metre), as Atmosphere.hlsl's AtmoLayer has them</summary>
         static double Haze(float[] a, double z) => Layer(a, 0, z) + Layer(a, 32, z);
 
         static double Layer(float[] a, int at, double z) => a[at] * Math.Exp(Math.Clamp(-(z - a[at + 2]) * a[at + 1], -80, 80));
