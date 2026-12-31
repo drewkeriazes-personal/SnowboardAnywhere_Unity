@@ -45,6 +45,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Main and the Mode page scroll between the head and the foot (TS #pause .col overflow-y: auto)</summary>
         readonly ScrollView body;
         readonly Label resortEl, placeEl, statsEl;
+        readonly List<Texture2D> textures = new List<Texture2D>();
         PauseInfo info;
         Mode modeTab;
         /// <summary>the quit button pressed once, until its time is up; another press of it quits</summary>
@@ -61,6 +62,13 @@ namespace SnowboardAnywhere.Game.UI
             this.clock = clock;
             el.styleSheets.Add(UnityEngine.Resources.Load<StyleSheet>("SnowboardAnywhere/Settings"));
             el.pickingMode = PickingMode.Position;
+            // TS #pause's gradient has stops in px and in % of the width, so each stretch between two is a ramp of its own that
+            // Settings.uss places: a resize moves them and makes no new texture
+            var shades = SettingsScreen.Add(el, "shades");
+            shades.pickingMode = PickingMode.Ignore;
+            shades.Add(Shade.Make("shade-col", true, textures, (0, 0.9f), (1, 0.78f)));
+            shades.Add(Shade.Make("shade-mid", true, textures, (0, 0.78f), (1, 0.2f)));
+            shades.Add(Shade.Make("shade-far", true, textures, (0, 0.2f), (1, 0)));
             col = SettingsScreen.Add(el, "col");
             var head = SettingsScreen.Add(col, "head");
             resortEl = SettingsScreen.Text(head, "eyebrow", "");
@@ -401,5 +409,12 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the Settings screen over the pause menu hides its column (TS body.settings-open)</summary>
         public void Behind(bool on) => col.style.visibility = on ? Visibility.Hidden : Visibility.Visible;
+
+        /// <summary>frees the backdrop's textures (the app calls it when its screens go)</summary>
+        public void Dispose()
+        {
+            foreach (var tex in textures) UnityEngine.Object.Destroy(tex);
+            textures.Clear();
+        }
     }
 }

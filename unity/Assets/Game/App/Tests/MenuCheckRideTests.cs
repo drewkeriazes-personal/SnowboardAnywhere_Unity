@@ -212,6 +212,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(Screen.isOpen, "Esc closes Settings onto the pause");
             Assert.AreEqual(want, Pause.el.Q("q-clouds").Q<Label>(className: "pv").text,
                 ":473 quick toggles follow a change made in Settings");
+
+            var ramp = Pause.el.Q(className: "shade").style.backgroundImage.value.texture;
+            Assert.True(ramp != null, "the pause menu's backdrop is up");
+            Object.Destroy(_app.gameObject);
+            yield return null;
+            Assert.True(ramp == null, "the app frees the pause menu's backdrop as it goes");
         }
 
         [UnityTest, Timeout(600000)]

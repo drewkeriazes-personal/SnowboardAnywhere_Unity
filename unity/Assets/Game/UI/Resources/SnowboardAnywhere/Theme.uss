@@ -1,8 +1,8 @@
 /*
  * FEAT-454 (U-71): the TS game/src/ui/theme.css tokens and its main menu section (FEAT-128 layout B) in USS.
  * The tokens keep their TS names. What USS lacks and how it is done here: calc() and --ui-scale (PanelSettings.scale
- * scales the whole panel, U-72's Accessibility setting); grid (flex rows); gap (margins); gradients (MainMenu.Shade
- * makes the two shade ramps as textures); box-shadow and backdrop-filter (a border, or nothing; the focus ring is
+ * scales the whole panel, U-72's Accessibility setting); grid (flex rows); gap (margins); gradients (Shade.cs
+ * makes the shade ramps as textures); box-shadow and backdrop-filter (a border, or nothing; the focus ring is
  * FocusRing's children, below); text-transform
  * (the code upper-cases); font weights (one font file per weight). The fonts are the TS bundled Barlow and Barlow
  * Condensed (SIL OFL, Fonts/OFL.txt), converted from woff2 to TrueType.
