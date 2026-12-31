@@ -54,6 +54,52 @@ namespace SnowboardAnywhere.Game.People
             ty = el > 0 ? ey / el : 1;
         }
 
+        /// <summary>
+        /// as <see cref="At"/>, the direction read over <see cref="Crowd.BendM"/> either side so a drawn corner is a bend
+        /// </summary>
+        public void Bend(double s, out double x, out double y, out double tx, out double ty)
+        {
+            At(s, out x, out y, out tx, out ty);
+            At(s - Crowd.BendM, out double bx, out double by, out _, out _);
+            At(s + Crowd.BendM, out double fx, out double fy, out _, out _);
+            double l = Geom2D.Length(fx - bx, fy - by);
+            if (l > 1e-6) { tx = (fx - bx) / l; ty = (fy - by) / l; }
+        }
+
+        /// <summary>room for turns this wide or more is no limit (m)</summary>
+        public const double Wide = 30;
+        double[] _left, _right;
+        /// <summary>something built is beside it somewhere, and a rider has to keep to it</summary>
+        public bool Tight => _left != null;
+
+        /// <summary>how far left and right of the line there is room, every <see cref="WayFinder.Step"/> m along it</summary>
+        internal void Hold(double[] left, double[] right) { _left = left; _right = right; }
+
+        /// <summary>`off` m right of the line at `s`, held to the room there</summary>
+        public double Held(double s, double off)
+        {
+            return _left == null ? off : Math.Max(-Room(_left, s), Math.Min(Room(_right, s), off));
+        }
+
+        static double Room(double[] room, double s)
+        {
+            double at = Math.Max(0, Math.Min(room.Length - 1.001, s / WayFinder.Step));
+            double r = room[(int)at] + (room[(int)at + 1] - room[(int)at]) * (at - (int)at);
+            return r >= Wide ? double.PositiveInfinity : r;
+        }
+
+        /// <summary>
+        /// how far ahead a rider at `s` going `v` aims (m): nearer where something stands close, so he keeps to the line and cuts no corner
+        /// </summary>
+        public double Ahead(double s, double v)
+        {
+            const double enough = 6, least = 0.45;
+            double ahead = Crowd.AimM + Crowd.AimS * v;
+            if (_left == null) return ahead;
+            double room = Math.Min(Math.Min(Room(_left, s), Room(_right, s)), Math.Min(Room(_left, s + ahead), Room(_right, s + ahead)));
+            return ahead * Math.Max(least, Math.Min(1, room / enough));
+        }
+
         /// <summary>the distance along the line of its point nearest (x, y), and how far that point is</summary>
         public double Nearest(double x, double y, out double dist)
         {
@@ -84,7 +130,8 @@ namespace SnowboardAnywhere.Game.People
 
     /// <summary>
     /// The pack's runs as crowd lines, and a slot every <see cref="SlotM"/> along each, weighted by how busy its grade is
-    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and parks aside.
+    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and parks aside; a run a
+    /// park is built on goes round it (<see cref="ParkDetour"/>).
     /// </summary>
     public sealed class CrowdLines
     {
@@ -99,10 +146,21 @@ namespace SnowboardAnywhere.Game.People
         readonly List<CrowdLine> _lines = new List<CrowdLine>();
         readonly Dictionary<long, List<CrowdSlot>> _cells = new Dictionary<long, List<CrowdSlot>>();
 
-        public IReadOnlyList<CrowdLine> Lines => _lines;
+        readonly Features _features;
+        readonly ParkGround _parks;
+        bool _made;
 
-        public CrowdLines(Features features)
+        public IReadOnlyList<CrowdLine> Lines { get { Make(); return _lines; } }
+
+        /// <param name="parks">what is built in the parks, or null</param>
+        public CrowdLines(Features features, ParkGround parks = null) { _features = features; _parks = parks; }
+
+        /// <summary>once somebody asks: the way round a park takes a moment to find, and Other riders may be off</summary>
+        void Make()
         {
+            if (_made) return;
+            _made = true;
+            var (features, parks) = (_features, _parks);
             var bottoms = LiftBottoms(features);
             for (int ri = 0; ri < features.Runs.Count; ri++)
             {
@@ -110,17 +168,23 @@ namespace SnowboardAnywhere.Game.People
                 if (run.Area || run.Points == null || run.Points.Length < 2 || PeoplePlan.IsPark(run.Name)) continue;
                 var line = new CrowdLine(ri, GradeOf(run.Difficulty), run.Points);
                 if (line.Length < MinLength) continue;
-                _lines.Add(line);
-                for (double s = SlotM / 2; s < line.Length; s += SlotM)
-                {
-                    line.At(s, out double x, out double y, out _, out _);
-                    double perKm = PerKm(line.Grade);
-                    if (line.Grade == Grade.Green && Near(bottoms, x, y, BaseR)) perKm *= BaseBoost;
-                    var slot = new CrowdSlot(line, s, x, y, perKm * SlotM / 1000);
-                    long k = Key(x, y);
-                    if (!_cells.TryGetValue(k, out var list)) _cells[k] = list = new List<CrowdSlot>();
-                    list.Add(slot);
-                }
+                if (parks == null) Add(line, bottoms);
+                else foreach (var clear in ParkDetour.Round(line, parks)) Add(clear, bottoms);
+            }
+        }
+
+        void Add(CrowdLine line, List<double[]> bottoms)
+        {
+            _lines.Add(line);
+            for (double s = SlotM / 2; s < line.Length; s += SlotM)
+            {
+                line.At(s, out double x, out double y, out _, out _);
+                double perKm = PerKm(line.Grade);
+                if (line.Grade == Grade.Green && Near(bottoms, x, y, BaseR)) perKm *= BaseBoost;
+                var slot = new CrowdSlot(line, s, x, y, perKm * SlotM / 1000);
+                long k = Key(x, y);
+                if (!_cells.TryGetValue(k, out var list)) _cells[k] = list = new List<CrowdSlot>();
+                list.Add(slot);
             }
         }
 
@@ -140,6 +204,7 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>every slot within <paramref name="r"/> of (x, y) into <paramref name="into"/> (cleared first)</summary>
         public void Near(double x, double y, double r, List<CrowdSlot> into)
         {
+            Make();
             into.Clear();
             long c0 = Cell(x - r), c1 = Cell(x + r), r0 = Cell(y - r), r1 = Cell(y + r);
             for (long cy = r0; cy <= r1; cy++)

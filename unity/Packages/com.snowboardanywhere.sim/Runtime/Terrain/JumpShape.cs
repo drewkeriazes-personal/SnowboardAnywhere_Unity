@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Sim
     /// and cut sides. The takeoff is <see cref="JumpSpec.Width"/> wide down to the foot of its back; from there the deck
     /// widens over <see cref="FlareShare"/> of its length to the landing's width, so from above the two stand apart.
     /// </summary>
-    public sealed class JumpShape : IShadedEdit, IParkFeature
+    public sealed partial class JumpShape : IShadedEdit, IParkFeature
     {
         /// <summary>the kicker's walls: cut steep, so the takeoff stands out (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerSideDeg = 55;
@@ -335,9 +335,7 @@ namespace SnowboardAnywhere.Sim
             if (!(vx > 0)) return 0;
             const double ahead = 0.1;
             while (z >= Level(s) && t < 10) { s += ahead; t = (s - LipS) / vx; z = LipRise + up * t - G * t * t / 2; }
-            double slope = (Level(s + ahead) - Level(s)) / ahead, vz = up - G * t, square = 1 + slope * slope;
-            double along = (vx + vz * slope) / square, into = Math.Max(0, vx * slope - vz) / Math.Sqrt(square);
-            double v = along * Math.Max(0, 1 - Tricks.CleanCost - into * Tricks.CleanCostPerImpact), v2 = v * v;
+            double v = Landed(vx, up - G * t, (Level(s + ahead) - Level(s)) / ahead), v2 = v * v;
             var pump = new PumpGlide();
             pump.Start(s, EndS, PumpTune.Real, timed);
             for (int i = 0; i < pump.Count; i++) pump[i] = Level(pump.Along(i));

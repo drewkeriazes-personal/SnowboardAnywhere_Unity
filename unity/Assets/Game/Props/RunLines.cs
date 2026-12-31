@@ -126,18 +126,21 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a named run a sign could be for: not a cross-country, touring or sled trail</summary>
         public static bool Signs(RunFeature r) => !string.IsNullOrWhiteSpace(r.Name) && !(r.PisteType is "nordic" or "skitour" or "sled");
 
-        /// <summary>why a run gives no line down, null when it does. A bowl drawn as an area has an outline and no way down it, so
-        /// no arrow would be true</summary>
+        /// <summary>why a run gives no line down, null when it does. A bowl drawn as an area has an outline and no way down it: its
+        /// arrow is the way in (<see cref="BowlWays"/>)</summary>
         public static NoLine? Why(RunFeature r)
         {
             if (r.Area) return NoLine.Area;
             if (r.Points == null || r.Points.Length < 2) return NoLine.Other;
-            if (r.Points.Any(p => p.Length < 3 || p.Any(v => double.IsNaN(v) || double.IsInfinity(v)))) return NoLine.NoHeights;
+            if (!HasHeights(r)) return NoLine.NoHeights;
             double length = 0;
             for (int i = 1; i < r.Points.Length; i++)
                 length += Geom2D.Length(r.Points[i][0] - r.Points[i - 1][0], r.Points[i][1] - r.Points[i - 1][1]);
             return length < 1 ? NoLine.Other : Math.Abs(Drop(r)) < Flat * length ? NoLine.Flat : (NoLine?)null;
         }
+
+        internal static bool HasHeights(RunFeature r) =>
+            !r.Points.Any(p => p.Length < 3 || p.Any(v => double.IsNaN(v) || double.IsInfinity(v)));
 
         static double Drop(RunFeature r) => r.Points[0][2] - r.Points[r.Points.Length - 1][2];
 

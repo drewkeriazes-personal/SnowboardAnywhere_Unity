@@ -16,8 +16,10 @@ namespace SnowboardAnywhere.Game.Riding
     {
         /// <summary>the jumps in the snow, for the HUD's gauge on the way to one</summary>
         public IReadOnlyList<JumpShape> ParkJumps { get; private set; } = System.Array.Empty<JumpShape>();
-        /// <summary>the pack's parks and pipes as built in the snow, null before the build</summary>
+        /// <summary>the same line by line, the parks as laid, and what stands round them (null: none), for the other riders</summary>
+        public IReadOnlyList<IReadOnlyList<JumpShape>> ParkLines { get; private set; } = System.Array.Empty<IReadOnlyList<JumpShape>>();
         public PackParks Parks { get; private set; }
+        public ParkFurniture Furniture => _furniture;
         ParkFurniture _furniture;
 
         /// <summary>the drop-in above what -parkTest, -pipeTest or -pumpTest names (pack x, y, heading in radians), or null</summary>
@@ -60,6 +62,7 @@ namespace SnowboardAnywhere.Game.Riding
         void Furnish(SnowboardAnywhere.Pack.Features features, IReadOnlyList<IReadOnlyList<JumpShape>> lines, IReadOnlyList<JibShape> jibs,
             PackParks parks)
         {
+            ParkLines = lines;
             ParkJumps = lines.SelectMany(l => l).ToList();
             _furniture = new ParkFurniture(features, lines, jibs, parks.Pipes, parks.PipeSnows,
                 (x, y) => Terrain.Moguls.Ground.groundHeight(x, y), _settings?.metric ?? false);

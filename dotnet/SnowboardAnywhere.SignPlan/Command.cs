@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.SignPlan
                 var gates = TrialSigns.Layout(Courses.buildCourses(pack.Features, contract.Course));
                 var plan = Planner.Plan(pack.Features, pack.Meta.Slug, new PackGround(pack), TrailSignPlace.KeepOut(pack.Meta, gates),
                     SignFont.Parse(File.ReadAllText(Path.Combine(here, "SignFont.json"))), fixes,
-                    sites => SignTrees.Near(pack, contract, sites), pack.Meta.Grading);
+                    sites => SignTrees.Near(pack, contract, sites), pack.Meta.Grading, () => BowlWays.Of(pack));
                 output.Write(plan.Json() + "\n");
                 Say(pack.Meta, plan, error);
                 return 0;

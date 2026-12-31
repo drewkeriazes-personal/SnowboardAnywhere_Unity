@@ -21,6 +21,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public readonly PackMeta Meta;
         public readonly Features Features;
         public readonly SignTrees Trees;
+        public readonly BowlWays Bowls;
         /// <summary>the signs a tree partly covers</summary>
         public readonly IReadOnlyList<string> Partly;
         /// <summary>each sign the rule asks for: whether its ground was there to ask, and its place (null: none)</summary>
@@ -28,7 +29,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>the same places found one try a frame, and the ones a tree partly covers</summary>
         public readonly List<TrailSignSpot?> Stepped = new List<TrailSignSpot?>();
         public readonly IReadOnlyList<string> SteppedPartly;
-        public readonly PlannedSigns Plan;
+        /// <summary>the plan, and the same with no bowl known</summary>
+        public readonly PlannedSigns Plan, Bowlless;
 
         /// <summary>ignores the test when the pack is not there</summary>
         public static PackSigns Of(string slug)
@@ -47,27 +49,29 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var ground = new PackGround(pack);
             var keepOut = TrailSignPlace.KeepOut(Meta, TrialSigns.Layout(Courses.buildCourses(Features, Repo.Contract.Course))).ToList();
             // as TrailSigns stands them when the pack has none
-            var sites = TrailSignSites.Of(Features);
+            Bowls = BowlWays.Of(pack);
+            var sites = TrailSignSites.Of(Features, Bowls);
             Trees = SignTrees.Near(pack, Repo.Contract, sites);
             var place = new TrailSignPlace(Features, slug, ground, keepOut, Trees);
+            double Wide(TrailSignSite site) => new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
             foreach (var site in sites)
             {
-                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
-                bool ready = place.Find(site, wide, null, out var spot);
-                Own.Add((site, ready, spot));
+                bool ready = place.Find(site, Wide(site), null, out var spot);
+                Own.Add((spot is TrailSignSpot at ? place.WithBowls(site, at, Wide) : site, ready, spot));
             }
             Partly = place.Partly;
             var steps = new TrailSignPlace(Features, slug, ground, keepOut, Trees);
             double time = 0;
-            foreach (var (site, _, _) in Own)
+            foreach (var site in sites)
             {
-                double wide = new TrailSignKit(site.Panels, site.Stations[0].Comes, font).Wide;
                 TrailSignSpot? spot;
-                while (steps.Step(site, wide, () => time++, out spot) == TrailSignStep.Looking) { }
+                while (steps.Step(site, Wide(site), () => time++, out spot) == TrailSignStep.Looking) { }
                 Stepped.Add(spot);
             }
             SteppedPartly = steps.Partly;
-            Plan = Planner.Plan(Features, slug, ground, keepOut, font, new Dictionary<string, TrailSignFix>(), _ => Trees);
+            Plan = Planner.Plan(Features, slug, ground, keepOut, font, new Dictionary<string, TrailSignFix>(), _ => Trees,
+                bowls: () => Bowls);
+            Bowlless = Planner.Plan(Features, slug, ground, keepOut, font, new Dictionary<string, TrailSignFix>(), _ => Trees);
         }
     }
 }
