@@ -1,10 +1,11 @@
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary>which runs the trail signs call a park: the names are real ones, from the packs</summary>
+    /// <summary>which runs are a park, by name to the trail signs and by piece to the people: the names are real ones, from the packs</summary>
     public sealed class ParkRunsTests
     {
         static bool Park(Features features, string name) => ParkRuns.Of(features).Has(new TrailPanel { Name = name });
@@ -50,6 +51,30 @@ namespace SnowboardAnywhere.EngineFree.Tests
             features.Parks.Parks.Add(new Park { Name = null });
             features.Parks.Parks.Add(new Park { Name = "3 Kings" });
             Assert.That(Park(features, "3 Kings"));
+        }
+
+        [Test]
+        public void APieceIsAParkByItsOwnTagOrByTheListedName()
+        {
+            var features = Run("Sissy Schuss");
+            features.Runs.Add(new RunFeature { Name = "Sissy Schuss", PisteType = "snow_park" });
+            features.Runs.Add(new RunFeature { Name = "Groove Park", PisteType = "snow_park" });
+            features.Runs.Add(new RunFeature { Name = "Groove Park" });
+            features.Runs.Add(new RunFeature { PisteType = "snow_park" });
+            features.Runs.Add(new RunFeature());
+            features.Runs.Add(new RunFeature { Name = "Redemption", OsmId = "1383474501" });
+            features.Parks = new ParksBlock();
+            features.Parks.Parks.Add(new Park { Name = "Groove Park" });
+            features.Parks.Parks.Add(new Park { Name = null });
+            features.Parks.Parks.Add(new Park { Name = "Snowboard Anywhere Park", OsmId = "1383474501" });
+            var parks = ParkRuns.Of(features);
+            Assert.That(features.Runs.Select(parks.Is), Is.EqualTo(new[]
+            {
+                false, true, // the plain piece of a run with a tagged one
+                true, true, // the pack lists the name
+                true, false, // nameless: only by its tag
+                false, // a park laid on part of it, under its own name
+            }));
         }
 
         [Test]

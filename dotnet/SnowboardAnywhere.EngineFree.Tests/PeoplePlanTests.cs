@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// U-63 done-when, "people placed by the same seeded plan": fixtures/people/vail-people.json is TS's plan on vail
     /// (planPeople with the start, the landmark and the SLOW sign sites kept clear, as session/World.ts builds it), the
     /// outfits each person wears, and every spot settled by TS StaticPeople in plan order with the pack's trees in the
-    /// collider (U-63's PR has the Node script that wrote it). Needs packs/vail (SBA_PACKS).
+    /// collider (U-63's PR has the Node script that wrote it). TS knew a park by its name and the game goes by the pack's word
+    /// first; on Vail both name the one run, Golden Peak Terrain Park, so nobody here moves. Needs packs/vail (SBA_PACKS).
     /// </summary>
     public sealed class PeoplePlanTests
     {

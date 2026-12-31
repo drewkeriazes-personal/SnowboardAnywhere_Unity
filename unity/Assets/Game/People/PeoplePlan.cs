@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -47,9 +46,6 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>keep clear of a SLOW sign's site (m)</summary>
         public const double SIGN_CLEAR = 40;
         public const int CENTER_ONE_IN = 10;
-        /// <summary>terrain parks and features: runs whose name says so get nobody (ECMAScript, so \b is JS's)</summary>
-        static readonly Regex PARK_RE = new Regex(@"terrain park|half ?pipe|superpipe|\bjumps?\b|kicker|\bjibs?\b|\brails?\b|boarder ?cross|skier ?cross",
-            RegexOptions.IgnoreCase | RegexOptions.ECMAScript);
 
         /// <summary>
         /// What TS session/World.ts keeps the people clear of: the pack's start and its gateway landmarks (FEAT-243's
@@ -93,20 +89,21 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>
-        /// The people for a pack: per run (not areas, not parks, at least MIN_RUN long), 0 to 2 spots in the middle 70% of
-        /// its length, each a chatting pair of skiers (55%) or a snowboarder sitting (45%), away from the lifts, the
-        /// clearances and each other. Same features and slug, same plan, draw for draw with TS.
+        /// The people for a pack: per run (not areas, not <see cref="ParkRuns"/>, at least MIN_RUN long), 0 to 2 spots in the
+        /// middle 70% of its length, each a chatting pair of skiers (55%) or a snowboarder sitting (45%), away from the lifts, the
+        /// clearances and each other. Same features and slug, same plan, draw for draw with TS, which knew a park only by its name.
         /// </summary>
         public static List<PlannedPerson> Plan(Features features, string slug, List<double[]> avoid = null, List<double[]> signs = null,
             PeopleMode mode = PeopleMode.Planned)
         {
             var output = new List<PlannedPerson>();
             if (mode == PeopleMode.Off) return output;
+            var parks = ParkRuns.Of(features);
             for (int ri = 0; ri < features.Runs.Count; ri++)
             {
                 var run = features.Runs[ri];
                 var p = run.Points;
-                if (run.Area || p == null || p.Length < 2 || IsPark(run.Name)) continue;
+                if (run.Area || p == null || p.Length < 2 || parks.Is(run)) continue;
                 var cum = new double[p.Length];
                 // DetMath here and below: the seeded spots land on TS's, bit for bit
                 for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + DetMath.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
@@ -150,9 +147,6 @@ namespace SnowboardAnywhere.Game.People
             }
             return output;
         }
-
-        /// <summary>a terrain park or feature run, by its name (null: not one)</summary>
-        public static bool IsPark(string runName) => PARK_RE.IsMatch(runName ?? "");
 
         /// <summary>TS parsePeopleMode: the -people word (null: as planned; 0 is off too)</summary>
         public static PeopleMode ModeOf(string word) =>
