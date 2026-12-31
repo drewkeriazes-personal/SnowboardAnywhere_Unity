@@ -5,7 +5,7 @@ using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary>which runs are a park, by name to the trail signs and by piece to the people: the names are real ones, from the packs</summary>
+    /// <summary>which runs are a park, by name to the signs and by piece to the people: the names are real, from the packs</summary>
     public sealed class ParkRunsTests
     {
         static bool Park(Features features, string name) => ParkRuns.Of(features).Has(new TrailPanel { Name = name });

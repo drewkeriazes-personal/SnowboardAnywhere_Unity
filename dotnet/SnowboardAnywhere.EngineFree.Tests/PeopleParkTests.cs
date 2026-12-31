@@ -44,7 +44,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void NobodyStandsInAParkThePackTagsOrLists()
         {
-            var features = List(With(("3 Kings", null), ("Blue Grouse", "snow_park"), ("Blue Grouse", null), ("Superpipe", null)), "3 Kings");
+            var runs = With(("3 Kings", null), ("Blue Grouse", "snow_park"), ("Blue Grouse", null), ("Superpipe", null));
+            var features = List(runs, "3 Kings");
             var on = Plan(features).Select(p => p.run / Each).Distinct();
             Assert.That(on, Is.EqualTo(new[] { 2 }), "only on the plain Blue Grouse");
         }
