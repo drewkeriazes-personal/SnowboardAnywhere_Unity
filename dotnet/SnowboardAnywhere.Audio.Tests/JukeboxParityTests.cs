@@ -6,6 +6,7 @@ using System.Text.Json;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Music;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Audio.Tests
 {
@@ -32,7 +33,7 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         static string Str(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-        static List<(string name, List<TrackInfo> tracks)> Parse(JsonElement raw) => Playlists.Parse(Pack.Json.Parse(raw.GetRawText()));
+        static List<(string name, List<TrackInfo> tracks)> Parse(JsonElement raw) => Playlists.Parse(GameJson.Parse(raw.GetRawText()));
 
         [Test]
         public void StationsAreTs()

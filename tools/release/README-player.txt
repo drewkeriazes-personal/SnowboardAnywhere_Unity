@@ -18,6 +18,9 @@ Mac (Apple Silicon: M1 or newer)
      Or in Terminal: xattr -dr com.apple.quarantine (then a space, drag this folder onto the window, press Enter).
   Quit: Cmd+Q.
 
+Updates
+  The game updates itself when you open it. Your resorts, settings, best times and own files stay.
+
 Resorts
   Resorts are not in the zip. The first start shows "No resorts yet" with the list: pick one (Vail is about 300 MB) and
   it downloads, then opens. This needs an internet connection. More resorts: Change resort on the main menu. They are

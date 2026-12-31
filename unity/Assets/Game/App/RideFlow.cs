@@ -228,6 +228,7 @@ namespace SnowboardAnywhere.Game.App
             RideSettings.From(_settings).ApplyTo(_yeti.egg, RunOptions.Current);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            Session.Steps.Reading = ReadStep;
             if (RunOptions.Current.InputLog is string folder)
                 _inputLog = InputLog.Open(r, () => _controls != null ? _controls.Now : default, folder, UnityEngine.Debug.LogWarning);
             _scene.RecordingClock = () => _replays.Recording.t;
@@ -291,7 +292,7 @@ namespace SnowboardAnywhere.Game.App
         bool CrowdWanted => _settings.on("otherRiders") && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off;
 
         /// <summary>Settings > Rider model, which the crowd wears too</summary>
-        RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.obj("outfit")).Model;
+        RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model;
 
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
@@ -453,7 +454,7 @@ namespace SnowboardAnywhere.Game.App
             if (o != null && !_hud.outrunCardOpen && _modes.OutrunCard != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             bool viewer = _replays.ViewerOpen;
-            _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current,
+            _hud.input.Update((_args.InputView || _settings.InputView) && !viewer, _controls.Input, Gamepad.current,
                 _controls.Dead, _controls.TrigDead);
             _hud.el.EnableInClassList("viewer", viewer);
             _rideHud.Frame(dt, RunStats, OutrunRunning, _modes.Eating, Replaying);

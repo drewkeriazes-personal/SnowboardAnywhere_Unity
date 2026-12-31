@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using NUnit.Framework;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -36,7 +37,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void RecordPresetTrace(string tsName, bool preset)
         {
             var ts = new Trace(tsName);
-            var tsJson = (Dictionary<string, object>)Pack.Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(tsName)));
+            var tsJson = FixtureJson.File(TraceStepTests.FixturePath(tsName));
             Assert.That(tsJson.ContainsKey("mogulShape"), Is.False, "record from a TS trace");
             string name = preset ? tsName + "-preset" : tsName;
             var (ground, collider) = ts.World(preset ? MogulShape.Default : null); // else the TS trace's own, TS's field

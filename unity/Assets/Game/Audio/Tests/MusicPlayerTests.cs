@@ -1,11 +1,13 @@
 using System;
 using System.Collections;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Music;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Debug = UnityEngine.Debug;
 
 namespace SnowboardAnywhere.Game.Audio.Tests
 {
@@ -26,10 +28,46 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             for (int i = 0; i < n; i++) w.Write((short)(Math.Sin(2 * Math.PI * hz * i / sr) * 0.5 * 32767));
         }
 
-        static IEnumerator Until(MusicPlayer p, Func<bool> done, string what)
+        /// <summary>a file track is in the source, not the silent clip the jukebox plays over</summary>
+        public static bool TrackLoaded(MusicPlayer p)
         {
-            for (int f = 0; f < 600 && !done(); f++) { p.Tick(); yield return null; }
-            Assert.That(done(), Is.True, what);
+            var clip = p.GetComponent<AudioSource>().clip;
+            return clip != null && clip.name != "Jukebox";
+        }
+
+        /// <summary>
+        /// Ticks the player until its track loads or the time is up, in real time: batchmode frames can outrun a file read.
+        /// The caller asserts <see cref="TrackLoaded"/>, since a throw in here would skip the caller's finally.
+        /// </summary>
+        public static IEnumerator UntilTrackLoads(MusicPlayer p, double seconds = 10)
+        {
+            var waited = Stopwatch.StartNew();
+            // the tick comes before the clock, so a load that landed during one long frame still counts
+            for (p.Tick(); !TrackLoaded(p) && waited.Elapsed.TotalSeconds < seconds; p.Tick()) yield return null;
+        }
+
+        [Test]
+        public void TheLoadWaitIsTimed()
+        {
+            var go = new GameObject("Music");
+            try
+            {
+                var p = go.AddComponent<MusicPlayer>();
+                p.folder = Path.Combine(Path.GetTempPath(), "sba-no-music"); // no such folder: the jukebox, so no track ever loads
+                p.Init();
+
+                var wait = UntilTrackLoads(p);
+                for (int f = 0; f < 2000; f++) Assert.That(wait.MoveNext(), Is.True, "fast frames do not use the wait up");
+
+                wait = UntilTrackLoads(p, 0.05);
+                var clock = Stopwatch.StartNew();
+                while (wait.MoveNext()) Assert.That(clock.Elapsed.TotalSeconds, Is.LessThan(5), "the wait gives up");
+                Assert.That(TrackLoaded(p), Is.False, "and says that nothing loaded");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
         }
 
         static double Rms(float[] a) { double s = 0; foreach (var x in a) s += x * x; return Math.Sqrt(s / a.Length); }
@@ -66,7 +104,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 p.Apply(0.5, false, "files", "Test tones");
                 string first = p.toast;
                 Assert.That(first, Is.EqualTo(a).Or.EqualTo(b));
-                yield return Until(p, () => src.clip != null && src.clip.name != "Jukebox", "the first tone loads");
+                yield return UntilTrackLoads(p);
+                Assert.That(TrackLoaded(p), Is.True, "the first tone loads");
                 Debug.Log($"[music] loaded {src.clip.length:F2} s at {src.clip.frequency} Hz, playing {src.isPlaying}");
                 Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01));
                 Assert.That(src.clip.frequency, Is.EqualTo(22050));
@@ -74,7 +113,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
 
                 p.queue.NextTrack(); // what N does
                 Assert.That(p.toast, Is.EqualTo(first == a ? b : a));
-                yield return Until(p, () => src.clip != null, "the second tone loads");
+                yield return UntilTrackLoads(p);
+                Assert.That(TrackLoaded(p), Is.True, "the second tone loads");
                 Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01), "the second tone, streamed");
                 // a streamed clip has no samples to read back (GetData), so the low-pass gets b.wav's tone as written
                 var data = new float[3 * 22050];
@@ -123,7 +163,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 using var req = MusicPlayer.Request(f, type);
                 req.SendWebRequest();
                 while (!req.isDone) yield return null;
-                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var watch = Stopwatch.StartNew();
                 var clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(req);
                 double ms = watch.Elapsed.TotalMilliseconds;
                 Debug.Log($"[music] {Path.GetFileName(f)}: {type}, {req.result}, {clip?.length:F2} s, {clip?.channels} ch, " +

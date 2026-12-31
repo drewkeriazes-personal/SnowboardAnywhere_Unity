@@ -99,6 +99,12 @@
 #resort-picker .fr-note { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--dim); }
 #resort-picker #retry { align-self: flex-start; margin-top: var(--sp-2); color: var(--accent); }
 
+/* the update screen: the menu's loading bar, in the page and wide */
+#menu.updating .loadbar { position: relative; right: auto; top: auto; width: 440px; max-width: 100%; margin-top: var(--sp-5); }
+#menu.updating .loadbar .track, #menu.updating .loadbar .fill { height: 6px; }
+#menu.updating .loadbar .label { font-size: var(--fs-sm); -unity-text-align: middle-left; }
+#menu.updating #play-now { align-self: flex-start; margin-top: var(--sp-4); }
+
 /* the window too narrow or too short (TS theme.css @media #menu .pop; Viewport.cs) */
 .narrow #resort-picker { left: var(--sp-4); bottom: 186px; max-width: 90%; }
 .short #resort-picker { bottom: var(--sp-3); max-height: 80%; }

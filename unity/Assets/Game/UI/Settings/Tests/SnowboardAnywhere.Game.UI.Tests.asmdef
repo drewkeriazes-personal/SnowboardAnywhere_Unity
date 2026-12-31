@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Accounts",
         "SnowboardAnywhere.Game.Accounts.Model",
+        "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.World",

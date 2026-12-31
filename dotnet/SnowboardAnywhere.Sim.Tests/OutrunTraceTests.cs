@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Tests;
 using static SnowboardAnywhere.Sim.Tests.GameplayWorld;
 
 namespace SnowboardAnywhere.Sim.Tests
@@ -33,6 +34,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 if (i == 0) { if (sc.ContainsKey("chase")) o.startChase(cfg, r, num(sc["chase"])); else o.start(cfg, r); }
                 if (i == 2400 && name == "lift") o.boost();
+                o.clearNews(); // the frame before was read
                 if (!ride.riding) { o.step(r); o.step(r); } // the rider's two 1/120 s steps (none on a lift)
                 o.update(dt, r, ride.riding ? ride : null);
                 var loud = o.events.Where(e => e.kind != OutrunEventKind.footfall).ToList();
@@ -70,7 +72,7 @@ namespace SnowboardAnywhere.Sim.Tests
             if (sc["best"] == null) Assert.That(o.loadBest(), Is.Null, "no best saved");
             else if (name != "yeti")
             {
-                var want = (Dictionary<string, object>)Pack.Json.Parse((string)sc["best"]);
+                var want = (Dictionary<string, object>)FixtureJson.Parse((string)sc["best"]);
                 var got = o.loadBest();
                 Assert.That(got.score, Is.EqualTo(num(want["score"])), "best score");
                 near(num(want["time"]), got.time, "best time");

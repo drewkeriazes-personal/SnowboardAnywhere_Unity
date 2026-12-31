@@ -32,9 +32,9 @@ namespace SnowboardAnywhere.Settings.Tests
             var on = new OutfitTryOn(s);
             Assert.That(on.PutBack(), Is.False, "nothing tried yet");
             on.Try("Neon 90s");
-            Assert.That((s.obj("outfit")["jacket"], s.str("goggleLens")), Is.EqualTo(((object)"#d6ff00", "yellow")));
+            Assert.That((s.Outfit["jacket"], s.str("goggleLens")), Is.EqualTo(((object)"#d6ff00", "yellow")));
             on.Try(SettingsRows.OwnValue(own));
-            Assert.That((s.obj("outfit")["head"], s.str("goggleLens"), OwnOutfits.Picked(s).Name), Is.EqualTo(((object)"beanie", "blue", own)));
+            Assert.That((s.Outfit["head"], s.str("goggleLens"), OwnOutfits.Picked(s).Name), Is.EqualTo(((object)"beanie", "blue", own)));
             Assert.That(on.Trying, Is.True);
             Assert.That(on.PutBack(), Is.True);
             Assert.That(s.json, Is.EqualTo(before), "the first one, to the letter");

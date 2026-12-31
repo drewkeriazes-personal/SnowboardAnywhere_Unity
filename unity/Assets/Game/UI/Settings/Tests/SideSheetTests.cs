@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             MenuNav.Frame(0.02f);
         }
 
-        string Worn(string piece) => (string)s.obj("outfit")[piece];
+        string Worn(string piece) => (string)s.Outfit[piece];
 
         IEnumerator OpenSettings(System.Action<SettingsScreen> got)
         {

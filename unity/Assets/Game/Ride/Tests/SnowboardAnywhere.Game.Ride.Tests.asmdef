@@ -9,6 +9,7 @@
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.FixtureJson",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

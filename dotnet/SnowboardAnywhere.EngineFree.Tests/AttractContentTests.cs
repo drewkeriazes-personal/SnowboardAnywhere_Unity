@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Sky;
@@ -164,7 +163,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void MissingOrUnknownConditionsReadAsTheDefaults()
         {
             ShotConditions Read(string json, out bool complete) =>
-                ShotConditions.Parse((Dictionary<string, object>)Json.Parse(json), out complete);
+                ShotConditions.Of(GameJson.Read<SavedConditions>(json), out complete);
             var d = ShotConditions.Default;
             Assert.AreEqual((Cover.Few, (double?)null, 2, "none", SnowDay.mid, false, 0.0),
                 (d.Clouds, d.Hour, d.Month, d.NewSnow, d.Day, d.ValleyFog, d.CloudTime), "TS DEFAULT_CONDITIONS");
@@ -174,7 +173,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.False(some, "three fields missing");
             Assert.AreEqual((Cover.Scattered, (double?)null, 2, "none", SnowDay.mid), (c.Clouds, c.Hour, c.Month, c.NewSnow, c.Day),
                 "an unknown weather is scattered, as the setting; the pack's sun; a month out of range is February");
-            Assert.AreSame(d, ShotConditions.Parse(null, out bool none));
+            Assert.AreSame(d, ShotConditions.Of(null, out bool none));
             Assert.False(none);
         }
     }

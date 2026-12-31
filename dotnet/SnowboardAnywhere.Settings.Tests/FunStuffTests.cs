@@ -375,7 +375,7 @@ namespace SnowboardAnywhere.Settings.Tests
             _pad.InUse = true;
             Assert.AreEqual("B8 opens it while you ride", Key("replays"));
             _pad.InUse = false;
-            _settings.obj("keys")["replay"] = new List<object>();
+            _settings.KeyMap["replay"] = new List<string>();
             Assert.AreEqual("", Key("replays"), "unbound");
         }
 

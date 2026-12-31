@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         {
             for (int i = 0; i < OwnOutfits.Max; i++)
             {
-                s.obj("outfit")["jacket"] = $"#{i * 20:x2}5080";
+                s.Outfit["jacket"] = $"#{i * 20:x2}5080";
                 Assert.NotNull(OwnOutfits.Keep(s));
             }
         }
@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator AnOutfitIsMadeWornAndDeletedWithAPad()
         {
             GearScreen gear = null;
-            s.obj("outfit")["jacket"] = "#0f766e";
+            s.Outfit["jacket"] = "#0f766e";
             yield return OpenTiles(x => gear = x);
             Assert.AreEqual("outfit-keep", MenuNav.top.focused.name, "worn and not kept: the focus is on Keep");
             yield return Tap(pad.rightShoulder);
@@ -127,9 +127,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator TheMouseTriesOnAndTheButtonsActOnWhatIsWorn()
         {
             GearScreen gear = null;
-            s.obj("outfit")["jacket"] = "#0f766e";
+            s.Outfit["jacket"] = "#0f766e";
             OwnOutfits.Keep(s);
-            s.obj("outfit")["pants"] = "#ffffff"; // changed since, and wanted
+            s.Outfit["pants"] = "#ffffff"; // changed since, and wanted
             yield return OpenTiles(x => gear = x);
             var sheet = gear.Outfits;
             string own = Own("Teal and tan");
@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var kept = OwnOutfits.All(s).Single();
             Assert.AreEqual(("#0f766e", "#ffffff"), (kept.Colours["jacket"], kept.Colours["pants"]), "saved as worn, not as tried");
 
-            s.obj("outfit")["pants"] = "#111111";
+            s.Outfit["pants"] = "#111111";
             Mouse(EventType.MouseMove, sheet.Tile("Neon 90s"));
             NavScreen.Press(sheet.el.Q("outfit-keep"));
             Assert.AreEqual("#111111", OwnOutfits.All(s).Last().Colours["pants"], "kept as worn");

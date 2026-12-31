@@ -66,8 +66,11 @@ namespace SnowboardAnywhere.Game.Packs
             return await r.Content.ReadAsStreamAsync().ConfigureAwait(false);
         }
 
-        /// <summary>unpack a zip into dir, refusing any entry that would land outside it</summary>
-        public static void Unzip(string zipFile, string dir, CancellationToken cancel = default)
+        /// <summary>
+        /// unpack a zip into dir, refusing any entry that would land outside it; with `top`, every entry must be in that one
+        /// folder, which is left out of the path
+        /// </summary>
+        public static void Unzip(string zipFile, string dir, CancellationToken cancel = default, string top = null)
         {
             string root = Path.GetFullPath(dir);
             Directory.CreateDirectory(root);
@@ -77,15 +80,32 @@ namespace SnowboardAnywhere.Game.Packs
                 foreach (var en in z.Entries)
                 {
                     cancel.ThrowIfCancellationRequested();
-                    string out_ = Path.GetFullPath(Path.Combine(root, en.FullName));
-                    if (en.FullName.Contains("\\") || Path.IsPathRooted(en.FullName) || (out_ != root && !out_.StartsWith(root + Path.DirectorySeparatorChar)))
-                        throw new InvalidDataException($"unsafe path in zip: {en.FullName}");
+                    string out_ = Target(root, en, top);
                     if (en.FullName.EndsWith("/")) { Directory.CreateDirectory(out_); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(out_));
                     en.ExtractToFile(out_, true);
                 }
             }
             catch (InvalidDataException e) when (!e.Message.StartsWith("unsafe")) { throw new InvalidDataException($"not a readable zip: {e.Message}", e); }
+        }
+
+        const int UnixTypeMask = 0xF000, UnixSymlink = 0xA000;
+
+        /// <summary>where an entry lands under `root`; throws for one that is a link, outside `top` or would land outside</summary>
+        internal static string Target(string root, ZipArchiveEntry entry, string top)
+        {
+            string name = entry.FullName;
+            bool inTop = top == null || name.StartsWith(top + "/", StringComparison.Ordinal);
+            bool link = ((entry.ExternalAttributes >> 16) & UnixTypeMask) == UnixSymlink;
+            if (inTop && !link && !name.Contains("\\") && !Path.IsPathRooted(name))
+            {
+                string relative = top == null ? name : name.Substring(top.Length + 1);
+                string path = Path.GetFullPath(Path.Combine(root, relative));
+                // ordinal: a culture's comparison skips zero-width characters
+                if (path == root || (!Path.IsPathRooted(relative)
+                    && path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))) return path;
+            }
+            throw new InvalidDataException($"unsafe path in zip: {name}");
         }
 
         /// <summary>

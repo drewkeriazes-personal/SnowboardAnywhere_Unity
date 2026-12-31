@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.Trees
             // the cover levels load on the first gated read (only the lean reads the gate)
             return new TreeLineIndex(pack.Features.Runs, baked, (x, y) =>
             {
-                if (!loaded) lock (cover) { foreach (var l in cover.Levels) if (!l.Loaded) l.Load(pack.Dir); loaded = true; }
+                if (!loaded) { cover.LoadAll(); loaded = true; }
                 var t = coverTmp ??= new double[4];
                 return cover.Sample(x, y, t) > 0 ? t[0] : 0;
             });

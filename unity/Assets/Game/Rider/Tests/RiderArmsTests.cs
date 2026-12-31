@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var root = new GameObject("arms check");
             made.Add(root);
             var view = new RiderView(root.transform);
-            if (model != null) view.SetLook(RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = model }));
+            if (model != null) view.SetLook(RiderLook.FromOutfit(new Outfit { ["model"] = model }));
             return view;
         }
 

@@ -43,9 +43,8 @@ namespace SnowboardAnywhere.Game.Riding
         public void Dress(RiderView view, Settings s)
         {
             _lens.Setting = Look().Lens;
-            var o = s.obj("outfit");
-            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-            view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
+            var o = s.Outfit;
+            view.SetOutfit(o.Jacket, o.Pants, o.Helmet, o.Board, o.Gloves);
             view.SetLook(RiderLook.FromOutfit(o));
             view.SetLens(WornLens);
         }

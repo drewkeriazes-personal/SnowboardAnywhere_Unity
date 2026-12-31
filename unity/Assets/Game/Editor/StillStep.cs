@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Sky;
@@ -65,7 +66,9 @@ namespace SnowboardAnywhere.Game.EditorTools
         public ColliderFeed Standing { get; } = new ColliderFeed();
         /// <summary>the parks' rails and boxes, once the step that builds them has run</summary>
         public IReadOnlyList<JibShape> Jibs { get; set; }
-        /// <summary>the lifts, once theirs has</summary>
+        /// <summary>the lifts, once theirs has (none: null)</summary>
+        public IReadOnlyList<LiftRuntime> Lifts { get; set; }
+        /// <summary>their towers</summary>
         public Func<IEnumerable<double[]>> Towers { get; set; }
         /// <summary>the sky the view's rider hides from the snow, or null with none in it</summary>
         public RiderShade RiderShade { get; set; }

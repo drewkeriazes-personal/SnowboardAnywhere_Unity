@@ -4,6 +4,7 @@ using System.Linq;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -211,29 +212,29 @@ namespace SnowboardAnywhere.Game.UI
             string preset = OutfitPreset(s);
             return preset != "" ? preset : OwnOutfits.Worn(s) is OwnOutfit o ? Own + o.Name : "";
         }
-        static string OutfitPreset(Settings s) => Settings.OUTFIT_PRESETS.FirstOrDefault(p => p.Value.All(kv => s.obj("outfit")?.TryGetValue(kv.Key, out var c) == true && c as string == kv.Value)).Key ?? "";
+        static string OutfitPreset(Settings s) => Settings.PresetOf(s.Outfit) ?? "";
         static Row Colour(string k, string label) => new Row
         {
             kind = RowKind.color, id = "outfit." + k, what = "outfit", label = label, desc = D($"The {label.ToLowerInvariant()} colour. Pick any colour; the preset shows Custom after."),
-            get = s => s.obj("outfit")[k], set = (s, v) => s.obj("outfit")[k] = Str(v),
+            get = s => s.Outfit[k], set = (s, v) => s.Outfit[k] = Str(v),
         };
         static Row Piece(string k, string label, Opt[] opts, string desc, RowKind kind = RowKind.pick) => new Row
         {
             kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
-            get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
+            get = s => s.Outfit[k] ?? Settings.OUTFIT_LOOK[k], set = (s, v) => s.Outfit[k] = v,
         };
         /// <summary>a piece whose saved word may be one this build does not know, which is worn, and shown, as the default</summary>
         static Row Gear(string k, string label, Opt[] opts, string desc) => Piece(k, label, opts, desc).With(r =>
-            r.get = s => s.obj("outfit").TryGetValue(k, out var v) && IndexOf(opts, v) >= 0 ? v : Settings.OUTFIT_LOOK[k]);
+            r.get = s => s.Outfit[k] is object v && IndexOf(opts, v) >= 0 ? v : Settings.OUTFIT_LOOK[k]);
 
         /// <summary>what the outfit has over the face; a word this build does not know is a bare one</summary>
-        public static string FaceOf(IReadOnlyDictionary<string, object> outfit) =>
-            outfit.TryGetValue("face", out var v) && IndexOf(FACES, v) >= 0 ? (string)v : "bare";
+        public static string FaceOf(Outfit outfit) =>
+            outfit.Str("face") is string face && IndexOf(FACES, face) >= 0 ? face : "bare";
         static string FaceOff(Settings s) =>
             Str(ById("outfit.model").get(s)) == "original" ? "Rider v4 only: pick it under Rider model." : null;
 
         /// <summary>the body the outfit rides (a saved v1 to v3 rides as v4)</summary>
-        static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.obj("outfit")).Model;
+        static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.Outfit).Model;
 
         /// <summary>
         /// A piece row offering only what the picked body can wear (<see cref="RiderPieces"/>). A saved piece the body
@@ -254,10 +255,10 @@ namespace SnowboardAnywhere.Game.UI
                 get = s =>
                 {
                     var can = Can(s);
-                    var p = worn(RiderLook.FromOutfit(s.obj("outfit")));
+                    var p = worn(RiderLook.FromOutfit(s.Outfit));
                     return RiderLook.Key(can.Contains(p) ? p : can[0]);
                 },
-                set = (s, v) => s.obj("outfit")[k] = v,
+                set = (s, v) => s.Outfit[k] = v,
                 off = s => Can(s).Count > 1 ? null : "One choice on this rider: pick Original under Rider model for the others.",
             };
         }
@@ -265,7 +266,7 @@ namespace SnowboardAnywhere.Game.UI
         static Row Outrun(RowKind kind, string k, string label, Opt[] opts, string desc) => new Row
         {
             kind = kind, id = "outrun." + k, label = label, what = "outrun", desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
-            get = s => s.obj("outrun")[k], set = (s, v) => s.obj("outrun")[k] = v,
+            get = s => s.Outrun[k], set = (s, v) => s.Outrun[k] = v,
         };
         static string LensDesc(Settings s)
         {
@@ -358,7 +359,7 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "camera", title = "View", rows = new[] {
                 Pick("camera", "Default camera", O(("chase", "Chase"), ("close", "Close"), ("far", "Far (angled)"), ("cine", "Cinematic"), ("fp", "First person"), ("helmet", "Helmet cam")), s => $"The camera you start with.{KeysLine(s, "camera", " ", " cycles them while riding.")}"),
-                Slider("fov", "Field of view", 50, 100, 1, v => JsonOut.num(v) + "°", "How wide the chase camera sees. Wider shows more of the slope and feels faster."),
+                Slider("fov", "Field of view", 50, 100, 1, v => GameJson.Number(v) + "°", "How wide the chase camera sees. Wider shows more of the slope and feels faster."),
                 Toggle("speedFov", "Widen view with speed", "The view widens as you go faster.").Flag(),
                 Toggle("seeThroughTrees", "See-through trees", "A tree that hides you or your line ahead turns see-through, so you can see where you are going in the glades. Trees off to the side stay solid, and so does a tree you are about to hit. Not in first person or the helmet cam."),
             } },
@@ -405,7 +406,7 @@ namespace SnowboardAnywhere.Game.UI
                 Toggle("csmExperimental", "Cascaded shadows (beta)", "Sharper shadows near you and shadows far away, in several layers. Experimental: it has turned the terrain black on some GPUs.").Held(),
                 Slider("treeDensity", "Trees", 0.25, 1, 0.05, Pct, "How far out trees are drawn.").Held(),
                 Slider("forestDensity", "Forest", 0, 1, 0.05, Pct, "How closed the forest near you is: the stems drawn between the trees the lidar found. The mapped trees always stay.").Held().With(r => r.cost = "Tree instances near you scale with it."),
-                Slider("pixelRatio", "Render scale", 0.5, 2, 0.25, v => JsonOut.num(v) + "x", "Render resolution against the screen resolution. Lower is softer and faster; the device caps the top.").Held().With(r => r.cost = "The biggest single cost: pixels drawn scale with its square."),
+                Slider("pixelRatio", "Render scale", 0.5, 2, 0.25, v => GameJson.Number(v) + "x", "Render resolution against the screen resolution. Lower is softer and faster; the device caps the top.").Held().With(r => r.cost = "The biggest single cost: pixels drawn scale with its square."),
                 Toggle("snowDeform", "Snow dents", "The snow near you takes real trenches and lips.").Held().With(r => r.note = s => s.str("quality") == "low" ? "Off while Detail is Low." : null),
             } },
             new Section { cat = "graphics", title = "Apply", rows = new[] {
@@ -483,10 +484,9 @@ namespace SnowboardAnywhere.Game.UI
                             return;
                         }
                         if (!(v is string n) || !Settings.OUTFIT_PRESETS.TryGetValue(n, out var o)) return;
-                        var was = s.obj("outfit");
-                        var next = o.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
-                        foreach (var k in Settings.OUTFIT_LOOK.Keys) if (was != null && was.TryGetValue(k, out var piece)) next[k] = piece;
-                        s["outfit"] = next;
+                        var next = Settings.OutfitOf(o);
+                        foreach (var k in Settings.OUTFIT_LOOK.Names) if (s.Outfit[k] is object piece) next[k] = piece;
+                        s.Outfit = next;
                         OwnOutfits.Unpick(s);
                         if (Settings.OUTFIT_LENS.TryGetValue(n, out var lens)) s["goggleLens"] = lens;
                     },
@@ -494,14 +494,14 @@ namespace SnowboardAnywhere.Game.UI
                 Action(MyOutfits, "My outfits", "Open", "outfits",
                     "Every outfit as a tile, the presets and yours: move onto one to try it on. Keep what you wear now, with its colours, pieces and lens, and it joins them. Change, rename or delete yours here."),
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"),
-                Colour("board", "Board").With(r => r.off = s => Str(s["discipline"]) == "ski" || RiderLook.BoardOf(s.obj("outfit")) == BoardArt.Plain
+                Colour("board", "Board").With(r => r.off = s => Str(s["discipline"]) == "ski" || RiderLook.BoardOf(s.Outfit) == BoardArt.Plain
                     ? null : "This board has its own colours: pick Plain under Board design."),
                 Gear("boardArt", "Board design", BOARDS, "What you ride: the plain board in your own colour, or one from the gear room's wall. Click one there to take it. They all ride the same."),
                 Gear("boots", "Boots", BOOTS, "Lace-up boots, or strapless ones with a dial, with the bindings they step into. Worn on a snowboard."),
                 new Row
                 {
                     kind = RowKind.pick, id = "outfit.model", what = "outfit", label = "Rider model", opts = _ => RIDER_MODELS,
-                    get = s => RiderLook.Key(ModelOf(s)), set = (s, v) => s.obj("outfit")["model"] = v,
+                    get = s => RiderLook.Key(ModelOf(s)), set = (s, v) => s.Outfit["model"] = v,
                     desc = D("The rider's body. Original is the simple built-in rider and the lightest to draw; Rider v4 is the modelled snowboarder: real cloth folds, stitching and zips, swinging cloth and modelled bindings, in your outfit's colours. Each shows only the pieces and fits it can wear."),
                 },
                 Worn("head", "Head",
@@ -511,15 +511,15 @@ namespace SnowboardAnywhere.Game.UI
                     p => p.Hands, l => l.Hands, "Gloves or mitts."),
                 Piece("face", "Face", FACES, "A balaclava over your face, under the goggles: black, rainbow, or custom in a colour of your own.").With(r =>
                 {
-                    r.get = s => FaceOf(s.obj("outfit"));
+                    r.get = s => FaceOf(s.Outfit);
                     r.off = FaceOff;
                 }),
                 Colour("faceColor", "Balaclava").With(r =>
                 {
                     r.desc = D("The custom balaclava's colour. Pick any colour.");
-                    r.get = s => s.obj("outfit").TryGetValue("faceColor", out var v) && Hsv.TryHex(v as string, out var hex)
+                    r.get = s => Hsv.TryHex(s.Outfit.Str("faceColor"), out var hex)
                         ? hex : Settings.OUTFIT_LOOK["faceColor"];
-                    r.off = s => FaceOff(s) ?? (FaceOf(s.obj("outfit")) == "custom" ? null : "For a custom balaclava: pick Custom under Face.");
+                    r.off = s => FaceOff(s) ?? (FaceOf(s.Outfit) == "custom" ? null : "For a custom balaclava: pick Custom under Face.");
                 }),
                 Worn("top", "Top",
                     new[] { (TopFit.Shell, "Shell"), (TopFit.Puffy, "Puffy"), (TopFit.Hoodie, "Hoodie"), (TopFit.TallTee, "Tall tee") },
@@ -564,7 +564,7 @@ namespace SnowboardAnywhere.Game.UI
         public static IEnumerable<Row> RowsOf(string cat) => SectionsOf(cat).SelectMany(s => s.rows);
 
         /// <summary>String(v) in JS: how values compare and show</summary>
-        public static string Str(object v) => v is bool b ? (b ? "true" : "false") : v is double d ? JsonOut.num(d) : v as string ?? "";
+        public static string Str(object v) => v is bool b ? (b ? "true" : "false") : v is double d ? GameJson.Number(d) : v as string ?? "";
         public static int IndexOf(Opt[] opts, object v) { string s = Str(v); return Array.FindIndex(opts, o => Str(o.v) == s); }
 
         /// <summary>a row's value as the row words it: "On", "68°", "Snow day"</summary>

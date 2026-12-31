@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void LookIsAltWithNoKeyBound()
         {
-            _settings.obj("keys")["look"] = new List<object>();
+            _settings.KeyMap["look"] = new List<string>();
             Assert.AreEqual(Mark("Alt"), _keys.Look());
         }
 

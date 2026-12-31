@@ -48,15 +48,14 @@ namespace SnowboardAnywhere.Game.UI
                 // read off a copy with it on: a preset keeps the pieces worn, and an outfit may leave the lens alone
                 var on = s.Copy();
                 Outfit.set(on, o.v);
-                var outfit = on.obj("outfit");
-                string C(string k) => outfit[k] as string;
-                string value = (string)o.v, lens = SettingsRows.LENSES.FirstOrDefault(l => l.id == on.str("goggleLens")).swatch;
+                var outfit = on.Outfit;
+                string value = (string)o.v, lens = SettingsRows.LENSES.FirstOrDefault(l => l.id == on.GoggleLens).swatch;
                 return new OutfitTile
                 {
                     Value = value, Name = o.label, Worn = value == worn,
                     Changed = value != worn && picked != null && value == SettingsRows.OwnValue(picked),
-                    Helmet = C("helmet"), Goggles = string.IsNullOrEmpty(lens) ? null : lens, Jacket = C("jacket"),
-                    Gloves = C("gloves"), Pants = C(RiderLook.FromOutfit(outfit).OnePiece ? "jacket" : "pants"), Board = C("board"),
+                    Helmet = outfit.Helmet, Goggles = string.IsNullOrEmpty(lens) ? null : lens, Jacket = outfit.Jacket,
+                    Gloves = outfit.Gloves, Pants = RiderLook.FromOutfit(outfit).OnePiece ? outfit.Jacket : outfit.Pants, Board = outfit.Board,
                 };
             }).ToList();
         }
@@ -82,8 +81,10 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (_was == null) return false;
             for (int i = 0; i < Writes.Length; i++)
-                if (_was[i] == null) _settings.v.Remove(Writes[i]);
-                else _settings[Writes[i]] = _was[i];
+            {
+                _settings[Writes[i]] = _was[i];
+                if (_was[i] == null) _settings.Remove(Writes[i]); // the pick was absent, not empty
+            }
             _was = null;
             return true;
         }

@@ -190,7 +190,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.NotNull(Wall(piece), $"{piece} is in the room");
             MenuNav.top.Focus(gear.Q("g-outfit.boardArt"));
             for (int i = 0; i < 90; i++) yield return null;
-            object Worn(string piece) => _app.Settings.obj("outfit")[piece];
+            object Worn(string piece) => _app.Settings.Outfit[piece];
             void ClickAt(Vector3 world) => Press(gear, Drawing().WorldToViewportPoint(world));
             void Click(string mesh) => ClickAt(Wall(mesh).GetComponent<Renderer>().bounds.center);
             Click("Board_NightMoon");

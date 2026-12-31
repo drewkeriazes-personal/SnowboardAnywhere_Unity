@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Game.App
             input.Tuck = s < -Before;
             input.TuckDepth = 1;
             input.Steer = Math.Clamp(RiderMath.Wrap(_rollers.Heading - Math.Clamp(off * Middle, -0.3, 0.3) - r.Heading) * Pull, -1, 1);
-            if (_pilot != null && !input.Tuck) input.Squat = _pilot.Squat(r, Time.deltaTime);
+            if (_pilot != null && !input.Tuck) input.Squat = _pilot.Squat(r, Tuning.Step);
         }
 
         double Along(Rider r, out double off)

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -16,7 +17,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     public class AttractTests
     {
-        static Dictionary<string, object> playback => (Dictionary<string, object>)Json.Parse(File.ReadAllText(SaveImportTests.repoFile("attract", "attract-playback.json")));
+        static Dictionary<string, object> playback => FixtureJson.File(SaveImportTests.repoFile("attract", "attract-playback.json"));
 
         static string tsAttract()
         {

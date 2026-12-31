@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Audio.Music
 {
@@ -33,27 +35,34 @@ namespace SnowboardAnywhere.Game.Audio.Music
         /// <summary>
         /// TS parsePlaylists: `{ "playlists": { name: [entry...] } }`, or an older flat list (the first station). An
         /// entry is a filename (title: the name without its extension) or an object with a string `file` (title:
-        /// its title, else the file). Empty playlists are dropped. `raw` is Pack.Json's output.
+        /// its title, else the file). Empty playlists are dropped.
         /// </summary>
-        public static List<(string name, List<TrackInfo> tracks)> Parse(object raw)
+        public static List<(string name, List<TrackInfo> tracks)> Parse(JToken raw)
         {
             var o = new List<(string, List<TrackInfo>)>();
-            if (raw is List<object> flat) { var l = List(flat); if (l.Count > 0) o.Add((STATIONS[0].name, l)); }
-            else if (raw is Dictionary<string, object> d && d.TryGetValue("playlists", out var p) && p is Dictionary<string, object> lists)
-                foreach (var kv in lists) { var l = List(kv.Value); if (l.Count > 0) o.Add((kv.Key, l)); }
+            if (raw is JArray) Add(STATIONS[0].name, raw);
+            else if ((raw as JObject)?["playlists"] is JObject lists)
+                foreach (var list in lists) Add(list.Key, list.Value);
             return o;
+
+            void Add(string name, JToken list)
+            {
+                var tracks = (list as JArray ?? new JArray()).Select(Entry).Where(t => t != null).ToList();
+                if (tracks.Count > 0) o.Add((name, tracks));
+            }
         }
 
-        static List<TrackInfo> List(object v) => v is List<object> a ? a.Select(Entry).Where(t => t != null).ToList() : new List<TrackInfo>();
-
-        static TrackInfo Entry(object e)
+        static TrackInfo Entry(JToken entry)
         {
-            if (e is string s) return new TrackInfo { file = s, title = Regex.Replace(s, @"\.[a-z0-9]+$", "", RegexOptions.IgnoreCase) };
-            if (!(e is Dictionary<string, object> d) || !(d.TryGetValue("file", out var f) && f is string file)) return null;
-            string S(string k) => d.TryGetValue(k, out var v) ? v as string : null;
-            var title = S("title");
-            return new TrackInfo { file = file, title = string.IsNullOrEmpty(title) ? file : title, artist = S("artist"), license = S("license"), url = S("url") };
+            if (GameJson.Str(entry) is string file) return Track(file);
+            if (!(entry is JObject saved) || GameJson.Str(saved["file"]) == null) return null;
+            var t = GameJson.To<TrackInfo>(saved);
+            if (string.IsNullOrEmpty(t.title)) t.title = t.file;
+            return t;
         }
+
+        static TrackInfo Track(string file) =>
+            new TrackInfo { file = file, title = Regex.Replace(file, @"\.[a-z0-9]+$", "", RegexOptions.IgnoreCase) };
 
         /// <summary>
         /// The folder the game plays: the player's own when it has music (as <see cref="FromFolder"/> reads it), else
@@ -75,7 +84,7 @@ namespace SnowboardAnywhere.Game.Audio.Music
             var json = Path.Combine(dir, "playlist.json");
             if (File.Exists(json))
             {
-                try { return Parse(Pack.Json.Parse(File.ReadAllText(json))); }
+                try { return Parse(GameJson.Parse(File.ReadAllText(json))); }
                 catch (Exception) { return o; } // TS: a playlist.json that does not parse is no music
             }
             foreach (var sub in Directory.GetDirectories(dir).OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -86,7 +95,7 @@ namespace SnowboardAnywhere.Game.Audio.Music
                 var name = Path.GetFileName(sub);
                 for (int k = 0; k < STATIONS.Length; k++)
                     if (name.Equals(STATIONS[k].name, StringComparison.OrdinalIgnoreCase) || name.Equals(STATION_FOLDERS[k], StringComparison.OrdinalIgnoreCase)) name = STATIONS[k].name;
-                o.Add((name, List(files.Cast<object>().ToList())));
+                o.Add((name, files.ConvertAll(Track)));
             }
             return o;
         }

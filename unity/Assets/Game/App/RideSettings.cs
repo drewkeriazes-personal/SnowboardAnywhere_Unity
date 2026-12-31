@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Game.App
             StickDeadZone = (float)s.num("padDead"),
             TriggerDeadZone = (float)s.num("padTrigDead"),
             InvertSteer = s.on("invertSteer"),
-            Outrun = OutrunOf(s.obj("outrun")),
+            Outrun = OutrunOf(s.Outrun),
         };
 
         /// <summary>the live command-line options the two ApplyTo read</summary>
@@ -136,15 +136,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a saved word in any case, as <see cref="WireText.TryParse{T}"/> reads the enum rows</summary>
         static bool Is(string saved, string word) => string.Equals(saved, word, StringComparison.OrdinalIgnoreCase);
 
-        static OutrunConfig OutrunOf(Dictionary<string, object> saved)
+        static OutrunConfig OutrunOf(OutrunOptions saved) => new OutrunConfig
         {
-            object Field(string key) => saved != null && saved.TryGetValue(key, out var v) ? v : null;
-            return new OutrunConfig
-            {
-                difficulty = WireText.ParseOr(Field("difficulty") as string, OutrunDifficulty.normal),
-                escape = WireText.ParseOr(Field("escape") as string, Escape.@base),
-                gentle = Field("gentle") is bool g && g,
-            };
-        }
+            difficulty = WireText.ParseOr(saved.Difficulty, OutrunDifficulty.normal),
+            escape = WireText.ParseOr(saved.Escape, Escape.@base),
+            gentle = saved.Gentle,
+        };
     }
 }

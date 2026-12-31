@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -9,42 +12,28 @@ namespace SnowboardAnywhere.Game.UI
     public enum HudWords { Full, Quiet }
 
     /// <summary>
-    /// FEAT-455 (U-72): the player settings, TS game/src/ui/Settings.ts. One JSON object under the save key `settings`
-    /// (through U-28's ISaveStore), the same fields, defaults and migrations as TS, so a TS `settings` value loads here
-    /// and saves back as the same text (fixtures/settings/settings-ts.json). The object is kept as Pack.Json parses it
-    /// (doubles, bools, strings, lists, dictionaries), so fields this build does not know ride along as TS's spread
-    /// keeps them. Plain C#, no UnityEngine (dotnet/SnowboardAnywhere.Settings.Tests compiles it).
+    /// The player settings, TS game/src/ui/Settings.ts: one JSON object under the save key `settings`, with TS's fields,
+    /// defaults and migrations, so a TS `settings` value loads here and saves back as the same text
+    /// (fixtures/settings/settings-ts.json). Settings.Fields.cs has the fields; a row reaches one by its saved name, and a
+    /// field this build does not know rides along. Plain C#, no UnityEngine.
     /// </summary>
-    public sealed class Settings
+    public sealed partial class Settings : SavedFields
     {
         public const string KEY = "settings";
         /// <summary>window.devicePixelRatio for the High and Ultra presets: Unity renders at the screen's own pixels</summary>
         public const double DevicePixelRatio = 1;
 
-        /// <summary>the settings object, in TS field order</summary>
-        public readonly Dictionary<string, object> v;
         /// <summary>the game's window, which the Display rows read and change; never in the saved object</summary>
         public GameDisplay Display { get; set; } = new GameDisplay();
 
-        Settings(Dictionary<string, object> v) { this.v = v; }
+        public double num(string k) => Num(k);
+        public bool on(string k) => On(k);
+        public string str(string k) => Str(k);
 
-        public object this[string k] { get => v.TryGetValue(k, out var x) ? x : null; set => v[k] = value; }
-        public double num(string k) => this[k] is double d ? d : 0;
-        public bool on(string k) => this[k] is bool b && b;
-        public string str(string k) => this[k] as string;
-        public Dictionary<string, object> obj(string k) => this[k] as Dictionary<string, object>;
-
-        public bool metric => str("units") == "metric";
-        public bool inputView => on("inputView");
+        public bool metric => Units == "metric";
         /// <summary>Quiet unless the player picked Full; TS's defaults have no word saved, which is the full one</summary>
         public HudWords Words => WireText.ParseOr(str("hud"), HudWords.Full);
         public bool QuietHud => Words == HudWords.Quiet;
-        /// <summary>Settings > Audio > Effects, 0..1 (the saved field `sfx`)</summary>
-        public double SfxVolume { get => num("sfx"); set => this["sfx"] = value; }
-        /// <summary>Settings > Audio > Music, 0..1 (the saved field `music`)</summary>
-        public double MusicVolume { get => num("music"); set => this["music"] = value; }
-        /// <summary>Settings > Audio > Mute: both volumes count as 0 (the saved field `mute`)</summary>
-        public bool Muted { get => on("mute"); set => this["mute"] = value; }
         /// <summary>Settings > Audio > Ambience, 0..1 under the effects: full until moved, and not in the saved settings until then</summary>
         public double AmbienceVolume => this["ambience"] is double d ? Math.Max(0, Math.Min(1, d)) : 1;
         /// <summary>Settings > Audio > Rider voice: on until switched off, and not in the saved settings until then</summary>
@@ -52,61 +41,67 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Settings > Gameplay > Lift tips: on until switched off, and not in the saved settings until then</summary>
         public bool LiftTips => !(this["liftTips"] is false);
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
-        public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
+        public float uiScale => (float)Math.Max(0.8, Math.Min(1.5, UiScale == 0 ? 1 : UiScale));
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>
-        public List<string> keys(string action) => (obj("keys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<string>().ToList()
-            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.code).ToList();
+        public List<string> keys(string action) => KeyMap.TryGetValue(action, out var codes) ? codes.ToList()
+            : OWN_ACTIONS.Where(a => a.action == action).Select(a => a.code).ToList();
         /// <summary>an action's controller buttons (standard-mapping indices)</summary>
-        public List<int> padKeys(string action) => (obj("padKeys")?.TryGetValue(action, out var l) == true ? l as List<object> : null)?.OfType<double>().Select(d => (int)d).ToList()
-            ?? OWN_ACTIONS.Where(a => a.action == action).Select(a => a.button).ToList();
+        public List<int> padKeys(string action) => PadMap.TryGetValue(action, out var buttons) ? buttons.ToList()
+            : OWN_ACTIONS.Where(a => a.action == action).Select(a => a.button).ToList();
 
         /// <summary>JSON.stringify(settings)</summary>
-        public string json => JsonOut.value(v);
-        public Settings Copy() => new Settings((Dictionary<string, object>)Clone(v)) { Display = Display };
+        public string json => GameJson.Write(this);
         /// <summary>TS saveSettings</summary>
         public void Save(ISaveStore store) => store?.setItem(KEY, json);
-
-        static object Clone(object o) => o is Dictionary<string, object> d ? d.ToDictionary(kv => kv.Key, kv => Clone(kv.Value))
-            : o is List<object> l ? l.Select(Clone).ToList() : o;
 
         // ---------------------------------------------------------------- the tables
 
         public static readonly Dictionary<string, Dictionary<string, string>> OUTFIT_PRESETS = new Dictionary<string, Dictionary<string, string>>
         {
-            ["Classic red"] = Outfit("#ef4444", "#1f2937", "#111111", "#1d4ed8", "#111111"),
-            ["All black"] = Outfit("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
-            ["Neon 90s"] = Outfit("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
-            ["Powder blue"] = Outfit("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
-            ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#20382a", "#8b5a2b", "#3b2f2f"),
-            ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
-            ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
+            ["Classic red"] = Colours("#ef4444", "#1f2937", "#111111", "#1d4ed8", "#111111"),
+            ["All black"] = Colours("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
+            ["Neon 90s"] = Colours("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
+            ["Powder blue"] = Colours("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
+            ["Forest"] = Colours("#2f6b3a", "#3b2f2f", "#20382a", "#8b5a2b", "#3b2f2f"),
+            ["Safety orange"] = Colours("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
+            ["Snow day"] = Colours("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
         /// <summary>the helmet Forest came with before, a tan that read as a bare head</summary>
         const string OldForestHelmet = "#d9b08c";
 
         /// <summary>a saved Forest gets Forest's helmet; any other outfit in that tan keeps it, as the player's own pick</summary>
-        static void MigrateForest(Dictionary<string, object> outfit)
+        static void MigrateForest(Outfit outfit)
         {
             var forest = OUTFIT_PRESETS["Forest"];
-            if (forest.All(kv => outfit.TryGetValue(kv.Key, out var v)
-                && v as string == (kv.Key == "helmet" ? OldForestHelmet : kv.Value))) outfit["helmet"] = forest["helmet"];
+            if (forest.All(c => outfit.Str(c.Key) == (c.Key == "helmet" ? OldForestHelmet : c.Value))) outfit.Helmet = forest["helmet"];
         }
 
         /// <summary>
         /// the preset <paramref name="outfit"/> is, matched on the preset's own colours (an outfit carries more, its model
         /// among them), else Classic red: the name a saved menu take wears (TS devSaves.saveTake)
         /// </summary>
-        public static string PresetName(Dictionary<string, object> outfit) =>
-            OUTFIT_PRESETS.FirstOrDefault(p => outfit != null
-                && p.Value.All(kv => outfit.TryGetValue(kv.Key, out var v) && v as string == kv.Value)).Key ?? "Classic red";
-        static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
-            new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
+        public static string PresetName(Outfit outfit) => PresetOf(outfit) ?? "Classic red";
+        /// <summary>the same, null for an outfit that is no preset</summary>
+        public static string PresetOf(Outfit outfit) =>
+            OUTFIT_PRESETS.FirstOrDefault(p => outfit != null && p.Value.All(c => outfit.Str(c.Key) == c.Value)).Key;
+        static Dictionary<string, string> Colours(string jacket, string pants, string helmet, string board, string gloves) =>
+            new Dictionary<string, string>
+            {
+                ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves,
+            };
+        /// <summary>an outfit in the preset's colours, with no piece picked</summary>
+        public static Outfit OutfitOf(Dictionary<string, string> preset)
+        {
+            var o = new Outfit();
+            foreach (var c in preset) o[c.Key] = c.Value;
+            return o;
+        }
         /// <summary>
-        /// FEAT-595 / FEAT-596: the pieces and the fit the rider wears and their defaults, kept in the outfit beside the colours once picked
+        /// the pieces and the fit the rider wears and their defaults, kept in the outfit beside the colours once picked
         /// (RiderLook reads them, the default for a missing one). Not in Defaults(), so a save with none is TS's; a preset
         /// is colours only and keeps them.
         /// </summary>
-        public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
+        public static readonly Outfit OUTFIT_LOOK = new Outfit
         {
             ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "v4",
             ["face"] = "bare", ["faceColor"] = "#ef4444", ["boardArt"] = "plain", ["boots"] = "standard",
@@ -177,10 +172,6 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- defaults and loading
 
-        static List<object> L(IEnumerable<string> a) => a.Cast<object>().ToList();
-        static List<object> L(IEnumerable<int> a) => a.Select(b => (object)(double)b).ToList();
-        static Dictionary<string, object> Obj(params (string k, object v)[] f) => f.ToDictionary(x => x.k, x => x.v);
-
         /// <summary>
         /// a fresh copy of what a new player starts on: TS's defaults with a bluebird winter day in place of its plain one, light
         /// snow falling in the sun on 6 in of new snow and fresh corduroy, under a mid-morning sun with long shadows, the quiet HUD
@@ -188,72 +179,59 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public static Settings Defaults()
         {
-            var s = TsDefaults();
-            s["month"] = 2.0; s["clouds"] = "sunnysnow"; s["newSnow"] = "6in"; s["snowDay"] = "fresh";
-            s["timeOfDay"] = 9.5; s["hud"] = WireText.Of(HudWords.Quiet); s["lineAssist"] = true;
+            var s = new Settings { Month = 2, Clouds = "sunnysnow", NewSnow = "6in", SnowDay = "fresh", TimeOfDay = 9.5 };
+            s["hud"] = WireText.Of(HudWords.Quiet); s["lineAssist"] = true;
             s[RiderModelDefault] = 2.0;
             MigrateStick(s);
             return s;
         }
 
-        /// <summary>
-        /// TS defaultSettings, in its DEFAULTS' field order: what an old save's missing fields meant, and the day that tests,
-        /// stills and measured runs hold still
-        /// </summary>
-        public static Settings TsDefaults() => new Settings(Obj(
-            ("v", 1.0), ("strapKeyDefault", 2.0), ("sfx", 0.8), ("music", 0.5), ("mute", false), ("musicSource", "files"), ("playlist", "Lofi hip-hop"), ("playlistDefault", 2.0),
-            ("quality", "medium"), ("shadows", true), ("csmExperimental", false), ("clouds", "scattered"), ("valleyFog", false), ("newSnow", "none"), ("snowDay", "mid"), ("snowDeform", true),
-            ("treeDensity", 0.6), ("forestDensity", 0.6), ("pixelRatio", 1.0),
-            ("fov", 68.0), ("targetFps", 60.0), ("cachePacks", true), ("speedFov", false), ("camShake", false), ("speedLines", false), ("invertSteer", false), ("camera", "chase"), ("seeThroughTrees", true), ("keepBuiltData", true),
-            ("fpVignette", true), ("goggleStrength", 0.05), ("goggleLens", "rose"), ("lensStrength", 1.0), ("fpShake", 0.0), ("showMarkers", true), ("showLabels", true), ("roadsOnSnow", false), ("liftLines", true), ("timeTrials", false),
-            ("pressBalance", "on"), ("outfit", OUTFIT_PRESETS["Snow day"].ToDictionary(kv => kv.Key, kv => (object)kv.Value)), ("discipline", "board"), ("stance", "regular"), ("fallLine", "real"), ("jumpMode", "real"),
-            ("timeOfDay", "pack"), ("month", 2.0), ("units", "imperial"), ("keys", MigrateKeys(null).keys),
-            ("outrun", Obj(("difficulty", "normal"), ("escape", "base"), ("gentle", false))),
-            ("padKeys", MigratePadKeys(null)), ("inputView", false), ("rumble", true), ("vibration", 0.8), ("padDead", 0.18), ("padTrigDead", 0.3), ("lookSens", 1.0), ("invertLookY", false),
-            ("padTriggers", false), ("padLightbar", true), ("padGyro", false), ("gyroSens", 1.0),
-            ("reduceMotion", false), ("uiScale", 1.0)));
+        /// <summary>TS defaultSettings: every field as it starts (Settings.Fields.cs)</summary>
+        public static Settings TsDefaults() => new Settings();
 
         /// <summary>A saved keymap from any version, as two-binding lists. `custom` is true when the player had rebound a key (TS migrateKeys).</summary>
-        public static (Dictionary<string, object> keys, bool custom) MigrateKeys(Dictionary<string, object> raw)
+        public static (Dictionary<string, List<string>> keys, bool custom) MigrateKeys(JObject raw)
         {
-            var keys = DEFAULT_KEYS.ToDictionary(k => k.action, k => (object)L(k.codes));
+            var keys = DEFAULT_KEYS.ToDictionary(k => k.action, k => k.codes.ToList());
             if (raw == null) return (keys, false);
-            if (raw.Count > 0 && raw.Values.All(x => x is List<object>))
+            var saved = raw.Properties().ToList();
+            if (saved.Count > 0 && saved.All(a => a.Value is JArray))
             {
-                foreach (var kv in raw) keys[kv.Key] = ((List<object>)kv.Value).Take(2).ToList();
+                foreach (var a in saved) keys[a.Name] = a.Value.Take(2).Select(GameJson.Str).Where(c => c != null).ToList();
                 return (keys, false);
             }
             // the old one-code-per-action format
-            bool changed = raw.Any(kv => kv.Value is string s && OLD_DEFAULT_KEYS.TryGetValue(kv.Key, out var old) && old != s);
-            if (!changed) return (keys, false);
-            foreach (var kv in raw) if (kv.Value is string s) keys[kv.Key] = L(new[] { s });
+            var codes = saved.Where(a => GameJson.Str(a.Value) != null).ToDictionary(a => a.Name, a => GameJson.Str(a.Value));
+            if (!codes.Any(a => OLD_DEFAULT_KEYS.TryGetValue(a.Key, out var old) && old != a.Value)) return (keys, false);
+            foreach (var a in codes) keys[a.Key] = new List<string> { a.Value };
             // the old hidden aliases become real second bindings
             foreach (var (a, alias) in new[] { ("left", "KeyA"), ("right", "KeyD"), ("tuck", "KeyW"), ("brake", "KeyS") })
-            {
-                var l = (List<object>)keys[a];
-                if (l.Count < 2 && !l.Contains(alias)) l.Add(alias);
-            }
+                if (keys[a].Count < 2 && !keys[a].Contains(alias)) keys[a].Add(alias);
             return (keys, true);
         }
 
         /// <summary>A saved controller map with any action it lacks filled from the defaults (TS migratePadKeys).</summary>
-        public static Dictionary<string, object> MigratePadKeys(object raw)
+        public static Dictionary<string, List<int>> MigratePadKeys(JObject raw)
         {
-            var o = DEFAULT_PAD.ToDictionary(p => p.action, p => (object)L(p.buttons));
-            if (!(raw is Dictionary<string, object> d)) return o;
-            foreach (var kv in d)
-                if (kv.Value is List<object> l)
-                    o[kv.Key] = l.Where(b => b is double x && x == Math.Floor(x) && x >= 0 && x < PAD.BUTTONS && !PAUSE_BUTTONS.Contains((int)x)).Take(2).ToList();
-            return o;
+            var map = DEFAULT_PAD.ToDictionary(p => p.action, p => p.buttons.ToList());
+            if (raw == null) return map;
+            foreach (var a in raw)
+                if (a.Value is JArray saved)
+                    map[a.Key] = saved.Select(GameJson.Num)
+                        .Where(b => b is double x && x == Math.Floor(x) && x >= 0 && x < PAD.BUTTONS && !PAUSE_BUTTONS.Contains((int)x))
+                        .Take(2).Select(b => (int)b.Value).ToList();
+            return map;
         }
 
-        /// <summary>FEAT-323: the strap key's defaults (B, L3) into saved maps whose strap slots are empty, where nothing else uses them</summary>
-        static void AddStrapDefaults(Dictionary<string, object> keys, Dictionary<string, object> padKeys)
+        /// <summary>the strap key's defaults (B, L3) into saved maps whose strap slots are empty, where nothing else uses them</summary>
+        static void AddStrapDefaults(Dictionary<string, List<string>> keys, Dictionary<string, List<int>> padKeys)
         {
-            bool keyUsed(string c) => keys.Any(kv => kv.Key != "board" && kv.Value is List<object> l && l.Contains(c));
-            if (!(keys.TryGetValue("board", out var kb) && kb is List<object> kl && kl.Count > 0)) keys["board"] = L(DEFAULT_KEYS.First(k => k.action == "board").codes.Where(c => !keyUsed(c)));
-            bool padUsed(int b) => padKeys.Any(kv => kv.Key != "board" && kv.Key != "boost" && kv.Value is List<object> l && l.Contains((double)b));
-            if (!(padKeys.TryGetValue("board", out var pb) && pb is List<object> pl && pl.Count > 0)) padKeys["board"] = L(DEFAULT_PAD.First(p => p.action == "board").buttons.Where(b => !padUsed(b)));
+            const string strap = "board";
+            bool keyUsed(string code) => keys.Any(a => a.Key != strap && a.Value.Contains(code));
+            if (keys[strap].Count == 0) keys[strap] = DEFAULT_KEYS.First(k => k.action == strap).codes.Where(c => !keyUsed(c)).ToList();
+            bool padUsed(int button) => padKeys.Any(a => a.Key != strap && a.Key != "boost" && a.Value.Contains(button));
+            if (padKeys[strap].Count == 0) padKeys[strap] =
+                DEFAULT_PAD.First(p => p.action == strap).buttons.Where(b => !padUsed(b)).ToList();
         }
 
         static readonly string[] MUSIC_SOURCES = { "files", "builtin", "off" };
@@ -262,53 +240,55 @@ namespace SnowboardAnywhere.Game.UI
         public static Settings Load(ISaveStore store)
         {
             string text = store?.getItem(KEY);
-            object parsed = JsonOut.parse(text);
+            var parsed = GameJson.Parse(text);
             if (text != null && parsed == null) return Defaults(); // JSON.parse threw
-            if (parsed is Dictionary<string, object> raw && raw.TryGetValue("v", out var ver) && ver is double vd && vd == 1)
-            {
-                raw = new Dictionary<string, object>(raw);
-                string playlist() => raw.TryGetValue("playlist", out var p) ? p as string : null;
-                // the Hip-hop playlist was renamed Lofi hip-hop
-                if (playlist() == "Hip-hop") raw["playlist"] = "Lofi hip-hop";
-                // saves from before the Lofi hip-hop default carry the old Ska-punk default: switch them once
-                if (!(raw.TryGetValue("playlistDefault", out var pd) && pd is double pdv && pdv == 2)) { if (playlist() == "Ska-punk") raw["playlist"] = "Lofi hip-hop"; raw["playlistDefault"] = 2.0; }
-                // BUG-133: the Classic ska station is gone
-                if (playlist() == "Classic ska") raw["playlist"] = "Ska-punk";
-                // a music source this build has no option for plays the playlist
-                if (!(raw.TryGetValue("musicSource", out var ms) && ms is string mss && MUSIC_SOURCES.Contains(mss))) raw["musicSource"] = "files";
-                var mk = MigrateKeys(raw.TryGetValue("keys", out var rk) ? rk as Dictionary<string, object> : null);
-                var padKeys = MigratePadKeys(raw.TryGetValue("padKeys", out var rp) ? rp : null);
-                // FEAT-323: the strap key had no default before (E did both); give a saved map B and L3 once, where they are free
-                if (!(raw.TryGetValue("strapKeyDefault", out var sk) && sk is double skv && skv == 2)) { AddStrapDefaults(mk.keys, padKeys); raw["strapKeyDefault"] = 2.0; }
-                // { ...DEFAULTS, ...raw, keys, keysNote, padKeys, outfit, outrun } (FEAT-284: autoQuality is dropped)
-                var s = TsDefaults();
-                var o = s.v;
-                foreach (var kv in raw) if (kv.Key != "autoQuality") o[kv.Key] = kv.Value;
-                o["keys"] = mk.keys;
-                object note = raw.TryGetValue("keysNote", out var kn) && kn != null ? kn : mk.custom ? (object)true : null;
-                if (note != null) o["keysNote"] = note; else o.Remove("keysNote"); // undefined: JSON.stringify leaves it out
-                o["padKeys"] = padKeys;
-                o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
-                MigrateForest(s.obj("outfit"));
-                MigrateLook(s);
-                MigrateStick(s);
-                o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
-                return s;
-            }
+            if (parsed is JObject raw && GameJson.Num(raw["v"]) == 1) return Migrate(raw);
             // migrate the older separate keys
             string audioText = store?.getItem("audio"), gfx = store?.getItem("gfx");
             var d = text == null && audioText == null && gfx == null ? Defaults() : TsDefaults();
-            var a = JsonOut.parse(audioText ?? "{}");
+            var a = GameJson.Parse(audioText ?? "{}");
             if (audioText != null && a == null) return Defaults();
-            if (a is Dictionary<string, object> ad)
+            if (a is JObject audio)
             {
-                if (ad.TryGetValue("sfx", out var sfx) && sfx is double) d["sfx"] = sfx;
-                if (ad.TryGetValue("music", out var mu) && mu is double) d["music"] = mu;
+                d.SfxVolume = GameJson.Num(audio["sfx"]) ?? d.SfxVolume;
+                d.MusicVolume = GameJson.Num(audio["music"]) ?? d.MusicVolume;
             }
-            if (gfx == "low") { d["quality"] = "low"; d["shadows"] = false; d["treeDensity"] = 0.3; d["forestDensity"] = 0.35; d["pixelRatio"] = 1.0; }
+            if (gfx == "low") ApplyQuality(d, "low");
             MigrateLook(d);
             MigrateStick(d);
             return d;
+        }
+
+        /// <summary>a version 1 save over the defaults, its older values moved on (TS loadSettings)</summary>
+        static Settings Migrate(JObject raw)
+        {
+            string playlist() => GameJson.Str(raw["playlist"]);
+            // the Hip-hop playlist was renamed Lofi hip-hop
+            if (playlist() == "Hip-hop") raw["playlist"] = "Lofi hip-hop";
+            // saves from before the Lofi hip-hop default carry the old Ska-punk default: switch them once
+            if (GameJson.Num(raw["playlistDefault"]) != 2 && playlist() == "Ska-punk") raw["playlist"] = "Lofi hip-hop";
+            // the Classic ska station is gone
+            if (playlist() == "Classic ska") raw["playlist"] = "Ska-punk";
+            // a music source this build has no option for plays the playlist
+            if (!MUSIC_SOURCES.Contains(GameJson.Str(raw["musicSource"]))) raw["musicSource"] = "files";
+            var (keys, custom) = MigrateKeys(raw["keys"] as JObject);
+            var padKeys = MigratePadKeys(raw["padKeys"] as JObject);
+            // the strap key had no default before (E did both); give a saved map B and L3 once, where they are free
+            if (GameJson.Num(raw["strapKeyDefault"]) != 2) AddStrapDefaults(keys, padKeys);
+            if (raw["keysNote"] == null || raw["keysNote"].Type == JTokenType.Null)
+            {
+                if (custom) raw["keysNote"] = true;
+                else raw.Remove("keysNote"); // undefined: JSON.stringify leaves it out
+            }
+            // the two migration marks are read above and stay the defaults' 2; autoQuality is gone
+            foreach (var done in new[] { "keys", "padKeys", "strapKeyDefault", "playlistDefault", "autoQuality" }) raw.Remove(done);
+            var s = TsDefaults();
+            GameJson.Fill(raw, s);
+            (s.KeyMap, s.PadMap) = (keys, padKeys);
+            MigrateForest(s.Outfit);
+            MigrateLook(s);
+            MigrateStick(s);
+            return s;
         }
 
         /// <summary>
@@ -320,7 +300,7 @@ namespace SnowboardAnywhere.Game.UI
         static void MigrateStick(Settings s)
         {
             if (s[StickDeadDefault] is double d && d == 2) return;
-            if (s["padDead"] is double dead && dead == 0.18) s["padDead"] = 0.12;
+            if (s.PadDead == 0.18) s.PadDead = 0.12;
             s[StickDeadDefault] = 2.0;
         }
 
@@ -336,18 +316,11 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         static void MigrateLook(Settings s)
         {
-            s.v.TryAdd("hud", WireText.Of(HudWords.Quiet));
-            s.v.TryAdd("lineAssist", true);
+            if (!s.Has("hud")) s["hud"] = WireText.Of(HudWords.Quiet);
+            if (!s.Has("lineAssist")) s["lineAssist"] = true;
             if (s[RiderModelDefault] is double d && d == 2) return;
-            var outfit = s.obj("outfit");
-            if (outfit.TryGetValue("model", out var m) && m as string == "original") outfit["model"] = OUTFIT_LOOK["model"];
+            if (s.Outfit.Str("model") == "original") s.Outfit["model"] = OUTFIT_LOOK["model"];
             s[RiderModelDefault] = 2.0;
-        }
-
-        static Dictionary<string, object> Merge(Dictionary<string, object> defaults, Dictionary<string, object> raw, string k)
-        {
-            if (raw.TryGetValue(k, out var r) && r is Dictionary<string, object> rd) foreach (var kv in rd) defaults[kv.Key] = kv.Value;
-            return defaults;
         }
 
         // ---------------------------------------------------------------- presets and names
@@ -355,10 +328,10 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>TS applyQuality: a detail level and the fields that move with it</summary>
         public static void ApplyQuality(Settings s, string q)
         {
-            s["quality"] = q;
-            if (q == "high") { s["shadows"] = true; s["treeDensity"] = 1.0; s["forestDensity"] = 1.0; s["pixelRatio"] = Math.Min(2, DevicePixelRatio); }
-            else if (q == "medium") { s["shadows"] = true; s["treeDensity"] = 0.6; s["forestDensity"] = 0.6; s["pixelRatio"] = 1.0; }
-            else { s["shadows"] = false; s["treeDensity"] = 0.3; s["forestDensity"] = 0.35; s["pixelRatio"] = 1.0; }
+            s.Quality = q;
+            s.Shadows = q == "high" || q == "medium";
+            (s.TreeDensity, s.ForestDensity, s.PixelRatio) = q == "high" ? (1.0, 1.0, Math.Min(2, DevicePixelRatio))
+                : q == "medium" ? (0.6, 0.6, 1.0) : (0.3, 0.35, 1.0);
         }
 
         static readonly Dictionary<string, string> NAMED = new Dictionary<string, string>
