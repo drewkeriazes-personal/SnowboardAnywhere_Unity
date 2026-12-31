@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.Props
             double room = line - lift.gauge / 2 - carrier / 2;
             if (lift.kind == LiftKind.chair || lift.kind == LiftKind.gondola)
             {
-                var (length, width) = LiftKit.StationSize(lift.Station);
+                var (length, width) = LiftRuntime.StationSize(lift.Station);
                 foreach (int i in new[] { 0, c.Length - 1 })
                 {
                     var (sx, sy, _) = lift.Beside(i, lift.Middle);
