@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Sim
         public double Kicker;
         /// <summary>what tipping off a rail left to pay (<see cref="GrindState.TipOff"/>)</summary>
         public double TipOff;
+        /// <summary>he left a rail with the board turned: landing that is the trick, so even off a small drop the angle is judged</summary>
+        public bool OffRail;
         public bool Grab, Pipe;
         /// <summary>popped off a kicker (<see cref="Rider.PoppedKicker"/>)</summary>
         public bool Popped;
@@ -58,7 +60,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the share of the drop that is a fall where a landing starts to go wrong</summary>
         internal const double HardFrom = 0.8;
         /// <summary>what a landing just short of a fall costs over a clean one, for the drop and for the angle (share of the speed)</summary>
-        const double HardCost = 0.3, TurnCost = 0.4;
+        const double HardCost = 0.3;
+        internal const double TurnCost = 0.4;
         /// <summary>the share of the cost and the jolt a full soak takes out</summary>
         internal const double SoakShare = 0.5;
         /// <summary>
@@ -72,11 +75,11 @@ namespace SnowboardAnywhere.Sim
         static Verdict OnTheHill(in Touchdown t, LandTune tune)
         {
             double drop = LandTune.Drop(t.Impact), off = Math.Abs(t.Off) / D2R, flipOff = Tricks.OffWhole(t.Flip);
-            bool spun = Math.Abs(t.Spin) >= Tricks.CleanSpin;
+            bool spun = t.OffRail || Math.Abs(t.Spin) >= Tricks.CleanSpin;
             double turn = spun ? Share(off, tune.Clean, tune.Catch) : 0;
             double hit = drop / tune.Limit(t.Popped || t.Kicker > 0 ? 1 : t.Absorb, t.Bumps);
             bool rail = t.TipOff >= Grind.SketchyAt, flip = flipOff > FlipClean;
-            bool hop = t.Air <= HopAir && t.Impact <= HopImpact;
+            bool hop = !t.OffRail && t.Air <= HopAir && t.Impact <= HopImpact;
             bool falls = t.TipOff >= Grind.FallAt || flipOff > FlipCrash || hit >= 1 || t.Kicker >= 1;
             // a drop too big is judged before the angle: straight, he would have gone down too
             bool catches = !falls && turn >= 1 && !hop;
@@ -106,7 +109,7 @@ namespace SnowboardAnywhere.Sim
             // in a pipe the board's own angle is known, so having spun little excuses nothing
             double spinOff = t.Pipe ? Math.PI : Tricks.OffWhole(t.Spin), flipOff = Tricks.OffWhole(t.Flip);
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || t.TipOff >= Grind.SketchyAt;
-            bool clean = (t.Align > Tricks.CleanAlong || spinOff < Tricks.CleanSpin) && flipOff <= FlipClean && !sketchy;
+            bool clean = (t.Align > Tricks.CleanAlong || spinOff < Tricks.CleanSpin && !t.OffRail) && flipOff <= FlipClean && !sketchy;
             bool slam = t.Impact > Tricks.SlamImpact || (!clean && !sketchy && t.Impact > 8 && !t.Grab) || flipOff > FlipCrash
                 || t.TipOff >= Grind.FallAt || t.Kicker >= 1;
             if (t.Kicker >= 0.5) { clean = false; sketchy = true; }
@@ -132,6 +135,6 @@ namespace SnowboardAnywhere.Sim
             : t.Off * t.Spin < 0 ? LandingFault.UnderRotated : LandingFault.OverRotated;
 
         /// <summary>how far `x` is from `a` to `b`, 0..1</summary>
-        static double Share(double x, double a, double b) => Math.Max(0, Math.Min(1, (x - a) / (b - a)));
+        internal static double Share(double x, double a, double b) => Math.Max(0, Math.Min(1, (x - a) / (b - a)));
     }
 }

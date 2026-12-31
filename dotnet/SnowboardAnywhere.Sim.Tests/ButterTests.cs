@@ -190,7 +190,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var h = new SwingHands(9, SnowTriggers.Dig, ground: g);
             var r = h.R;
             r.Jibs = new[] { jib };
-            double turned = 0, came = 0, before = r.BoardYaw;
+            double turned = 0, came = 0, met = 0, before = r.BoardYaw;
             bool was = false, slid = false; double since = 0;
             h.Ride(3.5, s =>
             {
@@ -202,8 +202,8 @@ namespace SnowboardAnywhere.Sim.Tests
                     Assert.That(r.Triggers.Buttering, Is.False);
                     since = was ? since + DT : 0;
                     if (since > 0.3 && since < 0.32)
-                        Assert.That(Math.Abs(s.Off), slid ? Is.GreaterThan(80) : Is.LessThan(1), "it goes on out and stays, or lies back in line");
-                    if (!was) { came = turned; slid = r.Rail.Style == GrindStyle.Boardslide; }
+                        Assert.That(Math.Abs(s.Off), slid ? Is.EqualTo(met).Within(0.01) : Is.LessThan(1), "it stays as it met it, or lies back in line");
+                    if (!was) { came = turned; slid = r.Rail.Style == GrindStyle.Boardslide; met = Math.Abs(s.Off); }
                 }
                 if (was != r.Grinding)
                 {

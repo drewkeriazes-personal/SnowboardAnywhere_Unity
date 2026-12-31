@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Sim
         public double AfterTuck;
         /// <summary>the stick's side to side as he holds it, before <see cref="Downhill"/> puts the way down into the steer</summary>
         public double Steer;
+        /// <summary>and fore-aft, while the board is spun on the snow: his lean along his travel</summary>
+        public double Fore;
         /// <summary>the way he pushed the stick on the snow (+1 forward, -1 back), until it is back: in the air it does not flip him</summary>
         public double Pushed;
         /// <summary>the hill round him, falling to the east and north (rise over run), and 0..1 how far he is sent down it now</summary>
@@ -49,6 +51,16 @@ namespace SnowboardAnywhere.Sim
         public bool Caught;
         /// <summary>a butter: how far the board has turned off his travel (rad, + right), how fast, and how near a catch (0..1)</summary>
         public bool Buttering;
+        /// <summary>it is a flat one, with no press (<see cref="SnowSpin"/>)</summary>
+        public bool Flat;
+        /// <summary>that one set down again, for his edge to stop him or not, and how far across it was with none (rad)</summary>
+        public bool Planted;
+        public double Short;
+        /// <summary>how far across that one is (0..1)</summary>
+        public double Over => Flat ? Math.Abs(Math.Sin(Turned)) : 0;
+        /// <summary>how near that one is to a catch a moment from now (0..1), for the warning; a butter's is <see cref="Hang"/></summary>
+        public double Soon;
+        public double Warns => Flat ? Soon : Hang;
         public double Turned, TurnRate, Hang;
 
         /// <summary>how fast his weight is going onto a pressed end (of a full press, 1/s)</summary>
@@ -61,13 +73,17 @@ namespace SnowboardAnywhere.Sim
         public double Deepest;
 
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = 0; Set = false; }
+        public void Square()
+        {
+            Swung = Caught = Buttering = Flat = Planted = Set = false;
+            Turned = TurnRate = Hang = Soon = Short = Stood = Load = 0;
+        }
 
         public void Clear()
         {
             Square();
             Left = Right = default; Tucked = SpinsLeft = SpinsRight = Spinning = Closing = false; Spin = Charging = Aloft = Whirl = 0;
-            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
+            FirmLeft = FirmRight = AfterTuck = Steer = Fore = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = Deepest = PressFor = 0;
             Top = Threw = Checking = Kept = false;
         }
     }
@@ -109,7 +125,7 @@ namespace SnowboardAnywhere.Sim
         /// the snow takes `LoadIn` (s) to load up under a squeeze to the end, however quick the finger; from then on his ankles
         /// follow it at once, a full press or let-up in `Ankles`
         /// </summary>
-        const double LoadIn = 0.33, Ankles = 0.1;
+        internal const double LoadIn = 0.33, Ankles = 0.1;
         /// <summary>the bite of a slammed trigger before that, against a depth (0..1)</summary>
         const double Slammed = 0.2;
         /// <summary>the stick's turn with the board all the way across, against the carve's: thrown into it, and the other way</summary>
@@ -149,6 +165,7 @@ namespace SnowboardAnywhere.Sim
             if (!r.OnGround) Butter.Off(r);
             riding.Set(raw);
             Squeezed(r, raw, dt);
+            SnowSpin.Read(r, raw, riding, dt);
             // in the air a tuck is a front flip, which the two triggers are not
             riding.Tuck = r.OnGround ? raw.Tuck || s.Tucked : raw.Tuck && !s.Tucked;
             if (s.Tucked) riding.TuckDepth = Math.Min(1, Math.Max(raw.AcrossLeft, raw.AcrossRight) / TuckFull);

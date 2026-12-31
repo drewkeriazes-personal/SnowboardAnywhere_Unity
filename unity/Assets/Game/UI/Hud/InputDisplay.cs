@@ -70,9 +70,9 @@ namespace SnowboardAnywhere.Game.UI
             }
             else
             {
-                // keyboard: the left stick shows what the keys ask for (steer across, tuck up, brake down)
-                bool forward = i.Tuck || i.Ahead > 0;
-                lx = (float)i.Steer; ly = (i.Brake ? 1 : 0) - (forward ? 1 : 0); rx = ry = 0;
+                // keyboard: the left stick shows what the keys ask for (steer across, tuck up, brake down; his lean in a spin on the snow)
+                bool forward = i.Tuck || i.Ahead > 0 || i.Fore > 0;
+                lx = (float)i.Steer; ly = (i.Brake || i.Fore < 0 ? 1 : 0) - (forward ? 1 : 0); rx = ry = 0;
                 lt = i.Brake ? 1 : (float)i.AcrossLeft; rt = forward ? 1 : (float)i.AcrossRight;
             }
             steer = Mathf.Clamp((float)i.Steer, -1, 1);

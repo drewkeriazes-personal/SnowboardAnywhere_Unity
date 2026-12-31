@@ -7,8 +7,8 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// The board held by the steel in Realistic: it starts round at once and stops dead, a finger that wavers moves it
-    /// nowhere, and across the jib it costs speed, but never the ride to the end.
+    /// The board held by the steel in Realistic: it starts round at once and stops as soon as he lets go, a finger that wavers
+    /// does not change its pace, and across the jib it costs speed, but never the ride to the end.
     /// </summary>
     public partial class GrindTests
     {
@@ -27,19 +27,18 @@ namespace SnowboardAnywhere.Sim.Tests
         static Run OnALongRail(double v = 12, double length = 40) => Drop(FlatRail(length), 1, 0, v: v, press: PressMode.Off);
 
         [Test]
-        public void TheBoardStartsAtOnceAndStopsDead([Values] bool back)
+        public void TheBoardStartsAtOnceAndStopsAsHeLetsGo()
         {
             var run = OnALongRail();
-            if (back) Turning(run, 0.5, _ => 1);
-            double from = Turned(run.R);
-            var gone = Turning(run, 0.5, _ => back ? 0 : 1).Select(a => Math.Abs(a - from)).ToList();
+            var gone = Turning(run, 0.25, _ => 1);
             double When(double deg) => (gone.FindIndex(a => a >= deg) + 1) * DT;
-            TestContext.Out.WriteLine($"10% {When(9):F3} s, 50% {When(45):F3} s, 90% {When(81):F3} s, all of it {When(89.99):F3} s");
-            Assert.That(When(9), Is.LessThan(0.04), "it answers the trigger");
-            Assert.That(When(45), Is.LessThan(0.17), "quicker off the mark than it arrives");
-            Assert.That(When(89.99), Is.InRange(0.35, 0.39), "the pace he saw in slow motion");
-            int last = gone.FindIndex(a => a >= 89.99);
-            Assert.That((gone[last - 1] - gone[last - 2]) / DT, Is.GreaterThan(150), "deg/s in the last whole step: no soft arrival");
+            TestContext.Out.WriteLine($"1 deg {When(1):F3} s, 9 {When(9):F3} s, 45 {When(45):F3} s, 80 {When(80):F3} s");
+            Assert.That(When(1), Is.LessThan(0.02), "it answers the trigger");
+            Assert.That(When(45), Is.LessThan(0.2), "45 degrees at 0.8 turns a second is 0.18 s with the start");
+            double from = Turned(run.R);
+            var after = Turning(run, 0.3, _ => 0);
+            Assert.That(after.Last() - from, Is.InRange(1, 10), "it runs on a little");
+            Assert.That(after.Skip(7), Has.All.EqualTo(after.Last()).Within(1e-9), "and stays");
         }
 
         /// <summary>
@@ -80,32 +79,26 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>a finger resting `rest` deep and moving 0.028 either way, 0.02 of the trigger's travel</summary>
         [Test]
-        public void AFingerThatWaversMovesNothing([Values(0.15, 0.3, 0.45, 0.6, 0.9)] double rest)
-        {
-            var held = Turning(OnALongRail(), 1.5, t => rest + (t > 0.6 ? 0.028 * Math.Sin(19 * t) : 0)).Skip(90).ToList();
-            Assert.That(held.Max() - held.Min(), Is.LessThan(0.01), $"about {held[0]:F0} deg");
-        }
-
-        [Test]
-        public void TheBoardStaysSquareUntilTheFingerMeansToLetUp()
+        public void AFingerThatWaversTurnsItEvenly([Values(0.15, 0.3, 0.45, 0.6, 0.9)] double rest)
         {
             var run = OnALongRail();
-            Turning(run, 0.5, _ => 1);
-            Assert.That(Turning(run, 0.3, _ => 0.48).Last(), Is.EqualTo(90).Within(0.01), "part way up it holds");
-            Assert.That(Turning(run, 0.3, _ => 0.3).Last(), Is.EqualTo(54).Within(0.5), "further up it comes round with the finger");
-            Assert.That(Turning(run, 0.3, _ => 0.02).Last(), Is.EqualTo(0).Within(0.01), "and lies along the rail before the last of it");
+            var rates = new List<double>();
+            Turning(run, 1.5, t => { rates.Add(run.R.Rail.Rate); return rest + (t > 0.6 ? 0.028 * Math.Sin(19 * t) : 0); });
+            var held = rates.Skip(120).ToList();
+            Assert.That(held.Max() - held.Min(), Is.LessThan(1e-3), $"about {held[0] / D:F0} deg/s");
         }
 
         [Test]
-        public void SwungInTheAirItLandsSquareAndDoesNotCreep()
+        public void TurnedInTheHopAndLetGoItLandsAndStaysThere([Values(60.0, 90)] double to)
         {
+            var i = Ask(1, from: 0, to: to);
+            double hop = double.NaN;
             var after = new List<double>();
-            Hopped(Jib(length: 14), Ask(1, from: 0), until: r => { if (r.Grinding) after.Add(Turned(r)); return r.Rail.Time > 0.4; });
-            int square = after.FindIndex(a => a > 89.99);
-            Assert.That(square, Is.InRange(0, 45));
-            var steps = after.Zip(after.Skip(1), (a, b) => b - a).Take(square - 1);
-            Assert.That(steps, Has.All.GreaterThan(150 * DT), "no slow last few degrees");
-            Assert.That(after.Skip(square), Has.All.EqualTo(90).Within(0.01));
+            Hopped(Jib(length: 14), (r, t) => { if (!r.Grinding) hop = Turned(r); return i(r, r.Grinding ? 9 : t); },
+                until: r => { if (r.Grinding) after.Add(Turned(r)); return r.Rail.Time > 0.4; });
+            Assert.That(hop, Is.GreaterThan(40), "most of it in the air");
+            Assert.That(after.Skip(10), Has.All.EqualTo(after.Last()).Within(1e-6), "it neither comes back nor goes on");
+            Assert.That(after.Last(), Is.GreaterThan(hop - 1e-6));
         }
 
         /// <summary>the speed he leaves the end with (NaN when he never gets there), the board along it or across</summary>
@@ -113,7 +106,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var run = Drop(j, 0.3, 0, v: v, press: PressMode.Off, over: 0.03);
             double speed = double.NaN;
-            Ride(run, 20, _ => Across(new Input(), 1, slide ? 1 : 0), r => { if (r.Grinding) speed = r.Rail.Speed; return !r.Grinding; });
+            Ride(run, 20, x => Across(new Input(), slide ? Toward(x, 90) : 0), r => { if (r.Grinding) speed = r.Rail.Speed; return !r.Grinding; });
             return run.Ends.Count == 1 && run.Ends[0].How == GrindExit.End ? speed : double.NaN;
         }
 
@@ -146,7 +139,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var run = Drop(FlatRail(20), 1, 0, v: 12, mode: JumpMode.Arcade, press: PressMode.Off, turn: 0,
                 set: r => { r.Heading = r.BoardYaw = Math.PI / 2; });
             Assert.That((run.R.Rail.Style, run.R.BrakeAmt), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
-            Assert.That((Grind.Scrape(run.R), Grind.Squared(run.R), GrindTune.Arcade.Bite), Is.EqualTo((0.0, false, 0.0)));
+            Assert.That((Grind.Scrape(run.R), RailTurn.Squared(run.R), GrindTune.Arcade.Bite), Is.EqualTo((0.0, false, 0.0)));
         }
     }
 }

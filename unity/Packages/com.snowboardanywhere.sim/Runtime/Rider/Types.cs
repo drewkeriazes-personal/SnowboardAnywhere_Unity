@@ -150,7 +150,8 @@ namespace SnowboardAnywhere.Sim
 
     /// <summary>
     /// A grind that ended: its style, how it ended, whether it was ridden switch, the metres and seconds on the jib, the
-    /// spin it was entered with ("" for none) and whether it was a rail or a box
+    /// spin it was entered with ("" for none), whether it was a rail or a box, and how far the board was turned on it (degrees: whole
+    /// half turns, or the odd quarter where he left it across)
     /// </summary>
     public readonly struct GrindEnded
     {
@@ -160,10 +161,13 @@ namespace SnowboardAnywhere.Sim
         public readonly double Distance, Time;
         public readonly string From;
         public readonly JibType Jib;
+        public readonly int Turned;
 
-        public GrindEnded(GrindStyle style, GrindExit how, bool @switch, double distance, double time, string from, JibType jib)
+        public GrindEnded(GrindStyle style, GrindExit how, bool @switch, double distance, double time, string from, JibType jib,
+            int turned = 0)
         {
             Style = style; How = how; Switch = @switch; Distance = distance; Time = time; From = from; Jib = jib;
+            Turned = turned;
         }
     }
 

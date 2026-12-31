@@ -102,9 +102,35 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.AreEqual(0, r.PumpTune.Auto, "Arcade never pumps");
         }
 
+        [TestCase(null, SpinBite.Quick), TestCase("quick", SpinBite.Quick), TestCase("soft", SpinBite.Soft)]
+        [TestCase("a later build's word", SpinBite.Quick)]
+        public void TheSpinsBiteFollowsItsRowAtOnce(string pick, SpinBite want)
+        {
+            var r = new Rider(Flat.Ground, null);
+            if (pick != null) Set("spinBite", pick);
+            Apply(r);
+            Assert.AreEqual(want, r.SpinBite);
+            Set("spinBite", "soft");
+            Apply(r);
+            Assert.AreEqual(SpinBite.Soft, r.SpinBite, "changed in the pause menu");
+        }
+
+        [Test]
+        public void TheSpinOnTheSnowTakesItsKnobs()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Apply(r);
+            Assert.AreSame(SpinTune.Real, r.SpinTune);
+            _options = Parsed("-spin", "guard=5,flat=2,load=0.1,pull=3");
+            Apply(r);
+            Assert.AreEqual((5 * Tuning.D2R, 2.0, SpinTune.Real.Lead), (r.SpinTune.Guard, r.SpinTune.Flat, r.SpinTune.Lead));
+            Assert.AreEqual((0.1, 3.0), (r.SpinTune.Load, r.SpinTune.Pull));
+            Assert.IsTrue(RideSettings.Reads("spin"), "from the console mid-ride too");
+        }
+
         // ---------------------------------------------------------------- grind slow motion
 
-        /// <summary>the seconds the ride and the trial run in a 0.1 s frame, 0.25 s into a rail</summary>
+        /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>
         (double ride, double trial) FrameOnARail()
         {
             var host = new FakeHost();
@@ -116,7 +142,7 @@ namespace SnowboardAnywhere.Ride.Tests
             var r = host.FakeRide.Rider;
             Apply(r);
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
-            r.Rail.Time = 0.25;
+            r.Rail.Slowed = 1;
             double before = modes.Trial.time;
             modes.Step(0.1, new Input(), false);
             return (host.Ridden, modes.Trial.time - before);
@@ -215,13 +241,13 @@ namespace SnowboardAnywhere.Ride.Tests
             return least;
         }
 
-        [TestCase("off", true, 0.7), TestCase("light", true, 0.7), TestCase("strong", true, 0.5)]
+        [TestCase("off", true, 0.7), TestCase("light", true, 0.8), TestCase("strong", true, 0.5)]
         [TestCase("off", false, 1), TestCase("light", false, 0.8), TestCase("strong", false, 0.5)]
-        public void WithTheGrindCameraTheSlowerOfTheTwoHolds(string slowMotion, bool camera, double least)
+        public void WithTheGrindCameraTheSettingIsHowSlowItGets(string slowMotion, bool camera, double least)
         {
             Set("grindSlow", slowMotion);
             Set("grindCam", camera);
-            Assert.That(SlowestOverARail(), Is.EqualTo(least).Within(0.02), "never the two multiplied");
+            Assert.That(SlowestOverARail(), Is.EqualTo(least).Within(0.02), "never the two multiplied, and one depth from the way in to the end");
         }
 
         // ---------------------------------------------------------------- line assist

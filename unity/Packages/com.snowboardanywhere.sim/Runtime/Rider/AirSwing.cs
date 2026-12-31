@@ -59,7 +59,8 @@ namespace SnowboardAnywhere.Sim
                     || his && (firm > 0 ? firm : q.Time) <= since);
         }
 
-        internal static bool Railed(Rider r) => r.Rail.Asked || r.Rail.Bound(r);
+        /// <summary>the triggers are a rail's: he is coming down on one, or left the last with the board turned</summary>
+        internal static bool Railed(Rider r) => r.Rail.Asked || r.Rail.Bound(r) || r.Rail.Crooked;
 
         /// <summary>
         /// The turn he winds up for: the stick's and the triggers' together, no more than either alone. Against each other the stick
