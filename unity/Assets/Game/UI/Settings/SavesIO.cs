@@ -3,6 +3,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -18,17 +20,25 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the export file's status line; `at` is the export time (UTC now unless a test fixes it)</summary>
         public static string Export(FileSaveStore store, string folder, DateTime? at = null)
         {
-            var saves = (Directory.Exists(store.dir) ? Directory.GetFiles(store.dir, "*.json") : new string[0])
+            var keys = (Directory.Exists(store.dir) ? Directory.GetFiles(store.dir, "*.json") : new string[0])
                 .Select(p => Uri.UnescapeDataString(Path.GetFileNameWithoutExtension(p)))
                 .Where(k => SaveImport.KEYS.Contains(k) || SaveImport.PREFIXES.Any(p => k.StartsWith(p, StringComparison.Ordinal)))
                 .OrderBy(k => k, StringComparer.Ordinal)
-                .Select(k => { string raw = store.getItem(k); var v = JsonOut.parse(raw); return (k, v != null ? JsonOut.value(v) : JsonOut.str(raw)); })
                 .ToArray();
+            var saves = new JObject();
+            foreach (string k in keys)
+            {
+                string raw = store.getItem(k);
+                saves[k] = GameJson.Parse(raw) ?? raw; // what is not JSON goes out as its text
+            }
             string exported = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, $"snowboardanywhere-saves-{exported.Substring(0, 10)}.json");
-            File.WriteAllText(path, JsonOut.obj(("format", JsonOut.str(SaveImport.FORMAT)), ("version", JsonOut.num(SaveImport.VERSION)), ("exported", JsonOut.str(exported)), ("saves", JsonOut.obj(saves))));
-            return $"{saves.Length} {(saves.Length == 1 ? "save" : "saves")} exported to {path}";
+            File.WriteAllText(path, GameJson.Write(new JObject
+            {
+                ["format"] = SaveImport.FORMAT, ["version"] = SaveImport.VERSION, ["exported"] = exported, ["saves"] = saves,
+            }));
+            return $"{keys.Length} {(keys.Length == 1 ? "save" : "saves")} exported to {path}";
         }
 
         public static string Import(string path, ISaveStore store)

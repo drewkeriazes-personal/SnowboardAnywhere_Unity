@@ -22,9 +22,6 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>crown cover from the pack level's drawn-tree share (0..1)</summary>
         public static double ShareOfB(double b) => Math.Min(Max, b * B);
 
-        /// <summary>whether a level's GPU texture carries the drawn trees in B (TS CoverLevel.hasTrees)</summary>
-        public static bool HasTrees(CoverLevel l) => l.Meta.Crowns && l.StandsPixels != null;
-
         /// <summary>crown cover at pack (x, y) from the finest loaded level there, read as the texel the shader reads (TS shareAt)</summary>
         public static double At(CoverSet cover, double x, double y)
         {
@@ -32,15 +29,15 @@ namespace SnowboardAnywhere.Game.Trees
             for (int i = cover.Levels.Length - 1; i >= 0; i--)
             {
                 var l = cover.Levels[i];
-                if (l.Pixels == null) continue;
+                if (!l.Loaded) continue;
                 var r = l.Rect;
                 double m = Math.Min(cover.Meta.Blend * 0.5, (r[2] - r[0]) * 0.05);
                 if (x < r[0] + m || x > r[2] - m || y < r[1] + m || y > r[3] - m) continue;
                 int w = l.Meta.W, h = l.Meta.H;
                 double res = l.Meta.Res;
                 int col = (int)Math.Min(w - 1, Math.Max(0, Math.Floor((x - r[0]) / res))), row = (int)Math.Min(h - 1, Math.Max(0, Math.Floor((r[3] - y) / res)));
-                int o = (row * w + col) * 4;
-                return HasTrees(l) ? ShareOfB(l.StandsPixels[o + 1] / 255.0) : ShareOf(l.Pixels[o] / 255.0);
+                double share = l.Shares[row * w + col] / 255.0;
+                return l.HasTrees ? ShareOfB(share) : ShareOf(share);
             }
             return 0;
         }

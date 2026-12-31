@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.Greater(c.r, 0.6f, $"the lift's end dot is red: {c}"); Assert.Less(c.g, 0.4f, $"{c}");
             Assert.True(r.TryShade(s => { s.LoadAll(); return true; }), "the hillshade draws once the mid set is in");
             Assert.True(r.shaded);
+            Assert.True(r.TryShade(_ => false), "drawn for good: the image it was drawn on is let go");
         }
     }
 }

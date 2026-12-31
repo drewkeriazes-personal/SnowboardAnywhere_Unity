@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Game.Trees.Tests
 {
@@ -26,7 +27,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         internal static Dictionary<string, object> Fixture(string name) =>
-            (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(Root(), "fixtures", "trees", name + ".json")));
+            FixtureJson.File(Path.Combine(Root(), "fixtures", "trees", name + ".json"));
 
         internal static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
         internal static List<object> A(object v) => (List<object>)v;

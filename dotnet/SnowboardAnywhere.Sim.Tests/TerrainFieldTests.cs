@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -21,7 +22,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static Dictionary<string, object> fixture;
 
         [OneTimeSetUp]
-        public void Load() => fixture = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TraceStepTests.FixturePath("terrain-fields", "sim")));
+        public void Load() => fixture = FixtureJson.File(TraceStepTests.FixturePath("terrain-fields", "sim"));
 
         static List<object> Rows(string table) => (List<object>)((Dictionary<string, object>)fixture[table])["rows"];
 

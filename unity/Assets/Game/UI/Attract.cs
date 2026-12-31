@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -42,7 +43,7 @@ namespace SnowboardAnywhere.Game.UI
         public List<AttractGhost> ghosts = new List<AttractGhost>();
         public string dir;
         /// <summary>the entry's Unity still layer (`engines.unity`), or null</summary>
-        Dictionary<string, object> unityStills;
+        UnityStills unityStills;
         /// <summary>the pack's own entry when the game's is the one above, or null: only its still is used</summary>
         AttractEntry packs;
 
@@ -62,12 +63,10 @@ namespace SnowboardAnywhere.Game.UI
             var a = new AttractContent();
             if (entry == null) return a;
             a.dir = entry.dir;
-            a.unityStills = entry.unity;
+            a.unityStills = GameJson.To<UnityStills>(entry.unity);
             a.ghosts = entry.load();
-            string shots = Path.Combine(entry.dir, "shots.json");
-            if (entry.shots && File.Exists(shots))
-                foreach (Dictionary<string, object> s in (List<object>)Json.Parse(File.ReadAllText(shots)))
-                    a.shots.Add(Shot(s));
+            if (entry.shots && GameJson.ReadFile<List<SavedShot>>(Path.Combine(entry.dir, "shots.json")) is List<SavedShot> shots)
+                a.shots.AddRange(shots.Where(s => s?.Id != null).Select(s => s.ToShot()));
             return a;
         }
 
@@ -87,55 +86,80 @@ namespace SnowboardAnywhere.Game.UI
         public string StillFor(AttractShot shot, string packBuild)
         {
             string mine = Still(unityStills, dir, shot, packBuild, out var taken);
-            string theirs = Still(packs?.unity, packs?.dir, shot, packBuild, out var packTaken);
+            string theirs = Still(GameJson.To<UnityStills>(packs?.unity), packs?.dir, shot, packBuild, out var packTaken);
             return theirs != null && (mine == null || packTaken > taken) && File.Exists(theirs) ? theirs : mine;
         }
 
-        static string Still(Dictionary<string, object> layer, string dir, AttractShot shot, string packBuild, out DateTime taken)
+        static string Still(UnityStills layer, string dir, AttractShot shot, string packBuild, out DateTime taken)
         {
             taken = DateTime.MinValue;
-            if (layer == null
-                || !(layer.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
-                return null;
-            if (!(layer.TryGetValue("looks", out var lk) && lk is Dictionary<string, object> looks
-                && looks.TryGetValue(shot.id, out var lo) && lo is Dictionary<string, object> look))
-                return null;
-            bool shows = look.TryGetValue("shot", out var so) && so is Dictionary<string, object> made
-                ? SameShot(made, shot)
-                : look.TryGetValue("pack", out var pb) && pb is string built && built == (packBuild ?? "");
-            if (look.TryGetValue("taken", out var at) && at is string utc)
-                DateTime.TryParseExact(utc, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.None, out taken);
+            if (layer == null || !layer.Stills.Contains(shot.id) || !(layer.Looks[shot.id] is JObject saved)) return null;
+            var look = GameJson.To<StillLook>(saved);
+            bool shows = look.Shot != null ? SameShot(look.Shot, shot) : look.Pack != null && look.Pack == (packBuild ?? "");
+            if (look.Taken != null)
+                DateTime.TryParseExact(look.Taken, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.None, out taken);
             return shows ? Path.Combine(dir, "unity", shot.id + ".jpg") : null;
         }
 
         /// <summary>the still's pose and conditions are the shot's: positions to the cm, angles to a hundredth (TS sameShot)</summary>
-        static bool SameShot(Dictionary<string, object> made, AttractShot shot)
+        static bool SameShot(SavedShot made, AttractShot shot)
         {
-            bool Near(string k, double v) => made.TryGetValue(k, out var m) && m is double d && Math.Abs(d - v) < 0.01;
-            if (!(Near("x", shot.x) && Near("y", shot.y) && Near("h", shot.h) && Near("pitch", shot.pitch) && Near("fov", shot.fov)
-                && Near("eye", shot.eye)))
+            static bool Near(double? v, double want) => v is double d && Math.Abs(d - want) < 0.01;
+            if (!(Near(made.X, shot.x) && Near(made.Y, shot.y) && Near(made.H, shot.h) && Near(made.Pitch, shot.pitch)
+                && Near(made.Fov, shot.fov) && Near(made.Eye, shot.eye)))
                 return false;
-            var conditions = made.TryGetValue("conditions", out var co) ? co as Dictionary<string, object> : null;
-            var c = ShotConditions.Parse(conditions, out bool complete);
+            var c = ShotConditions.Of(made.Conditions, out bool complete);
             return complete && c.SameAs(shot.conditions);
         }
 
-        static AttractShot Shot(Dictionary<string, object> s)
+        // ---------------------------------------------------------------- the files' shapes (MapPacker docs/pack-format.md)
+
+        /// <summary>an entry's `engines.unity`: the shots that have a still, and by shot id what each one shows</summary>
+        sealed class UnityStills
         {
-            var e = s.TryGetValue("elev", out var eo) ? eo as Dictionary<string, object> : null;
-            return new AttractShot
+            public HashSet<string> Stills { get; set; } = new HashSet<string>();
+            public JObject Looks { get; set; } = new JObject();
+        }
+
+        sealed class StillLook
+        {
+            public SavedShot Shot { get; set; }
+            /// <summary>the pack build it was made on, for one with no shot</summary>
+            public string Pack { get; set; }
+            public string Taken { get; set; }
+        }
+
+        /// <summary>a shot in shots.json, or the one a still was made of; null for a field it leaves out</summary>
+        sealed class SavedShot
+        {
+            public string Id { get; set; }
+            public string Place { get; set; }
+            public string Region { get; set; }
+            public double? X { get; set; }
+            public double? Y { get; set; }
+            public double? H { get; set; }
+            public double? Pitch { get; set; }
+            public double? Fov { get; set; }
+            public double? Eye { get; set; }
+            public double? Dolly { get; set; }
+            public double? Pan { get; set; }
+            public double? Period { get; set; }
+            public Elevation Elev { get; set; }
+            public SavedConditions Conditions { get; set; }
+
+            public AttractShot ToShot() => new AttractShot
             {
-                id = (string)s["id"], place = Str(s, "place"), region = Str(s, "region"),
-                x = Num(s, "x", 0), y = Num(s, "y", 0), h = Num(s, "h", 0), pitch = Num(s, "pitch", 0), fov = Num(s, "fov", 75), eye = Num(s, "eye", 1.7),
-                dolly = Num(s, "dolly", 0), pan = Num(s, "pan", 0), period = Num(s, "period", 26),
-                elev = e != null && e.TryGetValue("m", out var m) && m is double md ? md : (double?)null,
-                elevWhere = e != null ? Str(e, "where") : "",
-                conditions = ShotConditions.Parse(s.TryGetValue("conditions", out var c) ? c as Dictionary<string, object> : null, out _),
+                id = Id, place = Place ?? "", region = Region ?? "", x = X ?? 0, y = Y ?? 0, h = H ?? 0, pitch = Pitch ?? 0,
+                fov = Fov ?? 75, eye = Eye ?? 1.7, dolly = Dolly ?? 0, pan = Pan ?? 0, period = Period ?? 26,
+                elev = Elev?.M, elevWhere = Elev?.Where ?? "", conditions = ShotConditions.Of(Conditions, out _),
             };
         }
 
-        static double Num(Dictionary<string, object> d, string k, double fallback) => d.TryGetValue(k, out var v) && v is double n ? n : fallback;
-        static string Str(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) && v is string s ? s : "";
+        sealed class Elevation
+        {
+            public double? M { get; set; }
+            public string Where { get; set; }
+        }
     }
 
     /// <summary>Resort numbers counted from the pack, never typed (TS resortNumbers): named runs, lifts, the lift-served top and vertical.</summary>

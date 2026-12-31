@@ -1,3 +1,4 @@
+using System;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.App
@@ -15,7 +16,13 @@ namespace SnowboardAnywhere.Game.App
         LiftRide Lift { get; }
         /// <summary>the rider at (x, y) facing <paramref name="heading"/>, at rest, off any lift</summary>
         void Place(double x, double y, double heading, bool groomed);
-        /// <summary>a frame the rider takes no steps: not on a lift this frame</summary>
-        void Hold();
+        /// <summary>a frame the rider takes no steps: not on a lift this frame; <see cref="Stepped"/> goes on</summary>
+        void Hold(double dt);
+        /// <summary>called on a step (a catch): the rider takes no more of this frame's steps</summary>
+        void Halt();
+        /// <summary>after each fixed 1/120 s step of the ride (RideSteps)</summary>
+        event Action Stepped;
+        /// <summary>how far the frame is past its last step, as a share of a step, for drawing between the last two</summary>
+        double Alpha { get; }
     }
 }

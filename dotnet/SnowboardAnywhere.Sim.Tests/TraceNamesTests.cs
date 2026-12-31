@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -61,7 +62,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(files, Is.Not.Empty, dir);
             foreach (string file in files)
             {
-                var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(file));
+                var trace = FixtureJson.File(file);
                 foreach (string field in (List<object>)trace["fields"])
                 {
                     if (TraceNames.Retired.ContainsKey(field)) { used.Add((typeof(Rider), field)); continue; }

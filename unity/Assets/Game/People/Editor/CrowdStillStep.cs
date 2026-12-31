@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             var you = new SimRider(ground, scene.Standing.Collider) { X = eye.x, Y = eye.y, Z = ground.groundHeight(eye.x, eye.y) };
             double h = eye.h * Math.PI / 180;
             for (double t = 0; t < scene.Args.Number("-crowdtime", 40); t += Dt) _crowd.Step(Dt, you, Math.Sin(h), Math.Cos(h), false);
-            _view = CrowdView.Create(_crowd, null, (LiftNetwork)scene.Lifts);
+            _view = CrowdView.Create(_crowd, null, (LiftNetwork)scene.LiftNetwork);
             _view.Model = RiderModel.V4; // the game's default
         }
 

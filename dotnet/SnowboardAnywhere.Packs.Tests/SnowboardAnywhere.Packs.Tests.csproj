@@ -11,5 +11,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Packs/SnowboardAnywhere.Packs.csproj" />
+    <!-- built, never referenced: UpdaterExeTests runs the exe -->
+    <ProjectReference Include="../SnowboardAnywhere.Updater/SnowboardAnywhere.Updater.csproj" ReferenceOutputAssembly="false"
+      SkipGetTargetFrameworkProperties="true" Private="false" />
   </ItemGroup>
 </Project>

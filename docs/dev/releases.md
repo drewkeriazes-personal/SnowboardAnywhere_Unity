@@ -29,6 +29,18 @@ Riders download from drewkeriazes/releases; this repo's own releases stay as the
 
 Nothing in this path costs money (Drew, Dec 10): the players are unsigned on Windows and carry only Unity's ad-hoc signature on a Mac, so there is no Apple Developer ID, notarization or Windows code-signing certificate, and a rider clicks through SmartScreen or Gatekeeper once (PLAY.md); Unity is the Personal license on Drew's PC; the releases and the hosted jobs are GitHub's free ones for public repos.
 
+**What the self-update needs from a release** ([The app](app.md#self-update)). The zip's name, its one folder, `SHA256SUMS.txt` and an X.Y.Z tag above the last are what an installed game looks for, so a change to any of them cuts off every copy already out there. `package.mjs` builds the helper (`dotnet build dotnet/SnowboardAnywhere.Updater`, .NET Framework 4.6.2, no install needed on Windows 10 or 11) and adds `SnowboardAnywhere_Data/update/updater.exe` and `files.txt`, the list of the release's own files (`tools/release/updater.mjs`); `check_zips.py` refuses a zip without them. Never delete the latest release's assets while it is the latest.
+
+### Testing the self-update
+
+A release is never needed. `package.mjs --update-test` builds a Windows zip whose game asks a port on this PC (`SBA_UPDATE_FEED`) instead of GitHub. That code is compiled in only by its `SBA_UPDATE_TEST` define, and `check_zips.py` refuses to publish a game that holds it. Two versions (Editor closed, a desktop, several minutes each), then the test, in a temp folder with a user folder of its own:
+```
+node tools/release/package.mjs --version 0.9.0 --update-test
+node tools/release/package.mjs --version 0.9.1 --update-test
+node tools/release/update_e2e.mjs release/update-test/SnowboardAnywhere-Unity-0.9.0-win.zip release/update-test/SnowboardAnywhere-Unity-0.9.1-win.zip <packs dir>
+```
+It must print `none: PASS`. A last word tries a failure, after which 0.9.0 must be up and whole: `offline`, `cut` (half a download), `badhash`, `locked` (a file held open during the swap).
+
 ## The music bundle (FEAT-560)
 
 The stations' tracks (repo-root `music/`, about 166 MB) are a release of their own, so a game release does not carry them again: `snowboardanywhere/music/<N>` on drewkeriazes/releases, one asset `SnowboardAnywhere-Music-<N>.zip` (the whole of `music/` under one `music/` folder: the stations, `playlist.json`, `CREDITS.md` and `README.md`) and its `.sha256`. The game pins the version it expects in `unity/Assets/StreamingAssets/music-bundle.json` (version, url, sha256, bytes) and downloads it on the player's say ([The app](app.md) > The music bundle).

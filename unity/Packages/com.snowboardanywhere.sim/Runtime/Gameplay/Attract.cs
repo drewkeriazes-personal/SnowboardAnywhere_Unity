@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
@@ -10,44 +13,40 @@ namespace SnowboardAnywhere.Sim
     /// the pack's bot rode), replayed behind the menu with no physics. The samples are Replay samples (20 Hz) with times
     /// from 0, so `replay.at(lt)` is the pose at take time `lt` and `replay.overlay` puts it on a Rider for the view.
     /// </summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public sealed class AttractTake
     {
+        const int Version = 1;
+        /// <summary>the decimals a file's numbers are kept to</summary>
+        const int Places = 4;
+
+        [JsonProperty("version", Order = -2)] int FileVersion => Version;
         /// <summary>the pack slug it was ridden on, "board" or "ski" (whatever the player's setting), "regular" or "goofy",
         /// an OUTFIT_PRESETS name</summary>
-        public string pack, discipline, stance, outfit;
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)] public string pack;
+        [JsonProperty] public string discipline = "board", stance = "regular";
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)] public string outfit;
         /// <summary>FEAT-179 / FEAT-181: made for the far slopes; the shot it was made for and the pack build it was ridden on</summary>
-        public bool backdrop;
-        public string shot, build;
+        [JsonProperty] public bool backdrop;
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)] public string shot, build;
         /// <summary>FEAT-181: seconds after the menu goes live before it first sets off, and how often it sets off again (null: at once, on its own length)</summary>
-        public double? delay, every;
+        [JsonProperty] public double? delay, every;
+        /// <summary>its inputs (<see cref="RunRecording"/>), its times from <see cref="RunRecording.From"/>; null: none kept</summary>
+        [JsonProperty(Order = 2)] public string run;
         public readonly Replay replay = new Replay();
+        [JsonProperty("samples", Order = 1, ObjectCreationHandling = ObjectCreationHandling.Reuse)]
+        List<ReplaySample> Samples => replay.samples;
 
         /// <summary>the take in `json`, or null when it is not a version 1 take with 2 samples or more (TS `add` drops those)</summary>
         public static AttractTake parse(string json)
         {
-            var o = JsonOut.parse(json) as Dictionary<string, object>;
-            if (o == null || JsonOut.numOr(o, "version", 0) != 1 || !(o.TryGetValue("samples", out var sv) && sv is List<object> list)) return null;
-            var raw = list.OfType<Dictionary<string, object>>().ToList();
-            if (raw.Count < 2) return null;
-            string text(string k) => o.TryGetValue(k, out var v) ? v as string : null;
-            double? numOrNull(string k) => o.TryGetValue(k, out var v) && v is double d ? d : (double?)null;
-            var take = new AttractTake
-            {
-                pack = text("pack"), discipline = text("discipline") ?? "board", stance = text("stance") ?? "regular", outfit = text("outfit"),
-                backdrop = o.TryGetValue("backdrop", out var b) && b is bool bb && bb, shot = text("shot"), build = text("build"),
-                delay = numOrNull("delay"), every = numOrNull("every"),
-            };
-            double t0 = JsonOut.numOr(raw[0], "t", 0);
-            foreach (var s in raw)
-            {
-                double N(string k) => JsonOut.numOr(s, k, 0);
-                take.replay.samples.Add(new ReplaySample
-                {
-                    t = N("t") - t0, x = N("x"), y = N("y"), z = N("z"), h = N("h"), lg = N("lg"), e = N("e"), f = (int)N("f"),
-                    hd = N("hd"), vx = N("vx"), vy = N("vy"), vz = N("vz"), ln = N("ln"), fl = N("fl"), sq = N("sq"), jc = N("jc"),
-                    on = N("on"), hc = N("hc"), cf = N("cf"), cs = N("cs"), ph = N("ph"),
-                });
-            }
+            if (!(GameJson.Parse(json) is JObject o) || GameJson.Num(o["version"]) != Version || !(o["samples"] is JArray)) return null;
+            var take = GameJson.To<AttractTake>(o);
+            var samples = take.replay.samples;
+            samples.RemoveAll(s => s == null);
+            if (samples.Count < 2) return null;
+            double t0 = samples[0].t;
+            foreach (var s in samples) s.t -= t0;
             return take;
         }
 
@@ -69,35 +68,8 @@ namespace SnowboardAnywhere.Sim
             return take;
         }
 
-        /// <summary>the take as a version 1 file, the numbers to 4 places (what <see cref="parse"/> reads back)</summary>
-        public string ToJson()
-        {
-            var fields = new List<(string k, string v)>
-            {
-                ("version", "1"), ("pack", JsonOut.str(pack)), ("discipline", JsonOut.str(discipline)), ("stance", JsonOut.str(stance)),
-                ("outfit", JsonOut.str(outfit)), ("backdrop", backdrop ? "true" : "false"), ("shot", JsonOut.str(shot)),
-                ("build", JsonOut.str(build)),
-            };
-            if (delay.HasValue) fields.Add(("delay", Num(delay.Value)));
-            if (every.HasValue) fields.Add(("every", Num(every.Value)));
-            fields.Add(("samples", JsonOut.arr(replay.samples.Select(Json))));
-            return JsonOut.obj(fields.ToArray());
-        }
-
-        static string Json(ReplaySample s)
-        {
-            var fields = new List<(string k, string v)>
-            {
-                ("t", Num(s.t)), ("x", Num(s.x)), ("y", Num(s.y)), ("z", Num(s.z)), ("h", Num(s.h)), ("lg", Num(s.lg)),
-                ("e", Num(s.e)), ("f", Num(s.f)), ("hd", Num(s.hd)), ("vx", Num(s.vx)), ("vy", Num(s.vy)), ("vz", Num(s.vz)),
-                ("ln", Num(s.ln)), ("fl", Num(s.fl)), ("sq", Num(s.sq)), ("jc", Num(s.jc)), ("on", Num(s.on)), ("hc", Num(s.hc)),
-                ("cf", Num(s.cf)), ("cs", Num(s.cs)),
-            };
-            if (s.ph != 0) fields.Add(("ph", Num(s.ph)));
-            return JsonOut.obj(fields.ToArray());
-        }
-
-        static string Num(double v) => JsonOut.num(Math.Round(v, 4, MidpointRounding.AwayFromZero));
+        /// <summary>the take as a version 1 file (what <see cref="parse"/> reads back)</summary>
+        public string ToJson() => GameJson.Write(this, Places);
     }
 
     /// <summary>
@@ -105,20 +77,21 @@ namespace SnowboardAnywhere.Sim
     /// The game's hand-made `attract/index.json` (keyed by slug; the TS game's `game/public/attract/`) wins; a resort it
     /// has no entry for takes its pack's own `attract/index.json` (FEAT-175), with the files read from the pack.
     /// </summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public sealed class AttractEntry
     {
         public string dir;
-        public string[] ghosts = new string[0], stills = new string[0];
-        public bool shots;
+        [JsonProperty] public string[] ghosts = new string[0], stills = new string[0];
+        [JsonProperty] public bool shots;
         /// <summary>the Unity still layer, `engines.unity` (MapPacker pack-format: Stills per engine), or null</summary>
-        public Dictionary<string, object> unity;
+        public JObject unity;
+        [JsonProperty("engines")] JToken Engines { set => unity = (value as JObject)?["unity"] as JObject; }
 
         /// <summary>the entry for `slug` (null when neither has one): `gameDir` the game's attract folder (or null), `packDir` the pack's folder</summary>
         public static AttractEntry find(string gameDir, string slug, string packDir)
         {
-            if (gameDir != null && read(Path.Combine(gameDir, "index.json")) is Dictionary<string, object> man
-                && man.TryGetValue(slug, out var e) && e is Dictionary<string, object> mine)
-                return from(mine, Path.Combine(gameDir, slug));
+            var man = gameDir == null ? null : GameJson.ReadFile<JObject>(Path.Combine(gameDir, "index.json"));
+            if (man?[slug] is JObject mine) return from(mine, Path.Combine(gameDir, slug));
             return ofPack(packDir);
         }
 
@@ -126,24 +99,14 @@ namespace SnowboardAnywhere.Sim
         public static AttractEntry ofPack(string packDir)
         {
             string own = packDir == null ? null : Path.Combine(packDir, "attract");
-            return own != null && read(Path.Combine(own, "index.json")) is Dictionary<string, object> pe ? from(pe, own) : null;
+            return own != null && GameJson.ReadFile<JObject>(Path.Combine(own, "index.json")) is JObject pe ? from(pe, own) : null;
         }
 
-        static object read(string path)
+        static AttractEntry from(JObject saved, string dir)
         {
-            try { return File.Exists(path) ? JsonOut.parse(File.ReadAllText(path)) : null; }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
-        }
-
-        static AttractEntry from(Dictionary<string, object> o, string dir)
-        {
-            string[] texts(string k) => o.TryGetValue(k, out var v) && v is List<object> a ? a.OfType<string>().ToArray() : new string[0];
-            var engines = o.TryGetValue("engines", out var en) ? en as Dictionary<string, object> : null;
-            return new AttractEntry
-            {
-                dir = dir, ghosts = texts("ghosts"), stills = texts("stills"), shots = o.TryGetValue("shots", out var s) && s is bool b && b,
-                unity = engines != null && engines.TryGetValue("unity", out var u) ? u as Dictionary<string, object> : null,
-            };
+            var e = GameJson.To<AttractEntry>(saved);
+            e.dir = dir;
+            return e;
         }
 
         /// <summary>every take that loads, in the entry's order (a missing or broken file is left out, as TS does)</summary>

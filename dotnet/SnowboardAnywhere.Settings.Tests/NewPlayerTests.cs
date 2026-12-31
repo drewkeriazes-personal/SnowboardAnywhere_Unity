@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Settings.Tests
             return Game.UI.Settings.Load(store);
         }
 
-        static object Model(Game.UI.Settings s) => s.obj("outfit")["model"];
+        static object Model(Game.UI.Settings s) => s.Outfit["model"];
 
         /// <summary>
         /// a save from before v4 was the default moves to it once, since it can't say whether Original was picked; a later pick
@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ASavedOriginalMovesToV4Once()
         {
             var s = FromJson("{\"v\":1,\"outfit\":{\"model\":\"original\",\"head\":\"hood\"}}");
-            Assert.AreEqual(("v4", "hood"), (Model(s), s.obj("outfit")["head"]), "moved, the rest of the outfit kept");
+            Assert.AreEqual(("v4", "hood"), (Model(s), s.Outfit["head"]), "moved, the rest of the outfit kept");
             Assert.AreEqual("v4", Model(FromJson(s.json)), "and at the next start");
             PickedOriginalStays(s);
         }
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Settings.Tests
             SettingsRows.ById("outfit.model").set(s, "original");
             for (int start = 0; start < 2; start++) s = FromJson(s.json);
             Assert.AreEqual("original", Model(s), "picked after the move");
-            Assert.AreEqual(RiderModel.Original, RiderLook.FromOutfit(s.obj("outfit")).Model);
+            Assert.AreEqual(RiderModel.Original, RiderLook.FromOutfit(s.Outfit).Model);
         }
 
         /// <summary>

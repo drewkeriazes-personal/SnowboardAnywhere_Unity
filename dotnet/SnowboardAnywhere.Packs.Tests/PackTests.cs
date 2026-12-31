@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(lib.Find("vail"), Is.EqualTo(install));
             Assert.That(Directory.GetFileSystemEntries(install).Select(Path.GetFileName), Is.EquivalentTo(new[] { "vail" }), "no leftovers");
             var mark = File.ReadAllText(Path.Combine(install, "vail", PackInstall.MARKER));
-            StringAssert.Contains($"\"sha256\":\"{FakePack.Sha(zip)}\"", mark);
+            StringAssert.StartsWith($"{{\"version\":1,\"sha256\":\"{FakePack.Sha(zip)}\",\"build\":", mark);
 
             row = await RowOf("vail");
             Assert.That((row.note, row.act), Is.EqualTo(("", RowAct.load)));
@@ -158,6 +158,23 @@ namespace SnowboardAnywhere.Packs.Tests
             var j = await Get("vail");
             Assert.That((j.phase, j.error), Is.EqualTo(("error", "the published vail pack is format 0, this game reads 1: it needs a rebuild and a new release")));
         }
+
+        [Test]
+        public void ACatalogReadsPastABrokenEntry()
+        {
+            var cat = Catalog.Parse("{\"formatVersion\":1,\"resorts\":[3,null,{\"slug\":\"a\",\"name\":7,\"pack\":\"x\"},"
+                + "{\"slug\":\"b\",\"pack\":{\"version\":2.0,\"bytes\":4294967296,\"url\":null}}],\"test\":{}}");
+            Assert.That(cat.resorts.Select(e => (e.slug, e.name, e.pack != null)),
+                Is.EqualTo(new[] { ("a", (string)null, false), ("b", null, true) }));
+            Assert.That((cat.resorts[1].pack.version, cat.resorts[1].pack.bytes), Is.EqualTo((2, 4294967296L)));
+            Assert.That(cat.test, Is.Empty);
+        }
+
+        [TestCase("not json", "catalog: not a JSON object")]
+        [TestCase("[]", "catalog: not a JSON object")]
+        [TestCase("{\"resorts\":{}}", "catalog: no resorts list")]
+        public void ACatalogOfAnotherShapeSaysSo(string json, string why) =>
+            Assert.That(Assert.Throws<FormatException>(() => Catalog.Parse(json)).Message, Is.EqualTo(why));
 
         [Test]
         public void ARangeReadsEachFormatInIt()

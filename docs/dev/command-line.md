@@ -130,5 +130,8 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-dualsenseTest` | flag | boot | the DualSense test panel |
 | `-quitAfter` | number >= 0 | boot | quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |
 | `-get` | a slug | boot | on the first-run screen (no pack to load), pick that resort's row once the list is in: it downloads and opens. An unlisted slug logs `FirstRun: -get <slug> is not a resort in the list`. Ignored when a resort loads (the smoke test's `-FreshInstall`) |
+| `-noUpdate` | flag | boot | do not look for a newer release of the game at this start ([Self-update](app.md#self-update)). Any option but `-pack`, `-packs`, `-mute` and Unity's window flags does the same |
+| `-updated` | a version | boot | given by the updater when it opens the new version: no check at this start, and the menu says so once |
+| `-updateFailed` | the reason | boot | given by the updater when it put the old version back: no check at this start, and the menu says why |
 
 Not ported: `headless`, `menuframe`, `account`, `touch`, `treelines` and `shadowahead` (`GameOptions.NotPorted` has each reason). TS `hosted` is not an option: it is the build type.

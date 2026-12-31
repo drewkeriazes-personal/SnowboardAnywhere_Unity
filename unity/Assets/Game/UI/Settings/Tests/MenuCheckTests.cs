@@ -120,15 +120,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 .Where(r => (string)r.userData == label).First().Query<Button>(className: "key").ToList()[i];
 
         /// <summary>a keymap (`keys` or `padKeys`) as one comparable line</summary>
-        static string Bound(Dictionary<string, object> map) => string.Join(";", map.OrderBy(kv => kv.Key, StringComparer.Ordinal)
-            .Select(kv => kv.Key + "=" + string.Join(",", ((List<object>)kv.Value).Select(x => x?.ToString()))));
+        static string Bound<T>(Dictionary<string, List<T>> map) => string.Join(";", map.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => kv.Key + "=" + string.Join(",", kv.Value)));
 
         [UnityTest]
         public IEnumerator EscWhileASlotListensCancelsOnlyTheSlot()
         {
             yield return Open("controls");
             const string jump = "jump (hold, release)";
-            string keyBefore = Slot(jump, 0).text, keysBefore = Bound(screen.s.obj("keys"));
+            string keyBefore = Slot(jump, 0).text, keysBefore = Bound(screen.s.KeyMap);
             screen.screen.Focus(Slot(jump, 0));
             yield return Tap(kb.enterKey);
             Assert.AreEqual("...", Slot(jump, 0).text, "Enter on a slot listens");
@@ -137,9 +137,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(screen.isOpen, "Esc cancels only the slot: the settings stay open");
             Assert.False(MenuNav.suspended, "the menus have the keys again");
             Assert.AreEqual(keyBefore, Slot(jump, 0).text, "the slot shows its key again");
-            Assert.AreEqual(keysBefore, Bound(screen.s.obj("keys")), "Escape is never bound");
+            Assert.AreEqual(keysBefore, Bound(screen.s.KeyMap), "Escape is never bound");
 
-            string padBefore = Slot(jump, 0, true).text, padKeysBefore = Bound(screen.s.obj("padKeys"));
+            string padBefore = Slot(jump, 0, true).text, padKeysBefore = Bound(screen.s.PadMap);
             screen.screen.Focus(Slot(jump, 0, true));
             yield return Tap(kb.enterKey);
             Assert.AreEqual("...", Slot(jump, 0, true).text, "a controller slot listens too");
@@ -147,7 +147,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(screen.isOpen, "Esc cancels only the controller slot");
             Assert.False(MenuNav.suspended);
             Assert.AreEqual(padBefore, Slot(jump, 0, true).text);
-            Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")));
+            Assert.AreEqual(padKeysBefore, Bound(screen.s.PadMap));
         }
 
         [UnityTest]
@@ -289,7 +289,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             root.Add(pause.el);
             pause.closeSettings = screen.Close; // SettingsFlow's wiring
             const string jump = "jump (hold, release)";
-            string keysBefore = Bound(screen.s.obj("keys")), padKeysBefore = Bound(screen.s.obj("padKeys"));
+            string keysBefore = Bound(screen.s.KeyMap), padKeysBefore = Bound(screen.s.PadMap);
             bool shadows = screen.s.on("shadows");
 
             IEnumerator OverThePause()
@@ -314,7 +314,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.False(screen.isOpen, "the settings close with the pause");
             Assert.False(MenuNav.suspended, "the slot stops listening: the menus have the keys again");
             yield return Tap(kb.jKey);
-            Assert.AreEqual(keysBefore, Bound(screen.s.obj("keys")), "the next key is not bound");
+            Assert.AreEqual(keysBefore, Bound(screen.s.KeyMap), "the next key is not bound");
             Assert.AreEqual(shadows, Settings.Load(store).on("shadows"), "the waiting change is dropped, not saved");
 
             yield return OverThePause();
@@ -326,7 +326,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             pause.Hide(); // then the ride's paused frame resumes on it
             Assert.False(screen.isOpen);
             Assert.False(MenuNav.suspended);
-            Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")), "Start is never bound");
+            Assert.AreEqual(padKeysBefore, Bound(screen.s.PadMap), "Start is never bound");
         }
 
         /// <summary>the pause menu over a free ride, alone (its Settings is the App test's), on the clock given</summary>

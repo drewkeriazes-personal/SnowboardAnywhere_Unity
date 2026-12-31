@@ -10,6 +10,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../SnowboardAnywhere.Pack.Tests/FixtureJson.cs" Link="FixtureJson.cs" />
     <Compile Include="../../unity/Assets/Game/App/MusicFlow.cs" />
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />
@@ -54,6 +55,7 @@
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/People/Wardrobe.cs" />
     <Compile Include="../../unity/Assets/Game/People/WayFinder.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
@@ -76,6 +78,8 @@
     <Compile Include="../../unity/Assets/Game/Props/GatewayKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignPlace.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/UnloadSignKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/UnloadSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/TrailSignStyle.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SignTrees.cs" />

@@ -42,15 +42,47 @@ namespace SnowboardAnywhere.Game.Props
                     (float)(low + (g.Low + v * g.High) * k), (float)z));
         }
 
-        void Glyph(SignGlyph g, (float, float, float) colour, Func<double, double, Float3> at)
+        /// <summary>
+        /// the line round a panel `wide` by `high` m about (x, y): the "frame" symbol with its corners as if it were `side` m
+        /// across, and its sides stretched between them
+        /// </summary>
+        public void Frame(double x, double y, double z, double wide, double high, double side, (float, float, float) colour)
+        {
+            // past the corners' round and the field round it, short of the middle
+            const double Corner = 0.35;
+            var g = _font.Symbol("frame");
+            double k = side / _font.Em, pad = -g.Left * k, corner = Corner * g.Wide * k;
+            var cuts = new[] { 0, Corner, 1 - Corner, 1 };
+            double[] Stops(double middle, double size) => new[]
+            {
+                middle - size / 2 - pad, middle - size / 2 - pad + corner, middle + size / 2 + pad - corner, middle + size / 2 + pad,
+            };
+            double[] xs = Stops(x, wide), ys = Stops(y, high);
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++)
+                {
+                    if (i == 1 && j == 1) continue; // nothing is printed inside the line
+                    Cell(g, (cuts[i], cuts[i + 1]), (cuts[j], cuts[j + 1]), colour, (u, v) =>
+                        new Float3((float)xs[u == cuts[i] ? i : i + 1], (float)ys[v == cuts[j] ? j : j + 1], (float)z));
+                }
+        }
+
+        void Glyph(SignGlyph g, (float, float, float) colour, Func<double, double, Float3> at) => Cell(g, (0, 1), (0, 1), colour, at);
+
+        /// <summary>the part of a glyph's box between two shares of its width and of its height</summary>
+        void Cell(SignGlyph g, (double from, double to) across, (double from, double to) up, (float, float, float) colour,
+            Func<double, double, Float3> at)
         {
             int o = Pos.Count;
             float side = _font.Side;
-            foreach (var (u, v) in new[] { (0, 0), (0, 1), (1, 1), (1, 0) })
+            foreach (var (u, v) in new[]
+            {
+                (across.from, up.from), (across.from, up.to), (across.to, up.to), (across.to, up.from),
+            })
             {
                 Pos.Add(at(u, v));
                 // the picture's first row is v = 1
-                Uv.Add(((g.X + u * g.Wide) / side, 1 - (g.Y + (1 - v) * g.High) / side));
+                Uv.Add(((float)(g.X + u * g.Wide) / side, 1 - (float)(g.Y + (1 - v) * g.High) / side));
                 Col.Add(colour);
             }
             Tri.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });

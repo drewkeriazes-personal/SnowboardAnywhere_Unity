@@ -89,7 +89,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             bool skis = Args.Has("-skis");
             var rider = new Rider(new PlaneGround(0), null) { Discipline = skis ? Discipline.Ski : Discipline.Board };
-            var look = RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = Args.Get("-model") ?? "original" });
+            var look = RiderLook.FromOutfit(new Outfit { ["model"] = Args.Get("-model") ?? "original" });
             var only = Args.Get("-only")?.Split(',');
             if (only != null) states = Array.FindAll(states, st => Array.IndexOf(only, st.name) >= 0);
             int code = 0;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Sky;
@@ -67,9 +68,11 @@ namespace SnowboardAnywhere.Game.EditorTools
         public IReadOnlyList<JibShape> Jibs { get; set; }
         /// <summary>the parks as laid, once the same step has; null with none</summary>
         public PackParks Parks { get; set; }
-        /// <summary>the lifts, once theirs has</summary>
-        public ILiftNetwork Lifts { get; set; }
-        /// <summary>their towers, likewise</summary>
+        /// <summary>the lifts, once theirs has (none: null)</summary>
+        public IReadOnlyList<LiftRuntime> Lifts { get; set; }
+        /// <summary>the network they are in, for a step that seats riders on them</summary>
+        public ILiftNetwork LiftNetwork { get; set; }
+        /// <summary>their towers</summary>
         public Func<IEnumerable<double[]>> Towers { get; set; }
         /// <summary>the sky the view's rider hides from the snow, or null with none in it</summary>
         public RiderShade RiderShade { get; set; }

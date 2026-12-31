@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             if (!System.IO.File.Exists(System.IO.Path.Combine(dir, "meta.json"))) Assert.Ignore($"no vail pack at {dir} (set SBA_PACKS)");
             var p = PackReader.Load(dir);
             Assert.That(p.Meta.Build, Is.EqualTo(build), "vail: not the build the vectors were printed from");
-            p.Cover.LoadAll(); p.Mid.LoadAll(); p.Far.LoadAll();
+            p.Cover.HoldPixels(); p.Cover.LoadAll(); p.Cover.ReleasePixels(); // as once their textures are made
+            p.Mid.LoadAll(); p.Far.LoadAll();
             return vail = p;
         }
 

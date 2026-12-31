@@ -67,6 +67,8 @@ namespace SnowboardAnywhere.Pack
                 for (int tx = 0; tx < Meta.TilesX; tx++) LoadTile(tx, ty);
         }
 
+        public bool IsLoaded(int tx, int ty) => tiles.Get(tx, ty) != null;
+
         /// <summary>True when the tile under (x, y) is loaded.</summary>
         public bool Has(double x, double y)
         {

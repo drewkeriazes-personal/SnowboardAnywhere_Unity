@@ -114,6 +114,17 @@ namespace SnowboardAnywhere.Trees.Tests
         }
 
         [Test]
+        public void AStagedCellKeepsWhatTheRiderTouches()
+        {
+            TreeCell c = Cell(), whole = Cell();
+            c.DropDrawn();
+            Assert.That(new object[] { c.Yaw, c.Tint, c.Thin, c.Grow, c.Variant }, Is.All.Null, "the instances have them");
+            Assert.That((c.Records, c.Crown, c.Species), Is.EqualTo((whole.Records, whole.Crown, whole.Species)));
+            Assert.That((c.Trim, c.Lean), Is.EqualTo((whole.Trim, whole.Lean)));
+            Assert.That(c.Count, Is.EqualTo(2));
+        }
+
+        [Test]
         public void ExtraCarriesTheKitInTheThinningByte()
         {
             var pos = new Float3(1.5f, -2.25f, 3);
