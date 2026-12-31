@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.People
         // the bake being built: by piece, its vertices, where each one's colour is, and its triangles
         readonly (List<Vector3> v, List<Vector2> uv, List<int> t)[] bake =
             System.Array.ConvertAll(new int[Pieces], _ => (new List<Vector3>(), new List<Vector2>(), new List<int>()));
-        /// <summary>the body's vertices made twice where a sleeve meets the jacket, which shade as one</summary>
+        /// <summary>the vertices made twice where a sleeve meets the jacket, which shade as one</summary>
         readonly List<(int, int)> seams = new List<(int, int)>();
         /// <summary>the wardrobe row being baked</summary>
         int row;
@@ -76,7 +76,9 @@ namespace SnowboardAnywhere.Game.People
             Material.SetFloat("_Metallic", 0);
         }
 
-        const int Pieces = (int)PersonPiece.Mitts + 1, Parts = (int)PersonPart.Sleeves + 1;
+        const int Pieces = (int)PersonPiece.Mitts + 1, Parts = (int)PersonPart.Gear + 1;
+        /// <summary>a sleeve begins where the arm carries this much of the jacket</summary>
+        const float SleeveFrom = 0.5f;
 
         /// <summary>every row's colours, a texel a part, and each part's smoothness in the alpha</summary>
         static Texture2D Palette()
@@ -478,8 +480,9 @@ namespace SnowboardAnywhere.Game.People
                     // Board slot): no colour of its own, or a cabin rider would bake an empty board submesh
                     if (mesh.GetSubMesh(sub).indexCount == 0) continue;
                     int slot = System.Array.IndexOf(slots, mats[Mathf.Min(sub, mats.Length - 1)]);
-                    // a pole's shaft is in the helmet's slot: here it goes with its basket, not with whatever is on the head
-                    if (slot == (int)M.Helmet && r.name.StartsWith("pole")) slot = (int)M.Boots;
+                    // a pole's shaft is in the helmet's slot and the bindings in the boots': here they are gear, in one dark colour
+                    bool gear = r.name.StartsWith("pole") || r.name.StartsWith("binding");
+                    if (gear) slot = (int)PersonPart.Gear;
                     bool head = slot == (int)M.Helmet, spare = head || slot == (int)M.Gloves;
                     if (k.keep == Keep.Spares && !spare) continue;
                     var piece = k.keep == Keep.Person || !spare ? PersonPiece.Body
@@ -487,25 +490,44 @@ namespace SnowboardAnywhere.Game.People
                         : head ? PersonPiece.Helmet : PersonPiece.Gloves;
                     var into = bake[(int)piece];
                     mesh.GetTriangles(tris, sub);
-                    var cloth = new Dictionary<int, int>();
-                    var arms = new Dictionary<int, int>();
+                    var made = new Dictionary<(int, int, bool), int>();
                     bool jacket = slot == (int)M.Jacket && sleeve != null;
                     for (int i = 0; i < tris.Count; i += 3)
                     {
-                        bool onArm = jacket && OnArm(tris[i]) + OnArm(tris[i + 1]) + OnArm(tris[i + 2]) >= 2;
-                        for (int c = i; c < i + 3; c++) into.t.Add(Vertex(tris[c], onArm));
+                        int a = tris[i], b = tris[i + 1], c = tris[i + 2];
+                        bool aOn = OnArm(a) >= SleeveFrom, bOn = OnArm(b) >= SleeveFrom, cOn = OnArm(c) >= SleeveFrom;
+                        if (aOn == bOn && bOn == cOn)
+                        {
+                            into.t.Add(Vertex(a, a, aOn)); into.t.Add(Vertex(b, b, aOn)); into.t.Add(Vertex(c, c, aOn));
+                            continue;
+                        }
+                        // the seam runs through it: round to where `a` is the corner on its own, then cut both edges from it
+                        if (aOn == bOn) (a, b, c, aOn) = (c, a, b, cOn);
+                        else if (aOn == cOn) (a, b, c, aOn) = (b, c, a, bOn);
+                        into.t.Add(Vertex(a, a, aOn)); into.t.Add(Vertex(a, b, aOn)); into.t.Add(Vertex(a, c, aOn));
+                        into.t.Add(Vertex(a, b, !aOn)); into.t.Add(Vertex(b, b, !aOn)); into.t.Add(Vertex(c, c, !aOn));
+                        into.t.Add(Vertex(a, b, !aOn)); into.t.Add(Vertex(c, c, !aOn)); into.t.Add(Vertex(a, c, !aOn));
                     }
 
-                    int OnArm(int vi) => sleeve[weights[vi].boneIndex0] ? 1 : 0;
-
-                    int Vertex(int vi, bool onArm)
+                    // how much of a vertex the arm carries (0 to 1)
+                    float OnArm(int vi)
                     {
-                        var map = onArm ? arms : cloth;
-                        if (map.TryGetValue(vi, out int ni)) return ni;
-                        map[vi] = ni = into.v.Count;
-                        if ((onArm ? cloth : arms).TryGetValue(vi, out int twin)) seams.Add((twin, ni));
+                        if (!jacket) return 0;
+                        var w = weights[vi];
+                        return (sleeve[w.boneIndex0] ? w.weight0 : 0) + (sleeve[w.boneIndex1] ? w.weight1 : 0)
+                            + (sleeve[w.boneIndex2] ? w.weight2 : 0) + (sleeve[w.boneIndex3] ? w.weight3 : 0);
+                    }
+
+                    // the vertex where the seam crosses the edge from `p` to `q`, one for each side; p is q: that one
+                    int Vertex(int p, int q, bool onArm)
+                    {
+                        if (p > q) (p, q) = (q, p);
+                        if (made.TryGetValue((p, q, onArm), out int ni)) return ni;
+                        made[(p, q, onArm)] = ni = into.v.Count;
+                        if (made.TryGetValue((p, q, !onArm), out int twin)) seams.Add((twin, ni));
                         into.uv.Add(Texel(onArm ? PersonPart.Sleeves : (PersonPart)slot, row));
-                        into.v.Add(Placed(vi));
+                        into.v.Add(p == q ? Placed(p)
+                            : Vector3.Lerp(Placed(p), Placed(q), Mathf.InverseLerp(OnArm(p), OnArm(q), SleeveFrom)));
                         return ni;
                     }
 

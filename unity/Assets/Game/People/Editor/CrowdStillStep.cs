@@ -2,6 +2,7 @@ using System;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Props;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -36,6 +37,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             double h = eye.h * Math.PI / 180;
             for (double t = 0; t < scene.Args.Number("-crowdtime", 40); t += Dt) _crowd.Step(Dt, you, Math.Sin(h), Math.Cos(h), false);
             _view = CrowdView.Create(_crowd, null, (LiftNetwork)scene.Lifts);
+            _view.Model = RiderModel.V4; // the game's default
         }
 
         public override void AfterRender(StillScene scene, EyePose eye)

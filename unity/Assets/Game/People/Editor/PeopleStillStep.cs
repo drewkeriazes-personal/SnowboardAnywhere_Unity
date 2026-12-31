@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Game.People.EditorTools
             bool tricks = scene.Args.Has("-withtricks"), wardrobe = scene.Args.Has("-withwardrobe");
             if (!tricks && !wardrobe && !scene.Args.Has("-withpeople")) return;
             _root = new GameObject("people");
-            _bake = new PeopleBake(_root.transform);
+            _bake = new PeopleBake(_root.transform) { Model = RiderModel.V4 }; // the game's default
             double h = eye.h * Math.PI / 180;
             if (tricks)
             {

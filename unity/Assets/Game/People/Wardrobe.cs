@@ -4,8 +4,9 @@ using SnowboardAnywhere.Game.RiderBody;
 
 namespace SnowboardAnywhere.Game.People
 {
-    /// <summary>a part of a person with a colour of its own: RiderRig's material slots in their order, then the jacket's sleeves</summary>
-    public enum PersonPart { Jacket, Pants, Head, Hands, Boots, Board, Skin, Goggles, Sleeves }
+    /// <summary>a part of a person with a colour of its own: RiderRig's material slots in their order, then two of
+    /// its own: the jacket's sleeves, and the bindings and poles</summary>
+    public enum PersonPart { Jacket, Pants, Head, Hands, Boots, Board, Skin, Goggles, Sleeves, Gear }
 
     /// <summary>What one of the other people on the mountain wears: a colour (hex) for each part, and which head and hand piece</summary>
     public sealed class Outfit
@@ -117,6 +118,7 @@ namespace SnowboardAnywhere.Game.People
                 PersonPart.Hands => o.Hands,
                 PersonPart.Board => o.Board,
                 PersonPart.Boots => Boots[kind],
+                PersonPart.Gear => Boots[0],
                 PersonPart.Skin => Skins[kind],
                 PersonPart.Goggles => Lenses[kind],
                 _ => throw new ArgumentOutOfRangeException(nameof(part)),
