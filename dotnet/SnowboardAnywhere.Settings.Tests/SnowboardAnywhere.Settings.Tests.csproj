@@ -28,6 +28,8 @@
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/DoublePress.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/PauseText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/FunStuff/FunList.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/FunStuff/FunState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/RowStep.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsEditor.cs" />
   </ItemGroup>

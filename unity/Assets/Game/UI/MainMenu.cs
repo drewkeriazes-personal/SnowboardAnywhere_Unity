@@ -32,6 +32,10 @@ namespace SnowboardAnywhere.Game.UI
         public event Action<string> OpenSettings;
         /// <summary>Gear, in the corner: the gear room (the app says so on the note line while the resort still loads)</summary>
         public event Action OpenGear;
+        /// <summary>What's new, under RIDE: the page of what came out lately</summary>
+        public event Action OpenFun;
+        /// <summary>how many of them are new and the names to show, asked each time the link is drawn</summary>
+        public Func<(int count, string names)> FunNews { get; set; }
         /// <summary>Quit, in the corner: close the game</summary>
         public event Action QuitGame;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
@@ -45,7 +49,7 @@ namespace SnowboardAnywhere.Game.UI
         public string note => noteEl.text;
 
         readonly Button ride;
-        readonly Label rideMode, noteEl, loadLabel;
+        readonly Label rideMode, noteEl, loadLabel, newsCount, newsNames;
         readonly VisualElement loadFill, seg;
         /// <summary>RIDE or the map pressed while loading (TS waiting)</summary>
         Action<Mode> waiting;
@@ -88,6 +92,13 @@ namespace SnowboardAnywhere.Game.UI
             resetEl = Link(start, "reset to resort start", () => ResetStart?.Invoke());
             resetEl.style.display = DisplayStyle.None;
             noteEl = Text(go, "note", "");
+            var news = new Button(() => OpenFun?.Invoke()) { name = "fun-link" };
+            news.AddToClassList("news");
+            go.Add(news);
+            var newsHead = Add(news, "news-head");
+            Text(newsHead, "news-title", "WHAT'S NEW ›");
+            newsCount = Text(newsHead, "news-count", "");
+            newsNames = Text(news, "news-names", "");
 
             Add(el, "spacer");
             // the card row scrolls sideways where it does not fit (TS #menu .cards overflow-x: auto, narrow)
@@ -200,6 +211,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.style.display = DisplayStyle.Flex;
             Note("");
+            ShowNews();
             nav.Focus(ride);
         }
 
@@ -217,6 +229,15 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (!ready) { waiting = m => Map?.Invoke(m); ride.Q<Label>("ride-label").text = "LOADING..."; return; }
             Map?.Invoke(mode);
+        }
+
+        /// <summary>the What's new link with how many and which, asked again after one may have been tried</summary>
+        public void ShowNews()
+        {
+            var (count, names) = FunNews?.Invoke() ?? (0, "");
+            newsCount.text = FunState.CountText(count).ToUpperInvariant();
+            newsCount.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            newsNames.text = names;
         }
 
         public void PressGear() => OpenGear?.Invoke();

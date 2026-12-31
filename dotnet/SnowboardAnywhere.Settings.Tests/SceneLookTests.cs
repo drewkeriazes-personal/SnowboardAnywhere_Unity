@@ -3,6 +3,7 @@ using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Settings.Tests
@@ -50,6 +51,19 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(SnowDay.mid, Look("snowDay", "9").Day);
             Assert.AreEqual(SnowDay.mid, Look("snowDay", "slush").Day);
             Assert.AreEqual(SnowDay.spring, Look("snowDay", "Spring").Day);
+        }
+
+        /// <summary>the What's new page's night: over the saved hour, under the menu shot's and the replay viewer's</summary>
+        [Test]
+        public void NightHeldForTheRideLeavesTheSettingAlone()
+        {
+            var s = S();
+            s["timeOfDay"] = 9.5;
+            var l = SceneLook.Of(s, None, null, night: true);
+            Assert.AreEqual((SkyClock.Mode.Hour, SkyClock.Preset.Night), (l.Clock, l.Preset));
+            Assert.AreEqual(9.5, s["timeOfDay"]);
+            Assert.AreEqual(15.0, SceneLook.Of(s, None, 15, night: true).Hour);
+            Assert.AreEqual(SkyClock.Preset.None, SceneLook.Of(s, None, null, ShotConditions.Default, true).Preset);
         }
 
         [Test]

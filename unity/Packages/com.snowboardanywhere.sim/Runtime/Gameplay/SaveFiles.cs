@@ -63,7 +63,8 @@ namespace SnowboardAnywhere.Sim
     /// docs/developer-guide.md > Save export) into a save store. Each save goes in under its own key with its JSON; a
     /// legacy `ghost:&lt;slug&gt;:&lt;course&gt;` best goes to its jump mode's key (TimeTrial.legacyMode), as TS moves it on load.
     /// Where the store already has a save, the better one stays: the faster time trial best, the higher Outrun score and
-    /// press, and per run the faster time and the higher top speed. The rest (the day's totals, favourites, drop-in
+    /// press, and per run the faster time and the higher top speed; what was tried on either side
+    /// stays tried. The rest (the day's totals, favourites, drop-in
     /// starts) are replaced by the file's.
     /// </summary>
     public static class SaveImport
@@ -71,7 +72,9 @@ namespace SnowboardAnywhere.Sim
         public const string FORMAT = "snowboardanywhere-saves";
         public const int VERSION = 1;
         public static readonly string[] PREFIXES = { "ghost:", "outrun:", "pressBest:", "spawn:" };
-        public static readonly string[] KEYS = { "run-pbs", "session-day", "favoriteResorts" };
+        public static readonly string[] KEYS = { "run-pbs", "session-day", "favoriteResorts", FunTried };
+        /// <summary>the ids of the What's new page's things already tried, a JSON list; the browser game has none</summary>
+        public const string FunTried = "funTried";
 
         public sealed class Result
         {
@@ -157,6 +160,11 @@ namespace SnowboardAnywhere.Sim
                     };
                 }
                 return all;
+            }
+            if (key == FunTried)
+            {
+                if (!(got is List<object> more)) return null;
+                return (have as List<object> ?? new List<object>()).Concat(more).OfType<string>().Distinct().Cast<object>().ToList();
             }
             return got;
         }

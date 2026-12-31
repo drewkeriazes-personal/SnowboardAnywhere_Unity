@@ -157,10 +157,18 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>where a zone drops the rider: the ground and the trees there brought in, then TS LiftRide's spot</summary>
         double[] DropSpot(DropZone z)
         {
+            return DropZones.Spot(z, SpotsRound(z.x, z.y));
+        }
+
+        /// <summary>the clear snow nearest (x, y), facing downhill: [x, y, heading in radians]</summary>
+        public double[] ClearSnow(double x, double y) => SpotsRound(x, y).dropSpot(x, y);
+
+        LiftRide SpotsRound(double x, double y)
+        {
             var session = _rides.EnsureSession();
             _dropSpots ??= new LiftRide(session.Ground, _resort.Pack.Features.Buildings, null, session.Colliders.Collider.blocked);
-            session.Surround(z.x, z.y);
-            return DropZones.Spot(z, _dropSpots);
+            session.Surround(x, y);
+            return _dropSpots;
         }
 
         /// <summary>

@@ -383,7 +383,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 reached.Add(Id(pause.screen.focused));
             }
             TestContext.WriteLine(string.Join(", ", reached));
-            CollectionAssert.IsSubsetOf(new[] { "resume", "restart", "map", "mode", "replay", "settings", "q-camera", "q-clouds", "q-timeOfDay", "q-playlist", "quit" }, reached);
+            CollectionAssert.IsSubsetOf(new[] { "resume", "restart", "map", "mode", "replay", "gear", "fun", "settings", "q-camera", "q-clouds", "q-timeOfDay", "q-playlist", "quit" }, reached);
             // right past the last sky opens Weather; its rows come into the walk
             pause.screen.Focus(pause.el.Q("q-clouds"));
             for (int i = 0; i < 10; i++) yield return Tap(pad.dpad.right);

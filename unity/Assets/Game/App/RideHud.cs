@@ -36,6 +36,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a made-up moment shown instead of the rider's own, for the stills (<see cref="GaugeStills"/>)</summary>
         public GaugePose Pose { get; set; }
 
+        /// <summary><see cref="RideHints.LiftTip"/></summary>
+        public Func<string> LiftTip { set => _hints.LiftTip = value; }
+
         /// <summary>the session's start cleared Settings' key layout note (it shows once): save the settings</summary>
         public event Action KeysNoteShown;
 

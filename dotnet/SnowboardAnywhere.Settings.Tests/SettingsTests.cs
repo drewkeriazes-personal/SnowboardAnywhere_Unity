@@ -27,11 +27,11 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
-        static readonly string[] OwnSections = { "gameplay/Time trial", "graphics/Display" };
+        static readonly string[] OwnSections = { "gameplay/Time trial", "gameplay/Tips", "graphics/Display" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
         /// a setting of Unity's own, or a season that also buries the rock</summary>
         static readonly string[] OwnDesc =
@@ -255,8 +255,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }
 
-        /// <summary>what a save gets on loading that TS does not know: the new rider, the one stick dead zone and the quiet HUD</summary>
-        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"stickDeadDefault\":2", ",\"hud\":\"quiet\"" };
+        /// <summary>what a save gets on loading that TS does not know: the new rider, one dead zone, the quiet HUD and the line assist</summary>
+        static readonly string[] Moved = { ",\"riderModelDefault\":2", ",\"stickDeadDefault\":2", ",\"hud\":\"quiet\"", ",\"lineAssist\":true" };
 
         /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
         [Test]
