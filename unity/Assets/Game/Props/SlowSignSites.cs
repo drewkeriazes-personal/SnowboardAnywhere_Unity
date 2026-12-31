@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Game.Props
     /// A site is the bottom end of a green or blue run that merges into another run or comes near a lift's bottom, set a
     /// little uphill and off to the side; a hash of the run's id (U-20's Hash.fnv01) keeps a share, SPACING apart.
     /// Distances use DetMath: the sites are seeded placement and PeoplePlan clears people from them, so they stay TS's.
+    /// TS read every run; here only those people snowboard count, as a row's own run and as one it merges into.
     /// </summary>
     public static class SlowSignSites
     {
@@ -116,7 +117,7 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = 0; i < f.Runs.Count; i++)
             {
                 var r = f.Runs[i];
-                if (r.Area || r.Points == null || r.Points.Length < 2) continue;
+                if (!r.Ridden || r.Area || r.Points == null || r.Points.Length < 2) continue;
                 var pts = r.Points.Select(p => new[] { p[0], p[1], p.Length > 2 ? p[2] : 0 }).ToArray();
                 if (pts[0][2] < pts[pts.Length - 1][2]) Array.Reverse(pts);
                 live.Add(new Way { i = i, key = r.Name ?? $"#{i}", pts = pts, len = PolyLength(pts), top = pts[0], bot = pts[pts.Length - 1] });
