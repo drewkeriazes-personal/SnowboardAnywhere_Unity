@@ -47,8 +47,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 music.ScratchStop();
                 Assert.That(p.Held, Is.True);
                 var src = go.GetComponent<AudioSource>();
-                for (int f = 0; f < 600 && (src.clip == null || src.clip.name == "Jukebox"); f++) { p.Tick(); yield return null; }
-                Assert.That(src.clip, Is.Not.Null, "the track loads");
+                yield return MusicPlayerTests.UntilTrackLoads(p);
+                Assert.That(MusicPlayerTests.TrackLoaded(p), Is.True, "the track loads");
                 for (int f = 0; f < 30; f++) { p.Tick(); yield return null; }
                 Assert.That(src.isPlaying, Is.False, "held: not started");
                 Assert.That((p.queue.qi, p.toast), Is.EqualTo((qi, first)), "a held track is not over");
