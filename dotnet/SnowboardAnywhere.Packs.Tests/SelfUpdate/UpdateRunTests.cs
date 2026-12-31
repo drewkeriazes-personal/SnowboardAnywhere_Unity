@@ -130,6 +130,14 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             Assert.That((run.Step, run.Failure), Is.EqualTo((UpdateStep.Playing, (string)null)));
         }
 
+        [Test]
+        public async Task AReleaseInAFailedAnswerIsNotTaken()
+        {
+            _http.routes[Latest] = () => new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent(Answer("0.4.5")) };
+            var run = await Ran();
+            Assert.That((run.Step, run.Release), Is.EqualTo((UpdateStep.Playing, (NewRelease)null)));
+        }
+
         [Test, Timeout(20000)]
         public async Task ASilentServerHoldsTheGameForTheCapOnly()
         {

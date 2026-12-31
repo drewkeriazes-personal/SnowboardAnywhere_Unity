@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             try
             {
                 t.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
-                double x = t.Pack.Meta.StartX, y = t.Pack.Meta.StartY;
+                const double x = 298, y = 0; // on the Fall Line's moguls: the pack's start has none
                 Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
                 var at = Enumerable.Range(0, 41 * 41).Select(i => (x: x + i % 41 * 4 - 80, y: y + i / 41 * 4 - 80)).ToList();
                 List<double> Drawn() => at.Select(p => t.SurfaceHeight(p.x, p.y)).ToList();

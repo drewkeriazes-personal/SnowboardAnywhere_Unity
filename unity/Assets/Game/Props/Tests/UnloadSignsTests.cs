@@ -144,9 +144,11 @@ namespace SnowboardAnywhere.Game.Props.Tests
             {
                 var group = go.GetComponent<LODGroup>();
                 var until = group.GetLODs().Select(l => l.screenRelativeTransitionHeight).ToList();
+                // the sign's own size: the group's counts the empty margin round its letters, which stands out past the board
+                var box = group.GetLODs()[0].renderers[0].GetComponent<MeshFilter>().sharedMesh.bounds.size;
+                float size = Mathf.Max(box.x, box.y, box.z);
                 for (int i = 0; i + 1 < until.Count; i++)
-                    Assert.That(until[i], Is.EqualTo(BuiltDetail.Share(i + 1, group.size) * QualitySettings.lodBias).Within(1e-4),
-                        $"level {i}");
+                    Assert.That(until[i], Is.EqualTo(BuiltDetail.Share(i + 1, size) * QualitySettings.lodBias).Within(1e-4), $"level {i}");
             }
         }
     }

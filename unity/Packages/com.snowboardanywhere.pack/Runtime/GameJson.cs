@@ -87,8 +87,10 @@ namespace SnowboardAnywhere.Pack
 
         static bool IsNumber(object v) => v is double || v is long || v is int || v is BigInteger;
 
-        /// <summary>a whole number past long reads as a BigInteger, which Convert refuses</summary>
-        static double ToDouble(object v) => v is BigInteger big ? (double)big : Convert.ToDouble(v, CultureInfo.InvariantCulture);
+        /// <summary>a whole number past long reads as a BigInteger, which Convert refuses and a cast rounds down</summary>
+        static double ToDouble(object v) => v is BigInteger big
+            ? double.Parse(big.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)
+            : Convert.ToDouble(v, CultureInfo.InvariantCulture);
 
         /// <summary>a number as JavaScript writes it (ECMAScript Number::toString), "null" when it is not finite</summary>
         public static string Number(double v)

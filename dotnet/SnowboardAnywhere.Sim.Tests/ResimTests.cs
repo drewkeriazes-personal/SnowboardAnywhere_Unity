@@ -72,7 +72,9 @@ namespace SnowboardAnywhere.Sim.Tests
             TestContext.WriteLine($"{ride.Path.samples.Count} samples, {ride.Tricks.Count} tricks, falls: {string.Join(", ", ride.Falls)}");
             Assert.That(ride.Path.samples.Any(s => (s.f & 1) == 0), "he was in the air");
             Assert.That(ride.Log.Parts.Count(p => !p.Continues), Is.EqualTo(1), "in one go");
-            Assert.That(ride.Log.Parts.Count, Is.EqualTo(2), "its state checked at the minute");
+            // the frames do not add up to 120 s to the step, so a last short part can follow the two minutes
+            int steps = ride.Log.Parts.Sum(p => p.Steps.Count);
+            Assert.That(ride.Log.Parts.Count, Is.EqualTo((steps + RunLog.PartSteps - 1) / RunLog.PartSteps), "its state checked each minute");
             int step = 0;
             for (int run = 0; run < 2; run++)
                 IsTheSame(ride.Again(fresh(), x => { if (step++ % 60 == 0) load?.Invoke(x); }));
