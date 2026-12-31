@@ -273,7 +273,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreSame(AirTune.Real, AirTune.Parse(null, JumpMode.Real));
             Assert.AreSame(AirTune.Arcade, AirTune.Parse(" ", JumpMode.Arcade));
             var t = AirTune.Parse("spin=0.5, pop=0.15,flip=360", JumpMode.Real);
-            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1,soak=1.5,drop=8,pophard=8.5,popdrop=11", t.ToString());
+            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1,soak=1.5,drop=8,pophard=8.5,popdrop=13", t.ToString());
             var pops = AirTune.Parse("popHard=9,popdrop=12", JumpMode.Real);
             Assert.That((pops.PopHard, pops.PopDrop, pops.Drop), Is.EqualTo((9.0, 12.0, 8.0)));
             foreach (string bad in new[] { "hold=1", "spin=-1", "spin=NaN", "spin" })

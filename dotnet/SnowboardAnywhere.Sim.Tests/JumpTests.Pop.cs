@@ -48,8 +48,8 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>`far` and `further`: times the run-in speed that lands on the sweet spot. A Small's is slow (5.5 m/s) and its lip low</summary>
-        [TestCase(JumpSize.Small, 2.9, 3.6)]
-        [TestCase(JumpSize.Medium, 1.3, 1.7)]
+        [TestCase(JumpSize.Small, 2.9, 4.2)]
+        [TestCase(JumpSize.Medium, 1.3, 1.9)]
         [TestCase(JumpSize.Large, 1.14, 1.3)]
         public void APopFarPastTheLandingCostsAndFurtherIsAFall(JumpSize size, double far, double further)
         {

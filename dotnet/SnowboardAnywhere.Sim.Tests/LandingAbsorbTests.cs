@@ -285,8 +285,8 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase(false, 8.3, LandingQuality.Crash)]
         [TestCase(true, 8.2, LandingQuality.Clean)]
         [TestCase(true, 8.8, LandingQuality.Sketchy)]
-        [TestCase(true, 10.7, LandingQuality.Sketchy)]
-        [TestCase(true, 11.3, LandingQuality.Crash)]
+        [TestCase(true, 12.7, LandingQuality.Sketchy)]
+        [TestCase(true, 13.3, LandingQuality.Crash)]
         public void AKickersLandingGoesByHowHeLeftIt(bool popped, double up, LandingQuality want)
         {
             foreach (bool squat in new[] { false, true })
@@ -296,6 +296,19 @@ namespace SnowboardAnywhere.Sim.Tests
                     Assert.That(d.L.Quality, Is.EqualTo(want), $"squat {squat}, rules {tune}");
                     Assert.That((d.R.OffKicker, d.R.PoppedKicker), Is.EqualTo((false, false)), "the next landing is his legs' again");
                 }
+        }
+
+        /// <summary>a pop at a speed its sign calls good is never a fall his own legs would have ridden away</summary>
+        [Test]
+        public void APopIsNoFallBeforeSoftLegsGiveWay() =>
+            Assert.That(AirTune.Real.PopDrop, Is.GreaterThanOrEqualTo(LandTune.Real.Soak));
+
+        [Test]
+        public void APopsSketchyLimitTurnsOffAlone()
+        {
+            var off = AirTune.Parse("pophard=0", JumpMode.Real);
+            Assert.That(off.OffKicker(12, true), Is.EqualTo(LandingQuality.Clean));
+            Assert.That(off.OffKicker(14, true), Is.EqualTo(LandingQuality.Crash));
         }
 
         [Test]

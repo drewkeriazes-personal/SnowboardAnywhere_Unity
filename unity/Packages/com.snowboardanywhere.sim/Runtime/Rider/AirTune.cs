@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim
     public sealed class AirTune
     {
         public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0, 0, 0, 0, 0);
-        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8, 8.5, 11);
+        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8, 8.5, 13);
 
         static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop", "pophard", "popdrop" };
 
@@ -35,7 +35,8 @@ namespace SnowboardAnywhere.Sim
         public readonly double Drop;
         /// <summary>
         /// the same for a jump popped off the kicker, which lands him from higher and further on: the drop that is a sketchy landing, and
-        /// the one that is a fall (0 is off). A full pop at the speed a line brings comes down at up to 8 m on the packs' park jumps
+        /// the one that is a fall (0 is off). A full pop at the speed a line brings comes down at up to 8 m on the packs' park jumps, and at
+        /// the top of the speeds a sign calls good at up to about 13, which is also where soft legs give way (<see cref="LandTune.Soak"/>)
         /// </summary>
         public readonly double PopHard, PopDrop;
 
@@ -54,7 +55,7 @@ namespace SnowboardAnywhere.Sim
         {
             double hard = popped ? PopHard : Drop / 2, fall = popped ? PopDrop : Drop;
             if (!(fall > 0)) return null;
-            return drop >= fall ? LandingQuality.Crash : drop >= hard ? LandingQuality.Sketchy : LandingQuality.Clean;
+            return drop >= fall ? LandingQuality.Crash : hard > 0 && drop >= hard ? LandingQuality.Sketchy : LandingQuality.Clean;
         }
 
         public static AirTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
