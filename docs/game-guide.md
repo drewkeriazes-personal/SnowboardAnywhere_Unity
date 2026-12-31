@@ -257,7 +257,7 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## Replay and rewind
 
-K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the last 30 s you rode.
+K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the last 30 s you rode. Grabs, presses and rails play back as you rode them, and your track is cut behind you as it plays.
 
 | Key | Action |
 | --- | --- |

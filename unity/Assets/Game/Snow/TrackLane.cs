@@ -314,6 +314,7 @@ namespace SnowboardAnywhere.Game.Snow
             Array.Clear(idx, 0, idx.Length);
             DirtyIdx(0, idx.Length);
             ring.Clear();
+            shownTo = long.MaxValue;
             for (int b = 0; b < Blocks; b++) { bounds[b * 4] = float.MaxValue; bounds[b * 4 + 2] = float.MinValue; }
             SnowDeform.MarkDirty();
         }
