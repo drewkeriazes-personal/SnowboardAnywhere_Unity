@@ -41,8 +41,11 @@ namespace SnowboardAnywhere.Game.Monster
         public int Shown { get { int n = 0; foreach (var v in views.Values) if (v.visible) n++; return n; } }
         public int Prints => prints.Count;
 
-        /// <summary>per frame: each sim monster's view in its chase pose, except `posing` (the one the eat sequence holds, -1 none)</summary>
-        public void Update(IReadOnlyList<MonsterState> monsters, IGround ground, float dt, int posing = -1)
+        /// <summary>
+        /// per frame: each sim monster's view in its chase pose, except `posing` (the one the eat sequence holds, -1 none),
+        /// drawn `alpha` of a sim step past its last one (1: where the sim has it)
+        /// </summary>
+        public void Update(IReadOnlyList<MonsterState> monsters, IGround ground, float dt, int posing = -1, double alpha = 1)
         {
             foreach (var v in views.Values) v.visible = false;
             foreach (var m in monsters)
@@ -50,7 +53,7 @@ namespace SnowboardAnywhere.Game.Monster
                 if (!views.TryGetValue(m.id, out var v)) views[m.id] = v = Take(m.id + 1);
                 v.visible = true;
                 if (m.id == posing) continue;
-                v.Chase(m, ground, dt);
+                v.Chase(m, ground, dt, alpha);
                 if (!m.footfall || m.mode == MonsterMode.lift) continue;
                 var foot = m.phase < 0.5 ? v.lFoot : v.rFoot;
                 int spray = PuffBurst.Gallop.Count + (int)System.Math.Floor(m.speed);

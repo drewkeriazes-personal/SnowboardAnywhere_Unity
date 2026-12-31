@@ -63,10 +63,10 @@ namespace SnowboardAnywhere.Game.App
             Eat.Start(m, x, y, z, _scene.PlayerView, gentle);
         }
 
-        public void Frame(Outrun outrun, float dt)
+        public void Frame(Outrun outrun, float dt, double alpha)
         {
             int posing = Eat.active ? Eat.monster : -1;
-            Monsters.Update(outrun.monsters, _ground, dt, posing);
+            Monsters.Update(outrun.monsters, _ground, dt, posing, alpha);
             for (int n = _cracks.Frame(outrun.monsters, outrun.time, _trees, posing); n > 0; n--) _chase?.Crack();
             Monsters.PuffTrees(_cracks.Snapped, _ground);
         }
