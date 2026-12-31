@@ -123,6 +123,7 @@ namespace SnowboardAnywhere.Game.Snow
                 });
                 SnowDeform.MarkDirty();
             }
+            Flush(); // no step may run this frame to upload it, and the whole track would show for one
             ring.Undo(from, time);
         }
 
