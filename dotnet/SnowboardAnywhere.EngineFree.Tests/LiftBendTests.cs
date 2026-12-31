@@ -294,7 +294,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TestCase("magic_carpet", 3000, 0)]
         public void TheMapsLiftIsAsWideAsTheRides(string type, double capacity, double wider)
         {
-            var f = Gondola(Breck);
+            var f = Gondola(new[] { (600.0, 0.0) }); // straight, as every carpet is: a belt has no towers to turn at
             (f.Type, f.Capacity) = (type, capacity);
             var features = new Features();
             features.Lifts.Add(f);
