@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.Sky
             frustum[2] = t.forward;
             Material.SetVectorArray(FrustumId, frustum);
             // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y), per frame so an origin rebase holds
-            Material.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
+            Shader.SetGlobalVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
             Color clear = CoreUtils.ConvertSRGBToActiveColorSpace(cam.backgroundColor);
             Material.SetVector(ClearId, new Vector4(clear.r, clear.g, clear.b, cam.clearFlags == CameraClearFlags.SolidColor ? 1 : 0));
 

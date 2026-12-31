@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         }
 
         /// <summary>the share of a dark ridge's own look the haze takes over <paramref name="metres"/> level at the bowls' height
-        /// (HazeDepth in SkyAtmosphere.shader)</summary>
+        /// (HazeDepth in Sky/Shaders/Atmosphere.hlsl)</summary>
         static double Taken(SkyLight l, double metres) =>
             1 - Math.Exp(-l.Atmo[0] * Math.Exp(-(Bowls - l.Atmo[2]) * l.Atmo[1]) * metres * (metres / (metres + l.HazeFrom)));
 
