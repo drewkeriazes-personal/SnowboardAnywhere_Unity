@@ -190,7 +190,8 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [TestCase("snow-triggers", "Realistic only"), TestCase("line-assist", "Arcade always has it"),
-         TestCase("landings", "Realistic only"), TestCase("pumping", "Realistic only"), TestCase("butters", "Realistic only")]
+         TestCase("landings", "Realistic only"), TestCase("pumping", "Realistic only"), TestCase("butters", "Realistic only"),
+         TestCase("rail-turns", "Realistic only"), TestCase("snow-spins", "Realistic only")]
         public void ArcadeRidesItsOwnWaySoTheCardOnlySaysSo(string id, string why)
         {
             Assert.True(IsNew(id));
@@ -205,7 +206,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.True(IsNew(id), "back in Realistic he still has it to see");
         }
 
-        [TestCase("butters")]
+        [TestCase("butters"), TestCase("snow-spins")]
         public void AMoveMadeWithTheSwingSaysSoInClassic(string id)
         {
             _settings["snowTriggers"] = "classic";
@@ -353,11 +354,11 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void TheMenusLinkNamesTheNewestUntriedAndNeverGoesBlank()
         {
-            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Challenge ghosts", _fun.Headline(Vail));
+            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail));
             _fun.Try(E("challenge-ghosts"));
-            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Soak up a landing", _fun.Headline(Vail));
+            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail));
             foreach (var e in FunList.All) _fun.Try(e);
-            Assert.AreEqual("Riders in the park  ·  Line assist  ·  Challenge ghosts", _fun.Headline(Vail), "all tried: the page's first");
+            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail), "all tried: the page's first");
             _store.items.Clear();
             _fun.Seen(Vail);
             Assert.AreEqual("Riders in the park  ·  Challenge ghosts  ·  Superpipe", _fun.Headline(Breck), "all read: what is left to try");

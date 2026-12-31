@@ -69,12 +69,26 @@ namespace SnowboardAnywhere.Game.UI
 
         public static readonly IReadOnlyList<FunEntry> All = new[]
         {
+            new FunEntry("rail-turns", "Turn on rails",
+                "Turn your board all the way round on a rail or box. Let go and it stays where it is.",
+                On(2026, 12, 31), FunDoes.Nothing)
+            {
+                OnAtFirst = true, RealisticOnly = true,
+                KeyWords = "{0} or {1} on a rail", Actions = new[] { "acrossLeft", "acrossRight" },
+            },
+            new FunEntry("snow-spins", "Spin on the snow",
+                "Spin your board as you slide. Pull back to stay on your edge: flat or forward, it catches.",
+                On(2026, 12, 31), FunDoes.Nothing)
+            {
+                OnAtFirst = true, RealisticOnly = true, NeedsSwing = true,
+                KeyWords = "{0} with {1} or {2}", Actions = new[] { "skate", "acrossLeft", "acrossRight" },
+            },
             new FunEntry("park-riders", "Riders in the park",
                 "Some other riders now hit the jumps, and the rest share your runs and lifts.",
-                Next, FunDoes.Switch) { Row = "otherRiders" },
+                On(2026, 12, 31), FunDoes.Switch) { Row = "otherRiders" },
             new FunEntry("line-assist", "Line assist",
                 "Now on by default: your rider holds the good line in the trees and checks speed before a tight turn.",
-                Next, FunDoes.Switch) { Row = "lineAssist", OnAtFirst = true },
+                On(2026, 12, 31), FunDoes.Switch) { Row = "lineAssist", OnAtFirst = true },
             new FunEntry("challenge-ghosts", "Challenge ghosts",
                 "Set a time, then race its ghost. Its trail is fast ice, or fire that slows you down.",
                 On(2026, 12, 30), FunDoes.Switch)

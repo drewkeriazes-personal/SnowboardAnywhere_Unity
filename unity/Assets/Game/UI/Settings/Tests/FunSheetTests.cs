@@ -122,11 +122,12 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnityTest]
         public IEnumerator EnterAndAPressTheCardOnceAndItsTagGoes()
         {
-            string first = FunList.All[0].Id;
-            var tag = Card(first).Q(className: "tag");
+            const string id = "line-assist";
+            _sheet.nav.Focus(Card(id));
+            var tag = Card(id).Q(className: "tag");
             Assert.AreEqual(DisplayStyle.Flex, tag.style.display.value);
             yield return Tap(_keys.enterKey);
-            CollectionAssert.AreEqual(new[] { first }, _pressed);
+            CollectionAssert.AreEqual(new[] { id }, _pressed);
             Assert.AreEqual(DisplayStyle.None, tag.style.display.value);
             yield return Tap(_pad.buttonSouth);
             Assert.AreEqual(2, _pressed.Count);
