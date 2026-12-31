@@ -1,11 +1,23 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>a shots.json `conditions` object, null for a field it leaves out or has as another kind of value</summary>
+    public sealed class SavedConditions
+    {
+        public string Clouds { get; set; }
+        /// <summary>"pack" or an hour</summary>
+        public object TimeOfDay { get; set; }
+        public double? Month { get; set; }
+        public string NewSnow { get; set; }
+        public string SnowDay { get; set; }
+        public bool? ValleyFog { get; set; }
+        public double? CloudTime { get; set; }
+    }
+
     /// <summary>
     /// What a menu shot looks like, whatever the player saved: the Settings fields that change the picture, which the
     /// menu draws while it is up and its still was shot in. Port of ShotConditions in game/src/world/AttractShots.ts.
@@ -42,34 +54,24 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>
-        /// A shots.json `conditions` object. A field it leaves out, or one this build cannot read, takes the default's
+        /// The conditions a shot was saved with. A field it leaves out, or one this build cannot read, takes the default's
         /// value (an unknown weather reads as scattered and a month outside 1..12 as February, as a saved setting does);
         /// <paramref name="complete"/> says whether every field was there and readable.
         /// </summary>
-        public static ShotConditions Parse(Dictionary<string, object> o, out bool complete)
+        public static ShotConditions Of(SavedConditions saved, out bool complete)
         {
             var d = Default;
-            if (o == null)
-            {
-                complete = false;
-                return d;
-            }
-            int read = 0;
-            bool Has(string key, out object v)
-            {
-                bool has = o.TryGetValue(key, out v) && v != null;
-                if (has) read++;
-                return has;
-            }
-            var clouds = Has("clouds", out var c) ? Weather.Parse(c as string) ?? Cover.Scattered : d.Clouds;
-            double? hour = Has("timeOfDay", out var t) && t is double h ? h : d.Hour;
-            int month = Has("month", out var m) && m is double md && md >= 1 && md <= 12 ? (int)md : d.Month;
-            string newSnow = Has("newSnow", out var n) && n is string ns ? ns : d.NewSnow;
-            var day = Has("snowDay", out var s) ? WireText.ParseOr(s as string, d.Day) : d.Day;
-            bool fog = Has("valleyFog", out var f) ? f is bool fb && fb : d.ValleyFog;
-            double cloudTime = Has("cloudTime", out var ct) && ct is double cd ? cd : d.CloudTime;
-            complete = read == 7;
-            return new ShotConditions(clouds, hour, month, newSnow, day, fog, cloudTime);
+            complete = saved?.Clouds != null && saved.TimeOfDay != null && saved.Month != null && saved.NewSnow != null
+                && saved.SnowDay != null && saved.ValleyFog != null && saved.CloudTime != null;
+            if (saved == null) return d;
+            return new ShotConditions(
+                saved.Clouds == null ? d.Clouds : Weather.Parse(saved.Clouds) ?? Cover.Scattered,
+                saved.TimeOfDay as double?,
+                saved.Month is double month && month >= 1 && month <= 12 ? (int)month : d.Month,
+                saved.NewSnow ?? d.NewSnow,
+                WireText.ParseOr(saved.SnowDay, d.Day),
+                saved.ValleyFog ?? d.ValleyFog,
+                saved.CloudTime ?? d.CloudTime);
         }
 
         /// <summary>every field the same (a still made in other conditions shows another picture)</summary>

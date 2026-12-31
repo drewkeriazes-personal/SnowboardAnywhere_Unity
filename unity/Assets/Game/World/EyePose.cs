@@ -30,55 +30,52 @@ namespace SnowboardAnywhere.Game.World
         /// </summary>
         public static List<EyePose> FromSpot(string spotJson)
         {
-            var spec = (Dictionary<string, object>)Json.Parse(File.ReadAllText(spotJson));
-            var game = spec.TryGetValue("game", out var g) ? g as Dictionary<string, object> : null;
+            var spot = GameJson.Read<Spot>(File.ReadAllText(spotJson));
+            if (spot?.Views == null) throw new InvalidDataException($"{spotJson}: no views");
             var poses = new List<EyePose>();
-            foreach (var o in (List<object>)spec["views"])
+            foreach (var v in spot.Views)
             {
-                var v = (Dictionary<string, object>)o;
-                var c = v.TryGetValue("chase", out var co) ? co as Dictionary<string, object> : null;
-                var e = c ?? (v.TryGetValue("eye", out var eo) ? eo as Dictionary<string, object> : null);
+                string id = v?.Id ?? throw new InvalidDataException($"{spotJson}: a view has no id");
+                var at = v.Chase ?? v.Eye;
                 poses.Add(new EyePose
                 {
-                    id = (string)v["id"],
-                    x = Num(e, "x") ?? Num(v, "x") ?? Num(game, "x") ?? throw new InvalidDataException($"{spotJson}: view {v["id"]} has no x"),
-                    y = Num(e, "y") ?? Num(v, "y") ?? Num(game, "y") ?? throw new InvalidDataException($"{spotJson}: view {v["id"]} has no y"),
-                    h = Num(e, "h") ?? Num(v, "h") ?? Num(v, "heading") ?? 0,
-                    pitch = Num(e, "pitch") ?? Num(v, "pitch") ?? 0,
-                    fov = Num(e, "fov") ?? Num(v, "fov") ?? 75,
-                    eye = Num(e, "eye") ?? 1.7,
-                    chase = c == null ? (double?)null : Num(c, "speed") ?? DefaultChaseSpeed,
-                    weather = (v.TryGetValue("weather", out var w) ? w : spec.TryGetValue("weather", out w) ? w : null) as string,
+                    id = id,
+                    x = at?.X ?? v.X ?? spot.Game?.X ?? throw new InvalidDataException($"{spotJson}: view {id} has no x"),
+                    y = at?.Y ?? v.Y ?? spot.Game?.Y ?? throw new InvalidDataException($"{spotJson}: view {id} has no y"),
+                    h = at?.H ?? v.H ?? v.Heading ?? 0,
+                    pitch = at?.Pitch ?? v.Pitch ?? 0,
+                    fov = at?.Fov ?? v.Fov ?? 75,
+                    eye = at?.Eye ?? StandingEye,
+                    chase = v.Chase == null ? (double?)null : v.Chase.Speed ?? DefaultChaseSpeed,
+                    weather = v.Weather ?? spot.Weather,
                 });
             }
             return poses;
         }
 
         /// <summary>
-        /// A view list, a JSON array of poses in either TS tool's form: aerial.mjs's `label x y h pitch fov eye` (fov 50,
+        /// A view list, a JSON array of poses (an `id` names one as a `label` does) in either TS tool's form: aerial.mjs's `label x y h pitch fov eye` (fov 50,
         /// eye 1.7 when absent) or views.mjs's free camera spots `label x y above yaw pitch` (an entry with `yaw`), drawn at
         /// fov 70 and at least 1.5 m over the snow (above 3 when absent), where TS's free camera holds itself.
         /// </summary>
         public static List<EyePose> FromList(string listJson)
         {
-            var list = Json.Parse(File.ReadAllText(listJson)) as List<object>
+            var list = GameJson.Read<List<ListPose>>(File.ReadAllText(listJson))
                 ?? throw new InvalidDataException($"{listJson}: not a list of poses");
             var poses = new List<EyePose>();
-            foreach (var o in list)
+            foreach (var v in list)
             {
-                var v = o as Dictionary<string, object> ?? throw new InvalidDataException($"{listJson}: a pose is not an object");
-                string id = v.TryGetValue("label", out var l) ? l as string : null;
-                id = id ?? $"pose{poses.Count + 1}";
-                double? yaw = Num(v, "yaw");
+                if (v == null) throw new InvalidDataException($"{listJson}: a pose is not an object");
+                string id = v.Label ?? v.Id ?? $"pose{poses.Count + 1}";
                 poses.Add(new EyePose
                 {
                     id = id,
-                    x = Num(v, "x") ?? throw new InvalidDataException($"{listJson}: {id} has no x"),
-                    y = Num(v, "y") ?? throw new InvalidDataException($"{listJson}: {id} has no y"),
-                    h = yaw ?? Num(v, "h") ?? 0,
-                    pitch = Num(v, "pitch") ?? 0,
-                    fov = yaw != null ? FreeFov : Num(v, "fov") ?? AerialFov,
-                    eye = yaw != null ? System.Math.Max(FreeFloor, Num(v, "above") ?? 3) : Num(v, "eye") ?? 1.7,
+                    x = v.X ?? throw new InvalidDataException($"{listJson}: {id} has no x"),
+                    y = v.Y ?? throw new InvalidDataException($"{listJson}: {id} has no y"),
+                    h = v.Yaw ?? v.H ?? 0,
+                    pitch = v.Pitch ?? 0,
+                    fov = v.Yaw != null ? FreeFov : v.Fov ?? AerialFov,
+                    eye = v.Yaw != null ? System.Math.Max(FreeFloor, v.Above ?? 3) : v.Eye ?? StandingEye,
                 });
             }
             return poses;
@@ -92,6 +89,49 @@ namespace SnowboardAnywhere.Game.World
         /// <summary>m/s: TS compare.mjs --chase's default</summary>
         const double DefaultChaseSpeed = 8;
 
-        static double? Num(Dictionary<string, object> d, string k) => d != null && d.TryGetValue(k, out var v) && v is double n ? n : (double?)null;
+        /// <summary>m over the ground, for a pose that gives none</summary>
+        const double StandingEye = 1.7;
+
+        class SavedPose
+        {
+            public double? X { get; set; }
+            public double? Y { get; set; }
+            public double? H { get; set; }
+            public double? Pitch { get; set; }
+            public double? Fov { get; set; }
+        }
+
+        /// <summary>a spot view's `eye` or `chase`</summary>
+        sealed class EyePlace : SavedPose
+        {
+            public double? Eye { get; set; }
+            public double? Speed { get; set; }
+        }
+
+        sealed class SpotView : SavedPose
+        {
+            public string Id { get; set; }
+            public string Weather { get; set; }
+            /// <summary>the Street View picture's</summary>
+            public double? Heading { get; set; }
+            public EyePlace Eye { get; set; }
+            public EyePlace Chase { get; set; }
+        }
+
+        sealed class Spot
+        {
+            public SavedPose Game { get; set; }
+            public string Weather { get; set; }
+            public List<SpotView> Views { get; set; }
+        }
+
+        sealed class ListPose : SavedPose
+        {
+            public string Id { get; set; }
+            public string Label { get; set; }
+            public double? Eye { get; set; }
+            public double? Above { get; set; }
+            public double? Yaw { get; set; }
+        }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -29,16 +30,13 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>a best whose ghost rides from the gate's edge at `speed` for `seconds`, sampled every `dt` s</summary>
         static string BestJson(double speed, double seconds, double dt = 0.1, Func<int, double, double> y = null)
         {
-            string N(double v) => JsonOut.num(v);
             int n = (int)Math.Round(seconds / dt);
             var samples = Enumerable.Range(0, n + 1).Select(k =>
             {
-                double t = k * dt, py = y?.Invoke(k, t) ?? GateEdge + speed * t;
-                return JsonOut.obj(("t", N(t)), ("x", "0"), ("y", N(py)), ("z", "0"),
-                    ("h", "0"), ("lg", "0"), ("e", "0"), ("f", "1"));
+                double t = k * dt;
+                return new { t, x = 0, y = y?.Invoke(k, t) ?? GateEdge + speed * t, z = 0, h = 0, lg = 0, e = 0, f = 1 };
             });
-            return JsonOut.obj(("time", N(seconds)), ("splits", "[]"), ("samples", JsonOut.arr(samples)),
-                ("date", JsonOut.str("2026-12-14T00:00:00.000Z")), ("jumpMode", JsonOut.str("real")));
+            return GameJson.Write(new { time = seconds, splits = new double[0], samples, date = "2026-12-14T00:00:00.000Z", jumpMode = "real" });
         }
 
         sealed class Race

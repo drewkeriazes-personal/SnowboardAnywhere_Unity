@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void AColourStepsRoundThePresetsColoursEachOnce()
         {
             var s = S();
-            (s.obj("outfit")["model"], s.obj("outfit")["face"]) = ("v4", "custom"); // so the balaclava's colour is on too
+            (s.Outfit["model"], s.Outfit["face"]) = ("v4", "custom"); // so the balaclava's colour is on too
             foreach (string id in Stops.SelectMany(GearRows.Ids).Where(id => GearRows.Hex(s, id) != null))
             {
                 var colours = GearRows.Colours(id);
@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var s = S();
             foreach (string model in new[] { "original", "v4" })
             {
-                s.obj("outfit")["model"] = model;
+                s.Outfit["model"] = model;
                 foreach (var stop in Stops)
                 {
                     var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();
@@ -88,18 +88,18 @@ namespace SnowboardAnywhere.Settings.Tests
         public void TheFaceIsForTheModelledRiderAndItsColourForACustomOne()
         {
             var s = S();
-            s.obj("outfit")["model"] = "original";
+            s.Outfit["model"] = "original";
             Assert.That(GearRows.Shown(s, "outfit.face"), Is.True, "shown, with the reason");
             Assert.That(GearRows.Off(s, "outfit.face"), Does.Contain("v4"));
             Assert.That(GearRows.Value(s, "outfit.face"), Is.EqualTo("Unavailable"));
             Assert.That(Step(s, "outfit.face", 1), Is.False);
             Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.False);
-            s.obj("outfit")["model"] = "v4";
+            s.Outfit["model"] = "v4";
             foreach (string want in new[] { "black", "rainbow", "custom" })
             {
                 Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.False);
                 Assert.That(Step(s, "outfit.face", 1), Is.True);
-                Assert.That(s.obj("outfit")["face"], Is.EqualTo(want));
+                Assert.That(s.Outfit["face"], Is.EqualTo(want));
             }
             Assert.That(GearRows.Shown(s, "outfit.faceColor"), Is.True);
             Assert.That(GearRows.Opens("outfit.faceColor"), Is.True, "the wheel");
@@ -138,14 +138,14 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(before, Does.Contain("outfit.board").And.Contain("outfit.boardArt").And.Contain("outfit.boots"));
             string colour = GearRows.Hex(s, "outfit.board");
             Assert.That(Step(s, "outfit.boardArt", 1), Is.True);
-            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("mountainRepair"));
+            Assert.That(s.Outfit["boardArt"], Is.EqualTo("mountainRepair"));
             var after = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id));
             Assert.That(before.Except(after), Is.EqualTo(new[] { "outfit.board" }));
             s["discipline"] = "ski";
             Assert.That(GearRows.Shown(s, "outfit.board"), Is.True, "skis are always in the picked colour");
             s["discipline"] = "board";
             for (int i = 0; i < 4; i++) Step(s, "outfit.boardArt", 1);
-            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("plain"), "round to the plain one");
+            Assert.That(s.Outfit["boardArt"], Is.EqualTo("plain"), "round to the plain one");
             Assert.That(GearRows.Hex(s, "outfit.board"), Is.EqualTo(colour), "its colour kept");
         }
 
@@ -153,8 +153,8 @@ namespace SnowboardAnywhere.Settings.Tests
         public void AWordFromAnotherBuildIsShownAsWhatIsRidden()
         {
             var s = S();
-            s.obj("outfit")["boardArt"] = "surfboard";
-            s.obj("outfit")["boots"] = 3.0;
+            s.Outfit["boardArt"] = "surfboard";
+            s.Outfit["boots"] = 3.0;
             Assert.That(GearRows.Value(s, "outfit.boardArt"), Is.EqualTo("Plain"));
             Assert.That(GearRows.Value(s, "outfit.boots"), Is.EqualTo("Lace-up"));
             Assert.That(GearRows.Shown(s, "outfit.board"), Is.True);

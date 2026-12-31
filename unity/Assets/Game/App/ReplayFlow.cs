@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>
         void Trackside()
         {
-            var p = _trackside.Step(Rider, _scene.Session.RiderGround, _settings.num("fov"), Viewer.PhotoFov);
+            var p = _trackside.Step(Rider, _scene.Session.RiderGround, _settings.Fov, Viewer.PhotoFov);
             _cam.transform.position = p.Position.ToVector3();
             _cam.transform.LookAt(p.Target.ToVector3());
             _cam.fieldOfView = p.Fov;
@@ -193,7 +193,7 @@ namespace SnowboardAnywhere.Game.App
             }
             var (from, to) = span.Value;
             var take = AttractTake.Of(Recording, from, to, _slug, _settings.str("discipline"), _settings.str("stance"),
-                Settings.PresetName(_settings.obj("outfit")));
+                Settings.PresetName(_settings.Outfit));
             string file;
             try { file = TakeFiles.Save(AttractDir, _slug, take.ToJson()); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException)

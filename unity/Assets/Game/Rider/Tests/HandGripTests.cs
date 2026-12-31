@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var root = new GameObject("grip check");
             made.Add(root);
             var view = new RiderView(root.transform) { Ground = new PlaneGround(0) };
-            view.SetLook(RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = model }));
+            view.SetLook(RiderLook.FromOutfit(new Outfit { ["model"] = model }));
             var r = new Rider(new PlaneGround(0), null) { Discipline = gear };
             r.Surface.Groomed = 1;
             r.Reset(0, 0, 0);
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void TheGripIsOnTheGlovesAndTheMittsAndLetsGoOnTheBoard([Values("gloves", "mitts")] string hands)
         {
             var (r, view) = OnFoot("v4");
-            view.SetLook(RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = "v4", ["hands"] = hands }));
+            view.SetLook(RiderLook.FromOutfit(new Outfit { ["model"] = "v4", ["hands"] = hands }));
             view.Update(r, Dt, false, false);
             var limbs = view.Rig.body.Find("body limbs").GetComponent<SkinnedMeshRenderer>();
             int grip = limbs.sharedMesh.GetBlendShapeIndex("Grip_R");

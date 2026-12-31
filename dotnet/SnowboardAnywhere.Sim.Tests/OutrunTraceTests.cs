@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Tests;
 using static SnowboardAnywhere.Sim.Tests.GameplayWorld;
 
 namespace SnowboardAnywhere.Sim.Tests
@@ -70,7 +71,7 @@ namespace SnowboardAnywhere.Sim.Tests
             if (sc["best"] == null) Assert.That(o.loadBest(), Is.Null, "no best saved");
             else if (name != "yeti")
             {
-                var want = (Dictionary<string, object>)Pack.Json.Parse((string)sc["best"]);
+                var want = (Dictionary<string, object>)FixtureJson.Parse((string)sc["best"]);
                 var got = o.loadBest();
                 Assert.That(got.score, Is.EqualTo(num(want["score"])), "best score");
                 near(num(want["time"]), got.time, "best time");

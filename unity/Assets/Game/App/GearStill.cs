@@ -128,8 +128,8 @@ namespace SnowboardAnywhere.Game.App
         IEnumerator Boards(App app)
         {
             var (room, screen) = (app.Gear, app.Gear.Screen);
-            var worn = app.Settings.obj("outfit");
-            worn.TryAdd("boardArt", "plain"); // an outfit saved before the boards has none
+            var worn = app.Settings.Outfit;
+            worn["boardArt"] ??= "plain"; // an outfit saved before the boards has none
             screen.nav.Focus(screen.el.Q("g-outfit.boardArt"));
             yield return new WaitForSecondsRealtime(Settle);
             yield return Shot("boards-on-the-wall");
@@ -206,7 +206,7 @@ namespace SnowboardAnywhere.Game.App
             foreach (string model in new[] { "original", "v4" })
                 foreach (string lens in new[] { "rose", "blue" })
                 {
-                    app.Settings.obj("outfit")["model"] = model;
+                    app.Settings.Outfit["model"] = model;
                     app.Settings["goggleLens"] = lens;
                     app.SettingChanged("goggleLens");
                     yield return null;

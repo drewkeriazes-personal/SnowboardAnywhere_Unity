@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Settings.Tests
 {
@@ -124,10 +125,10 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var e = Editor();
             e.Live["goggleLens"] = "blue";
-            e.Live.obj("outfit")["jacket"] = "#000000";
+            e.Live.Outfit["jacket"] = "#000000";
             var whats = e.Reset("rider");
             Assert.AreEqual("blue", e.Live.str("goggleLens"), "the outfit preset carries a lens, but the lens is Camera's");
-            Assert.AreEqual("#eef1f4", e.Live.obj("outfit")["jacket"]);
+            Assert.AreEqual("#eef1f4", e.Live.Outfit["jacket"]);
             CollectionAssert.Contains(whats, "outfit");
             e.Reset("camera");
             Assert.AreEqual("rose", e.Live.str("goggleLens"), "Camera's own reset does reset it");
@@ -137,13 +138,13 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ResetControlsResetsKeysAndPadKeys()
         {
             var e = Editor();
-            e.Live["keys"] = new System.Collections.Generic.Dictionary<string, object>();
-            e.Live["padKeys"] = new System.Collections.Generic.Dictionary<string, object>();
+            e.Live.KeyMap.Clear();
+            e.Live.PadMap.Clear();
             e.Live["keysNote"] = true;
             var whats = e.Reset("controls");
             var d = Game.UI.Settings.Defaults();
-            Assert.AreEqual(JsonOut.value(d["keys"]), JsonOut.value(e.Live["keys"]));
-            Assert.AreEqual(JsonOut.value(d["padKeys"]), JsonOut.value(e.Live["padKeys"]));
+            Assert.AreEqual(GameJson.Write(d["keys"]), GameJson.Write(e.Live["keys"]));
+            Assert.AreEqual(GameJson.Write(d["padKeys"]), GameJson.Write(e.Live["padKeys"]));
             Assert.AreEqual(false, e.Live["keysNote"]);
             Assert.That(whats, Does.Contain("keys").And.Contain("padKeys"));
         }
@@ -152,8 +153,8 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ResetKeysAndPadKeysAlone()
         {
             var e = Editor();
-            e.Live["keys"] = new System.Collections.Generic.Dictionary<string, object>();
-            e.Live["padKeys"] = new System.Collections.Generic.Dictionary<string, object>();
+            e.Live.KeyMap.Clear();
+            e.Live.PadMap.Clear();
             Assert.AreEqual("keys", e.ResetKeys());
             CollectionAssert.AreEqual(new[] { "KeyA", "ArrowLeft" }, e.Live.keys("left"));
             Assert.False(e.Live.on("keysNote"));
@@ -200,8 +201,8 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var e = Editor();
             Assert.False(e.IsSlotChanged("acrossLeft", false));
-            e.Live.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
-            e.Live.obj("padKeys")["acrossRight"] = new List<object>();
+            e.Live.KeyMap["acrossLeft"] = new List<string> { "KeyV" };
+            e.Live.PadMap["acrossRight"] = new List<int>();
             Assert.True(e.IsSlotChanged("acrossLeft", false) && e.IsSlotChanged("acrossRight", true));
             Assert.AreEqual("keys", e.PutBackSlot("acrossLeft", false));
             Assert.AreEqual("padKeys", e.PutBackSlot("acrossRight", true));

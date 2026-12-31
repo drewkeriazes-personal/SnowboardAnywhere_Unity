@@ -103,7 +103,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | FEAT-495 trace name map | #153 | closed | |
 | FEAT-496 sim rename | #154 | open | section 7 |
 | FEAT-497 DetMath | #155 | closed | |
-| FEAT-498 typed JSON | #156 | pack files and claims typed | section 7; the rest is FEAT-766 (#632) |
+| FEAT-498 typed JSON | #156 | done | pack files and claims, then the settings, saves and `Game/Packs` in FEAT-766 (#632) |
 | FEAT-499 App split | #157 | closed | `App.cs` is 266 lines, over the story's 200 |
 | FEAT-500 delete Spike | #158 | done | `Assets/Spike/` deleted; its five pass-through flags are FEAT-782 (#692) |
 | FEAT-501 view rename | #160 | open | section 7 |
@@ -547,7 +547,7 @@ Outcome: **open**. FEAT-502's idiom check is not built (#161 is open), so its fo
 | Idiom | Left | Where | Reason | Card |
 | --- | --- | --- | --- | --- |
 | Lowercase public members | about 1,090 lines | the sim package 338; `Game/UI` 186, `Audio` 60, `Props` 52, `Rider` 43, `Packs` 42, `Snow` 41, `Lifts` 34, `Camera` 34, `Terrain` 31, `Roads` 29, `Trees` 27, `People` 27, `Input` 25, `Vfx` 16, `Monster` 13, `App` 11, `Buildings` 10, under 10 each in `Sky`, `World`, `Options`, `Lens`, `Accounts`, `Ride`, the pack package; `Assets/Spike` 49 | The sim rename is in progress and the view rename waits on it; Spike is to be deleted | #154 (sim), #160 (`Game/`), #158 (Spike) |
-| `Dictionary<string, object>` outside tests | 133 uses in 31 files (#158 took `Spike/Trees`' 5) | the sim and pack packages 6 files each; `Game/UI` and `Accounts` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) for the settings, saves, `Game/Packs` and tests; #156 moved the pack package's readers, `PackMeta.Raw`'s readers and `Claims` onto typed Newtonsoft classes | #632 |
+| `Dictionary<string, object>` outside tests | 0 | | `Json.cs` is gone: the settings, saves, `Game/Packs` and tools read typed classes through `GameJson`; tests keep plain objects through `FixtureJson` | #632 |
 | `DetMath.` outside the sim, `Game/Trees/Generation` and `Game/People` | 9 uses in 1 file | `Game/Props/SlowSignSites.cs` (9) | Seeded placement that must match TS bit for bit (`PropsVectorTests.SignSitesEqualTs`), which is the rule's own exception; #161's allowed list should name the two folders | #161 |
 | `Action<>` with 3 or more type arguments | 7 lines in 5 files | `Game/Packs/PackInstall.cs`, `Game/Trees/TreeSnowShed.cs`, `Game/UI/Map/MapScreen.cs`, `MountainView.cs`, `Game/World/PackStream.cs` | Not yet converted | #160 |
 | `Js.` | none | | Done | #155 |

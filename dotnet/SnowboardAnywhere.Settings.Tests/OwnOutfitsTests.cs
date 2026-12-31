@@ -47,10 +47,10 @@ namespace SnowboardAnywhere.Settings.Tests
             s = Saved(s);
             Assert.That(Preset.get(s), Is.EqualTo("Neon 90s"));
             Assert.That(OwnOutfits.Wear(s, "Teal and black"), Is.True);
-            Assert.That((s.obj("outfit")["jacket"], s.obj("outfit")["head"], s.str("goggleLens")),
+            Assert.That((s.Outfit["jacket"], s.Outfit["head"], s.str("goggleLens")),
                 Is.EqualTo(("#0f766e", "beanie", "blue")));
             Assert.That(SettingsRows.ById("outfit.hands").get(s), Is.EqualTo("gloves"), "a piece it never picked is the default");
-            Assert.That(s.obj("outfit")["model"], Is.EqualTo("original"), "the body is not part of an outfit");
+            Assert.That(s.Outfit["model"], Is.EqualTo("original"), "the body is not part of an outfit");
             Assert.That(SettingsRows.ValueText(Preset, s, Preset.get(s)), Is.EqualTo("Teal and black"));
         }
 
@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var face = SettingsRows.ById("outfit.face");
             var colour = SettingsRows.ById("outfit.faceColor");
             var s = Game.UI.Settings.Defaults();
-            Assert.That((face.get(s), s.obj("outfit").ContainsKey("face")), Is.EqualTo(((object)"bare", false)), "an old save");
+            Assert.That((face.get(s), s.Outfit.Has("face")), Is.EqualTo(((object)"bare", false)), "an old save");
             Put(s, "face", "custom");
             Put(s, "faceColor", "#123456");
             Assert.That(Preset.get(s), Is.EqualTo("Snow day"), "a preset keeps its name, as with a beanie");
@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(OwnOutfits.IsWorn(s, OwnOutfits.Picked(s)), Is.True, "a colour nobody sees changes nothing");
             foreach (object bad in new object[] { "ski mask", 3.0, null })
             {
-                (s.obj("outfit")["face"], s.obj("outfit")["faceColor"]) = (bad, bad);
+                (s.Outfit["face"], s.Outfit["faceColor"]) = (bad, bad);
                 Assert.That((face.get(s), colour.get(s)), Is.EqualTo(((object)"bare", (object)"#ef4444")));
             }
         }
@@ -128,7 +128,7 @@ namespace SnowboardAnywhere.Settings.Tests
 
             Assert.That(OwnOutfits.Delete(s, "forest 2"), Is.True);
             Assert.That(OwnOutfits.All(s), Is.Empty);
-            Assert.That(s.obj("outfit")["jacket"], Is.EqualTo("#ff0000"), "you keep wearing it");
+            Assert.That(s.Outfit["jacket"], Is.EqualTo("#ff0000"), "you keep wearing it");
             Assert.That((Preset.get(s), OwnOutfits.Picked(s)), Is.EqualTo(((object)"", (OwnOutfit)null)));
             Assert.That(OwnOutfits.Wear(s, "forest 2") || OwnOutfits.Update(s, "forest 2") || OwnOutfits.Delete(s, "forest 2"), Is.False);
         }
@@ -210,7 +210,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var s = Game.UI.Settings.Defaults();
             Put(s, "jacket", "#0f766e");
             OwnOutfits.Keep(s);
-            Assert.That(Game.UI.Settings.OUTFIT_PRESETS.Keys, Does.Contain(Game.UI.Settings.PresetName(s.obj("outfit"))));
+            Assert.That(Game.UI.Settings.OUTFIT_PRESETS.Keys, Does.Contain(Game.UI.Settings.PresetName(s.Outfit)));
         }
 
         [TestCase("#ef4444", "#1f2937", "Red and navy")]
@@ -231,12 +231,12 @@ namespace SnowboardAnywhere.Settings.Tests
             Put(s, "jacket", "#0f766e");
             var kept = OwnOutfits.Keep(s);
             Preset.set(s, Game.UI.Settings.OUTFIT_PRESETS.Keys.First());
-            Assert.That(s.obj("outfit")["boardArt"], Is.EqualTo("nightMoon"), "a preset is clothes");
+            Assert.That(s.Outfit["boardArt"], Is.EqualTo("nightMoon"), "a preset is clothes");
             Put(s, "boardArt", "plain");
             Put(s, "boots", "standard");
             s = Saved(s);
             OwnOutfits.Wear(s, kept.Name);
-            Assert.That((s.obj("outfit")["boardArt"], s.obj("outfit")["boots"]), Is.EqualTo(("nightMoon", "strapless")));
+            Assert.That((s.Outfit["boardArt"], s.Outfit["boots"]), Is.EqualTo(("nightMoon", "strapless")));
         }
     }
 }

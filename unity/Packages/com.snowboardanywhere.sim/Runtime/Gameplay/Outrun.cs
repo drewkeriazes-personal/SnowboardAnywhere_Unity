@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Newtonsoft.Json;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
@@ -55,7 +56,12 @@ namespace SnowboardAnywhere.Sim
         public double x, y, z;
     }
 
-    public sealed class OutrunBest { public double score, time; public string date; }
+    [JsonObject(MemberSerialization.OptIn)]
+    public sealed class OutrunBest
+    {
+        [JsonProperty] public double score, time;
+        [JsonProperty] public string date;
+    }
 
     /// <summary>What the chase reads of the rider's lift ride (TS Pick&lt;LiftRide, 'riding' | 'lift' | 'up' | 'fast'&gt;).</summary>
     public interface IRideState { bool riding { get; } LiftLine lift { get; } double up { get; } bool fast { get; } }
@@ -202,11 +208,7 @@ namespace SnowboardAnywhere.Sim
 
         string bestKey() => $"outrun:{slug}:{cfg.difficulty}:{(cfg.escape == Escape.@base ? "base" : "endless")}";
 
-        public OutrunBest loadBest()
-        {
-            if (!(JsonOut.read(store, bestKey()) is Dictionary<string, object> o)) return null;
-            return new OutrunBest { score = JsonOut.numOr(o, "score", 0), time = JsonOut.numOr(o, "time", 0), date = o.TryGetValue("date", out var d) ? d as string : null };
-        }
+        public OutrunBest loadBest() => GameJson.Read<OutrunBest>(store?.getItem(bestKey()));
 
         void saveBest()
         {
@@ -217,7 +219,7 @@ namespace SnowboardAnywhere.Sim
                 score = Math.Floor(score + 0.5), time = time, date = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             };
             isBest = true;
-            store?.setItem(bestKey(), JsonOut.obj(("score", JsonOut.num(best.score)), ("time", JsonOut.num(best.time)), ("date", JsonOut.str(best.date))));
+            store?.setItem(bestKey(), GameJson.Write(best));
         }
 
         /// <summary>

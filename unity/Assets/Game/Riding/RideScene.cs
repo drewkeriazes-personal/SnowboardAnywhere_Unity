@@ -587,7 +587,7 @@ namespace SnowboardAnywhere.Game.Riding
         public void ApplyOutfit(Settings s)
         {
             Dress(_view, s);
-            var look = RiderLook.FromOutfit(s.obj("outfit"));
+            var look = RiderLook.FromOutfit(s.Outfit);
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

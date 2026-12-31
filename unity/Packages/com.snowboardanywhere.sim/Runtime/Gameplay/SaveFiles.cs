@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
@@ -93,54 +95,54 @@ namespace SnowboardAnywhere.Sim
         public static Result import(string json, ISaveStore store)
         {
             var r = new Result();
-            var o = JsonOut.parse(json) as Dictionary<string, object>;
-            if (o == null || !(o.TryGetValue("format", out var f) && f as string == FORMAT)) { r.error = "not a SnowboardAnywhere save export"; return r; }
-            double version = JsonOut.numOr(o, "version", 0);
+            var o = GameJson.Parse(json) as JObject;
+            if (GameJson.Str(o?["format"]) != FORMAT) { r.error = "not a SnowboardAnywhere save export"; return r; }
+            double version = GameJson.Num(o["version"]) ?? 0;
             if (version != VERSION) { r.error = version > VERSION ? $"made by a newer game (save export version {version})" : "not a SnowboardAnywhere save export"; return r; }
-            if (!(o.TryGetValue("saves", out var sv) && sv is Dictionary<string, object> saves)) { r.error = "the file has no saves"; return r; }
+            if (!(o["saves"] is JObject saves)) { r.error = "the file has no saves"; return r; }
             foreach (var kv in saves)
             {
                 string key = kv.Key;
-                object value = kv.Value;
+                JToken value = kv.Value;
                 if (!KEYS.Contains(key) && !PREFIXES.Any(p => key.StartsWith(p, StringComparison.Ordinal))) { r.skipped.Add(key); continue; }
                 if (key.StartsWith("ghost:", StringComparison.Ordinal) && key.Split(':').Length == 3)
                 {
                     // BUG-055: a best from before bests were per jump mode
-                    if (!(value is Dictionary<string, object> g)) { r.skipped.Add(key); continue; }
-                    string mode = g.TryGetValue("jumpMode", out var jm) && jm is string s ? s
-                        : string.CompareOrdinal(g.TryGetValue("date", out var d) ? d as string ?? "" : "", TimeTrial.REAL_SINCE) < 0 ? "arcade" : "real";
-                    g = new Dictionary<string, object>(g) { ["jumpMode"] = mode };
+                    if (!(value is JObject g)) { r.skipped.Add(key); continue; }
+                    string mode = GameJson.Str(g["jumpMode"])
+                        ?? (string.CompareOrdinal(GameJson.Str(g["date"]) ?? "", TimeTrial.REAL_SINCE) < 0 ? "arcade" : "real");
+                    g["jumpMode"] = mode;
                     key = $"{key}:{mode}"; value = g;
                 }
-                object have = JsonOut.read(store, key);
-                object merged = merge(key, have, value, out bool ownBetter);
+                JToken have = GameJson.Parse(store.getItem(key));
+                JToken merged = merge(key, have, value, out bool ownBetter);
                 if (merged == null) { r.skipped.Add(kv.Key); continue; }
                 if (ownBetter) { r.kept.Add(key); continue; }
-                store.setItem(key, JsonOut.value(merged));
+                store.setItem(key, GameJson.Write(merged));
                 r.imported.Add(key);
             }
             return r;
         }
 
         /// <summary>what to store at `key` given the store's `have` and the file's `got` (null: `got` is not a save of that kind)</summary>
-        static object merge(string key, object have, object got, out bool ownBetter)
+        static JToken merge(string key, JToken have, JToken got, out bool ownBetter)
         {
             ownBetter = false;
-            var h = have as Dictionary<string, object>;
-            var g = got as Dictionary<string, object>;
+            var h = have as JObject;
+            var g = got as JObject;
             // a time trial best by its time (lower wins), an Outrun best by its score (higher wins)
             bool ghost = key.StartsWith("ghost:", StringComparison.Ordinal);
             if (ghost || key.StartsWith("outrun:", StringComparison.Ordinal))
             {
                 string field = ghost ? "time" : "score";
-                if (g == null || !(g.TryGetValue(field, out var v) && v is double gv)) return null;
-                ownBetter = h != null && h.TryGetValue(field, out var hv) && hv is double hd && (ghost ? hd <= gv : hd >= gv);
+                if (!(GameJson.Num(g?[field]) is double gv)) return null;
+                ownBetter = GameJson.Num(h?[field]) is double hd && (ghost ? hd <= gv : hd >= gv);
                 return got;
             }
             if (key.StartsWith("pressBest:", StringComparison.Ordinal))
             {
-                if (!(got is double p)) return null;
-                ownBetter = have is double hp && hp >= p;
+                if (!(GameJson.Num(got) is double p)) return null;
+                ownBetter = GameJson.Num(have) is double hp && hp >= p;
                 return got;
             }
             if (key == "run-pbs")
@@ -148,23 +150,22 @@ namespace SnowboardAnywhere.Sim
                 if (g == null) return null;
                 if (h == null) return got;
                 // RunStats: per run the fastest time and the top speed, each on its own
-                var all = new Dictionary<string, object>(h);
                 foreach (var run in g)
                 {
-                    if (!(run.Value is Dictionary<string, object> nv)) continue;
-                    if (!(all.TryGetValue(run.Key, out var ov) && ov is Dictionary<string, object> old)) { all[run.Key] = nv; continue; }
-                    all[run.Key] = new Dictionary<string, object>
+                    if (!(run.Value is JObject nv)) continue;
+                    if (!(h[run.Key] is JObject old)) { h[run.Key] = nv; continue; }
+                    h[run.Key] = new JObject
                     {
-                        ["time"] = Math.Min(JsonOut.numOr(old, "time", double.PositiveInfinity), JsonOut.numOr(nv, "time", double.PositiveInfinity)),
-                        ["speed"] = Math.Max(JsonOut.numOr(old, "speed", 0), JsonOut.numOr(nv, "speed", 0)),
+                        ["time"] = Math.Min(GameJson.Num(old["time"]) ?? double.PositiveInfinity, GameJson.Num(nv["time"]) ?? double.PositiveInfinity),
+                        ["speed"] = Math.Max(GameJson.Num(old["speed"]) ?? 0, GameJson.Num(nv["speed"]) ?? 0),
                     };
                 }
-                return all;
+                return h;
             }
             if (key == FunTried)
             {
-                if (!(got is List<object> more)) return null;
-                return (have as List<object> ?? new List<object>()).Concat(more).OfType<string>().Distinct().Cast<object>().ToList();
+                if (!(got is JArray more)) return null;
+                return new JArray((have as JArray ?? new JArray()).Concat(more).Select(GameJson.Str).Where(id => id != null).Distinct());
             }
             return got;
         }

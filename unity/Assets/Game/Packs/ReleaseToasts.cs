@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -68,16 +69,14 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>the scene is going: no more toasts, catalog retries or rides (App cancels the downloads)</summary>
         public void Stop() => stopped = true;
 
-        public List<string> Announced()
-        {
-            try { return Json.Parse(store.getItem(ANNOUNCED_KEY) ?? "[]") is List<object> a ? a.Select(x => x is double d ? ((long)d).ToString() : x as string).Where(x => x != null).ToList() : new List<string>(); }
-            catch (FormatException) { return new List<string>(); }
-        }
+        /// <summary>an older save has whole versions as numbers</summary>
+        public List<string> Announced() => (GameJson.Parse(store.getItem(ANNOUNCED_KEY)) as JArray ?? new JArray())
+            .Select(x => GameJson.Num(x) is double d ? ((long)d).ToString() : GameJson.Str(x)).Where(x => x != null).ToList();
 
         void Remember(string key)
         {
             var next = Announced().Where(x => x != key).Append(key).ToList();
-            store.setItem(ANNOUNCED_KEY, JsonText.Arr(next.Skip(Math.Max(0, next.Count - ANNOUNCED_MAX)).Select(JsonText.Quote)));
+            store.setItem(ANNOUNCED_KEY, GameJson.Write(next.Skip(Math.Max(0, next.Count - ANNOUNCED_MAX))));
         }
 
         /// <summary>the toast that ends a story: not announced again</summary>

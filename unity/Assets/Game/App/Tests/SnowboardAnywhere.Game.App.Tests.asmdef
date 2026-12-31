@@ -12,6 +12,7 @@
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.FixtureJson",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Monster",
         "SnowboardAnywhere.Game.People",
