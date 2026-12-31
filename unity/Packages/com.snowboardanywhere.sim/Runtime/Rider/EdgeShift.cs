@@ -46,9 +46,10 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// his limits here. None in the spin on the snow: there the board turns under him while he stays where he is, so its edges
-        /// swap without his weight going over (<see cref="SnowSpin"/>)
+        /// swap without his weight going over (<see cref="SnowSpin"/>). None in the pipe: he comes off his edge in the last
+        /// moment under the lip, and later than that throws him out of the pipe
         /// </summary>
-        static EdgeTune Tune(Rider r) => r.Triggers.Flat ? EdgeTune.Off : r.EdgeTune;
+        static EdgeTune Tune(Rider r) => r.Triggers.Flat || r.InPipe ? EdgeTune.Off : r.EdgeTune;
 
         /// <summary>one step of his weight and the edge under it; `cap` is the edge a full stick asks for, `free` the share left to the edge</summary>
         internal static void Step(Rider r, double steer, double free, double cap, double roll, double dt)
@@ -119,8 +120,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The roll before his weight had a limit, for `-edge off` and the spin on the snow. It is here to ride against the new one:
-        /// once one is picked, this and <see cref="WeightAcross.Over"/> go, or <see cref="Rolls"/> does; the spin needs its own answer
+        /// The roll before his weight had a limit, for `-edge off`, the pipe and the spin on the snow. It is here to ride against the new one:
+        /// once one is picked, this and <see cref="WeightAcross.Over"/> go, or <see cref="Rolls"/> does; the spin and the pipe need their own answer
         /// </summary>
         static double NoLimit(ref WeightAcross w, double edge, double roll, double dt)
         {

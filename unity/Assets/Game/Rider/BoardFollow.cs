@@ -12,8 +12,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         public const float Look = 0.12f;
         /// <summary>the most its speed changes (rad/s^2): 0.036 rad per frame^2 at 60 fps, a sway and not a jerk</summary>
         public const float Accel = 130;
-        /// <summary>the lag onto an edge, times the lead chain's, and off one (s)</summary>
-        const float OnLag = 1.5f, OffLag = 0.045f;
+        /// <summary>
+        /// the lag onto an edge, times the lead chain's, coming off one (s) and through flat (s). His weight pulls the edge over faster
+        /// and faster, so the board keeps close to it as soon as it is on its way
+        /// </summary>
+        const float OnLag = 1.5f, OffLag = 0.06f, FlatLag = 0.03f;
         /// <summary>the share of a held edge it rests at: the room it needs to start back as gently as the edge does</summary>
         const float Rest = 0.96f;
         /// <summary>asked for less edge than this (rad) he is coming to flat, so the board stops there</summary>
@@ -33,11 +36,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (!(dt > 0)) return;
             float was = roll.x;
             bool sameSide = edge * was >= 0;
-            if (sameSide && edge * ahead <= 0) roll.Ease(0, Math.Min(OffLag, OnLag * lag), dt, float.PositiveInfinity, Accel);
+            if (sameSide && edge * ahead <= 0) roll.Ease(0, Math.Min(FlatLag, OnLag * lag), dt, float.PositiveInfinity, Accel);
             else
             {
-                float least = sameSide && Math.Abs(ahead) < Math.Abs(edge) ? ahead : edge;
-                roll.Ease(Rest * least, OnLag * lag, dt, rate, Accel);
+                bool off = sameSide && Math.Abs(ahead) < Math.Abs(edge);
+                if (off) roll.Ease(Rest * ahead, Math.Min(OffLag, OnLag * lag), dt, float.PositiveInfinity, Accel);
+                else roll.Ease(Rest * edge, OnLag * lag, dt, rate, Accel);
             }
             if (edge * roll.x > 0 && Math.Abs(roll.x) > Math.Abs(edge))
             {

@@ -121,16 +121,18 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void DiggingOnATurnHoldsHarderThanTheCarveNoMoreThanTheSquats([Values(-1, 1)] int side)
+        public void DiggingOnATurnHoldsHarderThanTheCarveNoMoreThanTheSquats([Values(-1, 1)] int side, [Values] bool limit)
         {
             double Turn(float squat, double pull)
             {
                 var h = new SwingHands(15, Dig);
+                if (!limit) h.R.EdgeTune = EdgeTune.Off;
                 h.Ride(1.5, s => { s.X = s.T > 0.2 ? side : 0; s.Now.Grab = s.T > 0.2 ? squat : 0; Pull(s, side, s.T > 0.7 ? pull : 0); });
                 Assert.That(h.Falls, Is.Empty);
                 return h.Turned * side;
             }
-            Assert.That(Turn(0, 1), Is.GreaterThan(1.1 * Turn(0, 0)).And.LessThan(1.03 * Turn(1, 0)));
+            // a squat's extra turn starts once he is over the edge, which takes longer with the limit; what it holds then is the same
+            Assert.That(Turn(0, 1), Is.GreaterThan(1.1 * Turn(0, 0)).And.LessThan((limit ? 1.08 : 1.03) * Turn(1, 0)));
         }
 
         [Test]
