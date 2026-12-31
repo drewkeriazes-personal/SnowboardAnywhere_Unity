@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.TreeKit.Tests
 {
@@ -24,7 +25,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
             {
                 string p = Path.Combine(d.FullName, "fixtures", "trees", "kit.json");
-                if (File.Exists(p)) return (Dictionary<string, object>)Json.Parse(File.ReadAllText(p));
+                if (File.Exists(p)) return FixtureJson.File(p);
             }
             throw new DirectoryNotFoundException("no fixtures/trees/kit.json above the test directory");
         }

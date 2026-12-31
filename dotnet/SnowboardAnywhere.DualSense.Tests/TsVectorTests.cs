@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Game.DualSense.Tests
 {
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
             {
                 var p = Path.Combine(d.FullName, "fixtures", "dualsense", "ts-vectors.json");
-                if (File.Exists(p)) { fx = M(Json.Parse(File.ReadAllText(p))); return; }
+                if (File.Exists(p)) { fx = M(FixtureJson.Parse(File.ReadAllText(p))); return; }
             }
             throw new FileNotFoundException("no fixtures/dualsense/ts-vectors.json above the test directory");
         }

@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Terrain.Tests
                             double px = c.MinX + i * c.Res, py = c.MinY + j * c.Res;
                             if (edits.Lanes.Share(px, py) <= 0) continue;
                             if (edits.Snap(c.Res, ref px, ref py)) continue; // on a crease: the mesh has it beside the grid
-                            Assert.That(c.built.Grid[j * ChunkMesh.GridSide + i], Is.EqualTo(ground.groundHeight(px, py)).Within(2e-3),
+                            Assert.That(c.gridH[j * ChunkMesh.GridSide + i], Is.EqualTo(ground.groundHeight(px, py)).Within(2e-3),
                                 $"{c.Res} m chunk at {px:F0}, {py:F0}");
                             seen++;
                             most = Math.Max(most, Math.Abs(edits.Lift(px, py)));

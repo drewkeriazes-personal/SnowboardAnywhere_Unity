@@ -37,9 +37,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
         }
 
-        const double Wide = 3;
+        internal const double Wide = 3;
 
-        static Features Runs(params double[][][] others)
+        internal static Features Runs(params double[][][] others)
         {
             var f = new Features();
             f.Runs.Add(new RunFeature { Name = "South", Difficulty = "easy",
@@ -50,9 +50,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return f;
         }
 
-        static TrailSignSite Split(Features f) => TrailSignSites.Of(f).Single(s => s.Reason == TrailSignReason.Split);
+        internal static TrailSignSite Split(Features f) => TrailSignSites.Of(f).Single(s => s.Reason == TrailSignReason.Split);
 
-        static TrailSignSpot? Find(Features f, Hill hill, params (double, double, double)[] keepOut)
+        internal static TrailSignSpot? Find(Features f, Hill hill, params (double, double, double)[] keepOut)
         {
             Assert.That(new TrailSignPlace(f, "test", hill, keepOut).Find(Split(f), Wide, null, out var spot), Is.True);
             return spot;

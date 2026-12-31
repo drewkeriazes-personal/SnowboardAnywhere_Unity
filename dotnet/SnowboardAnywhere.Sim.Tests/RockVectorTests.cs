@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -21,7 +22,7 @@ namespace SnowboardAnywhere.Sim.Tests
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
             {
                 string p = Path.Combine(d.FullName, "fixtures", "rocks", "rocks.json");
-                if (File.Exists(p)) return fixture = (Dictionary<string, object>)Json.Parse(File.ReadAllText(p));
+                if (File.Exists(p)) return fixture = FixtureJson.File(p);
             }
             throw new FileNotFoundException("no fixtures/rocks/rocks.json above the test directory");
         }

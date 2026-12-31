@@ -151,25 +151,25 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (!inside[at / width / Block * across + at % width / Block]) ridden[at] = 0;
         }
 
-        /// <summary>the finest cover level's share under drawn crowns (green), null where it is not known or not loaded</summary>
+        /// <summary>the finest cover level's share under drawn crowns, null where it is not known or not loaded</summary>
         static byte[] Crowns(CoverSet cover)
         {
             var finest = cover?.Levels[cover.Levels.Length - 1]; // they go coarsest first
-            return finest?.Meta.Crowns == true ? finest.StandsPixels : null;
+            return finest?.HasTrees == true ? finest.Shares : null;
         }
 
         /// <summary>single trees out on a bowl, which the mask's canopy leaves out</summary>
         static void AddTrees(CoverSet cover, double minX, double minY, int width, int height, bool[] trees)
         {
-            var px = Crowns(cover);
-            if (px == null) return;
+            var shares = Crowns(cover);
+            if (shares == null) return;
             var c = cover.Levels[cover.Levels.Length - 1].Meta;
             for (int row = 0; row < height; row++)
                 for (int col = 0; col < width; col++)
                 {
                     int i = (int)Math.Floor((minX + (col + 0.5) * Res - c.MinX) / c.Res);
                     int north = c.H - 1 - (int)Math.Floor((minY + (row + 0.5) * Res - c.MinY) / c.Res);
-                    if ((uint)i < (uint)c.W && (uint)north < (uint)c.H && px[(north * c.W + i) * 4 + 1] >= Crown)
+                    if ((uint)i < (uint)c.W && (uint)north < (uint)c.H && shares[north * c.W + i] >= Crown)
                         trees[row * width + col] = true;
                 }
         }

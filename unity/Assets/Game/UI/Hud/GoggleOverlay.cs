@@ -27,9 +27,8 @@ namespace SnowboardAnywhere.Game.UI
         readonly List<VisualElement> _flakeEls = new List<VisualElement>();
         readonly System.Random _random = new System.Random();
         Texture2D _frostTex, _dotTex;
-        /// <summary>the frame's masks, rasterised off the main thread at start (about 0.1 s of work)</summary>
-        readonly System.Threading.Tasks.Task<GoggleArt.Frame> _art = System.Threading.Tasks.Task.Run(() => GoggleArt.BuildFrame(FrameSize));
-        bool _frameBuilt;
+        /// <summary>the frame's masks, rasterised off the main thread at start (about 0.1 s of work); null once they are textures</summary>
+        System.Threading.Tasks.Task<GoggleArt.Frame> _art = System.Threading.Tasks.Task.Run(() => GoggleArt.BuildFrame(FrameSize));
         Vector2Int _frostSize;
         int _lens = -1;
 
@@ -77,11 +76,11 @@ namespace SnowboardAnywhere.Game.UI
 
         void ShowFrame(int? swatch)
         {
-            if (!_frameBuilt)
+            if (_art != null)
             {
                 if (!_art.IsCompleted) return; // the frame shows once its masks are ready
-                _frameBuilt = true;
                 var art = _art.Result;
+                _art = null;
                 foreach (var (e, mask) in new[] { (_frameDark, art.Dark), (_tint, art.Tint), (_light, art.Light) })
                 {
                     e.style.backgroundImage = Mask(mask, art.Size, art.Size);

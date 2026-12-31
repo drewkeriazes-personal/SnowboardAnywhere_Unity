@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Ride.Tests
     /// </summary>
     public class MapFrameTests
     {
-        const double Dt = 0.25;
+        const double Dt = 0.1;
 
         FakeHost _host;
         RideModes _modes;

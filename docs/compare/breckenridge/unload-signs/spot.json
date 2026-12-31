@@ -1,0 +1,107 @@
+{
+  "name": "Unload signs: Colorado SuperChair (on its tower) and FIVE SuperChair (on a mast)",
+  "proposed": "worked out from the pack's lifts; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": -301.2,
+    "y": -435.9
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "colorado-seat-30",
+      "note": "from the chair, 30 m before the signs on the tower",
+      "eye": {
+        "x": -245.5,
+        "y": -409.0,
+        "h": -125.5,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "colorado-seat-12",
+      "note": "from the chair, 12 m before them",
+      "eye": {
+        "x": -260.1,
+        "y": -419.4,
+        "h": -125.5,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "colorado-arriving",
+      "note": "from the chair as it dips, 11 m before the unloading spot",
+      "eye": {
+        "x": -286.2,
+        "y": -438.0,
+        "h": -125.7,
+        "pitch": -4.0,
+        "fov": 68.0,
+        "eye": 5.0
+      }
+    },
+    {
+      "id": "colorado-ground-side",
+      "note": "on the snow where a rider steps off, looking back at both places",
+      "eye": {
+        "x": -306.1,
+        "y": -439.4,
+        "h": 83.7,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "five-seat-30",
+      "note": "from the chair, 30 m before the signs on a mast between the ropes",
+      "eye": {
+        "x": 620.3,
+        "y": -146.1,
+        "h": -138.0,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "five-seat-12",
+      "note": "from the chair, 12 m before them",
+      "eye": {
+        "x": 608.3,
+        "y": -159.5,
+        "h": -137.7,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "five-arriving",
+      "note": "from the chair as it dips, 11 m before the unloading spot",
+      "eye": {
+        "x": 592.8,
+        "y": -176.5,
+        "h": -138.3,
+        "pitch": -4.0,
+        "fov": 68.0,
+        "eye": 5.0
+      }
+    },
+    {
+      "id": "five-ground-side",
+      "note": "on the snow where a rider steps off, looking back at both places",
+      "eye": {
+        "x": 573.7,
+        "y": -182.2,
+        "h": 77.2,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}

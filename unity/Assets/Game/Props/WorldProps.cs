@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -10,8 +12,9 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// U-55: a pack's props, as TS session/World.ts builds them and states/RideFrame.ts maintains them: the landmarks,
-    /// the SLOW signs, the trail signs and the lamps on lit runs (both Unity's own), the boundary rope (on the sim's
-    /// Boundary.fromFeatures, the rope the out of bounds dice read) and the time trial gates (on Courses.buildCourses).
+    /// the SLOW signs, the trail signs, the lifts' unload signs and the lamps on lit runs (all three Unity's own), the
+    /// boundary rope (on the sim's Boundary.fromFeatures, the rope the out of bounds dice read) and the time trial gates (on
+    /// Courses.buildCourses).
     /// Posts go into `feed` (null: drawn, not solid).
     /// </summary>
     public sealed class WorldProps
@@ -20,11 +23,15 @@ namespace SnowboardAnywhere.Game.Props
         public readonly Landmarks landmarks;
         public readonly SlowSigns slowSigns;
         public readonly TrailSigns trailSigns;
+        public readonly UnloadSigns unloadSigns;
         public readonly BoundaryRope rope;
         public readonly TrialGates gates;
         public readonly ParkLamps lamps;
 
-        public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null, string trailSigns = null)
+        /// <param name="lifts">the drawn lifts, whose tops get unload signs; null: none</param>
+        /// <param name="liftShown">is lift i drawn yet? Null: all are</param>
+        public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null, string trailSigns = null,
+            IReadOnlyList<LiftRuntime> lifts = null, Func<int, bool> liftShown = null)
         {
             ground = ground ?? new PackGround(pack);
             var contract = ShippedContract.Value; // read here: the signs want it on a worker
@@ -38,7 +45,11 @@ namespace SnowboardAnywhere.Game.Props
                 TrailSignPlace.KeepOut(pack.Meta, gates.clusters),
                 TrailSignSwitch.Parse(trailSigns, Debug.LogWarning), pack.Meta.Grading,
                 sites => SignTrees.Near(pack, contract, sites), bowls: () => BowlWays.Of(pack));
-            foreach (var go in new[] { landmarks.root, slowSigns.root, this.trailSigns.root, rope?.root, gates.root, lamps.root })
+            unloadSigns = new UnloadSigns(lifts ?? Array.Empty<LiftRuntime>(), liftShown, ground, feed, pack.Meta.Grading);
+            foreach (var go in new[]
+            {
+                landmarks.root, slowSigns.root, this.trailSigns.root, unloadSigns.Root, rope?.root, gates.root, lamps.root,
+            })
                 if (go != null) go.transform.SetParent(root.transform, false);
         }
 
@@ -53,6 +64,7 @@ namespace SnowboardAnywhere.Game.Props
             var passed = landmarks.Maintain(rx, ry, riding);
             slowSigns.Maintain(fx, fy, rx, ry);
             trailSigns.Maintain(fx, fy, rx, ry);
+            unloadSigns.Maintain(fx, fy, rx, ry);
             lamps.Maintain(fx, fy, rx, ry);
             gates.UpdateGates(rx, ry);
             return passed;

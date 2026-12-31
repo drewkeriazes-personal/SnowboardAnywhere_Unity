@@ -86,7 +86,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             RenderSettings.ambientLight = new Color(0.45f, 0.48f, 0.55f);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var rider = new Rider(new PlaneGround(0), null);
-            var look = RiderLook.FromOutfit(new System.Collections.Generic.Dictionary<string, object> { ["model"] = Args.Get("-model") ?? "original" });
+            var look = RiderLook.FromOutfit(new Outfit { ["model"] = Args.Get("-model") ?? "original" });
             var only = Args.Get("-only")?.Split(',');
             if (only != null) states = Array.FindAll(states, st => Array.IndexOf(only, st.name) >= 0);
             int code = 0;

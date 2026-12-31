@@ -28,8 +28,9 @@ namespace SnowboardAnywhere.Game.Props
         [JsonProperty("hide")] public bool Hide { get; private set; }
     }
 
-    /// <summary>what may be wrong with a sign placed by hand: in a tree, on a run's line, over 30 m from its own, or hidden</summary>
-    public enum TrailSignDoubt { Trees, Run, OffRun, Sight }
+    /// <summary>what may be wrong with a sign placed by hand: in a tree, on a run's line, over 30 m from its own, hidden,
+    /// or against or behind a lamp pole</summary>
+    public enum TrailSignDoubt { Trees, Run, OffRun, Sight, Lamp }
 
     /// <summary>how far a search in steps has come: no ground to ask yet, a place still to try, or its answer</summary>
     public enum TrailSignStep { NoGround, Looking, Done }
@@ -63,6 +64,9 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>kept from a drawn tree's boughs, or its trunk where they are higher up; where he stands to read it all, straight
         /// before it (m; estimates)</summary>
         const double TreeGap = 0.2, Reads = 14;
+        /// <summary>kept from a lamp pole, so a rider fits between, and the radius one counts with (m; estimates): over twice what
+        /// is drawn, or it could slip between two of the places <see cref="SignTrees.Seen"/> looks at</summary>
+        const double LampGap = 2, LampR = 0.25;
         /// <summary>the share of the sign that shows past the trees from the better of his two eyes, and from the other</summary>
         const double Shows = 0.8, Glimpse = 0.6;
 
@@ -98,6 +102,8 @@ namespace SnowboardAnywhere.Game.Props
         readonly IReadOnlyList<(string name, double[][] line)> _named;
         readonly Func<double, double, bool> _lifts, _liftsTight;
         readonly SignTrees _trees;
+        /// <summary>the lamp poles, as trunks with no crown; null: the resort has none</summary>
+        readonly SignTrees _lamps;
         readonly List<(double x, double y, double r, TrailSignLeftWhy why)> _taken =
             new List<(double, double, double, TrailSignLeftWhy)>();
         readonly double[] _px = new double[4];
@@ -128,6 +134,8 @@ namespace SnowboardAnywhere.Game.Props
                 .Select(b => (b.Points, new LineBox(b.Points))).ToList();
             _parks = features.Parks?.Parks.Select(p => p.Outline).Where(o => o != null && o.Length >= 3).ToList()
                 ?? new List<double[][]>();
+            var lamps = features.Lights?.Poles.Where(LampField.Whole).ToList();
+            if (lamps?.Count > 0) _lamps = new SignTrees(lamps.Select(p => new SignTree(p.X, p.Y, LampR, high: p.Height)));
             _lifts = SlowSignSites.LiftClear(features, SlowSignSites.LIFT_LINE_CLEAR);
             _liftsTight = SlowSignSites.LiftClear(features, LiftLine);
             _taken.AddRange(keepOut.Select(k => (k.x, k.y, k.r, TrailSignLeftWhy.Gate)));
@@ -279,6 +287,11 @@ namespace SnowboardAnywhere.Game.Props
             return Math.Max(far, near) >= Shows && Math.Min(far, near) >= Glimpse;
         }
 
+        /// <summary>does a lamp pole stand against it, in the strip before it, or on a name from close by?</summary>
+        bool ByALamp(TrailStation at, TrailSignSpot spot, double half, double top) => _lamps != null
+            && (_lamps.InTheWay(spot.Across(-half), spot.Across(half), top, LampGap) || _lamps.Before(spot, half, top)
+                || Views(at, spot).Skip(1).Any(eye => !_lamps.Seen(eye, spot, half, top, _ground.Height).names));
+
         void LookRound(TrailSignSite site)
         {
             const double Round = 150; // past the farthest station and its reader
@@ -320,6 +333,7 @@ namespace SnowboardAnywhere.Game.Props
             if (!new[] { at.LastEye, up }.Any(eye => Seen(eye, spot, canopy)
                 && _trees?.Seen(eye, spot, wide / 2, top, _ground.Height).names != false))
                 yield return TrailSignDoubt.Sight;
+            if (ByALamp(at, spot, wide / 2, top)) yield return TrailSignDoubt.Lamp;
         }
 
         IEnumerable<(TrailStation at, TrailSignSpot spot)> Places(
@@ -408,8 +422,9 @@ namespace SnowboardAnywhere.Game.Props
             if (Rocky(feet[0]) || Rocky(feet[2])) return TrailSignLeftWhy.Rock;
             if (!(Math.Abs(_ground.Height(feet[0].x, feet[0].y) - _ground.Height(feet[2].x, feet[2].y)) <= room.Level))
                 return TrailSignLeftWhy.Bank;
-            if (!room.Among && feet.Any(p => Canopy(p.x, p.y) >= GroomedEdge.Trees)) return TrailSignLeftWhy.Trees;
             double top = TrailSignKit.TopOf(site.Panels.Count);
+            if (ByALamp(at, spot, half, top)) return TrailSignLeftWhy.Lamp;
+            if (!room.Among && feet.Any(p => Canopy(p.x, p.y) >= GroomedEdge.Trees)) return TrailSignLeftWhy.Trees;
             if (_trees?.InTheWay(feet[0], feet[2], top, TreeGap) == true) return TrailSignLeftWhy.Trees;
             if (_trees != null && !ClearOfTrees(at, spot, half, top, room.Partly)) return TrailSignLeftWhy.Trees;
             var eye = room.Tight ? at.LastEye : at.Eye;

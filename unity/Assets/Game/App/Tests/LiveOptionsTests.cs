@@ -181,7 +181,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 $"-grind cue=0 keeps the flag's slow, -lineAssist off wins (slow {r.GrindTune.Slow}, assist {r.LineAssist.Label})");
             o.Reset("grind");
             o.Reset("lineAssist");
-            foreach (var id in new[] { "grindSlow", "lineAssist", "treeSnow" }) s.v.Remove(id);
+            foreach (var id in new[] { "grindSlow", "lineAssist", "treeSnow" }) s.Remove(id);
             app.SettingChanged("grindSlow");
             Check(r.GrindTune.Slow == 0 && r.LineAssist.IsOff && scene.TreeSnowRate == 1, "back at the defaults");
 

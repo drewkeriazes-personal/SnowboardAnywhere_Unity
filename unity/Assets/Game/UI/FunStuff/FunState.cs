@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -78,23 +79,23 @@ namespace SnowboardAnywhere.Game.UI
         List<string> Tried() => Ids(SaveImport.FunTried);
 
         List<string> Ids(string key) =>
-            (JsonOut.read(_store, key) as List<object>)?.OfType<string>().ToList() ?? new List<string>();
+            GameJson.Read<List<string>>(_store?.getItem(key)) ?? new List<string>();
 
         /// <summary>these are added to a saved list; ids of another build stay in it</summary>
         void Add(string key, IEnumerable<FunEntry> entries)
         {
             var had = Ids(key);
             var more = entries.Select(e => e.Id).Except(had).ToList();
-            if (more.Count > 0) _store.setItem(key, JsonOut.arr(had.Concat(more).Select(JsonOut.str)));
+            if (more.Count > 0) _store.setItem(key, GameJson.Write(had.Concat(more)));
         }
 
         DateTime Since()
         {
-            if (DateTime.TryParseExact(JsonOut.read(_store, SinceKey) as string, DayFormat, CultureInfo.InvariantCulture,
+            if (DateTime.TryParseExact(GameJson.Str(GameJson.Parse(_store?.getItem(SinceKey))), DayFormat, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var since)) return since;
             // the release before the build's own: dating a new card for its release must not make the last one's old
             since = FunList.All.Select(e => e.Day).Distinct().ElementAt(1).Value;
-            _store.setItem(SinceKey, JsonOut.str(since.ToString(DayFormat, CultureInfo.InvariantCulture)));
+            _store.setItem(SinceKey, GameJson.Write(since.ToString(DayFormat, CultureInfo.InvariantCulture)));
             return since;
         }
 

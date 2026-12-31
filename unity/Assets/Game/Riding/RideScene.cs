@@ -333,10 +333,11 @@ namespace SnowboardAnywhere.Game.Riding
             _buildings.Build(pack.Features, pack.Meta.Slug, Session.Colliders);
         }
 
-        /// <summary>SLOW signs, trail signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
+        /// <summary>SLOW signs, trail signs, unload signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
         void BuildProps(SnowboardAnywhere.Pack.PackReader pack)
         {
-            _props = new WorldProps(pack, Session.Colliders, trailSigns: _options.TrailSigns);
+            _props = new WorldProps(pack, Session.Colliders, trailSigns: _options.TrailSigns,
+                lifts: _lifts?.All, liftShown: _lifts == null ? (Func<int, bool>)null : _lifts.Shown);
             _props.root.transform.SetParent(transform, false);
         }
 
@@ -440,7 +441,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Driver.Tick(dt, input, interact);
                 HearRider();
             }
-            else Session.Hold();
+            else Session.Hold(dt);
             bool seated = Driver.LiftAirborne; // TS onLift && liftRide.airborneRide: on a chair or in a gondola
             ShowRider(true);
             DrawRider((float)dt, input.Tuck, input.Grab, seated);
@@ -451,7 +452,7 @@ namespace SnowboardAnywhere.Game.Riding
             _riderSounds.tuck = input.Tuck;
             _riderSounds.treeThump = thump;
             _riderSounds.onLift = Session.OnLift;
-            _riderSounds.chairPassed = Session.OnLift && Session.Lift.passedTower;
+            _riderSounds.chairPassed = Session.OnLift && Session.Steps.TowerPassed;
         }
 
         /// <summary>
@@ -587,7 +588,7 @@ namespace SnowboardAnywhere.Game.Riding
         public void ApplyOutfit(Settings s)
         {
             Dress(_view, s);
-            var look = RiderLook.FromOutfit(s.obj("outfit"));
+            var look = RiderLook.FromOutfit(s.Outfit);
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

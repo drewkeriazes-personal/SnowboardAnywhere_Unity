@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -89,7 +90,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var trace = new Trace(name);
             var (ground, collider) = trace.World();
-            var tsPath = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(name, "envelope")));
+            var tsPath = FixtureJson.File(TraceStepTests.FixturePath(name, "envelope"));
             var cols = ((List<object>)tsPath["fields"]).ConvertAll(f => (string)f);
             var samples = (List<object>)tsPath["samples"];
             int every = (int)(double)tsPath["every"];

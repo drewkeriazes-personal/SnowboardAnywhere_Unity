@@ -23,8 +23,11 @@ namespace SnowboardAnywhere.Map.Tests
             Spawn.Save(store, "vail", 1551.25, -4069.5, -1.75);
             Assert.AreEqual("{\"x\":1551.25,\"y\":-4069.5,\"h\":-1.75}", store.getItem("spawn:vail"));
             CollectionAssert.AreEqual(new[] { 1551.25, -4069.5, -1.75 }, Spawn.Load(store, "vail"));
-            store.setItem("spawn:vail", "not json");
-            Assert.IsNull(Spawn.Load(store, "vail"), "a bad save reads as none");
+            foreach (string bad in new[] { "not json", "{\"x\":1,\"y\":2}", "{\"x\":1,\"y\":2,\"h\":\"3\"}", "[1,2,3]" })
+            {
+                store.setItem("spawn:vail", bad);
+                Assert.IsNull(Spawn.Load(store, "vail"), $"a bad save reads as none: {bad}");
+            }
             Spawn.Reset(store, "vail");
             Assert.IsNull(store.getItem("spawn:vail"));
         }

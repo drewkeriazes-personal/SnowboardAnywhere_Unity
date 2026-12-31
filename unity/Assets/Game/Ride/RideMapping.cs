@@ -11,6 +11,34 @@ namespace SnowboardAnywhere.Game.Ride
         public bool AcrossKey;
         /// <summary>the left stick as the pad sends it, y up: the only dead zone is the mapping's</summary>
         public float StickX, StickY;
+
+        /// <summary>each button's furthest travel in the two; the sticks are left at rest</summary>
+        internal static RideSnapshot Most(in RideSnapshot a, in RideSnapshot b) => new RideSnapshot
+        {
+            Left = Math.Max(a.Left, b.Left), Right = Math.Max(a.Right, b.Right), Tuck = Math.Max(a.Tuck, b.Tuck),
+            Brake = Math.Max(a.Brake, b.Brake), Jump = Math.Max(a.Jump, b.Jump), Grab = Math.Max(a.Grab, b.Grab),
+            Squat = Math.Max(a.Squat, b.Squat), PressNose = Math.Max(a.PressNose, b.PressNose),
+            PressTail = Math.Max(a.PressTail, b.PressTail), Skate = Math.Max(a.Skate, b.Skate),
+            AcrossLeft = Math.Max(a.AcrossLeft, b.AcrossLeft), AcrossRight = Math.Max(a.AcrossRight, b.AcrossRight),
+            AcrossKey = a.AcrossKey || b.AcrossKey,
+        };
+
+        /// <summary>`now`, with each button that was up in `before` and is up again, but went past `press` between, down</summary>
+        internal static RideSnapshot Tapped(in RideSnapshot before, in RideSnapshot peak, in RideSnapshot now, float press)
+        {
+            float Of(float was, float most, float to) => was <= press && to <= press && most > press ? most : to;
+            var s = now;
+            s.Left = Of(before.Left, peak.Left, now.Left); s.Right = Of(before.Right, peak.Right, now.Right);
+            s.Tuck = Of(before.Tuck, peak.Tuck, now.Tuck); s.Brake = Of(before.Brake, peak.Brake, now.Brake);
+            s.Jump = Of(before.Jump, peak.Jump, now.Jump); s.Grab = Of(before.Grab, peak.Grab, now.Grab);
+            s.Squat = Of(before.Squat, peak.Squat, now.Squat); s.Skate = Of(before.Skate, peak.Skate, now.Skate);
+            s.PressNose = Of(before.PressNose, peak.PressNose, now.PressNose);
+            s.PressTail = Of(before.PressTail, peak.PressTail, now.PressTail);
+            s.AcrossLeft = Of(before.AcrossLeft, peak.AcrossLeft, now.AcrossLeft);
+            s.AcrossRight = Of(before.AcrossRight, peak.AcrossRight, now.AcrossRight);
+            s.AcrossKey |= peak.AcrossKey && (s.AcrossLeft > now.AcrossLeft || s.AcrossRight > now.AcrossRight);
+            return s;
+        }
     }
 
     /// <summary>

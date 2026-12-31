@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Props
             return font;
         }
 
-        /// <summary>a symbol by its name: tile, arrow, circle, square, diamond, diamonds, oval</summary>
+        /// <summary>a symbol by its name: the names in bake_font.py</summary>
         public SignGlyph Symbol(string name) => _glyphs[name];
 
         /// <summary>

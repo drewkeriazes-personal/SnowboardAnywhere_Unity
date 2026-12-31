@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- the forest's engine-free bookkeeping beside TreeRenderer (Game.Trees, a Unity assembly) -->
+    <Compile Include="../SnowboardAnywhere.Pack.Tests/FixtureJson.cs" Link="FixtureJson.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeBands.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeDrawMap.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreePages.cs" />
