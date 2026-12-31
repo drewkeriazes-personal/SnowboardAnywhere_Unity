@@ -38,15 +38,37 @@ namespace SnowboardAnywhere.Sim
         public double sightLost;
         /// <summary>seconds since the gap was last sampled, the gap then, and seconds left of taking the direct line</summary>
         public double frustration, lastDist, frustrated;
-        /// <summary>horizontal distance to the rider this frame</summary>
+        /// <summary>horizontal distance to the rider this step</summary>
         public double dist;
         /// <summary>gallop phase 0..1 (a stride)</summary>
         public double phase;
-        /// <summary>true on the frame a foot came down</summary>
+        /// <summary>a foot came down since the last clearNews</summary>
         public bool footfall;
         /// <summary>in the air between towers</summary>
         public double hop;
+
+        MonsterPose was;
+        internal void keepPose() => was = new MonsterPose { x = x, y = y, z = z, heading = heading, phase = phase };
+
+        /// <summary>
+        /// where it is drawn `alpha` of a step past the last one, 1 being the sim's own (RideSteps.Alpha). A heading that
+        /// jumps is not blended, as the rider's is not; the gait only runs forward.
+        /// </summary>
+        public MonsterPose poseAt(double alpha)
+        {
+            var p = new MonsterPose { x = x, y = y, z = z, heading = heading, phase = phase };
+            if (alpha >= 1) return p;
+            p.x = was.x + (x - was.x) * alpha; p.y = was.y + (y - was.y) * alpha; p.z = was.z + (z - was.z) * alpha;
+            double turn = Math.IEEERemainder(heading - was.heading, 2 * Math.PI);
+            if (Math.Abs(turn) < 1) p.heading = was.heading + turn * alpha;
+            double stride = phase - was.phase;
+            p.phase = (was.phase + (stride < 0 ? stride + 1 : stride) * alpha) % 1;
+            return p;
+        }
     }
+
+    /// <summary>What a monster is drawn from: pack metres, radians, and the gallop phase 0..1.</summary>
+    public struct MonsterPose { public double x, y, z, heading, phase; }
 
     public sealed class OutrunEvent
     {
@@ -68,6 +90,7 @@ namespace SnowboardAnywhere.Sim
     /// TS drops a crumb on the first frame at or after 0.25 s and zeroes its timer, so at 60 fps crumbs land 0.267 s apart.
     /// This port drops them on the sim's fixed step instead: the driver calls `step` from Rider.OnStep, and every
     /// CRUMB_STEPS-th step is a crumb, a true 4 Hz at any frame rate. The rider does not step on a lift, so no crumbs there.
+    /// `update` too is one fixed step (RideSteps.Stepped); its news stays until the frame has drawn it and calls clearNews.
     /// Every draw comes from `seed` (U-20 Rng); null draws a fresh one per run, as TS does.
     /// </summary>
     public sealed class Outrun
@@ -77,6 +100,10 @@ namespace SnowboardAnywhere.Sim
         const int MAX_CRUMBS = 600;
         const double SIGHT = 60, CHASE_MIN = 20, CHASE_GRADE = 0.8, CATCH = 2.4, CLOSE_IN = 10, CLOSE_OUT = 25, FAR = 200;
         const double SECOND = 180, STRIDE = 3.4, BASE_R = 120;
+        /// <summary>slower than this (m/s) along its path it keeps its heading (TS: 0.05 m in a 1/60 s frame)</summary>
+        const double TURN_SPEED = 3;
+        /// <summary>past the last crumb it stands this many seconds of its speed ahead of it (TS: one 1/60 s frame)</summary>
+        const double LEAD = 1.0 / 60;
         public const double BOOST_TIME = 4, BOOST_COST = 0.5;
 
         public sealed class Preset { public double head, k0, kRate, ramp, max, min; }
@@ -320,6 +347,7 @@ namespace SnowboardAnywhere.Sim
                 id = nextId++, x = p.x, y = p.y, z = ground(p.x, p.y, p.z), mode = MonsterMode.trail, along = along,
                 sightLost = 99, lastDist = double.PositiveInfinity, dist = double.PositiveInfinity, phase = rng(),
             };
+            m.keepPose();
             monsters.Add(m);
             events.Add(new OutrunEvent { kind = OutrunEventKind.spawn, m = m, x = m.x, y = m.y, z = m.z });
             return m;
@@ -332,14 +360,21 @@ namespace SnowboardAnywhere.Sim
             if (crumbTimer.Step()) pushCrumb(rider, time);
         }
 
-        // ---------------------------------------------------------------- per frame
+        /// <summary>
+        /// Once a frame, its events and footfalls drawn and heard: a frame can hold several steps, or none. Also once the
+        /// chase is over (TS left the footfall set, so a monster caught mid-stride sprayed and printed all through the eat).
+        /// </summary>
+        public void clearNews()
+        {
+            events.Clear();
+            foreach (var m in monsters) m.footfall = false;
+        }
+
+        // ---------------------------------------------------------------- per step
         /// <summary>`ride` is the lift ride when the rider is on a lift (physics skipped), else null.</summary>
         public void update(double dt, Rider rider, IRideState ride)
         {
-            events.Clear();
-            // a footfall lasts one frame, also when the chase is over and the steps below stop (TS left it set, so a
-            // monster caught mid-stride sprayed and printed every frame of the eat)
-            foreach (var m in monsters) m.footfall = false;
+            foreach (var m in monsters) m.keepPose(); // in every phase: one standing still is drawn standing still
             if (!active) return;
             t += dt;
             var P = preset;
@@ -456,11 +491,11 @@ namespace SnowboardAnywhere.Sim
             if (m.along >= sLast - 0.01)
             {
                 double dx = rider.X - p.x, dy = rider.Y - p.y, len = Geom2D.Length(dx, dy), L = len > 0 ? len : 1;
-                double step = Math.Min(L, m.speed * dt);
+                double step = Math.Min(L, m.speed * LEAD);
                 p.x += dx / L * step; p.y += dy / L * step;
             }
             double hx = p.x - m.x, hy = p.y - m.y;
-            if (Geom2D.Length(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
+            if (Geom2D.Length(hx, hy) > TURN_SPEED * dt) m.heading = Math.Atan2(hx, hy);
             m.x = p.x; m.y = p.y;
             m.z = ground(m.x, m.y, p.z);
         }
@@ -499,7 +534,7 @@ namespace SnowboardAnywhere.Sim
             double want = Math.Max(0, ride.up - m.liftGap);
             double rate = l.speed * LiftRide.RIDE_SPEEDUP * (ride.fast ? LiftRide.FAST_FORWARD : 1);
             m.liftUp = Math.Min(want, m.liftUp + rate * dt * 1.2);
-            placeOnLift(m);
+            placeOnLift(m, dt);
         }
 
         /// <summary>The rider has unloaded: finish the climb, tower to tower, then drop onto the new trail at the top.</summary>
@@ -509,7 +544,7 @@ namespace SnowboardAnywhere.Sim
             double len = lifts.rideLength(l);
             if (m.liftRate <= 0) m.liftRate = Math.Max(l.speed * LiftRide.RIDE_SPEEDUP * 2, (len - m.liftUp) / (preset.head * 1.5));
             m.liftUp += m.liftRate * dt;
-            if (m.liftUp < len) { placeOnLift(m); return; }
+            if (m.liftUp < len) { placeOnLift(m, dt); return; }
             m.mode = MonsterMode.trail; m.lift = null; m.hop = 0;
             m.along = trailStart;
             var p = new Vec3(); trailAt(m.along, p);
@@ -519,12 +554,12 @@ namespace SnowboardAnywhere.Sim
         }
 
         readonly Vec3 seat = new Vec3();
-        void placeOnLift(MonsterState m)
+        void placeOnLift(MonsterState m, double dt)
         {
             var l = m.lift;
             var s = lifts.seatAt(l, m.liftUp, seat);
             double hx = s.x - m.x, hy = s.y - m.y;
-            if (Geom2D.Length(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
+            if (Geom2D.Length(hx, hy) > TURN_SPEED * dt) m.heading = Math.Atan2(hx, hy);
             m.x = s.x; m.y = s.y;
             // hops between towers: a bounce whose period is the tower spacing
             double prev = 0, next = l.length;

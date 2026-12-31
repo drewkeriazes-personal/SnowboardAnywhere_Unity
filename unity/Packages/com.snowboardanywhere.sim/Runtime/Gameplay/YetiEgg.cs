@@ -7,7 +7,8 @@ namespace SnowboardAnywhere.Sim
     /// boundary rope rolls 1 in 30 (OutOfBounds); on a hit `onWake` shows the toast and the Outrun yeti wakes BEHIND m back
     /// and chases on the Chill rubber band. It gives up after CHASE_TIME s, when left LOST m behind, when it catches you,
     /// on a lift, and the moment a real Outrun starts; `onEnd` gets the monsters to puff away. Its Outrun keeps no best.
-    /// The driver also calls `sim.step` from Rider.OnStep, for the crumbs the yeti follows.
+    /// The dice roll once a frame (`update`); the chase runs on the fixed step (`step`). The driver also calls `sim.step`
+    /// from Rider.OnStep, for the crumbs the yeti follows.
     /// </summary>
     public sealed class YetiEgg
     {
@@ -43,7 +44,14 @@ namespace SnowboardAnywhere.Sim
             last = dice != null ? dice.update(rider.X, rider.Y, dt, roll) : Crossed.none;
             if (last == Crossed.hit) wake(rider);
             if (!sim.active) return;
-            if (outrun || frozen || onLift) { end(); return; }
+            if (outrun || frozen || onLift) end();
+        }
+
+        /// <summary>the chase's fixed step of `dt` s, after the rider's; on a lift it ends</summary>
+        public void step(Rider rider, double dt, bool onLift)
+        {
+            if (!sim.active) return;
+            if (onLift) { end(); return; }
             sim.update(dt, rider, null);
             if (sim.phase == OutrunPhase.caught) { end(); return; }
             if (sim.time > CHASE_TIME || sim.dist > LOST) end(true);

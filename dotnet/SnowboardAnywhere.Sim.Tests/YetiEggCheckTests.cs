@@ -57,6 +57,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     rider.Y += rider.Vy / 60; rider.Z = tan * rider.Y;
                     e.sim.step(rider); e.sim.step(rider); // the rider's two 1/120 s steps
                     e.update(rider, dt, outrun, false, false);
+                    e.step(rider, dt, false);
                 }
             }
 

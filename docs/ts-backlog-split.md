@@ -176,7 +176,7 @@ No twin: EPIC-15 (#516, pipeline and hosting: its cards are MapPacker or TS only
 | #590 FEAT-263 | Port | Low priority, after the first release; must work without notarizing. Unity#68 and Unity#71 cover only manual releases | #262 FEAT-577: Game updates itself from the latest release on Windows and Mac, without re-approval, never touching packs | |
 | #530 FEAT-228 | TS only | A three.js WebGPU spike; Unity already culls trees on the GPU (D5) | | |
 | #456 FEAT-190 | Port | The Unity replay has no input log; the driver reads input once per frame | #263 FEAT-578: Record inputs on every 1/120 s step with the replay, and re-simulate a run step for step | trick-system-roadmap.md |
-| #393 FEAT-170 | Port | C# still steps Outrun and the monsters per frame (`Modes.cs:136,145`) | #264 FEAT-579: Lifts, Outrun and the monsters step on the sim's fixed 1/120 s clock, with render interpolation | |
+| #393 FEAT-170 | Port | C# stepped Outrun and the monsters per frame; since #264 they step on `RideSteps` | #264 FEAT-579: Lifts, Outrun and the monsters step on the sim's fixed 1/120 s clock, with render interpolation | |
 | #368 FEAT-161 | TS only | A TS client ECS refactor; Unity's architecture is Unity#157 and Unity#180 | | |
 | #97 FEAT-064 | TS only | Web Workers for browser stalls; Unity streams off the main thread | | |
 | #94 FEAT-061 | Already split | Unity#26 replays the golden traces in NUnit; real-run reference rides need #456's input log | Unity#26 | trick-system-roadmap.md |

@@ -33,6 +33,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 if (i == 0) { if (sc.ContainsKey("chase")) o.startChase(cfg, r, num(sc["chase"])); else o.start(cfg, r); }
                 if (i == 2400 && name == "lift") o.boost();
+                o.clearNews(); // the frame before was read
                 if (!ride.riding) { o.step(r); o.step(r); } // the rider's two 1/120 s steps (none on a lift)
                 o.update(dt, r, ride.riding ? ride : null);
                 var loud = o.events.Where(e => e.kind != OutrunEventKind.footfall).ToList();
