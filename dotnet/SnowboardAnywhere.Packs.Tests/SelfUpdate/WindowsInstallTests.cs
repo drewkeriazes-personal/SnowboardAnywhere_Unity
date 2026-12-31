@@ -46,6 +46,18 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         }
 
         [Test]
+        public void AReadOnlyFileOfThePlayersComesAlong()
+        {
+            string notes = Path.Combine(_game.Install, "SnowboardAnywhere_Data", "my-notes.txt");
+            File.SetAttributes(notes, FileAttributes.ReadOnly);
+            Unpack(FakeGame.Zip());
+            Assert.That(new InstallSwap(_game.Folder).Run(), Is.Null);
+            _game.AssertWhole(FakeGame.NewVersion);
+            UpdateRun.Tidy(_game.Folder, tries: 1);
+            Assert.That(Directory.Exists(_game.Folder.Dir), Is.False, "the old copy is read-only and goes too");
+        }
+
+        [Test]
         public void ABuildMadeAnyOtherWayIsNoInstall()
         {
             File.Delete(Path.Combine(_game.Install, WindowsInstall.ListFile));

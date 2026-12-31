@@ -208,6 +208,20 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         }
 
         [Test]
+        public async Task AFailedUnpackGivesTheSpaceBack()
+        {
+            var files = FakeGame.Release(FakeGame.NewVersion);
+            files.Remove("UnityPlayer.dll");
+            byte[] zip = FakeGame.Zip(files);
+            _http.Text(Files + "SHA256SUMS.txt", $"{FakePack.Sha(zip)}  {ZipName}\n");
+            _http.Bytes(Assets + "zip?sig=1", zip);
+            var run = await Ran();
+            Assert.That(run.Failure, Does.Contain("not whole"));
+            Assert.That(Directory.Exists(_game.Folder.New), Is.False);
+            _game.AssertWhole(FakeGame.OldVersion);
+        }
+
+        [Test]
         public async Task ASecondCopyLeavesTheFirstOnesUpdateAlone()
         {
             _game.Stage();

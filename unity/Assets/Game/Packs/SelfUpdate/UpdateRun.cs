@@ -73,6 +73,7 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             }
             catch (Exception e)
             {
+                DropUnpacked(e);
                 LetGo();
                 if (!_cancel.IsCancellationRequested) _failure = e.Message;
                 Log = $"{_release.Version} was not installed: {e.Message}";
@@ -93,6 +94,15 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             _step = (int)UpdateStep.Unpacking;
             _install.Unpack(zip, _release.Top, _cancel.Token);
             _cancel.Token.ThrowIfCancellationRequested();
+        }
+
+        /// <summary>the space back for the session that follows; the zip stays for the next start unless the disk is full</summary>
+        void DropUnpacked(Exception why)
+        {
+            if (_lock == null) return;
+            const int handleDiskFull = unchecked((int)0x80070027), diskFull = unchecked((int)0x80070070);
+            try { _install.Folder.Clear(why.HResult == diskFull || why.HResult == handleDiskFull ? null : _release.ZipName); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
 
         /// <summary>the player would rather play now: the installed game opens and what was downloaded is dropped</summary>

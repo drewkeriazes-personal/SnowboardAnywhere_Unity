@@ -60,7 +60,15 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             const string wait = "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; shift; exec /usr/bin/open -n \"$@\"";
             var words = new[] { "-c", wait, "sh", Process.GetCurrentProcess().Id.ToString(), _app, "--args" }
                 .Concat(args).Concat(new[] { "-updated", version });
-            using var opener = Process.Start(new ProcessStartInfo("/bin/sh", ProcessArgs.Join(words)) { UseShellExecute = false });
+            try
+            {
+                using var opener = Process.Start(new ProcessStartInfo("/bin/sh", ProcessArgs.Join(words)) { UseShellExecute = false });
+            }
+            catch
+            {
+                RenameExchange(Unpacked, _app, RenameSwap); // this game plays on, so it needs its own files back
+                throw;
+            }
         }
 
         static void Tool(string file, params string[] words)

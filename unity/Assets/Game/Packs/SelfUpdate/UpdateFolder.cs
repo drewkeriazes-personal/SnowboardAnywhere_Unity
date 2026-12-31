@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace SnowboardAnywhere.Game.Packs.SelfUpdate
 {
@@ -34,8 +35,18 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             Dir = Path.Combine(install, Name);
         }
 
-        /// <summary>a swap was cut off before its last step, which moves the new exe out of <see cref="New"/></summary>
-        public bool Pending => File.Exists(Journal) && File.Exists(NewExe);
+        /// <summary>
+        /// A swap was cut off with the helper standing in for the exe, or with no exe at all. Asked of the installed exe, not
+        /// of <see cref="New"/>: a virus scanner can take the unpacked exe, and a player can unzip a whole game over this one.
+        /// </summary>
+        public bool Pending => File.Exists(Journal) && (!File.Exists(InstalledExe) || HelperStandsIn());
+
+        bool HelperStandsIn()
+        {
+            if (!File.Exists(Helper)) return File.Exists(NewExe);
+            return new FileInfo(Helper).Length == new FileInfo(InstalledExe).Length
+                && File.ReadAllBytes(Helper).SequenceEqual(File.ReadAllBytes(InstalledExe));
+        }
 
         /// <summary>held by whoever is changing the folder; null while someone else has it. A crash lets go of it.</summary>
         public FileStream TryLock()
@@ -56,9 +67,19 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             {
                 string name = Path.GetFileName(path);
                 if (name == LockName || name == keep) continue;
-                if (Directory.Exists(path)) Directory.Delete(path, true);
-                else File.Delete(path);
+                Remove(path);
             }
+        }
+
+        /// <summary>a file or a folder deleted, read-only files of the player's too; a link goes, not what it points at</summary>
+        public static void Remove(string path)
+        {
+            bool link = IsLink(path), dir = Directory.Exists(path);
+            if (dir && !link)
+                foreach (string inside in Directory.GetFileSystemEntries(path)) Remove(inside);
+            if (!link) File.SetAttributes(path, FileAttributes.Normal);
+            if (dir) Directory.Delete(path);
+            else File.Delete(path);
         }
 
         bool HoldsParts()

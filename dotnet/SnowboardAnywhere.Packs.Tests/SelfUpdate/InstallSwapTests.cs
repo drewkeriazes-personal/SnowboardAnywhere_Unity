@@ -155,6 +155,40 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             _game.AssertWhole(FakeGame.OldVersion);
         }
 
+        /// <summary>a virus scanner can take the unpacked exe while the parts move</summary>
+        [Test]
+        public void ANewExeThatVanishesPutsTheOldVersionBack()
+        {
+            var files = new FaultyFiles((n, to) =>
+            {
+                if (to == Path.Combine(_game.Install, "UnityPlayer.dll")) File.Delete(_game.Folder.NewExe);
+                return null;
+            });
+            Assert.That(new InstallSwap(_game.Folder, files).Run(), Is.Not.Null);
+            _game.AssertWhole(FakeGame.OldVersion);
+            Assert.That(_game.Folder.Pending, Is.False);
+        }
+
+        /// <summary>with both exes gone it must fail out loud: the helper opens whatever the exe is, and that is the helper</summary>
+        [Test]
+        public void WithNoExeToPutBackItThrowsEveryTime()
+        {
+            Assert.Throws<FaultyFiles.PowerCut>(() => new InstallSwap(_game.Folder, FaultyFiles.CutAt(9)).Run());
+            File.Delete(_game.Folder.NewExe);
+            File.Delete(_game.Folder.OldExe);
+            for (int i = 0; i < 2; i++) Assert.Throws<FileNotFoundException>(() => new InstallSwap(_game.Folder).PutBack());
+            Assert.That(_game.Folder.Pending, Is.True);
+        }
+
+        [Test]
+        public void AGameUnzippedOverACutOffSwapCanUpdateAgain()
+        {
+            Assert.Throws<FaultyFiles.PowerCut>(() => new InstallSwap(_game.Folder, FaultyFiles.CutAt(StepsOfASwap() - 3)).Run());
+            FakeGame.WriteAll(_game.Install, FakeGame.Release(FakeGame.OldVersion));
+            UpdateRun.Tidy(_game.Folder, tries: 1);
+            Assert.That(Directory.Exists(_game.Folder.Dir), Is.False);
+        }
+
         [Test]
         public void TheFolderIsNotClearedWhileItHoldsTheOldParts()
         {

@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
 
         void Swap()
         {
-            if (Directory.Exists(_folder.Old)) Directory.Delete(_folder.Old, true);
+            if (Directory.Exists(_folder.Old)) UpdateFolder.Remove(_folder.Old);
             Directory.CreateDirectory(_folder.Old);
             _files.Copy(_folder.InstalledExe, _folder.OldExe);
             _files.Copy(_folder.Helper, _folder.StandIn);
@@ -82,8 +82,12 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
                 if (displaced) _files.Move(Old(name), Installed(name));
             }
             // the stand-in never got in when it is still here: the exe is the old one, maybe held by a second running game
-            if (!File.Exists(_folder.StandIn) && File.Exists(_folder.OldExe))
+            if (!File.Exists(_folder.StandIn) || !File.Exists(_folder.InstalledExe))
+            {
+                // the journal stays: without it the helper would open itself as the game, again and again
+                if (!File.Exists(_folder.OldExe)) throw new FileNotFoundException("the old version's program is gone");
                 _files.Replace(_folder.OldExe, _folder.InstalledExe);
+            }
             _files.Delete(_folder.Journal);
         }
 

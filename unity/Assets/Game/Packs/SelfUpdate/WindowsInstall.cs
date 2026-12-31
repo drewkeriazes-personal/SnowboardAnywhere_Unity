@@ -66,6 +66,7 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
                     if (UpdateFolder.Exists(kept)) throw new IOException($"your own file {file} is where the update needs one");
                     Directory.CreateDirectory(Path.GetDirectoryName(kept));
                     File.Copy(Path.Combine(Folder.Install, file), kept);
+                    File.SetAttributes(kept, FileAttributes.Normal); // a read-only copy could not be flushed
                 }
             }
         }
