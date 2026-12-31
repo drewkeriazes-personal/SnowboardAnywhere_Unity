@@ -103,6 +103,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             // the button held through a menu press reads as up until let go, between frames too
             Rides.Controls.MutePad();
+            yield return FourSteps(jump);
+            Assert.AreEqual(new float[4], jump, "muted");
             yield return FourSteps(jump, (1, false));
             Assert.AreEqual(new float[4], jump, "let go");
             yield return FourSteps(jump, (1, true), (3, false));
@@ -116,16 +118,31 @@ namespace SnowboardAnywhere.Game.App.Tests
             var s = Rides.Session;
             double from = Rides.Replays.Inputs.T;
             var input = new Sim.Input();
-            for (int i = 0; i < 600; i++)
+            void Ride(int frames)
             {
-                input.Steer = Mathf.Sin(i * 0.03f) * 0.8;
-                input.Tuck = i % 200 < 60;
-                bool charge = i % 150 > 100;
-                input.JumpReleased |= input.JumpHeld && !charge;
-                input.JumpHeld = charge;
-                Rides.Step(Dt, input);
+                for (int i = 0; i < frames; i++)
+                {
+                    input.Steer = Mathf.Sin(i * 0.03f) * 0.8;
+                    input.Tuck = i % 200 < 60;
+                    bool charge = i % 150 > 100;
+                    input.JumpReleased |= input.JumpHeld && !charge;
+                    input.JumpHeld = charge;
+                    Rides.Step(Dt, input);
+                }
             }
             var log = Rides.Replays.Inputs;
+            Ride(400);
+            int parts = log.Parts.Count;
+            Rides.OpenReplay();
+            Assert.True(Rides.Replaying);
+            Rides.ReplayFrame(Dt, default);
+            Rides.AfterCamera();
+            Rides.CloseReplay();
+            Ride(200);
+            Assert.AreEqual(parts + 1, log.Parts.Count, "the viewer closed: a part of its own");
+            for (int i = 0; i < 30; i++) { Rides.RewindFrame(Dt); Rides.AfterCamera(); }
+            Rides.LandRewind();
+            Ride(200);
             Assert.AreEqual(Rides.Replays.Recording.t, log.T, "one clock");
             var run = RunRecording.Read(log.Cut(from, log.T).ToText());
             var r = new Rider(s.RiderGround, s.Colliders.Collider)
