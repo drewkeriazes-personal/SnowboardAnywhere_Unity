@@ -39,6 +39,16 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>the snowpack the bases were sunk into (null: on the bare ground, as TS draws them)</summary>
         public TreeBurial Burial;
 
+        /// <summary>
+        /// Lets go of what only the drawn instances take from the cell, once they are staged: the yaw, thinning, growth, tint
+        /// and variant. The records, crowns, species, trim and lean stay for the riders, the puffs and the snow wells.
+        /// </summary>
+        public void DropDrawn()
+        {
+            Variant = null;
+            Yaw = Thin = Grow = Tint = null;
+        }
+
         public int Count => Records.Length / PackReader.RecordFloats;
         public int StemCount => Count - CrownCount;
         public string Key => $"{Cx}_{Cy}";

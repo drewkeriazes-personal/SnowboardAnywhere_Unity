@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
 
@@ -9,7 +8,7 @@ namespace SnowboardAnywhere.Rider.Tests
     {
         static RiderLook Of(params (string k, object v)[] kv)
         {
-            var d = new Dictionary<string, object>();
+            var d = new Outfit();
             foreach (var (k, v) in kv) d[k] = v;
             return RiderLook.FromOutfit(d);
         }

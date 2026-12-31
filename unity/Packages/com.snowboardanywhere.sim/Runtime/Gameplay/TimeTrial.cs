@@ -2,14 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>A ghost pose (t, x, y, z, board yaw, lateral g, edge angle, flags: 1 onGround, 2 tuck, 4 crashed, 8 riding switch, 16 goofy).</summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public class GhostSample
     {
-        public double t, x, y, z, h, lg, e;
-        public int f;
+        // before a derived sample's own fields, which Newtonsoft writes first
+        [JsonProperty(Order = -2)] public double t, x, y, z, h, lg, e;
+        [JsonProperty(Order = -2)] public int f;
 
         /// <summary>FEAT-139: the flags for rider `r` now</summary>
         public static int flags(Rider r, bool tuck) =>
@@ -17,17 +22,36 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>The best run on a course: time, splits, the 10 Hz ghost, the date (ISO) and the jump mode (BUG-055; null on old saves).</summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public sealed class Best
     {
-        public double time;
-        public double[] splits = new double[0];
-        public GhostSample[] samples = new GhostSample[0];
-        public string date;
+        [JsonProperty] public double time;
+        [JsonProperty] public double[] splits = new double[0];
+        [JsonProperty] public GhostSample[] samples = new GhostSample[0];
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)] public string date;
         public JumpMode? jumpMode;
         /// <summary>The line assist it was ridden with (LineAssistTune.Label); null unassisted, as every older save was</summary>
-        public string lineAssist;
+        [JsonProperty(Order = 2)] public string lineAssist;
         /// <summary>the ghost style it was ridden against in Challenge; null in Speed, as every older save was</summary>
         public GhostStyle? challenge;
+
+        [JsonProperty("jumpMode", Order = 1)]
+        string JumpModeWord
+        {
+            get => jumpMode is JumpMode m ? WireText.Of(m) : null;
+            set => jumpMode = WireText.TryParse(value, out JumpMode m) ? m : (JumpMode?)null;
+        }
+
+        [JsonProperty("challenge", Order = 3)]
+        string ChallengeWord
+        {
+            get => challenge is GhostStyle style ? WireText.Of(style) : null;
+            set => challenge = GhostStyles.Parse(value);
+        }
+
+        /// <summary>the run's inputs (<see cref="RunRecording"/>), to ride it again; null on older saves</summary>
+        [JsonProperty(Order = 4)] public string run;
+
         /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
         public bool hasGhost => samples != null && samples.Length >= 2;
     }
@@ -87,6 +111,9 @@ namespace SnowboardAnywhere.Sim
         List<double> splits = new List<double>();
         List<GhostSample> samples = new List<GhostSample>();
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
+        /// <summary>the ride's inputs, for a best to keep its own; null: none kept</summary>
+        public RunLog Log { get; set; }
+        double _logFrom;
         double offFor;
         /// <summary>the start lines of the place the rider is armed at, left to right as they face; empty otherwise</summary>
         public List<StartLine> candidates = new List<StartLine>();
@@ -132,7 +159,7 @@ namespace SnowboardAnywhere.Sim
         public Best loadBest(Course c, JumpMode? m = null)
         {
             migrate(c);
-            return parse(JsonOut.read(store, key(c, m ?? mode, assist, challenge)));
+            return parse(store?.getItem(key(c, m ?? mode, assist, challenge)));
         }
 
         /// <summary>the run that will ride as the ghost on course `c`, or null</summary>
@@ -146,7 +173,7 @@ namespace SnowboardAnywhere.Sim
         Best loadLent(Course c, Best own)
         {
             if (challenge == null || own?.hasGhost == true) return null;
-            var speed = parse(JsonOut.read(store, key(c, mode, assist)));
+            var speed = parse(store?.getItem(key(c, mode, assist)));
             return speed?.hasGhost == true ? speed : null;
         }
 
@@ -156,7 +183,7 @@ namespace SnowboardAnywhere.Sim
             lent = loadLent(c, best);
         }
 
-        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode, b.lineAssist, b.challenge), write(b));
+        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode, b.lineAssist, b.challenge), GameJson.Write(b));
 
         /// <summary>BUG-055: move a best saved before bests were per mode (`ghost:&lt;pack&gt;:&lt;course&gt;`) to its mode's key</summary>
         void migrate(Course c)
@@ -164,49 +191,22 @@ namespace SnowboardAnywhere.Sim
             if (store == null) return;
             string old = $"ghost:{packSlug}:{c.id}";
             if (store.getItem(old) == null) return;
-            var b = parse(JsonOut.read(store, old));
+            var b = parse(store?.getItem(old));
             if (b != null)
             {
                 var m = legacyMode(b); string k = key(c, m);
-                if (store.getItem(k) == null) { b.jumpMode = m; store.setItem(k, write(b)); }
+                if (store.getItem(k) == null) { b.jumpMode = m; store.setItem(k, GameJson.Write(b)); }
             }
             store.removeItem(old);
         }
 
-        static Best parse(object json)
+        /// <summary>a saved best, null when it has no time; a broken sample or split is left out</summary>
+        static Best parse(string json)
         {
-            if (!(json is Dictionary<string, object> o) || !(o.TryGetValue("time", out var tv) && tv is double)) return null;
-            static IEnumerable<object> list(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) && v is List<object> a ? a : Enumerable.Empty<object>();
-            var b = new Best
-            {
-                time = (double)tv,
-                splits = list(o, "splits").OfType<double>().ToArray(),
-                samples = list(o, "samples").OfType<Dictionary<string, object>>().Select(s => new GhostSample
-                {
-                    t = JsonOut.numOr(s, "t", 0), x = JsonOut.numOr(s, "x", 0), y = JsonOut.numOr(s, "y", 0), z = JsonOut.numOr(s, "z", 0),
-                    h = JsonOut.numOr(s, "h", 0), lg = JsonOut.numOr(s, "lg", 0), e = JsonOut.numOr(s, "e", 0), f = (int)JsonOut.numOr(s, "f", 0),
-                }).ToArray(),
-                date = o.TryGetValue("date", out var d) ? d as string : null,
-            };
-            if (o.TryGetValue("jumpMode", out var jm) && jm is string js && WireText.TryParse(js, out JumpMode saved)) b.jumpMode = saved;
-            if (o.TryGetValue("lineAssist", out var la) && la is string las) b.lineAssist = las;
-            if (o.TryGetValue("challenge", out var ch) && ch is string style) b.challenge = GhostStyles.Parse(style);
+            if (!(GameJson.Parse(json) is JObject saved) || GameJson.Num(saved["time"]) == null) return null;
+            var b = GameJson.To<Best>(saved);
+            b.samples = Array.FindAll(b.samples, s => s != null);
             return b;
-        }
-
-        static string write(Best b)
-        {
-            string N(double v) => JsonOut.num(v);
-            var fields = new List<(string, string)>
-            {
-                ("time", N(b.time)), ("splits", JsonOut.arr(b.splits.Select(N))),
-                ("samples", JsonOut.arr(b.samples.Select(s => JsonOut.obj(("t", N(s.t)), ("x", N(s.x)), ("y", N(s.y)), ("z", N(s.z)), ("h", N(s.h)), ("lg", N(s.lg)), ("e", N(s.e)), ("f", N(s.f)))))),
-                ("date", JsonOut.str(b.date)),
-            };
-            if (b.jumpMode != null) fields.Add(("jumpMode", JsonOut.str(WireText.Of(b.jumpMode.Value))));
-            if (b.lineAssist != null) fields.Add(("lineAssist", JsonOut.str(b.lineAssist)));
-            if (b.challenge != null) fields.Add(("challenge", JsonOut.str(WireText.Of(b.challenge.Value))));
-            return JsonOut.obj(fields.ToArray());
         }
 
         /// <summary>
@@ -286,7 +286,11 @@ namespace SnowboardAnywhere.Sim
             {
                 bool isBest = best == null || time < best.time;
                 var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode, lineAssist = assist, challenge = challenge };
-                if (isBest) saveBest(c0, rec);
+                if (isBest)
+                {
+                    rec.run = Log?.Cut(_logFrom, Log.T).ToText();
+                    saveBest(c0, rec);
+                }
                 var prev = best;
                 state = TrialState.idle; course = null;
                 onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.finish, time = rec.time, best = isBest ? rec : prev, isBest = isBest });
@@ -339,6 +343,8 @@ namespace SnowboardAnywhere.Sim
             course = c; loadBests(c);
             state = TrialState.running; time = 0; next = 0; offFor = 0;
             splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart();
+            Log?.Break(); // the run's inputs start on a state of their own
+            _logFrom = Log?.T ?? 0;
             sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
             candidates.Clear();
             onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best, lent = lent });

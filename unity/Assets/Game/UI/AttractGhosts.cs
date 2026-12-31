@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.UI
             foreach (var g in _ghosts) g.View.SetLook(_look);
         }
 
-        static RiderLook Body(Settings s) => RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
+        static RiderLook Body(Settings s) => RiderLook.Default.WithModel(RiderLook.FromOutfit(s.Outfit).Model);
 
         /// <summary>
         /// the outfit on the see-through template, opaque until a fade: it writes depth as an opaque body does (three.js

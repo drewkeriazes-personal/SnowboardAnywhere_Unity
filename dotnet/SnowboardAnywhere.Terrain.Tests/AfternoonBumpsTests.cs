@@ -181,7 +181,7 @@ namespace SnowboardAnywhere.Terrain.Tests
                 if (c.Res > DemGround.MOGUL_MAX_RES) continue;
                 for (int j = 0; j < ChunkMesh.GridSide; j++)
                     for (int i = 0; i < ChunkMesh.GridSide; i++)
-                        o[(c.MinX + i * c.Res, c.MinY + j * c.Res, c.Res)] = c.built.Grid[j * ChunkMesh.GridSide + i];
+                        o[(c.MinX + i * c.Res, c.MinY + j * c.Res, c.Res)] = c.gridH[j * ChunkMesh.GridSide + i];
             }
             return o;
         }

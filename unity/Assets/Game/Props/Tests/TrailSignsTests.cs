@@ -290,6 +290,24 @@ namespace SnowboardAnywhere.Game.Props.Tests
         }
 
         [Test]
+        public void ALampPoleSendsItsSignOn()
+        {
+            var pack = Vail();
+            var was = StandAtJunction(Make(pack, null)).Spot.Value;
+            pack.Features.Lights = new LightsBlock
+            {
+                Poles = { new LampPole { X = was.X, Y = was.Y, Height = 10, Aim = new[] { was.X + 10, was.Y - 12 } } },
+            };
+            var now = StandAtJunction(Make(pack, null));
+            Assert.That(now.Drawn, Is.Not.Null, "it still stands");
+            foreach (int side in new[] { -1, 1 })
+            {
+                var (x, y) = now.Spot.Value.Across(side * now.Kit.PostAside);
+                Assert.That(Geom2D.Length(x - was.X, y - was.Y), Is.GreaterThan(2));
+            }
+        }
+
+        [Test]
         public void ALiftsSignIsDrawnWithTheBowlItHasARowFor()
         {
             const string Bowl = "Test Bowl";

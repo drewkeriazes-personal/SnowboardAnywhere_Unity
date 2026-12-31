@@ -29,32 +29,41 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool physicsSampling { get; set; }
     }
 
-    /// <summary>A real rider on flat snow; the teleports and holds go in the host's log.</summary>
+    /// <summary>A real rider on flat snow, on the ride's shipped clock; the teleports and holds go in the host's log.</summary>
     sealed class FakeRide : IRide
     {
         readonly List<string> _log;
+        bool _seated;
 
         public FakeRide(List<string> log, IGround ground = null)
         {
             _log = log;
             Rider = new Rider(ground ?? Flat.Ground, null);
             Rider.Reset(0, 0, 0);
+            Clock = new RideSteps(Rider);
         }
 
         public Rider Rider { get; }
-        public bool OnLift { get; set; }
-        public LiftRide Lift { get; set; }
+        public RideSteps Clock { get; }
+        /// <summary>set: on a lift whatever the clock says, for the tests with no lift ride</summary>
+        public bool OnLift { get => _seated || Clock.OnLift; set => _seated = value; }
+        public LiftRide Lift { get => Clock.Lift; set => Clock.Lift = value; }
+        public event Action Stepped { add => Clock.Stepped += value; remove => Clock.Stepped -= value; }
+        public double Alpha => Clock.Alpha;
+        public void Halt() => Clock.Halt();
 
         public void Place(double x, double y, double heading, bool groomed)
         {
             _log.Add("Place");
+            Clock.Clear();
             Rider.Reset(x, y, heading);
         }
 
-        public void Hold()
+        public void Hold(double dt)
         {
             _log.Add("Hold");
             OnLift = false;
+            Clock.Hold(dt);
         }
     }
 
@@ -90,7 +99,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Eating = true;
             Catches.Add(gentle);
         }
-        public void Frame(Outrun outrun, float dt) { }
+        public void Frame(Outrun outrun, float dt, double alpha) { }
         public void DrawHeld(float dt) => Draws++;
         public bool AfterCamera() => Eating;
         public void Clear() => Clears++;
@@ -111,6 +120,8 @@ namespace SnowboardAnywhere.Ride.Tests
         /// <summary>the trial's bests</summary>
         public readonly MemorySaveStore TrialSaves = new MemorySaveStore();
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
+        /// <summary>the lifts Outrun's monster can follow</summary>
+        public ILiftNetwork Lifts = NoLifts.Instance;
         /// <summary>the Outrun gentle setting the next chase starts with</summary>
         public bool Gentle;
         /// <summary>the chase sounds Outrun plays through, with their log, and the music they ask of</summary>
@@ -155,7 +166,7 @@ namespace SnowboardAnywhere.Ride.Tests
         {
             EnsureSession();
             Chase ??= new ChaseAudio(48000, new Rng(9).next, Music) { Log = new List<object[]>() };
-            var sim = new Outrun(Flat.Ground, new Features(), "test", NoLifts.Instance, new MemorySaveStore()) { seed = 1 };
+            var sim = new Outrun(FakeRide.Rider.Pack, new Features(), "test", Lifts, new MemorySaveStore()) { seed = 1 };
             return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless, gentle = Gentle }, 2.5,
                 _ => { }, Chase);
         }
@@ -259,9 +270,14 @@ namespace SnowboardAnywhere.Ride.Tests
         {
             Log.Add("Ride");
             Ridden += dt;
-            if (Steps) FakeRide.Rider.Update(dt, input);
+            if (Steps) FakeRide.Clock.Ride(dt, input, interact);
+            else FakeRide.Clock.Carry(dt);
         }
-        public void Held(double dt) => Log.Add("Held");
+        public void Held(double dt)
+        {
+            Log.Add("Held");
+            FakeRide.Clock.Carry(dt);
+        }
 
         public void FeedPad(double dt, bool riding)
         {

@@ -165,7 +165,7 @@ export function tileLines(tiles) {
   if (!tiles?.length) return ['  no tiles'];
   return tiles.map((t) => `  ${t.set.padEnd(7)} ${String(t.tiles).padStart(4)} tiles ${t.mb.toFixed(1).padStart(6)} MB  read ${(t.readMs / t.tiles).toFixed(1)}`
     + ` decode ${(t.decodeMs / t.tiles).toFixed(1)} ms/tile (max ${t.decodeMaxMs.toFixed(1)})  |  main thread ${t.applyMs.toFixed(1)} ms`
-    + ` (max ${t.applyMaxMs.toFixed(1)})  |  last at ${ms(t.lastAtMs)}, ${t.resident} resident`);
+    + ` (max ${t.applyMaxMs.toFixed(1)})  |  last at ${ms(t.lastAtMs)}, ${t.resident} since launch`);
 }
 
 /** A launch's load as loadperf.mjs prints one: sim ready, menu live, each step's start and length, then its tiles. */

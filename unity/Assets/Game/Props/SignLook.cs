@@ -19,6 +19,14 @@ namespace SnowboardAnywhere.Game.Props
         public static Mesh Letter(GameObject sign, IReadOnlyList<MeshRenderer> drawn, IReadOnlyList<SignPrint> prints, string name, bool both = false)
         {
             var mesh = ToMesh(prints[0], name);
+            Letter(sign, drawn, prints, mesh, both);
+            return mesh;
+        }
+
+        /// <summary>the same with a mesh several signs share</summary>
+        public static void Letter(GameObject sign, IReadOnlyList<MeshRenderer> drawn, IReadOnlyList<SignPrint> prints, Mesh mesh,
+            bool both = false)
+        {
             var ink = Resources.Load<Material>("SignPrint");
             var group = sign.GetComponent<LODGroup>();
             var lods = group.GetLODs();
@@ -35,10 +43,9 @@ namespace SnowboardAnywhere.Game.Props
                 lods[i].renderers = all.ToArray();
             }
             group.SetLODs(lods);
-            return mesh;
         }
 
-        static Mesh ToMesh(SignPrint print, string name)
+        public static Mesh ToMesh(SignPrint print, string name)
         {
             var mesh = new Mesh
             {

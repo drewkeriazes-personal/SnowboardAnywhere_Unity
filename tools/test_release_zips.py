@@ -10,7 +10,7 @@ import unittest
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "release"))
-from check_zips import failures  # noqa: E402
+from check_zips import UPDATE_LIST, failures  # noqa: E402
 from mac_signature import sha256  # noqa: E402
 
 VERSION, COMMIT = "0.2.2", "c371531167db4770c01c2226b2e6d11821dbaadd"
@@ -64,9 +64,19 @@ def player(platform, version=VERSION, commit=COMMIT[:7], top=None):
         settings = b"\x00" * 9 + struct.pack("<i", len(version)) + version.encode() + b"\x00" * 3
         files.update({"SnowboardAnywhere.exe": b"MZ", "UnityPlayer.dll": b"MZ", "SnowboardAnywhere_Data/globalgamemanagers": settings})
         files.update({"SnowboardAnywhere_Data/" + name: data for name, data in pictures().items()})
+        files.update({"SnowboardAnywhere_Data/Managed/Game.dll": b"MZ", "SnowboardAnywhere_Data/update/updater.exe": b"MZ"})
+        files[UPDATE_LIST] = "".join(f"{name}\n" for name in [*files, UPDATE_LIST]).encode()
     else:
         app = mac_app(plistlib.dumps({"CFBundleShortVersionString": version}))
     return {f"{top}/{name}": data for name, data in files.items()} | app
+
+
+def without(files, ending):
+    """The Windows zip's files less the ones with this ending, its update list too."""
+    left = {name: data for name, data in files.items() if not name.endswith(ending)}
+    listed = next(name for name in left if name.endswith(UPDATE_LIST))
+    left[listed] = "".join(f"{name.split('/', 1)[1]}\n" for name in left).encode()
+    return left
 
 
 class CheckZipsTests(unittest.TestCase):
@@ -110,6 +120,19 @@ class CheckZipsTests(unittest.TestCase):
         self.assertIn(f"No SnowboardAnywhere-Unity-{VERSION}-win.zip.", fails)
         self.assertIn(f"No SnowboardAnywhere-Unity-{VERSION}-mac.zip.", fails)
 
+    def test_a_windows_zip_that_cannot_update_itself(self):
+        self.one(self.check(win=without(player("win"), "updater.exe")), "has no SnowboardAnywhere_Data/update/updater.exe")
+
+    def test_a_file_missing_from_the_update_list(self):
+        win = player("win")
+        win[f"SnowboardAnywhere-Unity-{VERSION}-win/D3D12/D3D12Core.dll"] = b"MZ"
+        self.one(self.check(win=win), "D3D12/D3D12Core.dll")
+
+    def test_an_update_test_build(self):
+        win = player("win")
+        win[f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/Managed/Game.dll"] = "SBA_UPDATE_FEED".encode("utf-16-le")
+        self.one(self.check(win=win), "an update test build")
+
     def test_a_folder_name_another_download_could_share(self):
         self.one(self.check(win=player("win", top="SnowboardAnywhere-win")), "not the one folder")
 
@@ -131,16 +154,15 @@ class CheckZipsTests(unittest.TestCase):
         self.one(self.check(win=win), "vail/back-bowls was shot from dc500e77fc8fab66, not c371531")
 
     def test_no_menu_picture(self):
-        win = player("win")
-        del win[f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/{ATTRACT}vail/unity/back-bowls.jpg"]
+        win = without(player("win"), f"{ATTRACT}vail/unity/back-bowls.jpg")
         self.one(self.check(win=win), "back-bowls.jpg")
 
     def test_no_notices(self):
-        win = {k: v for k, v in player("win").items() if not k.endswith("NOTICES.txt")}
+        win = without(player("win"), "NOTICES.txt")
         self.one(self.check(win=win), "no THIRD-PARTY-NOTICES.txt")
 
     def test_no_unity_player(self):
-        win = {k: v for k, v in player("win").items() if not k.endswith("UnityPlayer.dll")}
+        win = without(player("win"), "UnityPlayer.dll")
         self.one(self.check(win=win), "no UnityPlayer.dll")
 
     def test_no_mac_binary(self):

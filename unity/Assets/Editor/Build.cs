@@ -18,9 +18,17 @@ namespace SnowboardAnywhere.EditorTools
 
         public static void Windows() => Exit(BuildWindows(null));
 
+        // For the Frame Debugger, RenderDoc and the per-pass GPU times: URP names its passes only in a development player.
+        // Its own folder, so its times are never taken for the shipped player's.
+        public static void WindowsDevelopment() => Exit(Run(BuildTarget.StandaloneWindows64,
+            "Builds/WindowsDevelopment/SnowboardAnywhere.exe", null, BuildOptions.Development));
+
         public static void Mac() => Exit(BuildMac(null));
 
         public static void Release() => Exit(BuildWindows(ReleaseDefines) && BuildMac(ReleaseDefines));
+
+        // tools/release/package.mjs --update-test: a release that asks this PC for its updates, never one to publish
+        public static void UpdateTest() => Exit(BuildWindows(ReleaseDefines.Append("SBA_UPDATE_TEST").ToArray()));
 
         static bool BuildWindows(string[] defines) => Run(BuildTarget.StandaloneWindows64, "Builds/Windows/SnowboardAnywhere.exe", defines);
 
@@ -31,7 +39,7 @@ namespace SnowboardAnywhere.EditorTools
             return Run(BuildTarget.StandaloneOSX, "Builds/Mac/SnowboardAnywhere.app", defines);
         }
 
-        static bool Run(BuildTarget target, string path, string[] defines)
+        static bool Run(BuildTarget target, string path, string[] defines, BuildOptions options = BuildOptions.None)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -39,7 +47,7 @@ namespace SnowboardAnywhere.EditorTools
                 scenes = scenes,
                 locationPathName = path,
                 target = target,
-                options = BuildOptions.None,
+                options = options,
                 extraScriptingDefines = defines,
             });
             var summary = report.summary;

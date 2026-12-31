@@ -110,6 +110,7 @@ namespace SnowboardAnywhere.Game.App
     sealed class TileRow
     {
         public string set;
+        /// <summary>landed in the window, and by its end since launch (the ones let go since count, a second read twice)</summary>
         public int tiles, resident;
         public double mb, readMs, decodeMs, decodeMaxMs, applyMs, applyMaxMs;
         /// <summary>ms from the window's start to the last tile's landing</summary>

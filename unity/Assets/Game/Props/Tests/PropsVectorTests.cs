@@ -8,6 +8,7 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Props.Tests
@@ -43,7 +44,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         public void Load()
         {
             string f = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "props", "props-vectors.json"));
-            fixture = (Dictionary<string, object>)((Dictionary<string, object>)Json.Parse(File.ReadAllText(f)))["packs"];
+            fixture = (Dictionary<string, object>)FixtureJson.File(f)["packs"];
         }
 
         [TearDown]

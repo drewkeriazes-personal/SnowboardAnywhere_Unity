@@ -7,7 +7,8 @@
 #                with the synth/v5 pack in packs/synth for the PackReader parity tests
 #                so a new test project in that pattern is picked up with no edit here
 #   repo-rules   tools/ci/repo_rules.py on the PR's diff and commits (no em dashes in  PRs and manual runs
-#                added Markdown, plain commit messages), then the tools/ Python tests
+#                added Markdown, plain commit messages, UTF-8, no TS idioms in new
+#                C# files), then the tools/ Python tests
 #
 # The name checks.yml is load-bearing: pr-review.yml waits for this workflow's run on the PR head.
 # Rerun: the PR's Checks tab > Re-run jobs, or Actions > Checks > Run workflow.

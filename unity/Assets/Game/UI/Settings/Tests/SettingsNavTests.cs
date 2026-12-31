@@ -310,7 +310,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var s = Settings.Defaults();
             s["speedFov"] = true;
             s["fov"] = 70.0;
-            s.obj("keys")["jump"] = new List<object> { "KeyJ" };
+            s.KeyMap["jump"] = new List<string> { "KeyJ" };
             var screen = new SettingsScreen(s);
             root.Add(screen.el);
             screen.Open(new SettingsOpen { overGame = false, onChange = _ => { } });

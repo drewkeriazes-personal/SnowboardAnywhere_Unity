@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the plain board in the colour picked, which his own shows only while he rides the plain one</summary>
         public void Dress(Settings s)
         {
-            if (_plain != null && ColorUtility.TryParseHtmlString(s.obj("outfit")["board"] as string, out var c))
+            if (_plain != null && ColorUtility.TryParseHtmlString(s.Outfit.Board, out var c))
                 _plain.SetColor("_BaseColor", RiderKit.Worn(c));
         }
 

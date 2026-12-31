@@ -34,16 +34,24 @@ namespace SnowboardAnywhere.Pack
     /// <summary>
     /// One forest cover level (TS game/src/pack/CoverSet.ts CoverLevel): an RGBA image over a rectangle (R forest share,
     /// G canopy height, B rock, A 255 - built-up; row 0 north). The CPU copy is the 2 x 2 box at half resolution that the
-    /// chunk builder samples per vertex; the full-resolution bytes stay here for the renderer's texture.
+    /// chunk builder samples per vertex, beside one byte a cell of the trees (<see cref="Shares"/>). The full-resolution bytes are
+    /// only for the renderer's textures: <see cref="CoverSet.ReleasePixels"/> lets them go once those are up.
     /// </summary>
     public sealed class CoverLevel
     {
         public readonly CoverLevelMeta Meta;
         /// <summary>minX, minY, maxX, maxY in pack metres</summary>
         public readonly double[] Rect;
-        /// <summary>the level's RGBA bytes, and its stands image's (null without one); null until loaded</summary>
+        /// <summary>the level's RGBA bytes, and its stands image's (null without one); null until loaded and once let go</summary>
         public byte[] Pixels { get; private set; }
         public byte[] StandsPixels { get; private set; }
+        /// <summary>whether the level knows the drawn trees: it says so, and its stands image is there to hold them</summary>
+        public bool HasTrees { get; private set; }
+        /// <summary>
+        /// a byte per cell, row 0 north: the share under the drawn trees where <see cref="HasTrees"/>, else the forest's; null
+        /// until loaded
+        /// </summary>
+        public byte[] Shares { get; private set; }
         byte[] cpu;
         int cw, ch;
         double cres;
@@ -81,10 +89,16 @@ namespace SnowboardAnywhere.Pack
                     for (int k = 0; k < 4; k++) c[o + k] = (byte)((rgba[a + k] + rgba[a + 4 + k] + rgba[b + k] + rgba[b + 4 + k] + 2) >> 2);
                 }
             }
+            HasTrees = Meta.Crowns && standsRgba != null;
+            byte[] from = HasTrees ? standsRgba : rgba, shares = new byte[w * Meta.H];
+            for (int i = 0, o = HasTrees ? 1 : 0; i < shares.Length; i++, o += 4) shares[i] = from[o];
+            Shares = shares;
             Pixels = rgba; StandsPixels = standsRgba;
             this.cw = cw; this.ch = ch; cres = Meta.Res * 2;
             System.Threading.Volatile.Write(ref cpu, c); // last, release: Loaded, Weight and Sample Volatile.Read it from other threads (chunk builds)
         }
+
+        internal void DropPixels() => Pixels = StandsPixels = null;
 
         /// <summary>0 outside (or not loaded), ramping to 1 over <paramref name="blend"/> m inside the edges</summary>
         public double Weight(double x, double y, double blend)
@@ -136,9 +150,28 @@ namespace SnowboardAnywhere.Pack
             Levels = meta.Levels.Select(m => new CoverLevel(m)).OrderByDescending(l => l.Meta.Res).ToArray(); // stable, as JS sort
         }
 
+        readonly object _loading = new object();
+        volatile int _holds;
+
+        /// <summary>
+        /// Every level in, on any thread: one that is in is not read again, unless its pixels are held and were let go. The
+        /// terrain, the trees and the tree lines all ask at load, and wait here for one decode.
+        /// </summary>
         public void LoadAll()
         {
-            foreach (var l in Levels) l.Load(packDir);
+            lock (_loading)
+                foreach (var l in Levels)
+                    if (!l.Loaded || _holds > 0 && l.Pixels == null) l.Load(packDir);
+        }
+
+        /// <summary>main thread, before <see cref="LoadAll"/>: a texture is to be made from the levels' pixels</summary>
+        public void HoldPixels() => _holds++;
+
+        /// <summary>main thread: a holder has its texture (or is gone); with the last one the pixels go</summary>
+        public void ReleasePixels()
+        {
+            if (--_holds > 0) return;
+            foreach (var l in Levels) l.DropPixels();
         }
 
         /// <summary>

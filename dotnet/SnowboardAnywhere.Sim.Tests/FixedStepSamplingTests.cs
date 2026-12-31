@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (!started) { o.start(cfg, q); started = true; }
                 o.step(q);
                 if (o.trailLength != trail) { crumbSteps.Add(q.Steps); trail = o.trailLength; }
-            }, (q, dt) => o.update(dt, q, null));
+            }, (q, dt) => { o.update(dt, q, null); o.clearNews(); });
             Assert.That(crumbSteps.Count, Is.GreaterThan(40), $"{fps} fps: crumbs dropped through the head start and the chase");
             var gaps = crumbSteps.Zip(crumbSteps.Skip(1), (a, b) => b - a).ToList();
             Assert.That(gaps, Is.All.EqualTo(Outrun.CRUMB_STEPS), $"{fps} fps: each crumb 0.25 s after the last");

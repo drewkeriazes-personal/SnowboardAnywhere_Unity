@@ -46,8 +46,7 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         {
             var poses = new List<EyePose>();
             if (Args.Get("-views") is string vf)
-                foreach (Dictionary<string, object> v in (List<object>)Json.Parse(File.ReadAllText(vf)))
-                    poses.Add(new EyePose { id = (string)v["id"], x = (double)v["x"], y = (double)v["y"], h = (double)v["h"], pitch = (double)v["pitch"], fov = (double)v["fov"], eye = (double)v["eye"] });
+                poses.AddRange(EyePose.FromList(vf));
             if (Args.Get("-spots") is string sf)
                 foreach (var f in sf.Split(';'))
                     foreach (var p in EyePose.FromSpot(f)) { var q = p; q.id = $"{Path.GetFileName(Path.GetDirectoryName(f))}/{p.id}"; poses.Add(q); }

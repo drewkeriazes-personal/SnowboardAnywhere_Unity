@@ -13,6 +13,7 @@
         "SnowboardAnywhere.Game.Audio",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.FixtureJson",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

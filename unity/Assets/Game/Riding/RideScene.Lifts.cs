@@ -53,14 +53,14 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void Held(double dt)
         {
-            if (Detached) { Session.Hold(); return; }
+            if (Detached) { Session.Hold(dt); return; }
             bool carried = Session.OnLift;
             Driver.Carry(dt);
             if (carried) HearRider(); // the frame it lets the rider off at the top too, for its chime
             DrawRider((float)dt, false, false, Driver.LiftAirborne);
             _riderSounds.treeThump = 0; // the last ridden frame's, already heard
             _riderSounds.onLift = Session.OnLift;
-            _riderSounds.chairPassed = Session.OnLift && Session.Lift.passedTower;
+            _riderSounds.chairPassed = Session.OnLift && Session.Steps.TowerPassed;
         }
 
         /// <summary>
@@ -72,7 +72,9 @@ namespace SnowboardAnywhere.Game.Riding
             if (_chair == null) return;
             var r = Session.Rider;
             var lift = CarriedLift(view);
-            _chair.Update(lift, r.X, r.Y, r.Z, r.Heading, lift != null ? Session.Lift.cableY : 0, _elapsed);
+            r.ApplyRenderPose(); // the chair under him as he is drawn
+            try { _chair.Update(lift, r.X, r.Y, r.Z, r.Heading, lift != null ? Session.Lift.cableAt(Session.Steps.Alpha) : 0, _elapsed); }
+            finally { r.RestoreSimPose(); }
             if (_drawnFrame != Time.frameCount) return;
             _chair.SwayRider(_view.Group);
             _drawnFrame = -1; // once per drawn frame
@@ -89,11 +91,10 @@ namespace SnowboardAnywhere.Game.Riding
         void LiftFrame(RideView view, float dt, double fx, double fy)
         {
             using var mark = FrameMarks.Of("lifts");
-            var r = Session.Rider;
             var lift = CarriedLift(view);
             // without a chair of its own the rider keeps the line's carrier under them
-            Vector3? hide = lift != null && _chair != null ? WorldFrame.ToUnity(r.X, r.Y, r.Z) : (Vector3?)null;
-            _lifts?.Update(_elapsed, hide, lift, lift != null ? Session.Lift.up : 0);
+            Vector3? hide = lift != null && _chair != null ? Session.Pose.Position : (Vector3?)null;
+            _lifts?.Update(_elapsed, hide, lift, lift != null ? Session.Lift.upAt(Session.Steps.Alpha) : 0);
             _lifts?.Maintain(dt, fx, fy);
             _liftLines?.Maintain(fx, fy);
         }

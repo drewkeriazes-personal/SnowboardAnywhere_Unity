@@ -1,5 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
@@ -7,11 +12,30 @@ namespace SnowboardAnywhere.Sim
     /// A replay frame: the ghost fields plus what the pose needs (heading, velocity, lean, flip, squat, jump charge, on foot, hard
     /// carve, crash fall and side, the pump's hips, and what a trick adds).
     /// </summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public sealed class ReplaySample : GhostSample
     {
-        public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs, ph;
+        [JsonProperty] public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs;
+        /// <summary>a key TS takes have none of: written only when it is not 0, and 0 when a take lacks it</summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public double ph;
         /// <summary>null in a take from before it was kept, or one of plain riding</summary>
         public TrickPose trick;
+        /// <summary>the trick's values as a file has them, beside the sample's own; held only while one is read or written</summary>
+        [JsonExtensionData] Dictionary<string, JToken> _saved;
+
+        [OnSerializing]
+        void Writing(StreamingContext _) => _saved = trick?.Fields().ToDictionary(f => f.key, f => (JToken)f.value);
+
+        [OnSerialized]
+        void Written(StreamingContext _) => _saved = null;
+
+        [OnDeserialized]
+        void WasRead(StreamingContext _)
+        {
+            if (_saved == null) return;
+            trick = TrickPose.Read(k => _saved.TryGetValue(k, out var v) ? GameJson.Num(v) ?? 0 : 0);
+            _saved = null;
+        }
 
         /// <summary>rider `r` now, stamped `t`, with his input's tuck and grab</summary>
         public static ReplaySample of(Rider r, bool tuck, double t, bool grab = false) => new ReplaySample

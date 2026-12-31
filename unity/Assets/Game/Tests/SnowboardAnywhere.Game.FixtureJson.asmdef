@@ -1,0 +1,12 @@
+{
+    "name": "SnowboardAnywhere.Game.FixtureJson",
+    "rootNamespace": "SnowboardAnywhere.Tests",
+    "references": [
+        "SnowboardAnywhere.Pack"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "noEngineReferences": true
+}

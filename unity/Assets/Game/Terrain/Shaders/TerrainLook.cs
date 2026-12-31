@@ -38,6 +38,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>TS EMPTY_RECT: weight 0 everywhere with a finite uv</summary>
         static readonly Vector4 Empty = new Vector4(-1e7f, -1e7f, -1e7f + 1000, -1e7f + 1000);
 
+        readonly CoverSet cover;
         readonly CoverLevel[] levels;
         readonly CanopyGrid canopy;
         byte[] ao;
@@ -48,7 +49,9 @@ namespace SnowboardAnywhere.Game.Terrain
 
         TerrainLook(PackReader p)
         {
-            levels = p.Cover != null ? p.Cover.Levels : new CoverLevel[0];
+            cover = p.Cover;
+            cover?.HoldPixels();
+            levels = cover != null ? cover.Levels : new CoverLevel[0];
             canopy = p.Canopy;
             BindStand(Texture2D.blackTexture, Empty);
             Shader.SetGlobalFloat("_ForestBare", (float)Clumps.BareStand(p.Meta, ShippedContract.Value.Species));
@@ -68,7 +71,7 @@ namespace SnowboardAnywhere.Game.Terrain
             BindDetail();
             Workers.Run(() =>
             {
-                try { foreach (var l in levels) if (!l.Loaded) l.Load(p.Dir); }
+                try { cover?.LoadAll(); }
                 finally { Interlocked.Decrement(ref pending); } // a bad tile leaves no look, never a stuck Settled
             });
             Workers.Run(() => { try { LoadAo(p.Ao); } finally { Interlocked.Decrement(ref pending); } });
@@ -174,11 +177,12 @@ namespace SnowboardAnywhere.Game.Terrain
             for (int i = 0; i < 3; i++) // the finest three levels, coarsest first as the slots
             {
                 int k = levels.Length - 3 + i;
-                if (k < 0 || !levels[k].Loaded) continue;
+                if (k < 0 || levels[k].Pixels == null) continue;
                 var l = levels[k];
                 tex[i] = CoverTexture(l);
                 rects[i] = Corners(l.Rect);
             }
+            cover?.ReleasePixels();
             Texture aoTex = Texture2D.whiteTexture;
             if (ao != null)
             {

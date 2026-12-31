@@ -28,6 +28,8 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/DeviceSnapshot.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
   </ItemGroup>
   <ItemGroup>

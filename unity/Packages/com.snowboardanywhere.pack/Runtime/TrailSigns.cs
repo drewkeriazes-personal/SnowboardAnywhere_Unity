@@ -18,10 +18,11 @@ namespace SnowboardAnywhere.Pack
 
     /// <summary>
     /// why a sign the rule asks for is not in the pack: what most of the places tried for it ran into. Gate is a gateway or a
-    /// trial's gate too, Sign a SLOW row or another trail sign, Sight that no rider sees it in time; NoGround has no tiles there
+    /// trial's gate too, Sign a SLOW row or another trail sign, Sight that no rider sees it in time, Lamp a lamp pole;
+    /// NoGround has no tiles there
     /// </summary>
     [JsonConverter(typeof(KnownOrUnknown))]
-    public enum TrailSignLeftWhy { Unknown, OffMap, NoGround, Trees, Rock, Bank, Run, Lift, Building, Park, Gate, Sign, Sight }
+    public enum TrailSignLeftWhy { Unknown, OffMap, NoGround, Trees, Rock, Bank, Run, Lift, Building, Park, Gate, Sign, Sight, Lamp }
 
     public sealed class TrailSignsBlock
     {
