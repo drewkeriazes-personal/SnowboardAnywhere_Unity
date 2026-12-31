@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Sim
         const double Trail = 0.1, Begin = 1.5;
         /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
         const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
-        /// <summary>and quicker, board and body, in moguls of `Big` (m): each bump has the board light for a moment, and he turns it there</summary>
+        /// <summary>and quicker, board and body, in moguls of `Big` (m): each bump has them light for a moment, and he turns there</summary>
         const double Light = 0.4, Big = 0.4;
 
         internal static bool On(Rider r) => r.Discipline == Discipline.Board && Swing.On(r);
@@ -70,8 +70,7 @@ namespace SnowboardAnywhere.Sim
         internal static double Stands(Rider r) => Stands(r, r.WeightAcross, r.Edge);
 
         static double Stands(Rider r, in WeightAcross w, double edge) =>
-            Live(r) && Tune(r).Waits
-                ? Math.Max(0, w.At * Geom2D.Sign(edge)) * w.Holds : double.PositiveInfinity;
+            Live(r) && Tune(r).Waits ? Math.Max(0, w.At * Geom2D.Sign(edge)) * w.Holds : double.PositiveInfinity;
 
         /// <summary>what turns the board under him with no edge: his weight, or the stick where his weight has no limit</summary>
         internal static double Steers(Rider r, double steer) => Live(r) && Tune(r).Waits ? r.WeightAcross.At : steer;

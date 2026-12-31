@@ -27,8 +27,10 @@ namespace SnowboardAnywhere.Sim
 
         RunRecording(IReadOnlyList<RunPart> parts, double from, uint tuning) { Parts = parts; From = from; TuningId = tuning; }
 
-        /// <summary>a hash of every number in <see cref="Tuning"/> and of <see cref="EdgeTune.Real"/>, which older runs do not hold; the other feel
-        /// presets are in each part's state instead</summary>
+        /// <summary>
+        /// a hash of every number in <see cref="Tuning"/> and of <see cref="EdgeTune.Real"/>, which older runs do not hold; the other
+        /// feel presets are in each part's state instead
+        /// </summary>
         public static readonly uint ThisTuning = HashTuning();
 
         static uint HashTuning()

@@ -20,8 +20,10 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>the most his weight is pushed toward the new edge (of the way from flat to full, 1/s^2); higher is quicker</summary>
         public readonly double Push;
-        /// <summary>what his ankles do without him (of the way from flat to full): a move this near is theirs, and they roll the board this far
-        /// ahead of his weight; twice as far to go and it waits for him</summary>
+        /// <summary>
+        /// a move this near (of the way from flat to full) is his ankles', and they roll the board as far ahead of his weight; with twice
+        /// as far to go it waits for him
+        /// </summary>
         public readonly double Ankle;
 
         EdgeTune(double push, double ankle) { Push = Math.Max(LeastPush, push); Ankle = Math.Max(LeastAnkle, ankle); }

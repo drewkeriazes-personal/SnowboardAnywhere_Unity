@@ -80,7 +80,8 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheTurnNeverRunsAheadOfHisWeight([Values(5, 12, 25)] double v, [Values(1, -1)] int side, [Values(Half, Full, 1)] double steer)
+        public void TheTurnNeverRunsAheadOfHisWeight([Values(5, 12, 25)] double v, [Values(1, -1)] int side,
+            [Values(Half, Full, 1)] double steer)
         {
             var h = Level(v, side * steer);
             h.X = -side * steer;
