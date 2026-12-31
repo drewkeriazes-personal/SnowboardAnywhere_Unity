@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Sim
                     t = N("t") - t0, x = N("x"), y = N("y"), z = N("z"), h = N("h"), lg = N("lg"), e = N("e"), f = (int)N("f"),
                     hd = N("hd"), vx = N("vx"), vy = N("vy"), vz = N("vz"), ln = N("ln"), fl = N("fl"), sq = N("sq"), jc = N("jc"),
                     on = N("on"), hc = N("hc"), cf = N("cf"), cs = N("cs"), ph = N("ph"),
+                    trick = TrickPose.Read(N),
                 });
             }
             return take;
@@ -94,6 +95,7 @@ namespace SnowboardAnywhere.Sim
                 ("cf", Num(s.cf)), ("cs", Num(s.cs)),
             };
             if (s.ph != 0) fields.Add(("ph", Num(s.ph)));
+            if (s.trick != null) fields.AddRange(s.trick.Fields().Select(f => (f.key, Num(f.value))));
             return JsonOut.obj(fields.ToArray());
         }
 

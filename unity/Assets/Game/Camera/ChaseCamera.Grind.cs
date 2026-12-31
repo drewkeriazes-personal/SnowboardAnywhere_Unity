@@ -121,8 +121,9 @@ namespace SnowboardAnywhere.Game.Cameras
             double end = r.Grinding ? left : g.NextIn + left;
             // with the grind's own slowing on, his way in goes to that and is held until the grind has it
             double grinds = Grind.Slowing(r);
+            double slow = !g.Shown && on < SlowOn && (grinds > 0 || end > SlowOut) ? grinds > 0 ? grinds : Slowing : 0;
             return ((float)(end > GrindOut ? Math.Min(1, (on + left) / GrindWhole) : 0),
-                (float)(on < SlowOn && (grinds > 0 || end > SlowOut) ? grinds > 0 ? grinds : Slowing : 0));
+                (float)slow);
         }
 
         /// <summary>

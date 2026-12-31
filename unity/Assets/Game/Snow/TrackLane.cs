@@ -46,6 +46,9 @@ namespace SnowboardAnywhere.Game.Snow
         /// slope normal x, y, z, soft, berm, across y, 1 in a pipe
         /// </summary>
         readonly float[] sec = new float[Max * SEC];
+        static readonly ushort[] NoQuads = new ushort[Max * (TrackProfile.P - 1) * 6];
+        /// <summary>the sections drawn are those before this count of the ring's; the rest came later than the moment a replay shows</summary>
+        long shownTo = long.MaxValue;
         readonly float[] ground = new float[Max * P];
         readonly TrackRing ring = new TrackRing();
         /// <summary>per block: world min x, min z, max x, max z (an empty block has min > max)</summary>
@@ -64,7 +67,7 @@ namespace SnowboardAnywhere.Game.Snow
             mesh.SetVertexBufferParams(verts.Length, Layout);
             mesh.SetIndexBufferParams(idx.Length * 2, IndexFormat.UInt16);
             mesh.SetVertexBufferData(verts, 0, 0, verts.Length, 0, Quiet);
-            UploadIndices(0, idx.Length);
+            UploadIndices(idx, 0, idx.Length);
             mesh.subMeshCount = Blocks + 1;
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, idx.Length), Quiet);
             int quads = Block * (P - 1) * 6;
@@ -86,6 +89,50 @@ namespace SnowboardAnywhere.Game.Snow
         public int Count => ring.Count;
 
         public void Gap() => ring.Gap();
+
+        /// <summary>the ride recording's clock (s), which the sections laid next carry</summary>
+        public double Now { set => ring.Now = value; }
+
+        /// <summary>
+        /// draw the lane as it was at `time` on the recording's clock; infinity: all of it. Only the uploaded quads change, so the
+        /// whole lane comes back as it was
+        /// </summary>
+        public void ShowAt(double time)
+        {
+            long to = double.IsPositiveInfinity(time) ? long.MaxValue : ring.LaidBy(time);
+            if (to == shownTo) return;
+            Flush();
+            long was = Math.Min(shownTo, ring.Laid), now = Math.Min(to, ring.Laid);
+            shownTo = to;
+            if (was == now) return;
+            Slots(Math.Min(was, now), Math.Max(was, now), (start, count) => UploadIndices(now > was ? idx : NoQuads, start, count));
+            SnowDeform.MarkDirty();
+        }
+
+        /// <summary>he went back to `time`: the track he cut after it is gone, and the next section starts a new one</summary>
+        public void Undo(double time)
+        {
+            ShowAt(double.PositiveInfinity);
+            long from = ring.LaidBy(time);
+            if (from < ring.Laid)
+            {
+                Slots(from, ring.Laid, (start, count) =>
+                {
+                    Array.Clear(idx, start, count);
+                    DirtyIdx(start, start + count);
+                });
+                SnowDeform.MarkDirty();
+            }
+            ring.Undo(from, time);
+        }
+
+        /// <summary>the index ranges of the sections from count `from` up to `to`: two where they run over the ring's end</summary>
+        static void Slots(long from, long to, Action<int, int> range)
+        {
+            int quads = (TrackProfile.P - 1) * 6, start = (int)(from % Max), n = (int)(to - from), first = Math.Min(n, Max - start);
+            if (first > 0) range(start * quads, first * quads);
+            if (n > first) range(0, (n - first) * quads);
+        }
 
         /// <summary>lay a section: its pack centre and slope normal go to Unity space, the across vector's pack y is Unity z</summary>
         public void Add(in TrackSection t)
@@ -251,15 +298,15 @@ namespace SnowboardAnywhere.Game.Snow
         public void Flush()
         {
             if (vHi > vLo) mesh.SetVertexBufferData(verts, vLo, vLo, vHi - vLo, 0, Quiet);
-            if (iHi > iLo) UploadIndices(iLo, iHi - iLo);
+            if (iHi > iLo) UploadIndices(idx, iLo, iHi - iLo);
             vLo = iLo = int.MaxValue; vHi = iHi = -1;
         }
 
-        /// <summary>the range into the ribbon's copy and the blocks' copy</summary>
-        void UploadIndices(int start, int count)
+        /// <summary>the range of `from` into the ribbon's copy and the blocks' copy</summary>
+        void UploadIndices(ushort[] from, int start, int count)
         {
-            mesh.SetIndexBufferData(idx, start, start, count, Quiet);
-            mesh.SetIndexBufferData(idx, start, idx.Length + start, count, Quiet);
+            mesh.SetIndexBufferData(from, start, start, count, Quiet);
+            mesh.SetIndexBufferData(from, start, idx.Length + start, count, Quiet);
         }
 
         public void Clear()
