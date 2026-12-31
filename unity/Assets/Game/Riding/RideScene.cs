@@ -458,8 +458,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// A replay or rewind frame, the recording already on the rider (TS RideFrame's `recording` drive): no sim step,
-        /// no lift, no new tracks or prints, and his own track only as far as he had cut it; the body and the spray drawn there, the trees shaken without taking their snow,
-        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> and <paramref name="grab"/> are as recorded, <paramref name="at"/>
+        /// no lift, no new tracks or prints, and his own track only as far as he had cut it; the body and the spray drawn there,
+        /// the trees shaken without taking their snow, and the ride sounds hearing the replayed rider. <paramref name="tuck"/> and <paramref name="grab"/> are as recorded, <paramref name="at"/>
         /// the replay clock shown (NaN for none: no tree lets go by itself).
         /// </summary>
         public void Replayed(double dt, bool tuck, bool grab, double at = double.NaN)
