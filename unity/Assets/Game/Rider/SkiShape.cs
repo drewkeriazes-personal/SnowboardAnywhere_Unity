@@ -86,7 +86,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Along(worn[i], Vector3.up, u => At(u, flip * Mathf.Clamp(BandAt(u) + from, -1, 1), Bevel, 0),
                     u => At(u, flip * Mathf.Clamp(BandAt(u) + to, -1, 1), Bevel, 0));
             }
-            Along(Dark, Vector3.down, u => At(u, -1, 0, 1), u => At(u, 1, 0, 1));
+            // the base wears the colour too: under a chair it is all you see of a ski
+            Along(Top, Vector3.down, u => At(u, -1, 0, 1), u => At(u, 1, 0, 1));
             foreach (float s in new[] { -1f, 1f })
             {
                 Along(Top, new Vector3(s, 1, 0), u => At(u, s, Bevel, 0), u => At(u, s, 0, Bevel));
