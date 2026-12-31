@@ -47,7 +47,10 @@ namespace SnowboardAnywhere.Pack
         public byte[] StandsPixels { get; private set; }
         /// <summary>whether the level knows the drawn trees: it says so, and its stands image is there to hold them</summary>
         public bool HasTrees { get; private set; }
-        /// <summary>a byte per cell, row 0 north: the share under the drawn trees where <see cref="HasTrees"/>, else the forest's; null until loaded</summary>
+        /// <summary>
+        /// a byte per cell, row 0 north: the share under the drawn trees where <see cref="HasTrees"/>, else the forest's; null
+        /// until loaded
+        /// </summary>
         public byte[] Shares { get; private set; }
         byte[] cpu;
         int cw, ch;

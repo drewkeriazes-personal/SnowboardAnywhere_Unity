@@ -65,8 +65,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Ask();
             Land();
             double middle = _fine.Size / 2, reach = PackStream.KeepWithin + _fine.Size;
-            Assert.AreEqual(0, Leave(Far, (_fine.Meta.MinX + middle + reach - 1, _fine.Meta.MinY + middle)), "just inside the second's reach");
-            Assert.AreEqual(1, Leave(Far, (_fine.Meta.MinX + middle + reach + 1, _fine.Meta.MinY + middle)), "just outside it");
+            double x = _fine.Meta.MinX + middle + reach, y = _fine.Meta.MinY + middle;
+            Assert.AreEqual(0, Leave(Far, (x - 1, y)), "just inside the second's reach");
+            Assert.AreEqual(1, Leave(Far, (x + 1, y)), "just outside it");
         }
 
         [Test]

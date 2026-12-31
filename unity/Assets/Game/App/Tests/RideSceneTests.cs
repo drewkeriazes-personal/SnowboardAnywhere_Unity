@@ -217,7 +217,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             (int x, int y) TileAt(double x, double y) =>
                 ((int)Math.Floor((x - fm.MinX) / fine.Size), (int)Math.Floor((y - fm.MinY) / fine.Size));
             var (startX, startY) = scene.Session.PlacedAt;
-            (int x, int y) corner = (startX < (fm.MinX + fm.MaxX) / 2 ? fm.TilesX - 1 : 0, startY < (fm.MinY + fm.MaxY) / 2 ? fm.TilesY - 1 : 0);
+            (int x, int y) corner = (startX < (fm.MinX + fm.MaxX) / 2 ? fm.TilesX - 1 : 0,
+                startY < (fm.MinY + fm.MaxY) / 2 ? fm.TilesY - 1 : 0);
             Assert.True(fine.IsLoaded(corner.x, corner.y) || fine.LoadTile(corner.x, corner.y), "Vail has the tile");
             for (float s = Time.realtimeSinceStartup; fine.IsLoaded(corner.x, corner.y);)
             {
