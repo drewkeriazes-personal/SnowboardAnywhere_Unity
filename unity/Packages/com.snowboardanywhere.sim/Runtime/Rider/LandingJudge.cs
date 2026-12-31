@@ -20,17 +20,15 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how much of it he soaks, and how much of a bump field it is (0..1)</summary>
         public double Absorb, Bumps;
         /// <summary>
-        /// off a kicker, the drop over the one that is a fall (<see cref="AirTune.Drop"/>); 0 off anything else. It stands in for
-        /// what straight legs take: a jump ridden at its sign's speed lands clean with nothing held
+        /// off a kicker, what the drop makes of it (<see cref="AirTune.OffKicker"/>); null off anything else. It stands in for what
+        /// straight legs take: a jump at its sign's speed lands clean with nothing held
         /// </summary>
-        public double Kicker;
+        public LandingQuality? Kicker;
         /// <summary>what tipping off a rail left to pay (<see cref="GrindState.TipOff"/>)</summary>
         public double TipOff;
         /// <summary>he left a rail with the board turned: landing that is the trick, so even off a small drop the angle is judged</summary>
         public bool OffRail;
         public bool Grab, Pipe;
-        /// <summary>popped off a kicker (<see cref="Rider.PoppedKicker"/>)</summary>
-        public bool Popped;
         /// <summary>the share of a clean landing's fixed cost he pays</summary>
         public double CleanShare;
     }
@@ -77,22 +75,22 @@ namespace SnowboardAnywhere.Sim
             double drop = LandTune.Drop(t.Impact), off = Math.Abs(t.Off) / D2R, flipOff = Tricks.OffWhole(t.Flip);
             bool spun = t.OffRail || Math.Abs(t.Spin) >= Tricks.CleanSpin;
             double turn = spun ? Share(off, tune.Clean, tune.Catch) : 0;
-            double hit = drop / tune.Limit(t.Popped || t.Kicker > 0 ? 1 : t.Absorb, t.Bumps);
+            double hit = drop / tune.Limit(t.Kicker != null ? 1 : t.Absorb, t.Bumps);
             bool rail = t.TipOff >= Grind.SketchyAt, flip = flipOff > FlipClean;
             bool hop = !t.OffRail && t.Air <= HopAir && t.Impact <= HopImpact;
-            bool falls = t.TipOff >= Grind.FallAt || flipOff > FlipCrash || hit >= 1 || t.Kicker >= 1;
+            bool falls = t.TipOff >= Grind.FallAt || flipOff > FlipCrash || hit >= 1 || t.Kicker == LandingQuality.Crash;
             // a drop too big is judged before the angle: straight, he would have gone down too
             bool catches = !falls && turn >= 1 && !hop;
-            double hardAt = falls ? 1 : HardFrom, kickerAt = falls ? 1 : 0.5;
-            bool hard = hit >= hardAt || t.Kicker >= kickerAt;
-            bool wobbles = rail || flip || t.Kicker >= 0.5;
+            double hardAt = falls ? 1 : HardFrom;
+            bool kicker = t.Kicker >= (falls ? LandingQuality.Crash : LandingQuality.Sketchy), hard = hit >= hardAt || kicker;
+            bool wobbles = rail || flip || t.Kicker >= LandingQuality.Sketchy;
 
             var v = new Verdict { Catches = catches, Wobbles = wobbles };
             if (t.TipOff >= (falls ? Grind.FallAt : Grind.SketchyAt)) v.Fault = LandingFault.Rail;
             else if (flipOff > (falls ? FlipCrash : FlipClean)) v.Fault = LandingFault.Flip;
             else if (hard)
             {
-                bool saved = t.Absorb > 0 && t.Absorb < 1 && t.Kicker < kickerAt && drop < hardAt * tune.Limit(1, t.Bumps);
+                bool saved = t.Absorb > 0 && t.Absorb < 1 && !kicker && drop < hardAt * tune.Limit(1, t.Bumps);
                 v.Fault = saved ? LandingFault.LateGrab : LandingFault.Hard;
             }
             else if (turn > 0) v.Fault = Turned(t);
@@ -111,15 +109,15 @@ namespace SnowboardAnywhere.Sim
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || t.TipOff >= Grind.SketchyAt;
             bool clean = (t.Align > Tricks.CleanAlong || spinOff < Tricks.CleanSpin && !t.OffRail) && flipOff <= FlipClean && !sketchy;
             bool slam = t.Impact > Tricks.SlamImpact || (!clean && !sketchy && t.Impact > 8 && !t.Grab) || flipOff > FlipCrash
-                || t.TipOff >= Grind.FallAt || t.Kicker >= 1;
-            if (t.Kicker >= 0.5) { clean = false; sketchy = true; }
+                || t.TipOff >= Grind.FallAt || t.Kicker == LandingQuality.Crash;
+            if (t.Kicker >= LandingQuality.Sketchy) { clean = false; sketchy = true; }
             return new Verdict
             {
                 // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
                 Quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy,
                 Fault = t.TipOff >= (slam ? Grind.FallAt : Grind.SketchyAt) ? LandingFault.Rail
                     : flipOff > (slam ? FlipCrash : FlipClean) ? LandingFault.Flip
-                    : t.Impact > Tricks.SlamImpact || t.Kicker >= 0.5 ? LandingFault.Hard
+                    : t.Impact > Tricks.SlamImpact || t.Kicker >= LandingQuality.Sketchy ? LandingFault.Hard
                     : clean ? LandingFault.None : Turned(t),
                 Cost = clean ? Tricks.CleanCost * t.CleanShare + t.Impact * Tricks.CleanCostPerImpact
                     : sketchy ? WobbleCost(t.Impact) : 0.5 + t.Impact * 0.03,
