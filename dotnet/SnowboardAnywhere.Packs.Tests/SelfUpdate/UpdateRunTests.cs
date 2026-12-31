@@ -192,7 +192,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             Assert.That(run.Step, Is.EqualTo(UpdateStep.Downloading));
             run.PlayNow();
             await done;
-            Assert.That((run.Step, run.Failure), Is.EqualTo((UpdateStep.Playing, (string)null)), "the player's choice is no failure to tell");
+            Assert.That((run.Step, run.Failure), Is.EqualTo((UpdateStep.Playing, (string)null)),
+                "the player's choice is no failure to tell");
             _game.AssertWhole(FakeGame.OldVersion);
             using var free = _game.Folder.TryLock();
             Assert.That(free, Is.Not.Null);
