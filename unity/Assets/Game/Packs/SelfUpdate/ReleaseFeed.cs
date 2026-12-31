@@ -67,6 +67,7 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
         static HttpMessageHandler NoRedirects() => new HttpClientHandler { AllowAutoRedirect = false };
 
         static bool OnGitHub(Uri u) => u.Scheme == Uri.UriSchemeHttps && u.IsDefaultPort
+           
             && (u.Host == "github.com" || u.Host == "api.github.com" || u.Host.EndsWith(".githubusercontent.com", StringComparison.Ordinal));
 
         sealed class Latest
