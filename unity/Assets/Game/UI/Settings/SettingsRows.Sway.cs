@@ -20,12 +20,14 @@ namespace SnowboardAnywhere.Game.UI
 
         static Row BodySwayRow() =>
             Toggle("bodySway", "Body sway", "Your rider steers with the ankles and knees, and the rest of the body "
-                + "takes its time to come over them. Only how it looks: the board answers you just as fast either way. Off, the whole body moves at once.")
+                + "takes its time to come over them. Only how it looks: the board answers you just as fast either way. "
+                + "Off, the whole body moves at once.")
                 .Flag().Over(FlagOptions.BodySwayOver).With(r => { r.get = s => BodySway(s); r.note = SwayNote; });
 
         static Row BodySwayTimeRow() =>
-            Slider("bodySwayTime", "Body sway time", Round(LeadTune.LeastSway), Round(LeadTune.MaxSway), 0.05, t => Units.F(t, 2) + " s",
-                "How long the body takes to sway all the way from one edge to the other. Smaller moves are always quicker.")
+            Slider("bodySwayTime", "Body sway time", Round(LeadTune.LeastSway), Round(LeadTune.MaxSway), 0.05,
+                t => Units.F(t, 2) + " s", "How long the body takes to sway all the way from one edge to the other. "
+                + "Smaller moves are always quicker.")
                 .Over(FlagOptions.BodySwayOver).With(r =>
                 {
                     r.get = s => BodySwayTime(s);

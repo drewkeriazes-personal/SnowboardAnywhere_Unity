@@ -61,6 +61,30 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(chest, Is.GreaterThan(hips + 0.05f));
         }
 
+        /// <summary>turns linked faster than he settles: his chest still gets over in each, as soon in the last as in the first</summary>
+        [Test]
+        public void InQuickLinkedTurnsHeStillGetsOverEachTime([Values(0.7f, 1, 1.5f)] float every, [Values(0.3f, 0.8f, 1)] float time)
+        {
+            const float deep = 1.05f;
+            var s = Leaning(time, -deep);
+            var asked = new Follow(); asked.Snap(-deep);
+            var over = new System.Collections.Generic.List<float>();
+            for (int turn = 0; turn < 8; turn++)
+            {
+                int side = turn % 2 == 0 ? 1 : -1;
+                float at = float.NaN;
+                for (float t = Frame; t < every; t += Frame)
+                {
+                    asked.Ease(side * deep, 0.09f, Frame, 8, BodySway.Push);
+                    if ((s.Lean(asked.x, 1, Frame) + s.Chest) * side > 0 && float.IsNaN(at)) at = t;
+                }
+                over.Add(at);
+            }
+            TestContext.WriteLine($"a turn every {every} s, {time} s: chest over at {string.Join(", ", over.ConvertAll(o => o.ToString("F2")))} s");
+            Assert.That(over, Has.All.LessThan(0.5f));
+            Assert.That(over[7], Is.EqualTo(over[0]).Within(0.07f));
+        }
+
         [Test]
         public void NothingIsLateInASteadyTurnOrWithItOff()
         {

@@ -339,11 +339,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     gap = Mathf.Max(gap, view.FootGap);
                     if (i % 3 == 0) Measure(view, o, baked);
                     if (i % 6 == 0) TestContext.WriteLine($"  {at:F2} board {view.BoardRollDrawn * Mathf.Rad2Deg,4:F0} " +
-                        $"body {view.LeanAngle * Mathf.Rad2Deg,4:F0} chest {view.Sway.Chest * Mathf.Rad2Deg,4:F0} spine {over * side,4:F0}");
+                        $"body {view.LeanAngle * Mathf.Rad2Deg,4:F0} chest {view.Sway.Chest * Mathf.Rad2Deg,4:F0} " +
+                        $"spine {over * side,4:F0}");
                 }
                 chests.Add(chest);
-                string on = $"{time} s, switch {t + 1} ({(side > 0 ? "toes" : "heels")}): board {board:F2}, body {body:F2}, chest {chest:F2} s, " +
-                    $"boots {gap * 100:F1} cm off, legs {o.Worst * 100:F1} cm over the deck, chest back {back:F0} deg";
+                string on = $"{time} s, switch {t + 1} ({(side > 0 ? "toes" : "heels")}): board {board:F2}, " +
+                    $"body {body:F2}, chest {chest:F2} s, boots {gap * 100:F1} cm off, legs {o.Worst * 100:F1} cm over the deck, chest back {back:F0} deg";
                 TestContext.WriteLine(on);
                 if (!(board >= 0 && board <= body && body < chest)) fails.Add("board, body, chest in order: " + on);
                 if (back > 8) fails.Add("his chest goes over once, not to and fro: " + on);
