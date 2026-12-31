@@ -81,10 +81,11 @@ namespace SnowboardAnywhere.Game.Props.Tests
         public void NothingIsPlannedUntilTheResortHasLoaded()
         {
             int plans = 0;
-            var signs = Make(() => { Interlocked.Increment(ref plans); return Array.Empty<PatrolSign>(); });
+            using var planned = new ManualResetEventSlim();
+            var signs = Make(() => { Interlocked.Increment(ref plans); planned.Set(); return Array.Empty<PatrolSign>(); });
             signs.Maintain(0, 0);
             Assert.That(signs.RoomAt(0, 100), Is.Null, "not known yet");
-            Assert.That(plans, Is.Zero);
+            Assert.That(planned.Wait(300), Is.False);
             signs.StartPlan();
             signs.StartPlan();
             Assert.That(signs.Signs, Is.Empty);
