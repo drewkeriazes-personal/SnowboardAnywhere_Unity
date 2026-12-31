@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 double ux = len > 1e-6 ? -dy / len : 1, uy = len > 1e-6 ? dx / len : 0;
                 var p = pts[i];
                 double age = trail.Time - p.t, h = half[i];
-                bool settled = age > GhostPatch.BankBuilt + GhostTrail.ConeAge;
+                bool settled = age > GhostPatch.BankBuilt + GhostLine.ConeAge;
                 double[] bases = settled && i < _bases.Count ? _bases[i] : null;
                 if (bases == null)
                 {

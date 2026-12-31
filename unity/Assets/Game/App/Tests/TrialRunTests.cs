@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(Vector3.Distance(view.Route.FinishBeacon.transform.position,
                 WorldFrame.ToUnity(f[0], f[1], session.RiderGround.groundHeight(f[0], f[1]))), Is.LessThan(0.01f), "the finish beacon");
             Assert.True(view.Route.CheckBeacon.activeSelf, "the next checkpoint's beacon");
-            var g = trial.ghostAt(trial.time);
+            var g = trial.ghostAt(trial.time - (1 - session.Steps.Alpha) * Tuning.Step); // drawn between steps, as the rider is
             Assert.NotNull(g, "the saved best rides as the ghost");
             Assert.True(view.Ghost.Visible, "the ghost is drawn");
             Assert.That(Vector3.Distance(view.Ghost.Body.position, WorldFrame.ToUnity(g.x, g.y, g.z)), Is.LessThan(0.01f),
@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(ghost.Visible, "the Speed best rides as the ghost");
             Assert.IsNull(trial.best, "with no Challenge best to beat");
             Assert.True(ghost.Trail.Visible, "with its burned path");
-            Assert.AreSame(ghost.Patch, session.Rider.SnowPatch, "its path changes the ride");
+            Assert.IsInstanceOf<GhostPatch>(session.Rider.SnowPatch, "its path changes the ride");
 
             // down the course by hand: the trial reads where the rider is
             var r = session.Rider;

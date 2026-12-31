@@ -5,12 +5,6 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// What a style does to the world beyond its look: Fire burns a path down to bare ground (slow, scraping), Ice glazes
-    /// an icy path between rideable snow banks (a luge run), Heavenly's glowing trail pushes a rider on it along
-    /// </summary>
-    public enum GhostAbility { None, Melt, Freeze, Boost }
-
-    /// <summary>
     /// One ghost style's palette and particles: the body (the outfit tinted, see-through, with a rim and a glow), the
     /// particles off it, the trail on the snow and the HUD's marker colour. The body, particles and trail share it so
     /// they always match.
@@ -72,6 +66,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>Ice, the default, is the ghost as it was (60 % toward #9fd8ff at 0.38, a #2a5a80 glow) with a frosty rim.</summary>
         public static GhostLook Of(GhostStyle s)
         {
+            var look = Palette(s);
+            look.Ability = GhostStyles.AbilityOf(s);
+            return look;
+        }
+
+        static GhostLook Palette(GhostStyle s)
+        {
             switch (s)
             {
                 case GhostStyle.Heavenly:
@@ -82,10 +83,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#fff1b8", 0.7f), ParticleEnd = Hex("#ffcf4a", 0),
                         ParticleRate = 18, ParticleLife = 1.4f, ParticleRise = 1.1f,
                         ParticleSize = new Vector2(0.05f, 0.12f), ParticleGrowth = 0.6f, Stretched = true, Additive = true,
-                        Trail = Hex("#ffd76a", 0.8f), TrailWidth = 1.4f, Marker = Hex("#ffd166"), Halo = true,
+                        Trail = Hex("#ffd76a", 0.8f), TrailWidth = GhostLine.BlessedWidth, Marker = Hex("#ffd166"), Halo = true,
                         WakeStart = Hex("#fff3c4", 0.9f), WakeEnd = Hex("#ffc93a", 0), WakeRate = 70, WakeLife = 2.4f,
                         WakeSize = new Vector2(0.05f, 0.14f), WakeGrowth = 0.4f, WakeRise = 0.35f, WakeAdditive = true,
-                        Pillar = Hex("#ffe08a", 0.35f), Ability = GhostAbility.Boost,
+                        Pillar = Hex("#ffe08a", 0.35f),
                     };
                 case GhostStyle.Fire:
                     return new GhostLook
@@ -96,7 +97,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleRate = 60, ParticleLife = 0.7f, ParticleRise = 2.2f,
                         ParticleSize = new Vector2(0.06f, 0.22f), ParticleGrowth = 0.25f, Additive = true,
                         // the trail is the melt: wet grey slush, blended over the snow
-                        Trail = Hex("#3b4652", 0.5f), Marker = Hex("#ff7a2e"), Ability = GhostAbility.Melt,
+                        Trail = Hex("#3b4652", 0.5f), Marker = Hex("#ff7a2e"),
                     };
                 case GhostStyle.Shadow:
                     return new GhostLook
@@ -120,7 +121,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#f2fbff", 0.9f), ParticleEnd = Hex("#9fd8ff", 0),
                         ParticleRate = 22, ParticleLife = 0.9f, ParticleRise = 0.25f,
                         ParticleSize = new Vector2(0.025f, 0.06f), ParticleGrowth = 0.3f, Additive = true,
-                        Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"), Ability = GhostAbility.Freeze,
+                        Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"),
                         // the spray it throws to either side, settling into its banks
                         WakeStart = Hex("#f4f9ff", 0.8f), WakeEnd = Hex("#e2eefa", 0), WakeRate = 60, WakeLife = 1.3f,
                         WakeSize = new Vector2(0.25f, 0.6f), WakeGrowth = 1.8f, WakeRise = 0.6f,

@@ -462,9 +462,12 @@ namespace SnowboardAnywhere.Ride.Tests
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
             r.Rail.Slowed = 1;
             double before = _modes.Trial.time;
+            int steps = 0;
+            _host.FakeRide.Stepped += () => steps++;
             _modes.Step(0.1, new Input(), false);
             Assert.That(_host.Ridden, Is.EqualTo(ran).Within(1e-9));
-            Assert.That(_modes.Trial.time - before, Is.EqualTo(ran).Within(1e-9));
+            Assert.That(steps, Is.EqualTo(ran / Tuning.Step).Within(1.001), "what is short of a step waits for the next frame");
+            Assert.That(_modes.Trial.time - before, Is.EqualTo(steps * Tuning.Step).Within(1e-9));
         }
 
         [Test]

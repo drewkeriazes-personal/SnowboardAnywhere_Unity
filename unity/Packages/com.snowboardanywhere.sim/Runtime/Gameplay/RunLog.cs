@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Sim
         internal Input Step(Input input)
         {
             var now = new Print(_rider);
-            bool same = _part != null && now.Same(_left), full = same && _part.Inputs.Count >= PartSteps;
+            bool same = _part != null && now.Same(_left) && PathInStep(), full = same && _part.Inputs.Count >= PartSteps;
             if (!same || full) Begin(full);
             else if (!now.SameMotion(_left)) _part.Nudges.Add(new NudgeAt(_part.Inputs.Count, _rider));
             KeepDay();
@@ -60,6 +60,10 @@ namespace SnowboardAnywhere.Sim
             _stepping = true;
             return _ridden;
         }
+
+        /// <summary>the ghost's path is as old as his own steps make it: behind the map it ages while he stands</summary>
+        bool PathInStep() =>
+            !(_part.Path is PathAt from && _rider.SnowPatch is GhostPatch path) || path.Steps == from.Step + _part.Inputs.Count;
 
         void KeepDay()
         {
@@ -84,7 +88,12 @@ namespace SnowboardAnywhere.Sim
 
         void Begin(bool continues)
         {
-            _part = new RunPart { Start = T, Continues = continues, Unheld = _rider.SnowPatch != null, State = RiderState.Of(_rider) };
+            var path = _rider.SnowPatch as GhostPatch;
+            _part = new RunPart
+            {
+                Start = T, Continues = continues, Unheld = _rider.SnowPatch != null && path == null,
+                Path = path == null ? (PathAt?)null : new PathAt(path), State = RiderState.Of(_rider),
+            };
             _parts.Add(_part);
             int old = 0;
             while (old + 1 < _parts.Count && _parts[old + 1].Start < T - Kept) old++;

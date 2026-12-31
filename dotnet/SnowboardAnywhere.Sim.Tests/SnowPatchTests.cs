@@ -5,7 +5,7 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// The rider's snow patch (a time trial ghost's path, Game.RiderBody.GhostPatch): its feel replaces the snow's, and
+    /// The rider's snow patch (a time trial ghost's path, GhostPatch): its feel replaces the snow's, and
     /// its banks ride as ground, turn the board along the run and never launch it. A null patch is the TS ride, which
     /// the golden traces prove.
     /// </summary>
