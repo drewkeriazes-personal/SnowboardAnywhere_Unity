@@ -40,8 +40,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// <summary>every card but the superpipe and the lamps</summary>
         static int CanTryAtVail => News.Cards.Count - 2;
         /// <summary>the cards Vail can do from the build's own release and the one before it</summary>
-        static int NewestAtVail => News.Cards.Count(e => !(e.Day < ReleaseBefore) && e.Id != "night-lights");
-        static System.DateTime? ReleaseBefore => News.Releases[1].Day;
+        static int NewestAtVail => News.Releases.Take(2).Sum(r => r.Cards.Count(e => e.Id != "night-lights"));
         static FunWorld Vail => new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true };
 
         static FunWorld Breck => new FunWorld { Resort = "Breckenridge", Riding = true, Parks = true, Pipe = true, Courses = true };
@@ -67,14 +66,14 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void TheListIsNewestFirstWithOneIdEachAndRowsThatExist()
         {
-            Assert.That(News.Cards.Select(e => e.Day ?? System.DateTime.MaxValue), Is.Ordered.Descending, "what is not out yet leads");
+            Assert.That(News.Cards.Select(e => e.Release.Day ?? System.DateTime.MaxValue), Is.Ordered.Descending, "what is not out yet leads");
             CollectionAssert.AllItemsAreUnique(News.Cards.Select(e => e.Id));
             CollectionAssert.AreEqual(new[] { "FEAT-918" }, News.Releases[0].Cards.Select(e => e.Id));
             Assert.AreEqual(10, News.Releases[0].Small.Count, "and the small changes apart");
         }
 
         [TestCase(null), TestCase(""), TestCase("{\"releases\": [{\"version\""), TestCase("[]"), TestCase("{\"releases\": null}"),
-         TestCase("{\"releases\": [{\"version\": \"0.4.6\"}]}")]
+         TestCase("{\"releases\": [{\"news\": []}]}")]
         public void APageWithNothingOnItIsEmptyAndNothingBreaks(string json)
         {
             _store.items.Clear();
@@ -98,17 +97,25 @@ namespace SnowboardAnywhere.Settings.Tests
         public void TheFirstReleaseOrNoneYetIsAllNew()
         {
             Assert.AreEqual(1, FirstRun(Release("0.4.5", "2026-12-31", "a")).NewCount(Vail));
-            Assert.AreEqual("\"2026-12-31\"", _store.getItem("funSince"));
+            Assert.AreEqual("\"0.4.5\"", _store.getItem("funSince"));
             Assert.AreEqual(1, FirstRun(Release(null, null, "a")).NewCount(Vail));
-            Assert.IsNull(_store.getItem("funSince"), "no day to keep yet");
+            Assert.IsNull(_store.getItem("funSince"), "no release to keep yet");
         }
 
         [Test]
-        public void TwoReleasesOnOneDayAreTheBuildsOwnAndTheOneBefore()
+        public void AFirstRunIsNewSinceTheReleaseBeforeEvenWithAnotherOnItsDay()
         {
-            var fun = FirstRun(Release("0.4.5", "2026-12-31", "a"), Release("0.4.4", "2026-12-31", "b"),
-                Release("0.4.3", "2026-12-30", "c"));
-            Assert.AreEqual(2, fun.NewCount(Vail), "0.4.3 was out before");
+            var releases = new[]
+            {
+                Release("0.10.0", "2027-01-02", "a"), Release("0.9.0", "2026-12-31", "b"), Release("0.8.0", "2026-12-31", "c"),
+            };
+            var fun = FirstRun(releases);
+            Assert.AreEqual(2, fun.NewCount(Vail), "0.8.0 was out before, on the same day");
+            var page = $"{{\"releases\":[{string.Join(",", releases.Prepend(Release("0.11.0", "2027-01-02", "d")))}]}}";
+            Assert.AreEqual(3, new FunState(_store, _settings, FunList.Read(page)).NewCount(Vail), "the next build adds its own");
+            _store.setItem("funSince", "\"2026-12-31\"");
+            Assert.AreEqual(3, new FunState(_store, _settings, FunList.Read($"{{\"releases\":[{string.Join(",", releases)}]}}")).NewCount(Vail),
+                "a day an earlier build saved still counts by day");
         }
 
         [Test]
@@ -276,7 +283,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             _store.items.Clear();
             _fun = new FunState(_store, _settings, News);
-            Assert.AreEqual($"\"{ReleaseBefore:yyyy-MM-dd}\"", _store.getItem("funSince"), "kept from the first launch");
+            Assert.AreEqual("\"0.4.4\"", _store.getItem("funSince"), "kept from the first launch");
             Assert.AreEqual(NewestAtVail, _fun.NewCount(Vail), "what came out before is the baseline");
             Assert.True(IsNew("rail-turns") && !IsNew("challenge-ghosts"));
             Assert.True(Tips().Any(t => t.StartsWith("Replays")), "a tip still names it");

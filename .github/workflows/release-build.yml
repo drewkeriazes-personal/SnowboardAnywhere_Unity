@@ -115,7 +115,7 @@ jobs:
           name: menu-stills
           path: ${{ runner.temp }}/menu-stills
       - name: package.mjs
-        run: node tools/release/package.mjs --version "$VER" --menu-stills "$RUNNER_TEMP/menu-stills"
+        run: node tools/release/package.mjs --version "$VER" --release --menu-stills "$RUNNER_TEMP/menu-stills"
       # runs the zip's player on Drew's desktop; the download needs the network, hence the input to leave it out
       - name: First start of the Windows zip
         if: inputs.fresh_install

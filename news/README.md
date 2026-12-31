@@ -27,6 +27,6 @@ A PR that changes what a player sees, hears or feels adds one file here, named f
 - A card's other fields: `on`, `off` and `alsoOn` (the row's values when they are not true and false), `needs`, `then`, `onAtFirst`, `realisticOnly`, `needsSwing`, `foundAt`, and `keyWords` with `actions` for the keys it names. `FunEntry` in `unity/Assets/Game/UI/FunStuff/FunList.cs` says what each is for; `butters.json` and `challenge-ghosts.json` show most of them.
 - **Never rename a file:** its name is what a save holds, and what dates it. Fix its words at any time; its release stays.
 - **More for a card whose line is already out** is a second file: `FEAT-717-b.json`.
-- **Nothing for a player to notice?** Put `News: none, <why>` on a line of its own in a commit message. CI fails a PR that changes the game and has neither.
+- **Nothing for a player to notice?** Put `News: none, <why>` on a line of its own in a commit message. CI fails a PR that changes the game and has neither. In a batch, each merged card branch answers for itself; the batch can add the card's file, or say `News: none for FEAT-717, <why>`. Deleting a file, or editing one a release holds, is no answer.
 
 `node tools/release/whats_new.mjs --check` checks the files, and `node tools/release/whats_new.mjs --notes 9.9.9` prints what the next release will say.

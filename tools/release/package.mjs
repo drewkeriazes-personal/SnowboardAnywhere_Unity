@@ -1,5 +1,5 @@
 // The release zips, on Drew's PC (D7: Unity never builds in CI). From the repo root, Editor closed:
-//   node tools/release/package.mjs [--version X.Y.Z] [--menu-stills <dir>] [--skip-build] [--allow-dirty] [--update-test]
+//   node tools/release/package.mjs [--version X.Y.Z] [--release] [--menu-stills <dir>] [--skip-build] [--allow-dirty] [--update-test]
 // Runs Build.Release in batchmode (Windows x64 and the Apple Silicon .app, Mono, unsigned), then writes
 // release/SnowboardAnywhere-Unity-<version>-win.zip, the same with -mac, and release/SHA256SUMS.txt (release/ is
 // gitignored), each zip one folder of the zip's name holding the player, README.txt (tools/release/README-player.txt)
@@ -47,8 +47,8 @@ if (stills > 0) fs.cpSync(process.argv[stills + 1], path.join(ROOT, 'unity', 'As
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
 // the What's new page's data, before the long build: no history or no tags to date it by stops here. A build with no
-// --version is not a release, so it dates nothing new.
-writeWhatsNew(ROOT, asked < 0 ? null : version);
+// --version is not a release, so it dates nothing new. --release, the workflow's, takes only a version above the last.
+writeWhatsNew(ROOT, asked < 0 ? null : version, !flag('--release'));
 
 // an asset with no licence or credit stops here, before the build clears the player folders; the package half waits
 // for the build, which resolves Library/PackageCache (empty in a fresh checkout, stale after a package bump)

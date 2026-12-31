@@ -9,6 +9,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "ci"))
+import news_rule  # noqa: E402
 import repo_rules  # noqa: E402
 
 
@@ -180,7 +181,7 @@ class PullRequestTests(unittest.TestCase):
         self.edit_a_line_already_on_the_base()
 
     def test_an_edit_of_a_line_from_before_the_news_files_is_not_news(self):
-        self.base({"news/FEAT-9.json": "{}\n", repo_rules.SHIPPED_BEFORE: '{"0.4.5": ["FEAT-9"]}'})
+        self.base({"news/FEAT-9.json": "{}\n", news_rule.SHIPPED_BEFORE: '{"0.4.5": ["FEAT-9"]}'})
         self.edit_a_line_already_on_the_base()
 
     def test_an_edit_of_a_line_that_is_not_out_yet_is_news(self):
@@ -193,6 +194,99 @@ class PullRequestTests(unittest.TestCase):
         self.commit({"unity/Assets/Game/Props/Tests/LampsTests.cs": "class LampsTests\n{\n}\n", "unity/Assets/Editor/Build.cs": "class Build\n{\n}\n",
                      "unity/Assets/Game/Props/Lamps.cs.meta": "guid: 1\n", "tools/x.py": "x = 1\n"}, "change")
         self.assertEqual(self.run_rules(), (0, []))
+
+    def card(self, name, files, message=None, start="base"):
+        """a card branch off `start`: its claim, then one commit"""
+        self.git("checkout", "-q", "-b", name, start)
+        self.git("commit", "-q", "--allow-empty", "-m", f"{name}: claimed by the agent team")
+        self.commit(files, message or f"{name}: build it")
+
+    def batch(self, *cards):
+        self.git("checkout", "-q", "-b", "batch", "base")
+        for n, name in enumerate(cards):
+            self.git("merge", "-q", "--no-ff", "-m", f"Merge #{n} into the batch", name)
+
+    def missing(self):
+        """who the news rule names"""
+        code, notes = self.run_rules()
+        self.assertEqual(code, 1 if notes else 0, notes)
+        return [n.split("::")[2].split(" changes the game")[0] for n in notes]
+
+    def test_each_card_of_a_batch_answers_for_itself(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n", "news/FEAT-1.json": "{}\n"})
+        self.card("FEAT-2", {"unity/Assets/Game/B.cs": "class B { }\n"})
+        self.card("FEAT-3", {"unity/Assets/Game/C.cs": "class C { }\n"}, "FEAT-3: build it\n\nNews: none, a rename")
+        self.card("BUG-4", {"tools/x.py": "x = 1\n"})
+        self.batch("FEAT-1", "FEAT-2", "FEAT-3", "BUG-4")
+        self.assert_one(1, "::error file=unity/Assets/Game/B.cs::FEAT-2 changes the game and brings no line")
+
+    def test_the_batch_may_bring_a_cards_line_or_its_none(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n"})
+        self.card("FEAT-2", {"unity/Assets/Game/B.cs": "class B { }\n"})
+        self.card("FEAT-3", {"unity/Assets/Game/C.cs": "class C { }\n"})
+        self.batch("FEAT-1", "FEAT-2", "FEAT-3")
+        self.assertEqual(self.missing(), ["FEAT-1", "FEAT-2", "FEAT-3"])
+        self.commit({"news/FEAT-1.json": "{}\n"}, "The cards' lines\n\nNews: none for FEAT-2, a rename")
+        self.assertEqual(self.missing(), ["FEAT-3"])
+        self.commit({RIDER: "class Rider\n{\n    int _a;\n}\n"}, "End pass: a fix")
+        self.assertEqual(self.missing(), ["This branch's own commits", "FEAT-3"], "another card's line is not its own")
+
+    def test_a_card_the_batch_was_fast_forwarded_to_answers_too(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n"})
+        self.card("FEAT-2", {"unity/Assets/Game/B.cs": "class B { }\n", "news/FEAT-2.json": "{}\n"})
+        self.card("FEAT-3", {"unity/Assets/Game/C.cs": "class C { }\n", "news/FEAT-3.json": "{}\n"}, start="FEAT-1")
+        self.git("checkout", "-q", "-b", "batch")
+        self.git("merge", "-q", "-m", "Merge FEAT-2", "FEAT-2")
+        self.assertEqual(self.missing(), ["FEAT-1"])
+
+    def test_a_card_stacked_on_one_merged_before_it_answers_for_its_own_commits(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n", "news/FEAT-1.json": "{}\n"})
+        self.card("FEAT-2", {"unity/Assets/Game/B.cs": "class B { }\n"}, start="FEAT-1")
+        self.batch("FEAT-1", "FEAT-2")
+        self.assertEqual(self.missing(), ["FEAT-2"])
+
+    def test_a_card_stacked_on_the_batch_answers_for_its_own_commits(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n", "news/FEAT-1.json": "{}\n"})
+        self.batch("FEAT-1")
+        self.card("FEAT-2", {"unity/Assets/Game/B.cs": "class B { }\n"})
+        self.git("merge", "-q", "-m", "Merge batch (stacked)", "batch")
+        self.git("checkout", "-q", "batch")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge FEAT-2", "FEAT-2")
+        self.assertEqual(self.missing(), ["FEAT-2"])
+
+    def test_a_merge_of_main_brings_nothing_and_asks_nothing(self):
+        self.card("FEAT-1", {"unity/Assets/Game/A.cs": "class A { }\n"})
+        self.git("checkout", "-q", "-b", "trunk", "base")
+        self.commit({"unity/Assets/Game/B.cs": "class B { }\n", "news/FEAT-2.json": "{}\n"}, "FEAT-2: x\n\nNews: none, x")
+        self.git("checkout", "-q", "FEAT-1")
+        self.git("merge", "-q", "-m", "Merge main", "trunk")
+        for main in ("base", "refs/remotes/origin/main"):  # the PR's base is the new main, or still the old one
+            self.git("update-ref", f"refs/tags/{main}" if main == "base" else main, "trunk")
+            self.assertEqual(self.missing(), ["This PR"])
+            self.git("tag", "-f", "base", "trunk~1")
+
+    def test_a_line_any_release_holds_is_out(self):
+        change = {RIDER: "class Rider\n{\n    int _a;\n}\n", "news/FEAT-9.json": "[]\n"}
+        self.git("checkout", "-q", "-b", "trunk")
+        self.commit({"news/FEAT-9.json": "{}\n"})
+        self.git("tag", "0.4.6")
+        with self.subTest("a branch from before the release"):
+            self.git("checkout", "-q", "-b", "old", "base")
+            self.commit(change, "change")
+            self.assertEqual(self.missing(), ["This PR"])
+        with self.subTest("reverted, released without it, and landed again"):
+            self.git("checkout", "-q", "trunk")
+            self.git("rm", "-q", "news/FEAT-9.json")
+            self.base({"README.md": "hi\n"})
+            self.git("tag", "0.4.7")
+            self.commit(change, "change")
+            self.assertEqual(self.missing(), ["This PR"])
+
+    def test_a_deleted_line_is_not_news(self):
+        self.base({"news/FEAT-9.json": "{}\n"})
+        self.git("rm", "-q", "news/FEAT-9.json")
+        self.commit({RIDER: "class Rider\n{\n    int _a;\n}\n"}, "Revert")
+        self.assertEqual(self.missing(), ["This PR"])
 
 
 if __name__ == "__main__":

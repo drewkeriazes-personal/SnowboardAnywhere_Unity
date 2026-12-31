@@ -9,7 +9,7 @@ Fails (exit 1) on:
   - a pointer in docs/wiki-map.md whose path is gone, or whose `path#Symbol` symbol is no longer in that file
     (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer);
   - an added line that is not UTF-8, in any text file;
-  - a change to the game with no line for the What's new page (news/README.md), unless a commit message says `News: none, <why>`;
+  - a change to the game with no line for the What's new page (news_rule.py), each merged card branch by itself;
   - a TS idiom (csharp_rules.py) on an added line of a new .cs file, unless the PR moved the line there from another file.
 Warns only (exit 0), as a GitHub annotation, on an added .cs line with any other TS idiom, with one of several card ids in a comment,
 or over 140 characters.
@@ -17,13 +17,13 @@ Only the PR's added lines and commits are judged, so older text on main never fa
 """
 import argparse
 import functools
-import json
 import os
 import re
 import subprocess
 import sys
 
 import csharp_rules
+import news_rule
 
 EM_DASH = "—"
 TRAILERS = [
@@ -31,12 +31,6 @@ TRAILERS = [
     re.compile(r"claude\.ai/code/session", re.I),
     re.compile(r"^\s*(session|claude-session):\s*https?://", re.I | re.M),
 ]
-# what ships in the player, and what in those folders does not
-PLAYER = re.compile(r"^unity/(Assets|Packages/com\.snowboardanywhere\.\w+)/")
-NOT_PLAYER = re.compile(r"/(Tests|PlayModeTests|Editor)/|\.(meta|asmdef|md)$")
-RELEASE_TAG = re.compile(r"\d+\.\d+\.\d+")
-NO_NEWS = re.compile(r"^News: none\b", re.I | re.M)
-SHIPPED_BEFORE = "tools/release/shipped_before.json"
 WIKI_MAP = "docs/wiki-map.md"
 NOT_UTF8 = re.compile("[\udc80-\udcff]")
 POINTER = re.compile(r"`([^`\s#]+(?:/[^`\s#]*|\.[A-Za-z]+))(?:#([^`]+))?`")
@@ -125,28 +119,6 @@ def wiki_map_breaks(root="."):
     return res
 
 
-def card_ids(paths):
-    return {os.path.basename(p)[:-len(".json")] for p in paths if p.startswith("news/") and p.endswith(".json")}
-
-
-def released_news(head):
-    """The cards whose line is out already: a change to one of those files is never listed under the next release."""
-    ids = set()
-    if git("ls-tree", "--name-only", head, SHIPPED_BEFORE).strip():
-        ids.update(*json.loads(git("show", f"{head}:{SHIPPED_BEFORE}")).values())
-    tags = [t for t in git("tag", "--merged", head, "--sort=-v:refname").split() if RELEASE_TAG.fullmatch(t)]
-    return ids | card_ids(git("ls-tree", "-r", "--name-only", tags[0], "news/").splitlines() if tags else [])
-
-
-def missing_news(base, head):
-    """The first file of the game a PR changes without a line of its own for the What's new page, or None"""
-    changed = git("diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines()
-    game = [p for p in changed if PLAYER.match(p) and not NOT_PLAYER.search(p)]
-    if not game or NO_NEWS.search(git("log", "--format=%B", f"{base}..{head}")) or card_ids(changed) - released_news(head):
-        return None
-    return game[0]
-
-
 def annotate(kind, msg, path=None, line=None):
     loc = f" file={path}" + (f",line={line}" if line else "") if path else ""
     print(f"::{kind}{loc}::{msg}")
@@ -188,12 +160,11 @@ def main():
                 break
 
     # 5. a line for the What's new page
-    unsaid = missing_news(a.base, a.head)
-    if unsaid:
+    for who, path in news_rule.missing(git, a.base, a.head):
         fails += 1
-        annotate("error", "This PR changes the game and brings no line for the What's new page. Add news/<card id>.json (news/README.md; a "
+        annotate("error", f"{who} changes the game and brings no line for the What's new page. Add news/<card id>.json (news/README.md; a "
                  "card whose file is already in a release takes a second one, FEAT-923-b.json), or, when a player sees and feels nothing, "
-                 "put `News: none, <why>` on a line of its own in a commit message.", unsaid)
+                 "put `News: none, <why>` (in a batch, `News: none for <card id>, <why>`) on a line of its own in a commit message.", path)
 
     # 6. wiki map pointers
     for line, msg in wiki_map_breaks():

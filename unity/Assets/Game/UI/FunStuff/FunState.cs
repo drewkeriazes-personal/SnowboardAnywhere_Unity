@@ -88,15 +88,21 @@ namespace SnowboardAnywhere.Game.UI
             if (more.Count > 0) _store.setItem(key, GameJson.Write(had.Concat(more)));
         }
 
-        DateTime Since()
+        /// <summary>the saved release, kept from now on where there is none; null while nothing is out</summary>
+        string Since()
         {
-            if (FunList.ReadDay(GameJson.Str(GameJson.Parse(_store?.getItem(SinceKey)))) is DateTime saved) return saved;
+            string saved = GameJson.Str(GameJson.Parse(_store?.getItem(SinceKey)));
+            if (FunList.ReadDay(saved) != null || Version.TryParse(saved, out _)) return saved;
             // the release before the build's own, so a new release does not make the last one's cards old
-            var since = (_list.Releases.Skip(1).FirstOrDefault() ?? _list.Releases.FirstOrDefault())?.Day;
-            if (since == null) return DateTime.MinValue; // nothing is out yet: ask again on the next launch
-            _store.setItem(SinceKey, GameJson.Write(FunList.WriteDay(since.Value)));
-            return since.Value;
+            string since = (_list.Releases.Skip(1).FirstOrDefault() ?? _list.Releases.FirstOrDefault())?.Version;
+            if (since != null) _store.setItem(SinceKey, GameJson.Write(since));
+            return since; // null asks again on the next launch
         }
+
+        /// <summary>out in the saved release or later. The page's first builds saved its day, which two releases can share.</summary>
+        static bool IsSince(FunRelease release, string since) =>
+            FunList.ReadDay(since) is DateTime day ? !(release.Day < day)
+            : !(Version.TryParse(release.Version, out var version) && Version.TryParse(since, out var first) && version < first);
 
         /// <summary>what has not been tried and can be, at this resort and in this jump mode</summary>
         List<FunEntry> Untried(FunWorld w)
@@ -119,7 +125,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             var since = Since();
             var read = Ids(ReadKey);
-            return Untried(w).Where(e => !(e.Day < since) && !read.Contains(e.Id)).ToList();
+            return Untried(w).Where(e => IsSince(e.Release, since) && !read.Contains(e.Id)).ToList();
         }
 
         public int NewCount(FunWorld w) => News(w).Count;

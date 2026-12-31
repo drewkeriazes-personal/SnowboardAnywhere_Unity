@@ -122,6 +122,19 @@ class WhatsNewTests(unittest.TestCase):
             self.refused(f"{version} is not above 0.5.0", "--version", version)
         self.refused("not X.Y.Z", "--version", "next")
 
+    def test_a_build_by_hand_goes_on_as_no_release_and_the_workflows_does_not(self):
+        self.commit("2027-01-02", {"news/FEAT-1.json": line()}, "0.5.0")
+        self.commit("2027-01-03", {"news/FEAT-2.json": line()})
+        call = (f"import {{ write }} from '{SCRIPT.as_uri()}'; write(process.argv[1], '0.5.0', process.argv[2] === 'by hand');")
+        for how in ("by hand", "release"):
+            ran = subprocess.run(["node", "--input-type=module", "-e", call, str(self.root), how], capture_output=True, text=True)
+            self.assertEqual(ran.returncode, 0 if how == "by hand" else 1, ran.stderr)
+            self.assertIn("0.5.0 is not above 0.5.0", ran.stderr)
+        self.assertEqual(json.loads((self.root / OUT).read_text(encoding="utf-8"))["version"], None)
+        workflow = (TOOLS.parent / ".github" / "workflows" / "release-build.yml").read_text(encoding="utf-8")
+        self.assertIn('package.mjs --version "$VER" --release ', workflow)
+        self.assertIn("!flag('--release')", (TOOLS / "release" / "package.mjs").read_text(encoding="utf-8"))
+
     def test_a_checkout_with_no_history_or_no_tags_is_refused(self):
         self.commit("2027-01-02", {}, "0.4.0")
         self.commit("2027-01-03", {BEFORE: '{"0.4.0": ["FEAT-1"]}', "news/FEAT-1.json": line()})
@@ -135,6 +148,7 @@ class WhatsNewTests(unittest.TestCase):
         for name, text, why in (
                 ("FEAT-1", "{", "FEAT-1.json"), ("FEAT-1", "[]", "not a JSON object"), ("lamps", line(), "named for its card"),
                 ("FEAT-1", '{"title": "A"}', "no line"), ("FEAT-1", line("See #12"), "plain text"), ("FEAT-1", line("<b>Big"), "plain text"),
+                ("FEAT-1", line("Follows FEAT-923"), "plain text"), ("FEAT-1", line("See github.com/x"), "plain text"),
                 ("FEAT-1", line("x" * 41), "over 40"), ("FEAT-1", line(does="fly"), "does is one of"), ("FEAT-1", line(rwo="a"), "no 'rwo'"),
                 ("FEAT-1", line(does="switch"), "settings row"), ("FEAT-1", line(foundAt="Vail"), "is for a card"),
                 ("FEAT-1", line(does="park", keyWords="{0}"), "go together")):

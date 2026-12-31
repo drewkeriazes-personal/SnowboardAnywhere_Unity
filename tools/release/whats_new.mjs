@@ -20,8 +20,8 @@ const FIELDS = {
   does: 'string', row: 'string', on: 'string', off: 'string', alsoOn: 'string', needs: 'string', then: 'string', foundAt: 'string',
   onAtFirst: 'boolean', realisticOnly: 'boolean', needsSwing: 'boolean', keyWords: 'string', actions: 'array',
 };
-/** Markdown, rich text, a link or a mention: the lines go into the public release notes and into the game's labels */
-const MARKUP = /[<>[\]*_`#@\\\u2014]|https?:/;
+/** Markdown, rich text, a link (github.com alone too), a card or a mention: the lines go into the public release notes and into the game's labels */
+const MARKUP = /[<>[\]*_`#@\\\u2014]|:\/\/|\b(FEAT|BUG|DATA|EPIC)-\d|\w\.[a-z]{2}/i;
 const TITLE_MOST = 40, LINE_MOST = 140;
 
 const newer = (a, b) => b.localeCompare(a, 'en', { numeric: true });
@@ -97,22 +97,34 @@ function shipped(root, git) {
   return { releases, seen };
 }
 
-/** the page's data: the releases that brought something, newest first, the lines no release has yet under a null version */
-export function whatsNew(root, version = null) {
+/** why this commit can't be released as the version, or null */
+function refusal(version, releases, waiting, git) {
+  if (!VERSION.test(version)) return `the version is '${version}', not X.Y.Z`;
+  const last = releases.at(-1)?.version;
+  if (!last || newer(version, last) < 0) return null;
+  // the same version again at its own tag is a re-run of a release's last jobs
+  if (last !== version || git('rev-parse', `${version}^{commit}`) !== git('rev-parse', 'HEAD'))
+    return `${version} is not above ${last}, the last release here`;
+  return waiting.length ? `${version} is out without ${waiting.join(', ')}` : null;
+}
+
+/**
+ * the page's data: the releases that brought something, newest first, the lines no release has yet under a null version. A
+ * version that can't be released throws, or by hand is no release: a warning, and the lines still wait for one.
+ */
+export function whatsNew(root, version = null, byHand = false) {
   const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const news = readNews(root);
   const { releases, seen } = shipped(root, git);
-  const next = { version, day: null, ids: [...news.keys()].filter((id) => !seen.has(id)).sort(newer) };
-  if (version !== null) {
-    if (!VERSION.test(version)) throw new Error(`the version is '${version}', not X.Y.Z`);
-    const last = releases.at(-1)?.version;
-    // the same version again at its own tag is a re-run of a release's last jobs
-    const again = last === version && git('rev-parse', `${version}^{commit}`) === git('rev-parse', 'HEAD');
-    if (last && newer(version, last) >= 0 && !again) throw new Error(`${version} is not above ${last}, the last release here`);
-    if (again && next.ids.length) throw new Error(`${version} is out without ${next.ids.join(', ')}`);
-    // the day its tag will have
-    next.day = git('log', '-1', '--format=%cs', 'HEAD');
+  const ids = [...news.keys()].filter((id) => !seen.has(id)).sort(newer);
+  const why = version === null ? null : refusal(version, releases, ids, git);
+  if (why && !byHand) throw new Error(why);
+  if (why) {
+    console.warn(`::warning::What's new: ${why}. A build by hand goes on, with its page as before a release: never publish it`);
+    version = null;
   }
+  // the day its tag will have
+  const next = { version, day: version === null ? null : git('log', '-1', '--format=%cs', 'HEAD'), ids };
   return {
     version,
     releases: [...releases, next].reverse().map(({ ids, ...release }) => {
@@ -131,12 +143,12 @@ export function notes(root, version) {
 }
 
 /** writes the page's data and says in the log what this build adds */
-export function write(root, version = null) {
-  const data = whatsNew(root, version);
+export function write(root, version = null, byHand = false) {
+  const data = whatsNew(root, version, byHand);
   fs.writeFileSync(path.join(root, OUT), JSON.stringify(data, null, 1) + '\n');
-  const news = brought(data, version), what = version ?? 'The next version';
+  const news = brought(data, data.version), what = data.version ?? 'The next version';
   console.log(news.length ? `What's new: ${what} brings ${news.map((n) => n.id).join(', ')}`
-    : `${version ? '::notice::' : ''}What's new: ${what} brings nothing a player sees`);
+    : `${data.version ? '::notice::' : ''}What's new: ${what} brings nothing a player sees`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

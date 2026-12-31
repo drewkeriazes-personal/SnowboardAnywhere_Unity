@@ -24,8 +24,8 @@ namespace SnowboardAnywhere.Game.UI
         public string Id { get; set; }
         public string Title { get; set; }
         public string Line { get; set; }
-        /// <summary>the day of the release it came in, null while none has it</summary>
-        public DateTime? Day { get; internal set; }
+        /// <summary>the one it came in</summary>
+        public FunRelease Release { get; internal set; }
         /// <summary>null for a small change, which is no card</summary>
         public FunDoes? Does { get; set; }
 
@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.UI
         internal FunRelease(string version, DateTime? day, IReadOnlyList<FunEntry> news)
         {
             (Version, Day) = (version, day);
-            foreach (var e in news) e.Day = day;
+            foreach (var e in news) e.Release = this;
             Cards = news.Where(e => e.Does != null).ToList();
             Small = news.Where(e => e.Does == null).ToList();
         }
@@ -106,8 +106,6 @@ namespace SnowboardAnywhere.Game.UI
         public static DateTime? ReadDay(string day) =>
             DateTime.TryParseExact(day, DayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var read)
                 ? read : (DateTime?)null;
-
-        public static string WriteDay(DateTime day) => day.ToString(DayFormat, CultureInfo.InvariantCulture);
 
         /// <summary>named only: there is nothing to press yet</summary>
         public static readonly IReadOnlyList<string> ComingSoon = new[]
