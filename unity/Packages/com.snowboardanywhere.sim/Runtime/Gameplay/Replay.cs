@@ -12,6 +12,7 @@ namespace SnowboardAnywhere.Sim
     public sealed class ReplaySample : GhostSample
     {
         [JsonProperty] public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs;
+        /// <summary>a key TS takes have none of: written only when it is not 0, and 0 when a take lacks it</summary>
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public double ph;
 
         /// <summary>rider `r` now, stamped `t`</summary>

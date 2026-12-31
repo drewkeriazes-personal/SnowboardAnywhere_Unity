@@ -63,6 +63,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 + "\"samples\":[3,{\"t\":5,\"x\":1},{\"t\":5.05,\"x\":2}]}");
             Assert.That(take.replay.samples.Select(s => (s.t, s.x)).First(), Is.EqualTo((0.0, 1.0)));
             Assert.That(take.replay.samples.Count, Is.EqualTo(2));
+            Assert.That(take.replay.samples.Select(s => (s.y, s.ph)), Is.All.EqualTo((0.0, 0.0)), "a missing key is 0");
             Assert.That((take.discipline, take.stance, take.delay, take.every),
                 Is.EqualTo(("board", "regular", (double?)null, (double?)9)));
         }
