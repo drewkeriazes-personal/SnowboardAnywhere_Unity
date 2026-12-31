@@ -223,6 +223,9 @@ namespace SnowboardAnywhere.Game.Options
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
             new OptionSpec("get", OptionKind.Text, false,
                 "on the first-run screen, download this resort and open it (the fresh install smoke test)"),
+            new OptionSpec("noUpdate", OptionKind.Flag, false, "do not look for a newer release of the game at this start"),
+            new OptionSpec("updated", OptionKind.Text, false, "the update's own restart: the version that went in (Packs.SelfUpdate)"),
+            new OptionSpec("updateFailed", OptionKind.Text, false, "the update's own restart: why the new version did not go in"),
             new OptionSpec("perf", OptionKind.Text, false, "measure the frame cost at the -perfSpots views and on a ride, write this JSON and quit (tools/perf_budgets.mjs)"),
             new OptionSpec("perfSpots", OptionKind.Text, false, "the spot.json files -perf holds the eye camera at, ; between them"),
             new OptionSpec("perfPreset", OptionKind.Text, false, "the Graphics detail level -perf measures, over the default settings", new[] { "low", "medium", "high" }),
@@ -536,6 +539,8 @@ namespace SnowboardAnywhere.Game.Options
         public string UiStill => Text("uiStill");
         public string GearStill => Text("gearStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
+        public string Updated => Text("updated");
+        public string UpdateFailed => Text("updateFailed");
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");
         public string Perf => Text("perf");

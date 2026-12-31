@@ -80,6 +80,9 @@ namespace SnowboardAnywhere.Game.App
         GearRoom _gear;
         FunFlow _fun;
         FirstRunFlow _firstRun;
+        /// <summary>the game's own update, before anything opens; null after a resort switch</summary>
+        UpdateFlow _update;
+        bool _opened;
         ResortPicker _picker;
         ReleaseToasts _releases;
         /// <summary>the catalog the menu's version line was last written from</summary>
@@ -124,6 +127,15 @@ namespace SnowboardAnywhere.Game.App
 
         void Start()
         {
+            // a resort switch reloads the scene into Start again: the update and its toast are the launch's alone
+            _update = NextPack == null ? new UpdateFlow(TestProfile, _assets) : null;
+            if (_update == null || !_update.Waiting) Open();
+        }
+
+        /// <summary>the profile, the resort and everything over it, or the first-run screen</summary>
+        void Open()
+        {
+            _opened = true;
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
             double opening = _load.NowMs;
             _options = RunOptions.Current;
@@ -186,6 +198,7 @@ namespace SnowboardAnywhere.Game.App
                 _screens.SettingsScreen.musicDownload = _music.DownloadAndStatus;
                 _screens.SettingsScreen.musicStatus = _music.Status;
                 _music.Offer();
+                _update?.Tell(_screens.Toasts);
                 Wire();
                 _options.Changed += OnOption;
                 _load.Add("menu and screens", menu);
@@ -455,6 +468,12 @@ namespace SnowboardAnywhere.Game.App
             _args?.LoadFrames?.Frame();
             _display?.Tick(Time.unscaledDeltaTime);
             MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
+            if (!_opened)
+            {
+                _update.Frame();
+                if (!_update.Waiting) Open();
+                return;
+            }
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);
             _music?.Frame(Time.unscaledDeltaTime);
@@ -515,6 +534,7 @@ namespace SnowboardAnywhere.Game.App
             if (_options != null) _options.Changed -= OnOption;
             DisposeSystems();
             _firstRun?.Dispose();
+            _update?.Dispose();
             GraphicsApply.Restore();
             _profile?.Dispose();
         }

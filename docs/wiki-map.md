@@ -74,6 +74,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
 - Values a pack and the game share (MapPacker's contract copy, `node tools/sync_contract.mjs`): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackContract.cs#PackContract`, the game's one instance `unity/Assets/Game/World/ShippedContract.cs#ShippedContract`
+- The game updating itself: one start's update `unity/Assets/Game/Packs/SelfUpdate/UpdateRun.cs#UpdateRun`, the swap on Windows `unity/Assets/Game/Packs/SelfUpdate/InstallSwap.cs#InstallSwap` and its helper `dotnet/SnowboardAnywhere.Updater/Program.cs`, the screen `unity/Assets/Game/App/UpdateFlow.cs#UpdateFlow`
 - Pack formats the game reads (MapPacker's Readable formats): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackFormats.cs#PackFormats`, shipped as `unity/Assets/StreamingAssets/pack/reads.json`, checked in `unity/Packages/com.snowboardanywhere.pack/Runtime/PackReader.cs#PackFormats`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`; its fixed 1/120 s clock and the order inside a step: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/RideSteps.cs#RideSteps`; the pose drawn between steps: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.Pose.cs#Rider`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
