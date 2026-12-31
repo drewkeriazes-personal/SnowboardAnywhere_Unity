@@ -42,8 +42,16 @@ float CutSky(float2 left, float2 right)
 // m: the least a track's depth is pulled toward the eye, and how far past the snow in front of it the floor is
 #define CUT_PULL 0.09
 #define CUT_CLEAR 0.02
+// m: how far the terrain's triangles can stand over the height the track was laid on
+#define CUT_TERRAIN 0.02
 // the lowest a sight line runs to the snow (the sine) that the floor is pulled out for in full
 #define CUT_GRAZING 0.2
+
+bool OnBoard(float2 xz)
+{
+    float2 d = xz - _TrackBoard.xy;
+    return all(abs(float2(dot(d, _TrackBoard.zw), d.x * _TrackBoard.w - d.y * _TrackBoard.z)) < _TrackBoardHalf.xy);
+}
 
 // How far (m) toward the eye to take the depth of a track's point `high` m over the snow, `off` m across it. The snow as
 // drawn has no hole in it, so it covers the floor unless that is taken out along the sight line to where the line leaves
@@ -54,10 +62,9 @@ float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float 
     float rise = max(dot(eye, up), CUT_GRAZING), below = max(-high, 0.0);
     float leaves = off + below * dot(eye, across) / rise;
     float past = max(leaves - open2.y, -open2.x - leaves);
-    float2 d = ws.xz + eye.xz * (below / rise) - _TrackBoard.xy;
-    float2 onBoard = abs(float2(dot(d, _TrackBoard.zw), d.x * _TrackBoard.w - d.y * _TrackBoard.z));
-    if (all(onBoard < _TrackBoardHalf.xy)) return CUT_PULL;
-    return max(CUT_PULL, CUT_CLEAR + (below + over) / rise * (1.0 - smoothstep(0.02, 0.06, past)));
+    float reach = (below + over + CUT_TERRAIN) / rise;
+    if (OnBoard(ws.xz + eye.xz * (below / rise)) || OnBoard(ws.xz + eye.xz * reach)) return CUT_PULL;
+    return max(CUT_PULL, CUT_CLEAR + reach * (1.0 - smoothstep(0.02, 0.06, past)));
 }
 
 // 1 on a cut's floor and low on its walls, 0 at the snow's height

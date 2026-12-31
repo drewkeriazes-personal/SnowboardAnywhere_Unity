@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
     {
         const int Px = 64;
         const float Groove = 0.05f, BoardHalf = 0.13f;
-        static readonly int IceGround = Shader.PropertyToID("_SnowIceGround"), IceDay = Shader.PropertyToID("_SnowIceDay");
+        static readonly int IceGround = Shader.PropertyToID("_SnowIceGround"), IceDay = Shader.PropertyToID("_SnowIceDay"),
+            BakedSky = Shader.PropertyToID("_TerrainAoRect");
 
         readonly List<Object> _made = new List<Object>();
         TrackLane _lane;
@@ -30,7 +31,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         Light[] _others;
         AmbientMode _mode;
         SphericalHarmonicsL2 _probe;
-        Vector4 _iceGround, _iceDay;
+        Vector4 _iceGround, _iceDay, _bakedSky;
 
         T Made<T>(T o) where T : Object { _made.Add(o); return o; }
 
@@ -39,6 +40,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (batchmode -nographics?)");
             (_iceGround, _iceDay) = (Shader.GetGlobalVector(IceGround), Shader.GetGlobalVector(IceDay));
+            _bakedSky = Shader.GetGlobalVector(BakedSky);
+            Shader.SetGlobalVector(BakedSky, Vector4.zero); // a ride before this one leaves its resort's
             (_mode, _probe) = (RenderSettings.ambientMode, RenderSettings.ambientProbe);
             _others = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                 .Where(l => l.enabled).ToArray();
@@ -70,6 +73,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             TerrainTerms.Set(TerrainTerm.None);
             Shader.SetGlobalVector(IceGround, _iceGround);
             Shader.SetGlobalVector(IceDay, _iceDay);
+            Shader.SetGlobalVector(BakedSky, _bakedSky);
             (RenderSettings.ambientMode, RenderSettings.ambientProbe) = (_mode, _probe);
             if (_camera != null) _camera.targetTexture = null;
             foreach (var o in _made) if (o != null) Object.DestroyImmediate(o);
@@ -85,8 +89,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             Shader.SetGlobalVector(IceDay, Vector4.zero);
         }
 
-        /// <summary>a flat board's track north through the origin, over snow of this height, and the snow itself in red</summary>
-        void Track(float depth, Func<float, float> snow = null, float half = BoardHalf, float tilt = 0, bool pipe = false)
+        /// <summary>
+        /// a flat board's track north through the origin, over snow of this height, and the snow itself in red, `drawn` m higher
+        /// </summary>
+        void Track(float depth, Func<float, float> snow = null, float half = BoardHalf, float tilt = 0, bool pipe = false, float drawn = 0)
         {
             snow ??= _ => 0;
             var o = WorldFrame.Origin;
@@ -101,7 +107,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 });
             _lane.Flush();
             var at = Enumerable.Range(-12, 25).Select(k => k * 0.25f).ToArray();
-            Sheet(Color.red, at.Select(z => (snow(z), z)).ToArray(), 3);
+            Sheet(Color.red, at.Select(z => (snow(z) + drawn, z)).ToArray(), 3);
         }
 
         /// <summary>a strip north through these heights, `half` m to either side</summary>
@@ -158,6 +164,13 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         }
 
         [Test]
+        public void SnowDrawnALittleHighDoesNotCoverIt([Values(18, 29)] float degrees)
+        {
+            Track(Groove, drawn: 0.018f);
+            AssertTrack(See(new Vector3(0, 0, 0.1f), degrees, Vector3.forward));
+        }
+
+        [Test]
         public void TheBoardIsNotDrawnOver([Values(24, 29)] float degrees)
         {
             Track(Groove);
@@ -167,6 +180,18 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             var deck = See(new Vector3(0, 0.004f, 0.2f), degrees, Vector3.forward);
             Assert.That((deck.g > 0.9f, deck.b < 0.01f), Is.EqualTo((true, true)), $"the deck: {deck}");
             AssertTrack(See(new Vector3(0, 0, -0.1f), degrees, Vector3.forward));
+        }
+
+        [Test]
+        public void ATailOverTheSnowIsNotDrawnOverFromInFront([Values(24, 35)] float degrees)
+        {
+            const float Up = 0.02f; // under what the floor is pulled past the snow
+            Track(Groove);
+            Sheet(Color.green, new[] { (Up, 0f), (Up, 1.55f) }, BoardHalf);
+            var o = WorldFrame.Origin;
+            SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
+            var tail = See(new Vector3(0, Up, 0.02f), degrees, Vector3.back); // the line runs on to the snow behind the tail
+            Assert.That((tail.g > 0.9f, tail.b < 0.01f), Is.EqualTo((true, true)), $"the tail's end: {tail}");
         }
 
         [TestCase(false, 0, true)]
