@@ -177,12 +177,13 @@ namespace SnowboardAnywhere.Game.Trees
         double HeightAt(HeightSet hs, double x, double y) =>
             TrySample(hs, x, y, out var h) || TrySample(mid, x, y, out h) || TrySample(far, x, y, out h) ? h : 0;
 
-        static bool TrySample(HeightSet s, double x, double y, out double h)
+        /// <summary>a tile that is not in yet comes from the ride's set of that name, which mostly has it: one array for both</summary>
+        bool TrySample(HeightSet s, double x, double y, out double h)
         {
             h = double.NaN;
             if (s == null || !s.Contains(x, y)) return false;
             int tx = (int)Math.Floor((x - s.Meta.MinX) / s.Size), ty = (int)Math.Floor((y - s.Meta.MinY) / s.Size);
-            if (!s.IsLoaded(tx, ty)) s.LoadTile(tx, ty);
+            if (!s.IsLoaded(tx, ty)) s.SetTile(tx, ty, (s == far ? pack.Far : pack.Mid).ReadTile(tx, ty));
             h = s.Sample(x, y);
             return !double.IsNaN(h);
         }
@@ -210,6 +211,7 @@ namespace SnowboardAnywhere.Game.Trees
             {
                 if (mips.IsFaulted) { Debug.LogException(mips.Exception); failed = true; off = true; return; }
                 albedo = Upload(mips.Result[0], true, "clump albedo"); snow = Upload(mips.Result[1], false, "clump snow");
+                (mips, albedoRead, snowRead) = (null, null, null); // 15 MB the textures hold now
                 mat.SetTexture("_ClumpAlbedo", albedo); mat.SetTexture("_ClumpNormal", normal); mat.SetTexture("_ClumpSnow", snow);
                 Debug.Log($"[trees] clump atlases: {bakeMs:F0} ms on the main thread to bake, up {since.Elapsed.TotalMilliseconds:F0} ms after the bake began");
             }
@@ -302,8 +304,8 @@ namespace SnowboardAnywhere.Game.Trees
             // the worker reads the pack's cover and the height sets: let it finish the block it is on
             disposed = true;
             try { worker.Wait(); } catch (AggregateException e) { Debug.LogException(e); }
-            albedoRead.Dispose();
-            snowRead.Dispose();
+            albedoRead?.Dispose();
+            snowRead?.Dispose();
             buffer?.Release(); buffer = null;
             if (normal != null) { normal.Release(); UnityEngine.Object.DestroyImmediate(normal); }
             if (albedo != null) UnityEngine.Object.DestroyImmediate(albedo);

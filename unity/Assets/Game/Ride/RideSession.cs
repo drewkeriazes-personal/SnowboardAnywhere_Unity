@@ -60,11 +60,15 @@ namespace SnowboardAnywhere.Game.Ride
             Steps = new RideSteps(Rider);
         }
 
+        /// <summary>where the rider was last placed (pack m): a restart mostly comes back here</summary>
+        public (double x, double y) PlacedAt { get; private set; }
+
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
             // every teleport leaves the lift first (TS liftRide.cancel at each reset), so no carry writes the rider after it
             Steps.Clear();
+            PlacedAt = (x, y);
             Surround(x, y);
             Rider.Reset(x, y, heading);
             Rider.Surface.Groomed = groomed ? 1 : 0;
