@@ -20,6 +20,10 @@ namespace SnowboardAnywhere.Game.Snow
         public SnowDeform Deform => deform;
         public Material StampMaterial => stampMaterial;
 
+        static readonly int BoardId = Shader.PropertyToID("_TrackBoard"), BoardHalfId = Shader.PropertyToID("_TrackBoardHalf");
+        /// <summary>half the length and width (m) of what he stands on: the board, or both skis</summary>
+        static readonly Vector4 BoardHalf = new Vector4(0.775f, 0.13f), SkisHalf = new Vector4(0.85f, 0.17f);
+
         readonly TrackLayer layer;
         readonly Material material, stampMaterial;
         readonly Transform parent;
@@ -73,6 +77,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             foreach (var l in lanes) l.Tick(dt * fillRate);
             foreach (var l in bootLanes) l.Tick(dt * fillRate);
+            SetBoard(r);
             layer.BootSkid(r, bootLanes);
             layer.Lay(r, riding, lanes);
             foreach (var l in lanes) l.Flush();
@@ -82,6 +87,15 @@ namespace SnowboardAnywhere.Game.Snow
                 l.Tick(dt * fillRate);
                 l.Flush();
             }
+        }
+
+        /// <summary>where the player's board is, so that the track under it is not drawn over the deck (SnowCut.hlsl)</summary>
+        public static void SetBoard(Rider r)
+        {
+            var at = WorldFrame.ToUnity(r.X, r.Y, r.Z);
+            Shader.SetGlobalVector(BoardId, new Vector4(at.x, at.z, (float)Math.Sin(r.Heading), (float)Math.Cos(r.Heading)));
+            bool on = !r.Unstrapped && r.Crashed <= 0;
+            Shader.SetGlobalVector(BoardHalfId, !on ? Vector4.zero : r.Discipline == Discipline.Ski ? SkisHalf : BoardHalf);
         }
 
         /// <summary>the ride recording's clock (s): the player's sections laid from here on carry it</summary>
@@ -131,6 +145,7 @@ namespace SnowboardAnywhere.Game.Snow
 
         public void Dispose()
         {
+            Shader.SetGlobalVector(BoardHalfId, Vector4.zero);
             foreach (var l in lanes) DropLane(l);
             foreach (var l in bootLanes) DropLane(l);
             foreach (var l in crowdLanes) DropLane(l);

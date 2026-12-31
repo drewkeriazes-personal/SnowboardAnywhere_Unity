@@ -114,10 +114,12 @@ namespace SnowboardAnywhere.Game.Snow
             double z = _ground.Height(x, y);
             if (double.IsNaN(z) || _ground.Rock(x, y, z) > 0.5) return -1;
             var n = _ground.Normal(x, y, _normal);
+            var cover = _ground.Cover(x, y);
             return lane.Add(new TrackSection
             {
                 X = x, Y = y, Z = z, AcrossX = (float)ax, AcrossY = (float)ay, HalfWidth = (float)half, Depth = (float)TrackLayer.Depth,
                 Tilt = (float)tilt, Fill = 1, NormalX = n[0], NormalY = n[1], NormalZ = n[2],
+                Groomed = (float)cover.Groomed, Canopy = (float)cover.Canopy,
             }, after);
         }
 

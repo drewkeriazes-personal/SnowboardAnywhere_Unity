@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Game.Snow
         public float Ridge, RidgeSide;
         /// <summary>0..1: floor polish, how full the dent starts (a rock edge), how soft the snow, how far the lips spread</summary>
         public float Polish, Fill, Soft, Berm;
+        /// <summary>0..1: the ground's groomed and canopy shares (<see cref="ITrackGround.Cover"/>)</summary>
+        public float Groomed, Canopy;
         public double NormalX, NormalY, NormalZ;
     }
 
