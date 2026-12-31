@@ -74,6 +74,13 @@ Photos: [Quincy Express, Deer Valley](https://liftblog.com/wp-content/uploads/20
 - France: blue discs with a white rim, raise the bar over raise the tips, on a post or the station's column ([STRMTG RM1](https://www.gart.org/wp-content/uploads/2023/07/Guide-RM1_v5.pdf), A.4.1.1). The rules add "stand up and go" at the spot; no picture of it was found, so ours is a guess.
 - Guesses: Canada, Oceania, China and Korea (as the US), the rest of Europe (as France), and Japan, whose two pictograms follow [JIS Z8210](https://www.mlit.go.jp/sogoseisaku/barrierfree/content/001727479.pdf) but whose panels, places and third sign have no photo behind them.
 
+## Patrol signs
+
+Drew's photo at Copper Mountain (described on card #1040, not in the repo) is the one source for the disc and pole: a flexible green plastic disc with a slot near its top and bottom, a weathered bamboo pole with worn red paint through both so that the disc bows, two punched holes, small icicles, uneven slanted capitals in black marker and "SKI PATROL" with a heart. For the hand: [a marker board at the edge of expert terrain](https://www.flickr.com/photos/rudiriet/6726499453/) (bigger first letters, lines that drift) and [a hand-drawn lift sign](https://www.flickr.com/photos/gilmorehouse/4375987953/) (a drawing beside the words). For the size against a person: [a patroller by a CLOSED disc](https://www.flickr.com/photos/traylorphotography/38935762594/).
+
+- Estimates: the disc is about 1.1 m across, where a real one looks nearer 60 cm, so that 11 cm letters can be read from the chase camera as he passes; the other plastic colours; how often a lift has one.
+- Walking times are the Munter method: a kilometre, or 100 m of climbing, is a unit, and four units take an hour.
+
 ## Park rail: a flat bar
 
 Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:RITFreezeFest2019RailJamYellowRail.jpg) (Wikimedia Commons).

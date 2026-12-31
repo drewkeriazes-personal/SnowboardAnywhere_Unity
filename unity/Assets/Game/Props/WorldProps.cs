@@ -24,6 +24,7 @@ namespace SnowboardAnywhere.Game.Props
         public readonly SlowSigns slowSigns;
         public readonly TrailSigns trailSigns;
         public readonly UnloadSigns unloadSigns;
+        public readonly PatrolSigns patrolSigns;
         public readonly BoundaryRope rope;
         public readonly TrialGates gates;
         public readonly ParkLamps lamps;
@@ -46,9 +47,17 @@ namespace SnowboardAnywhere.Game.Props
                 TrailSignSwitch.Parse(trailSigns, Debug.LogWarning), pack.Meta.Grading,
                 sites => SignTrees.Near(pack, contract, sites), bowls: () => BowlWays.Of(pack));
             unloadSigns = new UnloadSigns(lifts ?? Array.Empty<LiftRuntime>(), liftShown, ground, feed, pack.Meta.Grading);
+            var asked = TrailSignSwitch.Parse(trailSigns, _ => { });
+            var parks = ParkRuns.Of(pack.Features);
+            var circles = TrailSignPlace.KeepOut(pack.Meta, gates.clusters).ToList();
+            var font = SignLook.Font; // read here, too
+            patrolSigns = new PatrolSigns(() => PatrolPlan.Of(pack, contract, circles, asked.Off, asked.Rule, site =>
+                new TrailSignKit(site.Panels, site.Stations[0].Comes, font, asked.Size, pack.Meta.Grading, parks).Wide)?.Signs,
+                ground, font, this.trailSigns.RoomAt);
             foreach (var go in new[]
             {
-                landmarks.root, slowSigns.root, this.trailSigns.root, unloadSigns.Root, rope?.root, gates.root, lamps.root,
+                landmarks.root, slowSigns.root, this.trailSigns.root, unloadSigns.Root, patrolSigns.Root, rope?.root, gates.root,
+                lamps.root,
             })
                 if (go != null) go.transform.SetParent(root.transform, false);
         }
@@ -65,6 +74,7 @@ namespace SnowboardAnywhere.Game.Props
             slowSigns.Maintain(fx, fy, rx, ry);
             trailSigns.Maintain(fx, fy, rx, ry);
             unloadSigns.Maintain(fx, fy, rx, ry);
+            patrolSigns.Maintain(fx, fy);
             lamps.Maintain(fx, fy, rx, ry);
             gates.UpdateGates(rx, ry);
             return passed;

@@ -1,0 +1,113 @@
+{
+  "name": "Handwritten patrol signs at the tops of Gondola One, Mountain Top Express and Sun Down Express",
+  "proposed": "places worked out from the pack by the game's own rule (PatrolPlan); on main the same views show the bare snow",
+  "game": {
+    "x": -1768.9,
+    "y": 1617.4
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "gondola-one-5",
+      "note": "the pair at Gondola One, from 5 m, to read the hand",
+      "eye": {
+        "x": -1768.9,
+        "y": 1617.4,
+        "h": -160.6,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "gondola-one-15",
+      "note": "the pair at Gondola One, from 15 m as a skier has it",
+      "eye": {
+        "x": -1765.6,
+        "y": 1626.8,
+        "h": -160.6,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "gondola-one-passing",
+      "note": "the pair at Gondola One, from the chase camera with the rider 10 m before it and 5 m to its side: every word must be readable",
+      "chase": {
+        "x": -1762.6,
+        "y": 1620.5,
+        "h": 199.4,
+        "speed": 8.0
+      }
+    },
+    {
+      "id": "mountain-top-5",
+      "note": "the pair at Mountain Top Express, from 5 m, to read the hand",
+      "eye": {
+        "x": -796.6,
+        "y": 551.1,
+        "h": 172.4,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "mountain-top-15",
+      "note": "the pair at Mountain Top Express, from 15 m as a skier has it",
+      "eye": {
+        "x": -797.9,
+        "y": 561.0,
+        "h": 172.4,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "mountain-top-passing",
+      "note": "the pair at Mountain Top Express, from the chase camera with the rider 10 m before it and 5 m to its side: every word must be readable",
+      "chase": {
+        "x": -792.3,
+        "y": 556.7,
+        "h": 172.4,
+        "speed": 8.0
+      }
+    },
+    {
+      "id": "sun-down-5",
+      "note": "the one at Sun Down Express, from 5 m, to read the hand",
+      "eye": {
+        "x": -1943.2,
+        "y": 574.9,
+        "h": -170.3,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "sun-down-15",
+      "note": "the one at Sun Down Express, from 15 m as a skier has it",
+      "eye": {
+        "x": -1941.5,
+        "y": 584.8,
+        "h": -170.3,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "sun-down-passing",
+      "note": "the one at Sun Down Express, from the chase camera with the rider 10 m before it and 5 m to its side: every word must be readable",
+      "chase": {
+        "x": -1937.4,
+        "y": 579.0,
+        "h": 189.7,
+        "speed": 8.0
+      }
+    }
+  ]
+}

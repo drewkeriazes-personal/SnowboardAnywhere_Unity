@@ -48,10 +48,8 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>where nothing else is free: this near a lift's line, whose chairs reach about 4 m (m; estimates)</summary>
         const double LiftLine = 8;
         /// <summary>one end's snow over the other's: more is the bank of a cut road, where a level sign has one tall leg; and in a
-        /// tight place (m). It stands on snow with less than this share of rock</summary>
-        const double Level = 0.8, LevelTight = 1.6, Rock = 0.3;
-        /// <summary>a settled winter's snow (m), for the rock that still shows: the mask's is a summer's, whole alps of it</summary>
-        const double Snow = 1.2;
+        /// tight place (m)</summary>
+        const double Level = 0.8, LevelTight = 1.6;
         /// <summary>the furthest out its middle stands, however wide the run: further, a name is too small to read from the line.
         /// How far out the edge is looked for, and its gap to the edge (m)</summary>
         const double Most = 13, FurthestOut = 18, Inside = 0.5;
@@ -253,7 +251,7 @@ namespace SnowboardAnywhere.Game.Props
                         foreach (var (at, spot) in Places(site, stations, half, room))
                             yield return Wrong(site, at, spot, half, room) == null ? spot : (TrailSignSpot?)null;
             if (_trees == null) yield break;
-            double top = TrailSignKit.TopOf(site.Panels.Count), most = 0;
+            double top = site.Top, most = 0;
             TrailSignSpot? best = null;
             foreach (var (at, spot) in Places(site, site.Stations.Concat(site.Else), half, BehindTrees))
             {
@@ -321,7 +319,7 @@ namespace SnowboardAnywhere.Game.Props
             LookRound(site);
             var feet = Feet(spot, wide / 2);
             var at = site.Stations.Concat(site.Else).OrderBy(s => Geom2D.Length(s.X - spot.X, s.Y - spot.Y)).First();
-            double top = TrailSignKit.TopOf(site.Panels.Count);
+            double top = site.Top;
             if (_trees?.InTheWay(feet[0], feet[2], top, 0) ?? Canopy(spot.X, spot.Y) >= GroomedEdge.Trees)
                 yield return TrailSignDoubt.Trees;
             if (feet.Any(p => OnRun(p, at, true))) yield return TrailSignDoubt.Run;
@@ -344,7 +342,10 @@ namespace SnowboardAnywhere.Game.Props
                 {
                     double sx = side * Math.Cos(at.Heading), sy = -side * Math.Sin(at.Heading);
                     foreach (double off in Outs(site, at, sx, sy, half, room))
-                        yield return (at, new TrailSignSpot(at.X + sx * off, at.Y + sy * off, at.Comes));
+                    {
+                        double x = at.X + sx * off, y = at.Y + sy * off;
+                        yield return (at, new TrailSignSpot(x, y, site.Stand?.Facing(x, y) ?? at.Comes));
+                    }
                 }
         }
 
@@ -367,6 +368,7 @@ namespace SnowboardAnywhere.Game.Props
             bool top = site.Reason == TrailSignReason.LiftTop;
             // he stands still at a lift's top, so there it may be further out
             double least = OwnLine + half, most = Math.Max(least, top ? FurthestOut : Most), best;
+            if (site.Stand != null) most = Math.Max(least, site.Stand.Furthest);
             if (top) yield return best = LiftSignOut + half;
             else if (room.Among) yield return best = least; // the canopy says nothing of the gaps: the nearest he can read
             else if (!_ground.HasMask) yield return best = most;
@@ -419,17 +421,17 @@ namespace SnowboardAnywhere.Game.Props
             if (feet.Any(p => _parks.Any(o => Geom2D.PointInPolygon(o, p.x, p.y)))) return TrailSignLeftWhy.Park;
             if (feet.Any(p => !(room.Tight ? _liftsTight : _lifts)(p.x, p.y))) return TrailSignLeftWhy.Lift;
             if (feet.Any(p => OnRun(p, at, room.Tight))) return TrailSignLeftWhy.Run;
-            if (Rocky(feet[0]) || Rocky(feet[2])) return TrailSignLeftWhy.Rock;
+            if (BareRock.At(_ground, feet[0], _px) || BareRock.At(_ground, feet[2], _px)) return TrailSignLeftWhy.Rock;
             if (!(Math.Abs(_ground.Height(feet[0].x, feet[0].y) - _ground.Height(feet[2].x, feet[2].y)) <= room.Level))
                 return TrailSignLeftWhy.Bank;
-            double top = TrailSignKit.TopOf(site.Panels.Count);
+            double top = site.Top;
             if (ByALamp(at, spot, half, top)) return TrailSignLeftWhy.Lamp;
             if (!room.Among && feet.Any(p => Canopy(p.x, p.y) >= GroomedEdge.Trees)) return TrailSignLeftWhy.Trees;
             if (_trees?.InTheWay(feet[0], feet[2], top, TreeGap) == true) return TrailSignLeftWhy.Trees;
             if (_trees != null && !ClearOfTrees(at, spot, half, top, room.Partly)) return TrailSignLeftWhy.Trees;
             var eye = room.Tight ? at.LastEye : at.Eye;
             double canopy = room.Among ? double.PositiveInfinity : room.Tight ? GroomedEdge.Trees : FewTrees;
-            return Seen(eye, spot, canopy) ? (TrailSignLeftWhy?)null : TrailSignLeftWhy.Sight;
+            return Seen(eye, spot, canopy, site.Stand?.Middle ?? PanelHigh) ? (TrailSignLeftWhy?)null : TrailSignLeftWhy.Sight;
         }
 
         bool OnRun((double x, double y) p, TrailStation at, bool tight)
@@ -443,22 +445,6 @@ namespace SnowboardAnywhere.Game.Props
             return false;
         }
 
-        /// <summary>does the mask's rock show here once the winter's snow is on it?</summary>
-        bool Rocky((double x, double y) p)
-        {
-            if (!_ground.HasMask || !_ground.MaskHas(p.x, p.y)) return false;
-            double rock = _ground.MaskSample(p.x, p.y, _px)[0];
-            if (rock <= Rock) return false;
-            const double Near = 2; // the mask's own cell
-            var snow = new RockSnow(Snow, RockSnow.Cliff(Slope(p, Exposure.RIDGE_D), Exposure.RIDGE_D));
-            return snow.Mask(rock, Slope(p, Near), Near) > Rock;
-        }
-
-        /// <summary>the slope between the heights `d` m either side (radians)</summary>
-        double Slope((double x, double y) p, double d) => Math.Atan(Geom2D.Length(
-            _ground.Height(p.x + d, p.y) - _ground.Height(p.x - d, p.y),
-            _ground.Height(p.x, p.y + d) - _ground.Height(p.x, p.y - d)) / (2 * d));
-
         static double Distance(double[][] line, double x, double y)
         {
             double d = double.PositiveInfinity;
@@ -469,14 +455,14 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>does a rider at `from` on his way down see the panels, over the ground and past buildings and any canopy closed
         /// to `trees`?</summary>
-        bool Seen((double x, double y) from, TrailSignSpot spot, double trees)
+        bool Seen((double x, double y) from, TrailSignSpot spot, double trees, double middle = PanelHigh)
         {
             double eye = _ground.Height(from.x, from.y), foot = _ground.Height(spot.X, spot.Y);
             if (double.IsNaN(foot)) return false;
             if (double.IsNaN(eye)) return true; // no ground to ask up there
             bool inside = Indoors(from.x, from.y);
             return SightLine.Clear((x, y) => _ground.Height(x, y) + (Canopy(x, y) >= trees || (!inside && Indoors(x, y)) ? TreesHigh : 0),
-                from.x, from.y, eye + EyeHigh, spot.X, spot.Y, foot + PanelHigh, OverSight, SightStep);
+                from.x, from.y, eye + EyeHigh, spot.X, spot.Y, foot + middle, OverSight, SightStep);
         }
     }
 }
