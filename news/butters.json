@@ -1,0 +1,10 @@
+{
+  "title": "Butters",
+  "line": "Press onto the nose or tail, then squeeze a trigger to swing the board round.",
+  "does": "nothing",
+  "onAtFirst": true,
+  "realisticOnly": true,
+  "needsSwing": true,
+  "keyWords": "{0} or {1}, then {2} or {3}",
+  "actions": ["pressNose", "pressTail", "acrossLeft", "acrossRight"]
+}

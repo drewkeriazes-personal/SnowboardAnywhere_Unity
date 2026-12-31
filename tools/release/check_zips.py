@@ -5,7 +5,8 @@ Usage: python check_zips.py <folder with the two zips and SHA256SUMS.txt> <versi
 Prints every failed check as an Actions error and exits 1 when there is any. A zip must be named for Unity and the
 version and hold one folder of that name, so it can't unpack into the browser game's folder or another version's. The
 Mac app must also run once unpacked: its binary executable, arm64 only, and its signature intact. The menu
-pictures in each must have been shot from the built commit (tools/menu_stills.mjs)."""
+pictures in each must have been shot from the built commit (tools/menu_stills.mjs), and the What's new page written for the
+version."""
 import hashlib
 import json
 import os
@@ -87,6 +88,12 @@ def menu_failures(z, name, data, commit):
     return fails
 
 
+def news_failures(z, name, data, version):
+    """A What's new page that is not this release's (tools/release/whats_new.mjs)."""
+    built = json.loads(z.read(f"{data}/StreamingAssets/whats-new.json"))["version"]
+    return [] if built == version else [f"{name}'s What's new page was written for {built}, not {version}."]
+
+
 def update_failures(z, top, platform):
     """What would keep the game from updating itself, or let something else than a release into it."""
     names = [n[len(top) + 1:] for n in z.namelist() if not n.endswith("/")]
@@ -129,6 +136,7 @@ def zip_failures(folder, version, commit, platform):
                 fails += mac_app_failures(z, top)
             fails += update_failures(z, top, platform)
             fails += menu_failures(z, name, f"{top}/{DATA[platform]}", commit)
+            fails += news_failures(z, name, f"{top}/{DATA[platform]}", version)
         except KeyError as e:
             fails.append(f"{name}: {e.args[0]}")
     return fails

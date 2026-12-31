@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -62,14 +61,14 @@ namespace SnowboardAnywhere.Game.UI
         public const string SinceKey = "funSince";
         /// <summary>the ids of the cards read on the page, which are not NEW again; on this PC only</summary>
         public const string ReadKey = "funRead";
-        const string DayFormat = "yyyy-MM-dd";
 
         readonly ISaveStore _store;
         readonly Settings _settings;
+        readonly FunList _list;
 
-        public FunState(ISaveStore store, Settings settings)
+        public FunState(ISaveStore store, Settings settings, FunList list)
         {
-            (_store, _settings) = (store, settings);
+            (_store, _settings, _list) = (store, settings, list);
             Since(); // from the first launch, not from the first time the page opens
         }
 
@@ -91,19 +90,19 @@ namespace SnowboardAnywhere.Game.UI
 
         DateTime Since()
         {
-            if (DateTime.TryParseExact(GameJson.Str(GameJson.Parse(_store?.getItem(SinceKey))), DayFormat, CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var since)) return since;
-            // the release before the build's own: dating a new card for its release must not make the last one's old
-            since = FunList.All.Select(e => e.Day).Distinct().ElementAt(1).Value;
-            _store.setItem(SinceKey, GameJson.Write(since.ToString(DayFormat, CultureInfo.InvariantCulture)));
-            return since;
+            if (FunList.ReadDay(GameJson.Str(GameJson.Parse(_store?.getItem(SinceKey)))) is DateTime saved) return saved;
+            // the release before the build's own, so a new release does not make the last one's cards old
+            var since = (_list.Releases.Skip(1).FirstOrDefault() ?? _list.Releases.FirstOrDefault())?.Day;
+            if (since == null) return DateTime.MinValue; // nothing is out yet: ask again on the next launch
+            _store.setItem(SinceKey, GameJson.Write(FunList.WriteDay(since.Value)));
+            return since.Value;
         }
 
         /// <summary>what has not been tried and can be, at this resort and in this jump mode</summary>
         List<FunEntry> Untried(FunWorld w)
         {
             var tried = Tried();
-            return FunList.All.Where(e => !tried.Contains(e.Id) && CanDoHere(e, w)).ToList();
+            return _list.Cards.Where(e => !tried.Contains(e.Id) && CanDoHere(e, w)).ToList();
         }
 
         /// <summary>the resort has it, whatever the player is doing right now</summary>
@@ -128,8 +127,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the names on the main menu's link: the first new ones, else untried ones, else the top of the page</summary>
         public string Headline(FunWorld w)
         {
-            var from = new[] { News(w), Untried(w), FunList.All.Where(e => Shown(e, w)).ToList() }.First(l => l.Count > 0);
-            return string.Join("  ·  ", from.Take(HeadlineCards).Select(e => e.Title));
+            var from = new[] { News(w), Untried(w), _list.Cards.Where(e => Shown(e, w)).ToList() }.FirstOrDefault(l => l.Count > 0);
+            return from == null ? "" : string.Join("  ·  ", from.Take(HeadlineCards).Select(e => e.Title));
         }
 
         const int HeadlineCards = 3;
@@ -141,16 +140,16 @@ namespace SnowboardAnywhere.Game.UI
         public void Try(FunEntry e) => Try(new[] { e });
 
         /// <summary>done from anywhere in the game, which counts as much as from the page</summary>
-        public void Did(FunDoes what) => Try(FunList.All.Where(e => e.Does == what));
+        public void Did(FunDoes what) => Try(_list.Cards.Where(e => e.Does == what));
 
         /// <summary>what the player switched on elsewhere is tried too</summary>
-        public void CountSwitchedOn() => Try(FunList.All.Where(e => !e.OnAtFirst && IsOn(e)));
+        public void CountSwitchedOn() => Try(_list.Cards.Where(e => !e.OnAtFirst && IsOn(e)));
 
         /// <summary>the page was read: nothing on it is NEW any more, and what is on without being chosen has no more to try</summary>
         public void Seen(FunWorld w)
         {
-            Add(ReadKey, FunList.All.Where(e => Shown(e, w) && Held(e) == null));
-            Try(FunList.All.Where(e => e.OnAtFirst && CanDoHere(e, w)));
+            Add(ReadKey, _list.Cards.Where(e => Shown(e, w) && Held(e) == null));
+            Try(_list.Cards.Where(e => e.OnAtFirst && CanDoHere(e, w)));
         }
 
         // ---------------------------------------------------------------- switches
@@ -189,11 +188,11 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- the cards
 
-        /// <summary>every card of <see cref="FunList.All"/> as it stands, in its order</summary>
+        /// <summary>every card of <see cref="FunList.Cards"/> as it stands, in its order</summary>
         public IReadOnlyList<FunCard> Cards(FunWorld w, KeyLabels keys)
         {
             var news = News(w);
-            return FunList.All.Select(e =>
+            return _list.Cards.Select(e =>
             {
                 var (status, button, press) = Now(e, w);
                 return new FunCard(news.Contains(e), status, button, KeyLine(e, keys), press, Shown(e, w));

@@ -63,13 +63,13 @@ class PullRequestTests(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false",
                         "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
 
-    def commit(self, files):
+    def commit(self, files, message="change\n\nNews: none, a test"):
         for path, data in files.items():
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
             with open(path, "wb") as f:
                 f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", "change")
+        self.git("commit", "-q", "-m", message)
 
     def base(self, files):
         self.commit(files)
@@ -156,6 +156,43 @@ class PullRequestTests(unittest.TestCase):
     def test_an_added_line_that_looks_like_a_file_header(self):
         self.commit({"docs/guide.md": "++ b/other.md\na \u2014 b\n"})
         self.assert_one(1, "::error file=docs/guide.md,line=2::Em dash")
+
+    def test_a_change_to_the_game_needs_a_line_of_news(self):
+        self.commit({RIDER: "class Rider\n{\n    int _a;\n}\n"}, "change")
+        self.assert_one(1, f"::error file={RIDER}::This PR changes the game and brings no line")
+
+    def test_a_line_or_a_word_that_there_is_none_passes(self):
+        change = {RIDER: "class Rider\n{\n    int _a;\n}\n"}
+        for files, message in (({"news/FEAT-9.json": "{}\n"}, "change"), ({}, "FEAT-9: tidy\n\nNews: none, only names change"),
+                               ({"news/2027/FEAT-9.json": "{}\n"}, "change")):
+            with self.subTest(message=message, files=list(files)):
+                self.git("reset", "-q", "--hard", "base")
+                self.commit({**change, **files}, message)
+                self.assertEqual(self.run_rules(), (0, []))
+
+    def edit_a_line_already_on_the_base(self):
+        self.commit({RIDER: "class Rider\n{\n    int _a;\n}\n", "news/FEAT-9.json": "[]\n"}, "change")
+        self.assert_one(1, f"::error file={RIDER}::This PR changes the game")
+
+    def test_an_edit_of_a_line_a_release_holds_is_not_news(self):
+        self.base({"news/FEAT-9.json": "{}\n"})
+        self.git("tag", "0.4.6")
+        self.edit_a_line_already_on_the_base()
+
+    def test_an_edit_of_a_line_from_before_the_news_files_is_not_news(self):
+        self.base({"news/FEAT-9.json": "{}\n", repo_rules.SHIPPED_BEFORE: '{"0.4.5": ["FEAT-9"]}'})
+        self.edit_a_line_already_on_the_base()
+
+    def test_an_edit_of_a_line_that_is_not_out_yet_is_news(self):
+        self.git("tag", "0.4.6")
+        self.base({"news/FEAT-9.json": "{}\n"})
+        self.commit({RIDER: "class Rider\n{\n    int _a;\n}\n", "news/FEAT-9.json": "[]\n"}, "change")
+        self.assertEqual(self.run_rules(), (0, []))
+
+    def test_what_does_not_ship_needs_no_news(self):
+        self.commit({"unity/Assets/Game/Props/Tests/LampsTests.cs": "class LampsTests\n{\n}\n", "unity/Assets/Editor/Build.cs": "class Build\n{\n}\n",
+                     "unity/Assets/Game/Props/Lamps.cs.meta": "guid: 1\n", "tools/x.py": "x = 1\n"}, "change")
+        self.assertEqual(self.run_rules(), (0, []))
 
 
 if __name__ == "__main__":

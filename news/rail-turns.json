@@ -1,0 +1,9 @@
+{
+  "title": "Turn on rails",
+  "line": "Turn your board all the way round on a rail or box. Let go and it stays where it is.",
+  "does": "nothing",
+  "onAtFirst": true,
+  "realisticOnly": true,
+  "keyWords": "{0} or {1} on a rail",
+  "actions": ["acrossLeft", "acrossRight"]
+}

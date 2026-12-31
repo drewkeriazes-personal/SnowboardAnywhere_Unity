@@ -1,0 +1,10 @@
+{
+  "title": "Spin on the snow",
+  "line": "Spin your board as you slide. Pull back to stay on your edge: flat or forward, it catches.",
+  "does": "nothing",
+  "onAtFirst": true,
+  "realisticOnly": true,
+  "needsSwing": true,
+  "keyWords": "{0} with {1} or {2}",
+  "actions": ["skate", "acrossLeft", "acrossRight"]
+}

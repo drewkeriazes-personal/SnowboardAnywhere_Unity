@@ -1,0 +1,10 @@
+{
+  "title": "Helmet cam",
+  "line": "See the run from your head.",
+  "does": "switch",
+  "row": "camera",
+  "on": "helmet",
+  "off": "chase",
+  "keyWords": "{0} changes the camera",
+  "actions": ["camera"]
+}

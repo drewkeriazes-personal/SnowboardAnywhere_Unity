@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Riding;
@@ -28,15 +29,21 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a button that leaves a paused ride takes two presses, as the pause menu's quits do</summary>
         readonly DoublePress _sure = new DoublePress();
         /// <summary>the next tip's number; each launch starts from another card</summary>
-        int _tips = new System.Random().Next(FunList.All.Count);
+        int _tips;
 
-        public FunSheet Sheet { get; } = new FunSheet();
+        public FunSheet Sheet { get; }
 
         public FunFlow(App app, Resort resort, MapFlow maps, SettingsFlow settings)
         {
             (_app, _resort, _maps, _settings) = (app, resort, maps, settings);
             (_scene, _rides, _menu, _pause) = (app.Scene, app.Rides, app.Menu, app.Pause);
-            _state = new FunState(app.Saves, app.Settings);
+            string file = Path.Combine(Application.streamingAssetsPath, FunList.File);
+            var news = FunList.ReadFile(file);
+            if (news.Releases.Count == 0)
+                Debug.LogWarning($"What's new is empty: {file} is missing or not readable (node tools/release/whats_new.mjs writes it)");
+            _tips = new System.Random().Next(news.Cards.Count);
+            _state = new FunState(app.Saves, app.Settings, news);
+            Sheet = new FunSheet(news);
             var keys = new KeyLabels(app.Settings, k => k);
             Sheet.Cards = () => _state.Cards(World(), keys);
             Sheet.Pressed = Press;
@@ -138,7 +145,7 @@ namespace SnowboardAnywhere.Game.App
                     break;
                 case FunPress.Go:
                     _state.Try(e);
-                    Go(e.Does);
+                    Go(e.Does.Value);
                     break;
                 case FunPress.OtherResort:
                     if (Sure(e)) PickResort();
