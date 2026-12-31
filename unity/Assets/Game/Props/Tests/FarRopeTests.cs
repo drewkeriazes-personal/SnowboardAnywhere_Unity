@@ -241,11 +241,12 @@ namespace SnowboardAnywhere.Game.Props.Tests
             Assert.That(Hidden(W / 2 + 4).Min(), Is.GreaterThan(0.1), "beside it");
         }
 
-        /// <summary>0.3 m over the snow at the middle of a span and seen at 4 degrees, where a pixel is half a metre</summary>
+        /// <summary>0.2 m over the snow at the middle of a span and seen at 4 degrees, where a pixel is half a metre</summary>
         [Test]
-        public void LowOverTheSnowItIsWhole()
+        public void LowOverTheSnowItIsWhole([Values(1, 4)] int samples)
         {
-            SnowAt(Snow + RopeUp - 0.22 - 0.3);
+            Target(samples);
+            SnowAt(Snow + RopeUp - 0.22 - 0.2);
             for (int i = 0; i < 4; i++)
             {
                 Look(400, 28, i / 4.0);
