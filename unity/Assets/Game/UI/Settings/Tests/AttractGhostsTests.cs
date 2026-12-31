@@ -128,13 +128,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
 
         static Mesh Worn(RiderView v, string part) => v.Rig.body.Find(part).GetComponent<SkinnedMeshRenderer>().sharedMesh;
 
+        /// <summary>one for the boarders and one for the skiers, whose body has ski boots</summary>
         [Test]
         public void GhostsShareOneBody()
         {
             var g = Ghosts(Take("board", "regular", "Classic red"), Take("board", "goofy", "Neon 90s", 3),
-                Take("ski", "regular", "Neon 90s", 6));
+                Take("ski", "regular", "Neon 90s", 6), Take("ski", "regular", "Classic red", 9));
             foreach (string part in new[] { "body head", "body core", "body limbs", "body far" })
-                for (int i = 1; i < g.count; i++) Assert.AreSame(Worn(g.View(0), part), Worn(g.View(i), part), $"{part} of ghost {i}");
+                for (int i = 0; i < g.count; i += 2) Assert.AreSame(Worn(g.View(i), part), Worn(g.View(i + 1), part), $"{part} of ghost {i}");
+            Assert.AreSame(Worn(g.View(2), "boots"), Worn(g.View(3), "boots"), "the ski boots too");
             Mesh Deck(int i) => g.View(i).Rig.deck.GetComponent<MeshFilter>().sharedMesh;
             Assert.AreNotSame(Deck(0), Deck(1), "each bends its own board");
             Assert.True(Wears(g.View(0), "#ef4444") && Wears(g.View(1), "#d6ff00"), "each in its own colours");
