@@ -235,11 +235,32 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Same(shaded, Copies(ours, Shaded), "the copy behind the ridge");
         }
 
+        /// <summary>the crowd's colours: each copy reads its own row of the map, and one that is given none the first</summary>
+        [Test]
+        public void EachCopyHasItsOwnColours()
+        {
+            var map = Made(new Texture2D(1, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point });
+            map.SetPixels(new[] { Color.red, Color.green });
+            map.Apply();
+            var flat = Made(new Mesh { vertices = _quad.vertices, normals = _quad.normals, triangles = _quad.triangles });
+            flat.uv = new[] { new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f), new Vector2(0.5f, 0.25f) };
+            _quad = flat;
+            var m = Copy("RiderLit");
+            m.enableInstancing = true;
+            m.SetTexture("_BaseMap", map);
+            var rows = new MaterialPropertyBlock();
+            rows.SetFloatArray("_PaletteRow", new[] { 0.5f, 0 });
+            Color open = Copies(m, Open, rows), shaded = Copies(m, Shaded, rows), plain = Copies(m, Open);
+            Assert.Greater(open.g, 2 * open.r, "the first copy is the second row's green");
+            Assert.Greater(shaded.r, 2 * shaded.g, "the second the first row's red");
+            Assert.Greater(plain.r, 2 * plain.g, "none given: the first row");
+        }
+
         /// <summary>both places drawn by one instanced draw, looking at the one at <paramref name="east"/></summary>
-        Color Copies(Material m, double east)
+        Color Copies(Material m, double east, MaterialPropertyBlock each = null)
         {
             var frames = new[] { Matrix4x4.Translate(At(Open)), Matrix4x4.Translate(At(Shaded)) };
-            Graphics.RenderMeshInstanced(new RenderParams(m) { camera = _camera }, _quad, 0, frames);
+            Graphics.RenderMeshInstanced(new RenderParams(m) { camera = _camera, matProps = each }, _quad, 0, frames);
             return Look(east);
         }
 

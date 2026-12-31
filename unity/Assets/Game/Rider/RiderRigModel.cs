@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 near.RemoveAll(r => r.name == piece);
                 near.Add(v);
             }
-            if (ownBoots) near.RemoveAll(r => r.name == "Rider_Boots");
+            if (boots != null) near.RemoveAll(r => r.name == "Rider_Boots");
             if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             if (Look.Face != FacePiece.Bare)
@@ -77,6 +77,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             // a body another rig wears needs only its bones: the meshes and the chains' places are made
             var parts = sharedBody != null ? null : near.Select(r => Import(root, r)).ToList();
             var far = sharedBody != null || lod == null ? null : new List<Source> { Import(root, lod) };
+            // the far body has the helmet and the gloves in its one mesh: off with them, and the look's own beside it
+            void FarSwap(M slot, string variant)
+            {
+                var v = Named(variant);
+                if (far == null || v == null) return;
+                far[0].subs = far[0].subs.Where(s => s.slot != (int)slot).ToArray();
+                far.Add(Thinned(Import(root, v), FarCell));
+            }
+            if (boots == SkiBoot && far != null) far[0].subs = far[0].subs.Where(s => s.slot != (int)M.Boots).ToArray();
             chainPoints = sharedBody?.ChainPoints ?? RegionPoints(farOnly && far != null ? far : parts);
             BuildChains();
             SpreadJoints();
@@ -84,7 +93,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Skin(name, sharedBody != null ? sharedBody.Meshes[name] : Assemble(from, only));
             if (farOnly)
             {
+                if (Look.Head == HeadPiece.Beanie) FarSwap(M.Helmet, RiderModels.Beanie);
+                if (Look.Hands == HandPiece.Mitts) FarSwap(M.Gloves, RiderModels.Mitts);
                 var one = Worn("body far", far ?? parts, null);
+                HangBoots(true, true);
                 return (one, one);
             }
             var head = Worn("body head", parts, Part.Head);
@@ -95,10 +107,47 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var lods = body.gameObject.AddComponent<LODGroup>();
                 var farBody = Worn("body far", far, null);
-                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()), new LOD(0, new Renderer[] { farBody }) });
+                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()),
+                    new LOD(0, new Renderer[] { farBody }.Concat(Strapless ? new Renderer[0] : HangBoots(true)).ToArray()) });
                 lods.RecalculateBounds();
             }
             return (head, core);
+        }
+
+        /// <summary>a far beanie or mitt is its near one thinned to this cell (m), about what the far helmet and gloves take</summary>
+        const float FarCell = 0.04f;
+
+        /// <summary>
+        /// The vertices in each `cell` (m) become one, at their middle; triangles that close up go, and so do two back to back,
+        /// where a lining met its cloth
+        /// </summary>
+        static Source Thinned(Source s, float cell)
+        {
+            var first = new Dictionary<Vector3Int, int>();
+            var sum = new Dictionary<int, (Vector3 at, int n)>();
+            var of = new int[s.pos.Length];
+            for (int i = 0; i < of.Length; i++)
+            {
+                var key = Vector3Int.FloorToInt(s.pos[i] / cell);
+                if (!first.TryGetValue(key, out of[i])) first[key] = of[i] = i;
+                var (at, n) = sum.TryGetValue(of[i], out var was) ? was : default;
+                sum[of[i]] = (at + s.pos[i], n + 1);
+            }
+            foreach (var kv in sum) s.pos[kv.Key] = kv.Value.at / kv.Value.n;
+            for (int k = 0; k < s.subs.Length; k++)
+            {
+                var kept = new HashSet<(int, int, int)>();
+                var tris = s.subs[k].tris;
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    var (a, b, c) = (of[tris[t]], of[tris[t + 1]], of[tris[t + 2]]);
+                    if (a == b || b == c || c == a) continue;
+                    while (a > b || a > c) (a, b, c) = (b, c, a); // the lowest first, still wound the same way
+                    if (!kept.Remove((a, c, b))) kept.Add((a, b, c));
+                }
+                s.subs[k].tris = kept.SelectMany(t => new[] { t.Item1, t.Item2, t.Item3 }).ToArray();
+            }
+            return s;
         }
 
         /// <summary>a variant piece (worn only in place of the default one) or the hidden reference body: never drawn as is</summary>
@@ -448,6 +497,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 m => worn[m.name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots]);
             return (mesh, slots);
         }
+
+        /// <summary>the same binding for a crowd, a tenth of its triangles in one dark colour; null for the code-built rider</summary>
+        (Mesh mesh, Material[] mats)? FarBinding() =>
+            model == null || GearFile == null ? ((Mesh, Material[])?)null : (GearMesh("Binding_far"), new[] { mats[(int)M.Boots] });
 
         /// <summary>a file's rigid mesh as one of the rig's own (it destroys its meshes), in the frame of the file's root</summary>
         static Mesh Copied(GameObject file, MeshFilter f)

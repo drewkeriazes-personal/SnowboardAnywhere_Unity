@@ -7,6 +7,11 @@
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Lifts",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Terrain"
     ],
     "includePlatforms": [

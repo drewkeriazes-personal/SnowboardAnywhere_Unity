@@ -89,7 +89,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             this.mats = mats;
             this.discipline = discipline;
             Look = look ?? RiderLook.Default;
-            ownBoots = !farOnly && discipline == Discipline.Board && Look.Boots == BootPick.Strapless && GearFile != null;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++) bones[i] = New(((B)i).ToString(), body);
             for (int i = 0; i < bones.Length; i++)
@@ -99,11 +98,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             model = RiderModels.Get(Look.Model);
             boardMesh = BoardMeshName(farOnly);
+            boots = BootsWorn(farOnly);
             worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
-            shared &= model != null && !farOnly && !ownBoots; // those boots are meshes of the rig's own
-            if (shared) sharedBody = SharedBody.Find(Look);
+            shared &= model != null && !farOnly && !Strapless; // those boots are meshes of the rig's own
+            if (shared) sharedBody = SharedBody.Find((Look, discipline));
             if (model != null)
             {
                 (head, core) = ModelBody(farOnly);
@@ -114,7 +114,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy, farOnly);
             else
             {
-                (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
+                (ankleL, ankleR) = (Ski(-SKI_X, "left", farOnly), Ski(SKI_X, "right", farOnly));
                 poleL = Pole(this[B.LeftHand], "left");
                 poleR = Pole(this[B.RightHand], "right");
             }
@@ -160,8 +160,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             else Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
-            // a crowd takes the boxes: two modelled bindings outweigh the far body they carry
-            var (bindingMesh, bindingMats) = (farOnly ? null : StepIn() ?? ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
+            var (bindingMesh, bindingMats) = (farOnly ? FarBinding() : StepIn() ?? ModelBinding())
+                ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];
@@ -206,53 +206,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, -0.07f)); // toe strap
             parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, 0.07f)); // ankle strap
             return parts.Build("binding");
-        }
-
-        /// <summary>
-        /// One ski `x` m out (TS's extruded outline: 1.7 m by 10 cm, 1.5 cm thick, one end rounded over its last 10 cm, which
-        /// TS's turn of the shape puts at the tail, three.js +z), a binding block, and the ankle anchor on it, toe forward
-        /// </summary>
-        Transform Ski(float x, string side)
-        {
-            var ski = New($"ski {side}", board);
-            ski.localPosition = V(x, 0, 0);
-            var m = new RigMesh();
-            m.Add(0, RigMesh.Prism(SkiOutline(), 0, 0.015f));
-            Rigid($"ski base {side}", ski, m.Build("ski"), mats[(int)M.Board]);
-            var binding = New($"binding {side}", ski);
-            binding.localPosition = V(0, 0.03f, 0.05f);
-            var bm = new RigMesh();
-            bm.Add(0, RigMesh.Box(0.09f, 0.05f, 0.32f)); // top at 0.055
-            Rigid("binding", binding, bm.Build("ski binding"), mats[(int)M.Boots]);
-            var a = New($"ankle anchor {side}", ski);
-            a.localPosition = V(0, 0.055f + ANKLE_H, 0.11f);
-            return a;
-        }
-
-        /// <summary>
-        /// TS's ski shape (x, y): from (-sw, -sl + 0.1) a quadratic curve round (-sw, -sl) to (0, -sl), another round
-        /// (sw, -sl) to (sw, -sl + 0.1), then straight to (sw, sl) and (-sw, sl); three.js's 12 segments a curve. Turned flat
-        /// as TS does (rotateX(-PI / 2)), the shape's y is three.js -z.
-        /// </summary>
-        static List<Vector2> SkiOutline()
-        {
-            const float sl = 0.85f, sw = 0.05f;
-            const int seg = 12;
-            var o = new List<Vector2>();
-            void Quad(Vector2 a, Vector2 c, Vector2 b)
-            {
-                for (int i = 0; i < seg; i++)
-                {
-                    float t = (float)i / seg, u = 1 - t;
-                    o.Add(u * u * a + 2 * u * t * c + t * t * b);
-                }
-            }
-            Quad(new Vector2(-sw, -sl + 0.1f), new Vector2(-sw, -sl), new Vector2(0, -sl));
-            Quad(new Vector2(0, -sl), new Vector2(sw, -sl), new Vector2(sw, -sl + 0.1f));
-            o.Add(new Vector2(sw, -sl + 0.1f));
-            o.Add(new Vector2(sw, sl));
-            o.Add(new Vector2(-sw, sl));
-            return o.ConvertAll(p => new Vector2(p.x, -p.y));
         }
 
         /// <summary>
@@ -314,6 +267,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var f in board.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh);
             foreach (var f in body.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh); // the poles
             if (sharedBody != null && !sharedBody.LetGo()) meshes.ExceptWith(sharedBody.Meshes.Values);
+            meshes.ExceptWith(SkiMeshes.Values);
             Gone(body.gameObject);
             Gone(board.gameObject);
             if (worn != mats)

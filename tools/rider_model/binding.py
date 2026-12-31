@@ -62,19 +62,28 @@ def plate(boot):
     return f
 
 
+def _fin(y):
+    """the highback at the height `y`: the x of the axis it curves round, how far round it goes (radians), its radius"""
+    ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.13, 0)  # leaned above the heel
+    half = np.radians(98) - np.radians(52) * smoothstep(0.06, 0.20, y)  # wraps the heel; a calf leans past its top's sides
+    return ax, half, 0.120 + 0.045 * smoothstep(0.10, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
+
+
+def _fin_top(ang):
+    """its top edge, cut at an angle toward the sides"""
+    return HIGHBACK_TOP - 0.045 * np.clip(ang / np.radians(50), 0, 1)
+
+
 def highback():
     """a curved fin round the back of the calf: tapering toward the top, leaned forward, with a window cut through"""
     def f(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
-        ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.13, 0)  # the axis it curves round, leaned above the heel
+        ax, half, flare = _fin(y)
         rho = np.hypot(x - ax, z)
         ang = np.abs(np.arctan2(z, -(x - ax)))  # 0 straight behind the heel
-        half = np.radians(98) - np.radians(52) * smoothstep(0.06, 0.20, y)  # wraps the heel; a calf leans past its top's sides
-        flare = 0.120 + 0.045 * smoothstep(0.10, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
         shell = np.abs(rho - flare) - 0.005  # 1 cm thick
         d = smax(shell, (ang - half) * 0.1, 0.006)
-        top = HIGHBACK_TOP - 0.045 * np.clip(ang / np.radians(50), 0, 1)  # the top cut at an angle toward the sides
-        d = smax(d, smax(y - top, 0.03 - y, 0.01), 0.008)
+        d = smax(d, smax(y - _fin_top(ang), 0.03 - y, 0.01), 0.008)
         window = smax(np.abs(y - 0.135) - 0.026, np.abs(ang - np.radians(24)) * 0.1 - 0.010, 0.008)  # two slots
         return smax(d, -window, 0.006)
     return f
@@ -94,8 +103,7 @@ def straps(boot):
     """the padded ankle strap over the instep and the narrower cap strap round the toe"""
     def f(p):
         b = boot(p)
-        return np.minimum(_hug(p, b, (0.022, 0.085), np.radians(48), 0.054, 0.013, 0.045),
-                          _hug(p, b, (0.118, 0.035), np.radians(14), 0.034, 0.010, 0.012))
+        return np.minimum(_hug(p, b, *ANKLE_STRAP, 0.045), _hug(p, b, *TOE_STRAP, 0.012))
     return f
 
 
@@ -125,6 +133,69 @@ def shape_blender():
     """the same in Blender's frame, as the mesh is stored: (-x, -z, y)"""
     f = shape()
     return lambda p: f(own(p))
+
+
+ANKLE_STRAP = (0.022, 0.085), np.radians(48), 0.054, 0.013
+TOE_STRAP = (0.118, 0.035), np.radians(14), 0.034, 0.010
+
+
+def crowd():
+    """
+    the binding for a crowd, (vertices, normals, faces) in Blender's frame: the fin, a plate and the two straps as a few
+    bent strips on the same measures (thinning the fine mesh this far leaves a crumpled one)
+    """
+    quads = []
+
+    def strip(at, toward):
+        """a grid of points (rows, columns, 3) as faces that look away from `toward`"""
+        for r in range(len(at) - 1):
+            for c in range(at.shape[1] - 1):
+                q = np.array([at[r, c], at[r, c + 1], at[r + 1, c + 1], at[r + 1, c]])
+                facing = np.dot(np.cross(q[2] - q[0], q[3] - q[1]), q.mean(0) - toward) > 0
+                quads.append(q if facing else q[::-1])
+
+    round_, up = np.linspace(-1, 1, 7), np.linspace(0, 1, 4)[:, None]
+    y = 0.02 + up * (_fin_top(np.abs(round_) * _fin(HIGHBACK_TOP)[1]) - 0.02)
+    ax, half, r = _fin(y)
+
+    def fin(off):
+        return np.stack([ax - (r + off) * np.cos(round_ * half), y, (r + off) * np.sin(round_ * half)], axis=2)
+    out, into = fin(0.005), fin(-0.005)
+    middle = np.array([ANKLE[0], 0.12, 0])
+    strip(out, middle)
+    strip(into, np.array([-1, 0.12, 0]))
+    strip(np.stack([out[-1], into[-1]]), middle)
+    for side in (0, -1):
+        strip(np.stack([out[:, side], into[:, side]]), np.array([-0.2, 0.12, 0]))
+
+    a = np.radians(np.arange(0, 361, 45) + 22.5)
+    rim = np.stack([0.15 * np.clip(np.cos(a) * 1.2, -1, 1), 0 * a + 0.01, 0.10 * np.clip(np.sin(a) * 1.2, -1, 1)], axis=1)
+    strip(np.stack([rim, rim * (1, -1, 1)]), np.zeros(3))
+    strip(np.stack([rim, rim * (0, 1, 0)]), np.array([0, -1, 0]))
+
+    boot = _boot()
+    for base, tilt, width, thick in (ANKLE_STRAP, TOE_STRAP):
+        rise, along = np.array([np.sin(tilt), np.cos(tilt), 0]), np.array([np.cos(tilt), -np.sin(tilt), 0])
+        turn = np.radians(np.linspace(-100, 100, 8))[:, None]
+        ray = np.cos(turn) * rise + np.sin(turn) * np.array([0, 0, 1])
+        foot = np.array([base[0], base[1], 0]) - rise * 0.02
+
+        def over(shift, off):
+            far = np.full((len(ray), 1), 0.2)
+            for _ in range(40):  # in along each ray until it is `off` from the boot
+                far = np.maximum(far - 0.8 * (boot(foot + along * shift + ray * far)[:, None] - off), 0)
+            return foot + along * shift + ray * far
+        top = [over(s * width / 2, 0.005 + thick) for s in (-1, 1)]
+        strip(np.stack(top), foot)
+        for s, edge in zip((-1, 1), top):
+            strip(np.stack([edge, over(s * width / 2, 0)]), foot)
+
+    v = np.concatenate(quads)
+    f = np.concatenate([[[4 * k, 4 * k + 2, 4 * k + 1], [4 * k, 4 * k + 3, 4 * k + 2]] for k in range(len(quads))])
+    n = np.repeat([np.cross(q[2] - q[0], q[3] - q[1]) for q in quads], 4, axis=0)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    back = np.array([-1, -1, 1])  # Blender's frame mirrors this one, so the faces above are wound the other way
+    return v[:, [0, 2, 1]] * back, n[:, [0, 2, 1]] * back, f
 
 
 def own(p):

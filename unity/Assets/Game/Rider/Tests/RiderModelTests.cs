@@ -127,6 +127,23 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreEqual(3, bind.sharedMaterials.Length, "plate, highback, straps");
         }
 
+        /// <summary>the crowd's body in every head and hand piece keeps to the far body's triangles</summary>
+        [Test]
+        public void EveryFarBodyIsLight()
+        {
+            foreach (var head in new[] { HeadPiece.Helmet, HeadPiece.Beanie })
+                foreach (var hands in new[] { HandPiece.Gloves, HandPiece.Mitts })
+                {
+                    var mesh = Rig(RiderModel.V4, Discipline.Board, head, hands, true).core.sharedMesh;
+                    int Of(M slot) => mesh.GetTriangles((int)slot).Length / 3;
+                    string at = $"{head} {hands}: helmet slot {Of(M.Helmet)}, gloves slot {Of(M.Gloves)}, all {mesh.triangles.Length / 3}";
+                    TestContext.WriteLine(at);
+                    Assert.Less(mesh.triangles.Length / 3, 3500, at);
+                    Assert.Greater(Of(M.Helmet), 100, at);
+                    Assert.Greater(Of(M.Gloves), 60, at);
+                }
+        }
+
         /// <summary>the texture set on the player's rider and the gear room's, never on a ghost's or the crowd's far bake</summary>
         [Test]
         public void WearsTheTextureSet()
@@ -156,7 +173,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreSame(Rig(RiderModel.Original).mats[0].shader, rig.mats[0].shader, "the board and the poles stay plain");
             var crowd = Rig(RiderModel.V4, farOnly: true);
             Assert.AreSame(crowd.mats, crowd.worn, "the crowd bakes each slot's plain colour");
-            Assert.AreEqual(96, crowd.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount, "and the plain bindings");
+            Assert.AreEqual("Binding_far", crowd.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.name,
+                "and the light bindings");
             var original = Rig(RiderModel.Original);
             Assert.AreSame(original.mats, original.worn);
         }

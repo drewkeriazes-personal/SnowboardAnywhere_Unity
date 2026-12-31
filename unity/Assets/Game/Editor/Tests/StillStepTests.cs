@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             Assert.That(steps.Select(s => s.GetType().Name), Is.EqualTo(new[]
             {
                 "MogulsStillStep", "TreesStillStep", "SeeThroughStillStep", "MountainShadeStillStep", "RoadsStillStep", "LiftsStillStep",
-                "ParkStillStep", "PropsStillStep", "RiderStillStep", "PeopleStillStep", "SkyShadeStillStep",
+                "ParkStillStep", "PropsStillStep", "RiderStillStep", "PeopleStillStep", "CrowdStillStep",
+                "SkyShadeStillStep",
             }));
             Assert.That(steps.Select(s => s.Order), Is.Unique.And.Ordered);
         }

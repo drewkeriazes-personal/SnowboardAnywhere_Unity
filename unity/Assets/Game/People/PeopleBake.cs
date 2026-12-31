@@ -9,12 +9,16 @@ using Pose = SnowboardAnywhere.Game.RiderBody.Pose;
 
 namespace SnowboardAnywhere.Game.People
 {
+    /// <summary>a crowd mesh's submeshes: what everybody has on, then the pieces only some do</summary>
+    public enum PersonPiece { Body, Helmet, Beanie, Gloves, Mitts }
+
     /// <summary>
     /// FEAT-307 (U-63): the static people's meshes, a port of TS world/people/models.ts. Each person is posed once on the
     /// rider's own rig (U-61's RiderRig: the same skinned body, and for a skier its skis and poles) and baked into one
     /// plain mesh, so a pair of skiers or a sitting snowboarder is one renderer and nothing is animated. TS bakes the
-    /// outfit into vertex colours under one material; here the mesh has a submesh per
-    /// colour over a shared palette of RiderLit.mat copies (roughness 0.8, as TS), since its shader reads no vertex colour.
+    /// outfit into vertex colours under one material; here one material's texture has a row for each outfit on each kind of person
+    /// (<see cref="Wardrobe"/>) and a column for each part, and the mesh's uv picks from it. The crowd's are baked in row 0 with
+    /// every head and hand piece, and each instance adds its own row (OutdoorLit's _PaletteRow), so one mesh serves everybody.
     /// Frames (three.js, as TS, mirrored through RigMath): a skier's origin is the snow under the middle of the skis,
     /// facing -z (the tips); a sitter's is the snow under the seat, facing +x (downhill), the board along z below it.
     /// </summary>
@@ -27,23 +31,35 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>sitting on the snow above the board, facing downhill, forearms on the knees</summary>
         static readonly Pose SIT = new Pose { hipsY = 0.16f, hipsRot = E(-8, -90, 0), torso = E(22, 0, 0), head = E(-14, 0, 0), lShoulder = E(40, 0, -10), rShoulder = E(40, 0, 10), lElbow = 60, rElbow = 60, lHip = E(80, 0, -8), rHip = E(80, 0, 8), lKnee = 100, rKnee = 100 };
 
-        /// <summary>one rig per discipline, reused for every bake (only its pose and its materials' colours change)</summary>
+        /// <summary>one rig per discipline and pair of head and hand pieces, reused for every bake (only its pose changes)</summary>
         sealed class Kit
         {
             public Transform root;
             public RiderRig rig;
-            public Material[] mats;
+            public Keep keep;
             /// <summary>the board's (or skis') place on the rig as built, which a sitter's bake moves</summary>
             public Vector3 boardRest;
         }
 
-        Kit board, ski;
-        readonly Transform parent;
-        readonly Dictionary<Color32, Material> palette = new Dictionary<Color32, Material>();
-        readonly Material lit;
+        /// <summary>what of a kit goes into the bake: all of it in one; all of it by piece; its head and hand pieces only</summary>
+        enum Keep { Person, Pieces, Spares }
 
-        // the bake being built: per colour, its vertices and triangles
-        readonly Dictionary<Color32, (List<Vector3> v, List<int> t)> bake = new Dictionary<Color32, (List<Vector3>, List<int>)>();
+        readonly Dictionary<(bool skis, HeadPiece, HandPiece), Kit> kits = new Dictionary<(bool, HeadPiece, HandPiece), Kit>();
+        /// <summary>every kit's materials: they tell a mesh's parts apart, and are never drawn</summary>
+        readonly Material[] slots = RiderRig.DefaultMaterials();
+        readonly Transform parent;
+        readonly Texture2D palette = Palette();
+
+        /// <summary>what everybody baked draws with, an instance's row on top (<see cref="Wardrobe.Row"/>)</summary>
+        public readonly Material Material;
+
+        // the bake being built: by piece, its vertices, where each one's colour is, and its triangles
+        readonly (List<Vector3> v, List<Vector2> uv, List<int> t)[] bake =
+            System.Array.ConvertAll(new int[Pieces], _ => (new List<Vector3>(), new List<Vector2>(), new List<int>()));
+        /// <summary>the vertices made twice where a sleeve meets the jacket, which shade as one</summary>
+        readonly List<(int, int)> seams = new List<(int, int)>();
+        /// <summary>the wardrobe row being baked</summary>
+        int row;
         readonly List<Vector3> scratch = new List<Vector3>();
         readonly List<BoneWeight> weights = new List<BoneWeight>();
         readonly List<int> tris = new List<int>();
@@ -52,8 +68,36 @@ namespace SnowboardAnywhere.Game.People
         public PeopleBake(Transform parent)
         {
             this.parent = parent;
-            lit = Resources.Load<Material>("RiderLit");
+            // a build has the instanced variants because RiderLit.mat asks for them
+            Material = new Material(Resources.Load<Material>("RiderLit")) { name = "people", enableInstancing = true };
+            Material.SetTexture("_BaseMap", palette);
+            Material.SetColor("_BaseColor", Color.white);
+            Material.SetFloat("_ClearCoatSmoothness", 1); // each part's smoothness is in the palette
+            Material.SetFloat("_Metallic", 0);
         }
+
+        const int Pieces = (int)PersonPiece.Mitts + 1, Parts = (int)PersonPart.Gear + 1;
+        /// <summary>a sleeve begins where the arm carries this much of the jacket</summary>
+        const float SleeveFrom = 0.5f;
+
+        /// <summary>every row's colours, a texel a part, and each part's smoothness in the alpha</summary>
+        static Texture2D Palette()
+        {
+            var t = new Texture2D(Parts, Wardrobe.Rows, TextureFormat.RGBA32, false)
+                { name = "people palette", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < t.height; y++)
+                for (int x = 0; x < Parts; x++)
+                {
+                    ColorUtility.TryParseHtmlString(Wardrobe.Colour(y, (PersonPart)x), out var c);
+                    c.a = (float)Wardrobe.Gloss(y, (PersonPart)x);
+                    t.SetPixel(x, y, c);
+                }
+            t.Apply(false, false);
+            return t;
+        }
+
+        /// <summary>the middle of `part`'s texel in `row`</summary>
+        public static Vector2 Texel(PersonPart part, int row) => new Vector2(((int)part + 0.5f) / Parts, (row + 0.5f) / Wardrobe.Rows);
 
         RiderModel model;
 
@@ -72,20 +116,40 @@ namespace SnowboardAnywhere.Game.People
             }
         }
 
-        Kit Get(bool skis)
+        Kit Get(bool skis, HeadPiece head, HandPiece hands)
         {
-            ref Kit k = ref skis ? ref ski : ref board;
-            if (k != null) return k;
-            k = new Kit { root = new GameObject(skis ? "people kit (ski)" : "people kit (board)").transform, mats = RiderRig.DefaultMaterials() };
+            if (kits.TryGetValue((skis, head, hands), out var k)) return k;
+            k = new Kit { root = new GameObject($"people kit ({(skis ? "ski" : "board")}, {head}, {hands})").transform };
             k.root.SetParent(parent, false);
-            var gear = skis ? Discipline.Ski : Discipline.Board;
-            k.rig = new RiderRig(k.root, k.mats, false, gear, RiderLook.Default.WithModel(model), farOnly: true);
+            var look = new RiderLook(head, hands, model: model);
+            k.rig = new RiderRig(k.root, slots, false, skis ? Discipline.Ski : Discipline.Board, look, farOnly: true);
             k.boardRest = k.rig.board.localPosition;
             foreach (var r in k.root.GetComponentsInChildren<Renderer>()) r.enabled = false; // posed and read, never drawn
-            return k;
+            return kits[(skis, head, hands)] = k;
         }
 
-        static void Dress(Kit k, Outfit o) => RiderRig.SetOutfit(k.mats, o.jacket, o.pants, o.helmet, o.board, o.gloves);
+        /// <summary>
+        /// the kits a bake poses: the one that wears `worn`, a wardrobe row; or for null, everything anybody wears
+        /// (<see cref="TakePieces"/>): one kit whole, and the other head and hand pieces off a second
+        /// </summary>
+        IEnumerable<Kit> Kits(bool skis, int? worn)
+        {
+            Kit Kept(HeadPiece head, HandPiece hands, Keep keep)
+            {
+                var k = Get(skis, head, hands);
+                k.keep = keep;
+                return k;
+            }
+            row = worn ?? 0;
+            if (worn != null)
+            {
+                var outfit = Wardrobe.Worn(row);
+                yield return Kept(outfit.HeadPiece, outfit.HandPiece, Keep.Person);
+                yield break;
+            }
+            yield return Kept(HeadPiece.Helmet, HandPiece.Gloves, Keep.Pieces);
+            yield return Kept(HeadPiece.Beanie, HandPiece.Mitts, Keep.Spares);
+        }
 
         /// <summary>FK from a pose table, as TS models.ts applyPose (the feet left square to the shins)</summary>
         static void ApplyPose(RiderRig rig, Pose p, float headYaw = 0)
@@ -115,11 +179,14 @@ namespace SnowboardAnywhere.Game.People
         /// +1 when the slope falls to the skier's right, -1 to the left; the skis roll with the snow, the legs reach them.
         /// `headYaw` turns the head a little (rad, + to the left).
         /// </summary>
-        public void Skier(Matrix4x4 frame, Outfit outfit, float slope, float downhill, float headYaw)
+        public void Skier(Matrix4x4 frame, int? worn, float slope, float downhill, float headYaw)
         {
-            var k = Get(true);
+            foreach (var k in Kits(true, worn)) Stand(k, frame, slope, downhill, headYaw);
+        }
+
+        void Stand(Kit k, Matrix4x4 frame, float slope, float downhill, float headYaw)
+        {
             var rig = k.rig;
-            Dress(k, outfit);
             rig.board.localRotation = Euler(0, 0, -downhill * slope);
             ApplyPose(rig, CHAT, headYaw);
             // the hips sit a little uphill of the boots, as they do standing on a slope
@@ -147,11 +214,16 @@ namespace SnowboardAnywhere.Game.People
         /// player's knee aim (RiderView), nose toward Unity +z, posed into the bake through `frame`. A skier's poles trail.
         /// Returns how far the worse shin leans toward the toes in its boot (deg).
         /// </summary>
-        public float Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose, ParkBody body = default)
+        public float Riding(Matrix4x4 frame, int? worn, bool skis, Pose pose, ParkBody body = default)
         {
-            var k = Get(skis);
+            float lean = 0;
+            foreach (var k in Kits(skis, worn)) lean = Ride(k, frame, skis, pose, body);
+            return lean;
+        }
+
+        float Ride(Kit k, Matrix4x4 frame, bool skis, Pose pose, ParkBody body)
+        {
             var rig = k.rig;
-            Dress(k, outfit);
             rig.board.localPosition = k.boardRest;
             rig.board.localRotation = Quaternion.identity;
             ApplyPose(rig, pose);
@@ -317,11 +389,14 @@ namespace SnowboardAnywhere.Game.People
         /// skier's poles hanging a little ahead. In a cabin the gear rides in the rack outside, so none is baked. Facing
         /// Unity +z with the backside SEAT_TOP over the origin, posed into the bake through `frame`.
         /// </summary>
-        public void Seated(Matrix4x4 frame, Outfit outfit, bool skis, bool cabin)
+        public void Seated(Matrix4x4 frame, int? worn, bool skis, bool cabin)
         {
-            var k = Get(skis);
+            foreach (var k in Kits(skis, worn)) Seat(k, frame, skis, cabin);
+        }
+
+        void Seat(Kit k, Matrix4x4 frame, bool skis, bool cabin)
+        {
             var rig = k.rig;
-            Dress(k, outfit);
             rig.board.localPosition = k.boardRest;
             rig.board.localRotation = Quaternion.identity;
             var pose = skis ? Poses.SkiSeated : Poses.BoardSeated;
@@ -343,11 +418,14 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>A snowboarder sitting on the snow facing downhill (+x), posed into the bake through `frame`</summary>
-        public void Sitter(Matrix4x4 frame, Outfit outfit, float slope)
+        public void Sitter(Matrix4x4 frame, int? worn, float slope)
         {
-            var k = Get(false);
+            foreach (var k in Kits(false, worn)) Sit(k, frame, slope);
+        }
+
+        void Sit(Kit k, Matrix4x4 frame, float slope)
+        {
             var rig = k.rig;
-            Dress(k, outfit);
             // the board lies flat on the snow below the seat, toe edge downhill, across the fall line
             const float Out = 0.62f;
             rig.board.localPosition = V(Out, -Out * Mathf.Tan(slope) + 0.01f, 0);
@@ -370,23 +448,26 @@ namespace SnowboardAnywhere.Game.People
         void Bake(Kit k, Matrix4x4 frame)
         {
             k.rig.FinishPose();
-            Add(k.root, frame);
+            Add(k, frame);
         }
 
-        /// <summary>every live mesh under `root`, each vertex skinned (or carried) into root space, then through `frame`</summary>
-        void Add(Transform root, Matrix4x4 frame)
+        /// <summary>every live mesh of the kit it keeps, each vertex skinned (or carried) into root space, then through `frame`</summary>
+        void Add(Kit k, Matrix4x4 frame)
         {
+            var root = k.root;
             var toFrame = frame * root.worldToLocalMatrix;
             foreach (var r in root.GetComponentsInChildren<Renderer>())
             {
                 Mesh mesh;
                 Matrix4x4[] bonesM = null;
+                bool[] sleeve = null;
                 if (r is SkinnedMeshRenderer sk)
                 {
                     mesh = sk.sharedMesh;
                     var bp = mesh.bindposes;
                     bonesM = new Matrix4x4[bp.Length];
                     for (int i = 0; i < bp.Length; i++) bonesM[i] = toFrame * sk.bones[i].localToWorldMatrix * bp[i];
+                    sleeve = System.Array.ConvertAll(sk.bones, b => b.IsChildOf(k.rig[B.LeftArm]) || b.IsChildOf(k.rig[B.RightArm]));
                     mesh.GetBoneWeights(weights);
                 }
                 else mesh = r.GetComponent<MeshFilter>().sharedMesh;
@@ -398,83 +479,122 @@ namespace SnowboardAnywhere.Game.People
                     // a rig mesh keeps a submesh per material slot below its last used one, empty where unused (the body's
                     // Board slot): no colour of its own, or a cabin rider would bake an empty board submesh
                     if (mesh.GetSubMesh(sub).indexCount == 0) continue;
-                    Color32 c = mats[Mathf.Min(sub, mats.Length - 1)].GetColor("_BaseColor");
-                    if (!bake.TryGetValue(c, out var into)) bake[c] = into = (new List<Vector3>(), new List<int>());
+                    int slot = System.Array.IndexOf(slots, mats[Mathf.Min(sub, mats.Length - 1)]);
+                    // poles, bindings and a ski's sides wear the helmet's and boots' slots: here they are gear, in one dark colour
+                    bool gear = r.name.StartsWith("pole") || r.name.StartsWith("binding") || r.name.StartsWith("ski") && slot == (int)M.Boots;
+                    if (gear) slot = (int)PersonPart.Gear;
+                    bool head = slot == (int)M.Helmet, spare = head || slot == (int)M.Gloves;
+                    if (k.keep == Keep.Spares && !spare) continue;
+                    var piece = k.keep == Keep.Person || !spare ? PersonPiece.Body
+                        : k.keep == Keep.Spares ? (head ? PersonPiece.Beanie : PersonPiece.Mitts)
+                        : head ? PersonPiece.Helmet : PersonPiece.Gloves;
+                    var into = bake[(int)piece];
                     mesh.GetTriangles(tris, sub);
-                    var map = new Dictionary<int, int>();
-                    foreach (int vi in tris)
+                    var made = new Dictionary<(int, int, bool), int>();
+                    bool jacket = slot == (int)M.Jacket && sleeve != null;
+                    for (int i = 0; i < tris.Count; i += 3)
                     {
-                        if (!map.TryGetValue(vi, out int ni))
+                        int a = tris[i], b = tris[i + 1], c = tris[i + 2];
+                        bool aOn = OnArm(a) >= SleeveFrom, bOn = OnArm(b) >= SleeveFrom, cOn = OnArm(c) >= SleeveFrom;
+                        if (aOn == bOn && bOn == cOn)
                         {
-                            map[vi] = ni = into.v.Count;
-                            var v = scratch[vi];
-                            if (bonesM == null) into.v.Add(m.MultiplyPoint3x4(v));
-                            else
-                            {
-                                var w = weights[vi];
-                                into.v.Add(bonesM[w.boneIndex0].MultiplyPoint3x4(v) * w.weight0 + bonesM[w.boneIndex1].MultiplyPoint3x4(v) * w.weight1
-                                    + bonesM[w.boneIndex2].MultiplyPoint3x4(v) * w.weight2 + bonesM[w.boneIndex3].MultiplyPoint3x4(v) * w.weight3);
-                            }
+                            into.t.Add(Vertex(a, a, aOn)); into.t.Add(Vertex(b, b, aOn)); into.t.Add(Vertex(c, c, aOn));
+                            continue;
                         }
-                        into.t.Add(ni);
+                        // the seam runs through it: round to where `a` is the corner on its own, then cut both edges from it
+                        if (aOn == bOn) (a, b, c, aOn) = (c, a, b, cOn);
+                        else if (aOn == cOn) (a, b, c, aOn) = (b, c, a, bOn);
+                        into.t.Add(Vertex(a, a, aOn)); into.t.Add(Vertex(a, b, aOn)); into.t.Add(Vertex(a, c, aOn));
+                        into.t.Add(Vertex(a, b, !aOn)); into.t.Add(Vertex(b, b, !aOn)); into.t.Add(Vertex(c, c, !aOn));
+                        into.t.Add(Vertex(a, b, !aOn)); into.t.Add(Vertex(c, c, !aOn)); into.t.Add(Vertex(a, c, !aOn));
+                    }
+
+                    // how much of a vertex the arm carries (0 to 1)
+                    float OnArm(int vi)
+                    {
+                        if (!jacket) return 0;
+                        var w = weights[vi];
+                        return (sleeve[w.boneIndex0] ? w.weight0 : 0) + (sleeve[w.boneIndex1] ? w.weight1 : 0)
+                            + (sleeve[w.boneIndex2] ? w.weight2 : 0) + (sleeve[w.boneIndex3] ? w.weight3 : 0);
+                    }
+
+                    // the vertex where the seam crosses the edge from `p` to `q`, one for each side; p is q: that one
+                    int Vertex(int p, int q, bool onArm)
+                    {
+                        if (p > q) (p, q) = (q, p);
+                        if (made.TryGetValue((p, q, onArm), out int ni)) return ni;
+                        made[(p, q, onArm)] = ni = into.v.Count;
+                        if (made.TryGetValue((p, q, !onArm), out int twin)) seams.Add((twin, ni));
+                        into.uv.Add(Texel(onArm ? PersonPart.Sleeves : (PersonPart)slot, row));
+                        into.v.Add(p == q ? Placed(p)
+                            : Vector3.Lerp(Placed(p), Placed(q), Mathf.InverseLerp(OnArm(p), OnArm(q), SleeveFrom)));
+                        return ni;
+                    }
+
+                    Vector3 Placed(int vi)
+                    {
+                        var v = scratch[vi];
+                        if (bonesM == null) return m.MultiplyPoint3x4(v);
+                        var w = weights[vi];
+                        return bonesM[w.boneIndex0].MultiplyPoint3x4(v) * w.weight0 + bonesM[w.boneIndex1].MultiplyPoint3x4(v) * w.weight1
+                            + bonesM[w.boneIndex2].MultiplyPoint3x4(v) * w.weight2 + bonesM[w.boneIndex3].MultiplyPoint3x4(v) * w.weight3;
                     }
                 }
             }
         }
 
-        /// <summary>the bake so far as one mesh (a submesh per colour) and its materials; clears it for the next person</summary>
-        public Mesh Take(string name, out Material[] materials)
+        /// <summary>the people baked so far as one mesh, one draw in <see cref="Material"/>; clears it for the next ones</summary>
+        public Mesh Take(string name) => TakePieces(name, out _);
+
+        /// <summary>the bake so far as one mesh and the piece each submesh is; clears it for the next one</summary>
+        public Mesh TakePieces(string name, out PersonPiece[] pieces)
         {
             var mesh = new Mesh { name = name };
             var v = new List<Vector3>();
-            var mats = new List<Material>();
-            foreach (var kv in bake) v.AddRange(kv.Value.v);
-            mesh.SetVertices(v);
-            mesh.subMeshCount = bake.Count;
-            int sub = 0, b = 0;
-            foreach (var kv in bake)
+            var uv = new List<Vector2>();
+            var from = new List<int>();
+            var worn = new List<PersonPiece>();
+            for (int i = 0; i < Pieces; i++)
             {
-                var t = kv.Value.t;
-                for (int i = 0; i < t.Count; i++) t[i] += b;
-                mesh.SetTriangles(t, sub++);
-                b += kv.Value.v.Count;
-                mats.Add(Palette(kv.Key));
+                if (bake[i].t.Count == 0) continue;
+                worn.Add((PersonPiece)i);
+                from.Add(v.Count);
+                v.AddRange(bake[i].v);
+                uv.AddRange(bake[i].uv);
             }
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.subMeshCount = worn.Count;
+            for (int sub = 0; sub < worn.Count; sub++) mesh.SetTriangles(bake[(int)worn[sub]].t, sub, true, from[sub]);
             mesh.RecalculateNormals();
+            var normals = mesh.normals;
+            // the body is the first piece, so its seams' numbers are the mesh's
+            foreach (var (a, b) in seams) normals[a] = normals[b] = (normals[a] + normals[b]).normalized;
+            mesh.normals = normals;
             mesh.RecalculateBounds();
-            bake.Clear();
-            materials = mats.ToArray();
+            foreach (var (bv, buv, bt) in bake) { bv.Clear(); buv.Clear(); bt.Clear(); }
+            seams.Clear();
+            pieces = worn.ToArray();
             return mesh;
         }
 
-        Material Palette(Color32 c)
-        {
-            if (palette.TryGetValue(c, out var m)) return m;
-            m = new Material(lit) { name = $"people {ColorUtility.ToHtmlStringRGB(c)}" };
-            m.SetColor("_BaseColor", c);
-            m.SetFloat("_Smoothness", 0.2f);
-            m.SetFloat("_Metallic", 0);
-            return palette[c] = m;
-        }
-
-        /// <summary>the kits, their meshes and the palette (the baked people's meshes belong to StaticPeople)</summary>
+        /// <summary>the kits, their meshes, the palette and the material (the baked people's meshes belong to StaticPeople)</summary>
         public void Destroy()
         {
             DestroyKits();
-            foreach (var m in palette.Values) RiderRig.Gone(m);
-            palette.Clear();
+            RiderRig.Gone(Material);
+            RiderRig.Gone(palette);
+            foreach (var m in slots) RiderRig.Gone(m);
         }
 
         void DestroyKits()
         {
-            foreach (var k in new[] { board, ski })
+            foreach (var k in kits.Values)
             {
-                if (k == null) continue;
                 k.rig.Destroy();
-                foreach (var m in k.mats) RiderRig.Gone(m);
                 RiderRig.Gone(k.root.gameObject);
             }
-            board = ski = null;
+            kits.Clear();
         }
     }
 }

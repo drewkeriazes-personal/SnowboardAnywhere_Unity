@@ -10,8 +10,9 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 ```
 
 `build_gear.py` builds the strapless boots, their bindings and the mini board's own (`gear_shapes.py`), with the boards from
-[`../gear_art`](../gear_art/README.md), into `Resources/Gear/RiderGear.fbx`; `--boards` makes only the boards again (a second).
-After a full build put its texels a metre in `RiderRigGear.GearTiles`. `render_gear.py` renders them.
+[`../gear_art`](../gear_art/README.md), into `Resources/Gear/RiderGear.fbx`; `--boards` makes only the boards again (a second),
+`--ski` only the ski boots (`ski_boot.py`, about two minutes), `--crowd` only the crowd's light binding (seconds).
+After a full build put its texels a metre in `RiderRigGear.GearTiles`, and the ski boots' in `SkiBootTiles`. `render_gear.py` renders them.
 
 | Step | Where |
 | --- | --- |

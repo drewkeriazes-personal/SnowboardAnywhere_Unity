@@ -100,6 +100,64 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(rode.Count, Is.GreaterThan(passes.Count / 2), "going round is the exception");
         }
 
+        /// <summary>dressed for it, those sent down a run to it too; and nobody made for the park matches another in it</summary>
+        [Test]
+        public void TheyDressForThePark()
+        {
+            var crowd = On();
+            crowd.Density = CrowdDensity.Busy;
+            int most = 0;
+            Run(crowd, Watcher(), 240, 30, t =>
+            {
+                var there = crowd.Riders.Where(g => g.Park != null).Select(g => g.Outfit).ToList();
+                Assert.That(there, Is.Unique.And.All.LessThan(Wardrobe.Park), $"{t} s");
+                most = Math.Max(most, there.Count);
+            });
+            Assert.That(most, Is.GreaterThan(5));
+            // somebody looking up at the top: nobody can appear there, so they are sent down the run past it
+            int sent = 0;
+            crowd = On(7, 40);
+            _jumps[0].Point(_jumps[0].RunOutS, 16, out double x, out double y);
+            for (int i = 0; i < 30 * 300; i++)
+            {
+                crowd.Step(1.0 / 30, PlayerAt(x, y), 0, -1, true);
+                foreach (var g in crowd.Riders)
+                {
+                    if (g.Bound != null) sent++;
+                    if (g.Bound != null || g.Park != null) Assert.That(g.Outfit, Is.LessThan(Wardrobe.Park), $"step {i}");
+                }
+            }
+            Assert.That(sent, Is.GreaterThan(0), "some came down a run to it");
+        }
+
+        /// <summary>of those riding past its top, only one dressed for it turns in, in what he has on</summary>
+        [Test]
+        public void OnlyTheParksHalfTurnIn()
+        {
+            int turned = 0;
+            for (uint seed = 1; seed <= 30; seed++)
+            {
+                var crowd = On(seed, 40);
+                crowd.Density = CrowdDensity.Busy;
+                _jumps[0].Point(_jumps[0].RunOutS, 16, out double x, out double y);
+                var passing = new Dictionary<int, int>();
+                for (int i = 0; i < 30 * 120; i++)
+                {
+                    foreach (var g in crowd.Riders)
+                        if (g.Park == null && g.Bound == null) passing[g.Id] = g.Outfit;
+                        else if (g.Bound != null) passing.Remove(g.Id);
+                    crowd.Step(1.0 / 30, PlayerAt(x, y), 0, -1, true);
+                    foreach (var g in crowd.Riders)
+                        if (g.Park != null && passing.Remove(g.Id, out int wore))
+                        {
+                            turned++;
+                            Assert.That(g.Outfit, Is.EqualTo(wore).And.LessThan(Wardrobe.Park), $"seed {seed}, step {i}");
+                        }
+                }
+            }
+            Assert.That(turned, Is.GreaterThan(3), "enough of them");
+        }
+
         [Test]
         public void NobodyStopsOnARunInAJumpOrALanding()
         {

@@ -61,17 +61,6 @@ namespace SnowboardAnywhere.Game.People
         readonly ColliderFeed feed;
         readonly double[] maskTmp = new double[4];
 
-        /// <summary>Settings.OUTFIT_PRESETS as TS has them, in their order (no Snow day)</summary>
-        public static readonly Outfit[] OUTFITS =
-        {
-            new Outfit { name = "Classic red", jacket = "#ef4444", pants = "#1f2937", helmet = "#111111", board = "#1d4ed8", gloves = "#111111" },
-            new Outfit { name = "All black", jacket = "#15171c", pants = "#0f1114", helmet = "#0a0a0a", board = "#2a2a2a", gloves = "#111111" },
-            new Outfit { name = "Neon 90s", jacket = "#d6ff00", pants = "#ff2d95", helmet = "#00e5ff", board = "#ff6a00", gloves = "#d6ff00" },
-            new Outfit { name = "Powder blue", jacket = "#7dd3fc", pants = "#1e3a8a", helmet = "#f8fafc", board = "#0ea5e9", gloves = "#1e3a8a" },
-            new Outfit { name = "Forest", jacket = "#2f6b3a", pants = "#3b2f2f", helmet = "#20382a", board = "#8b5a2b", gloves = "#3b2f2f" },
-            new Outfit { name = "Safety orange", jacket = "#ff7a00", pants = "#111827", helmet = "#ffffff", board = "#111827", gloves = "#ff7a00" },
-        };
-
         /// <summary>
         /// The plan for the pack (its start, landmarks and SLOW sign sites kept clear) in -people's mode, none settled yet,
         /// with nothing drawn. Internal: Unity code takes the public constructor, which also makes the group and the bake.
@@ -84,12 +73,14 @@ namespace SnowboardAnywhere.Game.People
                 spots.Add(new Spot { plan = p, x = p.x, y = p.y, z = p.z, fx = p.dx, fy = p.dy, turn = p.seed < 0.5 ? 1 : -1 });
         }
 
-        /// <summary>the outfit person `k` (0, or 1 for a pair's second) wears (TS StaticPeople.build)</summary>
-        public static Outfit OutfitOf(PlannedPerson p, int k)
-        {
-            int n = OUTFITS.Length;
-            return OUTFITS[(int)Math.Floor((p.seed * 997 + k * 0.618) % 1 * n) % n];
-        }
+        /// <summary>person `k`'s draw (0, or 1 for a pair's second), 0 to 1: TS StaticPeople.build's, a pair's never close</summary>
+        public static double OutfitDraw(PlannedPerson p, int k) => (p.seed * 997 + k * 0.618) % 1;
+
+        /// <summary>the outfit person `k` wears</summary>
+        public static int OutfitOf(PlannedPerson p, int k) => (int)(OutfitDraw(p, k) * Wardrobe.All.Count);
+
+        /// <summary>which person `k` is (<see cref="Wardrobe.Row"/>)</summary>
+        public static int WhoOf(PlannedPerson p, int k) => (int)(p.seed * 1000) + k;
 
         public int Placed { get { int n = 0; foreach (var s in spots) if (s.state == State.placed) n++; return n; } }
         public int Shown { get { int n = 0; foreach (var s in spots) if (s.built) n++; return n; } }
@@ -260,11 +251,5 @@ namespace SnowboardAnywhere.Game.People
         partial void CastShadows(Spot s, bool on);
         /// <summary>the group and the bake are gone (Unity)</summary>
         partial void Destroyed();
-    }
-
-    /// <summary>an outfit's five colours (TS ui/Settings.ts Outfit), as hex</summary>
-    public struct Outfit
-    {
-        public string name, jacket, pants, helmet, board, gloves;
     }
 }
