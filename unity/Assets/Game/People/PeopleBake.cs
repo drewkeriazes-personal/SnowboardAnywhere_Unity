@@ -480,8 +480,8 @@ namespace SnowboardAnywhere.Game.People
                     // Board slot): no colour of its own, or a cabin rider would bake an empty board submesh
                     if (mesh.GetSubMesh(sub).indexCount == 0) continue;
                     int slot = System.Array.IndexOf(slots, mats[Mathf.Min(sub, mats.Length - 1)]);
-                    // a pole's shaft is in the helmet's slot and the bindings in the boots': here they are gear, in one dark colour
-                    bool gear = r.name.StartsWith("pole") || r.name.StartsWith("binding");
+                    // poles, bindings and a ski's sides wear the helmet's and boots' slots: here they are gear, in one dark colour
+                    bool gear = r.name.StartsWith("pole") || r.name.StartsWith("binding") || r.name.StartsWith("ski") && slot == (int)M.Boots;
                     if (gear) slot = (int)PersonPart.Gear;
                     bool head = slot == (int)M.Helmet, spare = head || slot == (int)M.Gloves;
                     if (k.keep == Keep.Spares && !spare) continue;

@@ -2,14 +2,16 @@
 // heel side, to judge beside the TS stills of the same states (tools/ts_rider_stills.mjs). From the repo root, on the
 // GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
-//     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck] [-farbody]
+//     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck] [-farbody] [-skis]
 // -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states;
-// -farbody draws the body he has from 17 m on.
+// -farbody draws the body he has from 17 m on; -skis puts him on skis, on snow, and adds the close views of them
+// (gear, gear-tip, gear-side, gear-top). Not with the crash and skating states, which are the board's.
 // Writes unity-<state>-<toe|heel|back|chase>.png and .jpg (back: from behind and above, as the close camera; chase: from
 // where the chase camera rides at speed), and logs each state's worst boot-to-binding gap. No pack: the rider
 // stands on a flat plane at the origin, and only the rider is drawn (the crash and skating states step the sim on a plane
 // and draw its snow).
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
@@ -85,8 +87,9 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.48f, 0.55f);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-            var rider = new Rider(new PlaneGround(0), null);
-            var look = RiderLook.FromOutfit(new System.Collections.Generic.Dictionary<string, object> { ["model"] = Args.Get("-model") ?? "original" });
+            bool skis = Args.Has("-skis");
+            var rider = new Rider(new PlaneGround(0), null) { Discipline = skis ? Discipline.Ski : Discipline.Board };
+            var look = RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = Args.Get("-model") ?? "original" });
             var only = Args.Get("-only")?.Split(',');
             if (only != null) states = Array.FindAll(states, st => Array.IndexOf(only, st.name) >= 0);
             int code = 0;
@@ -117,6 +120,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 }
                 else
                 {
+                    if (skis) slope = Snow(0);
                     rider.Reset(s.x, 0, 0);
                     at = WorldFrame.ToUnity(s.x, 0, 0);
                     rider.Z = 0; rider.Vy = rider.Speed = s.speed; rider.Edge = rider.EdgeTarget = s.edge;
@@ -139,11 +143,19 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 // The rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
                 float toe = view.Facing * 3.2f;
                 var hip = new Vector3(0, lookY, 0);
-                foreach (var (label, from, to) in new[]
+                var views = new List<(string label, Vector3 from, Vector3 to)>
                 {
                     ("toe", new Vector3(toe, 1.2f, 0.8f), hip), ("heel", new Vector3(-toe, 1.2f, 0.8f), hip),
                     ("back", new Vector3(0, 2.6f, -3), new Vector3(0, 1.2f, 0)), ("chase", new Vector3(0, 4, -4.5f), new Vector3(0, 1, 10)),
-                })
+                };
+                if (skis)
+                {
+                    views.Add(("gear", new Vector3(0.75f, 0.65f, 1.25f), new Vector3(0, 0.03f, 0.1f)));
+                    views.Add(("gear-tip", new Vector3(0.5f, 0.22f, 1.35f), new Vector3(0, 0.03f, 0.65f)));
+                    views.Add(("gear-side", new Vector3(1.35f, 0.16f, 0), new Vector3(0, 0.08f, 0)));
+                    views.Add(("gear-top", new Vector3(0.01f, 1.5f, 0.6f), new Vector3(0, 0, 0.1f)));
+                }
+                foreach (var (label, from, to) in views)
                 {
                     cam.transform.position = at + from;
                     cam.transform.LookAt(at + to);
@@ -158,7 +170,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 if (slope) { Object.DestroyImmediate(slope.GetComponent<Renderer>().sharedMaterial); Object.DestroyImmediate(slope); }
             }
             rt.Release();
-            Debug.Log($"RiderStills: wrote {states.Length * 4} stills to {outDir}");
+            Debug.Log($"RiderStills: wrote {states.Length * (skis ? 8 : 4)} stills to {outDir}");
             return code;
         }
 

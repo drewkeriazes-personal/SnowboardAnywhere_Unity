@@ -114,7 +114,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy, farOnly);
             else
             {
-                (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
+                (ankleL, ankleR) = (Ski(-SKI_X, "left", farOnly), Ski(SKI_X, "right", farOnly));
                 poleL = Pole(this[B.LeftHand], "left");
                 poleR = Pole(this[B.RightHand], "right");
             }
@@ -209,53 +209,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// One ski `x` m out (TS's extruded outline: 1.7 m by 10 cm, 1.5 cm thick, its tip rounded over the last 10 cm;
-        /// TS's turn of the shape put that end at the tail), a binding block, and the ankle anchor on it, toe forward
-        /// </summary>
-        Transform Ski(float x, string side)
-        {
-            var ski = New($"ski {side}", board);
-            ski.localPosition = V(x, 0, 0);
-            var m = new RigMesh();
-            m.Add(0, RigMesh.Prism(SkiOutline(), 0, 0.015f));
-            Rigid($"ski base {side}", ski, m.Build("ski"), mats[(int)M.Board]);
-            var binding = New($"binding {side}", ski);
-            binding.localPosition = V(0, 0.03f, 0.05f);
-            var bm = new RigMesh();
-            bm.Add(0, RigMesh.Box(0.09f, 0.05f, 0.32f)); // top at 0.055
-            Rigid("binding", binding, bm.Build("ski binding"), mats[(int)M.Boots]);
-            var a = New($"ankle anchor {side}", ski);
-            a.localPosition = V(0, 0.055f + ANKLE_H, 0.11f);
-            return a;
-        }
-
-        /// <summary>
-        /// TS's ski shape (x, y): from (-sw, -sl + 0.1) a quadratic curve round (-sw, -sl) to (0, -sl), another round
-        /// (sw, -sl) to (sw, -sl + 0.1), then straight to (sw, sl) and (-sw, sl); three.js's 12 segments a curve. The
-        /// shape's y is three.js z, so the round end is the tip.
-        /// </summary>
-        static List<Vector2> SkiOutline()
-        {
-            const float sl = 0.85f, sw = 0.05f;
-            const int seg = 12;
-            var o = new List<Vector2>();
-            void Quad(Vector2 a, Vector2 c, Vector2 b)
-            {
-                for (int i = 0; i < seg; i++)
-                {
-                    float t = (float)i / seg, u = 1 - t;
-                    o.Add(u * u * a + 2 * u * t * c + t * t * b);
-                }
-            }
-            Quad(new Vector2(-sw, -sl + 0.1f), new Vector2(-sw, -sl), new Vector2(0, -sl));
-            Quad(new Vector2(0, -sl), new Vector2(sw, -sl), new Vector2(sw, -sl + 0.1f));
-            o.Add(new Vector2(sw, -sl + 0.1f));
-            o.Add(new Vector2(sw, sl));
-            o.Add(new Vector2(-sw, sl));
-            return o;
-        }
-
-        /// <summary>
         /// a ski pole on the hand: the grip 6 cm down the hand, a 1.15 m shaft (helmet colour) and the basket near its
         /// tip
         /// </summary>
@@ -314,6 +267,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var f in board.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh);
             foreach (var f in body.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh); // the poles
             if (sharedBody != null && !sharedBody.LetGo()) meshes.ExceptWith(sharedBody.Meshes.Values);
+            meshes.ExceptWith(SkiMeshes.Values);
             Gone(body.gameObject);
             Gone(board.gameObject);
             if (worn != mats)
