@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.App
     {
         /// <summary>drop the rider in and start the mode's sim</summary>
         public abstract void Begin(IRide ride, StartPoint start);
-        /// <summary>once a frame, after the rider's steps (TS RideFrame runs modes.update after the sim and the view)</summary>
+        /// <summary>once a frame, after the ride's steps (TS RideFrame runs modes.update after the sim and the view)</summary>
         public virtual void Frame(IRide ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(IRide ride) { }
@@ -182,8 +182,11 @@ namespace SnowboardAnywhere.Game.App
         /// <paramref name="gentle"/>, else torn in half
         /// </summary>
         void Caught(MonsterState m, double x, double y, double z, bool gentle);
-        /// <summary>the monsters after the chase's frame (the eating one posed by the eat sequence)</summary>
-        void Frame(Outrun outrun, float dt);
+        /// <summary>
+        /// the monsters after the frame's steps, drawn <paramref name="alpha"/> of a step past the last one (the eating one
+        /// posed by the eat sequence)
+        /// </summary>
+        void Frame(Outrun outrun, float dt, double alpha);
         /// <summary>the eat sequence is running</summary>
         bool Eating { get; }
         /// <summary>the eat sequence is over: the EATEN card is due</summary>
@@ -201,7 +204,8 @@ namespace SnowboardAnywhere.Game.App
     /// normal and reach the base); the monsters and, caught, the eat sequence are drawn by <see cref="View"/>.
     /// <see cref="EndCard"/> is set (and logged) when the HUD's end card is due: EATEN once the eat sequence is done,
     /// ESCAPED a moment in. The chase is heard through <see cref="ChaseAudio"/> (TS OutrunMode's chase calls and GameAudio's
-    /// outrunEvent): the sim's news, the countdown beeps, the boost's whoosh, and the nearest monster each frame.
+    /// outrunEvent): the sim's news, the countdown beeps, the boost's whoosh, and the nearest monster each frame. The chase
+    /// itself moves on the ride's fixed step (<see cref="IRide.Stepped"/>); the frame draws and hears what the steps did.
     /// </summary>
     sealed class OutrunMode : RideMode
     {
@@ -215,7 +219,7 @@ namespace SnowboardAnywhere.Game.App
         readonly double _escapedCardAfter;
         readonly Action<string> _log;
         readonly ChaseAudio _chase;
-        Action _stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
+        Action _crumbs, _chaseStep;  // this mode's Rider.OnStep and IRide.Stepped handlers, so End removes only its own
         /// <summary>the countdown's last whole second beeped, 0 once the go has (TS countLast)</summary>
         int _countLast = -1;
 
@@ -247,14 +251,23 @@ namespace SnowboardAnywhere.Game.App
             Clear(ride);
             Outrun.start(_config(), ride.Rider);
             _countLast = -1;
-            _stepHook = () => Outrun.step(ride.Rider);
-            ride.Rider.OnStep += _stepHook;
+            _crumbs = () => Outrun.step(ride.Rider);
+            ride.Rider.OnStep += _crumbs;
+            _chaseStep = () => Step(ride);
+            ride.Stepped += _chaseStep;
+        }
+
+        /// <summary>the chase's fixed step; a boost ends, and a catch stops the rider, on its own step, not at the frame's end</summary>
+        void Step(IRide ride)
+        {
+            Outrun.update(Tuning.Step, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
+            ride.Rider.Boost = Outrun.running && Outrun.boosting;
+            if (HoldsRider) ride.Halt();
         }
 
         public override void Frame(IRide ride, double dt, bool tuck)
         {
             if (!Outrun.active) return;
-            Outrun.update(dt, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
             foreach (var e in Outrun.events)
             {
                 _chase?.Hear(e); // the sounds first, as TS's audio listens before the mode (the record scratch, then the eat)
@@ -265,9 +278,9 @@ namespace SnowboardAnywhere.Game.App
                 if (e.kind == OutrunEventKind.caught && e.m != null)
                     View.Caught(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z, Outrun.cfg.gentle);
             }
-            Outrun.events.Clear();
             CountdownBeeps();
-            View.Frame(Outrun, (float)dt);
+            View.Frame(Outrun, (float)dt, ride.Alpha);
+            Outrun.clearNews();
             if (_chase != null)
             {
                 if (Outrun.nearest != null) _chase.SetMonster(Outrun.nearest);
@@ -308,7 +321,7 @@ namespace SnowboardAnywhere.Game.App
             _log(EndCard);
         }
 
-        /// <summary>caught: the rider stands still from the frame after the catch (TS RideFrame's `eaten` drive)</summary>
+        /// <summary>caught: the rider stands still from the step of the catch (TS RideFrame's `eaten` drive, from the next frame)</summary>
         public override bool HoldsRider => Outrun.phase == OutrunPhase.caught;
 
         public override void DrawHeld(float dt) => View.DrawHeld(dt);
@@ -326,8 +339,9 @@ namespace SnowboardAnywhere.Game.App
         void Clear(IRide ride)
         {
             Outrun.stop();
-            ride.Rider.OnStep -= _stepHook;
-            _stepHook = null;
+            ride.Rider.OnStep -= _crumbs;
+            ride.Stepped -= _chaseStep;
+            _crumbs = _chaseStep = null;
             View.Clear();
             EndCard = null;
         }

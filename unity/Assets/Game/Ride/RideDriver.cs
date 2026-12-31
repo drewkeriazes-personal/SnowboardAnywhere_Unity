@@ -74,6 +74,7 @@ namespace SnowboardAnywhere.Game.Ride
             }
             catch (Exception e) { Debug.LogException(e, this); enabled = false; return; }
             _controls = new RideControls(_actions);
+            Session.Steps.Reading = share => _controls.Step(share, Session.Rider);
         }
 
         void OnDestroy() => _controls?.Dispose();
@@ -83,7 +84,7 @@ namespace SnowboardAnywhere.Game.Ride
             using var mark = FrameMarks.Of("rider driver");
             if (_controls == null) return; // hosted, or Start failed
             if (_controls.RestartPressed) Restart();
-            Tick(Time.deltaTime, _controls.Read(Session.Rider));
+            Tick(Time.deltaTime, _controls.Read());
         }
 
         /// <summary>ride this pack, on a field of <paramref name="mogulShape"/> (null: the default; Start calls it; a test calls

@@ -93,9 +93,9 @@ namespace SnowboardAnywhere.Settings.Tests
         public void EveryShownOptionRowHasAtLeastTwoOptionsOrIsOff()
         {
             var changed = S();
-            changed["outfit"] = new System.Collections.Generic.Dictionary<string, object> { ["jacket"] = "#000000" };
+            changed.Outfit = new Outfit { ["jacket"] = "#000000" };
             var original = S();
-            original.obj("outfit")["model"] = "original";
+            original.Outfit["model"] = "original";
             foreach (var s in new[] { S(), changed, original })
                 foreach (var r in SettingsRows.All.Where(r => r.opts != null && !SettingsRows.CatHidden(SettingsRows.CatOf(r))))
                     Assert.AreEqual(r.opts(s).Length < 2 || r.id == "outfit.face" && s == original, r.off?.Invoke(s) != null, r.id);
@@ -117,7 +117,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 Assert.AreEqual("beanie", Step(R("outfit.head"), s, 1, StepRule.Cycle));
                 RiderPieces.ModelVariants = _ => (false, false);
                 Assert.AreEqual(new[] { "head", "hands", "top", "bottom" }, Off());
-                s.obj("outfit")["model"] = "original";
+                s.Outfit["model"] = "original";
                 Assert.IsEmpty(Off(), "Original wears them all");
             }
             finally { RiderPieces.ModelVariants = was; }

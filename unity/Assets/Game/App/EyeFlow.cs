@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.App
             var spot = Options.X != null || Options.Y != null ? null : Spot();
             if (spot == null) return null;
             try { return EyePose.FromSpot(spot.Json).Where(p => p.id == spot.View).Cast<EyePose?>().FirstOrDefault(); }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is InvalidCastException) { return null; }
+            catch (Exception e) when (e is IOException || e is InvalidDataException) { return null; }
         }
 
         void SaveShot()

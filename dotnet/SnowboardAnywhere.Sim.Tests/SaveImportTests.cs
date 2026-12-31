@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -17,9 +17,6 @@ namespace SnowboardAnywhere.Sim.Tests
     public class SaveImportTests
     {
         string dir;
-        /// <summary>JsonOut.value (internal to the sim): JSON.stringify of a parsed value</summary>
-        static readonly Func<object, string> json = (Func<object, string>)Delegate.CreateDelegate(typeof(Func<object, string>),
-            typeof(Rider).Assembly.GetType("SnowboardAnywhere.Sim.JsonOut", true).GetMethod("value", BindingFlags.Public | BindingFlags.Static));
 
         [SetUp] public void tempDir() { dir = Path.Combine(Path.GetTempPath(), "sba-saves-" + Guid.NewGuid().ToString("N")); }
         [TearDown] public void cleanUp() { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -35,7 +32,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         static string exportFile => repoFile("saves", "snowboardanywhere-saves-synth.json");
-        static Dictionary<string, object> exported => (Dictionary<string, object>)((Dictionary<string, object>)Json.Parse(File.ReadAllText(exportFile)))["saves"];
+        static Dictionary<string, object> exported => (Dictionary<string, object>)FixtureJson.File(exportFile)["saves"];
 
         [Test]
         public void BrowserExportLoads()
@@ -55,7 +52,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var saves = exported;
             // each save as TS stored it: the same JSON text (the export is JSON.stringify of the parsed values)
             foreach (var k in saves.Keys.Where(k => k != "ghost:synth:fall-line"))
-                Assert.That(store.getItem(k), Is.EqualTo(json(saves[k])), k);
+                Assert.That(store.getItem(k), Is.EqualTo(GameJson.Write(saves[k])), k);
 
             var trial = new TimeTrial("synth", new List<Course>(), store);
             var best = trial.loadBest(new Course { id = "ridge-run-top" });
@@ -86,7 +83,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             // the writer is JSON.stringify for every value in a real export, so a save the port writes back is byte-identical
             string text = File.ReadAllText(exportFile).TrimEnd('\n');
-            Assert.That(json(Json.Parse(text)), Is.EqualTo(text));
+            Assert.That(GameJson.Write(FixtureJson.Parse(text)), Is.EqualTo(text));
         }
 
         [Test]

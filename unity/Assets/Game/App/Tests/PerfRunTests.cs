@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -85,7 +86,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(held, Is.EquivalentTo(poses.Select(p => p.id)), "every view was held");
             Assert.That(tucks.Take(2), Is.EqualTo(new[] { false, true }), "the ride stands, then tucks");
 
-            var json = (Dictionary<string, object>)Json.Parse(File.ReadAllText(report));
+            var json = FixtureJson.File(report);
             TestContext.WriteLine(File.ReadAllText(report));
             Assert.That($"{json["tool"]} {json["engine"]} {json["pack"]} {json["preset"]}", Is.EqualTo("perf unity vail low"));
             var views = Rows(json, "views");
@@ -169,7 +170,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.IsFalse(Shader.IsKeywordEnabled("_TERRAIN_TERMS"), "the shipped shader is back");
             Assert.AreEqual(0, Shader.GetGlobalInteger("_TerrainTermsOff"), "no term is left off");
 
-            var json = (Dictionary<string, object>)Json.Parse(File.ReadAllText(report));
+            var json = FixtureJson.File(report);
             var view = Rows(json, "views").Single();
             var windows = Rows(view, "terms").Select(w => (string)w["group"]).ToList();
             TestContext.WriteLine(string.Join(", ", windows));

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -11,7 +14,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>by the outfit's own keys (jacket, pants, helmet, board, gloves), as "#rrggbb"</summary>
         public Dictionary<string, string> Colours { get; } = new Dictionary<string, string>();
         /// <summary>the pieces that were picked, by the outfit's keys; one left out is worn at its default</summary>
-        public Dictionary<string, object> Pieces { get; } = new Dictionary<string, object>();
+        public Outfit Pieces { get; } = new Outfit();
         /// <summary>null for an outfit that leaves the lens alone</summary>
         public string Lens { get; internal set; }
     }
@@ -27,42 +30,42 @@ namespace SnowboardAnywhere.Game.UI
         const string ListKey = "outfits", PickKey = "outfitPick", RecentKey = "recentColours";
 
         static IEnumerable<string> ColourKeys => Settings.OUTFIT_PRESETS["Classic red"].Keys;
-        static IEnumerable<string> PieceKeys => Settings.OUTFIT_LOOK.Keys.Where(k => k != "model");
+        static IEnumerable<string> PieceKeys => Settings.OUTFIT_LOOK.Names.Where(k => k != "model");
 
         // ---------------------------------------------------------------- reading
 
         public static List<OwnOutfit> All(Settings s)
         {
             var kept = new List<OwnOutfit>();
-            foreach (var entry in s[ListKey] as List<object> ?? new List<object>())
+            foreach (var entry in s[ListKey] as JArray ?? new JArray())
             {
                 if (kept.Count == Max) break;
-                if (!(entry is Dictionary<string, object> d) || !TryRead(d, out var o)) continue;
+                if (!(entry is JObject saved) || !TryRead(GameJson.To<Outfit>(saved), out var o)) continue;
                 o.Name = Unique(o.Name, kept.Select(k => k.Name));
                 kept.Add(o);
             }
             return kept;
         }
 
-        static bool TryRead(Dictionary<string, object> d, out OwnOutfit o)
+        /// <summary>an entry is an outfit with its name and its lens among the pieces</summary>
+        static bool TryRead(Outfit saved, out OwnOutfit o)
         {
-            string Word(string k) => d.TryGetValue(k, out var v) ? v as string : null;
-            o = new OwnOutfit { Name = CleanName(Word("name")), Lens = Lens(Word("lens")) };
+            o = new OwnOutfit { Name = CleanName(saved.Str("name")), Lens = Lens(saved.Str("lens")) };
             if (o.Name == null) return false;
             foreach (string k in ColourKeys)
             {
-                if (!Hsv.TryHex(Word(k), out var hex)) return false;
+                if (!Hsv.TryHex(saved.Str(k), out var hex)) return false;
                 o.Colours[k] = hex;
             }
-            TakePieces(d, o);
+            TakePieces(saved, o);
             return true;
         }
 
         /// <summary>the pieces a saved object holds, each only as the kind of value its default is</summary>
-        static void TakePieces(Dictionary<string, object> from, OwnOutfit o)
+        static void TakePieces(Outfit from, OwnOutfit o)
         {
             foreach (string k in PieceKeys)
-                if (from.TryGetValue(k, out var v) && v?.GetType() == Settings.OUTFIT_LOOK[k].GetType()) o.Pieces[k] = v;
+                if (from[k] is object piece && piece.GetType() == Settings.OUTFIT_LOOK[k].GetType()) o.Pieces[k] = piece;
         }
 
         static string Lens(string id) => SettingsRows.LENSES.Any(l => l.id == id) ? id : null;
@@ -84,13 +87,12 @@ namespace SnowboardAnywhere.Game.UI
 
         public static bool IsWorn(Settings s, OwnOutfit o)
         {
-            var on = s.obj("outfit");
+            var on = s.Outfit;
             // the balaclava's colour counts only while there is one to show it
-            object Piece(Dictionary<string, object> from, string k) => k == "face" ? SettingsRows.FaceOf(from)
+            object Piece(Outfit from, string k) => k == "face" ? SettingsRows.FaceOf(from)
                 : k == "faceColor" && SettingsRows.FaceOf(from) != "custom" ? null
-                : from.TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k];
-            return on != null && o.Colours.All(c => on.TryGetValue(c.Key, out var v) && v as string == c.Value)
-                && PieceKeys.All(k => Equals(Piece(on, k), Piece(o.Pieces, k)));
+                : from[k] ?? Settings.OUTFIT_LOOK[k];
+            return o.Colours.All(c => on.Str(c.Key) == c.Value) && PieceKeys.All(k => Equals(Piece(on, k), Piece(o.Pieces, k)));
         }
 
         // ---------------------------------------------------------------- keeping, wearing, changing
@@ -110,11 +112,10 @@ namespace SnowboardAnywhere.Game.UI
 
         static OwnOutfit Wearing(Settings s)
         {
-            var on = s.obj("outfit");
-            var o = new OwnOutfit { Lens = Lens(s.str("goggleLens")) };
+            var o = new OwnOutfit { Lens = Lens(s.GoggleLens) };
             foreach (string k in ColourKeys)
-                o.Colours[k] = on.TryGetValue(k, out var v) && Hsv.TryHex(v as string, out var hex) ? hex : "#ffffff";
-            TakePieces(on, o);
+                o.Colours[k] = Hsv.TryHex(s.Outfit.Str(k), out var hex) ? hex : "#ffffff";
+            TakePieces(s.Outfit, o);
             return o;
         }
 
@@ -122,19 +123,19 @@ namespace SnowboardAnywhere.Game.UI
         {
             var o = Find(All(s), name);
             if (o == null) return false;
-            var next = new Dictionary<string, object>(s.obj("outfit"));
+            var next = s.Outfit.Copy();
             foreach (var c in o.Colours) next[c.Key] = c.Value;
             foreach (string k in PieceKeys)
-                if (o.Pieces.TryGetValue(k, out var piece)) next[k] = piece;
+                if (o.Pieces[k] is object piece) next[k] = piece;
                 else next.Remove(k);
-            s["outfit"] = next;
-            if (o.Lens != null) s["goggleLens"] = o.Lens;
+            s.Outfit = next;
+            if (o.Lens != null) s.GoggleLens = o.Lens;
             s[PickKey] = name;
             return true;
         }
 
         /// <summary>a preset was put on: the row reads as that preset, whichever of your own looks like it</summary>
-        public static void Unpick(Settings s) => s.v.Remove(PickKey);
+        public static void Unpick(Settings s) => s.Remove(PickKey);
 
         /// <summary>the outfit takes what is worn now</summary>
         public static bool Update(Settings s, string name)
@@ -172,14 +173,14 @@ namespace SnowboardAnywhere.Game.UI
             return true;
         }
 
-        static void Write(Settings s, List<OwnOutfit> all) => s[ListKey] = all.Select(o =>
+        static void Write(Settings s, List<OwnOutfit> all) => s[ListKey] = new JArray(all.Select(o =>
         {
-            var d = new Dictionary<string, object> { ["name"] = o.Name };
-            foreach (var c in o.Colours) d[c.Key] = c.Value;
-            foreach (var p in o.Pieces) d[p.Key] = p.Value;
-            if (o.Lens != null) d["lens"] = o.Lens;
-            return (object)d;
-        }).ToList();
+            var saved = new JObject { ["name"] = o.Name };
+            foreach (var c in o.Colours) saved[c.Key] = c.Value;
+            foreach (string k in o.Pieces.Names) saved[k] = new JValue(o.Pieces[k]);
+            if (o.Lens != null) saved["lens"] = o.Lens;
+            return saved;
+        }));
 
         // ---------------------------------------------------------------- names
 
@@ -208,11 +209,11 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- recent colours
 
         /// <summary>the last colours kept from the wheel, the newest first</summary>
-        public static List<string> Recent(Settings s) => (s[RecentKey] as List<object> ?? new List<object>())
-            .Select(v => Hsv.TryHex(v as string, out var hex) ? hex : null).Where(h => h != null).Distinct().Take(MaxRecent).ToList();
+        public static List<string> Recent(Settings s) => (s[RecentKey] as JArray ?? new JArray())
+            .Select(v => Hsv.TryHex(GameJson.Str(v), out var hex) ? hex : null).Where(h => h != null).Distinct().Take(MaxRecent).ToList();
 
         public static void AddRecent(Settings s, string hex) =>
-            s[RecentKey] = Recent(s).Prepend(hex).Distinct().Take(MaxRecent).Cast<object>().ToList();
+            s[RecentKey] = new JArray(Recent(s).Prepend(hex).Distinct().Take(MaxRecent));
     }
 
     /// <summary>A colour in a word, for a name nobody has to type.</summary>

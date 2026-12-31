@@ -58,7 +58,9 @@ namespace SnowboardAnywhere.Sim
         public double nearbyDist = double.PositiveInfinity;
         /// <summary>cable height at the rider's position along the line</summary>
         public double cableY;
-        /// <summary>true on the frame the chair passes a tower (for the clunk sound)</summary>
+        /// <summary>up and cableY one step back, for drawing between the two</summary>
+        double upWas, cableWas;
+        /// <summary>true on the step the chair passes a tower (for the clunk sound)</summary>
         public bool passedTower;
         public bool airborneRide => lift != null && (lift.kind == LiftKind.chair || lift.kind == LiftKind.gondola);
         public bool canBoard;
@@ -86,11 +88,16 @@ namespace SnowboardAnywhere.Sim
         }
 
         public bool riding => lift != null;
+
+        /// <summary>up, as drawn `alpha` of a step past the last one (RideSteps.Alpha)</summary>
+        public double upAt(double alpha) => upWas + (up - upWas) * alpha;
+        /// <summary>cableY, as drawn `alpha` of a step past the last one</summary>
+        public double cableAt(double alpha) => cableWas + (cableY - cableWas) * alpha;
         LiftLine IRideState.lift => lift;
         double IRideState.up => up;
         bool IRideState.fast => fast;
 
-        /// <summary>Call every frame before the physics step. Returns true when the rider is on a lift (physics skipped).</summary>
+        /// <summary>Call every step before the rider's. Returns true when the rider is on a lift (his own step skipped).</summary>
         public bool update(Rider rider, double dt, bool boardPressed, bool fastHeld = false)
         {
             if (lift == null)
@@ -112,12 +119,15 @@ namespace SnowboardAnywhere.Sim
             }
             double len = lifts.rideLength(lift);
             if (boardPressed) up = len; // skip to the top
-            double before = up;
+            double before = upWas = up;
+            cableWas = cableY;
             fast = fastHeld;
             up += lift.speed * dt * RIDE_SPEEDUP * (fastHeld ? FAST_FORWARD : 1);
             passedTower = lift.towerUp.Any(t => t > before + LiftLine.LOAD_OFFSET && t <= up + LiftLine.LOAD_OFFSET);
             if (up >= len) { unload(rider); return false; }
+            rider.KeepPose();
             place(rider);
+            rider.TakePose();
             return true;
         }
 
@@ -137,6 +147,7 @@ namespace SnowboardAnywhere.Sim
             choices = new List<LiftLine>(); canBoard = false;
             rider.Vx = rider.Vy = rider.Vz = 0; rider.Speed = 0; rider.Skid = 0; rider.Crashed = 0;
             place(rider);
+            upWas = up; cableWas = cableY;
         }
 
         void place(Rider rider)

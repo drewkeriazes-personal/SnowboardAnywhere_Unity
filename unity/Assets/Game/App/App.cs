@@ -474,7 +474,7 @@ namespace SnowboardAnywhere.Game.App
             }
             if (State == AppState.Menu)
             {
-                _menu.HoldStill = Settings.on("reduceMotion");
+                _menu.HoldStill = Settings.ReduceMotion;
                 if (_profile.Packs.catalog != _versionFrom) ShowVersion(); // read at start, by the picker or by a download
                 if (_eyeHeld)
                 {

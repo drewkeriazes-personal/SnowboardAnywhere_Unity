@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -28,7 +29,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public Trace(string name)
         {
             this.name = name;
-            var t = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(name)));
+            var t = FixtureJson.File(TraceStepTests.FixturePath(name));
             Assert.That(t["format"], Is.EqualTo(1.0), "trace format");
             ground = (Dictionary<string, object>)t["ground"];
             start = (Dictionary<string, object>)t["start"];

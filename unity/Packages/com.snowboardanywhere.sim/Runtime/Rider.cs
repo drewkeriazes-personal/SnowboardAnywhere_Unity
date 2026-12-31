@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim
     /// by their TS names, mapped to these members in the tests' TraceNames. Coordinates are pack metres: x east, y north,
     /// z up; heading 0 = north, increasing clockwise.
     /// </summary>
-    public sealed class Rider
+    public sealed partial class Rider
     {
         public double X, Y, Z;
         public double Vx, Vy, Vz;
@@ -433,11 +433,11 @@ namespace SnowboardAnywhere.Sim
         public void Update(double dt, Input input)
         {
             // moved from outside since the last step (lift, reset, teleport): nothing to interpolate from
-            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); DropGrind(); }
+            if (MovedOutside) { SquareBoard(); SnapPose(); _turn.Drop(); DropGrind(); }
             _accum += Math.Min(dt, 0.1);
             Pack.physicsSampling = true;
             try { RunSteps(input); } finally { Pack.physicsSampling = false; }
-            _end[0] = X; _end[1] = Y; _end[2] = Z; _end[3] = Heading;
+            TakePose();
             _alpha = _accum / Step;
         }
 
@@ -449,7 +449,7 @@ namespace SnowboardAnywhere.Sim
                 var input = Swing.Read(this, raw, _riding, Step);
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
                 if (OneFooted) input = Skater.OneFooted(this, raw, _skateIn);
-                _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
+                KeepPose();
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
                 Soaking = !OnGround && input.Squat;
@@ -488,12 +488,6 @@ namespace SnowboardAnywhere.Sim
             else SquatUp += dt;
         }
 
-        void SnapPose()
-        {
-            _prev[0] = _end[0] = X; _prev[1] = _end[1] = Y;
-            _prev[2] = _end[2] = Z; _prev[3] = _end[3] = Heading; _prev[4] = BoardYaw;
-        }
-
         void OnCoarse()
         {
             CoarseSteps++;
@@ -501,33 +495,6 @@ namespace SnowboardAnywhere.Sim
             if (now - _lastWarn < 2000) return;
             _lastWarn = now;
             Warned?.Invoke($"physics: 1 m terrain not loaded at {X:F0}, {Y:F0}; riding on a coarser set ({CoarseSteps}/{Steps} steps so far)");
-        }
-
-        /// <summary>
-        /// Swap in the pose interpolated between the last two physics steps for drawing (call RestoreSimPose after).
-        /// Big heading jumps (fakie flip, landing snap) are not blended.
-        /// </summary>
-        public void ApplyRenderPose()
-        {
-            if (_posed) return;
-            _posed = true;
-            double[] s = _stash, p = _prev;
-            double a = _alpha;
-            s[0] = X; s[1] = Y; s[2] = Z; s[3] = Heading; s[4] = BoardYaw;
-            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) return; // moved outside the sim
-            X = p[0] + (s[0] - p[0]) * a; Y = p[1] + (s[1] - p[1]) * a; Z = p[2] + (s[2] - p[2]) * a;
-            double dh = s[3] - p[3];
-            if (Math.Abs(dh) < 1) Heading = p[3] + dh * a;
-            double db = s[4] - p[4];
-            if (Math.Abs(db) < 1) BoardYaw = p[4] + db * a;
-        }
-
-        public void RestoreSimPose()
-        {
-            if (!_posed) return;
-            _posed = false;
-            var s = _stash;
-            X = s[0]; Y = s[1]; Z = s[2]; Heading = s[3]; BoardYaw = s[4];
         }
 
         void StepOnce(double dt, Input input)
