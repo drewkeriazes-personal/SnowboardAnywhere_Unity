@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Props
     /// per span, sagging and lifted CLEAR m over any ground that rises under it. Two meshes (posts, rope; TS two
     /// InstancedMeshes), no shadows, nothing past DRAW m, refilled round the rider when it has moved REFILL m and every
     /// REHEIGHT s while it stands, so the posts settle onto the fine terrain. Not a collider: you can duck it.
-    /// Far off, where either is under a pixel wide, its shader draws it as a line (Resources/BoundaryRope.shader).
+    /// Far off, where either is under two pixels wide, its shader draws it as a line (Resources/BoundaryRope.shader).
     /// </summary>
     public sealed class BoundaryRope
     {
@@ -111,29 +111,47 @@ namespace SnowboardAnywhere.Game.Props
 
         void Draw()
         {
-            foreach (var p in posts) Add(postGeo, POST_R, U(p), Quaternion.identity, (float)POST_H);
+            foreach (var p in posts) Add(postGeo, POST_R, U(p), U(p) + Vector3.up * (float)POST_H, Vector3.up, Vector3.up);
             Set(postMesh);
-            foreach (var (a, b) in pieces)
+            for (int i = 0; i < pieces.Count; i++)
             {
-                Vector3 ua = U(a), d = U(b) - ua;
-                float L = d.magnitude;
-                Add(ropeGeo, ROPE_R, ua, Quaternion.FromToRotation(Vector3.up, L > 0 ? d / L : Vector3.up), L);
+                Vector3 way = Way(i);
+                Add(ropeGeo, ROPE_R, U(pieces[i].a), U(pieces[i].b), Joint(i - 1, i, way), Joint(i, i + 1, way));
             }
             Set(ropeMesh);
         }
 
-        /// <summary>a unit piece (along +y, base at the origin) at `at`, turned by q, stretched to `len` along its axis</summary>
-        void Add(Geo g, float radius, Vector3 at, Quaternion q, float len)
+        Vector3 Way(int piece)
+        {
+            Vector3 d = U(pieces[piece].b) - U(pieces[piece].a);
+            return d.sqrMagnitude > 0 ? d.normalized : Vector3.up;
+        }
+
+        /// <summary>
+        /// the rope's way where one piece meets the next, half of each one's, so both end in the same ring and far off no pixel falls
+        /// between them or in both; `own` at an end of the rope or a sharp corner
+        /// </summary>
+        Vector3 Joint(int piece, int next, Vector3 own)
+        {
+            if (piece < 0 || next >= pieces.Count || (U(pieces[piece].b) - U(pieces[next].a)).sqrMagnitude > 1e-6f) return own;
+            Vector3 a = Way(piece), b = Way(next);
+            return Vector3.Dot(a, b) > 0.5f ? (a + b).normalized : own;
+        }
+
+        /// <summary>a unit piece (along +y, base at the origin) from a to b, its ends square to the ways `atA` and `atB`</summary>
+        void Add(Geo g, float radius, Vector3 a, Vector3 b, Vector3 atA, Vector3 atB)
         {
             int o = pv.Count;
-            Vector4 axis = q * Vector3.up;
-            axis.w = 1;
+            Quaternion qa = Quaternion.FromToRotation(Vector3.up, atA), qb = Quaternion.FromToRotation(Vector3.up, atB);
             for (int k = 0; k < g.Count; k++)
             {
                 var p = g.pos[k];
-                pv.Add(at + q * new Vector3(p.x, p.y * len, -p.z));
+                bool end = p.y > 0.5f;
+                Quaternion q = end ? qb : qa;
+                Vector3 way = end ? atB : atA;
+                pv.Add((end ? b : a) + q * new Vector3(p.x, 0, -p.z));
                 pn.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
-                along.Add(axis);
+                along.Add(new Vector4(way.x, way.y, way.z, 1));
                 radii.Add(new Vector2(radius, 0));
             }
             g.Tris(offset: o, into: pi);

@@ -1,6 +1,6 @@
-// The boundary rope and its posts: OutdoorLit's look on a tube while it is a pixel wide or more. A thinner one falls between
-// the samples and breaks into dashes, so past that it is a line held one pixel wide with soft edges, as strong as the tube is
-// wide (phone-wire anti-aliasing: Persson, GPU Pro). AfterHazePass.cs draws the line, over the finished sky and haze; a camera
+// The boundary rope and its posts: OutdoorLit's look on a tube while it is two pixels wide or more. A thinner one falls between
+// the samples, flickers and breaks into dashes, so past that it is a line with soft edges, held at a pixel wide and as strong
+// as the tube is wide once that is under one (phone-wire anti-aliasing: Persson, GPU Pro). AfterHazePass.cs draws the line, over the finished sky and haze; a camera
 // with no such pass sees the tube all the way. The mesh (BoundaryRope.cs) carries:
 //   TANGENT    xyz along the tube
 //   TEXCOORD0  x the tube's radius (m)
@@ -25,6 +25,9 @@ Shader "SnowboardAnywhere/BoundaryRope"
         #define _EMISSION // not a keyword: no material in the build asks for the variant
         #include_with_pragmas "Assets/Game/World/Shaders/OutdoorLit.hlsl"
 
+        // pixels: a tube this wide is drawn as one
+        #define TUBE 2.0
+
         // how many of the drawn pixels a metre across the view is, there
         float PixelsPerMetre(float3 positionWS)
         {
@@ -48,7 +51,7 @@ Shader "SnowboardAnywhere/BoundaryRope"
 
             half4 TubeFragment(Varyings input) : SV_Target
             {
-                if (_SA_AfterHaze > 0.5 && PixelsWide(input) < 1.0) discard;
+                if (_SA_AfterHaze > 0.5 && PixelsWide(input) < TUBE) discard;
                 return OutdoorFragment(input);
             }
             ENDHLSL
@@ -100,7 +103,8 @@ Shader "SnowboardAnywhere/BoundaryRope"
                 float4 out4 = mul(UNITY_MATRIX_VP, float4(TransformObjectToWorldDir(radial, false), 0.0));
                 float2 corner = (out4.xy * at.w - at.xy * out4.w) / max(at.w * at.w, 1e-6) * 0.5 * size;
                 float perMetre = PixelsPerMetre(axis);
-                output.across = CORNERS * dot(corner, square) / (input.texcoord.x * perMetre);
+                float reach = max(1.0, input.texcoord.x * perMetre + 0.5); // half the line and its soft edge
+                output.across = CORNERS * reach * dot(corner, square) / (input.texcoord.x * perMetre);
                 at.xy += square * output.across * 2.0 / size * at.w;
 
                 float3 toEye = _WorldSpaceCameraPos - axis;
@@ -114,7 +118,7 @@ Shader "SnowboardAnywhere/BoundaryRope"
             half4 LineFragment(LineVaryings input) : SV_Target
             {
                 float wide = PixelsWide(input.lit);
-                if (wide >= 1.0) discard;
+                if (wide >= TUBE) discard;
                 // the light of the tube's near side: a third of its width each
                 float3 along = normalize(input.along), side = normalize(cross(along, _WorldSpaceCameraPos - input.lit.positionWS));
                 float3 front = cross(side, along), light = 0.0;
@@ -124,8 +128,8 @@ Shader "SnowboardAnywhere/BoundaryRope"
                     input.lit.normalWS = side * u + front * sqrt(1.0 - u * u);
                     light += OutdoorFragment(input.lit).rgb / 3.0;
                 }
-                // falling to nothing a pixel out, it adds up to one pixel across wherever it lies between them
-                float cover = wide * saturate(1.0 - abs(input.across));
+                // its edges fall off over a pixel, so it adds up to its width across wherever it lies between them
+                float cover = min(wide, 1.0) * saturate(0.5 * max(wide, 1.0) + 0.5 - abs(input.across));
                 return half4(AtmoPicture(light, input.lit.positionWS - _WorldSpaceCameraPos), cover);
             }
             ENDHLSL
