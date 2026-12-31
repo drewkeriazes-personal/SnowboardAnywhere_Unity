@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.UI
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
         /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
         public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
-        static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
+        internal static SnowTriggers SnowTriggersOf(Settings s) => WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig);
         /// <summary>what each choice of <see cref="SnowTriggers"/> feels like under the finger</summary>
         static string SnowTriggersDesc(Settings s)
         {
@@ -157,7 +157,7 @@ namespace SnowboardAnywhere.Game.UI
                     + "With the skate button held they spin it all the way round: pull the stick back to stay on your edge.";
             }
         }
-        static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
+        internal static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
 
@@ -296,7 +296,7 @@ namespace SnowboardAnywhere.Game.UI
                 Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for as long as you are on a rail or box, so you have time to balance and turn. Light takes a fifth off the speed, Strong half. Realistic only.")
                     .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
                         : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
-                Toggle("lineAssist", "Line assist", "Arcade's help in the glades, in Realistic: a light pull along the good line through the trees, and a check on your speed before a tight turn. Steer against it and it lets go. Changing it ends a running time trial, and bests ridden with it are kept apart.")
+                Toggle("lineAssist", "Line assist", "The small moves you make in real glades, done for you: your rider holds the good line through the trees and checks speed before a tight turn. Steer against it and it lets go. Off leaves all of it to you. Changing it ends a running time trial, and bests ridden with it are kept apart.")
                     .Flag().Over(FlagOptions.LineAssistOver).With(r => { r.get = s => s.on("lineAssist"); r.note = s => Arcade(s) ? "Arcade always has it." : null; }),
             } },
             new Section { cat = "gameplay", title = "Rider", rows = new[] {
@@ -317,6 +317,9 @@ namespace SnowboardAnywhere.Game.UI
                 Outrun(RowKind.pick, "difficulty", "Outrun difficulty", O(("chill", "Chill"), ("normal", "Normal"), ("skifree", "SkiFree")), "A snow monster chases you down the mountain. Chill gives a 10 s head start, Normal 7 s, SkiFree 5 s and only the boost saves you."),
                 Outrun(RowKind.seg, "escape", "Outrun escape", O(("base", "Reach the base"), ("endless", "Endless")), "Reach the base to escape, or ride endless: a second monster joins at 3 minutes."),
                 Outrun(RowKind.toggle, "gentle", "Outrun gentle", null, "When it catches you, you are swallowed whole: no rip."),
+            } },
+            new Section { cat = "gameplay", title = "Tips", rows = new[] {
+                Toggle("liftTips", "Lift tips", "On your first lift ride and every third after it, one line over the keys names something on the What's new page you have not tried. Never while you ride.").Flag().With(r => r.get = s => s.LiftTips),
             } },
             new Section { cat = "gameplay", title = "Saves", rows = new[] {
                 Action("saves-export", "Export saves", "Export", "saves-export", "Writes one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this game, in the browser version's save export format."),

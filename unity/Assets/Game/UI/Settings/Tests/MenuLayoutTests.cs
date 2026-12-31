@@ -120,6 +120,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
             return menu;
         }
 
+        /// <summary>the page at a resort with nothing built, whose cards say the most</summary>
+        static FunSheet Fun(Settings s)
+        {
+            var state = new FunState(new SnowboardAnywhere.Sim.MemorySaveStore(), s);
+            var keys = new KeyLabels(s, k => k);
+            var world = new FunWorld { Resort = "Park City Mountain" };
+            return new FunSheet { Cards = () => state.Cards(world, keys) };
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator MenusFitEveryWindowAndScale()
         {
@@ -127,6 +136,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var menu = VailMenu();
             var pause = new PauseMenu(s, _ => { }, () => Time.realtimeSinceStartup);
             var settings = new SettingsScreen(s);
+            menu.FunNews = () => (13, "Challenge ghosts  ·  Soak up a landing  ·  Rider and outfits"); // as long as it gets
+            var fun = Fun(s);
             root.Add(menu.el); root.Add(pause.el); root.Add(settings.el);
             var problems = new List<string>();
             foreach (var (w, h) in Windows)
@@ -156,6 +167,12 @@ namespace SnowboardAnywhere.Game.UI.Tests
                     yield return null;
                     problems.AddRange(Check(pause.el, $"{at} pause > Mode > Outrun"));
                     pause.Hide();
+
+                    fun.Open(pause.el, "Park City Mountain", false, () => { });
+                    yield return null;
+                    yield return null;
+                    problems.AddRange(Check(fun.el, $"{at} fun stuff"));
+                    fun.Close();
 
                     settings.Open(new SettingsOpen { overGame = true, onChange = _ => { } });
                     foreach (var (cat, _) in SettingsRows.CATEGORIES.Where(c => !SettingsRows.CatHidden(c.id)))

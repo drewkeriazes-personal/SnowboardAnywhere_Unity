@@ -51,5 +51,65 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.AreEqual(KeyHints.Text(new KeyHintsTests.Defaults(), false, Riding), h.Tick(0, false, Riding),
                 "the last session's note does not carry over, and the new session draws at once");
         }
+
+        static readonly HintState Chair = new HintState { OnLift = true };
+
+        /// <summary>one lift ride, then off at the top; what the hints showed aboard</summary>
+        static string LiftRide(RideHints h, HintState aboard)
+        {
+            string shown = h.Tick(RideHints.Every, false, aboard);
+            StringAssert.DoesNotStartWith("<b>", h.Tick(RideHints.Every, false, Riding), "never while riding");
+            return shown;
+        }
+
+        [Test]
+        public void TheFirstLiftRideAndEveryThirdAfterHasATip()
+        {
+            var h = Hints();
+            int asked = 0;
+            h.LiftTip = () => $"tip {++asked}";
+            h.Start(false);
+            for (int ride = 1; ride <= 5; ride++)
+            {
+                string shown = LiftRide(h, Chair);
+                if (ride == 1 || ride == 4) StringAssert.StartsWith($"<b>tip {(ride + 2) / 3}</b>\n", shown, $"ride {ride}");
+                else StringAssert.DoesNotStartWith("<b>", shown, $"ride {ride}");
+            }
+            Assert.AreEqual(2, asked, "asked as a ride begins, not each frame");
+        }
+
+        [Test]
+        public void ARideSkippedBetweenRedrawsStillCounts()
+        {
+            var h = Hints();
+            h.LiftTip = () => "tip";
+            h.Start(false);
+            h.Tick(0, false, Riding);
+            for (int i = 0; i < 3; i++) { h.Tick(0.01, false, Chair); h.Tick(0.01, false, Riding); }
+            StringAssert.StartsWith("<b>tip</b>", h.Tick(RideHints.Every, false, Chair));
+        }
+
+        [Test]
+        public void NoTipInOutrunOrWithNoneToGive()
+        {
+            var h = Hints();
+            h.LiftTip = () => "tip";
+            h.Start(false);
+            var chased = new HintState { OnLift = true, OutrunRunning = true };
+            StringAssert.DoesNotStartWith("<b>", LiftRide(h, chased), "a monster is after him");
+            h.LiftTip = () => null;
+            for (int i = 0; i < 3; i++) StringAssert.DoesNotStartWith("<b>", LiftRide(h, Chair));
+        }
+
+        [Test]
+        public void TheKeyNoteGoesBeforeATip()
+        {
+            var h = Hints();
+            h.LiftTip = () => "tip";
+            h.Start(false);
+            h.Start(true);
+            StringAssert.StartsWith($"<b>{KeyHints.KeysNote}</b>\n", h.Tick(0, false, Chair));
+            StringAssert.StartsWith("<b>tip</b>\n", h.Tick(RideHints.NoteFor, false, Chair), "once it has gone");
+        }
     }
 }

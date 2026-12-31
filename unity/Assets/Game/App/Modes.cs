@@ -35,10 +35,17 @@ namespace SnowboardAnywhere.Game.App
         protected static void Place(IRide ride, StartPoint start) => ride.Place(start.X, start.Y, start.Heading, start.Groomed);
     }
 
-    /// <summary>Free ride: the resort start, or the map drop-in</summary>
+    /// <summary>
+    /// Free ride: the resort start, or the map drop-in; or the spot it was made for (<see cref="RideModes.GoTo"/>), which a
+    /// restart comes back to and which goes with the mode
+    /// </summary>
     sealed class FreeRide : RideMode
     {
-        public override void Begin(IRide ride, StartPoint start) => Place(ride, start);
+        readonly StartPoint? _spot;
+
+        public FreeRide(StartPoint? spot = null) => _spot = spot;
+
+        public override void Begin(IRide ride, StartPoint start) => Place(ride, _spot ?? start);
     }
 
     /// <summary>what the time trial draws while its gates are out: the gates, the course's walls and the best run's ghost</summary>

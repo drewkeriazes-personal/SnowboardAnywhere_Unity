@@ -304,6 +304,69 @@ namespace SnowboardAnywhere.Ride.Tests
             CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
         }
 
+        /// <summary>the What's new page's Take me there, out of every mode: the next ride's start is never saved over</summary>
+        [TestCase(Mode.free), TestCase(Mode.trial), TestCase(Mode.outrun)]
+        public void GoingSomewhereEndsTheModeAndSavesNoStart(Mode from)
+        {
+            Ride(from);
+            if (from == Mode.trial) Running();
+            if (from == Mode.outrun) Assert.True(_modes.Outrun.active);
+            _modes.GoTo(1, 2, 0.5);
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.False(_modes.OutrunRunning);
+            if (from == Mode.outrun) Assert.False(_modes.Outrun.active, "the chase itself has stopped");
+            Assert.AreEqual((1.0, 2.0), (_host.FakeRide.Rider.X, _host.FakeRide.Rider.Y));
+            CollectionAssert.AreEqual(new[] { "EndRun", "HideOutrunCard", "YetiMoved", "Place", "Placed" }, _host.Log);
+            CollectionAssert.AreEqual(from == Mode.trial ? new[] { "Moved" } : new string[0], _host.Cancels);
+        }
+
+        (double, double) At => (_host.FakeRide.Rider.X, _host.FakeRide.Rider.Y);
+
+        [Test]
+        public void RestartLapsTheSpotThePagePutHimAt()
+        {
+            Ride(Mode.outrun);
+            _modes.GoTo(1, 2, 0.5);
+            for (int lap = 0; lap < 2; lap++)
+            {
+                _host.FakeRide.Rider.X = 99;
+                _modes.Restart();
+                Assert.AreEqual((1.0, 2.0, 0.5), (_host.FakeRide.Rider.X, _host.FakeRide.Rider.Y, _host.FakeRide.Rider.Heading));
+            }
+            CollectionAssert.DoesNotContain(_host.Log, "SaveSpawn");
+            _modes.GoTo(3, 4, 0);
+            _modes.Restart();
+            Assert.AreEqual((3.0, 4.0), At, "the last one");
+        }
+
+        [TestCase("a map drop"), TestCase("free ride"), TestCase("outrun"), TestCase("the menu")]
+        public void TheSpotGoesWithAnotherStartOrMode(string what)
+        {
+            Ride(Mode.free);
+            _modes.GoTo(1, 2, 0.5);
+            switch (what)
+            {
+                case "a map drop": _modes.DropIn(7, 8, 0, null); break;
+                case "free ride": _modes.ToFreeRide(); break;
+                case "outrun": _modes.RideOutrun(); break;
+                case "the menu": _modes.End(); _modes.Pick(Mode.free); break;
+            }
+            _modes.Restart();
+            Assert.AreEqual((500.0, 500.0), At, "the ride's own start (the fake host keeps no drop-in)");
+        }
+
+        [Test]
+        public void GoingSomewhereKeepsTheGatesTheSettingPutOut()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.GoTo(1, 2, 0.5);
+            CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
+            Assert.True(_modes.TrialsOn);
+            Assert.True(_modes.EnsureTrial().Attached);
+        }
+
         [Test]
         public void OutrunFromTheMapStartsWhenItCloses()
         {

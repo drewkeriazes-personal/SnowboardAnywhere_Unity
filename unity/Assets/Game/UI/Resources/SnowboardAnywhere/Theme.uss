@@ -83,7 +83,9 @@
    side's leading for TS line-height .88 (one line sits where the old fixed 112 px box put it) */
 #menu .h1 { margin: -12px 0 -5px 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; -unity-text-align: upper-left; }
 #menu .facts { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.88); }
-#menu .corner { flex-direction: row; align-items: center; }
+/* it wraps: the longest account line and every link do not fit beside the title in a small window */
+#menu .corner { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; flex-shrink: 0; max-width: 62%; }
+#menu .corner > .link { flex-shrink: 0; }
 /* the account line before Settings (TS #menu .corner .account): plain case, an underlined link */
 #menu .corner .account { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 1; max-width: 360px; margin-right: var(--sp-3); }
 #menu .corner .account #who { -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
@@ -115,6 +117,14 @@
 #menu .start { flex-direction: row; margin-top: var(--sp-2); }
 #menu .where { font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.78); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 #menu .note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--accent); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+
+/* what came out lately, by name: the one way to the page from here */
+#menu .news { align-self: flex-start; max-width: 100%; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: rgba(6, 10, 20, 0.45); flex-direction: column; align-items: flex-start; }
+#menu .news:hover { border-color: var(--accent); }
+#menu .news-head { flex-direction: row; align-items: center; }
+#menu .news-title { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-md); letter-spacing: 1.5px; color: var(--accent); }
+#menu .news-count { margin-left: var(--sp-2); padding: 0 var(--sp-2); border-radius: 4px; background-color: var(--accent); color: var(--accent-ink); -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 1px; }
+#menu .news-names { font-size: var(--fs-md); color: rgba(255, 255, 255, 0.9); white-space: normal; -unity-text-align: upper-left; }
 
 #menu .spacer { flex-grow: 1; }
 
@@ -171,13 +181,15 @@
 /* the window too narrow or too short for the layout (TS theme.css @media max-width 820px, max-height 480px; Viewport.cs) */
 .narrow #menu { padding: var(--sp-4); }
 .narrow #menu .top { flex-direction: column-reverse; }
-.narrow #menu .corner { align-self: flex-end; }
+.narrow #menu .corner { align-self: flex-end; max-width: 100%; }
 .narrow #menu .h1 { font-size: 60px; margin-top: -7px; }
 .narrow #menu .gap { display: none; }
 .narrow #menu .loadbar { top: auto; bottom: var(--sp-4); right: var(--sp-4); }
 .short #menu { padding: var(--sp-3) var(--sp-4); }
 .short #menu .h1 { font-size: 52px; margin-top: -6px; }
 .short #menu .go { margin-top: var(--sp-2); }
+.short #menu .news { margin-top: var(--sp-1); padding: 0 var(--sp-3); }
+.short #menu .news-names { display: none; }
 .short #menu .cards { margin-bottom: 6px; }
 .short #menu .card { min-height: 92px; padding: var(--sp-2) var(--sp-3); }
 .short #menu .card .cmeta { display: none; }

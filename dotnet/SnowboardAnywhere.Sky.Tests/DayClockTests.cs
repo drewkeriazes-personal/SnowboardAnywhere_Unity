@@ -44,6 +44,15 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         }
 
         [Test]
+        public void RestartDayGoesBackToTheSameStartHour()
+        {
+            var c = Vail(20, 60);
+            c.Advance(720); // twelve game hours: morning
+            c.RestartDay();
+            Assert.That(c.Hour(Feb), Is.EqualTo(20));
+        }
+
+        [Test]
         public void TheHourWrapsPastMidnight()
         {
             var c = Vail(23, 60);
