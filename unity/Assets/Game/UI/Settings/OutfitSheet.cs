@@ -13,7 +13,10 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class OutfitSheet : SideSheet
     {
-        readonly ScrollView _list = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
+        readonly ScrollView _list = new ScrollView(ScrollViewMode.Vertical)
+        {
+            verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+        };
         readonly VisualElement _grid, _edit;
         readonly TextField _name;
         readonly Button _keep, _update, _delete;

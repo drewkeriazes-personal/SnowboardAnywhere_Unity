@@ -241,6 +241,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                         var list = sheet.el.Q(className: "list").worldBound;
                         var last = MenuNav.top.focused.worldBound;
                         Assert.Greater(list.height, 60, $"{w}x{h}: room for a tile");
+                        foreach (var bar in sheet.el.Query<Scroller>().ToList()) Assert.False(NavScreen.Shown(bar), $"{w}x{h}: no scroll bar");
                         Assert.That(last.center.y, Is.InRange(list.yMin, list.yMax), $"{w}x{h}: the focused tile is scrolled into view");
                         var tiles = sheet.el.Query(className: "tile").ToList();
                         Assert.AreEqual(3, tiles.Count(t => Mathf.Abs(t.worldBound.y - tiles[0].worldBound.y) < 1), $"{w}x{h}: three across");
