@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Riding
         void MountainFrame(float dt)
         {
             _groundSettled |= Terrain.Settled;
-            if (_groundSettled) Mountains.Frame(Sky.Light.LightDirPack, Weather.MountainShade(Sky.Light, Sky.Drawn), dt);
+            if (_groundSettled) Mountains.Frame(Sky.Light.LightDirPack, Sky.Light.Shadow, dt);
         }
     }
 }

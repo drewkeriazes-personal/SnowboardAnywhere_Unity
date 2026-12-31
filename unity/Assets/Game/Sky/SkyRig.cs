@@ -77,6 +77,7 @@ namespace SnowboardAnywhere.Game.Sky
             CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
             MirrorSunId = Shader.PropertyToID("_SA_MirrorSun"), FlatLightId = Shader.PropertyToID("_TerrainFlat"),
+            DiffuseId = Shader.PropertyToID("_SunDiffuse"),
             SunDiscId = Shader.PropertyToID("_SA_SunDisc"), NightId = Shader.PropertyToID("_SA_Night"),
             NightZenithId = Shader.PropertyToID("_SA_NightZenith"), NightHorizonId = Shader.PropertyToID("_SA_NightHorizon"),
             MoonId = Shader.PropertyToID("_SA_Moon"), GlowId = Shader.PropertyToID("_SA_Glow"),
@@ -170,6 +171,7 @@ namespace SnowboardAnywhere.Game.Sky
             Sun.intensity = (float)(L.SunIntensity / Math.PI);
             Sun.shadowStrength = (float)L.Shadow;
             Shader.SetGlobalFloat(FlatLightId, (float)Weather.FlatLight(Drawn)); // every snow shader reads it
+            Shader.SetGlobalFloat(DiffuseId, 1 - (float)L.Shadow); // the shadows and the relief no shadow map holds
 
             ApplyFill();
             if (skyViewVersion != L.SkyViewVersion)

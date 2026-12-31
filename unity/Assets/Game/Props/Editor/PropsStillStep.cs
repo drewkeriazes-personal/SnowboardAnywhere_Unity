@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
 
         public override int Order => 500;
 
-        public override void Setup(StillScene scene) => _props = new WorldProps(scene.Stream.Reader, null,
+        public override void Setup(StillScene scene) => _props = new WorldProps(scene.Stream.Reader, scene.Standing,
             trailSigns: scene.Options.TrailSigns);
 
         public override void Settle(StillScene scene, EyePose pose)

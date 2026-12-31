@@ -166,7 +166,7 @@ namespace SnowboardAnywhere.Game.Vfx
             OpenSun = Rgb(L.SunColor, L.SunIntensity);
             SpraySky = Rgb(L.HemiColor, L.HemiIntensity);
             SunDir = WorldFrame.Dir(L.LightDirPack);
-            float k = 0.45f + 0.6f * (float)Sky.Light.HemiIntensity / 1.4f; // TS RideFrame snow.update brightness
+            float k = 0.45f + 0.6f * (float)Sky.Light.WholeFill / 1.4f; // TS RideFrame snow.update brightness
             SnowColor = new Vector4(0.95f * k, 0.96f * k, k, (float)Sky.Light.Exposure);
         }
 

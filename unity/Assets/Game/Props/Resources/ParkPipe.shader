@@ -149,12 +149,13 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float2 lumps = fbm2G(float2(s, i.sheet.y) * 0.45, max(pix.x, pix.y) * 0.45) * 0.09 * onWall;
                 n = normalize(n - along * lumps.x - across * sign(i.sheet.y + 1e-5) * lumps.y);
                 float flatL = _TerrainFlat;
-                n = normalize(lerp(n, float3(0.0, 1.0, 0.0), 0.6 * flatL));
+                n = normalize(lerp(n, float3(0.0, 1.0, 0.0), 0.6 * FlatPull()));
                 float rough = 0.9 * lerp(0.6, 1.1, flatL) * (1.0 - onWall * (0.12 + 0.42 * cutter.ice));
 
                 // the walls hide some of the sky from the floor and from each other
                 float hidden = 1.0 - saturate(i.sheet.z / _Pipe.z);
                 float sky = skyVisibility(float2(wp.x, -wp.z), dist) * (1.0 - 0.15 * hidden * smoothstep(-0.2, 0.6, under));
+                float skyLeft = SkyLeft(i.ws, float2(wp.x, -wp.z), float3(ng.x, ng.y, -ng.z), 0.0);
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float2 share = MountainSnow(i.ws);
@@ -170,13 +171,13 @@ Shader "SnowboardAnywhere/ParkPipe"
                 float3 lit = i.ws + right * (sunSide * 0.97 * _Down.w - off) + float3(0.0, 0.7 * _Pipe.z - i.sheet.z, 0.0);
                 float3 litN = normalize(float3(0.0, 0.3, 0.0) - right * sunSide);
                 float seen = saturate((_Down.w - sunSide * off) / (2.0 * _Down.w)) * saturate(0.5 + 0.5 * sunSide * dot(nU, right));
-                float3 fill = SampleSH(nU) * sky * SkyTint(1.0)
+                float3 fill = SampleSH(nU) * (sky * skyLeft) * SkyTint(1.0)
                     + sun.color * saturate(dot(litN, sun.direction)) * MainLightRealtimeShadow(TransformWorldToShadowCoord(lit))
                     * (BOUNCE * seen * step(0.0, under));
                 fill *= 1.0 + HOLLOW * clamp(relief, -1.5, 1.0);
                 // ice shows the sky at a glancing angle
                 float glance = pow(1.0 - saturate(dot(nU, v)), 5.0);
-                float3 sheen = SampleSH(reflect(-v, nU)) * sky * (0.04 + 0.6 * glance) * cutter.ice * onWall;
+                float3 sheen = SampleSH(reflect(-v, nU)) * (sky * skyLeft) * (0.04 + 0.6 * glance) * cutter.ice * onWall;
                 float3 c = (irr + LampLight(i.ws, nU)) * base * lerp(1.0, sky, AO_DIRECT) + PI * col * nl * GGX(nU, sun.direction, v, rough)
                     + fill * base + sheen;
                 return half4(c, 1.0); // linear light: the atmosphere pass adds haze and tone maps

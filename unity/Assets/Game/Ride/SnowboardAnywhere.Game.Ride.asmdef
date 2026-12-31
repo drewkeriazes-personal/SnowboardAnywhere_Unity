@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Trees.Kit",
         "SnowboardAnywhere.Game.Cameras",
         "Unity.InputSystem"

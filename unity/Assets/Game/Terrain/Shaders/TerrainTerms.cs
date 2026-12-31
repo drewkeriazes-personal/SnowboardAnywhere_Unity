@@ -54,6 +54,8 @@ namespace SnowboardAnywhere.Game.Terrain
         MountainShade = 1 << 23,
         /// <summary>the day's ski lines on open snow</summary>
         SkiLines = 1 << 24,
+        /// <summary>the sky the rider, the trees and what is built hide from the snow</summary>
+        SkyShade = 1 << 25,
     }
 
     /// <summary>

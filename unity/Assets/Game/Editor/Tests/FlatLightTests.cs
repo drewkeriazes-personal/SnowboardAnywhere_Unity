@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             Shader.SetGlobalFloat("_TerrainFlat", 0);
+            Shader.SetGlobalFloat("_SunDiffuse", 0);
         }
 
         static float Flat => Shader.GetGlobalFloat("_TerrainFlat");
@@ -40,6 +41,28 @@ namespace SnowboardAnywhere.Game.EditorTests
                 sky.Follow();
                 Assert.That(Flat, Is.EqualTo(want), $"{c} once the sun has moved");
             }
+        }
+
+        [Test]
+        public void ADecksBrightSideReachesTheShadowsAndTheSnowsShape()
+        {
+            var sky = Sky();
+            void Sees(Cover c, float shadow)
+            {
+                sky.SetWeather(c, false);
+                Assert.That(sky.Sun.shadowStrength, Is.EqualTo(shadow).Within(1e-5), $"{c}: cast");
+                Assert.That(Shader.GetGlobalFloat("_SunDiffuse"), Is.EqualTo(1 - shadow).Within(1e-5), $"{c}: the snow's shaders");
+            }
+            foreach (var deck in new[] { Cover.Overcast, Cover.Flurries }) Sees(deck, (float)SkyLight.BrightSide);
+            Sees(Cover.Storm, 0);
+            Sees(Cover.SunnySnow, 1);
+            sky.SetWeather(Cover.Overcast, false);
+            float sided = sky.Sun.intensity;
+            sky.BrightSide = 0;
+            Assert.That(sky.Sun.intensity, Is.LessThan(0.5f * sided), "-brightSide 0, live");
+            Sees(Cover.Overcast, 0);
+            sky.BrightSide = null;
+            Sees(Cover.Overcast, (float)SkyLight.BrightSide);
         }
 
         [Test]

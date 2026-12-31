@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         static string Source => string.Concat(new[]
         {
             ShaderPath, "Assets/Game/Terrain/Shaders/TerrainTerms.hlsl", "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl",
+            "Assets/Game/Terrain/Shaders/SkyShade.hlsl",
             "Assets/Game/Terrain/Shaders/TerrainGroomed.hlsl", "Assets/Game/Snow/Tracks.shader", "Assets/Game/Snow/Bootprints.shader",
         }.Select(p => File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), p))));
 

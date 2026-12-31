@@ -6,6 +6,7 @@
 #define SBA_TERRAIN_SNOW
 #include "TerrainTerms.hlsl"
 #include "LampLight.hlsl"
+#include "SkyShade.hlsl"
 
 #define SNOW float3(0.93, 0.95, 1.0)
 #define SNOW_SHADE float3(0.72, 0.80, 0.96)
@@ -59,6 +60,9 @@ float3 snowTone(float3 wp, float dist, float pixM)
     return lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
 }
 
+// how much of its shape the snow loses to the light, 0 to 1: the grey of the day, less where a deck has a bright side
+float FlatPull() { return _TerrainFlat * _SunDiffuse; }
+
 // the blue a snow surface (the share `snow` of it) takes from the sky's fill: under a grey sky most of it goes
 float3 SkyTint(float snow) { return lerp(1.0, SHADE_TINT, snow * (1.0 - 0.6 * _TerrainFlat)); }
 
@@ -84,9 +88,10 @@ float GGX(float3 n, float3 l, float3 v, float rough)
 }
 
 // a snow surface to light (Unity frame): the shares of it that are snow for the sun (snow) and for the sky fill's cool
-// tint (shade), the sky it sees (ao), how much of the direct sun reaches it past the shadow map (sunKeep), and the crystal
-// glints' strength; ice shows the sky at a glancing angle; sun is what the mountains leave it (MountainSnow)
-struct SnowSurface { float3 n, albedo; float rough, ao, snow, shade, wrap, sunKeep, glint, ice; float2 sun; };
+// tint (shade), the sky it sees (ao) and what the things near it leave of that (open), how much of the direct sun reaches
+// it past the shadow map (sunKeep), and the crystal glints' strength; ice shows the sky at a glancing angle; sun is what
+// the mountains leave it (MountainSnow)
+struct SnowSurface { float3 n, albedo; float rough, ao, open, snow, shade, wrap, sunKeep, glint, ice; float2 sun; };
 
 // the light that crosses a cast shadow's soft edge inside the snow comes out blue, as at the sun's own terminator
 #define EDGE_TINT 0.35
@@ -102,9 +107,9 @@ float3 SnowLight(SnowSurface s, Light sun, float3 v, float3 positionWS)
     if (TERM_ON(TERM_SHADOW_EDGE)) irr += (4.0 * EDGE_TINT * lit * (1.0 - lit) * wrapNL * s.snow * s.sun.y) * SSS * sun.color;
     float3 diffuse = irr * s.albedo * lerp(1.0, s.ao, AO_DIRECT) * s.sunKeep;
     float3 spec = PI * col * (nl * GGX(s.n, sun.direction, v, s.rough) + s.glint * nl);
-    float3 fill = SampleSH(s.n) * s.albedo * s.ao * SkyTint(s.shade);
+    float3 fill = SampleSH(s.n) * s.albedo * (s.ao * s.open) * SkyTint(s.shade);
     float glance = pow(1.0 - saturate(dot(s.n, v)), 5.0);
-    float3 sheen = SampleSH(reflect(-v, s.n)) * (s.ao * s.ice * (0.04 + 0.5 * glance));
+    float3 sheen = SampleSH(reflect(-v, s.n)) * (s.ao * s.open * s.ice * (0.04 + 0.5 * glance));
     float3 lamps = LampLight(positionWS, s.n) * s.albedo * lerp(1.0, s.ao, AO_DIRECT);
     return diffuse + spec + fill + sheen + lamps;
 }

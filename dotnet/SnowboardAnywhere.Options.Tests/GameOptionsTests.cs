@@ -111,6 +111,35 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void TheSkysShadeIsSwitchedLiveWholeOrByPart()
+        {
+            Assert.That(Args().NoSkyShade, Is.Null);
+            Assert.That(Args("-noskyshade").NoSkyShade, Is.Empty);
+            Assert.That(Args("-noskyshade", "-debug").NoSkyShade, Is.Empty, "the next option is not its list");
+            Assert.That(Args("-noskyshade", "rider,trees").NoSkyShade, Is.EqualTo("rider,trees"));
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "noskyshade").Live, Is.True);
+        }
+
+        [Test]
+        public void HowMuchOfADecksLightComesFromTheSunsSideIsALiveNumber()
+        {
+            Assert.That(Args().BrightSide, Is.Null, "the game's own");
+            Assert.That(Args("-brightSide", "0.5").BrightSide, Is.EqualTo(0.5));
+            Assert.That(Args("-brightSide", "3").BrightSide, Is.EqualTo(1), "clamped");
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "brightSide").Live, Is.True);
+        }
+
+        [Test]
+        public void HowStrongTheSkysShadeIsIsALiveNumber()
+        {
+            Assert.That(Args().SkyShade, Is.Null, "the game's own");
+            Assert.That(Args("-skyShade", "2.5").SkyShade, Is.EqualTo(2.5));
+            Assert.That(Args("-skyShade", "-1").SkyShade, Is.Zero, "clamped");
+            Assert.That(Args("-skyShade", "3", "-noskyshade", "trees").NoSkyShade, Is.EqualTo("trees"), "beside the switch");
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "skyShade").Live, Is.True);
+        }
+
+        [Test]
         public void NoForestSoundIsALiveFlag()
         {
             Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");

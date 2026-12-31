@@ -73,7 +73,8 @@ Shader "SnowboardAnywhere/Bootprints"
                 SnowSurface s;
                 s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = s.ice = 0.0;
                 s.rough = 0.9 * lerp(0.6, 1.1, _TerrainFlat);
-                s.ao = CutGround(i.ws); // the hollow's own occlusion is in its vertex tint
+                float2 sky = CutGround(i.ws, float3(0.0, 1.0, 0.0)); // the hollow's own occlusion is in its vertex tint
+                s.ao = sky.x; s.open = sky.y;
                 s.sunKeep = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_TRENCH_SHADOW))
                 {
@@ -81,7 +82,7 @@ Shader "SnowboardAnywhere/Bootprints"
                     float2 sole = float2(0.42, 1.0) * _PrintHL, p = i.local.xz / sole, e = i.sun.xz / (max(length(i.sun.xz), 1e-4) * sole);
                     float A = dot(e, e), B = dot(p, e), C = dot(p, p) - 1.0;
                     float reach = C < 0.0 ? (sqrt(B * B - A * C) - B) / A : 0.0;
-                    s.sunKeep = CutSun(-i.local.y, reach, float2(length(i.sun.xz), i.sun.y));
+                    s.sunKeep = lerp(CutSun(-i.local.y, reach, float2(length(i.sun.xz), i.sun.y)), 1.0, _SunDiffuse);
                 }
                 s.sun = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOUNTAIN_SHADE)) s.sun = MountainSnow(i.ws);

@@ -48,13 +48,15 @@ float4 CutGrain(float3 ws, float3 across, float off, float high)
         0.05 * slid.z * cut + 0.06 * loose.z * (1.0 - cut)) * near;
 }
 
-// the ground's sky visibility and canopy shade at a world point, as the terrain takes them
-float CutGround(float3 ws)
+// what the ground at a world point sees of the sky, as the terrain has it: x under the hills and the canopy (SnowSurface.ao),
+// y past what stands near it (open)
+float2 CutGround(float3 ws, float3 up)
 {
     float2 pxy = ws.xz + _TerrainPackOrigin.xy;
     float dist = distance(ws, _WorldSpaceCameraPos);
     float3 cov = coverForest(pxy, dist);
-    return skyVisibility(pxy, dist) * (1.0 - 0.28 * cov.x * cov.y);
+    float stand = cov.x * cov.y;
+    return float2(skyVisibility(pxy, dist) * (1.0 - 0.28 * stand), SkyLeft(ws, pxy, up, stand));
 }
 
 #endif

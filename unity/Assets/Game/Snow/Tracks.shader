@@ -89,7 +89,8 @@ Shader "SnowboardAnywhere/Tracks"
                 SnowSurface s;
                 s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = s.ice = 0.0;
                 s.rough = 0.9 * lerp(0.6, 1.1, _TerrainFlat);
-                s.ao = CutGround(i.ws);
+                float2 sky = CutGround(i.ws, up);
+                s.ao = sky.x; s.open = sky.y;
                 s.sunKeep = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_TRENCH_SHADOW))
                 {
@@ -98,7 +99,7 @@ Shader "SnowboardAnywhere/Tracks"
                     // the walls' tops over this point, and how far across they are
                     float2 left = float2(lip + i.cut.x, i.cut.z - i.up.w), right = float2(lip - i.cut.x, i.cut.w - i.up.w);
                     float2 wall = side > 0.0 ? right : left;
-                    s.sunKeep = CutSun(wall.y, max(wall.x, 0.0), float2(sun2.x * side, sun2.y));
+                    s.sunKeep = lerp(CutSun(wall.y, max(wall.x, 0.0), float2(sun2.x * side, sun2.y)), 1.0, _SunDiffuse);
                     s.ao *= CutSky(left, right);
                 }
                 s.sun = 1.0;

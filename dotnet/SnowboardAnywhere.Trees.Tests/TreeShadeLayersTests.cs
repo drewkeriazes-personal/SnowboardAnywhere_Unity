@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.IsFalse(s.Idle, "a lost target");
             s = new TreeShadeLayers(2048);
             s.Update(0, 0, 1, 0, 0.0);
-            Assert.IsTrue(s.Idle, "with the sun down it draws nothing, so nothing is left to wait for");
+            s.Update(0, 0, 1, 0, 0.0);
+            Assert.IsTrue(s.Idle, "with the sun down the finest layer is all there is to wait for");
         }
 
         [Test]
@@ -90,14 +91,22 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
-        public void NoRedrawWithTheSunDown()
+        public void WithTheSunDownOnlyTheFinestLayerIsKeptUpForTheSkysShade()
         {
             var s = new TreeShadeLayers(2048);
-            Assert.AreEqual(-1, s.Update(0, 0, 1, 0, 0.019), "under 0.02");
-            Assert.That(s.Layers.All(l => !l.Drawn), "nothing drawn");
+            Assert.AreEqual(0, s.Update(0, 0, 1, 0, 0.019), "under 0.02: the crowns still hide the sky");
+            Assert.IsNaN(s.Sun.x, "with no sun to throw a shadow from");
+            Assert.AreEqual(-1, s.Update(0, 0, 1, 0, 0.0), "once");
+            Assert.AreEqual(0, s.Update(103, 0, 1, 0, 0.0), "it follows the camera");
+            Assert.That(s.Layers.Skip(1).All(l => !l.Drawn), "the far layers hold shadows alone: nothing to draw");
+            Assert.AreEqual(0, Tick(s, 103, 0), "the sun's first light draws them all");
+            Assert.AreEqual(1, Tick(s, 103, 0));
             s = Drawn();
-            Assert.AreEqual(-1, s.Update(5000, 0, 1, 0, 0.0), "a drawn map waits for the sun, far off or not");
-            Assert.That(s.Layers.All(l => l.Drawn), "and keeps what it had");
+            Assert.AreEqual(0, s.Update(5000, 0, 1, 0, 0.0));
+            Assert.AreEqual(-1, s.Update(5000, 0, 1, 0, 0.0), "the far layers wait for the sun, far off or not");
+            Assert.That(s.Layers.All(l => l.Drawn), "and keep what they had");
+            Assert.AreEqual(Sun, s.Sun, "drawn from the last sun, which it may come back to");
+            Assert.AreEqual(1, Tick(s, 5000, 0), "back up in the same place");
         }
 
         [Test]
