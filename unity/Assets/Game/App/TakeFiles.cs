@@ -29,7 +29,9 @@ namespace SnowboardAnywhere.Game.App
             if (!(index[slug] is JObject entry)) index[slug] = entry = new JObject();
             if (!(entry["ghosts"] is JArray ghosts)) entry["ghosts"] = ghosts = new JArray();
             string dir = Path.Combine(attractDir, slug);
-            string name = NextName(ghosts.Select(g => (string)g), Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0]);
+            // the highest number of a take since deleted, kept by hand: git still has another run under that name
+            string last = $"take-{entry["lastTake"]}.json";
+            string name = NextName(ghosts.Select(g => (string)g).Append(last), Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0]);
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, name);
             File.WriteAllText(file, json);

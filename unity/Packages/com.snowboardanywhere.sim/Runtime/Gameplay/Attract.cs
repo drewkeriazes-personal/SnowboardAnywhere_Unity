@@ -112,6 +112,13 @@ namespace SnowboardAnywhere.Sim
         public string dir;
         public string[] ghosts = new string[0], stills = new string[0];
         public bool shots;
+        /// <summary>
+        /// the riders taking turns (`cast`): `every` is the cycle they share (s) and `delay` when each take first sets off,
+        /// by its file name. Both go over the take file's own, so a take is swapped in the index alone; a listed take with
+        /// no delay here keeps its own timing
+        /// </summary>
+        double? castEvery;
+        Dictionary<string, object> castDelays;
         /// <summary>the Unity still layer, `engines.unity` (MapPacker pack-format: Stills per engine), or null</summary>
         public Dictionary<string, object> unity;
 
@@ -140,11 +147,15 @@ namespace SnowboardAnywhere.Sim
         static AttractEntry from(Dictionary<string, object> o, string dir)
         {
             string[] texts(string k) => o.TryGetValue(k, out var v) && v is List<object> a ? a.OfType<string>().ToArray() : new string[0];
-            var engines = o.TryGetValue("engines", out var en) ? en as Dictionary<string, object> : null;
+            Dictionary<string, object> map(Dictionary<string, object> of, string k) =>
+                of != null && of.TryGetValue(k, out var v) ? v as Dictionary<string, object> : null;
+            var cast = map(o, "cast");
             return new AttractEntry
             {
                 dir = dir, ghosts = texts("ghosts"), stills = texts("stills"), shots = o.TryGetValue("shots", out var s) && s is bool b && b,
-                unity = engines != null && engines.TryGetValue("unity", out var u) ? u as Dictionary<string, object> : null,
+                unity = map(map(o, "engines"), "unity"),
+                castEvery = cast != null && cast.TryGetValue("every", out var every) ? every as double? : null,
+                castDelays = map(cast, "delay"),
             };
         }
 
@@ -157,7 +168,13 @@ namespace SnowboardAnywhere.Sim
                 string p = Path.Combine(dir, f);
                 AttractTake take = null;
                 try { if (File.Exists(p)) take = AttractTake.parse(File.ReadAllText(p)); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
-                if (take != null) list.Add(new AttractGhost(take, f));
+                if (take == null) continue;
+                if (castDelays != null && castDelays.TryGetValue(f, out var at) && at is double delay)
+                {
+                    take.delay = delay;
+                    take.every = castEvery ?? take.every;
+                }
+                list.Add(new AttractGhost(take, f));
             }
             return list;
         }

@@ -131,6 +131,7 @@ namespace SnowboardAnywhere.Game.App
             foreach (string f in generated.Where(f => f != null && Path.GetFileName(f) == f))
             {
                 File.Delete(Path.Combine(dir, f));
+                (entry["cast"]?["delay"] as JObject)?.Remove(f);
                 removed.Add(f);
             }
             if (entry["ghosts"] is JArray ghosts) entry["ghosts"] = new JArray(ghosts.Where(g => !generated.Contains((string)g)));
