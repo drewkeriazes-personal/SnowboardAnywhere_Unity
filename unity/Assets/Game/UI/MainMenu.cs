@@ -63,8 +63,9 @@ namespace SnowboardAnywhere.Game.UI
         public MainMenu(MenuInfo o)
         {
             el = new VisualElement { name = "menu" };
-            el.Add(Shade("shade-left", true, textures));
-            el.Add(Shade("shade-bottom", false, textures));
+            // TS #menu .shade: a dark wash from the left and one from the bottom, behind the text
+            el.Add(Shade.Make("shade-left", true, textures, (0, 0.72f), (0.42f, 0.3f), (0.68f, 0)));
+            el.Add(Shade.Make("shade-bottom", false, textures, (0, 0.88f), (0.28f, 0.35f), (0.5f, 0)));
 
             var top = Add(el, "top");
             var title = Add(top, "title");
@@ -309,36 +310,6 @@ namespace SnowboardAnywhere.Game.UI
             b.AddToClassList("link");
             parent.Add(b);
             return b;
-        }
-
-        /// <summary>
-        /// TS #menu .shade: a dark wash from the left (to clear at 68% of the width) and from the bottom (to clear at
-        /// half the height) behind the text. USS has no gradients, so each is a 1-pixel-wide ramp stretched over the menu.
-        /// </summary>
-        static VisualElement Shade(string cls, bool fromLeft, List<Texture2D> made)
-        {
-            // TS stops: left .72 at 0, .3 at 42%, 0 at 68%; bottom .88 at 0, .35 at 28%, 0 at 50%
-            float[] at = fromLeft ? new[] { 0f, 0.42f, 0.68f } : new[] { 0f, 0.28f, 0.5f };
-            float[] a = fromLeft ? new[] { 0.72f, 0.3f, 0f } : new[] { 0.88f, 0.35f, 0f };
-            const int n = 256;
-            var tex = new Texture2D(fromLeft ? n : 1, fromLeft ? 1 : n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = cls };
-            var px = new Color32[n];
-            for (int i = 0; i < n; i++)
-            {
-                // the distance from the dark edge, 0..1 (a texture's row 0 is its bottom)
-                float d = (i + 0.5f) / n, v = 0;
-                for (int k = 1; k < at.Length; k++)
-                    if (d <= at[k]) { v = Mathf.Lerp(a[k - 1], a[k], (d - at[k - 1]) / (at[k] - at[k - 1])); break; }
-                px[i] = new Color(6 / 255f, 10 / 255f, 20 / 255f, v);
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            made.Add(tex);
-            var e = new VisualElement { pickingMode = PickingMode.Ignore };
-            e.AddToClassList("shade");
-            e.AddToClassList(cls);
-            e.style.backgroundImage = tex;
-            return e;
         }
 
         /// <summary>frees the shade and still textures (the menu's owner calls it when it goes)</summary>
