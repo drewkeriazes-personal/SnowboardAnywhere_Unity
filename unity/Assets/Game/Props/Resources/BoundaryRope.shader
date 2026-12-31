@@ -1,7 +1,7 @@
 // The boundary rope and its posts: OutdoorLit's look on a tube while it is two pixels wide or more. A thinner one falls between
 // the samples, flickers and breaks into dashes, so past that it is a line with soft edges, held at a pixel wide and as strong
-// as the tube is wide once that is under one (phone-wire anti-aliasing: Persson, GPU Pro). AfterHazePass.cs draws the line, over the finished sky and haze; a camera
-// with no such pass sees the tube all the way. The mesh (BoundaryRope.cs) carries:
+// as the tube is wide once that is under one (phone-wire anti-aliasing: Persson, GPU Pro). AfterHazePass.cs draws the line, over
+// the finished sky and haze; a camera with no such pass sees the tube all the way. The mesh (BoundaryRope.cs) carries:
 //   TANGENT    xyz along the tube
 //   TEXCOORD0  x the tube's radius (m)
 Shader "SnowboardAnywhere/BoundaryRope"
