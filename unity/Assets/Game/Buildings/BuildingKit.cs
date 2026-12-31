@@ -146,8 +146,11 @@ namespace SnowboardAnywhere.Game.Buildings
             Pane(new Face(f.Foot, f.Right, -f.Out, f.Long), 0, f.Long, 0, high, _dress.Railing.Times(0.8), grid, 0.02);
         }
 
-        /// <summary>a board standing `proud` m off the wall: its face and its two long edges, no back and no ends</summary>
-        void Slab(Face f, double u0, double u1, double y0, double y1, double proud, Coat c)
+        /// <summary>
+        /// a board standing `proud` m off the wall: its face and its two long edges, no back and no ends. `against`: the side, -1
+        /// left or 1 right, where an upright one meets another as proud, so that edge is not drawn
+        /// </summary>
+        void Slab(Face f, double u0, double u1, double y0, double y1, double proud, Coat c, int against = 0)
         {
             void Side(Float3 a, Float3 b, Float3 front, Float3 along) =>
                 _m.Quad(a, b, b + f.Out * (float)proud, a + f.Out * (float)proud, front, along, c);
@@ -159,8 +162,8 @@ namespace SnowboardAnywhere.Game.Buildings
                 Side(A(u0, y0), A(u1, y0), -Up, f.Right);
                 return;
             }
-            Side(A(u0, y0), A(u0, y1), -f.Right, Up);
-            Side(A(u1, y0), A(u1, y1), f.Right, Up);
+            if (against != -1) Side(A(u0, y0), A(u0, y1), -f.Right, Up);
+            if (against != 1) Side(A(u1, y0), A(u1, y1), f.Right, Up);
         }
     }
 }

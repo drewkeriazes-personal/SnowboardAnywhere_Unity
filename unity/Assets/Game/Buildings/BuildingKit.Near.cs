@@ -38,6 +38,7 @@ namespace SnowboardAnywhere.Game.Buildings
             if (g.Kind == FacadeKind.None) return;
             var (half, foot, head, around) = g.Opening(bay, storey);
             double mid = (bay + 0.5) * g.Bay, y = storey * g.High, lo = y + foot, hi = y + head;
+            const double Proud = 0.045;
             bool shutters = g.Kind == FacadeKind.Shuttered, door = g.Door(bay, storey);
             var paint = Facade.Paints[g.Paint];
             double side = shutters ? around * 0.4 : around;
@@ -46,10 +47,10 @@ namespace SnowboardAnywhere.Game.Buildings
             foreach (int s in new[] { -1, 1 })
             {
                 double a = mid + s * half, b = mid + s * (half + side);
-                Slab(f, Math.Min(a, b), Math.Max(a, b), lo, hi, 0.045, paint.Trim);
+                Slab(f, Math.Min(a, b), Math.Max(a, b), lo, hi, Proud, paint.Trim, shutters ? s : 0);
                 if (!shutters) continue;
                 (a, b) = (mid + s * (half + side), mid + s * (half + 0.58));
-                Slab(f, Math.Min(a, b), Math.Max(a, b), lo - 0.05, hi + 0.05, 0.04, paint.Leaf);
+                Slab(f, Math.Min(a, b), Math.Max(a, b), lo - 0.05, hi + 0.05, Proud, paint.Leaf, -s);
             }
         }
 

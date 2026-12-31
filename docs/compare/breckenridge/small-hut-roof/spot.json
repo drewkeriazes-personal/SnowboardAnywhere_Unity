@@ -1,0 +1,47 @@
+{
+  "name": "A 4.8 m wide hut beside a tall tree, in town",
+  "proposed": "worked out from the pack's footprint; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": 3132.3,
+    "y": 562.2
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "whole",
+      "note": "the whole roof from 24 m, between the houses",
+      "eye": {
+        "x": 3144.3,
+        "y": 541.4,
+        "h": 330.0,
+        "pitch": 8.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "eaves",
+      "note": "the eaves and the wall from 12 m, as a rider comes at them",
+      "eye": {
+        "x": 3138.3,
+        "y": 551.8,
+        "h": 330.0,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "corner",
+      "note": "the corner the eaves hang lowest at, from 9 m",
+      "eye": {
+        "x": 3140.1,
+        "y": 557.7,
+        "h": 300.0,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}
