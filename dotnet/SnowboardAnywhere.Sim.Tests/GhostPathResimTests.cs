@@ -32,10 +32,10 @@ namespace SnowboardAnywhere.Sim.Tests
             return r;
         }
 
-        /// <summary>the path under him from now on, a step older after each of the ride's</summary>
-        static GhostPatch Lay(TapedRide ride, GhostAbility ability)
+        /// <summary>the path under him from now on, <paramref name="steps"/> old and a step older after each of the ride's</summary>
+        static GhostPatch Lay(TapedRide ride, GhostAbility ability, int steps = 0)
         {
-            var path = new GhostPatch(ability, GhostRuns.Winding(20, 90));
+            var path = new GhostPatch(ability, GhostRuns.Winding(20, 90)) { Steps = steps };
             ride.R.SnowPatch = path;
             ride.Clock.Stepped += () => path.Steps++;
             return path;
@@ -84,16 +84,15 @@ namespace SnowboardAnywhere.Sim.Tests
         public void OnAndOffAPathEachPartHasItsOwnSnow()
         {
             var ride = OnTheHill().Ride(3, GhostRuns.Hands);
-            var first = Lay(ride, GhostAbility.Freeze);
+            Lay(ride, GhostAbility.Freeze, 360); // both ghosts are past him, so he is on their paths
             ride.Ride(3, GhostRuns.Hands);
-            Lay(ride, GhostAbility.Boost);
+            Lay(ride, GhostAbility.Boost, 720);
             ride.Ride(3, GhostRuns.Hands);
             ride.R.SnowPatch = null;
             ride.Ride(3, GhostRuns.Hands);
             Assert.That(ride.Saved().Parts.Select(p => p.Path?.Ability), Is.EqualTo(
                 new GhostAbility?[] { null, GhostAbility.Freeze, GhostAbility.Boost, null }));
-            Assert.That(ride.Saved().Parts[1].Path.Value.Step, Is.Zero);
-            Assert.That(first.Steps, Is.GreaterThan(300));
+            Assert.That(ride.Saved().Parts[1].Path.Value.Step, Is.EqualTo(360));
             var fresh = Other();
             IsTheSame(ride.Again(fresh));
             Assert.That(fresh.SnowPatch, Is.Null, "his own snow is put back");
