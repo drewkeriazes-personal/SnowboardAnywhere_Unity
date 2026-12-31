@@ -26,6 +26,13 @@ namespace SnowboardAnywhere.Sim
         public bool TowerPassed { get; private set; }
         /// <summary>how far this frame is past its last step, as a share of a step</summary>
         public double Alpha => _left / Tuning.Step;
+        /// <summary>
+        /// ahead of each step that takes the frame's input, with how far through the frame's real time it ends (0..1, 1 on the
+        /// last): who reads the hands brings that input up to it here
+        /// </summary>
+        public Action<double> Reading { get; set; }
+        /// <summary>keeps every step's input, or null</summary>
+        public RunLog Log { get; set; }
         /// <summary>after each step, the rider moved (or standing): what runs beside him takes its step here</summary>
         public event Action Stepped;
 
@@ -75,18 +82,29 @@ namespace SnowboardAnywhere.Sim
             TowerPassed = false;
             _halted = false;
             OnLift = lifts && Lift != null && Lift.riding;
-            while (_left >= Tuning.Step)
+            for (int done = 1; _left >= Tuning.Step; done++)
             {
                 _left -= Tuning.Step;
+                if (input != null) Reading?.Invoke(_left < Tuning.Step ? 1 : done / (done + Math.Floor(_left / Tuning.Step + 1e-6)));
                 OnLift = lifts && !_halted && LiftStep(input);
                 if (!OnLift)
                 {
-                    if (input != null && !_halted) _rider.Update(Tuning.Step, input);
+                    if (input != null && !_halted) RiderStep(input);
                     else _rider.KeepPose();
                 }
                 Stepped?.Invoke();
             }
             _rider.Alpha = Alpha;
+        }
+
+        /// <summary>his own step, on the input as the log keeps it when there is one</summary>
+        void RiderStep(Input input)
+        {
+            if (Log == null) { _rider.Update(Tuning.Step, input); return; }
+            var kept = Log.Step(input);
+            _rider.Update(Tuning.Step, kept);
+            input.JumpReleased = kept.JumpReleased; // the step takes the release, as from the input itself
+            Log.Stepped();
         }
 
         /// <summary>true when the lift carries the rider this step</summary>

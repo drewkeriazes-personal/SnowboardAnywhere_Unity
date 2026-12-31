@@ -60,6 +60,7 @@ namespace SnowboardAnywhere.Game.App
                 _resort.Start, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
                 _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
             SetTrialMode(made.Trial, RideSettings.From(_settings));
+            made.Trial.Log = _replays.Inputs;
             return made;
         }
 
@@ -168,14 +169,18 @@ namespace SnowboardAnywhere.Game.App
         void IRideHost.TogglePiste() => _scene.PisteLines = !_scene.PisteLines;
         void IRideHost.FeedPadLook(float dt) => FeedPadLook(dt);
 
-        Sim.Input IRideHost.ReadInput()
+        Sim.Input IRideHost.ReadInput() => _controls.Read();
+
+        /// <summary>the hands of one sim step, or the tool's that drives the ride (<see cref="RideSteps.Reading"/>)</summary>
+        void ReadStep(double share)
         {
-            var input = _controls.Read(Session.Rider);
+            if (_controls == null) return;
+            _controls.Step(share, Session.Rider);
+            var input = _controls.Input;
             _hudStill?.Drive(input);
             _perf?.Drive(input);
             _pipeStills?.Drive(input, Session.Rider);
             _pumpStills?.Drive(input, Session.Rider);
-            return input;
         }
 
         void IRideHost.HudFrame(float dt) => HudFrame(dt);

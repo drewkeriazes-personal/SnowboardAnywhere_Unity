@@ -49,6 +49,9 @@ namespace SnowboardAnywhere.Sim
             set => challenge = GhostStyles.Parse(value);
         }
 
+        /// <summary>the run's inputs (<see cref="RunRecording"/>), to ride it again; null on older saves</summary>
+        [JsonProperty(Order = 4)] public string run;
+
         /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
         public bool hasGhost => samples != null && samples.Length >= 2;
     }
@@ -108,6 +111,9 @@ namespace SnowboardAnywhere.Sim
         List<double> splits = new List<double>();
         List<GhostSample> samples = new List<GhostSample>();
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
+        /// <summary>the ride's inputs, for a best to keep its own; null: none kept</summary>
+        public RunLog Log { get; set; }
+        double _logFrom;
         double offFor;
         /// <summary>the start lines of the place the rider is armed at, left to right as they face; empty otherwise</summary>
         public List<StartLine> candidates = new List<StartLine>();
@@ -280,7 +286,11 @@ namespace SnowboardAnywhere.Sim
             {
                 bool isBest = best == null || time < best.time;
                 var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode, lineAssist = assist, challenge = challenge };
-                if (isBest) saveBest(c0, rec);
+                if (isBest)
+                {
+                    rec.run = Log?.Cut(_logFrom, Log.T).ToText();
+                    saveBest(c0, rec);
+                }
                 var prev = best;
                 state = TrialState.idle; course = null;
                 onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.finish, time = rec.time, best = isBest ? rec : prev, isBest = isBest });
@@ -333,6 +343,8 @@ namespace SnowboardAnywhere.Sim
             course = c; loadBests(c);
             state = TrialState.running; time = 0; next = 0; offFor = 0;
             splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart();
+            Log?.Break(); // the run's inputs start on a state of their own
+            _logFrom = Log?.T ?? 0;
             sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
             candidates.Clear();
             onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best, lent = lent });

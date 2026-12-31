@@ -228,6 +228,7 @@ namespace SnowboardAnywhere.Game.App
             RideSettings.From(_settings).ApplyTo(_yeti.egg, RunOptions.Current);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            Session.Steps.Reading = ReadStep;
             if (RunOptions.Current.InputLog is string folder)
                 _inputLog = InputLog.Open(r, () => _controls != null ? _controls.Now : default, folder, UnityEngine.Debug.LogWarning);
             _scene.RecordingClock = () => _replays.Recording.t;
