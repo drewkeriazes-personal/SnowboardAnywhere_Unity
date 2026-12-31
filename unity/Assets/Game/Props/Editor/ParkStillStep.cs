@@ -20,6 +20,7 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
             Debug.Log(parks.Text());
             foreach (var p in parks.Problems) Debug.Log("Parks: " + p);
             scene.Terrain.SetEdits(parks.Ridden(), parks.Drawn());
+            scene.Parks = parks;
             scene.Jibs = parks.Jibs;
             if (parks.Jibs.Count > 0) new ParkJibs(parks.Jibs);
             for (int i = 0; i < parks.Pipes.Count; i++) PipeMesh.Build(parks.Pipes[i], parks.PipeSnows[i]);

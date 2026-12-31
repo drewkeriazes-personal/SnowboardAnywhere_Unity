@@ -20,6 +20,7 @@ namespace SnowboardAnywhere.Game.People
     /// turn. With the lifts given, the crowd's <see cref="LiftRiders"/> too, seated in the chairs and cabins drawn, in the
     /// player's seated pose. Shadows only near the player (the lift riders: near the camera).
     /// </summary>
+    [ExecuteAlways] // the still tools draw it in the Editor
     public sealed class CrowdView : MonoBehaviour
     {
         enum Look { Ride, CarveToe, CarveHeel, Stopped, Chair, Cabin, Park }
@@ -57,6 +58,26 @@ namespace SnowboardAnywhere.Game.People
         public int Drawn { get; private set; }
         /// <summary>riders seated on the lifts handed to the GPU last frame</summary>
         public int Seated { get; private set; }
+
+        /// <summary>instanced draws the last camera asked for (the sun's shadow maps draw the near riders' again)</summary>
+        public int Draws { get; private set; }
+
+        /// <summary>the meshes baked so far: how many, their triangles and what they take on the GPU (bytes)</summary>
+        public (int count, long triangles, long bytes) Baked()
+        {
+            int count = 0;
+            long triangles = 0, bytes = 0;
+            foreach (var b in _batches.Values)
+            {
+                if (b.Mesh == null) continue;
+                count++;
+                long corners = 0;
+                for (int sub = 0; sub < b.Mesh.subMeshCount; sub++) corners += b.Mesh.GetIndexCount(sub);
+                triangles += corners / 3;
+                bytes += (long)b.Mesh.vertexCount * b.Mesh.GetVertexBufferStride(0) + corners * (b.Mesh.indexFormat == IndexFormat.UInt16 ? 2 : 4);
+            }
+            return (count, triangles, bytes);
+        }
 
         /// <summary>
         /// the view of <paramref name="crowd"/> under <paramref name="parent"/> (null: a root object), and of its riders
@@ -121,6 +142,7 @@ namespace SnowboardAnywhere.Game.People
             using var mark = FrameMarks.Of("crowd: draw");
             if (_crowd == null || (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView)) return;
             if (_gathered != Time.frameCount) Gather(cam.transform.position);
+            Draws = 0;
             foreach (var kv in _batches)
             {
                 var b = kv.Value;
@@ -275,8 +297,11 @@ namespace SnowboardAnywhere.Game.People
                 };
                 // the lifts can seat more than one draw holds
                 for (int start = 0; start < frames.Count; start += BuiltInstances.MaxPerDraw)
+                {
+                    Draws++;
                     Graphics.RenderMeshInstanced(rp, b.Mesh, sub, frames,
                         Mathf.Min(BuiltInstances.MaxPerDraw, frames.Count - start), start);
+                }
             }
         }
 
