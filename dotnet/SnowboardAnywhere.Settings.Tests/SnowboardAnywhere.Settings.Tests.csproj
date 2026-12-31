@@ -17,6 +17,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/GearRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/ColourPick.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/OwnOutfits.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/OutfitTryOn.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
     <Compile Include="../../unity/Assets/Game/App/ResortChoice.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideSettings.cs" />

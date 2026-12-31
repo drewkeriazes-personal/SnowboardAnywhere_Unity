@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.UI
         public readonly VisualElement el = new VisualElement { name = "gear" };
         /// <summary>a setting changed: "save", then the row's `what` (as the pause menu's quick rows)</summary>
         public Action<string> onChange;
-        /// <summary>a colour is being picked: the settings hold it, unsaved, for the rider to wear</summary>
+        /// <summary>a colour or an outfit is being tried: the settings hold it, unsaved, for the rider to wear</summary>
         public Action previewed;
         /// <summary>a row changed the gear, stepped left (-1) or right (1)</summary>
         public Action<string, int> changed;
@@ -67,7 +67,8 @@ namespace SnowboardAnywhere.Game.UI
                 if (!turn.HasPointerCapture(e.pointerId)) return;
                 turn.ReleasePointer(e.pointerId);
                 var room = el.worldBound;
-                if (!moved && room.width > 0 && room.height > 0)
+                // a piece picked under a sheet would save what is only being tried
+                if (!moved && !Colours.IsOpen && !Outfits.IsOpen && room.width > 0 && room.height > 0)
                     pointed?.Invoke(new Vector2((e.position.x - room.x) / room.width, 1 - (e.position.y - room.y) / room.height));
             });
 
@@ -112,14 +113,8 @@ namespace SnowboardAnywhere.Game.UI
             row.name = "g-" + id;
             row.userData = id;
             row.AddToClassList("nav");
-            SettingsScreen.Text(row, "lbl", GearRows.Label(id));
-            var ctl = SettingsScreen.Add(row, "ctl");
-            void Step(int d) { nav.Focus(row, false); Change(id, d); }
-            bool steps = id != SettingsRows.MyOutfits;
-            if (steps) SettingsScreen.Btn(ctl, "arr", "‹", () => Step(-1));
-            SettingsScreen.Add(ctl, "chip");
-            SettingsScreen.Text(ctl, "val", "");
-            if (steps) SettingsScreen.Btn(ctl, "arr", "›", () => Step(1));
+            if (SettingsRows.ById(id).kind == RowKind.color) BuildSwatches(row, id);
+            else BuildStepper(row, id);
             row.RegisterCallback<ClickEvent>(e =>
             {
                 if (e.target is Button) return;
@@ -128,7 +123,54 @@ namespace SnowboardAnywhere.Game.UI
             });
         }
 
-        /// <summary>the colour wheel or the player's outfits, in the panel's place</summary>
+        void BuildStepper(VisualElement row, string id)
+        {
+            SettingsScreen.Text(row, "lbl", GearRows.Label(id));
+            var ctl = SettingsScreen.Add(row, "ctl");
+            void Step(int d) { nav.Focus(row, false); Change(id, d); }
+            SettingsScreen.Btn(ctl, "arr", "‹", () => Step(-1));
+            SettingsScreen.Text(ctl, "val", "");
+            SettingsScreen.Btn(ctl, "arr", "›", () => Step(1));
+            if (!GearRows.Opens(id)) return;
+            var all = Opener(row, ctl, id);
+            for (int i = 0; i < 4; i++) SettingsScreen.Add(all, "cell").pickingMode = PickingMode.Ignore;
+        }
+
+        /// <summary>a colour's choices under its name: the player's own first while worn, the presets', then the wheel</summary>
+        void BuildSwatches(VisualElement row, string id)
+        {
+            row.AddToClassList("colours");
+            var head = SettingsScreen.Add(row, "head");
+            SettingsScreen.Text(head, "lbl", GearRows.Label(id));
+            SettingsScreen.Text(head, "val", "");
+            var strip = SettingsScreen.Add(row, "strip");
+            Swatch("");
+            foreach (var (_, hex) in GearRows.Colours(id)) Swatch(hex);
+            var wheel = new ColourWheel((_, __) => { }) { pickingMode = PickingMode.Ignore };
+            Opener(row, strip, id).Add(wheel);
+
+            void Swatch(string hex)
+            {
+                var b = SettingsScreen.Btn(strip, "sw", "", () =>
+                {
+                    nav.Focus(row, false);
+                    if (hex != "" && hex != GearRows.Hex(settings, id)) Set(id, hex);
+                });
+                b.userData = hex;
+                var ink = SettingsScreen.Add(b, "ink");
+                ink.pickingMode = PickingMode.Ignore;
+                if (hex != "") ink.style.backgroundColor = SideSheet.Colour(hex);
+            }
+        }
+
+        /// <summary>the mouse's way to a row's sheet, as select is the keys'</summary>
+        Button Opener(VisualElement row, VisualElement parent, string id) => SettingsScreen.Btn(parent, "open", "", () =>
+        {
+            nav.Focus(row, false);
+            OpenSheet(id);
+        });
+
+        /// <summary>the colour wheel or the outfits, in the panel's place</summary>
         public void OpenSheet(string id)
         {
             panel.style.visibility = Visibility.Hidden;
@@ -137,9 +179,9 @@ namespace SnowboardAnywhere.Game.UI
                 panel.style.visibility = Visibility.Visible;
                 Fill();
             }
-            if (id == SettingsRows.MyOutfits)
+            if (id == SettingsRows.Outfit)
             {
-                Outfits.Open(el, false, settings, worn =>
+                Outfits.Open(el, false, settings, () => previewed?.Invoke(), worn =>
                 {
                     onChange?.Invoke("save");
                     if (!worn) return;
@@ -176,9 +218,13 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a row one step on, saved and applied as Settings applies it</summary>
         public void Change(string id, int d)
         {
-            if (!GearRows.TryStep(settings, id, d, out var next)) return;
+            if (GearRows.TryStep(settings, id, d, out var next)) Set(id, next, d);
+        }
+
+        void Set(string id, object value, int d = 1)
+        {
             var row = SettingsRows.ById(id);
-            row.set(settings, next);
+            row.set(settings, value);
             Took(row, d);
         }
 
@@ -187,9 +233,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (stop != GearStop.Rider) Go(GearStop.Rider);
             nav.Focus(pages[(int)stop].Q("g-" + id), false);
-            var row = SettingsRows.ById(id);
-            row.set(settings, value);
-            Took(row, 1);
+            Set(id, value);
         }
 
         void Took(Row row, int d)
@@ -234,18 +278,30 @@ namespace SnowboardAnywhere.Game.UI
                 row.style.display = GearRows.Shown(settings, id) ? DisplayStyle.Flex : DisplayStyle.None;
                 row.EnableInClassList("off", GearRows.Off(settings, id) != null);
                 row.Q<Label>(className: "val").text = GearRows.Value(settings, id);
-                var chip = row.Q(className: "chip");
-                chip.style.display = hex != null ? DisplayStyle.Flex : DisplayStyle.None;
-                if (hex != null && ColorUtility.TryParseHtmlString(hex, out var c)) chip.style.backgroundColor = c;
+                if (hex != null) FillSwatches(row, id, hex);
             }
             nav.Refresh();
             if (nav.focused?.userData is string at) Describe(at);
         }
 
+        static void FillSwatches(VisualElement row, string id, string hex)
+        {
+            bool own = Array.TrueForAll(GearRows.Colours(id), c => c.hex != hex);
+            row.Query<Button>(className: "sw").ForEach(b =>
+            {
+                string its = (string)b.userData;
+                b.EnableInClassList("on", its == "" ? own : its == hex);
+                if (its != "") return;
+                b.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
+                b.Q(className: "ink").style.backgroundColor = SideSheet.Colour(hex);
+            });
+        }
+
         void Hints()
         {
             string id = nav?.focused?.userData as string;
-            var open = id == null || !GearRows.Opens(id) ? ("", "") : ("select", id == SettingsRows.MyOutfits ? "Open" : "Colour wheel");
+            var open = id == null || !GearRows.Opens(id) ? ("", "")
+                : ("select", id == SettingsRows.Outfit ? "All outfits" : "Colour wheel");
             MenuNav.Hints(hintBar, ("move", "Move"), ("adjust", "Change"), open, ("cat", "Rider / Outfit / Goggles"), ("back", "Done"));
             SettingsScreen.Text(hintBar, "hint-text", MenuNav.lastWasPad ? "Right stick turns the rider" : "Drag to turn the rider");
         }

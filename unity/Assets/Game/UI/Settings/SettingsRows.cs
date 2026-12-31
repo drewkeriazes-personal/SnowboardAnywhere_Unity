@@ -95,7 +95,9 @@ namespace SnowboardAnywhere.Game.UI
         static readonly Opt[] BOARDS = O(("plain", "Plain"), ("mountainRepair", "Mountain repair 158W"), ("retroStripes", "Retro stripes 155"),
             ("nightMoon", "Night moon 158"), ("tealLeaves", "Teal leaves 148"));
         static readonly Opt[] BOOTS = O(("standard", "Lace-up"), ("strapless", "Strapless"));
-        /// <summary>the row that opens the player's own outfits</summary>
+        /// <summary>the whole outfit, a preset or one of the player's own</summary>
+        public const string Outfit = "outfit.preset";
+        /// <summary>the row that opens every outfit as tiles</summary>
         public const string MyOutfits = "outfit.own";
 
         /// <summary>the Time of day presets solved from the resort's sun (SkyClock.Preset)</summary>
@@ -202,6 +204,7 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>a Preset value that is one of the player's own outfits: this, then its name</summary>
         const string Own = "own:";
+        internal static string OwnValue(string name) => Own + name;
         /// <summary>your own outfit when you picked it, else the preset it looks like, else any of your own; "" for none</summary>
         static string WornOutfit(Settings s)
         {
@@ -469,10 +472,10 @@ namespace SnowboardAnywhere.Game.UI
             } },
 
             new Section { cat = "rider", title = "Outfit", rows = new[] {
-                new Row { kind = RowKind.pick, id = "outfit.preset", what = "outfit", label = "Preset",
+                new Row { kind = RowKind.pick, id = Outfit, what = "outfit", label = "Preset",
                     opts = s => (WornOutfit(s) == "" ? new[] { new Opt("", "Custom") } : new Opt[0])
                         .Concat(Settings.OUTFIT_PRESETS.Keys.Select(n => new Opt(n, n)))
-                        .Concat(OwnOutfits.All(s).Select(o => new Opt(Own + o.Name, o.Name))).ToArray(),
+                        .Concat(OwnOutfits.All(s).Select(o => new Opt(OwnValue(o.Name), o.Name))).ToArray(),
                     get = WornOutfit, set = (s, v) =>
                     {
                         if (v is string own && own.StartsWith(Own, StringComparison.Ordinal))
@@ -489,7 +492,7 @@ namespace SnowboardAnywhere.Game.UI
                     },
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
                 Action(MyOutfits, "My outfits", "Open", "outfits",
-                    "The outfits you made. Keep what you wear now, with its colours, pieces and lens, and it joins the presets above. Wear, change, rename or delete one here."),
+                    "Every outfit as a tile, the presets and yours: move onto one to try it on. Keep what you wear now, with its colours, pieces and lens, and it joins them. Change, rename or delete yours here."),
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"),
                 Colour("board", "Board").With(r => r.off = s => Str(s["discipline"]) == "ski" || RiderLook.BoardOf(s.Outfit) == BoardArt.Plain
                     ? null : "This board has its own colours: pick Plain under Board design."),

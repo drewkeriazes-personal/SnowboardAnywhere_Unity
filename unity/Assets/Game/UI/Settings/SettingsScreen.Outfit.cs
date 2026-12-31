@@ -1,6 +1,6 @@
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>The settings screen's sheets: the colour wheel for a colour row, and the player's own outfits.</summary>
+    /// <summary>The settings screen's sheets: the colour wheel for a colour row, and the outfits as tiles.</summary>
     public sealed partial class SettingsScreen
     {
         public ColourSheet Colours { get; } = new ColourSheet();
@@ -22,7 +22,11 @@ namespace SnowboardAnywhere.Game.UI
         void OpenOutfits()
         {
             Peek(true);
-            Outfits.Open(el, true, s, worn => { if (worn) Commit("outfit"); else o?.onChange?.Invoke("save"); }, () =>
+            Outfits.Open(el, true, s, () => o?.onPreview?.Invoke(), worn =>
+            {
+                if (worn) Commit("outfit");
+                else o?.onChange?.Invoke("save");
+            }, () =>
             {
                 Peek(false);
                 FillAll();

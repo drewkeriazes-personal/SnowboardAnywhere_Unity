@@ -36,9 +36,13 @@ namespace SnowboardAnywhere.Game.Riding
             (lens.Setting, lens.Strength, lens.Weather, lens.SunHeight) = (_lens.Setting, _lens.Strength, _lens.Weather, _lens.SunHeight);
         }
 
-        /// <summary>your gear on any rider: the outfit's colours and pieces and the goggles in the lens worn</summary>
+        /// <summary>
+        /// your gear on any rider: the outfit's colours and pieces and the goggles in the lens worn, read from the settings
+        /// here since an outfit being tried on brings its lens before anything is applied
+        /// </summary>
         public void Dress(RiderView view, Settings s)
         {
+            _lens.Setting = Look().Lens;
             var o = s.Outfit;
             view.SetOutfit(o.Jacket, o.Pants, o.Helmet, o.Board, o.Gloves);
             view.SetLook(RiderLook.FromOutfit(o));

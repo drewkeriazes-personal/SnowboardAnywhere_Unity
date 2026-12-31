@@ -12,11 +12,11 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI.Tests
 {
     /// <summary>
-    /// The colour wheel and the player's own outfits, from Settings and from the gear room's screen, on a virtual pad and
-    /// keyboard: the colour is worn as it moves and saved only when kept, every way out but Use puts the old one back, an
-    /// outfit is made, worn and deleted without a keyboard, and both sheets fit a small window.
+    /// The colour wheel and the outfits as tiles (SideSheetTests.Outfits.cs), from Settings and from the gear room's screen,
+    /// on a virtual pad and keyboard: the colour is worn as it moves and saved only when kept, every way out but Use puts
+    /// the old one back, and both sheets fit a small window.
     /// </summary>
-    public sealed class SideSheetTests : InputTestFixture
+    public sealed partial class SideSheetTests : InputTestFixture
     {
         Gamepad pad;
         Keyboard keys;
@@ -210,77 +210,24 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual("#abcdef", Worn("jacket"));
         }
 
-        [UnityTest]
-        public IEnumerator AnOutfitIsMadeWornAndDeletedWithAPad()
-        {
-            GearScreen gear = null;
-            yield return OpenGear(x => gear = x);
-            yield return Tap(pad.dpad.down);
-            Assert.AreEqual(SettingsRows.MyOutfits, gear.nav.focused.userData);
-            s.Outfit["jacket"] = "#0f766e";
-            yield return Tap(pad.buttonSouth);
-            Assert.True(gear.Outfits.IsOpen);
-            Assert.AreEqual("outfit-keep", MenuNav.top.focused.name);
-            yield return Tap(pad.rightShoulder);
-            Assert.AreEqual(GearStop.Rider, gear.stop, "the bumpers leave the stop alone");
-            yield return Tap(pad.buttonSouth);
-            Assert.AreEqual("Teal and tan", OwnOutfits.All(s).Single().Name);
-            Assert.AreEqual("Teal and tan", MenuNav.top.focused.userData, "the new one has the focus");
-            Assert.Contains("save", changes);
-            yield return Tap(pad.buttonEast);
-            Assert.False(gear.Outfits.IsOpen);
-            Assert.AreEqual("Teal and tan", GearRows.Value(s, "outfit.preset"));
-
-            gear.Change("outfit.preset", 1);
-            Assert.AreNotEqual("#0f766e", Worn("jacket"));
-            gear.OpenSheet(SettingsRows.MyOutfits);
-            yield return null;
-            MenuNav.Frame(0.016f);
-            MenuNav.top.Focus(gear.Outfits.el.Q(className: "own"));
-            yield return Tap(pad.buttonSouth);
-            Assert.AreEqual("#0f766e", Worn("jacket"), "worn again");
-            MenuNav.top.Focus(gear.Outfits.el.Q("outfit-delete"));
-            yield return Tap(pad.buttonSouth);
-            Assert.AreEqual(1, OwnOutfits.All(s).Count, "the first press asks");
-            yield return Tap(pad.buttonSouth);
-            Assert.IsEmpty(OwnOutfits.All(s));
-            Assert.AreEqual("#0f766e", Worn("jacket"), "and it stays on");
-        }
-
-        [UnityTest]
-        public IEnumerator ATypedNameIsKeptOnTheWayOut()
-        {
-            GearScreen gear = null;
-            yield return OpenGear(x => gear = x);
-            yield return Tap(keys.downArrowKey);
-            gear.OpenSheet(SettingsRows.MyOutfits);
-            gear.Outfits.KeepWorn();
-            yield return null;
-            Assert.AreEqual("outfit-name", MenuNav.top.focused.name, "a keyboard goes on to the name");
-            ((TextField)MenuNav.top.focused).value = "Pow day";
-            yield return Tap(keys.escapeKey);
-            Assert.False(gear.Outfits.IsOpen);
-            Assert.AreEqual("Pow day", OwnOutfits.All(s).Single().Name);
-            Assert.IsNull(MenuNav.typing);
-        }
-
         /// <summary>1920x1080 at UI scale 1 and 1.5, and 1280x720 at 1.5</summary>
         [UnityTest]
         public IEnumerator BothSheetsFit()
         {
             for (int i = 0; i < 9; i++) OwnOutfits.AddRecent(s, $"#00{i}0ff");
+            Dozen();
             GearScreen gear = null;
             yield return OpenGear(x => gear = x);
             foreach (var (w, h) in new[] { (1920f, 1080f), (1280f, 720f), (853f, 480f) })
-                foreach (string id in new[] { "outfit.jacket", SettingsRows.MyOutfits })
+                foreach (string id in new[] { "outfit.jacket", SettingsRows.Outfit })
                 {
                     root.style.width = w; root.style.height = h;
                     gear.OpenSheet(id);
-                    if (id == SettingsRows.MyOutfits) gear.Outfits.KeepWorn();
+                    if (id == SettingsRows.Outfit) MenuNav.top.Focus(gear.Outfits.Tile(Own(OwnOutfits.All(s).Last().Name)));
                     yield return null;
                     yield return null;
                     yield return null;
-                    var sheet = id == SettingsRows.MyOutfits ? (SideSheet)gear.Outfits : gear.Colours;
+                    var sheet = id == SettingsRows.Outfit ? (SideSheet)gear.Outfits : gear.Colours;
                     var panel = sheet.el.Q(className: "panel").worldBound;
                     float bottom = 0;
                     foreach (var e in sheet.el.Q(className: "panel").Children().Where(NavScreen.Shown))
@@ -289,13 +236,23 @@ namespace SnowboardAnywhere.Game.UI.Tests
                         Assert.GreaterOrEqual(e.worldBound.yMin, bottom - 0.5f, $"{w}x{h} {id}: .{e.GetClasses().First()} overlaps the one above");
                         bottom = e.worldBound.yMax;
                     }
+                    if (id == SettingsRows.Outfit)
+                    {
+                        var list = sheet.el.Q(className: "list").worldBound;
+                        var last = MenuNav.top.focused.worldBound;
+                        Assert.Greater(list.height, 60, $"{w}x{h}: room for a tile");
+                        foreach (var bar in sheet.el.Query<Scroller>().ToList()) Assert.False(NavScreen.Shown(bar), $"{w}x{h}: no scroll bar");
+                        Assert.That(last.center.y, Is.InRange(list.yMin, list.yMax), $"{w}x{h}: the focused tile is scrolled into view");
+                        var tiles = sheet.el.Query(className: "tile").ToList();
+                        Assert.AreEqual(3, tiles.Count(t => Mathf.Abs(t.worldBound.y - tiles[0].worldBound.y) < 1), $"{w}x{h}: three across");
+                    }
                     foreach (var key in sheet.el.Query(className: "kbd").ToList())
                     {
                         var word = key.parent.Q(className: "hint-text").worldBound;
                         Assert.Less(key.worldBound.width, panel.width / 2, $"{w}x{h} {id}: a key is a small cap");
                         Assert.GreaterOrEqual(word.xMin, key.worldBound.xMax - 0.5f, $"{w}x{h} {id}: its word is beside it");
                     }
-                    if (id == SettingsRows.MyOutfits) gear.Outfits.Close(); else gear.Colours.Cancel();
+                    if (id == SettingsRows.Outfit) gear.Outfits.Close(); else gear.Colours.Cancel();
                 }
         }
     }

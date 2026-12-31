@@ -9,9 +9,9 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
-    /// each stop, two outfits, the boards on the wall and under him, the colour wheel and the kept outfits at two UI scales, a
-    /// swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from Settings,
-    /// so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
+    /// each stop, two outfits, the boards on the wall and under him, the rows, the colour wheel and the outfits
+    /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from
+    /// Settings, so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
     /// the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill
@@ -167,7 +167,7 @@ namespace SnowboardAnywhere.Game.App
             yield return Shot(name);
         }
 
-        /// <summary>the colour wheel and the player's own outfits, at UI scale 1 and 1.5</summary>
+        /// <summary>the Rider and Outfit rows, the wheel and the outfits as tiles, one tried on, at UI scale 1 and 1.5</summary>
         IEnumerable Sheets(App app)
         {
             var screen = app.Gear.Screen;
@@ -176,7 +176,13 @@ namespace SnowboardAnywhere.Game.App
                 string at = scale == 1 ? "" : "-scale-150";
                 app.Settings["uiScale"] = scale;
                 screen.onChange("uiScale");
+                screen.Go(GearStop.Rider);
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot("rows-rider" + at);
+                screen.Go(GearStop.Outfit);
                 screen.nav.Focus(screen.el.Q("g-outfit.jacket"));
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot("rows-outfit" + at);
                 screen.OpenSheet("outfit.jacket");
                 foreach (var (hex, name) in new[] { ("#0f766e", "wheel-teal"), ("#f59e0b", "wheel-amber"), ("#1b1b22", "wheel-near-black") })
                 {
@@ -186,10 +192,15 @@ namespace SnowboardAnywhere.Game.App
                 }
                 screen.Colours.Try("#0f766e");
                 screen.Colours.Keep();
-                screen.OpenSheet(SettingsRows.MyOutfits);
+                screen.OpenSheet(SettingsRows.Outfit);
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot("outfits" + at);
+                screen.Outfits.nav.Focus(screen.Outfits.Tile("Neon 90s"));
+                yield return new WaitForSecondsRealtime(Settle);
+                yield return Shot("outfits-trying" + at);
                 screen.Outfits.KeepWorn();
                 yield return new WaitForSecondsRealtime(Settle);
-                yield return Shot("my-outfits" + at);
+                yield return Shot("outfits-kept" + at);
                 screen.Outfits.Close();
                 screen.Change("outfit.helmet", 1); // another outfit to keep the second time round
             }
