@@ -124,7 +124,7 @@ namespace SnowboardAnywhere.Game.Lifts
             lift.kind == LiftKind.carpet ? (0.08, 1.2) : lift.Station switch
             {
                 StationKind.Gondola => (0.28, 0.92),
-                StationKind.Express => (0.25, 1),
+                StationKind.Express or StationKind.SixSeat => (0.25, 1),
                 StationKind.Fixed => (0.2, 1.04),
                 _ => (0.13, 1.14),
             };

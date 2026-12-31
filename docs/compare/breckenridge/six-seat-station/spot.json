@@ -1,0 +1,47 @@
+{
+  "name": "Kensho SuperChair: the top station of a six-seat lift",
+  "proposed": "worked out from the pack's lift; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": -2251.6,
+    "y": 2190.6
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "from-below",
+      "note": "on the snow where the riders come up, off to their right",
+      "eye": {
+        "x": -2226.6,
+        "y": 2197.6,
+        "h": -107.7,
+        "pitch": 8.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "under",
+      "note": "on the snow under the line, looking in between its two rows of chairs",
+      "eye": {
+        "x": -2231.9,
+        "y": 2186.8,
+        "h": -83.1,
+        "pitch": 12.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "outer-corner",
+      "note": "from past the turn, on the side the empty chairs go down",
+      "eye": {
+        "x": -2273.3,
+        "y": 2178.1,
+        "h": 62.0,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 3.0
+      }
+    }
+  ]
+}

@@ -183,6 +183,22 @@ namespace SnowboardAnywhere.Lifts.Tests
         }
 
         [Test]
+        public void ASixSeatLiftsStationHumsLikeAnyExpress()
+        {
+            double Hum(double capacity)
+            {
+                Quiet();
+                var f = Steep("chair_lift");
+                f.Capacity = capacity;
+                var lift = Built(f);
+                Listen(lift.curve[0][0], lift.curve[0][1], lift.curve[0][2]);
+                for (int i = 0; i < 200; i++) Frame(lift, ridden: lift); // no clunks
+                return _world.Loudest;
+            }
+            Assert.That(Hum(3000), Is.EqualTo(Hum(2400)).Within(1e-6));
+        }
+
+        [Test]
         public void AStillOrHiddenLiftIsSilent()
         {
             var lift = Built(Steep("chair_lift"));

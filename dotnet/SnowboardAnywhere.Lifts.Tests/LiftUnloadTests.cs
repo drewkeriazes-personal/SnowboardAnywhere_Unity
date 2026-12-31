@@ -23,7 +23,8 @@ namespace SnowboardAnywhere.Lifts.Tests
     public sealed class LiftUnloadTests
     {
         /// <summary>the drawn terminals (world/LiftModels): length along the line and width across it, m</summary>
-        const double ChairTerminalL = 14, ChairTerminalW = 7, GondolaTerminalL = 20, GondolaTerminalW = 9;
+        const double ChairTerminalL = 14, ChairTerminalW = 7, SixSeatTerminalW = 10.4,
+            GondolaTerminalL = 20, GondolaTerminalW = 9;
         /// <summary>how far outside both ropes the rider must be, m</summary>
         const double CableClear = 1.4;
         /// <summary>roofs this near the station node count, and the rider must be this far off each, m</summary>
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.Lifts.Tests
             var roofs = buildings.Where(b => b.Points.Length >= 3 && Buildings.polyDist(b.Points, nx, ny) < RoofNear).ToList();
             double roof = roofs.Count > 0 ? roofs.Min(b => Buildings.polyDist(b.Points, r.X, r.Y)) : double.PositiveInfinity;
             Assert.That(roof, Is.GreaterThan(RoofClear), $"{name}: off every roof near the station ({roofs.Count} near), {at}");
-            double tl = gondola ? GondolaTerminalL : ChairTerminalL, tw = gondola ? GondolaTerminalW : ChairTerminalW;
+            double tl = gondola ? GondolaTerminalL : ChairTerminalL, tw = gondola ? GondolaTerminalW
+                : l.seats == 6 ? SixSeatTerminalW : ChairTerminalW;
             // the terminal is about the middle of the two ropes
             double off = (r.X - nx) * l.lateral[0] + (r.Y - ny) * l.lateral[1] - l.Middle;
             Assert.False(Math.Abs(a) < tl / 2 && Math.Abs(off) < tw / 2, $"{name}: outside the {tl} x {tw} m terminal, {at}");
@@ -94,6 +96,36 @@ namespace SnowboardAnywhere.Lifts.Tests
                 Assert.That(speed, Is.InRange(2.0, 3.0), $"{name}: pushing off the chair");
                 Assert.That(r.Vx * (r.X - nx) + r.Vy * (r.Y - ny), Is.GreaterThan(0), $"{name}: moving away from the station, {at}");
             }
+        }
+
+        /// <summary>
+        /// A wider lift's down rope and station are kept clear of too, on the riders' left; their right stays as it was. So for
+        /// stepping off, and for the mazes' lanes at the bottom
+        /// </summary>
+        [Test]
+        public void TheKeepOutReachesAsFarAsTheDownRope([Values(2400, 3000)] double capacity, [Values] bool upFromA)
+        {
+            var f = new LiftFeature
+            {
+                Name = "a chair", Type = "chair_lift", Capacity = capacity, Towers = new[] { new[] { 0.0, 500, 2650, 11 } },
+                Stations = new[] { new[] { 0.0, 0, upFromA ? 2500 : 2800 }, new[] { 0.0, 1000, upFromA ? 2800 : 2500 } },
+            };
+            var l = LiftRuntime.Build(f, (x, y) => double.NaN, Repo.Contract.LiftTowers);
+            bool six = capacity >= 3000;
+            // metres right of the way up, and up the line from its bottom station
+            (double x, double y) At(double right, double up) => upFromA ? (right, up) : (-right, 1000 - up);
+            var keepOut = LiftRide.unloadKeepOut(l, new BuildingFeature[0]);
+            bool Kept(double right, double up) { var (x, y) = At(right, up); return keepOut(x, y); }
+            Assert.That(Kept(-6, 950), Is.EqualTo(six), "under the chairs going down");
+            Assert.That(Kept(-7, 1000), Is.EqualTo(six), "at the left of the station");
+            Assert.True(Kept(-3.9, 950) && Kept(3.9, 950) && Kept(5.4, 1000) && Kept(-5.4, 1000), "as every chairlift");
+            Assert.False(Kept(4.1, 950) || Kept(5.6, 1000), "the right, where riders are set down");
+            Assert.False(Kept(-7.1, 950) || Kept(-8.5, 1000), "and no further left");
+            var corridor = LiftLines.Corridors(l).Single();
+            bool Held(double right, double up) { var (x, y) = At(right, up); return corridor.Holds(x, y); }
+            Assert.That(Held(-6.65, 5), Is.EqualTo(six), "a wide station's far post");
+            Assert.True(Held(-4.4, 5) && Held(4.4, 5), "as every lift");
+            Assert.False(Held(4.6, 5) || Held(-7.5, 5), "beside it");
         }
 
         /// <summary>

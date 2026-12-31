@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
     public sealed class LiftKitTests
     {
         static readonly StationKind[] Kinds = (StationKind[])Enum.GetValues(typeof(StationKind));
-        /// <summary>half the gap between the ropes: of a chair, a gondola and a surface lift (LiftRuntime.gauge)</summary>
-        const double Rope = 1.6, CabinRope = LiftRuntime.GONDOLA_GAUGE / 2, TowRope = 0.9;
+        /// <summary>half the gap between the ropes: of a chair, one for six, a gondola and a surface lift (LiftRuntime.gauge)</summary>
+        const double Rope = 1.6, SixRope = LiftRuntime.SIX_GAUGE / 2, CabinRope = LiftRuntime.GONDOLA_GAUGE / 2, TowRope = 0.9;
 
         static IEnumerable<TestCaseData> Pieces()
         {
@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             yield return Case("cabin", LiftKit.CabinShell);
             foreach (var k in Kinds) yield return Case($"{k} station", f => LiftKit.Station(k, f));
             yield return Case("gondola tower", f => LiftKit.Tower(14, f, CabinRope));
+            yield return Case("six-seat tower", f => LiftKit.Tower(11, f, SixRope));
             yield return Case("lowest sheltered station", f => LiftKit.Sheltered(1.5, 0, f));
             yield return Case("sheltered station", f => LiftKit.Sheltered(3, -5.5, f));
             yield return Case("surface tower", f => LiftKit.SurfaceTower(4.5, f));
@@ -98,23 +99,27 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             TestCaseData Case(string name, BuiltMesh rides, BuiltMesh stands, double rope, double height, double below, double end) =>
                 new TestCaseData(rides, stands, rope, height, below, end).SetArgDisplayNames(name);
-            var chairs = new[] { 2, 4, 6 }.Select(n => (name: $"{n} seat chair", mesh: LiftKit.Chair(n), seats: n)).ToList();
+            var chairs = new[] { 2, 4, 6 }.Select(n => (name: $"{n} seat chair", mesh: LiftKit.Chair(n), seats: n,
+                rope: n == 6 ? SixRope : Rope)).ToList();
             var cabin = LiftKit.CabinShell();
             // a carrier's front is past the rope's end by half its length as it turns back
             foreach (var c in chairs.Where(c => c.seats < 6))
                 yield return Case($"{c.name}, fixed station", c.mesh, LiftKit.Station(StationKind.Fixed), Rope, LiftKit.StationRope, 9,
                     0.4);
             foreach (var c in chairs)
-                yield return Case($"{c.name}, express station", c.mesh, LiftKit.Station(StationKind.Express), Rope, LiftKit.StationRope, 9,
-                    0.4);
+            {
+                var kind = c.seats == 6 ? StationKind.SixSeat : StationKind.Express;
+                yield return Case($"{c.name}, express station", c.mesh, LiftKit.Station(kind), c.rope, LiftKit.StationRope, 9, 0.4);
+                // under a shelter it stands on the station's node, 1.6 m from the up rope; the other is as far or further
+                yield return Case($"{c.name}, sheltered station", c.mesh, LiftKit.Sheltered(5, -5.5), Rope, LiftKit.StationRope, 9, 0.4);
+            }
             yield return Case("cabin, gondola station", cabin, LiftKit.Station(StationKind.Gondola), CabinRope, LiftKit.StationRope, 9, 1.25);
-            // under the wheels the rope runs on; a chair for six already brushes a tower's tube, as the ropes stand too close for it
+            // under the wheels the rope runs on
             foreach (double h in new[] { 11.0, 14 })
             {
-                var tower = LiftKit.Tower(h);
                 yield return Case($"cabin, {h} m tower", cabin, LiftKit.Tower(h, 0, CabinRope), CabinRope, h, -0.2, 99);
-                foreach (var c in chairs.Where(c => c.seats < 6))
-                    yield return Case($"{c.name}, {h} m tower", c.mesh, tower, Rope, h, -0.2, 99);
+                foreach (var c in chairs)
+                    yield return Case($"{c.name}, {h} m tower", c.mesh, LiftKit.Tower(h, 0, c.rope), c.rope, h, -0.2, 99);
             }
             foreach (bool t in new[] { false, true })
                 yield return Case(t ? "t-bar" : "platter", LiftKit.Tow(t), LiftKit.SurfaceTower(4.5), TowRope, 4.5, -0.2, 99);
@@ -165,11 +170,49 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(ropes, Is.EquivalentTo(new[] { (1, l.RopeAt(1)), (-1, l.RopeAt(-1)) }));
         }
 
+        /// <summary>a chairlift north from (0, 0) for this many people an hour, its b end the higher or the lower</summary>
+        static LiftRuntime Chairlift(double capacity, bool upFromA, LiftRuntime into = null) => LiftRuntime.Build(new LiftFeature
+        {
+            Name = "a chair", Type = "chair_lift", Capacity = capacity, Towers = new[] { new[] { 0.0, 500, 2650, 11 } },
+            Stations = new[] { new[] { 0.0, 0, upFromA ? 2500 : 2800 }, new[] { 0.0, 1000, upFromA ? 2800 : 2500 } },
+        }, (x, y) => double.NaN, Repo.Contract.LiftTowers, into);
+
+        /// <summary>
+        /// chairs pass each other and the tower as the line hangs them, the riders' rope where it was. The down rope is on their left
+        /// </summary>
+        [Test]
+        public void ChairsPassEachOtherAndTheirTower([Values(1000, 2400, 3000)] double capacity, [Values] bool upFromA)
+        {
+            var l = Chairlift(capacity, upFromA);
+            int up = upFromA ? 1 : -1;
+            Assert.That(l.SeatAt(100, new double[3])[0], Is.EqualTo(up * 1.6).Within(1e-9), "the up rope is where it was");
+            Assert.That(l.RopeAt(-up), Is.EqualTo(up * (l.seats == 6 ? -4.5 : -1.6)).Within(1e-9), "the down rope");
+            // both chairs have the same side to the middle
+            double inner = LiftKit.Chair(l.seats).Pos.Max(p => p.X);
+            Assert.That(Math.Abs(l.RopeAt(1) - l.RopeAt(-1)) - 2 * inner, Is.GreaterThan(0.6), "between two chairs");
+            Assert.That(l.standing.Count, Is.EqualTo(l.towers.Count));
+            foreach (var tower in l.standing)
+                foreach (int side in new[] { 1, -1 })
+                    Assert.That(Math.Abs(l.RopeAt(side) - tower[0]) - inner, Is.GreaterThan(0.33), $"rope {side} and the tube");
+        }
+
+        [Test]
+        public void ARebuiltLineTakesTheGaugeOfItsOwnSeats()
+        {
+            var l = Chairlift(3000, true);
+            Assert.That((l.seats, l.gauge), Is.EqualTo((6, 6.1)));
+            Chairlift(2400, true, l);
+            Assert.That((l.seats, l.gauge, l.downWider), Is.EqualTo((4, 3.2, 0.0)));
+            Chairlift(3000, true, l);
+            Assert.That((l.seats, l.gauge), Is.EqualTo((6, 6.1)));
+        }
+
         /// <summary>
         /// a name's place is plain and in the open: a blue panel that size, with nothing of the station over its face
         /// </summary>
         [TestCase(StationKind.Gondola)]
         [TestCase(StationKind.Express)]
+        [TestCase(StationKind.SixSeat)]
         [TestCase(StationKind.Fixed)]
         public void AStationHasRoomForItsName(StationKind kind)
         {
