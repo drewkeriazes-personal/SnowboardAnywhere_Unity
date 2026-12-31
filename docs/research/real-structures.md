@@ -63,6 +63,15 @@ Looked at, never used in the game: [a photo print](https://art-for-gratitude.mys
 - The board stands on the beam between the posts, 0.58 m high: white small caps without serifs on black, a diamond mark at the left and ELEV. 11,250 small at the right.
 - Snow is a thin broken line along the beam, and the wind keeps the feet almost clear.
 
+## Unload signs
+
+Photos: [Quincy Express, Deer Valley](https://liftblog.com/wp-content/uploads/2015/09/img_40801.jpg), [Copper, Red River](https://liftblog.com/wp-content/uploads/2019/01/img_6793.jpg), [Ptarmigan, Loveland](https://cl.cobar.org/wp-content/uploads/2023/06/Image-2.jpg), [a maker's UNLOAD HERE](https://worldcupsupply.com/product/lift-sign-unload-here-yellow-4-x-24/), [Crete des Bans, France](https://www.remontees-mecaniques.net/bdd/cache/reportages/63/photos/r_f28bc738f66ff310.jpg), [Les Troncs, France](https://www.remontees-mecaniques.net/bdd/cache/reportages/4656/photos/r_32382a1df9adf19f.jpg). Sizes are estimated from them.
+
+- North America: yellow panels one over the other on the last tower, right under the crossarm, each as wide as the tube (about 0.6 m) and taller than wide, with a thin black border, a ringed pictogram and black capitals. UNLOAD HERE is a narrow upright board on a post, its letters stacked over a down arrow.
+- Colorado's words and distances: PREPARE TO UNLOAD 50 ft or more ahead, KEEP SKI TIPS UP, UNLOAD HERE at the spot ([C.R.S. 33-44-106](https://colorado.public.law/statutes/crs_33-44-106)).
+- France: blue discs with a white rim, raise the bar over raise the tips, on a post or the station's column ([STRMTG RM1](https://www.gart.org/wp-content/uploads/2023/07/Guide-RM1_v5.pdf), A.4.1.1). The rules add "stand up and go" at the spot; no picture of it was found, so ours is a guess.
+- Guesses: Canada, Oceania, China and Korea (as the US), the rest of Europe (as France), and Japan, whose two pictograms follow [JIS Z8210](https://www.mlit.go.jp/sogoseisaku/barrierfree/content/001727479.pdf) but whose panels, places and third sign have no photo behind them.
+
 ## Park rail: a flat bar
 
 Photo: [RIT Freeze Fest 2019 rail jam](https://commons.wikimedia.org/wiki/File:RITFreezeFest2019RailJamYellowRail.jpg) (Wikimedia Commons).

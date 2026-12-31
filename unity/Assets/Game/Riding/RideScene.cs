@@ -333,10 +333,11 @@ namespace SnowboardAnywhere.Game.Riding
             _buildings.Build(pack.Features, pack.Meta.Slug, Session.Colliders);
         }
 
-        /// <summary>SLOW signs, trail signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
+        /// <summary>SLOW signs, trail signs, unload signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
         void BuildProps(SnowboardAnywhere.Pack.PackReader pack)
         {
-            _props = new WorldProps(pack, Session.Colliders, trailSigns: _options.TrailSigns);
+            _props = new WorldProps(pack, Session.Colliders, trailSigns: _options.TrailSigns,
+                lifts: _lifts?.All, liftShown: _lifts == null ? (Func<int, bool>)null : _lifts.Shown);
             _props.root.transform.SetParent(transform, false);
         }
 
