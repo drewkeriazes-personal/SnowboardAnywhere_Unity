@@ -7,7 +7,7 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>the trail symbols of North America; none on a lift, or on a run the map does not grade</summary>
-    public enum TrailSymbol { None, Circle, Square, Diamond, Diamonds }
+    public enum TrailSymbol { None, Circle, Square, Diamond, Diamonds, Extreme }
 
     /// <summary>one run (or lift) on a sign</summary>
     public sealed class TrailPanel
@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Props
         public TrailSymbol Symbol => Difficulty switch
         {
             "novice" => TrailSymbol.Circle, "easy" => TrailSymbol.Circle, "intermediate" => TrailSymbol.Square,
-            "advanced" => TrailSymbol.Diamond, "expert" => TrailSymbol.Diamonds, "extreme" => TrailSymbol.Diamonds,
+            "advanced" => TrailSymbol.Diamond, "expert" => TrailSymbol.Diamonds, "extreme" => TrailSymbol.Extreme,
             "freeride" => TrailSymbol.Diamonds, _ => TrailSymbol.None,
         };
     }
