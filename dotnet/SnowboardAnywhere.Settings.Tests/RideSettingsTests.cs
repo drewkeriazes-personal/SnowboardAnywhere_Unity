@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.App;
 using SnowboardAnywhere.Game.Options;
@@ -26,7 +25,7 @@ namespace SnowboardAnywhere.Settings.Tests
         static OutrunConfig Outrun(string key, object value)
         {
             var s = S();
-            s.obj("outrun")[key] = value;
+            s.Outrun[key] = value;
             return Ride(s).Outrun;
         }
 
@@ -163,9 +162,9 @@ namespace SnowboardAnywhere.Settings.Tests
             void Defaults(RideSettings r, string why) => Assert.AreEqual(OutrunDefaults, Fields(r.Outrun), why);
             Defaults(With("outrun", null), "no outrun object");
             Defaults(With("outrun", 5.0), "not an object");
-            Defaults(With("outrun", new Dictionary<string, object>()), "no keys");
+            Defaults(With("outrun", new OutrunOptions()), "no keys");
             Assert.AreEqual(OutrunDifficulty.skifree,
-                With("outrun", new Dictionary<string, object> { ["difficulty"] = "skifree" }).Outrun.difficulty, "the keys it has");
+                With("outrun", new OutrunOptions { ["difficulty"] = "skifree" }).Outrun.difficulty, "the keys it has");
         }
 
         [Test]

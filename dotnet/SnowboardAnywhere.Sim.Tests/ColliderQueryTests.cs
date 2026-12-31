@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -26,7 +27,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [OneTimeSetUp]
         public void Build()
         {
-            fixture = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TraceStepTests.FixturePath("collider-queries", "sim")));
+            fixture = FixtureJson.File(TraceStepTests.FixturePath("collider-queries", "sim"));
             collider = new Collider();
             var cyl = new List<float[]>();
             var walls = new List<float[]>();

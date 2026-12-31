@@ -7,6 +7,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Settings.Tests
 {
@@ -53,7 +54,7 @@ namespace SnowboardAnywhere.Settings.Tests
         static Game.UI.Settings FromJson(string json) => Game.UI.Settings.Load(new MemorySaveStore { items = { ["settings"] = json } });
         static string Js(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.ValueKind == JsonValueKind.String ? e.GetString() : e.GetRawText();
         /// <summary>a JS value from the fixture as SettingsRows.Str shows it</summary>
-        static string JsStr(JsonElement e) => e.ValueKind == JsonValueKind.True ? "true" : e.ValueKind == JsonValueKind.False ? "false" : e.ValueKind == JsonValueKind.Number ? JsonOut.num(e.GetDouble()) : e.GetString();
+        static string JsStr(JsonElement e) => e.ValueKind == JsonValueKind.True ? "true" : e.ValueKind == JsonValueKind.False ? "false" : e.ValueKind == JsonValueKind.Number ? GameJson.Number(e.GetDouble()) : e.GetString();
 
         [Test]
         public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.TsDefaults().json);
@@ -226,7 +227,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 if (t.TryGetProperty("value", out var value))
                 {
                     object v = r.get(s);
-                    Assert.AreEqual(value.GetString(), v is Dictionary<string, object> || v is List<object> ? JsonOut.value(v) : SettingsRows.Str(v), at);
+                    Assert.AreEqual(value.GetString(), v is double || v is bool || v is string || v == null ? SettingsRows.Str(v) : GameJson.Write(v), at);
                 }
                 if (t.TryGetProperty("opts", out var opts) && Grown.Contains(r.id))
                     Assert.That(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(),
@@ -288,7 +289,7 @@ namespace SnowboardAnywhere.Settings.Tests
         public void OutfitPiecesDefaultAndSurviveAPreset()
         {
             var s = Game.UI.Settings.Defaults();
-            Assert.IsFalse(s.obj("outfit").ContainsKey("head"), "the defaults save as TS's");
+            Assert.IsFalse(s.Outfit.Has("head"), "the defaults save as TS's");
             Assert.AreEqual("helmet", SettingsRows.ById("outfit.head").get(s));
             Assert.AreEqual("gloves", SettingsRows.ById("outfit.hands").get(s));
             var old = FromJson("{\"outfit\":{\"jacket\":\"#ef4444\"}}");
@@ -306,7 +307,7 @@ namespace SnowboardAnywhere.Settings.Tests
 
         static string[] Offered(string row, Game.UI.Settings s) => SettingsRows.ById(row).opts(s).Select(o => (string)o.v).ToArray();
         /// <summary>the model saved in the outfit, null when there is none, as in TS's defaults</summary>
-        static object Model(Game.UI.Settings s) => s.obj("outfit").TryGetValue("model", out var m) ? m : null;
+        static object Model(Game.UI.Settings s) => s.Outfit["model"];
 
         /// <summary>Original and v4 only, and each piece row lists only what the body can wear</summary>
         [Test]
@@ -361,9 +362,9 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ASavedEarlierModelRidesAsV4(string saved)
         {
             var s = Game.UI.Settings.Defaults();
-            s.obj("outfit")["model"] = saved;
+            s.Outfit["model"] = saved;
             Assert.AreEqual("v4", SettingsRows.ById("outfit.model").get(s), "the picker shows it");
-            Assert.AreEqual(RiderModel.V4, RiderLook.FromOutfit(s.obj("outfit")).Model, "and the rig builds it");
+            Assert.AreEqual(RiderModel.V4, RiderLook.FromOutfit(s.Outfit).Model, "and the rig builds it");
         }
 
         /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>
@@ -391,7 +392,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 foreach (var kv in want) Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key);
                 Assert.AreEqual(s.json, back.json);
                 // the key and controller slots
-                var keys = (List<object>)back.obj("keys")["left"];
+                var keys = back.KeyMap["left"];
                 keys[0] = "KeyJ";
                 back.Save(new FileSaveStore(dir));
                 Assert.AreEqual(new[] { "KeyJ", "ArrowLeft" }, Game.UI.Settings.Load(new FileSaveStore(dir)).keys("left").ToArray());
@@ -463,7 +464,7 @@ namespace SnowboardAnywhere.Settings.Tests
             {
                 var store = new FileSaveStore(Path.Combine(tmp, "saves"));
                 string samples = "[" + string.Join(",", Enumerable.Range(0, 31).Select(i =>
-                    $"{{\"t\":{JsonOut.num(i / 10.0)},\"x\":{i},\"y\":{-2 * i},\"z\":{900 - i}," +
+                    $"{{\"t\":{GameJson.Number(i / 10.0)},\"x\":{i},\"y\":{-2 * i},\"z\":{900 - i}," +
                     "\"h\":0.5,\"lg\":0,\"e\":0,\"f\":1}")) + "]";
                 var saves = new Dictionary<string, string>
                 {
@@ -542,7 +543,8 @@ namespace SnowboardAnywhere.Settings.Tests
         public void KeysAreTs()
         {
             foreach (var k in fx.GetProperty("keyNames").EnumerateObject()) Assert.AreEqual(k.Value.GetString(), Game.UI.Settings.KeyName(k.Name), k.Name);
-            string groups((string group, (string action, string label)[] list)[] g) => JsonOut.arr(g.Select(x => JsonOut.arr(new[] { JsonOut.str(x.group), JsonOut.arr(x.list.Select(a => JsonOut.arr(new[] { JsonOut.str(a.action), JsonOut.str(a.label) }))) })));
+            string groups((string group, (string action, string label)[] list)[] g) =>
+                GameJson.Write(g.Select(x => new object[] { x.group, x.list.Select(a => new[] { a.action, a.label }) }));
             Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
         }
@@ -566,10 +568,10 @@ namespace SnowboardAnywhere.Settings.Tests
             const string old = "\"jacket\":\"#2f6b3a\",\"pants\":\"#3b2f2f\",\"helmet\":\"#d9b08c\",\"board\":\"#8b5a2b\"";
             var forest = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#3b2f2f\",\"model\":\"v3\"}}}}");
             Assert.AreEqual("Forest", SettingsRows.ById("outfit.preset").get(forest));
-            Assert.AreEqual(Game.UI.Settings.OUTFIT_PRESETS["Forest"]["helmet"], forest.obj("outfit")["helmet"]);
-            Assert.AreEqual("v3", forest.obj("outfit")["model"], "the rest of the outfit is kept");
+            Assert.AreEqual(Game.UI.Settings.OUTFIT_PRESETS["Forest"]["helmet"], forest.Outfit["helmet"]);
+            Assert.AreEqual("v3", forest.Outfit["model"], "the rest of the outfit is kept");
             var own = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#ffffff\"}}}}");
-            Assert.AreEqual("#d9b08c", own.obj("outfit")["helmet"], "an outfit of your own keeps the tan you picked");
+            Assert.AreEqual("#d9b08c", own.Outfit["helmet"], "an outfit of your own keeps the tan you picked");
         }
 
         [Test]
@@ -579,8 +581,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(("Digit1", "Digit3"), (s.keys("acrossLeft").Single(), s.keys("acrossRight").Single()), "a saved map from before them");
             Assert.AreEqual((Game.UI.Settings.PAD.LT, Game.UI.Settings.PAD.RT), (s.padKeys("acrossLeft").Single(), s.padKeys("acrossRight").Single()));
             Assert.IsFalse(s.json.Contains("across"), "not in TS's keys");
-            s.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
-            s.obj("padKeys")["acrossRight"] = new List<object>();
+            s.KeyMap["acrossLeft"] = new List<string> { "KeyV" };
+            s.PadMap["acrossRight"] = new List<int>();
             s = FromJson(s.json);
             Assert.AreEqual("KeyV", s.keys("acrossLeft").Single(), "rebound and saved");
             Assert.IsEmpty(s.padKeys("acrossRight"), "cleared stays cleared");
@@ -590,7 +592,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void ATakeWearsItsOutfitsPresetName()
         {
-            var neon = Game.UI.Settings.OUTFIT_PRESETS["Neon 90s"].ToDictionary(kv => kv.Key, kv => (object)kv.Value);
+            var neon = Game.UI.Settings.OutfitOf(Game.UI.Settings.OUTFIT_PRESETS["Neon 90s"]);
             neon["model"] = "v4";
             Assert.AreEqual("Neon 90s", Game.UI.Settings.PresetName(neon), "matched on the preset's colours, the model aside");
             neon["jacket"] = "#123456";

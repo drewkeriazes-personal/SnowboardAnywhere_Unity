@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Pack.Tests
 {
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Pack.Tests
         public void Load()
         {
             string root = RepoRoot();
-            fixture = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(root, "fixtures", "pack", "synth.json")));
+            fixture = FixtureJson.File(Path.Combine(root, "fixtures", "pack", "synth.json"));
             string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK") ?? Path.Combine(root, "packs", "synth");
             if (!File.Exists(Path.Combine(dir, "meta.json")))
                 Assert.Ignore($"no synth pack at {dir}: download MapPacker release synth/v5 there (or set SBA_SYNTH_PACK)");

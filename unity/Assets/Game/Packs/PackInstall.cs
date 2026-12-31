@@ -4,6 +4,8 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Packs
@@ -19,6 +21,27 @@ namespace SnowboardAnywhere.Game.Packs
         public string status;
         /// <summary>a TS `get --from` copy (BUG-175)</summary>
         public bool copy;
+    }
+
+    /// <summary>what an install leaves beside the files (.catalog.json, .bundle.json): the release they came from</summary>
+    [JsonObject(NamingStrategyType = typeof(CamelCaseNamingStrategy), ItemNullValueHandling = NullValueHandling.Include)]
+    sealed class InstallMark
+    {
+        public int Version { get; set; }
+        public string Sha256 { get; set; }
+        public string Build { get; set; }
+        public string Url { get; set; }
+        public string Installed { get; set; }
+        public string Status { get; set; }
+    }
+
+    /// <summary>the head of a pack's meta.json; <see cref="PackMeta"/> refuses a format this game does not read, which a scan must list</summary>
+    sealed class MetaHead
+    {
+        public string Slug { get; set; }
+        public string Name { get; set; }
+        public string Build { get; set; }
+        public int FormatVersion { get; set; }
     }
 
     /// <summary>BUG-140: a pack this game did not install is in the way (local: "built" or "copy"); Replace (force) deletes it</summary>
@@ -65,15 +88,14 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>the pack in `dir`, or null when it has no readable meta.json</summary>
         public static LocalPack Read(string dir)
         {
-            var meta = JsonText.ReadFile(Path.Combine(dir, "meta.json"));
+            var meta = GameJson.ReadFile<MetaHead>(Path.Combine(dir, "meta.json"));
             if (meta == null) return null;
-            var mark = JsonText.ReadFile(Path.Combine(dir, MARKER));
+            var mark = GameJson.ReadFile<InstallMark>(Path.Combine(dir, MARKER));
             string slug = Path.GetFileName(dir);
             return new LocalPack
             {
-                slug = slug, dir = dir, name = JsonText.Str(meta, "name") ?? slug, build = JsonText.Str(meta, "build"),
-                formatVersion = (int)JsonText.Num(meta, "formatVersion"),
-                version = mark != null ? (int?)JsonText.Num(mark, "version") : null, status = JsonText.Str(mark, "status"),
+                slug = slug, dir = dir, name = meta.Name ?? slug, build = meta.Build, formatVersion = meta.FormatVersion,
+                version = mark?.Version, status = mark?.Status,
                 copy = File.Exists(Path.Combine(dir, FROM_MARKER)),
             };
         }
@@ -95,8 +117,8 @@ namespace SnowboardAnywhere.Game.Packs
             if (Directory.Exists(old) && !Directory.Exists(dest)) Directory.Move(old, dest);
             if (Directory.Exists(dest))
             {
-                var mark = JsonText.ReadFile(Path.Combine(dest, MARKER));
-                if (mark != null && JsonText.Str(mark, "sha256") == e.pack.sha256 && File.Exists(Path.Combine(dest, "meta.json")))
+                var mark = GameJson.ReadFile<InstallMark>(Path.Combine(dest, MARKER));
+                if (mark != null && mark.Sha256 == e.pack.sha256 && File.Exists(Path.Combine(dest, "meta.json")))
                 {
                     progress(Phase.done, 0, 0);
                     return true;
@@ -115,14 +137,15 @@ namespace SnowboardAnywhere.Game.Packs
                 long received = new FileInfo(zip).Length;
                 progress(Phase.unzip, received, total);
                 ReleaseZip.Unzip(zip, incoming, cancel);
-                var meta = JsonText.ReadFile(Path.Combine(incoming, "meta.json")) ?? throw new InvalidDataException("the zip has no meta.json");
-                string metaSlug = JsonText.Str(meta, "slug");
-                if (metaSlug != slug) throw new InvalidDataException($"the zip is the {metaSlug} pack, not {slug}");
-                int f = (int)JsonText.Num(meta, "formatVersion");
+                var meta = GameJson.ReadFile<MetaHead>(Path.Combine(incoming, "meta.json")) ?? throw new InvalidDataException("the zip has no meta.json");
+                if (meta.Slug != slug) throw new InvalidDataException($"the zip is the {meta.Slug} pack, not {slug}");
+                int f = meta.FormatVersion;
                 if (!formats.Reads(f)) throw new InvalidDataException($"the zip's meta.json is format {f}, this game reads {formats}");
-                File.WriteAllText(Path.Combine(incoming, MARKER), JsonText.Obj(
-                    ("version", JsonText.Int(e.pack.version)), ("sha256", JsonText.Quote(e.pack.sha256)), ("build", JsonText.Quote(JsonText.Str(meta, "build"))),
-                    ("url", JsonText.Quote(e.pack.url)), ("installed", JsonText.Quote(DateTime.UtcNow.ToString("o"))), ("status", JsonText.Quote(e.status))));
+                File.WriteAllText(Path.Combine(incoming, MARKER), GameJson.Write(new InstallMark
+                {
+                    Version = e.pack.version, Sha256 = e.pack.sha256, Build = meta.Build, Url = e.pack.url,
+                    Installed = DateTime.UtcNow.ToString("o"), Status = e.status,
+                }));
                 while (held != null && held())
                 {
                     progress(Phase.wait, received, total);

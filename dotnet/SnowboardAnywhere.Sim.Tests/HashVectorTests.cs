@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -26,7 +27,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     string p = Path.Combine(d.FullName, "fixtures", "sim", "rng-hash-vectors.json");
                     if (File.Exists(p)) path = p;
                 }
-                vectors = (Dictionary<string, object>)Json.Parse(File.ReadAllText(path ?? throw new FileNotFoundException("no fixtures/sim above the test directory")));
+                vectors = FixtureJson.File(path ?? throw new FileNotFoundException("no fixtures/sim above the test directory"));
             }
             return (List<object>)vectors[name];
         }

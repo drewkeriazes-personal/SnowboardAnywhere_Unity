@@ -54,5 +54,36 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void AFileThatIsNotAListThrows() =>
             Assert.Throws<InvalidDataException>(() => EyePose.FromList(Temp("{ \"views\": [] }")));
+
+        /// <summary>the terrain's views.json and the tree measurer's -views</summary>
+        [Test]
+        public void AnIdNamesAPose()
+        {
+            var poses = EyePose.FromList(Path.Combine(Repo.Root, "unity", "Assets", "Game", "Terrain", "Editor", "views.json"));
+            var p = poses[0];
+            Assert.That((p.id, p.x, p.y, p.h, p.pitch, p.fov, p.eye), Is.EqualTo(("vail-start", -722.64, 510.17, 162.0, -8.0, 75.0, 1.7)));
+        }
+
+        [Test]
+        public void ASpotsViewTakesItsOwnPlaceThenTheSpots()
+        {
+            var poses = EyePose.FromSpot(Temp("{ \"game\": { \"x\": 1, \"y\": 2 }, \"weather\": \"clear\", \"views\": ["
+                + "{ \"id\": \"a\", \"heading\": 90 },"
+                + "{ \"id\": \"b\", \"x\": 5, \"eye\": { \"x\": 7, \"y\": \"far\", \"eye\": 3 }, \"weather\": \"storm\" },"
+                + "{ \"id\": \"c\", \"chase\": { \"x\": 9, \"y\": 8, \"h\": 10 } }] }"));
+            Assert.That(poses.ConvertAll(p => (p.id, p.x, p.y, p.h, p.eye, p.chase, p.weather)), Is.EqualTo(new[]
+            {
+                ("a", 1.0, 2.0, 90.0, 1.7, (double?)null, "clear"),
+                ("b", 7.0, 2.0, 0.0, 3.0, (double?)null, "storm"),
+                ("c", 9.0, 8.0, 10.0, 1.7, (double?)8, "clear"),
+            }));
+        }
+
+        [TestCase("{ \"id\": 1 }")]
+        [TestCase("{ \"views\": [{ \"id\": \"a\", \"x\": 1 }] }")]
+        [TestCase("{ \"views\": [null] }")]
+        [TestCase("{ \"views\": [")]
+        public void ASpotThatCannotBePlacedThrows(string json) =>
+            Assert.Throws<InvalidDataException>(() => EyePose.FromSpot(Temp(json)));
     }
 }

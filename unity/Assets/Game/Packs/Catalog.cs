@@ -5,6 +5,8 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Packs
@@ -42,35 +44,17 @@ namespace SnowboardAnywhere.Game.Packs
         public const string API_URL = "https://api.github.com/repos/" + RESORTS_REPO + "/contents/" + CATALOG_PATH;
         public static readonly Regex SLUG = new Regex("^[a-z0-9][a-z0-9_-]*$");
         public int formatVersion;
+        [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Reuse)]
         public readonly List<CatalogEntry> resorts = new List<CatalogEntry>(), test = new List<CatalogEntry>();
 
         public static Catalog Parse(string json)
         {
-            var o = Json.Parse(json) as Dictionary<string, object> ?? throw new FormatException("catalog: not a JSON object");
-            if (!(o.TryGetValue("resorts", out var rs) && rs is List<object>)) throw new FormatException("catalog: no resorts list");
-            var c = new Catalog { formatVersion = (int)JsonText.Num(o, "formatVersion") };
-            Entries(rs, c.resorts);
-            if (o.TryGetValue("test", out var ts)) Entries(ts, c.test);
+            var saved = GameJson.Parse(json) as JObject ?? throw new FormatException("catalog: not a JSON object");
+            if (!(saved["resorts"] is JArray)) throw new FormatException("catalog: no resorts list");
+            var c = GameJson.To<Catalog>(saved);
+            c.resorts.RemoveAll(e => e == null);
+            c.test.RemoveAll(e => e == null);
             return c;
-        }
-
-        static void Entries(object list, List<CatalogEntry> into)
-        {
-            if (!(list is List<object> a)) return;
-            foreach (var x in a)
-            {
-                if (!(x is Dictionary<string, object> e)) continue;
-                var p = e.TryGetValue("pack", out var po) ? po as Dictionary<string, object> : null;
-                into.Add(new CatalogEntry
-                {
-                    slug = JsonText.Str(e, "slug"), name = JsonText.Str(e, "name"), status = JsonText.Str(e, "status"),
-                    pack = p == null ? null : new CatalogPack
-                    {
-                        version = (int)JsonText.Num(p, "version"), formatVersion = (int)JsonText.Num(p, "formatVersion"),
-                        bytes = (long)JsonText.Num(p, "bytes"), build = JsonText.Str(p, "build"), sha256 = JsonText.Str(p, "sha256"), url = JsonText.Str(p, "url"),
-                    },
-                });
-            }
         }
 
         /// <summary>the published packs of `slug`: a resort's, then a test pack's</summary>

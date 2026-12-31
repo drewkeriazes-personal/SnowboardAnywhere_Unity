@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Sim
 {
@@ -7,9 +8,12 @@ namespace SnowboardAnywhere.Sim
     /// A replay frame: the ghost fields plus what the pose needs (heading, velocity, lean, flip, squat, jump charge, on foot, hard
     /// carve, crash fall and side, the pump's hips).
     /// </summary>
+    [JsonObject(MemberSerialization.OptIn)]
     public sealed class ReplaySample : GhostSample
     {
-        public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs, ph;
+        [JsonProperty] public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs;
+        /// <summary>a key TS takes have none of: written only when it is not 0, and 0 when a take lacks it</summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public double ph;
 
         /// <summary>rider `r` now, stamped `t`</summary>
         public static ReplaySample of(Rider r, bool tuck, double t) => new ReplaySample

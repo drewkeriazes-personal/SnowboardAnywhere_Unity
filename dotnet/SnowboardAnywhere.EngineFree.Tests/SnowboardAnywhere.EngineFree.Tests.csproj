@@ -10,6 +10,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../SnowboardAnywhere.Pack.Tests/FixtureJson.cs" Link="FixtureJson.cs" />
     <Compile Include="../../unity/Assets/Game/App/MusicFlow.cs" />
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />

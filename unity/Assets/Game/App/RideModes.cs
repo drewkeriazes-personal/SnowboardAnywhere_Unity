@@ -339,7 +339,7 @@ namespace SnowboardAnywhere.Game.App
                 _host.Ride(dt, input, interact);
                 if (!OutrunRunning) _host.CountRun(dt); // TS Modes.countsRunStats: not while an Outrun is on
             }
-            else ride.Hold(); // TS's eaten drive runs no lift
+            else ride.Hold(dt); // TS's eaten drive runs no lift
             bool onLift = ride.OnLift;
             _host.FeedPad(dt, !held && !_host.Detached && !onLift && !rider.Unstrapped);
             ModesFrame(ride, dt, input.Tuck, onLift, held, !held && !onLift);
@@ -356,7 +356,7 @@ namespace SnowboardAnywhere.Game.App
         {
             var ride = Ride;
             bool held = _mode != null && _mode.HoldsRider;
-            if (held) ride.Hold();
+            if (held) ride.Hold(dt);
             else _host.Held(dt);
             if (_mode == null) return;
             if (!OutrunRunning) _host.CountRun(dt); // TS RUNS.hold counts the run stats (a caught rider is in an Outrun)

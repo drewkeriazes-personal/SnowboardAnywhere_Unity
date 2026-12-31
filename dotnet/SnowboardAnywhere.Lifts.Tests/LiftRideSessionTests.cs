@@ -55,6 +55,13 @@ namespace SnowboardAnywhere.Lifts.Tests
             _session.Place(b[0] - dx / d * back, b[1] - dy / d * back, Math.Atan2(dx, dy), false);
         }
 
+        /// <summary>the rider moving up the line at `speed` m/s, over more than the frame's first step</summary>
+        void UpTheLine(double speed)
+        {
+            var r = _session.Rider;
+            r.Vx = Math.Sin(r.Heading) * speed; r.Vy = Math.Cos(r.Heading) * speed; r.Speed = speed;
+        }
+
         void Tick(bool e = false, bool tuck = false) => _session.Tick(Dt, new Sim.Input { Tuck = tuck }, e);
 
         double FromTop() => Geom2D.Length(_session.Rider.X - _express.top[0], _session.Rider.Y - _express.top[1]);
@@ -81,7 +88,7 @@ namespace SnowboardAnywhere.Lifts.Tests
             _steps = 0;
             bool tower = false;
             double up = lr.up;
-            for (int i = 0; i < 20; i++) { Tick(); tower |= lr.passedTower; }
+            for (int i = 0; i < 20; i++) { Tick(); tower |= _session.Steps.TowerPassed; }
             Assert.That(lr.up - up, Is.EqualTo(20 * Dt * _express.speed * LiftRide.RIDE_SPEEDUP).Within(1e-6), "at 4x the chair's speed");
             up = lr.up;
             Tick(tuck: true);
@@ -91,7 +98,7 @@ namespace SnowboardAnywhere.Lifts.Tests
             while (_session.OnLift && frames++ < 5000)
             {
                 Tick(tuck: true);
-                tower |= lr.passedTower;
+                tower |= _session.Steps.TowerPassed;
                 if (_session.OnLift) carriedSteps = _steps; // the unload frame steps the rider, as TS RideFrame does
             }
             Assert.AreEqual(0, carriedSteps, "the rider takes no steps of their own while carried");
@@ -115,7 +122,7 @@ namespace SnowboardAnywhere.Lifts.Tests
             Assert.False(_session.OnLift, "40 m out: outside the ring");
             Assert.AreSame(_express, _session.Lift.nearby, "but near enough for the prompt");
             AtTheRing(20);
-            _session.Rider.Speed = 10;
+            UpTheLine(10);
             Tick(e: true);
             Assert.False(_session.OnLift, "too fast to board");
             Assert.AreEqual("fast", _session.Lift.blocker);
@@ -188,7 +195,7 @@ namespace SnowboardAnywhere.Lifts.Tests
         public void AFrameWithNoTickIsNotOnALift()
         {
             Board();
-            _session.Hold();
+            _session.Hold(Dt);
             Assert.False(_session.OnLift, "the free camera's frame: not on a lift (TS !detached)");
             Assert.True(_session.Lift.riding, "the ride waits on the chair");
         }
@@ -213,7 +220,7 @@ namespace SnowboardAnywhere.Lifts.Tests
             AtTheRing(20);
             Tick();
             StringAssert.Contains("[lift] ride up", Prompt());
-            _session.Rider.Speed = 10;
+            UpTheLine(10);
             Tick();
             StringAssert.Contains("slow down to board", Prompt());
             AtTheRing(20);
