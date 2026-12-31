@@ -122,6 +122,7 @@ namespace SnowboardAnywhere.Sim
         public RunRecording Cut(double from, double to)
         {
             var cut = new List<RunPart>();
+            if (from >= T) return new RunRecording(cut, from);
             int first = Holding(from);
             for (int i = Math.Max(0, first); i < _parts.Count && (i == first || _parts[i].Start < to); i++)
             {

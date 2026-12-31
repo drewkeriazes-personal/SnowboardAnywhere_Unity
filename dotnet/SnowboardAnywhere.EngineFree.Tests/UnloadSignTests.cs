@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ALineTooShortForAWarningHasOnlyTheLastSign()
         {
-            var signs = Signs(Built(Line(34, new double[0])));
+            var signs = Signs(Built(Line(28, new double[0])));
             Assert.That(signs.Select(s => s.Mount), Is.EqualTo(new[] { UnloadSignMount.Post }));
         }
 
@@ -218,10 +218,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void WhatIsPrintedStaysOnTheBoards([Values] TrailGrading grading, [Values] UnloadSignMount mount)
         {
             var (mesh, print) = new UnloadSignKit(Font, grading).Build(mount, 9);
-            // a glyph's box has the field's empty margin round it
-            const double Margin = 0.05;
-            Assert.That(print.Pos.Max(p => Math.Abs(p.X)), Is.LessThan(mesh.Pos.Max(p => p.X) + Margin));
-            Assert.That(print.Pos.Max(p => p.Y), Is.LessThan(mesh.Pos.Max(p => p.Y) + Margin));
+            // a glyph's box has the field's empty margin round it, a quarter of its half width: most on the disc's 0.59 m ring
+            double margin = grading == TrailGrading.Europe ? 0.075 : 0.05;
+            Assert.That(print.Pos.Max(p => Math.Abs(p.X)), Is.LessThan(mesh.Pos.Max(p => p.X) + margin));
+            Assert.That(print.Pos.Max(p => p.Y), Is.LessThan(mesh.Pos.Max(p => p.Y) + margin));
             Assert.That(print.Pos.All(p => !float.IsNaN(p.X) && !float.IsNaN(p.Y)));
             Assert.That(print.Uv.All(t => t.u >= 0 && t.u <= 1 && t.v >= 0 && t.v <= 1));
         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SnowboardAnywhere.Tests
 {
@@ -25,10 +26,17 @@ namespace SnowboardAnywhere.Tests
             JsonValueKind.Object => Fields(e),
             JsonValueKind.Array => e.EnumerateArray().Select(Plain).ToList(),
             JsonValueKind.Number => e.GetDouble(),
-            JsonValueKind.String => e.GetString(),
+            JsonValueKind.String => Text(e),
             JsonValueKind.Null => null,
             _ => e.GetBoolean(),
         };
+
+        /// <summary>GetString refuses half of a surrogate pair, which the string hash fixtures hold as JavaScript does</summary>
+        static string Text(JsonElement e)
+        {
+            string raw = e.GetRawText();
+            return raw.Contains("\\u") ? Regex.Unescape(raw.Substring(1, raw.Length - 2)) : e.GetString();
+        }
 
         static Dictionary<string, object> Fields(JsonElement e)
         {
