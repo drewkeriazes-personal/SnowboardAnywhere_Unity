@@ -97,12 +97,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(Drawn(plan).whole.Pos.Where(v => v.Z < -0.1).Min(v => v.Y), Is.GreaterThan(2), "its eaves");
         }
 
-        [Test]
-        public void AMeasuredLevelRoofIsTheDeck()
+        /// <summary>a level roof has no pitch, so any height measured over it stands</summary>
+        [TestCase(4.2)]
+        [TestCase(30)]
+        public void AMeasuredLevelRoofIsTheDeck(double roof)
         {
             var corner = new[] { new[] { 0.0, 0 }, new[] { 20.0, 0 }, new[] { 20.0, 5 }, new[] { 5.0, 5 }, new[] { 5.0, 20 }, new[] { 0.0, 20 } };
-            var plan = Town(new[] { House(corner, roof: 4.2) }).Plans.Single();
-            Assert.That((plan.Flat, plan.Height), Is.EqualTo((true, 4.2)).Within(1e-9));
+            var plan = Town(new[] { House(corner, roof: roof) }).Plans.Single();
+            Assert.That((plan.Flat, plan.Height), Is.EqualTo((true, roof)).Within(1e-9));
         }
 
         static PatioFeature Deck(double? z = 101.5) =>
