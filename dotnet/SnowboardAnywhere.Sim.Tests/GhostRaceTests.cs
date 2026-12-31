@@ -36,7 +36,10 @@ namespace SnowboardAnywhere.Sim.Tests
                 double t = k * dt;
                 return new { t, x = 0, y = y?.Invoke(k, t) ?? GateEdge + speed * t, z = 0, h = 0, lg = 0, e = 0, f = 1 };
             });
-            return GameJson.Write(new { time = seconds, splits = new double[0], samples, date = "2026-12-14T00:00:00.000Z", jumpMode = "real" });
+            return GameJson.Write(new
+            {
+                time = seconds, splits = new double[0], samples, date = "2026-12-14T00:00:00.000Z", jumpMode = "real",
+            });
         }
 
         sealed class Race

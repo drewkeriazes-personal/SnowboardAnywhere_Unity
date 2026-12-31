@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace SnowboardAnywhere.Pack.Tests
 {
-    /// <summary>The game's own JSON: broken text is nothing, a value of the wrong kind is its default, and text is JSON.stringify's</summary>
+    /// <summary>The game's own JSON: broken text is nothing, a wrong kind is the default, and text is JSON.stringify's</summary>
     public sealed class GameJsonTests
     {
         sealed class Kinds
@@ -56,7 +56,8 @@ namespace SnowboardAnywhere.Pack.Tests
         [Test]
         public void ABrokenEntryIsLeftOutAndTheRestStay()
         {
-            var k = GameJson.Read<Kinds>("{\"Row\":[1,\"2\",null,3],\"Inner\":[{\"Whole\":2.9,\"Word\":4,\"Flag\":false}],\"Word\":\"after\"}");
+            var k = GameJson.Read<Kinds>("{\"Row\":[1,\"2\",null,3],"
+                + "\"Inner\":[{\"Whole\":2.9,\"Word\":4,\"Flag\":false}],\"Word\":\"after\"}");
             Assert.That(k.Row, Is.EqualTo(new[] { 1.0, 3 }), "and the saved list replaces the default one");
             Assert.That((k.Inner[0].Whole, k.Inner[0].Word, k.Inner[0].Flag), Is.EqualTo((2, "w", false)), "a count is cut toward zero");
             Assert.That(k.Word, Is.EqualTo("after"));

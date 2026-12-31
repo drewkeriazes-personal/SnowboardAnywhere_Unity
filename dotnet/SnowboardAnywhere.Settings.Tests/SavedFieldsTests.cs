@@ -72,7 +72,8 @@ namespace SnowboardAnywhere.Settings.Tests
             var s = Game.UI.Settings.TsDefaults();
             (s["fov"], s["grindCam"], s["dayClock"], s["ghostStyle"]) = (80.0, false, 2.0, "fire");
             Assert.That((s.Fov, s["grindCam"], s["dayClock"], s.str("ghostStyle")), Is.EqualTo((80.0, (object)false, (object)2.0, "fire")));
-            Assert.That((s.Has("fov"), s.Has("grindCam"), s.Has("noSuchField"), s["noSuchField"]), Is.EqualTo((true, true, false, (object)null)));
+            Assert.That((s.Has("fov"), s.Has("grindCam"), s.Has("noSuchField"), s["noSuchField"]),
+                Is.EqualTo((true, true, false, (object)null)));
             s.Remove("grindCam");
             Assert.That(s.Has("grindCam"), Is.False);
             (s["fov"], s["quality"], s["outfit"]) = ("wide", 3.0, null);
@@ -100,12 +101,14 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void OwnOutfitsAreWrittenAsBefore()
         {
-            const string colours = "\"jacket\":\"#111111\",\"pants\":\"#222222\",\"helmet\":\"#333333\",\"board\":\"#444444\",\"gloves\":\"#555555\"";
+            const string colours = "\"jacket\":\"#111111\",\"pants\":\"#222222\",\"helmet\":\"#333333\","
+                + "\"board\":\"#444444\",\"gloves\":\"#555555\"";
             var s = FromJson("{\"v\":1,\"outfits\":[3,{\"name\":\"Broken\",\"jacket\":4},"
                 + $"{{\"lens\":\"blue\",\"onePiece\":true,\"head\":\"hood\",\"hands\":2,\"model\":\"v4\",\"name\":\"Mine\",{colours}}}]}}");
             Assert.That(OwnOutfits.All(s).Select(o => o.Name), Is.EqualTo(new[] { "Mine" }));
             OwnOutfits.Rename(s, "Mine", "Yours");
-            Assert.That(s.json, Does.Contain($"\"outfits\":[{{\"name\":\"Yours\",{colours},\"head\":\"hood\",\"onePiece\":true,\"lens\":\"blue\"}}]"));
+            Assert.That(s.json, Does.Contain($"\"outfits\":[{{\"name\":\"Yours\",{colours},"
+                + "\"head\":\"hood\",\"onePiece\":true,\"lens\":\"blue\"}}]"));
             Assert.That(OwnOutfits.All(FromJson(s.json)).Single().Pieces["onePiece"], Is.EqualTo(true));
         }
 

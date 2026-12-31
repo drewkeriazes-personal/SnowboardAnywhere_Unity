@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         [TestCase("{ \"id\": 1 }")]
         [TestCase("{ \"views\": [{ \"id\": \"a\", \"x\": 1 }] }")]
-        [TestCase("{ \"views\": [3] }")]
+        [TestCase("{ \"views\": [null] }")]
         [TestCase("{ \"views\": [")]
         public void ASpotThatCannotBePlacedThrows(string json) =>
             Assert.Throws<InvalidDataException>(() => EyePose.FromSpot(Temp(json)));

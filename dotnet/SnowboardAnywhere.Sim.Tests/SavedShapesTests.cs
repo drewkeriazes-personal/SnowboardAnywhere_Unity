@@ -27,7 +27,8 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ABrokenSampleOrSplitIsLeftOutOfABest()
         {
-            var b = Load("{\"time\":60,\"splits\":[10,\"x\",30],\"samples\":[{\"t\":0,\"y\":1},7,null,{\"t\":1,\"y\":\"x\",\"f\":17}],\"date\":5}");
+            var b = Load("{\"time\":60,\"splits\":[10,\"x\",30],"
+                + "\"samples\":[{\"t\":0,\"y\":1},7,null,{\"t\":1,\"y\":\"x\",\"f\":17}],\"date\":5}");
             Assert.That(b.splits, Is.EqualTo(new[] { 10.0, 30 }));
             Assert.That(b.samples.Select(s => (s.t, s.y, s.f)), Is.EqualTo(new[] { (0.0, 1.0, 0), (1.0, 0.0, 17) }));
             Assert.That(b.date, Is.Null);
@@ -58,10 +59,12 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ATakeReadsPastBrokenSamplesAndStartsAtZero()
         {
-            var take = AttractTake.parse("{\"version\":1,\"stance\":4,\"delay\":\"x\",\"every\":9,\"samples\":[3,{\"t\":5,\"x\":1},{\"t\":5.05,\"x\":2}]}");
+            var take = AttractTake.parse("{\"version\":1,\"stance\":4,\"delay\":\"x\",\"every\":9,"
+                + "\"samples\":[3,{\"t\":5,\"x\":1},{\"t\":5.05,\"x\":2}]}");
             Assert.That(take.replay.samples.Select(s => (s.t, s.x)).First(), Is.EqualTo((0.0, 1.0)));
             Assert.That(take.replay.samples.Count, Is.EqualTo(2));
-            Assert.That((take.discipline, take.stance, take.delay, take.every), Is.EqualTo(("board", "regular", (double?)null, (double?)9)));
+            Assert.That((take.discipline, take.stance, take.delay, take.every),
+                Is.EqualTo(("board", "regular", (double?)null, (double?)9)));
         }
 
         [TestCase("{\"version\":2,\"samples\":[{\"t\":0},{\"t\":1}]}")]

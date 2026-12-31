@@ -54,9 +54,9 @@ namespace SnowboardAnywhere.Game.World
         }
 
         /// <summary>
-        /// A view list, a JSON array of poses (an `id` names one as a `label` does) in either TS tool's form: aerial.mjs's `label x y h pitch fov eye` (fov 50,
-        /// eye 1.7 when absent) or views.mjs's free camera spots `label x y above yaw pitch` (an entry with `yaw`), drawn at
-        /// fov 70 and at least 1.5 m over the snow (above 3 when absent), where TS's free camera holds itself.
+        /// A view list, a JSON array of poses (an `id` names one as a `label` does) in either TS tool's form: aerial.mjs's
+        /// `label x y h pitch fov eye` (fov 50, eye 1.7 when absent) or views.mjs's free camera spots
+        /// `label x y above yaw pitch` (an entry with `yaw`), drawn at fov 70 and at least 1.5 m over the snow (above 3 when absent), where TS's free camera holds itself.
         /// </summary>
         public static List<EyePose> FromList(string listJson)
         {

@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Packs
         public bool copy;
     }
 
-    /// <summary>what an install leaves beside the files (a pack's .catalog.json, the music's .bundle.json): the release they came from</summary>
+    /// <summary>what an install leaves beside the files (.catalog.json, .bundle.json): the release they came from</summary>
     [JsonObject(NamingStrategyType = typeof(CamelCaseNamingStrategy), ItemNullValueHandling = NullValueHandling.Include)]
     sealed class InstallMark
     {

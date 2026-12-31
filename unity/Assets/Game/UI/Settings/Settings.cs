@@ -230,7 +230,8 @@ namespace SnowboardAnywhere.Game.UI
             bool keyUsed(string code) => keys.Any(a => a.Key != strap && a.Value.Contains(code));
             if (keys[strap].Count == 0) keys[strap] = DEFAULT_KEYS.First(k => k.action == strap).codes.Where(c => !keyUsed(c)).ToList();
             bool padUsed(int button) => padKeys.Any(a => a.Key != strap && a.Key != "boost" && a.Value.Contains(button));
-            if (padKeys[strap].Count == 0) padKeys[strap] = DEFAULT_PAD.First(p => p.action == strap).buttons.Where(b => !padUsed(b)).ToList();
+            if (padKeys[strap].Count == 0) padKeys[strap] =
+                DEFAULT_PAD.First(p => p.action == strap).buttons.Where(b => !padUsed(b)).ToList();
         }
 
         static readonly string[] MUSIC_SOURCES = { "files", "builtin", "off" };
@@ -258,7 +259,7 @@ namespace SnowboardAnywhere.Game.UI
             return d;
         }
 
-        /// <summary>TS's { ...DEFAULTS, ...raw, keys, keysNote, padKeys, outfit, outrun } of a version 1 save, its older values moved on</summary>
+        /// <summary>a version 1 save over the defaults, its older values moved on (TS loadSettings)</summary>
         static Settings Migrate(JObject raw)
         {
             string playlist() => GameJson.Str(raw["playlist"]);
