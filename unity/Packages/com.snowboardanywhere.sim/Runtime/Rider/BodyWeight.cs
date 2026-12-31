@@ -42,6 +42,11 @@ namespace SnowboardAnywhere.Sim
                     push * Math.Sin(off), Act(r, b),
                     Tipping.Held(r).Near);
             }
+            if (r.Triggers.Flat)
+            {
+                double thrown = r.Triggers.Soon, off = r.Triggers.Turned;
+                return new BodyWeight(-Math.Sin(off) * thrown, Math.Cos(off) * thrown, 0, 0, Act(r, thrown), Tipping.Held(r).Near);
+            }
             // a hop rides a press through; any other air has nothing to balance on
             if (r.Pressing)
             {

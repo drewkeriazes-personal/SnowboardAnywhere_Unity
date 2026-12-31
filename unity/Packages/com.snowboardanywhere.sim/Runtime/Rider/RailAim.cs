@@ -5,8 +5,8 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// What an experienced rider does for the player on the way onto a rail or box, in Realistic (<see cref="GrindTune"/>):
-    /// finishes a nearly right line, sets a hop down early on the jib instead of far along it, and puts the board across it
-    /// while the player asks. A wide line is left to miss. Unity-only (no TS twin).
+    /// finishes a nearly right line, sets a hop down early on the jib instead of far along it, and reads the triggers that turn
+    /// the board on it (<see cref="RailTurn"/>). A wide line is left to miss. Unity-only (no TS twin).
     /// </summary>
     public static class RailAim
     {
@@ -35,13 +35,8 @@ namespace SnowboardAnywhere.Sim
         const double Near = 1;
         /// <summary>a trigger squeezed this soon before he lets go of jump is meant for the jib (s)</summary>
         const double Early = 0.12;
-        /// <summary>the squeeze that brings the board all the way across: the last of a pad's trigger is hard to hold</summary>
-        const double Full = 0.6;
-        /// <summary>
-        /// the board sits still along the jib under this share of the way across, and all the way across over that one; a
-        /// finger let up by less than Play (of the squeeze) moves it nowhere
-        /// </summary>
-        const double Along = 0.15, Square = 0.85, Play = 0.06;
+        /// <summary>a finger let up by less than this (of the squeeze) does not change the pace</summary>
+        const double Play = 0.06;
         /// <summary>the hint shows from this far before a jib and this far off its line (m)</summary>
         const double HintFrom = 30, HintWide = 3;
         /// <summary>the longest flight looked ahead, and the look's step (s)</summary>
@@ -197,16 +192,17 @@ namespace SnowboardAnywhere.Sim
         internal static bool Winds(Rider r) => r.Rail.HeadedAt != r.Steps;
 
         /// <summary>
-        /// One step of the triggers. They ask the board across from the release of jump on, and on a jib; one already down
+        /// One step of the triggers. They turn the board from the release of jump on, and on a jib; one already down
         /// by then is his tuck or brake until it is let up, unless he had only just squeezed it.
         /// </summary>
-        static void Squeezed(Rider r, double dt, Input input)
+        internal static void Squeezed(Rider r, double dt, Input input)
         {
             var g = r.Rail;
             // a hop that comes down short, on the run-up, is still his hop onto the jib
             g.Hopped = r.OnGround ? g.Hopped && !input.JumpHeld && g.HeadedAt >= r.Steps - 2 : !g.Held;
-            Hold(ref g.ToLeft, input.AcrossLeft, dt, r.Grinding || g.Hopped);
-            Hold(ref g.ToRight, input.AcrossRight, dt, r.Grinding || g.Hopped);
+            Hold(ref g.ToLeft, Depth(input.AcrossLeft), dt, r.Grinding || g.Hopped);
+            Hold(ref g.ToRight, Depth(input.AcrossRight), dt, r.Grinding || g.Hopped);
+            double Depth(double pull) => input.AcrossKey && pull > 0 ? RailTurn.KeyDepth : pull;
         }
 
         static void Hold(ref Squeeze q, double depth, double dt, bool counts)
@@ -218,66 +214,13 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// the side of the travel (+1 right, -1 left) the nose is asked across to, and how far: the later of two triggers; 0 for none
+        /// the way the board is asked round (+1 right, -1 left), and how deep that squeeze is: the later of two triggers; 0 for none
         /// </summary>
-        static double Asked(GrindState g, out double depth)
+        internal static double Asked(GrindState g, out double depth)
         {
             bool right = g.ToRight.Live && !(g.ToLeft.Live && g.ToLeft.Time < g.ToRight.Time);
             depth = right ? g.ToRight.Depth : g.ToLeft.Depth;
             return right ? 1 : g.ToLeft.Live ? -1 : 0;
-        }
-
-        /// <summary>one step in the air: the board turned across for a jib he is coming down on. False when nothing asks for it.</summary>
-        internal static bool AirTurn(Rider r, double dt)
-        {
-            var g = r.Rail;
-            double side = Asked(g, out double depth);
-            if (side == 0) g.Asked = false;
-            if (side == 0 || !g.Bound(r)) return false;
-            Turn(r, dt, side, depth);
-            return true;
-        }
-
-        /// <summary>one step on the jib: across while asked, back along it once let go; a slide spun on stays until he asks</summary>
-        internal static void RailTurn(Rider r, double dt, Input input)
-        {
-            var g = r.Rail;
-            if (!Helps(r)) return;
-            Squeezed(r, dt, input);
-            double side = Asked(g, out double depth);
-            if (side != 0) { g.Buttered = false; Turn(r, dt, side, depth); }
-            else if (g.Buttered) Toward(r, dt, 1);
-            else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
-            {
-                g.Asked = false;
-                Toward(r, dt, 0);
-                if (r.BrakeAmt == 0) r.BrakeSide = 0;
-            }
-            bool slide = r.BrakeAmt >= 0.5;
-            // the way round is part of the slide it ends in, or a short jib would be over before it had a name
-            if (slide) g.AcrossT += g.TurningT;
-            g.TurningT = !slide && side != 0 && Across(depth) >= 0.5 ? g.TurningT + dt : 0;
-            if (slide == (g.Style == GrindStyle.Boardslide)) return;
-            g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
-            g.CameSwitch = r.Switch; g.Front = r.BrakeSide; g.KeySide = 1;
-        }
-
-        static void Turn(Rider r, double dt, double side, double depth)
-        {
-            r.Rail.Asked = true;
-            // to a full 90 degrees: from the start when it starts along the travel, eased in when a brake has it part way
-            r.BrakeGamma = StopGamma; r.BrakeMod = r.BrakeAmt == 0 ? 1 : Math.Min(1, r.BrakeMod + dt / r.GrindTune.Swing);
-            if (r.BrakeAmt == 0) r.BrakeSide = side;
-            double to = Across(depth);
-            // on the other side he comes back through the travel
-            Toward(r, dt, r.BrakeSide == side ? to : -to);
-        }
-
-        /// <summary>how far across a squeeze asks for (a share)</summary>
-        static double Across(double depth)
-        {
-            double to = depth / Full;
-            return to < Along ? 0 : to > Square ? 1 : to;
         }
 
         /// <summary>one step of the board toward `to` of the way across; under 0 is to the other side. `swing` for a pace of its own</summary>

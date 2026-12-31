@@ -18,7 +18,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>a butter at its quickest, riding switch, and the share of it a press only just on has</summary>
         const double Turning = 0.3, Backward = 0.1, Light = 0.85;
         /// <summary>on a jib: what speed adds and between which (m/s), the steel under him, square across it, and just past a kink</summary>
-        const double Quick = 0.4, QuickFrom = 6, QuickFull = 14, Round = 0.25, Bar = 0.2, Double = 0.1, Tube = 0.1, Narrow = 0.15, Square = 0.25, Kinks = 0.5;
+        const double Quick = 0.4, QuickFrom = 6, QuickFull = 14, Round = 0.25, Bar = 0.2, Double = 0.1, Tube = 0.1, Narrow = 0.15, Square = 0.35, Kinks = 0.5;
+        /// <summary>and the board going round at its quickest</summary>
+        const double Spinning = 0.4;
         /// <summary>a box narrower than this is as hard as a rail to stay on (m)</summary>
         const double NarrowBox = 0.35;
         /// <summary>
@@ -79,7 +81,8 @@ namespace SnowboardAnywhere.Sim
                 _leftFor += dt;
                 _left *= Math.Exp(-dt / Gather);
             }
-            Difficulty = !On(r) || r.Crashed > 0 ? 1 : r.Grinding ? OnJib(r) : r.Pressing && !r.Loading ? OnSnow(r) : 1;
+            Difficulty = r.Crashed > 0 ? 1 : r.Triggers.Flat ? OnSnow(r) : !On(r) ? 1
+                : r.Grinding ? OnJib(r) : r.Pressing && !r.Loading ? OnSnow(r) : 1;
         }
 
         double OnSnow(Rider r)
@@ -99,7 +102,8 @@ namespace SnowboardAnywhere.Sim
                 : j.Top == RailTop.Tube ? Tube : j.Top == RailTop.Double ? Double : j.Top == RailTop.FlatBar ? Bar : Round;
             // a wide top's calm and a press's weight are the grind's own (Grind.Haste)
             double hard = Grind.Haste(r) * (1 + top) * (1 + Square * Geom2D.SmoothStep(r.BrakeAmt, 0, 1)) * (r.Switch ? 1 + Backward : 1)
-                * (1 + Quick * Geom2D.SmoothStep(r.Rail.Speed, QuickFrom, QuickFull)) * (1 + Kinks * Rough);
+                * (1 + Quick * Geom2D.SmoothStep(r.Rail.Speed, QuickFrom, QuickFull)) * (1 + Kinks * Rough)
+                * (1 + Spinning * RailTurn.Quickness(r));
             return Math.Min(Most, hard);
         }
 

@@ -67,8 +67,8 @@ namespace SnowboardAnywhere.Sim
             if (r.Grinding) r.EndSkate();
             bool toJib = r.Rail.HeadedAt >= 0 && r.Rail.HeadedAt >= r.Steps - 1;
             bool rides = r.OnGround && !r.Unstrapped && r.Crashed <= 0 && !r.Grinding && !r.InPipe && !toJib;
-            // one trigger alone is a swing; on Classic it is the tuck or the brake
-            bool swings = Swing.On(r) && raw.AcrossLeft > 0 != raw.AcrossRight > 0;
+            // one trigger alone is a swing, and with the button held a spin; on Classic it is the tuck or the brake
+            bool swings = Swing.On(r) && (raw.AcrossLeft > 0 != raw.AcrossRight > 0 || SnowSpin.Holds(r, raw));
             bool other = swings || raw.Brake || raw.JumpHeld || raw.Grab || raw.Squat || raw.PressButton != 0;
             s.Eased = raw.Ahead >= (s.Ahead ? Keep : Asked) ? 0 : s.Eased + dt;
             if (!rides || other || !(raw.Ahead >= Asked || s.Ahead && s.Eased <= Grace)) { s.Clear(); return; }
@@ -148,9 +148,9 @@ namespace SnowboardAnywhere.Sim
         internal static bool Nudges(Rider r) => !r.SkateSense.Ahead || r.SkateSense.Hill;
 
         /// <summary>One-footed the riding inputs are off: a weak steer only.</summary>
-        internal static Input OneFooted(Input raw, Input skate)
+        internal static Input OneFooted(Rider r, Input raw, Input skate)
         {
-            skate.Steer = raw.Steer * SkateSteer; skate.Skate = raw.Skate;
+            skate.Steer = raw.Steer * SkateSteer; skate.Skate = raw.Skate && !SnowSpin.Holds(r, raw);
             return skate;
         }
 

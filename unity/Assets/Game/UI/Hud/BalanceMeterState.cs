@@ -86,7 +86,7 @@ namespace SnowboardAnywhere.Game.UI
                 _falls[way] = Toward(_falls[way], Costs(now, way) == TipEnd.Fall ? 1 : 0, fresh ? 1 : dt / Blend);
             if (Hold == Hold.Lost) Hold = Hold.Good;
             (Safe, Red) = (now.Safe, now.Red);
-            double far = Math.Abs(now.At);
+            double far = now.End == TipEnd.None ? 0 : Math.Abs(now.At);
             Hold = now.End == TipEnd.Fall && far >= Red - (Hold == Hold.Going ? Back / 2 : 0) ? Hold.Going
                 : far >= Safe - (Hold != Hold.Good ? Back : 0) ? Hold.Near : Hold.Good;
             double warm = Hold == Hold.Good ? 0 : 1;

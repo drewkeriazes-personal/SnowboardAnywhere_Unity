@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public static class FlagOptions
     {
-        /// <summary>the share of its speed the game loses just after a lock (GrindTune.Slow)</summary>
+        /// <summary>the share of its speed the game loses on a rail or box (GrindTune.Slow)</summary>
         public static readonly FlagChoice[] GrindSlow =
             { new FlagChoice("off", "Off", 0), new FlagChoice("light", "Light", 0.2), new FlagChoice("strong", "Strong", 0.5) };
         /// <summary>the chance that ducking the boundary rope wakes the yeti</summary>

@@ -26,7 +26,9 @@ namespace SnowboardAnywhere.Game.App
         public Discipline Discipline { get; private set; }
         /// <summary>what L2 and R2 do on the snow, in Realistic</summary>
         public SnowTriggers SnowTriggers { get; private set; }
-        /// <summary>Realistic's slow motion at the start of a grind, the share of its speed the game loses (0 off)</summary>
+        /// <summary>how soon the edge bites in the spin on the snow</summary>
+        public SpinBite SpinBite { get; private set; }
+        /// <summary>Realistic's slow motion on a rail or box, the share of its speed the game loses (0 off)</summary>
         public double GrindSlow { get; private set; }
         /// <summary>Arcade's line assist, in Realistic</summary>
         public bool LineAssist { get; private set; }
@@ -64,6 +66,7 @@ namespace SnowboardAnywhere.Game.App
             Challenge = s.on("ghostAbilities") ? GhostStyles.Parse(s.str("ghostStyle")) : (GhostStyle?)null,
             YetiOdds = FlagOptions.Pick(FlagOptions.Yeti, s.str("yeti")).Value,
             SnowTriggers = WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig),
+            SpinBite = WireText.ParseOr(s.str("spinBite"), SpinBite.Quick),
             RumbleStrength = s.on("rumble") ? s.num("vibration") : 0,
             PadTriggers = s.on("padTriggers"),
             PadLightbar = s.on("padLightbar"),
@@ -78,7 +81,7 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>the live command-line options the two ApplyTo read</summary>
         static readonly HashSet<string> Read = new HashSet<string>
-            { "lineAssist", "jumpHold", "airTrick", "landing", "autoSkate", "pump", "grind", "yetiodds" };
+            { "lineAssist", "jumpHold", "airTrick", "landing", "autoSkate", "pump", "grind", "spin", "yetiodds" };
         /// <summary>the option changed mid-game is one the ride reads, so it wants the settings applied again</summary>
         public static bool Reads(string option) => Read.Contains(option);
 
@@ -98,8 +101,10 @@ namespace SnowboardAnywhere.Game.App
             string slow = GrindSlow > 0 && JumpMode == JumpMode.Real
                 ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);
+            r.SpinTune = Tune("spin", "", o.Spin, SpinTune.Parse, warn);
             r.Discipline = Discipline;
             r.SnowTriggers = SnowTriggers;
+            r.SpinBite = SpinBite;
         }
 
         /// <summary>the yeti's odds, on every apply so a change holds from the next crossing (no dice: the pack has no rope)</summary>
