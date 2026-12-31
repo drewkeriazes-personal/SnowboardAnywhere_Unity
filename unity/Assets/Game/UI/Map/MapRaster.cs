@@ -20,10 +20,11 @@ namespace SnowboardAnywhere.Game.UI.Map
         public readonly MapGrid grid;
         /// <summary>the pack's gateway landmarks: a diamond in the image, a name over it</summary>
         public readonly IReadOnlyList<Landmark> landmarks;
-        public bool shaded => map.Shaded;
+        public bool shaded => map == null;
 
         readonly PackReader pack;
-        readonly BaseMap map;
+        /// <summary>the image on the CPU, until its hillshade is drawn: nothing is drawn on it after that</summary>
+        BaseMap map;
 
         /// <param name="mogulStrokes">the mogul runs under-stroked (<see cref="BaseMap"/>; -debug)</param>
         public MapRaster(PackReader pack, bool mogulStrokes = false)
@@ -47,6 +48,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (shaded) return true;
             if (!map.TryShade(pack.Mid ?? pack.Fine, pack.Meta.ZMin, pack.Meta.ZMax, ready)) return false;
             Upload();
+            map = null;
             return true;
         }
 
