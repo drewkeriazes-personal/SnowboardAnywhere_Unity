@@ -49,6 +49,7 @@
     <Compile Include="../../unity/Assets/Game/People/ParkRoute.cs" />
     <Compile Include="../../unity/Assets/Game/People/ParkRoutes.cs" />
     <Compile Include="../../unity/Assets/Game/People/ParkSpeeds.cs" />
+    <Compile Include="../../unity/Assets/Game/People/ParkTrick.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/People/WayFinder.cs" />

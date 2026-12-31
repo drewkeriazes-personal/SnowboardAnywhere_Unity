@@ -32,6 +32,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public readonly Dictionary<JumpShape, List<double>> Speeds = new Dictionary<JumpShape, List<double>>();
             /// <summary>how far past the knuckle each comes down (m)</summary>
             public readonly List<double> Depths = new List<double>();
+            /// <summary>the least room between a flipping rider's head and the snow (m)</summary>
+            public double Head = double.PositiveInfinity;
+            public readonly List<(JumpSize size, double time, ParkTrickKind kind)> Tricks =
+                new List<(JumpSize size, double time, ParkTrickKind kind)>();
             /// <summary>what went wrong, who did it and where</summary>
             public readonly List<string> Notes = new List<string>();
             public int In, Out, Stops, Built, Seen, Halts, Overlaps, Appeared;
@@ -114,12 +118,21 @@ namespace SnowboardAnywhere.EngineFree.Tests
             foreach (var n in never)
                 TestContext.WriteLine("ridden by nobody: " + n);
             foreach (var p in routes.Problems) TestContext.WriteLine("left out: " + p);
+            foreach (var size in all.SelectMany(t => t.Tricks).GroupBy(t => t.size).OrderBy(g => g.Key))
+                TestContext.WriteLine(string.Format(CultureInfo.InvariantCulture, "tricks, {0}: {1} jumps of {2:F2} to {3:F2} s | {4}", size.Key,
+                    size.Count(), size.Min(t => t.time), size.Max(t => t.time),
+                    string.Join(" | ", size.GroupBy(t => t.kind).OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Count()}"))));
+
+            double head = all.Min(t => t.Head);
+            TestContext.WriteLine(string.Format(CultureInfo.InvariantCulture, "flips: heads {0:F2} m or more off the snow",
+                head));
 
             Assert.That(routes.All, Is.Not.Empty, "a pack with jumps has routes");
             Assert.Multiple(() =>
             {
                 Assert.That(never, Is.Empty, "every jump is ridden by somebody");
                 Assert.That(all.Sum(t => t.Out), Is.Zero, "everybody lands on a landing");
+                Assert.That(head, Is.GreaterThan(0.3), "nobody flips on to his head");
                 Assert.That(all.Sum(t => t.Stops), Is.Zero, "nobody stops on a run-in, a jump or a landing");
                 Assert.That(all.Sum(t => t.Built), Is.Zero, "the runs' own riders keep off what is built");
                 Assert.That(all.Sum(t => t.Halts), Is.Zero, "nobody stops dead");
@@ -149,6 +162,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 if (!tally.Speeds.TryGetValue(jump, out var speeds)) tally.Speeds[jump] = speeds = new List<double>();
                 speeds.Add(p.Who.Park.Flight.Speed);
                 tally.Depths.Add(p.DownS - jump.KnuckleS);
+                tally.Tricks.Add((jump.Size, p.Who.Park.Flight.Time, p.Trick.Kind));
                 if (p.DownS >= jump.LandingS && p.DownS <= jump.RunOutS) tally.In++; else tally.Out++;
             };
             var first = route.Stops[0].Jumps[0];
@@ -190,6 +204,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         seen.Add(g.Id);
                         if (fresh && i > 0) { tally.Appeared++; tally.Note("appears", g, false); }
                     }
+                    if (g.Flipped != 0) tally.Head = Math.Min(tally.Head, HeadRoom(session.Ground, g));
                     double v = Geom2D.Length(g.Vx, g.Vy);
                     bool air = g.State == CrowdState.Air;
                     if (was.TryGetValue(g.Id, out var before) && !before.air && !air && before.v - v > MostLost)
@@ -210,6 +225,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             tally.Seen = seen.Count;
             return tally;
+        }
+
+        /// <summary>from a flipping rider's helmet to the snow: folded he is 1.3 m tall and turns about 0.6 m up (CrowdView)</summary>
+        static double HeadRoom(IGround ground, CrowdRider g)
+        {
+            const double middle = 0.6, tall = 1.3;
+            double a = g.Flipped * Math.PI / 180, up = middle + (tall - middle) * Math.Cos(a), on = (tall - middle) * Math.Sin(a);
+            // the way he goes, along his own snow's slope
+            double fall = -(g.Nx * g.Hx + g.Ny * g.Hy) / g.Nz, l = Math.Sqrt(1 + fall * fall);
+            double x = g.X + g.Nx * up + g.Hx * on / l, y = g.Y + g.Ny * up + g.Hy * on / l, z = g.Z + g.Nz * up + fall * on / l;
+            return z - ground.groundHeight(x, y);
         }
 
         /// <summary>the player looking along (fx, fy) has the rider in his view, with no hill between them</summary>
