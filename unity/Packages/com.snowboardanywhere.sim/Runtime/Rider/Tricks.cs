@@ -18,6 +18,8 @@ namespace SnowboardAnywhere.Sim
         internal const double SlamImpact = 16;
         /// <summary>a soaked landing sinks deep from this hard to that (m/s into the snow); under it his knees stay quiet</summary>
         const double DeepFrom = 4, DeepTo = 10;
+        /// <summary>the least turn in the air (rad) that is a 180 off a rail he left with the board turned</summary>
+        const double HalfOff = 160 * D2R;
         static readonly string[] CountPrefix = { "", "", "Double ", "Triple ", "Quad " };
         static readonly double[] N = new double[3];
 
@@ -83,11 +85,13 @@ namespace SnowboardAnywhere.Sim
                 Impact = impact, Align = align, Off = off, Spin = r.Spin, Flip = r.Flip, Air = r.AirTime,
                 Absorb = r.Absorb, Bumps = Jumps.Bumps(r), Grab = input.Grab, Pipe = pipe.HasValue, CleanShare = pipe?.Cost ?? 1,
                 // tipped off a rail: what that costs is settled here, where the board meets the snow
-                TipOff = r.Rail.TipOff,
+                TipOff = r.Rail.TipOff, OffRail = r.Rail.Crooked,
                 Popped = r.PoppedKicker,
                 Kicker = r.OffKicker && r.AirTune.Drop > 0 ? LandTune.Drop(impact) / r.AirTune.Drop : 0,
             }, tune);
-            r.Rail.TipOff = 0; r.Rail.KeySide = 1; r.Rail.Asked = false;
+            // what he turned on the rail is the rail's trick: only a half turn made in the air is a spin off it
+            double spin = r.Rail.Crooked && Math.Abs(r.Spin) < HalfOff ? 0 : r.Spin;
+            r.Rail.TipOff = r.Rail.Rate = 0; r.Rail.KeySide = 1; r.Rail.Asked = r.Rail.Crooked = false; r.Rail.Halves = 0;
             r.OffKicker = r.PoppedKicker = false;
             bool clean = v.Quality == LandingQuality.Clean;
             r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, v.Quality,
@@ -108,7 +112,7 @@ namespace SnowboardAnywhere.Sim
             {
                 // in Realistic a spin he slides out of is still that spin; further across he never made it
                 string name = flipped > 0 ? TrickName(r.Flip, r.Spin, flipped)
-                    : (clean || hill && slides) && r.Discipline == Discipline.Board ? SpinName(r.Spin, r.ToeSign) : "";
+                    : (clean || hill && slides) && r.Discipline == Discipline.Board ? SpinName(spin, r.ToeSign) : "";
                 if (name.Length > 0) r.RaiseTrickLanded(SwitchName(name, r.Switch));
                 r.LandTrick = name.Length > 0 ? SwitchName(name, r.Switch) : ""; r.LandStep = r.Steps;
                 EdgeModel.OpenSettle(r, pipe.HasValue);

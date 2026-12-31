@@ -460,11 +460,23 @@ namespace SnowboardAnywhere.Ride.Tests
             var r = _host.FakeRide.Rider;
             r.GrindKnobs = GrindTune.Parse(knobs, JumpMode.Real);
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
-            r.Rail.Time = 0.25;
+            r.Rail.Slowed = 1;
             double before = _modes.Trial.time;
             _modes.Step(0.1, new Input(), false);
             Assert.That(_host.Ridden, Is.EqualTo(ran).Within(1e-9));
             Assert.That(_modes.Trial.time - before, Is.EqualTo(ran).Within(1e-9));
+        }
+
+        [Test]
+        public void ALiftBoardedStraightOffARailRunsAtFullSpeed()
+        {
+            Ride(Mode.free);
+            var r = _host.FakeRide.Rider;
+            r.GrindKnobs = GrindTune.Parse("slow=0.5", JumpMode.Real);
+            r.Rail.Slowed = 1;
+            _host.FakeRide.OnLift = true;
+            _modes.Step(0.1, new Input(), false);
+            Assert.That((Grind.TimeScale(r), _host.Ridden), Is.EqualTo((0.5, 0.1)));
         }
 
         [Test]

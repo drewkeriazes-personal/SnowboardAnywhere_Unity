@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.UI
             {
                 s.Washout = r.Washout;
                 s.Grip = r.Washout > 0 ? r.GripUsed < 0 ? -1 : 1 : r.GripUsed;
-                s.CatchRisk = r.CatchRisk; s.Hang = r.Triggers.Hang; s.CatchSide = r.CatchSide;
+                s.CatchRisk = r.CatchRisk; s.Hang = r.Triggers.Warns; s.CatchSide = r.CatchSide;
                 s.NoseSink = r.NoseSink;
             }
             else

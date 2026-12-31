@@ -32,6 +32,7 @@ namespace SnowboardAnywhere.Sim
         public static bool Lined(Rider r)
         {
             if (Math.Abs(Off(r)) < Clean(r)) return true;
+            if (r.Rail.Crooked) return false;
             return OnTheHill(r) ? Math.Abs(r.Spin) < Tricks.CleanSpin : r.Pipe.Air == null && Tricks.OffWhole(r.Spin) < Tricks.CleanSpin;
         }
 

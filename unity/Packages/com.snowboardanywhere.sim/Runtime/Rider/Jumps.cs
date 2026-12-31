@@ -32,9 +32,9 @@ namespace SnowboardAnywhere.Sim
             // the board squares up quickly once off the snow, unless it is asked across a rail he is coming down on
             double late = Math.Clamp((r.AirTime - r.LateFrom) / LateEase, 0, 1), turn = AirSwing.Late(r, late);
             double steer = AirSwing.Step(r, dt, input.Steer, turn, out bool swings);
-            if (!RailAim.AirTurn(r, dt) && !swings) r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
+            if (!RailTurn.InTheHop(r, dt) && !swings) r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
             // coming down on a rail the triggers turn the board and the stick holds the line: only a spin he wound up spins him
-            bool straight = r.Rail.Asked || r.Rail.Bound(r);
+            bool straight = AirSwing.Railed(r);
             r.BrakeAcc = 0; r.Scrape *= Math.Exp(-dt * 10); r.Slip = 0;
             r.Edge *= Math.Exp(-dt * 5); r.EdgeTarget = 0; r.BrakePsi *= Math.Exp(-dt * 8); r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0;
             if (r.BrakeAmt == 0) r.BrakeSide = 0;
@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Sim
             var tune = r.AirTune;
             double coil = Math.Abs(r.SpinCharge);
             double spinRate = steer * JumpPopFor(r.JumpMode).Spin * (coil + (straight ? 0 : (1 - coil) * tune.Spin * turn));
-            spinRate += AirSwing.Extra(r, dt, spinRate);
+            spinRate += r.Rail.Crooked ? RailTurn.Rate(r, dt) : AirSwing.Extra(r, dt, spinRate);
             r.SpinRate = spinRate;
             r.Spin += spinRate * dt;
             r.Heading += spinRate * dt;

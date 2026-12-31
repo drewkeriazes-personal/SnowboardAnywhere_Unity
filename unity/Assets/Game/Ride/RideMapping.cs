@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>kept across frames like TS Controls.input: the sim clears JumpReleased when a step consumes it</summary>
         public Input Input { get; } = new Input();
         bool _jumpPrev;
+        /// <summary>the keys lean him in a spin on the snow, and till they are let go after it, so S is no brake as it ends</summary>
+        bool _leans;
 
         bool Held(float travel) => travel > TrigDead;
 
@@ -85,6 +87,7 @@ namespace SnowboardAnywhere.Game.Ride
             i.SwingRight = swings ? Touch(s.AcrossRight) : 0;
             i.AcrossKey = s.AcrossKey;
             i.TuckButton = tk;
+            bool forward = tk, back = br;
             i.Fore = swings ? padY : 0;
             double keys = (tk ? 1 : 0) - (br ? 1 : 0);
             if (swings)
@@ -98,6 +101,15 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 tk &= i.AcrossRight == 0;
                 br &= i.AcrossLeft == 0;
+            }
+            // a key's Across is not on the trigger that tucks or brakes, so W and S are there beside it
+            double ahead = (forward && (i.AcrossRight == 0 || s.AcrossKey) ? 1 : 0) - (back && (i.AcrossLeft == 0 || s.AcrossKey) ? 1 : 0);
+            _leans = swings && r.OnGround && (r.Triggers.Flat || _leans && !jp && ahead != 0);
+            if (_leans)
+            {
+                keys = ahead;
+                i.Fore = Math.Max(-1, Math.Min(1, padY + keys));
+                tk = br = stickTuck = stickBrake = false;
             }
             i.Ahead = br || jp ? 0 : tk || i.AcrossLeft > 0 && i.AcrossRight > 0 ? 1 : Math.Max(0, padY);
             tk |= stickTuck;

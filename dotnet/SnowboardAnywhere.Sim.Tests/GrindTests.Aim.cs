@@ -46,26 +46,45 @@ namespace SnowboardAnywhere.Sim.Tests
             return i;
         }
 
-        /// <summary>the trigger to `side` held from `from` until `letGo` s after the hop, steering against the tip</summary>
-        static Func<Rider, double, Input> Ask(double side, double from = 0.05, double letGo = 9, double press = 0, double depth = 1)
+        /// <summary>
+        /// the trigger to `side` from `from` s after the hop until the board has come `to` degrees round, or `letGo` s after it, steering
+        /// against the tip; in the last half second of the jib it is brought to `end` degrees that way
+        /// </summary>
+        static Func<Rider, double, Input> Ask(double side, double from = 0.05, double letGo = 9, double press = 0, double depth = 1,
+            double to = 90, double end = double.NaN)
         {
             var i = new Input();
+            bool there = false;
             return (r, t) =>
             {
                 i.Lean = i.PressButton = press;
                 i.Steer = r.Grinding ? Clamp1(-6 * r.Rail.Balance) : 0;
-                return Across(i, t >= from && t < letGo ? side : 0, depth);
+                if (end >= -999 && Left(r) < 0.5) return Across(i, Toward(r, end * side));
+                there |= t >= from && Toward(r, to * side) != side;
+                return Across(i, t >= from && t < letGo && !there ? side : 0, depth);
             };
+        }
+
+        /// <summary>the time he has left on the jib (s)</summary>
+        static double Left(Rider r) => !r.Grinding ? double.PositiveInfinity
+            : (r.Rail.Dir > 0 ? r.Rail.Jib.PlanLength - r.Rail.S : r.Rail.S) / Math.Max(0.1, r.Rail.Speed);
+
+        /// <summary>the trigger (-1 L2, 1 R2, 0 neither) that brings the board to `deg` round, let go in time to stop there</summary>
+        static double Toward(Rider r, double deg)
+        {
+            double rate = r.Rail.Rate, stops = rate * Math.Abs(rate) * 0.05 / (4 * Math.PI) / D;
+            double left = deg - RailTurn.Turned(r) / D - stops;
+            return Math.Abs(left) < 2 ? 0 : Math.Sign(left);
         }
 
         [Test]
         public void AHeldTriggerInTheHopIsABoardslideToItsSide([Values(1.0, -1.0)] double side, [Values] bool sw,
             [Values(PressMode.On, PressMode.Off)] PressMode press)
         {
-            var run = Hopped(Jib(length: 8), Ask(side), sw: sw, press: press, until: r => r.Grinding && r.BrakeAmt == 1 && r.BrakeMod == 1);
+            var run = Hopped(Jib(length: 8), Ask(side), sw: sw, press: press, until: r => r.Rail.Time > 0.4);
             var r = run.R;
             Assert.That((r.Grinding, r.Rail.Style), Is.EqualTo((true, GrindStyle.Boardslide)));
-            Assert.That(angle(r.BoardYaw - r.TravelYaw), Is.EqualTo(90 * side).Within(1), "it stops across the rail by itself");
+            Assert.That(angle(r.BoardYaw - r.TravelYaw), Is.EqualTo(90 * side).Within(4), "let go across, it stays across");
             Assert.That((r.Rail.Front, r.Rail.CameSwitch, r.Switch), Is.EqualTo((side, sw, sw)), "nose to that side, no spin");
             Assert.That(angle(r.Heading - r.Rail.Jib.Heading), Is.EqualTo(0).Within(0.01));
         }
@@ -74,7 +93,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase(-1.0)]
         public void AHeldAskRidesOutAndIsNamed(double side)
         {
-            var run = Hopped(Jib(length: 8), Ask(side));
+            var run = Hopped(Jib(length: 10), Ask(side, end: 0));
             Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.End));
             Assert.That(Grind.Name(run.Ends[0]), Is.EqualTo("Boardslide"));
             Ride(run, 3, _ => new Input(), r => r.OnGround);
@@ -92,8 +111,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ChangingTheSideInTheAirComesBackThroughTheTravel()
         {
             var i = new Input();
-            var run = Hopped(Jib(length: 12), (_, t) => Across(i, t < 0.1 ? -1 : 1), until: r => r.Rail.Time > 0.45);
-            Assert.That((run.R.BrakeSide, run.R.Rail.Front, run.R.BrakeAmt), Is.EqualTo((1.0, 1.0, 1.0)),
+            var run = Hopped(Jib(length: 12), (r, t) => Across(i, t < 0.1 ? -1 : Toward(r, 90)), until: r => r.Rail.Time > 0.45);
+            Assert.That((RailTurn.Turned(run.R) / D, run.R.Rail.Front), Is.EqualTo((90.0, 1.0)).Using<(double A, double F)>(
+                    (x, y) => Math.Abs(x.A - y.A) < 4 && x.F == y.F),
                 "the other trigger takes over");
         }
 
@@ -105,17 +125,19 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void AskedOnTheRailItComesAcrossAndLetGoItComesBack()
+        public void AskedOnTheRailItComesAcrossAndStaysUntilHeBringsItBack()
         {
             var j = Jib(length: 20);
-            var run = Hopped(j, Ask(1, from: 0.6, letGo: 1.3), hop: false, until: r => r.Rail.Time > 1);
+            var run = Hopped(j, Ask(1, from: 0.6), hop: false, until: r => r.Rail.Time > 1);
             var r = run.R;
-            Assert.That((r.Rail.Style, r.BrakeAmt, r.Rail.Front, r.Edge), Is.EqualTo((GrindStyle.Boardslide, 1.0, 1.0, 0.0)), "across");
+            Assert.That((r.Rail.Style, r.BrakeAmt > 0.8, r.Rail.Front), Is.EqualTo((GrindStyle.Boardslide, true, 1.0)), "across");
+            double across = Turned(r);
+            Ride(run, 0.4, Save());
+            Assert.That(Turned(r), Is.EqualTo(across).Within(1e-6), "with nothing held");
             double fast = r.Rail.Speed;
-            Ride(run, 0.6, _ => new Input { Steer = Clamp1(-6 * r.Rail.Balance) });
-            Assert.That((r.Rail.Style, r.BrakeAmt, r.BrakeSide), Is.EqualTo((GrindStyle.FiftyFifty, 0.0, 0.0)), "back along the rail");
+            Ride(run, 0.6, _ => Across(new Input { Steer = Clamp1(-6 * r.Rail.Balance) }, Toward(r, 0)));
+            Assert.That((r.Rail.Style, Turned(r) < 3), Is.EqualTo((GrindStyle.FiftyFifty, true)), "back along the rail");
             Assert.That(r.Rail.Speed, Is.GreaterThan(fast), "the ask never brakes him");
-            Assert.That(angle(r.BoardYaw - j.Heading), Is.EqualTo(0).Within(0.01));
             Ride(run, 4, Save(), _ => run.Ends.Count > 0);
             Assert.That(run.Ends.Single().Style, Is.EqualTo(GrindStyle.Boardslide), "across for over half a second names it");
         }
@@ -123,7 +145,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void AFlickOfTheAskIsStillAFiftyFifty()
         {
-            var run = Hopped(Jib(length: 12), Ask(1, from: 0.5, letGo: 0.75), hop: false);
+            var run = Hopped(Jib(length: 12), Ask(1, from: 0.5, to: 30), hop: false);
             Assert.That(run.Ends.Single().Style, Is.EqualTo(GrindStyle.FiftyFifty));
         }
 
@@ -131,8 +153,8 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ASlideSpunOnStaysAcrossWithNothingHeld()
         {
             var run = Drop(FlatRail(12), 1, 0, v: 7, turn: 80);
-            Ride(run, 4, Save(), _ => run.Ends.Count > 0);
-            Assert.That((run.Ends.Single().Style, run.R.BrakeSide), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
+            Ride(run, 0.5, Save());
+            Assert.That((run.R.Rail.Style, run.R.BrakeAmt), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
         }
 
         [Test]
@@ -145,12 +167,12 @@ namespace SnowboardAnywhere.Sim.Tests
                 j.Point(-0.4, 0, out double x, out double y);
                 var run = Start(j, x, y, 0, 7, PressMode.On);
                 run.R.BrakeAmt = 0.9; run.R.BrakeSide = 1;
-                Ride(run, seconds, _ => new Input { Brake = held, AcrossLeft = held ? 1 : 0 }, r => seconds < 0.5 && r.Grinding);
+                Ride(run, seconds, r => new Input { Brake = held, AcrossRight = held && Toward(r, 90) > 0 ? 1 : 0 }, r => seconds < 0.5 && r.Grinding);
                 Assert.That(run.R.Grinding, "locked on");
                 return run;
             }
             Assert.That((On(true, 0.4).R.Rail.Style, On(true, 0.4).R.BrakeAmt > 0.8), Is.EqualTo((GrindStyle.Boardslide, true)), "from the first step");
-            Assert.That((On(true).R.Rail.Style, On(true).R.BrakeAmt), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
+            Assert.That((On(true).R.Rail.Style, On(true).R.BrakeAmt > 0.8), Is.EqualTo((GrindStyle.Boardslide, true)));
             Assert.That((On(false).R.Rail.Style, On(false).R.BrakeAmt), Is.EqualTo((GrindStyle.FiftyFifty, 0.0)));
         }
 
@@ -259,10 +281,10 @@ namespace SnowboardAnywhere.Sim.Tests
             bool gone = false;
             Ride(run, 4, _ =>
             {
-                if (gone) return on?.Invoke(r) ?? Across(new Input(), ask ? 1 : 0);
+                if (gone) return on?.Invoke(r) ?? Across(new Input(), ask ? Toward(r, 90) : 0);
                 if (r.Grinding && wound != 0) r.SpinCharge = wound;
                 gone = r.Grinding && r.Rail.Time >= late - 1e-9;
-                return new Input { JumpHeld = !gone, JumpReleased = gone, AcrossRight = ask && r.Grinding ? 1 : 0, Steer = gone && on != null ? on(r).Steer : 0 };
+                return new Input { JumpHeld = !gone, JumpReleased = gone, AcrossRight = ask && r.Grinding && Toward(r, 90) > 0 ? 1 : 0, Steer = gone && on != null ? on(r).Steer : 0 };
             }, _ => gone && (until?.Invoke(r) ?? r.Rail.Lift == 0 && (r.Grinding || run.Ends.Count > 0)));
             return run;
         }
@@ -285,7 +307,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ALateHopKeepsTheSlideHeHas()
         {
             var run = LetGoLate(Jib(length: 14), 0.15, ask: true, until: r => r.Rail.Time > 0.45);
-            Assert.That((run.R.Rail.Style, run.R.BrakeAmt), Is.EqualTo((GrindStyle.Boardslide, 1.0)));
+            Assert.That((run.R.Rail.Style, run.R.BrakeAmt > 0.8), Is.EqualTo((GrindStyle.Boardslide, true)));
         }
 
         [Test]
@@ -440,7 +462,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AnAskedSlideCostsWhatASpunOneDoes([Values] bool sw, [Values(1.0, -1.0)] double side)
         {
             var asked = Drop(FlatRail(20), 1, 0, v: 7, set: r => r.Switch = sw);
-            Ride(asked, 0.5, r => Across(new Input { Steer = Clamp1(-6 * r.Rail.Balance) }, side));
+            Ride(asked, 0.5, r => Across(new Input { Steer = Clamp1(-6 * r.Rail.Balance) }, Toward(r, 90 * side)));
             var spun = Drop(FlatRail(20), 1, 0, v: 7, turn: 80 * side, set: r => r.Switch = sw);
             asked.R.Rail.Speed = spun.R.Rail.Speed;
             foreach (double off in new[] { 1.0, -1 })
