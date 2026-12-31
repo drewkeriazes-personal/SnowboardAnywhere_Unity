@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((string)file["does"], e.Does?.ToString().ToLowerInvariant());
             Assert.AreEqual((string)file["then"] ?? "nothing", e.Then.ToString().ToLowerInvariant());
 
-            foreach (string action in e.Actions) Assert.True(_settings.KeyMap.ContainsKey(action), $"no action '{action}'");
+            foreach (string action in e.Actions) Assert.IsNotEmpty(_settings.keys(action), $"no action '{action}', or it comes with no key");
             Assert.DoesNotThrow(() => string.Format(e.KeyWords, e.Actions.ToArray()), "a {n} for a key it does not name");
             if (e.Needs != null) Assert.NotNull(SettingsRows.ById(e.Needs), e.Needs);
             if (e.Does != FunDoes.Switch) return;

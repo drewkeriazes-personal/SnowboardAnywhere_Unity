@@ -411,6 +411,10 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("", Key("replays"), "unbound");
         }
 
+        [TestCase("rail-turns", "1 or 3 on a rail"), TestCase("snow-spins", "X with 1 or 3"), TestCase("snow-triggers", "1 and 3 on snow"),
+         TestCase("butters", "Q or Z, then 1 or 3")]
+        public void AMoveWithTheTriggersNamesTheirKeys(string id, string line) => Assert.AreEqual(line, Key(id));
+
         [Test]
         public void ASwitchNamesItsKeyOnlyWhileOnAndAPadNeverSeesTheKeyboards()
         {
