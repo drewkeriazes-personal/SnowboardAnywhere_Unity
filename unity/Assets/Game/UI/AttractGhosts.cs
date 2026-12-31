@@ -47,6 +47,9 @@ namespace SnowboardAnywhere.Game.UI
 
         readonly Transform _root;
         readonly IGround _ground;
+        /// <summary>the resort's rails, boxes and pipes, which a take ridden on one finds by place (null: none)</summary>
+        readonly IReadOnlyList<JibShape> _jibs;
+        readonly IReadOnlyList<PipeShape> _pipes;
         readonly List<Ghost> _ghosts = new List<Ghost>();
         readonly Plane[] _planes = new Plane[6];
         readonly List<string> _presets = new List<string>(Settings.OUTFIT_PRESETS.Keys);
@@ -58,11 +61,12 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>
         /// the takes' riders on <paramref name="ground"/> (the ground normal under a pose, and the terrain in the way), on the
-        /// body <paramref name="s"/> picks (the default one without)
+        /// body <paramref name="s"/> picks (the default one without), among the park features of <paramref name="park"/>, the resort's rider
         /// </summary>
-        public AttractGhosts(List<AttractGhost> takes, IGround ground, Settings s = null)
+        public AttractGhosts(List<AttractGhost> takes, IGround ground, Settings s = null, SimRider park = null)
         {
             _ground = ground;
+            _jibs = park?.Jibs; _pipes = park?.Pipes;
             _look = s == null ? RiderLook.Default : Body(s);
             _root = new GameObject("Attract ghosts").transform;
             foreach (var t in takes) Add(t);
@@ -79,6 +83,7 @@ namespace SnowboardAnywhere.Game.UI
             var rider = new SimRider(_ground, null)
             {
                 Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
+                Jibs = _jibs, Pipes = _pipes,
             };
             var mats = Materials();
             var view = new RiderView(_root, mats, _look, rider.Discipline, rider.Goofy, shared: true)
@@ -179,7 +184,7 @@ namespace SnowboardAnywhere.Game.UI
             if (pose)
             {
                 g.Take.take.replay.overlay(g.Rider, s, _ground);
-                g.View.Update(g.Rider, (float)g.Skipped, (s.f & 2) != 0, false);
+                g.View.Update(g.Rider, (float)g.Skipped, (s.f & 2) != 0, s.trick?.Grab == true);
                 g.Skipped = 0; g.Posed = true;
             }
             // between full updates further out: slide by the change of position

@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     public sealed class ReplayRideTests
     {
         const float Dt = 1f / 60;
+        static readonly string[] OwnTracks = { "board tracks", "boot skid tracks" };
         App _app;
 
         [SetUp] public void TestProfile() => App.TestProfile = true;
@@ -110,7 +111,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(Replays.Recording.start, Replays.Viewer.Time, 1e-9, "under 30 s recorded: from the start");
             for (int i = 0; i < 60; i++)
             {
-                r.Pressing = true; // the overlay's own Pressing false keeps the meter down (TS !plan.replay)
+                r.Pressing = true; // the ride's own press is not the recording's
                 Rides.ReplayFrame(Dt, default);
                 var s = Replays.Recording.at(Replays.Viewer.Time);
                 Assert.AreEqual(s.x, r.X, 1e-9, "the recorded moment on the rider");
@@ -283,17 +284,54 @@ namespace SnowboardAnywhere.Game.App.Tests
             Rides.CloseReplay();
         }
 
+        /// <summary>the quads of his own track that are drawn: those that join two sections</summary>
+        int DrawnQuads()
+        {
+            int n = 0;
+            foreach (var f in _app.Scene.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!OwnTracks.Contains(f.name)) continue;
+                var idx = f.sharedMesh.GetIndices(0);
+                for (int i = 0; i < idx.Length; i += 6) if (idx[i] != idx[i + 1]) n++;
+            }
+            return n;
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheTrackIsCutAsTheReplayRides()
+        {
+            yield return Boot();
+            Ride(240, new Sim.Input { Tuck = true, Grab = true });
+            Assert.True(Replays.Recording.samples.Last().trick.Grab, "the grab he held is recorded");
+            int whole = DrawnQuads();
+            Assert.Greater(whole, 0, "he cut a track");
+            Rides.OpenReplay();
+            View();
+            int first = DrawnQuads();
+            Assert.Less(first, whole / 2, "at the start of the recording most of it is not cut yet");
+            for (int i = 0; i < 120; i++) View();
+            int half = DrawnQuads();
+            Assert.That(half, Is.GreaterThan(first).And.LessThan(whole), "two seconds on, more of it is");
+            Rides.CloseReplay();
+            Assert.AreEqual(whole, DrawnQuads(), "closed: all of it is back");
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator RewindLandsOnTheSnowEarlier()
         {
             yield return Boot();
             Ride(240, new Sim.Input { Tuck = true });
             double end = Replays.Recording.end;
+            int cut = DrawnQuads();
             RewindHeld(30);
             Assert.True(Replays.Rewinding);
             Assert.AreEqual(1, Replays.Rewind.Back, 1e-3, "back twice as fast as it is held");
+            int shown = DrawnQuads();
+            Assert.Less(shown, cut, "the track he rewinds over is not cut yet");
             Rides.LandRewind();
             Assert.False(Replays.Rewinding);
+            _app.Scene.LateFrame(Dt, RideView.Riding);
+            Assert.That(DrawnQuads(), Is.InRange(1, shown), "and gone once he lands before it");
             var last = Replays.Recording.samples.Last();
             Assert.That(last.t, Is.LessThanOrEqualTo(end - 0.95), "the recording cut where the rider lands");
             Assert.AreEqual(last.x, Rider.X, 1e-9);

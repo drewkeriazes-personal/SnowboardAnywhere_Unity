@@ -61,6 +61,8 @@ namespace SnowboardAnywhere.Sim
         public bool Homing;
         /// <summary>the half turns the board has come round since it was along his travel (+ right)</summary>
         public int Halves;
+        /// <summary>it is a recorded grind shown on him, not one he rides: the game does not slow for it</summary>
+        public bool Shown;
         /// <summary>counts up at every 90 degrees it passes</summary>
         public int Quarters;
         /// <summary>he left the last jib with the board turned or turning, and lands as it is</summary>

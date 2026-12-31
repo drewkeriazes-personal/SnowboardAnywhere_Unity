@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// A replay frame: the ghost fields plus what the pose needs (heading, velocity, lean, flip, squat, jump charge, on foot, hard
-    /// carve, crash fall and side, the pump's hips).
+    /// carve, crash fall and side, the pump's hips, and what a trick adds).
     /// </summary>
     [JsonObject(MemberSerialization.OptIn)]
     public sealed class ReplaySample : GhostSample
@@ -14,17 +18,41 @@ namespace SnowboardAnywhere.Sim
         [JsonProperty] public double hd, vx, vy, vz, ln, fl, sq, jc, on, hc, cf, cs;
         /// <summary>a key TS takes have none of: written only when it is not 0, and 0 when a take lacks it</summary>
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public double ph;
+        /// <summary>null in a take from before it was kept, or one of plain riding</summary>
+        public TrickPose trick;
+        /// <summary>the trick's values as a file has them, beside the sample's own; held only while one is read or written</summary>
+        [JsonExtensionData] Dictionary<string, JToken> _saved;
 
-        /// <summary>rider `r` now, stamped `t`</summary>
-        public static ReplaySample of(Rider r, bool tuck, double t) => new ReplaySample
+        [OnSerializing]
+        void Writing(StreamingContext _) => _saved = trick?.Fields().ToDictionary(f => f.key, f => (JToken)f.value);
+
+        [OnSerialized]
+        void Written(StreamingContext _) => _saved = null;
+
+        [OnDeserialized]
+        void WasRead(StreamingContext _)
+        {
+            if (_saved == null) return;
+            trick = TrickPose.Read(k => _saved.TryGetValue(k, out var v) ? GameJson.Num(v) ?? 0 : 0);
+            _saved = null;
+        }
+
+        /// <summary>rider `r` now, stamped `t`, with his input's tuck and grab</summary>
+        public static ReplaySample of(Rider r, bool tuck, double t, bool grab = false) => new ReplaySample
         {
             t = t, x = r.X, y = r.Y, z = r.Z, h = r.BoardYaw, lg = r.LateralG, e = r.EdgeAngle, f = flags(r, tuck),
             hd = r.Heading, vx = r.Vx, vy = r.Vy, vz = r.Vz, ln = r.Lean, fl = r.Flip, sq = r.Squat, jc = r.JumpCharge,
             on = r.IsOnFoot ? 1 : 0, hc = r.HardCarve, cf = r.CrashFall, cs = r.CrashSide, ph = r.Legs.Hips,
+            trick = TrickPose.Of(r, grab),
         };
 
         /// <summary>a separate sample with the same fields</summary>
-        public ReplaySample Copy() => (ReplaySample)MemberwiseClone();
+        public ReplaySample Copy()
+        {
+            var c = (ReplaySample)MemberwiseClone();
+            c.trick = trick?.Copy();
+            return c;
+        }
     }
 
     /// <summary>
@@ -47,30 +75,28 @@ namespace SnowboardAnywhere.Sim
         /// <summary>session time recorded so far (s)</summary>
         public double t;
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
-        readonly ReplaySample cur = new ReplaySample();
+        readonly ReplaySample cur = new ReplaySample { trick = new TrickPose() };
 
         // TS starts the timer full (acc = DT), so the first step records the starting pose
         public Replay() => sampler.RestartOnNextStep();
 
         // the rider fields a frame drives, saved and put back around a replay or rewind frame (TS FIELDS)
         bool overlaid;
-        double sx, sy, sz, svx, svy, svz, sHeading, sBoardYaw, sLateralG, sEdge, sLean, sFlip, sSquat, sJumpCharge, sCrashed, sSpeed, sTurnRate, sPressBalance, sHardCarve, sCrashFall, sCrashSide;
-        bool sOnGround, sOnFoot, sSwitch, sGoofy, sPressing;
+        double sx, sy, sz, svx, svy, svz, sHeading, sBoardYaw, sLateralG, sEdge, sLean, sFlip, sSquat, sJumpCharge, sCrashed, sSpeed, sTurnRate, sHardCarve, sCrashFall, sCrashSide;
+        bool sOnGround, sOnFoot, sSwitch, sGoofy;
         readonly double[] savedN = new double[3];
-        JibShape savedJib, savedNext;
-        BodyLead savedLead;
+        TrickStash savedTrick;
         SkateState savedSkate;
-        BodyWeight savedWeight;
         WeightAcross savedAcross;
         PumpLegs savedLegs;
         readonly PipeState savedPipe = new PipeState();
 
         /// <summary>One fixed sim step of recording (hook to Rider.OnStep).</summary>
-        public void step(Rider r, bool tuck)
+        public void step(Rider r, bool tuck, bool grab = false)
         {
             t += Tuning.Step;
             if (!sampler.Step()) return;
-            samples.Add(ReplaySample.of(r, tuck, t));
+            samples.Add(ReplaySample.of(r, tuck, t, grab));
             if (samples.Count <= MAX + 1200) return;
             samples.RemoveRange(0, 1200);
             faults.RemoveAll(f => f.t < start);
@@ -113,6 +139,7 @@ namespace SnowboardAnywhere.Sim
             c.lg = L(a.lg, b.lg); c.e = L(a.e, b.e); c.vx = L(a.vx, b.vx); c.vy = L(a.vy, b.vy); c.vz = L(a.vz, b.vz);
             c.ln = L(a.ln, b.ln); c.fl = L(a.fl, b.fl); c.sq = L(a.sq, b.sq); c.jc = L(a.jc, b.jc); c.hc = L(a.hc, b.hc);
             c.ph = L(a.ph, b.ph);
+            c.trick.Between(a.trick, b.trick, k);
             c.cf = early ? a.cf : b.cf; c.cs = early ? a.cs : b.cs; c.f = early ? a.f : b.f; c.on = early ? a.on : b.on;
             return c;
         }
@@ -141,10 +168,10 @@ namespace SnowboardAnywhere.Sim
             {
                 sx = r.X; sy = r.Y; sz = r.Z; svx = r.Vx; svy = r.Vy; svz = r.Vz; sHeading = r.Heading; sBoardYaw = r.BoardYaw; sOnGround = r.OnGround;
                 sLateralG = r.LateralG; sEdge = r.Edge; sLean = r.Lean; sFlip = r.Flip; sSquat = r.Squat; sJumpCharge = r.JumpCharge; sCrashed = r.Crashed;
-                sSpeed = r.Speed; sOnFoot = r.IsOnFoot; sTurnRate = r.TurnRate; sSwitch = r.Switch; sGoofy = r.Goofy; sPressBalance = r.PressBalance;
-                sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
+                sSpeed = r.Speed; sOnFoot = r.IsOnFoot; sTurnRate = r.TurnRate; sSwitch = r.Switch; sGoofy = r.Goofy;
+                sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
                 Array.Copy(r.Normal, savedN, 3);
-                savedJib = r.Rail.Jib; savedNext = r.Rail.Next; savedLead = r.BodyLead; savedWeight = r.BodyWeight; savedAcross = r.WeightAcross;
+                savedTrick = TrickStash.Of(r); savedAcross = r.WeightAcross;
                 savedPipe.Take(r.Pipe); savedSkate = r.Skate; savedLegs = r.Legs;
                 overlaid = true;
             }
@@ -153,12 +180,12 @@ namespace SnowboardAnywhere.Sim
             r.Legs.Hips = s.ph;
             r.EdgeTarget = r.Edge; r.LeanTarget = r.Lean; r.TurnRate = 0; // BUG-056: the steer target and turn rate are not recorded
             r.Switch = (s.f & 8) != 0; r.Goofy = (s.f & 16) != 0; // FEAT-139
-            r.BodyLead = default; r.BodyWeight = default; r.WeightAcross = default; // nor is how his body leads the board, nor his weight
+            r.WeightAcross = default; // nor is his weight on the edge
             r.Skate = SkateState.None; // nor is the skating: both feet are in
-            r.PressBalance = 0; r.Pressing = false; // FEAT-140: the balance is not recorded
-            r.Rail.Jib = r.Rail.Next = null; // nor the grind: the replayed rider is not on the rail he left, or coming onto it
             r.Crashed = (s.f & 4) != 0 ? 0.5 : 0; r.CrashFall = s.cf; r.CrashSide = s.cs; // FEAT-148
             r.Speed = Geom2D.Length(s.vx, s.vy); r.IsOnFoot = s.on != 0;
+            TrickStash.Plain(r);
+            s.trick?.PutOn(r);
             pack.groundNormal(s.x, s.y, r.Normal);
             PipeRide.Replayed(r);
         }
@@ -168,10 +195,10 @@ namespace SnowboardAnywhere.Sim
             if (!overlaid) return;
             r.X = sx; r.Y = sy; r.Z = sz; r.Vx = svx; r.Vy = svy; r.Vz = svz; r.Heading = sHeading; r.BoardYaw = sBoardYaw; r.OnGround = sOnGround;
             r.LateralG = sLateralG; r.Edge = sEdge; r.Lean = sLean; r.Flip = sFlip; r.Squat = sSquat; r.JumpCharge = sJumpCharge; r.Crashed = sCrashed;
-            r.Speed = sSpeed; r.IsOnFoot = sOnFoot; r.TurnRate = sTurnRate; r.Switch = sSwitch; r.Goofy = sGoofy; r.PressBalance = sPressBalance;
-            r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
+            r.Speed = sSpeed; r.IsOnFoot = sOnFoot; r.TurnRate = sTurnRate; r.Switch = sSwitch; r.Goofy = sGoofy;
+            r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
             Array.Copy(savedN, r.Normal, 3);
-            r.Rail.Jib = savedJib; r.Rail.Next = savedNext; savedJib = savedNext = null; r.BodyLead = savedLead; r.BodyWeight = savedWeight; r.WeightAcross = savedAcross;
+            savedTrick.PutBack(r); savedTrick = default; r.WeightAcross = savedAcross;
             r.Pipe.Take(savedPipe); r.Skate = savedSkate; r.Legs = savedLegs;
             overlaid = false;
         }

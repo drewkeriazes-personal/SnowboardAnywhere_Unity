@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how near he is to going over (<see cref="Tipping.Near"/>)</summary>
         public readonly double Near;
 
-        BodyWeight(double across, double along, double pushAcross, double pushAlong, double work, double near = 0)
+        internal BodyWeight(double across, double along, double pushAcross, double pushAlong, double work, double near = 0)
         {
             Near = near;
             Across = across; Along = along; PushAcross = pushAcross; PushAlong = pushAlong; Work = work;

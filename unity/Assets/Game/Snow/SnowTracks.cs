@@ -84,6 +84,26 @@ namespace SnowboardAnywhere.Game.Snow
             }
         }
 
+        /// <summary>the ride recording's clock (s): the player's sections laid from here on carry it</summary>
+        public double Now { set { foreach (var l in Own) l.Now = value; } }
+
+        /// <summary>
+        /// the player's own tracks as they were at `time` on the recording's clock, so a replayed rider cuts his line and does not
+        /// follow it; infinity: all of them. The other riders' stay
+        /// </summary>
+        public void ShowAt(double time)
+        {
+            foreach (var l in Own) l.ShowAt(time);
+        }
+
+        /// <summary>he rewound to `time`: what he cut after it is gone</summary>
+        public void Undo(double time)
+        {
+            foreach (var l in Own) l.Undo(time);
+        }
+
+        IEnumerable<TrackLane> Own => lanes.Concat(bootLanes);
+
         /// <summary>the other riders' tracks this frame, round the player at (px, py) (pack metres); uploaded by the next Update</summary>
         public void LayCrowd(IReadOnlyList<CrowdTrackWriter> riders, double px, double py)
         {

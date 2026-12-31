@@ -68,10 +68,10 @@ namespace SnowboardAnywhere.Game.App
 
         Rider Rider => _scene.Session.Rider;
 
-        /// <summary>the session's rider recorded at each of its sim steps, with the frame's tuck</summary>
+        /// <summary>the session's rider recorded at each of its sim steps, with the frame's tuck and grab</summary>
         public void Record(RideSession session)
         {
-            session.Rider.OnStep += () => Recording.step(session.Rider, _scene.Driver.Tuck);
+            session.Rider.OnStep += () => Recording.step(session.Rider, _scene.Driver.Tuck, _scene.Driver.Grab);
             session.Rider.Landed += Recording.Mark;
             session.Steps.Log = Inputs = new RunLog(session.Rider, session.Ground);
         }
@@ -106,6 +106,7 @@ namespace SnowboardAnywhere.Game.App
             var rig = _scene.Rig;
             if (rig != null && rig.mode == CameraMode.free) rig.mode = rig.home;
             _scene.SetReplayHour(null);
+            _scene.Tracks.ShowAt(double.PositiveInfinity);
             _scene.PhotoFov = 0;
             _scene.CameraOverride = null;
             rig?.Snap(); // from the recording back to where he stands
@@ -148,7 +149,7 @@ namespace SnowboardAnywhere.Game.App
         void Show(ReplaySample s, double dt)
         {
             if (s != null) Recording.overlay(Rider, s, _scene.Session.RiderGround);
-            _scene.Replayed(dt, s != null && (s.f & 2) != 0, s?.t ?? double.NaN);
+            _scene.Replayed(dt, s != null && (s.f & 2) != 0, s?.trick?.Grab == true, s?.t ?? double.NaN);
         }
 
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>
@@ -222,7 +223,8 @@ namespace SnowboardAnywhere.Game.App
         {
             Rewinding = false;
             bool landed = Rewind.Land(Recording, Rider, _scene.Session.RiderGround);
-            if (landed) Inputs.Truncate(Recording.t); else Inputs.Break();
+            if (landed) { _scene.Tracks.Undo(Recording.t); Inputs.Truncate(Recording.t); }
+            else { _scene.Tracks.ShowAt(double.PositiveInfinity); Inputs.Break(); }
             return landed;
         }
 

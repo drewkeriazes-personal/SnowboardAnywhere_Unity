@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.App
             KeysNoteShown?.Invoke();
         }
 
-        /// <summary>after the ride frame (under a replay the overlay's Pressing false keeps the meter down, TS's `!plan.replay`)</summary>
+        /// <summary>after the ride frame (a replay shows no meter: the balance is not his to hold)</summary>
         public void Frame(double dt, RunStats stats, bool outrunRunning, bool eating, bool replaying)
         {
             var session = _scene.Session;
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
                 LiftNearby = lift?.nearby != null,
-                RailAhead = Sim.RailAim.Ahead(r), OnRail = r.Grinding && Sim.RailAim.Helps(r), Swings = Sim.Swing.On(r), Soaks = r.LandTune.On,
+                RailAhead = Sim.RailAim.Ahead(r), OnRail = !replaying && r.Grinding && Sim.RailAim.Helps(r), Swings = Sim.Swing.On(r), Soaks = r.LandTune.On,
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);

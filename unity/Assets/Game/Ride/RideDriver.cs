@@ -126,6 +126,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         public Rider Rider => Session?.Rider;
         public bool Tuck => LastInput != null && LastInput.Tuck;
+        public bool Grab => LastInput != null && LastInput.Grab;
         public bool OnLift => Session != null && Session.OnLift;
         public bool LiftAirborne => OnLift && Session.Lift.airborneRide;
 

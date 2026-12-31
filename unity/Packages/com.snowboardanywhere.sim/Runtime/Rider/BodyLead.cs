@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the board turned under him in the air, his chest left along his travel: how far</summary>
         public readonly double Under;
 
-        BodyLead(double chest, double head, double under) { Chest = chest; Head = head; Under = under; }
+        internal BodyLead(double chest, double head, double under) { Chest = chest; Head = head; Under = under; }
 
         /// <summary>of the step just taken; `rate` is the air's spin (rad/s, 0 on the snow)</summary>
         internal static BodyLead Of(Rider r, double rate)
