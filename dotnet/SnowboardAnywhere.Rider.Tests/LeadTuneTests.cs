@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Rider.Tests
 
         [TestCase(null, 0.8f)]
         [TestCase("sway=0.5", 0.5f)]
-        [TestCase("sway=9", 1.2f)]
+        [TestCase("sway=9", 1f)]
         [TestCase("sway=0.1", 0.3f)]
         [TestCase("sway=0", 0f)]
         public void HowLongHisBodyTakesToSway(string text, float seconds) => Assert.That(LeadTune.Parse(text).Sway, Is.EqualTo(seconds));

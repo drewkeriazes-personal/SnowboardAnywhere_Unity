@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the most each knob takes (s): the TS sliders' ends</summary>
         public const float MaxUpper = 0.4f, MaxHips = 0.3f, MaxLag = 0.3f;
         /// <summary>the most of <see cref="Sway"/> (s), and the least that is not none</summary>
-        public const float MaxSway = 1.2f, LeastSway = 0.3f;
+        public const float MaxSway = 1, LeastSway = 0.3f;
         /// <summary>the most of <see cref="Balance"/></summary>
         public const float MaxBalance = 2;
 

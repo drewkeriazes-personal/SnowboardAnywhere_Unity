@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Settings.Tests
             s["bodySwayTime"] = 0.5;
             Assert.AreEqual(0.5f, SceneLook.Of(s, None, null).BodySway);
             s["bodySwayTime"] = 9.0; // a hand edit
-            Assert.AreEqual(1.2f, SceneLook.Of(s, None, null).BodySway);
+            Assert.AreEqual(1f, SceneLook.Of(s, None, null).BodySway);
             s["bodySway"] = false;
             Assert.AreEqual(0f, SceneLook.Of(s, None, null).BodySway);
         }

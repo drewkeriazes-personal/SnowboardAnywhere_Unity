@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
-        public void AFullSwingTakesTheTimeSetTheSameToHisToesAndHisHeels([Values(0.4f, 0.6f, 0.8f, 1, 1.2f)] float time)
+        public void AFullSwingTakesTheTimeSetTheSameToHisToesAndHisHeels([Values(0.4f, 0.6f, 0.8f, 1)] float time)
         {
             float toes = Takes(time, -Full, Full), heels = Takes(time, Full, -Full);
             TestContext.WriteLine($"{time} set: {toes:F2} s to his toes, {heels:F2} s to his heels");

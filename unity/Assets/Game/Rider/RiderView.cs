@@ -270,7 +270,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Grind.Weight(r, out double railAcross, out _);
             if (live) phi += Facing * (float)railAcross * RailLean + balance.Now.Lean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
-            leanF.Ease(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE, BoardFollow.Accel);
+            leanF.Ease(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE,
+                Mathf.Lerp(BoardFollow.Accel, BodySway.Push, Sway.Wait));
             // a brake leans him against what stops him, and on a rail or in the air there is no edge to go over to
             bool sways = live && Board && Swing.On(r) && !r.Grinding && !r.Triggers.Flat;
             LeanAngle = Sway.Lean(leanF.x, sways ? 1 - Mathf.Clamp01((float)r.BrakeAmt) : 0, dt);

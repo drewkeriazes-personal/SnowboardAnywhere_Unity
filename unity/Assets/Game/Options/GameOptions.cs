@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
                 "the body's lead and the board's lag over the defaults, seconds, how much his balancing shows and how long his body sways, e.g. "
-                + "upper=0.2,hips=0.12,lag=0.08,balance=1,sway=0.8 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2, sway 0 or 0.3 to 1.2; RiderBody.LeadTune)"),
+                + "upper=0.2,hips=0.12,lag=0.08,balance=1,sway=0.8 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2, sway 0 or 0.3 to 1; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("nosnowpads", OptionKind.Flag, false, "the near trees' snow in round patches, not along the branches"),

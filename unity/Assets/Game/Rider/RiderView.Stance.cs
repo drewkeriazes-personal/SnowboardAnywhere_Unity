@@ -200,7 +200,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             // laid over on his toes he drives the hips in and keeps the chest up; folded there, the pelvis lies along the turn's
             // load and the jacket's hem hangs dead
             float chestUp = Smooth(0, DEEP_FROM, LeanAngle);
-            float fold = Mathf.Clamp(to * Mathf.Rad2Deg, 0, Mathf.Max(0, BackMost - leans)) * (1 - chestUp);
+            // swaying over he is not in balance yet: his chest is back already, and he folds as he settles
+            float fold = Mathf.Clamp(to * Mathf.Rad2Deg, 0, Mathf.Max(0, BackMost - leans)) * (1 - chestUp) * (1 - Sway.Behind);
             if (stanceFresh) foldF.Snap(fold); else foldF.To(fold, StanceLag, dt);
             stanceFresh = false;
             fold = foldF.x;

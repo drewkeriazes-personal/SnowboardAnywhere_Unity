@@ -309,7 +309,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// much to his toes as to his heels, with his boots in the bindings and his legs over the deck all the way
         /// </summary>
         [Test]
-        public void TheBoardGoesFirstAndHisBodySwaysOverAfterIt([Values(0.3f, 0.8f, 1.2f)] float time)
+        public void TheBoardGoesFirstAndHisBodySwaysOverAfterIt([Values(0.3f, 0.8f, 1)] float time)
         {
             var r = OnThePlane(14, SnowTriggers.Dig);
             var view = View();
@@ -324,26 +324,29 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             {
                 int side = t % 2 == 0 ? 1 : -1;
                 input.Steer = side;
-                float board = -1, body = -1, chest = -1, gap = 0;
+                float board = -1, body = -1, chest = -1, gap = 0, furthest = float.NegativeInfinity, back = 0;
                 var o = new PoseRun();
                 for (int i = 0; i < 90; i++)
                 {
                     Step(r, view, input);
                     var line = view.Group.InverseTransformVector(view.Rig[B.Spine2].position - view.Rig[B.Hips].position);
-                    float at = i / 60f;
+                    float at = i / 60f, over = Mathf.Atan2(line.x, line.y) * Mathf.Rad2Deg * side;
+                    furthest = Mathf.Max(furthest, over);
+                    back = Mathf.Max(back, furthest - over);
                     if (board < 0 && view.BoardRollDrawn * side > 0.02f) board = at;
                     if (body < 0 && view.LeanAngle * side > 0.02f) body = at;
                     if (chest < 0 && view.LeanAngle * side + view.Sway.Chest * side > 0.02f) chest = at;
                     gap = Mathf.Max(gap, view.FootGap);
                     if (i % 3 == 0) Measure(view, o, baked);
                     if (i % 6 == 0) TestContext.WriteLine($"  {at:F2} board {view.BoardRollDrawn * Mathf.Rad2Deg,4:F0} " +
-                        $"body {view.LeanAngle * Mathf.Rad2Deg,4:F0} chest {view.Sway.Chest * Mathf.Rad2Deg,4:F0} spine {Mathf.Atan2(line.x, line.y) * Mathf.Rad2Deg,4:F0}");
+                        $"body {view.LeanAngle * Mathf.Rad2Deg,4:F0} chest {view.Sway.Chest * Mathf.Rad2Deg,4:F0} spine {over * side,4:F0}");
                 }
                 chests.Add(chest);
                 string on = $"{time} s, switch {t + 1} ({(side > 0 ? "toes" : "heels")}): board {board:F2}, body {body:F2}, chest {chest:F2} s, " +
-                    $"boots {gap * 100:F1} cm off, legs {o.Worst * 100:F1} cm over the deck";
+                    $"boots {gap * 100:F1} cm off, legs {o.Worst * 100:F1} cm over the deck, chest back {back:F0} deg";
                 TestContext.WriteLine(on);
                 if (!(board >= 0 && board <= body && body < chest)) fails.Add("board, body, chest in order: " + on);
+                if (back > 8) fails.Add("his chest goes over once, not to and fro: " + on);
                 if (gap > 0.01f) fails.Add("boots in the bindings: " + on);
                 if (o.Worst < 0) fails.Add("no leg through the deck: " + on);
             }
