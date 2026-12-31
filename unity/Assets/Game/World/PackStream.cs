@@ -34,11 +34,12 @@ namespace SnowboardAnywhere.Game.World
         /// <summary>m past a tile's side that it stays in to (TS evictBeyond's 3000); the chunks read masks to 2,700 m</summary>
         public const double KeepWithin = 3000;
         /// <summary>
-        /// Frames a tile stays after it was last asked for, however far off: whoever waits for a wide area (a lift line's
-        /// ground) asks again each time, and needs all of it in at once.
+        /// Calls of <see cref="LetGo"/> a tile stays through after it was last asked for, however far off (the ride makes one a
+        /// frame, none while ground is being built): whoever waits for a wide area (a lift line's ground) asks again each time,
+        /// and needs all of it in at once.
         /// </summary>
         public const int KeepAsked = 600;
-        /// <summary>frames between two looks for tiles to let go</summary>
+        /// <summary>calls of <see cref="LetGo"/> between two looks for tiles to let go</summary>
         public const int LetGoEvery = 30;
         int _frame;
 
