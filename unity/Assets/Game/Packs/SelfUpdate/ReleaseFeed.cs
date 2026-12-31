@@ -50,7 +50,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             _downloads = downloads;
             _platform = platform;
             _http = new HttpClient(new TrustedRedirects(inner, trusted));
-            _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "SnowboardAnywhere-unity"); // GitHub's API refuses none
+            // GitHub's API refuses a request without one
+            _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "SnowboardAnywhere-unity");
         }
 
         /// <summary><paramref name="platform"/>: win or mac, as the zips are named</summary>
@@ -109,7 +110,7 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
         /// The release's zip in <paramref name="dir"/>, its sha256 the one in the release's sums. One already there from a
         /// swap that failed is used again when it matches; a download that fails leaves no file.
         /// </summary>
-        public async Task<string> Download(NewRelease release, string dir, Action<Phase, long, long> progress, CancellationToken cancel)
+        public async Task<string> Download(NewRelease release, string dir, Action<long> received, CancellationToken cancel)
         {
             string from = _downloads + release.Version + "/", zip = Path.Combine(dir, release.ZipName);
             string sha = SumOf(await Text(from + SumsName, cancel).ConfigureAwait(false), release.ZipName);
@@ -119,13 +120,15 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
                 {
                     try
                     {
-                        await ReleaseZip.Download(zip, sha, release.Bytes, zip + ".kept", _http, (p, got, all) => { }, cancel).ConfigureAwait(false);
+                        await ReleaseZip.Download(zip, sha, release.Bytes, zip + ".kept", _http, (p, got, all) => { }, cancel)
+                            .ConfigureAwait(false);
                         return zip;
                     }
                     catch (InvalidDataException) { }
                     finally { File.Delete(zip + ".kept"); }
                 }
-                await ReleaseZip.Download(from + release.ZipName, sha, release.Bytes, zip, _http, progress, cancel).ConfigureAwait(false);
+                await ReleaseZip.Download(from + release.ZipName, sha, release.Bytes, zip, _http, (p, got, all) => received(got), cancel)
+                    .ConfigureAwait(false);
                 return zip;
             }
             catch
@@ -165,7 +168,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             var ask = request;
             for (int hop = 0; hop < MaxHops; hop++)
             {
-                if (!_trusted(ask.RequestUri)) throw new HttpRequestException($"not a release address: {ask.RequestUri.GetLeftPart(UriPartial.Path)}");
+                if (!_trusted(ask.RequestUri))
+                    throw new HttpRequestException($"not a release address: {ask.RequestUri.GetLeftPart(UriPartial.Path)}");
                 var answer = await base.SendAsync(ask, cancel).ConfigureAwait(false);
                 var next = answer.Headers.Location;
                 if (!IsRedirect(answer.StatusCode) || next == null) return answer;

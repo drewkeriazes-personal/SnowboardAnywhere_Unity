@@ -57,7 +57,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             var files = new[]
             {
                 "SnowboardAnywhere.exe", "UnityPlayer.dll", "D3D12/D3D12Core.dll", "MonoBleedingEdge/etc/mono.config", "README.txt",
-                "SnowboardAnywhere_Data/level0", WindowsInstall.HelperFile, version == OldVersion ? "SnowboardAnywhere_Data/only-old" : "NewPart/a.dll",
+                "SnowboardAnywhere_Data/level0", WindowsInstall.HelperFile,
+                version == OldVersion ? "SnowboardAnywhere_Data/only-old" : "NewPart/a.dll",
             }.ToDictionary(f => f, f => $"{f} {version}");
             files[WindowsInstall.HelperFile] = StandIn;
             files[WindowsInstall.ListFile] = string.Join("\n", files.Keys.Append(WindowsInstall.ListFile)) + "\n";
@@ -106,8 +107,10 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         public void AssertWhole(string version, string when = "")
         {
             foreach (var (name, text) in Release(version).Concat(Players))
-                Assert.That(File.Exists(Path.Combine(Install, name)) ? File.ReadAllText(Path.Combine(Install, name)) : null, Is.EqualTo(text),
-                    $"{name} {when}");
+            {
+                string path = Path.Combine(Install, name);
+                Assert.That(File.Exists(path) ? File.ReadAllText(path) : null, Is.EqualTo(text), $"{name} {when}");
+            }
         }
     }
 

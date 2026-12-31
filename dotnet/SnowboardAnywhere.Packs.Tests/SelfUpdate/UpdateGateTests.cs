@@ -51,7 +51,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         [Test, Platform("Win")]
         public void ThePlayersArgumentsReachTheRestartedGame()
         {
-            var words = new[] { "-packs", "D:\\my packs\\", "", "a\"b", "c\\\\\"d", "\\\\PC\\packs", "tab\there", "-updateFailed", "it's \"held\"\\" };
+            var words = new[] { "-packs", "D:\\my packs\\", "", "a\"b", "c\\\\\"d", "\\\\PC\\packs",
+                "tab\there", "-updateFailed", "it's \"held\"\\" };
             IntPtr read = CommandLineToArgvW("game.exe " + ProcessArgs.Join(words), out int count);
             var back = Enumerable.Range(1, count - 1).Select(i => Marshal.PtrToStringUni(Marshal.ReadIntPtr(read, i * IntPtr.Size)));
             Assert.That(back, Is.EqualTo(words));

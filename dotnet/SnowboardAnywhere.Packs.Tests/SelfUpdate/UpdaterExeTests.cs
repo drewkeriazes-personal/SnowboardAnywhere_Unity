@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         static string Updater()
         {
             var bin = new DirectoryInfo(AppContext.BaseDirectory); // .../SnowboardAnywhere.Packs.Tests/bin/<configuration>/net8.0
-            return Path.Combine(bin.Parent.Parent.Parent.Parent.FullName, "SnowboardAnywhere.Updater", "bin", bin.Parent.Name, "net462", "updater.exe");
+            return Path.Combine(bin.Parent.Parent.Parent.Parent.FullName,
+                "SnowboardAnywhere.Updater", "bin", bin.Parent.Name, "net462", "updater.exe");
         }
 
         [SetUp]

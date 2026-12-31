@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         {
             Unpack(FakeGame.Zip());
             Assert.That(File.ReadAllText(Path.Combine(_game.Folder.New, "SnowboardAnywhere_Data", "my-notes.txt")), Is.EqualTo("my notes"));
-            Assert.That(File.Exists(Path.Combine(_game.Folder.New, "SnowboardAnywhere_Data", "only-old")), Is.False, "the old release's own file");
+            Assert.That(File.Exists(Path.Combine(_game.Folder.New, "SnowboardAnywhere_Data", "only-old")), Is.False,
+                "the old release's own file");
             Assert.That(File.Exists(Path.Combine(_game.Folder.New, "flutter-big.bat")), Is.False, "beside the game: never touched");
             Assert.That(new InstallSwap(_game.Folder).Run(), Is.Null);
             _game.AssertWhole(FakeGame.NewVersion);
@@ -57,10 +58,12 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         [TestCase("SnowboardAnywhere-Unity-0.4.5-win/..\\escape.txt")]
         [TestCase("SnowboardAnywhere-Unity-0.4.5-win/../n\u200dew/escape.txt")]
         [TestCase("another-folder/escape.txt")]
-        public void AnEntryOutsideTheFolderIsRefused(string entry) => Refused<InvalidDataException>(FakeGame.Zip(null, null, entry), "unsafe path");
+        public void AnEntryOutsideTheFolderIsRefused(string entry) =>
+            Refused<InvalidDataException>(FakeGame.Zip(null, null, entry), "unsafe path");
 
         [Test]
-        public void AZipOfAnotherVersionIsRefused() => Refused<InvalidDataException>(FakeGame.Zip(top: FakeGame.Top("0.4.6")), "unsafe path");
+        public void AZipOfAnotherVersionIsRefused() =>
+            Refused<InvalidDataException>(FakeGame.Zip(top: FakeGame.Top("0.4.6")), "unsafe path");
 
         [Test]
         public void AMissingFileIsRefused()
@@ -72,7 +75,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
 
         [Test]
         public void AFileNotOnTheListIsRefused() =>
-            Refused<InvalidDataException>(FakeGame.Zip(null, null, FakeGame.Top(FakeGame.NewVersion) + "/extra.dll"), "not whole: extra.dll");
+            Refused<InvalidDataException>(FakeGame.Zip(null, null, FakeGame.Top(FakeGame.NewVersion) + "/extra.dll"),
+                "not whole: extra.dll");
 
         [TestCase("NewPart/a.dll")]
         [TestCase("NewPart")]

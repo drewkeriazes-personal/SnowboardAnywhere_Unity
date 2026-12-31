@@ -31,7 +31,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             _http = new FakeHttp();
             _zip = FakeGame.Zip();
             _http.Text(Latest, Answer("0.4.5"));
-            _http.Text(Files + "SHA256SUMS.txt", $"{FakePack.Sha(_zip)}  {ZipName}\n{new string('1', 64)}  SnowboardAnywhere-Unity-0.4.5-mac.zip\n");
+            _http.Text(Files + "SHA256SUMS.txt", $"{FakePack.Sha(_zip)}  {ZipName}\n"
+                + $"{new string('1', 64)}  SnowboardAnywhere-Unity-0.4.5-mac.zip\n");
             Redirect(Files + ZipName, Assets + "zip?sig=1");
             _http.Bytes(Assets + "zip?sig=1", _zip);
         }
@@ -44,7 +45,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
             _game.Dispose();
         }
 
-        static string Answer(string tag) => $"{{\"tag_name\":\"{tag}\",\"assets\":[{{\"name\":\"SnowboardAnywhere-Unity-{tag}-win.zip\",\"size\":1000,"
+        static string Answer(string tag) => $"{{\"tag_name\":\"{tag}\",\"assets\":["
+            + $"{{\"name\":\"SnowboardAnywhere-Unity-{tag}-win.zip\",\"size\":1000,"
             + "\"browser_download_url\":\"https://example.test/never.zip\"}]}";
 
         void Redirect(string from, string to) => _http.routes[from] = () =>
@@ -55,7 +57,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         };
 
         UpdateRun Run(string installed = FakeGame.OldVersion) =>
-            _run = new UpdateRun(WindowsInstall.Find(_game.Install), ReleaseFeed.GitHub("win", _http), installed);
+            _run = new UpdateRun(WindowsInstall.Find(_game.Install),
+                ReleaseFeed.GitHub("win", _http), installed);
 
         async Task<UpdateRun> Ran(string installed = FakeGame.OldVersion)
         {
@@ -181,7 +184,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         public async Task PlayNowDropsTheDownload()
         {
             var slow = new SlowStream(_zip, 10);
-            _http.routes[Assets + "zip?sig=1"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(slow) };
+            _http.routes[Assets + "zip?sig=1"] = () =>
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(slow) };
             var run = Run();
             var done = run.Start();
             await slow.reached.Task;

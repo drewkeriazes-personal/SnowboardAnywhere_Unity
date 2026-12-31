@@ -41,8 +41,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             var found = new HashSet<string>(FilesUnder(Folder.New, ""), StringComparer.OrdinalIgnoreCase);
             foreach (string need in new[] { UpdateFolder.Exe, HelperFile })
                 if (!listed.Contains(need)) throw new InvalidDataException($"the update has no {need}");
-            string odd = listed.Except(found, StringComparer.OrdinalIgnoreCase).Concat(found.Except(listed, StringComparer.OrdinalIgnoreCase))
-                .FirstOrDefault();
+            listed.SymmetricExceptWith(found);
+            string odd = listed.FirstOrDefault();
             if (odd != null) throw new InvalidDataException($"the update is not whole: {odd}");
         }
 

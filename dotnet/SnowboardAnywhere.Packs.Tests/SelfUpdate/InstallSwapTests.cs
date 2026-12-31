@@ -85,7 +85,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         public void AHeldFileIsTriedAgain()
         {
             int refused = 0;
-            var files = new FaultyFiles((n, to) => to.EndsWith("SnowboardAnywhere_Data") && refused++ < 2 ? new IOException("held") : null, tries: 3);
+            var files = new FaultyFiles((n, to) =>
+                to.EndsWith("SnowboardAnywhere_Data") && refused++ < 2 ? new IOException("held") : null, tries: 3);
             Assert.That(new InstallSwap(_game.Folder, files).Run(), Is.Null);
             _game.AssertWhole(FakeGame.NewVersion);
         }
@@ -129,7 +130,8 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         [Test]
         public void AFullDiskChangesNothing()
         {
-            var files = new FaultyFiles((n, to) => to == _game.Folder.StandIn ? new IOException("There is not enough space on the disk.") : null);
+            var files = new FaultyFiles((n, to) =>
+                to == _game.Folder.StandIn ? new IOException("There is not enough space on the disk.") : null);
             Assert.That(new InstallSwap(_game.Folder, files).Run(), Does.Contain("space"));
             _game.AssertWhole(FakeGame.OldVersion);
         }

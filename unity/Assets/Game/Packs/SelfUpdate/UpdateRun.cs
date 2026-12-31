@@ -88,8 +88,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             // held from here to the game's exit, so a second copy of the game started meanwhile leaves the folder alone
             _lock = folder.TryLock() ?? throw new IOException("another copy of the game is updating");
             folder.Clear(keep: _release.ZipName);
-            string zip = await _feed.Download(_release, folder.Dir, (phase, received, total) => Interlocked.Exchange(ref _received, received),
-                _cancel.Token).ConfigureAwait(false);
+            string zip = await _feed.Download(_release, folder.Dir, got => Interlocked.Exchange(ref _received, got), _cancel.Token)
+                .ConfigureAwait(false);
             _step = (int)UpdateStep.Unpacking;
             _install.Unpack(zip, _release.Top, _cancel.Token);
             _cancel.Token.ThrowIfCancellationRequested();

@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
             release && !driven && string.IsNullOrEmpty(userDir) && args.Where(IsOption).All(IsOrdinary);
 
         // '-' then a letter: "-9.6" is a value
-        static bool IsOption(string word) => word.TrimStart('-') is var name && name.Length > 0 && name.Length < word.Length && char.IsLetter(name[0]);
+        static bool IsOption(string word) =>
+            word.TrimStart('-') is var name && name.Length > 0 && name.Length < word.Length && char.IsLetter(name[0]);
 
         static bool IsOrdinary(string word)
         {
