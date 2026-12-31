@@ -13,13 +13,12 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
-    /// The menu riders that take turns (index.json `cast`), and Vail's own: one or two close at a time and three or four far
-    /// out, over the real takes, the shot's frame and the terrain. TheTurns prints when each rider is in view.
+    /// The menu riders on a shared cycle (index.json `cast`), and Vail's own: four friends who drop in together, doing tricks,
+    /// and again on their next lap, over the real takes, the shot's frame and the terrain. TheGroup prints when each is in view.
     /// </summary>
     public sealed class AttractCastTests
     {
-        /// <summary>nearer than this is close: where AttractGhosts starts to draw a rider as far (its LodM)</summary>
-        const double Close = 250;
+        const int Friends = 4;
         const double Apart = 2.5, Step = 0.25;
         /// <summary>the snow under Vail's menu eye in the pack (m), so the frame is known without one</summary>
         const double VailEyeGround = 3428.99;
@@ -57,14 +56,61 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void VailsCloseRidersComeInFromOutsideTheFrame()
+        public void VailsRidersComeInFromOutsideTheFrame()
+        {
+            var a = Vail(out var shot);
+            foreach (var g in Fitted(a, new ShotView(shot.Pose(0), VailEyeGround, null)))
+                Assert.False(g.fadeIn, $"{g.file} starts in frame: it would fade in from nothing");
+        }
+
+        static bool Down(ReplaySample s) => (s.f & 4) != 0;
+        static bool InAir(ReplaySample s) => (s.f & 1) == 0;
+        /// <summary>more than half his weight on an end, + the nose</summary>
+        static bool Pressed(ReplaySample s) => Math.Abs(s.ln) > 0.5;
+        /// <summary>the board off the way he is going (rad)</summary>
+        static double Off(ReplaySample s) => RiderMath.Wrap(s.h - Math.Atan2(s.vx, s.vy));
+        /// <summary>in the air, on an end, or the board past across, which no turn or speed check does</summary>
+        static bool Tricking(ReplaySample s) => InAir(s) || Pressed(s) || Math.Cos(Off(s)) < 0;
+
+        /// <summary>how far the board comes round in one go on a pressed nose (degrees)</summary>
+        static double NoseTurn(AttractGhost g)
+        {
+            double turned = 0, most = 0;
+            var all = g.take.replay.samples;
+            for (int i = 1; i < all.Count; i++)
+            {
+                turned = !InAir(all[i]) && all[i].ln > 0.5 ? turned + RiderMath.Wrap(Off(all[i]) - Off(all[i - 1])) : 0;
+                most = Math.Max(most, Math.Abs(turned) * 180 / Math.PI);
+            }
+            return most;
+        }
+
+        [Test]
+        public void EveryFriendDoesATrickNearTheMenusEyeAndStaysUp()
         {
             var a = Vail(out var shot);
             var view = new ShotView(shot.Pose(0), VailEyeGround, null);
-            var close = Fitted(a, view).Where(g => g.take.replay.samples.Any(s => view.InFrame(s.x, s.y, s.z + 1)
-                && view.Distance(s.x, s.y, s.z) < Close)).ToList();
-            Assert.That(close.Count, Is.InRange(4, 6), "the riders who take turns");
-            foreach (var g in close) Assert.False(g.fadeIn, $"{g.file} starts in frame: it would fade in from nothing");
+            foreach (var g in a.ghosts)
+            {
+                var all = g.take.replay.samples;
+                Assert.False(all.Any(Down), $"{g.file} falls");
+                double near = all.Count(s => Tricking(s) && view.InFrame(s.x, s.y, s.z + 1) && view.Distance(s.x, s.y, s.z) < 60)
+                    * Replay.SAMPLE_STEPS * Tuning.Step;
+                Assert.That(near, Is.GreaterThan(0.5), $"{g.file}: seconds of tricks within 60 m of the eye");
+            }
+            Assert.That(a.ghosts.Max(NoseTurn), Is.GreaterThan(300), "one of them is a 360 on the nose");
+        }
+
+        [Test]
+        public void TheFriendsDoNotAllTrickAtOnce()
+        {
+            var a = Vail(out var shot);
+            var riders = Fitted(a, new ShotView(shot.Pose(0), VailEyeGround, null));
+            for (double t = 0; t < 2 * riders[0].every; t += Step / 2)
+            {
+                int busy = riders.Select(g => g.poseAt(t)).Count(s => s != null && Tricking(s));
+                Assert.That(busy, Is.LessThan(Friends), $"tricks at {t:F1} s");
+            }
         }
 
         [Test]
@@ -86,7 +132,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// <summary>at both ends of the camera's drift, the start being all of it with Reduce motion on</summary>
         [TestCase(0)]
         [TestCase(0.5)]
-        public void TheTurns(double drift)
+        public void TheGroup(double drift)
         {
             var pack = PackReader.Load(Repo.PackDir("vail"));
             var stream = new PackStream(pack, _ => { });
@@ -103,28 +149,45 @@ namespace SnowboardAnywhere.EngineFree.Tests
             AttractRide.Preload(pack.Fine, a.ghosts.SelectMany(g => g.take.replay.samples.Select(s => (s.x, s.y))).ToList(), start);
 
             var riders = Fitted(a, start);
-            double cycle = riders[0].every, first = double.NaN;
+            double cycle = riders[0].every, first = double.NaN, empty = 0;
             var seen = riders.ToDictionary(g => g.file, _ => "");
-            var wrong = new List<string>();
-            // from the first arrival through two cycles: the first lap, when some have yet to set off, and every one after
-            for (double t = 0; double.IsNaN(first) ? t < cycle : t < first + 2 * cycle; t += Step)
+            // each time the frame fills from empty: how many came, how long all of them were in it, how far apart they got then
+            var groups = new List<(double from, HashSet<string> who, double together, double spread)>();
+            for (double t = 0; double.IsNaN(first) ? t < cycle : t < first + 2 * cycle - Step; t += Step)
             {
-                int close = 0, far = 0;
+                var here = new List<(string file, double x, double y)>();
                 foreach (var g in riders)
                 {
                     var s = g.poseAt(t);
                     bool sees = s != null && view.Sees(s.x, s.y, s.z);
-                    double d = sees ? view.Distance(s.x, s.y, s.z) : 0;
-                    if (sees && d < Close) close++; else if (sees) far++;
+                    if (sees) here.Add((g.file, s.x, s.y));
                     bool open = seen[g.file].EndsWith("-");
                     if (sees != open) seen[g.file] += sees ? $" {t:F1}-" : $"{t:F1}";
                 }
-                if (double.IsNaN(first) && close > 0) first = t;
-                if (!double.IsNaN(first) && (close < 1 || close > 2 || far < 3 || far > 4)) wrong.Add($"{t:F1} s: {close} close, {far} far");
+                if (here.Count == 0) { empty += Step; continue; }
+                if (double.IsNaN(first)) first = t;
+                if (groups.Count == 0 || empty >= 2) groups.Add((t, new HashSet<string>(), 0, 0));
+                empty = 0;
+                var now = groups[groups.Count - 1];
+                now.who.UnionWith(here.Select(r => r.file));
+                if (here.Count == Friends)
+                {
+                    now.together += Step;
+                    now.spread = Math.Max(now.spread, here.Max(r => here.Max(o => Geom2D.Length(r.x - o.x, r.y - o.y))));
+                }
+                groups[groups.Count - 1] = now;
             }
-            foreach (var g in riders) TestContext.WriteLine($"{g.file,-26} sets off {g.delay,4:F1}, in view{seen[g.file]}");
-            Assert.That(first, Is.LessThan(6), "the first rider is soon in");
-            Assert.IsEmpty(wrong, "one or two close and three or four far");
+            foreach (var g in riders) TestContext.WriteLine($"{g.file,-20} sets off {g.delay,4:F1}, in view{seen[g.file]}");
+            foreach (var g in groups)
+                TestContext.WriteLine($"a group at {g.from:F1}: {g.who.Count}, together {g.together:F1} s, {g.spread:F0} m apart at most");
+            Assert.That(first, Is.LessThan(6), "they are soon in");
+            Assert.AreEqual(2 * riders.Count / Friends, groups.Count, "a gap with nobody in it between one group and the next");
+            foreach (var g in groups)
+            {
+                Assert.AreEqual(Friends, g.who.Count, $"the group at {g.from:F1} s");
+                Assert.That(g.together, Is.GreaterThan(6), $"seconds all in view together, from {g.from:F1} s");
+                Assert.That(g.spread, Is.LessThan(60), $"metres from one to another, from {g.from:F1} s");
+            }
         }
 
         static AttractGhost Loaded(string cast)

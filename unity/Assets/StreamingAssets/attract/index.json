@@ -5,28 +5,26 @@
       "back-bowls"
     ],
     "ghosts": [
-      "take-13.json",
-      "take-7.json",
-      "take-12.json",
-      "take-8.json",
-      "take-9.json",
-      "line2-l-yellow-mate.json",
-      "line2-l-orange-lead.json",
-      "line2-l-red-mate.json",
-      "line2-l-purple-mate.json"
+      "crew-1-neon.json",
+      "crew-1-red.json",
+      "crew-1-blue.json",
+      "crew-1-orange.json",
+      "crew-2-blue.json",
+      "crew-2-orange.json",
+      "crew-2-red.json",
+      "crew-2-neon.json"
     ],
     "cast": {
-      "every": 58,
+      "every": 42,
       "delay": {
-        "take-13.json": 0,
-        "take-7.json": 4,
-        "take-12.json": 17,
-        "take-8.json": 27.5,
-        "take-9.json": 43,
-        "line2-l-yellow-mate.json": 0,
-        "line2-l-orange-lead.json": 2,
-        "line2-l-red-mate.json": 2.5,
-        "line2-l-purple-mate.json": 30
+        "crew-1-neon.json": 0,
+        "crew-1-red.json": 1.4,
+        "crew-1-blue.json": 3,
+        "crew-1-orange.json": 3.6,
+        "crew-2-blue.json": 21,
+        "crew-2-orange.json": 22.4,
+        "crew-2-red.json": 24,
+        "crew-2-neon.json": 24.6
       }
     },
     "lastTake": 16,
@@ -53,14 +51,6 @@
           }
         }
       }
-    },
-    "shotGhosts": {
-      "back-bowls": [
-        "line2-l-orange-lead.json",
-        "line2-l-purple-mate.json",
-        "line2-l-red-mate.json",
-        "line2-l-yellow-mate.json"
-      ]
     },
     "engines": {
       "unity": {
