@@ -59,6 +59,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 
         IEnumerator PressCard(string id)
         {
+            // the list is the build's own: the card's release may stand shut
+            foreach (var row in Page.Query<Button>(className: "older").Where(NavScreen.Shown).ToList()) NavScreen.Press(row);
             MenuNav.top.Focus(Page.Q("fun-" + id));
             MenuNav.top.Handle(Intent.select, true);
             yield return null;
@@ -80,7 +82,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(Visibility.Visible, _app.Menu.el.style.visibility.value);
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "the menu has the keys");
             Assert.AreEqual(DisplayStyle.None, link.Q<Label>(className: "news-count").style.display.value, "the page was read");
-            StringAssert.Contains("Challenge ghosts", link.Q<Label>(className: "news-names").text);
+            string names = link.Q<Label>(className: "news-names").text;
+            Assert.IsNotEmpty(names);
+            StringAssert.DoesNotContain("Helmet cam", names, "tried");
         }
 
         [UnityTest, Timeout(600000)]

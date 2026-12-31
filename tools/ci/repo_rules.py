@@ -9,6 +9,7 @@ Fails (exit 1) on:
   - a pointer in docs/wiki-map.md whose path is gone, or whose `path#Symbol` symbol is no longer in that file
     (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer);
   - an added line that is not UTF-8, in any text file;
+  - a change to the game with no line for the What's new page (news_rule.py), each merged card branch by itself;
   - a TS idiom (csharp_rules.py) on an added line of a new .cs file, unless the PR moved the line there from another file.
 Warns only (exit 0), as a GitHub annotation, on an added .cs line with any other TS idiom, with one of several card ids in a comment,
 or over 140 characters.
@@ -22,6 +23,7 @@ import subprocess
 import sys
 
 import csharp_rules
+import news_rule
 
 EM_DASH = "—"
 TRAILERS = [
@@ -118,7 +120,7 @@ def wiki_map_breaks(root="."):
 
 
 def annotate(kind, msg, path=None, line=None):
-    loc = f" file={path},line={line}" if path else ""
+    loc = f" file={path}" + (f",line={line}" if line else "") if path else ""
     print(f"::{kind}{loc}::{msg}")
 
 
@@ -157,7 +159,14 @@ def main():
                          "CLAUDE.md: plain commit messages. Reword it (git rebase, then push with --force-with-lease).")
                 break
 
-    # 5. wiki map pointers
+    # 5. a line for the What's new page
+    for who, path in news_rule.missing(git, a.base, a.head):
+        fails += 1
+        annotate("error", f"{who} changes the game and brings no line for the What's new page. Add news/<card id>.json (news/README.md; a "
+                 "card whose file is already in a release takes a second one, FEAT-923-b.json), or, when a player sees and feels nothing, "
+                 "put `News: none, <why>` (in a batch, `News: none for <card id>, <why>`) on a line of its own in a commit message.", path)
+
+    # 6. wiki map pointers
     for line, msg in wiki_map_breaks():
         fails += 1
         annotate("error", f"Broken pointer in {WIKI_MAP}: {msg}. Point it at the code's new home in this PR.", WIKI_MAP, line)

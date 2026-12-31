@@ -1,0 +1,9 @@
+{
+  "0.4.5": ["FEAT-918", "FEAT-577", "FEAT-915", "FEAT-917", "FEAT-920", "FEAT-910", "FEAT-916", "FEAT-579", "FEAT-578", "FEAT-900", "BUG-276"],
+  "0.4.4": ["rail-turns", "snow-spins", "park-riders", "line-assist", "FEAT-907", "FEAT-908", "FEAT-835"],
+  "0.4.2": ["challenge-ghosts", "landings", "trail-signs", "night-lights"],
+  "0.4.0": ["pumping", "mountain-sounds"],
+  "0.3.40": ["superpipe", "terrain-parks", "snow-triggers", "butters", "gear-room"],
+  "0.2.4": ["replays"],
+  "0.2.0": ["helmet-cam"]
+}

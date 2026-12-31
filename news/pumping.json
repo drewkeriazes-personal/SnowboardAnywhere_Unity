@@ -1,0 +1,9 @@
+{
+  "title": "Pump for speed",
+  "line": "Squat over the top of a roller and let go in the dip to come out faster.",
+  "does": "nothing",
+  "onAtFirst": true,
+  "realisticOnly": true,
+  "keyWords": "{0} to squat",
+  "actions": ["grab"]
+}

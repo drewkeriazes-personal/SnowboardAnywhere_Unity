@@ -1,0 +1,10 @@
+{
+  "title": "Challenge ghosts",
+  "line": "Set a time, then race its ghost. Its trail is fast ice, or fire that slows you down.",
+  "does": "switch",
+  "row": "ghostAbilities",
+  "needs": "timeTrials",
+  "then": "trial",
+  "keyWords": "{0} goes to the nearest course",
+  "actions": ["trial"]
+}

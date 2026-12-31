@@ -21,13 +21,14 @@ MAIN, DYLIB, DATA = APP + "MacOS/SnowboardAnywhere", APP + "Frameworks/UnityPlay
 INFO, SEALS = APP + "Info.plist", APP + "_CodeSignature/CodeResources"
 PAGE = 4096
 ATTRACT = "StreamingAssets/attract/"
+NEWS = "StreamingAssets/whats-new.json"
 
 
 def pictures(code=COMMIT[:16]):
     """The player's own menu picture and its record, in its data folder."""
     looks = {"back-bowls": {"code": code}}
     return {ATTRACT + "index.json": json.dumps({"vail": {"engines": {"unity": {"looks": looks}}}}).encode(),
-            ATTRACT + "vail/unity/back-bowls.jpg": b"jpg"}
+            ATTRACT + "vail/unity/back-bowls.jpg": b"jpg", NEWS: json.dumps({"version": VERSION, "releases": []}).encode()}
 
 
 def signed(sealed=(), text=b"code", cpu=0x0100000C, flags=2, hash_type=2, covers=None, pages=None):
@@ -132,6 +133,13 @@ class CheckZipsTests(unittest.TestCase):
         win = player("win")
         win[f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/Managed/Game.dll"] = "SBA_UPDATE_FEED".encode("utf-16-le")
         self.one(self.check(win=win), "an update test build")
+
+    def test_a_whats_new_page_of_another_build(self):
+        win = player("win")
+        page = f"SnowboardAnywhere-Unity-{VERSION}-win/SnowboardAnywhere_Data/{NEWS}"
+        win[page] = b'{"version": null, "releases": []}'
+        self.one(self.check(win=win), "What's new page was written for None, not 0.2.2")
+        self.one(self.check(win=without(player("win"), NEWS)), NEWS)
 
     def test_a_folder_name_another_download_could_share(self):
         self.one(self.check(win=player("win", top="SnowboardAnywhere-win")), "not the one folder")

@@ -123,10 +123,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
         /// <summary>the page at a resort with nothing built, whose cards say the most</summary>
         static FunSheet Fun(Settings s)
         {
-            var state = new FunState(new SnowboardAnywhere.Sim.MemorySaveStore(), s);
+            var state = new FunState(new SnowboardAnywhere.Sim.MemorySaveStore(), s, FunSheetTests.Shipped);
             var keys = new KeyLabels(s, k => k);
             var world = new FunWorld { Resort = "Park City Mountain" };
-            return new FunSheet { Cards = () => state.Cards(world, keys) };
+            return new FunSheet(FunSheetTests.Shipped) { Cards = () => state.Cards(world, keys) };
         }
 
         [UnityTest, Timeout(600000)]

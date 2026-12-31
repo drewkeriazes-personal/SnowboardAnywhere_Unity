@@ -41,6 +41,7 @@ namespace SnowboardAnywhere.EditorTools
 
         static bool Run(BuildTarget target, string path, string[] defines, BuildOptions options = BuildOptions.None)
         {
+            if (defines == null) WhatsNewFile.Write(); // a release's is package.mjs's, dated for its version
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

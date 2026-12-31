@@ -1,5 +1,5 @@
 // The release zips, on Drew's PC (D7: Unity never builds in CI). From the repo root, Editor closed:
-//   node tools/release/package.mjs [--version X.Y.Z] [--menu-stills <dir>] [--skip-build] [--allow-dirty] [--update-test]
+//   node tools/release/package.mjs [--version X.Y.Z] [--release] [--menu-stills <dir>] [--skip-build] [--allow-dirty] [--update-test]
 // Runs Build.Release in batchmode (Windows x64 and the Apple Silicon .app, Mono, unsigned), then writes
 // release/SnowboardAnywhere-Unity-<version>-win.zip, the same with -mac, and release/SHA256SUMS.txt (release/ is
 // gitignored), each zip one folder of the zip's name holding the player, README.txt (tools/release/README-player.txt)
@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { assetSections, thirdPartyNotices } from './notices.mjs';
 import { walk, writeZip } from './zip.mjs';
 import { buildHelper, updateEntries } from './updater.mjs';
+import { write as writeWhatsNew } from './whats_new.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -45,11 +46,9 @@ const stills = process.argv.indexOf('--menu-stills');
 if (stills > 0) fs.cpSync(process.argv[stills + 1], path.join(ROOT, 'unity', 'Assets', 'StreamingAssets', 'attract'), { recursive: true });
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
-// the What's new page would list these under JUST ADDED in the release itself; "::warning::" shows it on the run's page
-const FUN_LIST = 'unity/Assets/Game/UI/FunStuff/FunList.cs';
-const undated = [...fs.readFileSync(path.join(ROOT, FUN_LIST), 'utf8')
-  .matchAll(/new FunEntry\("([^"]+)"[^;{]*?,\s*Next,/g)].map((m) => m[1]);
-if (undated.length) console.warn(`::warning::What's new cards with no release day (${FUN_LIST}): ${undated.join(', ')}`);
+// the What's new page's data, before the long build: no history or no tags to date it by stops here. A build with no
+// --version is not a release, so it dates nothing new. --release, the workflow's, takes only a version above the last.
+writeWhatsNew(ROOT, asked < 0 ? null : version, !flag('--release'));
 
 // an asset with no licence or credit stops here, before the build clears the player folders; the package half waits
 // for the build, which resolves Library/PackageCache (empty in a fresh checkout, stale after a package bump)

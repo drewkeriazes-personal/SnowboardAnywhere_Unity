@@ -9,10 +9,12 @@ namespace SnowboardAnywhere.Settings.Tests
 {
     /// <summary>
     /// The What's new page's rules: what each card says at each kind of resort and in each state of the game, what its button
-    /// does, which tags are up, what a save keeps of them, and which one a lift ride names.
+    /// does, which tags are up, what a save keeps of them, and which one a lift ride names. On a page kept from 0.4.5
+    /// (fixtures/whats-new), so a new release changes nothing here; the news files themselves are NewsFileTests'.
     /// </summary>
     public class FunStuffTests
     {
+        static readonly FunList News = FunList.ReadFile(NewsFileTests.Find("fixtures", "whats-new", "releases.json"));
         MemorySaveStore _store;
         Game.UI.Settings _settings;
         FunState _fun;
@@ -31,15 +33,14 @@ namespace SnowboardAnywhere.Settings.Tests
         void HadThePageSince(string day)
         {
             _store.setItem("funSince", $"\"{day}\"");
-            _fun = new FunState(_store, _settings);
+            _fun = new FunState(_store, _settings, News);
         }
 
-        static FunEntry E(string id) => FunList.All.Single(e => e.Id == id);
+        static FunEntry E(string id) => News.Cards.Single(e => e.Id == id);
         /// <summary>every card but the superpipe and the lamps</summary>
-        static int CanTryAtVail => FunList.All.Count - 2;
-        /// <summary>the cards Vail can do of the build's own release and the one before it</summary>
-        static int NewestAtVail => FunList.All.Count(e => !(e.Day < ReleaseBefore) && e.Id != "night-lights");
-        static System.DateTime? ReleaseBefore => FunList.All.Select(e => e.Day).Distinct().ElementAt(1);
+        static int CanTryAtVail => News.Cards.Count - 2;
+        /// <summary>the cards Vail can do from the build's own release and the one before it</summary>
+        static int NewestAtVail => News.Releases.Take(2).Sum(r => r.Cards.Count(e => e.Id != "night-lights"));
         static FunWorld Vail => new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true };
 
         static FunWorld Breck => new FunWorld { Resort = "Breckenridge", Riding = true, Parks = true, Pipe = true, Courses = true };
@@ -50,7 +51,7 @@ namespace SnowboardAnywhere.Settings.Tests
             return (c.Status, c.Button, c.Press);
         }
 
-        FunCard Of(string id, FunWorld w) => _fun.Cards(w, new KeyLabels(_settings, k => k, _pad))[FunList.All.ToList().IndexOf(E(id))];
+        FunCard Of(string id, FunWorld w) => _fun.Cards(w, new KeyLabels(_settings, k => k, _pad))[News.Cards.ToList().IndexOf(E(id))];
         bool IsNew(string id) => Of(id, Vail).New;
         string Key(string id) => Of(id, Vail).Key;
 
@@ -65,23 +66,63 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void TheListIsNewestFirstWithOneIdEachAndRowsThatExist()
         {
-            Assert.That(FunList.All.Select(e => e.Day ?? System.DateTime.MaxValue), Is.Ordered.Descending, "what is not out yet leads");
-            CollectionAssert.AllItemsAreUnique(FunList.All.Select(e => e.Id));
-            foreach (var e in FunList.All.Where(e => e.Does == FunDoes.Switch))
+            Assert.That(News.Cards.Select(e => e.Release.Day ?? System.DateTime.MaxValue), Is.Ordered.Descending, "what is not out yet leads");
+            CollectionAssert.AllItemsAreUnique(News.Cards.Select(e => e.Id));
+            CollectionAssert.AreEqual(new[] { "FEAT-918" }, News.Releases[0].Cards.Select(e => e.Id));
+            Assert.AreEqual(10, News.Releases[0].Small.Count, "and the small changes apart");
+        }
+
+        [TestCase(null), TestCase(""), TestCase("{\"releases\": [{\"version\""), TestCase("[]"), TestCase("{\"releases\": null}"),
+         TestCase("{\"releases\": [{\"news\": []}]}")]
+        public void APageWithNothingOnItIsEmptyAndNothingBreaks(string json)
+        {
+            _store.items.Clear();
+            var none = new FunState(_store, _settings, FunList.Read(json));
+            Assert.AreEqual((0, "", (string)null), (none.NewCount(Vail), none.Headline(Vail), none.Tip(Vail, 3)));
+            none.Seen(Vail);
+            Assert.IsNull(_store.getItem("funSince"), "asked again once something is out");
+        }
+
+        static string Release(string version, string day, string id) =>
+            $"{{\"version\":{(version == null ? "null" : $"\"{version}\"")},\"day\":{(day == null ? "null" : $"\"{day}\"")},"
+            + $"\"news\":[{{\"id\":\"{id}\",\"title\":\"{id}\",\"line\":\"It is.\",\"does\":\"nothing\"}}]}}";
+
+        FunState FirstRun(params string[] releases)
+        {
+            _store.items.Clear();
+            return new FunState(_store, _settings, FunList.Read($"{{\"releases\":[{string.Join(",", releases)}]}}"));
+        }
+
+        [Test]
+        public void TheFirstReleaseOrNoneYetIsAllNew()
+        {
+            Assert.AreEqual(1, FirstRun(Release("0.4.5", "2026-12-31", "a")).NewCount(Vail));
+            Assert.AreEqual("\"0.4.5\"", _store.getItem("funSince"));
+            Assert.AreEqual(1, FirstRun(Release(null, null, "a")).NewCount(Vail));
+            Assert.IsNull(_store.getItem("funSince"), "no release to keep yet");
+        }
+
+        [Test]
+        public void AFirstRunIsNewSinceTheReleaseBeforeEvenWithAnotherOnItsDay()
+        {
+            var releases = new[]
             {
-                var row = SettingsRows.ById(e.Row);
-                Assert.NotNull(row, e.Id);
-                if (row.opts == null) continue;
-                Assert.GreaterOrEqual(SettingsRows.IndexOf(row.opts(_settings), e.On), 0, $"{e.Id}: on is offered");
-                Assert.GreaterOrEqual(SettingsRows.IndexOf(row.opts(_settings), e.Off), 0, $"{e.Id}: off is offered");
-            }
+                Release("0.10.0", "2027-01-02", "a"), Release("0.9.0", "2026-12-31", "b"), Release("0.8.0", "2026-12-31", "c"),
+            };
+            var fun = FirstRun(releases);
+            Assert.AreEqual(2, fun.NewCount(Vail), "0.8.0 was out before, on the same day");
+            var page = $"{{\"releases\":[{string.Join(",", releases.Prepend(Release("0.11.0", "2027-01-02", "d")))}]}}";
+            Assert.AreEqual(3, new FunState(_store, _settings, FunList.Read(page)).NewCount(Vail), "the next build adds its own");
+            _store.setItem("funSince", "\"2026-12-31\"");
+            Assert.AreEqual(3, new FunState(_store, _settings, FunList.Read($"{{\"releases\":[{string.Join(",", releases)}]}}")).NewCount(Vail),
+                "a day an earlier build saved still counts by day");
         }
 
         [Test]
         public void EveryCardHasWordsWhereverThePageOpens()
         {
             foreach (var w in new[] { Vail, new FunWorld { Resort = "Synth" }, new FunWorld { Resort = "Vail", Loading = true } })
-                foreach (var e in FunList.All)
+                foreach (var e in News.Cards)
                 {
                     var c = Of(e.Id, w);
                     Assert.AreEqual(c.Press == FunPress.None, c.Button == "", e.Id);
@@ -142,7 +183,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void EverySwitchTurnsOnAndOffAgain()
         {
-            foreach (var e in FunList.All.Where(e => e.Does == FunDoes.Switch && !e.OnAtFirst))
+            foreach (var e in News.Cards.Where(e => e.Does == FunDoes.Switch && !e.OnAtFirst))
             {
                 string on = e.Then == FunDoes.Nothing ? "Turn on" : "Turn on and race";
                 Assert.AreEqual(("Off", on, FunPress.Switch), Card(e.Id, Vail), e.Id);
@@ -224,7 +265,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.True(IsNew("snow-triggers") && IsNew("line-assist"), "he never chose them");
             _fun.Seen(Vail);
             Assert.AreEqual(0, _fun.NewCount(Vail));
-            _fun = new FunState(_store, _settings);
+            _fun = new FunState(_store, _settings, News);
             Assert.AreEqual(0, _fun.NewCount(Vail), "on the next launch too");
             var lit = Vail;
             lit.Lamps = true;
@@ -241,10 +282,10 @@ namespace SnowboardAnywhere.Settings.Tests
         public void AFirstRunCountsFromTheReleaseBeforeThisOne()
         {
             _store.items.Clear();
-            _fun = new FunState(_store, _settings);
-            Assert.AreEqual($"\"{ReleaseBefore:yyyy-MM-dd}\"", _store.getItem("funSince"), "kept from the first launch");
+            _fun = new FunState(_store, _settings, News);
+            Assert.AreEqual("\"0.4.4\"", _store.getItem("funSince"), "kept from the first launch");
             Assert.AreEqual(NewestAtVail, _fun.NewCount(Vail), "what came out before is the baseline");
-            Assert.True(IsNew("challenge-ghosts") && !IsNew("replays"));
+            Assert.True(IsNew("rail-turns") && !IsNew("challenge-ghosts"));
             Assert.True(Tips().Any(t => t.StartsWith("Replays")), "a tip still names it");
         }
 
@@ -276,7 +317,7 @@ namespace SnowboardAnywhere.Settings.Tests
             menu.Riding = false;
             Assert.AreEqual(CanTryAtVail, _fun.NewCount(menu), "a replay needs a ride first, and is news before it");
             Assert.True(IsNew("mountain-sounds"), "nothing to press, and still news");
-            Assert.AreEqual(CanTryAtVail, FunList.All.Count(e => IsNew(e.Id)));
+            Assert.AreEqual(CanTryAtVail, News.Cards.Count(e => IsNew(e.Id)));
         }
 
         [Test]
@@ -287,7 +328,7 @@ namespace SnowboardAnywhere.Settings.Tests
             _fun.Try(E("helmet-cam"));
             _fun.Try(E("helmet-cam"));
             Assert.AreEqual("[\"from-a-newer-build\",\"helmet-cam\"]", _store.getItem("funTried"));
-            _fun = new FunState(_store, Game.UI.Settings.Defaults());
+            _fun = new FunState(_store, Game.UI.Settings.Defaults(), News);
             Assert.False(IsNew("helmet-cam"));
             Assert.AreEqual(CanTryAtVail - 1, _fun.NewCount(Vail));
         }
@@ -309,7 +350,7 @@ namespace SnowboardAnywhere.Settings.Tests
             _settings["camera"] = "chase";
             Assert.False(IsNew("helmet-cam"), "switched on in Settings");
             Assert.True(IsNew("park-riders"));
-            Assert.AreEqual(CanTryAtVail - 2, _fun.NewCount(Vail));
+            Assert.AreEqual(CanTryAtVail - 3, _fun.NewCount(Vail), "two of the cards are the gear room's");
         }
 
         [Test]
@@ -343,25 +384,23 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
-        public void OlderThingsStandTogetherAsMissed()
+        public void AReleaseIsHeadedByItsVersionAndDay()
         {
-            Assert.AreEqual("DEC 23", FunList.Heading(E("superpipe")));
-            foreach (string id in new[] { "replays", "helmet-cam" })
-                Assert.AreEqual("YOU MAY HAVE MISSED", FunList.Heading(E(id)), id);
-            Assert.AreEqual("JUST ADDED", FunList.Heading(new FunEntry("x", "X", "X.", FunList.Next, FunDoes.Nothing)));
+            Assert.AreEqual("0.4.5  ·  DEC 31", News.Releases[0].Heading);
+            Assert.AreEqual("COMING IN THE NEXT VERSION", FunList.Read($"{{\"releases\":[{Release(null, null, "a")}]}}").Releases[0].Heading);
         }
 
         [Test]
         public void TheMenusLinkNamesTheNewestUntriedAndNeverGoesBlank()
         {
-            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail));
+            Assert.AreEqual("Try outfits on  ·  Turn on rails  ·  Spin on the snow", _fun.Headline(Vail));
             _fun.Try(E("challenge-ghosts"));
-            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail));
-            foreach (var e in FunList.All) _fun.Try(e);
-            Assert.AreEqual("Turn on rails  ·  Spin on the snow  ·  Riders in the park", _fun.Headline(Vail), "all tried: the page's first");
+            Assert.AreEqual("Try outfits on  ·  Turn on rails  ·  Spin on the snow", _fun.Headline(Vail));
+            foreach (var e in News.Cards) _fun.Try(e);
+            Assert.AreEqual("Try outfits on  ·  Turn on rails  ·  Spin on the snow", _fun.Headline(Vail), "all tried: the page's first");
             _store.items.Clear();
             _fun.Seen(Vail);
-            Assert.AreEqual("Riders in the park  ·  Challenge ghosts  ·  Superpipe", _fun.Headline(Breck), "all read: what is left to try");
+            Assert.AreEqual("Try outfits on  ·  Riders in the park  ·  Challenge ghosts", _fun.Headline(Breck), "all read: what is left to try");
         }
 
         // ---------------------------------------------------------------- the keys named
@@ -378,6 +417,10 @@ namespace SnowboardAnywhere.Settings.Tests
             _settings.KeyMap["replay"] = new List<string>();
             Assert.AreEqual("", Key("replays"), "unbound");
         }
+
+        [TestCase("rail-turns", "1 or 3 on a rail"), TestCase("snow-spins", "X with 1 or 3"), TestCase("snow-triggers", "1 and 3 on snow"),
+         TestCase("butters", "Q or Z, then 1 or 3")]
+        public void AMoveWithTheTriggersNamesTheirKeys(string id, string line) => Assert.AreEqual(line, Key(id));
 
         [Test]
         public void ASwitchNamesItsKeyOnlyWhileOnAndAPadNeverSeesTheKeyboards()
@@ -401,14 +444,14 @@ namespace SnowboardAnywhere.Settings.Tests
             w.ReplayBlocked = "not on a lift";
             var tips = Enumerable.Range(0, 40).Select(i => _fun.Tip(w, i)).Distinct().ToList();
             Assert.AreEqual(CanTryAtVail, tips.Count);
-            StringAssert.StartsWith(FunList.All[0].Title + ": ", tips[0]);
-            StringAssert.StartsWith(FunList.All[1].Title + ": ", tips[1], "another launch starts further on");
+            StringAssert.StartsWith(News.Cards[0].Title + ": ", tips[0]);
+            StringAssert.StartsWith(News.Cards[1].Title + ": ", tips[1], "another launch starts further on");
             Assert.True(tips.Any(t => t.StartsWith("Line assist: now on by default")), "the sentence runs on in lower case");
             StringAssert.EndsWith("Pause > What's new", tips[0]);
             Assert.True(tips.Any(t => t.StartsWith("Replays")), "he can watch once he is off the lift");
             Assert.False(tips.Any(t => t.StartsWith("Superpipe") || t.StartsWith("Night lights")),
                 "not here");
-            foreach (var e in FunList.All.Where(e => e.Id != "superpipe" && e.Id != "night-lights")) _fun.Try(e);
+            foreach (var e in News.Cards.Where(e => e.Id != "superpipe" && e.Id != "night-lights")) _fun.Try(e);
             Assert.IsNull(_fun.Tip(w, 0), "nothing left here");
         }
 
