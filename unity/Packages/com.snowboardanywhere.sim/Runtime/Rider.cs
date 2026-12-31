@@ -117,6 +117,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the `-grind` knobs; null rides the jump mode's, and Press balance Off always the plain grind</summary>
         public GrindTune GrindKnobs;
         public GrindTune GrindTune => PressMode == PressMode.Off ? GrindTune.Off(JumpMode) : GrindKnobs ?? GrindTune.For(JumpMode);
+        /// <summary>the spin on the snow's feel numbers (`-spin`)</summary>
+        public SpinTune SpinTune = SpinTune.Real;
+        public SpinBite SpinBite;
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
@@ -335,7 +338,7 @@ namespace SnowboardAnywhere.Sim
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0; LandingSoak = 0; _soakT = 0; Soaking = false;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
-            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; ForgetLost();
+            _accum = 0; _alpha = 1; Rail.Slowed = 0; Steps = 0; CoarseSteps = 0; ForgetLost();
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
@@ -445,7 +448,7 @@ namespace SnowboardAnywhere.Sim
                 Skater.Look(this, raw, Step);
                 var input = Swing.Read(this, raw, _riding, Step);
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                if (OneFooted) input = Skater.OneFooted(raw, _skateIn);
+                if (OneFooted) input = Skater.OneFooted(this, raw, _skateIn);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
@@ -461,6 +464,7 @@ namespace SnowboardAnywhere.Sim
                 Task.Step(this, Step, input);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                Grind.EaseSlow(Rail, Step);
                 Legs.EndStep(Step);
                 BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
                 BodyWeight = BodyWeight.Of(this);

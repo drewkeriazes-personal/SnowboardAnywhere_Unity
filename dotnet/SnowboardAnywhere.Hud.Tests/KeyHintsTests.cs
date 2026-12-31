@@ -69,6 +69,8 @@ namespace SnowboardAnywhere.Hud.Tests
             string keys = KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, Swings = true });
             StringAssert.Contains("[W / ↑] tuck · [1] [3] swing the board: check, stop · hold [Space]", keys);
             StringAssert.Contains("[Q] [Z] press (+ swing: butter)", keys);
+            StringAssert.Contains("hold [X] skate (back foot out; + [1] [3]: spin the board, S leans him back onto his edge)\n", keys);
+            StringAssert.Contains("+ [L2] [R2]: spin the board, [L stick] back leans him back onto his edge)\n", pad);
             StringAssert.StartsWith("[L stick] or [L2] [R2] spin · [Q] front flip · [Z] backflip · [□] grab (load a flip with the jump, or it only tips you)",
                 KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true }));
             StringAssert.Contains("[□] grab, hold it to soak the landing (",
@@ -79,10 +81,10 @@ namespace SnowboardAnywhere.Hud.Tests
         public void ARailSaysHowToRideIt()
         {
             var p = new Defaults { Pad = true };
-            Assert.AreEqual("[✕] let go: 50-50 · then hold [L2] left or [R2] right: boardslide",
+            Assert.AreEqual("[✕] let go: 50-50 · then hold [L2] or [R2] to turn, let go across: boardslide",
                 KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }));
             Assert.AreEqual(KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }), KeyHints.Text(p, true, new HintState { RailAhead = true }), "in the hop too");
-            Assert.AreEqual("[A / ←] [D / →] balance · hold [1] [3] boardslide left / right, let go: 50-50 · [Q] [Z] press · hold [Space] and let go: pop",
+            Assert.AreEqual("[A / ←] [D / →] balance · hold [1] [3] turn left / right, let go: stay there · off the end straight or switch · [Q] [Z] press · hold [Space] and let go: pop",
                 KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, OnRail = true }));
         }
 

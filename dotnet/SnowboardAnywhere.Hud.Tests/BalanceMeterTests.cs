@@ -25,6 +25,15 @@ namespace SnowboardAnywhere.Hud.Tests
             return m;
         }
 
+        /// <summary>leaning a way he cannot go over, however far, the dot goes out there and stays good</summary>
+        [Test]
+        public void AWayHeCannotGoOverIsNeverAmber()
+        {
+            var m = After((0.5, new Tipping(false, -0.9, TipEnd.None, TipEnd.Fall)));
+            Assert.That((m.DotY, m.Hold, m.Warm), Is.EqualTo((-0.9, Hold.Good, 0.0)));
+            Assert.That(new Tipping(false, -0.9, TipEnd.None, TipEnd.Fall).Alarm, Is.Zero);
+        }
+
         public enum Way { Press, Butter, HalfButter, AcrossButter, RoundButter, Air, AirPressed, AirSwitch }
 
         /// <summary>
@@ -142,7 +151,7 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void OnlyAnEndHeFallsOverIsRedBeforeItIsLost([Values] TipEnd left)
+        public void OnlyAnEndHeFallsOverIsRedBeforeItIsLost([Values(TipEnd.Off, TipEnd.Sketchy, TipEnd.Fall)] TipEnd left)
         {
             var m = After((0.5, Rail(-0.9, left)));
             Assert.That((m.Hold, m.End), Is.EqualTo((left == TipEnd.Fall ? Hold.Going : Hold.Near, left)));

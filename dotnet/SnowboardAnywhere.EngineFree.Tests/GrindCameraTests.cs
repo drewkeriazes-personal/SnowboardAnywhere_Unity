@@ -242,7 +242,13 @@ namespace SnowboardAnywhere.EngineFree.Tests
         // ---- left, right and the middle
 
         /// <summary>the board asked across to `side` (-1 left, 1 right): the brake, with the steer picking the side as it starts</summary>
-        static Input Ask(Ride q, double side) => new Input { AcrossLeft = side < 0 ? 1 : 0, AcrossRight = side > 0 ? 1 : 0 };
+        /// <summary>the trigger to `side`, let go in time for the board to stop `to` degrees round</summary>
+        static Input Ask(Ride q, double side, double to = 90)
+        {
+            double stops = Math.Abs(q.Rider.Rail.Rate) / Deg * 0.03;
+            bool on = side * RailTurn.Turned(q.Rider) * 180 / Math.PI < to - stops - 2;
+            return new Input { AcrossLeft = side < 0 && on ? 1 : 0, AcrossRight = side > 0 && on ? 1 : 0 };
+        }
 
         /// <summary>the board across to `side` from the lock on</summary>
         static Func<Ride, Input> Slide(double side) => q => q.Rider.Grinding && side != 0 ? Ask(q, side) : new Input();
@@ -303,6 +309,48 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(jerk, Is.LessThan(0.6));
             for (int i = from + 1; i < q.Film.Count; i++)
                 Assert.That(q.Film[i].Right * first, Is.LessThan(q.Film[i - 1].Right * first + 0.02), "one way, with no swing back");
+        }
+
+        /// <summary>all the way round and on: over to the side he turns to, and no swinging to and fro as the board goes by</summary>
+        [Test]
+        public void AWholeTurnKeepsItOnOneSide([Values(-1, 1)] int side, [Values(180, 360, 500)] double to)
+        {
+            var q = OnHill(40, v: 7).Go(8, null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.3);
+            int from = q.Film.Count;
+            q.Go(2.2, x => Ask(x, side, to), x => !x.Rider.Grinding);
+            Assert.That(q.Rider.Grinding);
+            Assert.That(side * RailTurn.Turned(q.Rider) / Deg, Is.EqualTo(to).Within(8));
+            var right = q.Film.Skip(from).Select(s => s.Right * side).ToList();
+            int far = right.IndexOf(right.Max());
+            TestContext.Out.WriteLine($"{to} deg: out to {right.Max():F2} m after {far * Dt:F2} s, {right[^1]:F2} at the end; jerk {Jerk(q.Film, from):F2} m/s");
+            Assert.That(right.Max(), Is.GreaterThan(0.35));
+            Assert.That(right.Min(), Is.GreaterThan(-0.05), "never over on the other side");
+            Assert.That(Enumerable.Range(1, far).Max(i => right.Take(i).Max() - right[i]), Is.LessThan(0.03), "out in one move");
+            Assert.That(Enumerable.Range(far + 1, right.Count - far - 1).Max(i => right[i] - right.Skip(far).Take(i - far).Min()), Is.LessThan(0.03),
+                "and back in one");
+            Assert.That(Jerk(q.Film, from), Is.LessThan(0.6));
+        }
+
+        /// <summary>with the grind's own slowing on, the way in, the rail and the way off are one slow stretch: down, level, up</summary>
+        [Test]
+        public void TheWayInRunsIntoTheSlowRail([Values(6, 25)] double length, [Values(0.2, 0.5)] double slow)
+        {
+            var q = OnHill(length);
+            q.Rider.GrindKnobs = GrindTune.Parse(FormattableString.Invariant($"slow={slow}"), JumpMode.Real);
+            var ran = new List<double>();
+            q.Go(12, null, x => { ran.Add(Math.Min(x.Cam.TimeScale, Grind.TimeScale(x.Rider))); return x.S > x.Jib.PlanLength + 6; });
+            var on = Enumerable.Range(0, ran.Count).Where(i => q.Film[q.Film.Count - ran.Count + i].On).ToList();
+            double least = 1 - slow;
+            Assert.That(ran.Min(), Is.EqualTo(least).Within(0.005), "one depth, on the way in too");
+            Assert.That(on.Skip(12).Select(i => ran[i]), Has.All.EqualTo(least).Within(0.01), "all along it");
+            Assert.That(ran[on[0]], Is.LessThan(1 - 0.6 * slow), "most of it before he is on");
+            for (int i = 1; i < ran.Count; i++)
+            {
+                if (i <= on[0] + 12) Assert.That(ran[i], Is.LessThan(ran[i - 1] + 0.004), "no bump on the way in");
+                else if (i > on[^1]) Assert.That(ran[i], Is.GreaterThan(ran[i - 1] - 1e-6), "nor on the way out");
+                Assert.That(Math.Abs(ran[i] - ran[i - 1]), Is.LessThan(0.1), "no jump");
+            }
+            Assert.That(ran[^1], Is.EqualTo(1).Within(0.01));
         }
 
         [Test]

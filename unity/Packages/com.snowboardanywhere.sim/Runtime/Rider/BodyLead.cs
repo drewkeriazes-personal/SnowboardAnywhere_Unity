@@ -21,11 +21,13 @@ namespace SnowboardAnywhere.Sim
 
         BodyLead(double chest, double head, double under) { Chest = chest; Head = head; Under = under; }
 
-        /// <summary>of the step just taken; `rate` is the spin's (rad/s, 0 on the snow)</summary>
+        /// <summary>of the step just taken; `rate` is the air's spin (rad/s, 0 on the snow)</summary>
         internal static BodyLead Of(Rider r, double rate)
         {
             var s = r.Triggers;
             if (!Swing.On(r) || r.Crashed > 0 || r.Grinding) return new BodyLead(rate * ChestAhead, Ahead(rate), 0);
+            // spun on the snow, the turn is the board's own
+            if (s.Flat) rate = s.TurnRate;
             double want = r.OnGround ? (s.Buttering ? 0 : s.Side * Swing.Across(s.Depth)) : s.Spinning ? 0 : s.Spin;
             double turned = r.BrakeSide * Geom2D.SmoothStep(r.BrakeAmt, 0, 1);
             double left = want == 0 || (want - turned) * want < 0 ? 0 : want - turned;

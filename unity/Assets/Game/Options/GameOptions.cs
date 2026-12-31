@@ -213,6 +213,11 @@ namespace SnowboardAnywhere.Game.Options
                 + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch, end (what "
                 + "tipping off costs), slow (share of speed lost just after the lock), press (how much faster a "
                 + "press tips), e.g. offset=0.4,ease=0.5 (Sim.GrindTune)"),
+            new OptionSpec("spin", OptionKind.Text, true,
+                "the spin on the snow (the skate button and a trigger) in Realistic: knobs build and run (s the turn takes to its "
+                + "pace, and runs on), flat (how fast a flat board across catches), lead (times that on the leading edge), guard "
+                + "(degrees of edge that hold him), plant (s to find it once the button is let go), dig (how hard it brakes), "
+                + "load (s the Quick bite takes), pull (how readily it turns him to the side), e.g. load=0.1,pull=3 (Sim.SpinTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -510,6 +515,8 @@ namespace SnowboardAnywhere.Game.Options
         public string AutoSkate => Text("autoSkate");
         /// <summary>as given; Sim.GrindTune.Parse reads it</summary>
         public string Grind => Text("grind");
+        /// <summary>as given; Sim.SpinTune.Parse reads it</summary>
+        public string Spin => Text("spin");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");
