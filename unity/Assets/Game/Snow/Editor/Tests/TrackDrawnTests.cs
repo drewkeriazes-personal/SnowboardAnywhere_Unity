@@ -169,6 +169,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             AssertTrack(See(new Vector3(0, 0, -0.1f), degrees, Vector3.forward));
         }
 
+        [TestCase(false, 0, true)]
+        [TestCase(true, 0, false, TestName = "OnFootNoBoardIsKeptClear")]
+        [TestCase(false, 1, false, TestName = "InACrashNoBoardIsKeptClear")]
+        public void OnlyABoardUnderARiderIsKeptClear(bool onFoot, double crashed, bool kept)
+        {
+            SnowTracks.SetBoard(new Rider(null, null) { IsOnFoot = onFoot, Crashed = crashed });
+            Assert.That(Shader.GetGlobalVector("_TrackBoardHalf").x > 0, Is.EqualTo(kept));
+        }
+
         [Test]
         public void FromTheSideTheNearSnowStillHidesADeepFloor()
         {
