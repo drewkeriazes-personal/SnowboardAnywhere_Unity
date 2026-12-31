@@ -74,10 +74,7 @@ namespace SnowboardAnywhere.Sim
                     {
                         for (; day < part.Day.Count && part.Day[day].Step <= step; day++) part.Day[day].To(r.SnowWorld, ground);
                         for (; nudge < part.Nudges.Count && part.Nudges[nudge].Step <= step; nudge++)
-                        {
-                            var n = part.Nudges[nudge];
-                            r.Vx = n.Vx; r.Vy = n.Vy; r.Vz = n.Vz;
-                        }
+                            part.Nudges[nudge].To(r);
                         part.Inputs[step].To(input);
                         r.Boost = part.Inputs[step].Boost;
                         before?.Invoke(r);

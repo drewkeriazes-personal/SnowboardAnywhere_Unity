@@ -10,7 +10,10 @@ namespace SnowboardAnywhere.Game.Ride
     /// </summary>
     public sealed class StepHands
     {
-        /// <summary>a wait for a step longer than this (s) is no frame of riding (a hold): what was pressed in it is stale</summary>
+        /// <summary>
+        /// frames that go this long (s) with no step are a hold, not riding: what was pressed in them is stale. One long frame
+        /// is a hitch.
+        /// </summary>
         const double Stale = Sim.RideSteps.CatchUp;
 
         readonly List<(double at, RideSnapshot hands)> _seen = new List<(double, RideSnapshot)>();
@@ -28,7 +31,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>a frame of the ride reads the hands at `now` (s)</summary>
         public void Frame(int frame, double now, in RideSnapshot hands)
         {
-            if (Away(frame) || _waiting && now - _from > Stale)
+            if (Away(frame) || _waiting && _to - _from > Stale)
             {
                 Forget();
                 _taken = hands;

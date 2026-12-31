@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Sim
             var now = new Print(_rider);
             bool same = _part != null && now.Same(_left), full = same && _part.Inputs.Count >= PartSteps;
             if (!same || full) Begin(full);
-            else if (!now.SameSpeed(_left)) _part.Nudges.Add(new NudgeAt(_part.Inputs.Count, _rider.Vx, _rider.Vy, _rider.Vz));
+            else if (!now.SameMotion(_left)) _part.Nudges.Add(new NudgeAt(_part.Inputs.Count, _rider));
             KeepDay();
             var kept = new StepInput(input, _rider.Boost);
             _part.Inputs.Add(kept);
@@ -139,8 +139,8 @@ namespace SnowboardAnywhere.Sim
         readonly struct Print
         {
             // tuples: in them a NaN equals itself
-            readonly (double, double, double, double, double, double, double) _place;
-            readonly (double, double, double) _speed;
+            readonly (double, double, double, double, double) _place;
+            readonly (double, double, double, double, double) _motion;
             readonly int _steps;
             readonly (bool, bool, bool, bool, StrapState) _stance;
             readonly (Discipline, JumpMode, PressMode, SnowTriggers, SpinBite) _modes;
@@ -149,8 +149,8 @@ namespace SnowboardAnywhere.Sim
 
             public Print(Rider r)
             {
-                _place = (r.X, r.Y, r.Z, r.Heading, r.BoardYaw, r.Crashed, r.FallLine);
-                _speed = (r.Vx, r.Vy, r.Vz);
+                _place = (r.Z, r.Heading, r.BoardYaw, r.Crashed, r.FallLine);
+                _motion = (r.X, r.Y, r.Vx, r.Vy, r.Vz);
                 _steps = r.Steps;
                 _stance = (r.OnGround, r.IsOnFoot, r.Switch, r.Goofy, r.StrapState);
                 _modes = (r.Discipline, r.JumpMode, r.PressMode, r.SnowTriggers, r.SpinBite);
@@ -158,12 +158,12 @@ namespace SnowboardAnywhere.Sim
                 _world = (r.PumpTune, r.LineAssist, r.Lines, r.Jibs, r.Pipes, r.SnowPatch);
             }
 
-            /// <summary>nothing but his speed differs</summary>
+            /// <summary>nothing differs but what a <see cref="NudgeAt"/> holds</summary>
             public bool Same(in Print o) =>
                 _place.Equals(o._place) && _steps == o._steps && _stance.Equals(o._stance) && _modes.Equals(o._modes)
                 && _air.Equals(o._air) && _world.Equals(o._world);
 
-            public bool SameSpeed(in Print o) => _speed.Equals(o._speed);
+            public bool SameMotion(in Print o) => _motion.Equals(o._motion);
         }
     }
 }

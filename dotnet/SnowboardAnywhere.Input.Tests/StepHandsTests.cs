@@ -65,6 +65,17 @@ namespace SnowboardAnywhere.InputTests
         }
 
         [Test]
+        public void ATapInAHitchAfterAFrameWithNoStepIsKept()
+        {
+            var h = AtRest();
+            h.Frame(2, 0.004, Up); // too short for a step
+            h.Changed(0.05, Jump);
+            h.Changed(0.09, Up);
+            h.Frame(3, 0.204, Up);
+            Assert.That(Jumps(h, 12).Max(), Is.EqualTo(1));
+        }
+
+        [Test]
         public void WhatWasPressedInAMenuIsNotForTheRide()
         {
             var h = AtRest();

@@ -47,12 +47,20 @@ namespace SnowboardAnywhere.Sim
         }
     }
 
-    /// <summary>his speed changed between two steps by something other than him (a lift's zone slowing him), before `Step`</summary>
+    /// <summary>
+    /// his speed or his place on the map changed between two steps by something other than him (a lift's zone slowing him,
+    /// another rider he touches), before `Step`
+    /// </summary>
     public readonly struct NudgeAt
     {
         public readonly int Step;
-        public readonly double Vx, Vy, Vz;
-        public NudgeAt(int step, double vx, double vy, double vz) { Step = step; Vx = vx; Vy = vy; Vz = vz; }
+        public readonly double X, Y, Vx, Vy, Vz;
+        public NudgeAt(int step, Rider r) : this(step, r.X, r.Y, r.Vx, r.Vy, r.Vz) { }
+        public NudgeAt(int step, double x, double y, double vx, double vy, double vz)
+        {
+            Step = step; X = x; Y = y; Vx = vx; Vy = vy; Vz = vz;
+        }
+        internal void To(Rider r) { r.X = X; r.Y = Y; r.Vx = Vx; r.Vy = Vy; r.Vz = Vz; }
     }
 
     /// <summary>a trick landed (its name) or a fall (its reason) on `Step`</summary>

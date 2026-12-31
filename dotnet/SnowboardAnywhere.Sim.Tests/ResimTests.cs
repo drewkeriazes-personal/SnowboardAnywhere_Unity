@@ -175,6 +175,17 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void AnotherRiderHeLeansOnIsKeptStepByStep()
+        {
+            var ride = OnTheHill().Ride(2, Weave);
+            // put back at arm's length each frame and slowed, as Crowd.Bump does
+            ride.Ride(3, Weave, r => { r.X += 0.01; r.Y -= 0.004; r.Vx *= 0.99; });
+            ride.Ride(2, Weave);
+            Assert.That(ride.Log.Parts.Count, Is.EqualTo(1), "a nudge a frame, not his whole state a frame");
+            IsTheSame(ride.Again(Other(Hill)));
+        }
+
+        [Test]
         public void ThePushOfTheBoostIsKept()
         {
             var ride = OnTheHill().Ride(3, Weave);

@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class RunRecording
     {
-        const int Magic = 0x52424153, Version = 1; // "SABR"
+        const int Magic = 0x52424153, Version = 2; // "SABR"
 
         public IReadOnlyList<RunPart> Parts { get; }
         /// <summary>the moment the cut was asked from, on the clock of its parts (s): the first may start up to a minute before</summary>
@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Sim
             w.Write(p.Day.Count);
             foreach (var d in p.Day) { w.Write(d.Step); foreach (double v in d.Values) w.Write(v); }
             w.Write(p.Nudges.Count);
-            foreach (var n in p.Nudges) { w.Write(n.Step); w.Write(n.Vx); w.Write(n.Vy); w.Write(n.Vz); }
+            foreach (var n in p.Nudges) { w.Write(n.Step); w.Write(n.X); w.Write(n.Y); w.Write(n.Vx); w.Write(n.Vy); w.Write(n.Vz); }
             w.Write(p.News.Count);
             foreach (var n in p.News) { w.Write(n.Step); w.Write(n.Fall); w.Write(n.What); }
         }
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim
                 p.Day.Add(new DayAt(step, day));
             }
             for (int n = r.ReadInt32(); n > 0; n--)
-                p.Nudges.Add(new NudgeAt(r.ReadInt32(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()));
+                p.Nudges.Add(new NudgeAt(r.ReadInt32(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()));
             for (int n = r.ReadInt32(); n > 0; n--) p.News.Add(new NewsAt(r.ReadInt32(), r.ReadBoolean(), r.ReadString()));
             return p;
         }
