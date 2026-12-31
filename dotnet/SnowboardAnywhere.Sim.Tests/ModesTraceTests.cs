@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 using static SnowboardAnywhere.Sim.Tests.GameplayWorld;
 
 namespace SnowboardAnywhere.Sim.Tests
@@ -56,9 +57,9 @@ namespace SnowboardAnywhere.Sim.Tests
                 Assert.That(new[] { s.day.runs, s.day.lifts }, Is.EqualTo(new[] { (int)num(obj(e["day"])["runs"]), (int)num(obj(e["day"])["lifts"]) }), "day");
             }
             // what the store holds, as TS's localStorage does (the date aside)
-            var day = obj(Json.Parse(store.getItem("session-day"))); var wd = obj(w["day"]);
+            var day = obj(FixtureJson.Parse(store.getItem("session-day"))); var wd = obj(w["day"]);
             Assert.That(new[] { num(day["vertical"]), num(day["runs"]), num(day["lifts"]) }, Is.EqualTo(new[] { num(wd["vertical"]), num(wd["runs"]), num(wd["lifts"]) }), "session-day");
-            Assert.That(Json.Parse(store.getItem("run-pbs")), Is.EqualTo(w["pbs"]), "run-pbs");
+            Assert.That(FixtureJson.Parse(store.getItem("run-pbs")), Is.EqualTo(w["pbs"]), "run-pbs");
             TestContext.WriteLine($"{ends.Count} run(s) ended: {string.Join(" -> ", ends[0].names)}, {ends[0].vertical:F1} m down; store {store.getItem("run-pbs")}");
         }
 

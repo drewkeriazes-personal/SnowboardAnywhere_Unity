@@ -126,14 +126,8 @@ namespace SnowboardAnywhere.Game.Packs
             return $"Local {(name != "" ? name + " " : "")}{(l.copy ? "copy" : "build")} from {Day(mine)}; v{c.pack.version} from {Day(pub)} is published";
         }
 
-        public static HashSet<string> Favorites(ISaveStore store)
-        {
-            try
-            {
-                return Json.Parse(store?.getItem(FAVORITES_KEY) ?? "[]") is List<object> a ? new HashSet<string>(a.OfType<string>()) : new HashSet<string>();
-            }
-            catch (FormatException) { return new HashSet<string>(); }
-        }
+        public static HashSet<string> Favorites(ISaveStore store) =>
+            GameJson.Read<HashSet<string>>(store?.getItem(FAVORITES_KEY)) ?? new HashSet<string>();
 
         /// <summary>star or unstar; true when it is a favorite now</summary>
         public static bool ToggleFavorite(ISaveStore store, string slug)
@@ -141,7 +135,7 @@ namespace SnowboardAnywhere.Game.Packs
             var f = Favorites(store);
             bool on = !f.Remove(slug);
             if (on) f.Add(slug);
-            store.setItem(FAVORITES_KEY, JsonText.Arr(f.Select(JsonText.Quote)));
+            store.setItem(FAVORITES_KEY, GameJson.Write(f));
             return on;
         }
 

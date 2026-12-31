@@ -32,7 +32,14 @@ namespace SnowboardAnywhere.Game.App
             public bool OnLift => _session.OnLift;
             public LiftRide Lift => _session.Lift;
             public void Place(double x, double y, double heading, bool groomed) => _session.Place(x, y, heading, groomed);
-            public void Hold() => _session.Hold();
+            public void Hold(double dt) => _session.Hold(dt);
+            public void Halt() => _session.Steps.Halt();
+            public event Action Stepped
+            {
+                add => _session.Steps.Stepped += value;
+                remove => _session.Steps.Stepped -= value;
+            }
+            public double Alpha => _session.Steps.Alpha;
         }
 
         SessionRide _ride;

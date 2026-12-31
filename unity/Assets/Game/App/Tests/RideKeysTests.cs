@@ -355,11 +355,11 @@ namespace SnowboardAnywhere.Game.App.Tests
         public IEnumerator SettingsRebindTheCameraMapTrackAndSquat()
         {
             yield return Boot();
-            var keys = _app.Settings.obj("keys");
-            keys["camera"] = new List<object> { "KeyV" };
-            keys["map"] = new List<object> { "KeyJ" };
-            keys["squat"] = new List<object> { "ControlLeft" };
-            keys["track"] = new List<object> { "KeyU" };
+            var keys = _app.Settings.KeyMap;
+            keys["camera"] = new List<string> { "KeyV" };
+            keys["map"] = new List<string> { "KeyJ" };
+            keys["squat"] = new List<string> { "ControlLeft" };
+            keys["track"] = new List<string> { "KeyU" };
             _app.SettingChanged("keys");
             yield return null;
 

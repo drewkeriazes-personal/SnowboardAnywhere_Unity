@@ -34,9 +34,11 @@
     <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/ColourPick.cs" />

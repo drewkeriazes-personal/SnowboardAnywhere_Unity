@@ -91,11 +91,16 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>one action's keys or buttons back to the default layout; returns the `what` to pass on</summary>
         public string PutBackSlot(string action, bool pad)
         {
-            string map = pad ? "padKeys" : "keys";
+            if (pad) PutBack(Live.PadMap, _defaults.PadMap, action);
+            else PutBack(Live.KeyMap, _defaults.KeyMap, action);
+            return pad ? "padKeys" : "keys";
+        }
+
+        static void PutBack<T>(Dictionary<string, List<T>> live, Dictionary<string, List<T>> defaults, string action)
+        {
             // Unity's own actions are in the map only while rebound
-            if (_defaults.obj(map).TryGetValue(action, out var d)) Live.obj(map)[action] = new List<object>((List<object>)d);
-            else Live.obj(map).Remove(action);
-            return map;
+            if (defaults.TryGetValue(action, out var d)) live[action] = d.ToList();
+            else live.Remove(action);
         }
 
         /// <summary>why a row has no say right now: another setting, or the command line; null when it has</summary>
@@ -120,7 +125,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Settings > Controls > Reset keys; returns the `what` to pass on</summary>
         public string ResetKeys()
         {
-            Live["keys"] = Settings.MigrateKeys(null).keys;
+            Live.KeyMap = Settings.MigrateKeys(null).keys;
             Live["keysNote"] = false;
             return "keys";
         }
@@ -128,7 +133,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Settings > Controller > Reset buttons; returns the `what` to pass on</summary>
         public string ResetPadKeys()
         {
-            Live["padKeys"] = Settings.MigratePadKeys(null);
+            Live.PadMap = Settings.MigratePadKeys(null);
             return "padKeys";
         }
 
@@ -143,7 +148,7 @@ namespace SnowboardAnywhere.Game.UI
             if (what == "all")
             {
                 var applied = SettingsRows.HELD_FIELDS.ToDictionary(f => f, f => Live[f]);
-                foreach (var kv in d.v) Live[kv.Key] = kv.Value;
+                foreach (var name in d.Names) Live[name] = d[name];
                 foreach (var f in SettingsRows.HELD_FIELDS) { Draft[f] = Live[f]; Live[f] = applied[f]; }
                 // the values kept out of the defaults (ghostStyle, the flags), whose default is their row's
                 foreach (var r in SettingsRows.All) if (!r.held && IsChanged(r)) PutBack(r);

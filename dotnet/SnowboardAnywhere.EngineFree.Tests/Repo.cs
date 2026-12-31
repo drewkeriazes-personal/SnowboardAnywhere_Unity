@@ -4,6 +4,7 @@ using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
@@ -29,7 +30,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         public static Dictionary<string, object> Fixture(params string[] parts) =>
-            (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(Root, "fixtures", Path.Combine(parts))));
+            FixtureJson.File(Path.Combine(Root, "fixtures", Path.Combine(parts)));
 
         /// <summary>packs/&lt;slug&gt;, ignoring the test when it is not there</summary>
         public static string PackDir(string slug)

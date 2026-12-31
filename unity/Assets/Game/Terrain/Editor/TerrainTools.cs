@@ -15,7 +15,6 @@
 // still is context for the seam numbers, not a look compare (StillCapture's spots are). The bench saves its scene, and
 // SkyRig builds its clock, light and pass at run time (SkyRig.Create), so a saved rig would draw nothing.
 using System;
-using System.Collections.Generic;
 using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Options;
@@ -67,7 +66,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
             var crisp = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             int code = 0;
             string only = RunOptions.Current.View;
-            foreach (var pose in Views(Path.Combine(Application.dataPath, "..", ViewsPath)))
+            foreach (var pose in EyePose.FromList(Path.Combine(Application.dataPath, "..", ViewsPath)))
             {
                 if (only != null && pose.id != only) continue;
                 terrain.Finish();
@@ -146,15 +145,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
             File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
             Object.DestroyImmediate(tex);
             Debug.Log($"TerrainTools: wrote {png} and .jpg");
-        }
-
-        /// <summary>U-14's views.json: id, x, y, h, pitch, fov, eye</summary>
-        static List<EyePose> Views(string path)
-        {
-            var o = new List<EyePose>();
-            foreach (Dictionary<string, object> v in (List<object>)Json.Parse(File.ReadAllText(path)))
-                o.Add(new EyePose { id = (string)v["id"], x = (double)v["x"], y = (double)v["y"], h = (double)v["h"], pitch = (double)v["pitch"], fov = (double)v["fov"], eye = (double)v["eye"] });
-            return o;
         }
 
         [MenuItem("SnowboardAnywhere/Terrain/Build Terrain scene")]

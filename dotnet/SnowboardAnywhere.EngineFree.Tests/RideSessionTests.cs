@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             for (int i = 0; i < 60; i++) session.Tick(1 / 60.0, new Input());
             Assert.False(session.OnLift, "no lift to ride");
             Assert.That(new[] { session.Rider.X, session.Rider.Y, session.Rider.Z }, Has.All.Matches<double>(v => !double.IsNaN(v)));
-            session.Hold();
+            session.Hold(1 / 60.0);
             Assert.False(session.OnLift);
             Assert.IsEmpty(_log, "no tile failed");
         }

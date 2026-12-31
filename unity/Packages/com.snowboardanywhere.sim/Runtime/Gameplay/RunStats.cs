@@ -1,11 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim
 {
-    public sealed class DayTotals { public string date; public double vertical; public int runs, lifts; }
+    /// <summary>the save under `session-day`</summary>
+    [JsonObject(MemberSerialization.OptIn)]
+    public sealed class DayTotals
+    {
+        [JsonProperty] public string date;
+        [JsonProperty] public double vertical;
+        [JsonProperty] public int runs, lifts;
+    }
 
     public sealed class RunSummary
     {
@@ -37,6 +46,10 @@ namespace SnowboardAnywhere.Sim
     {
         const double MIN_VERT = 60, STOP_END = 4, RUN_NEAR = 25;
         const string DAY_KEY = "session-day", PB_KEY = "run-pbs";
+
+        /// <summary>a named run's fastest time and top speed, each on its own</summary>
+        [JsonObject(MemberSerialization.OptIn)]
+        sealed class RunBest { [JsonProperty] public double time, speed; }
 
         sealed class RunLine { public string name; public double[][] pts; public double x0, y0, x1, y1; }
 
@@ -194,9 +207,10 @@ namespace SnowboardAnywhere.Sim
             {
                 var pbs = loadPbs();
                 bool had = pbs.TryGetValue(first, out var pb);
-                pbTime = had && time < pb[0]; pbSpeed = had && topSpeed > pb[1];
-                pbs[first] = had ? new[] { Math.Min(pb[0], time), Math.Max(pb[1], topSpeed) } : new[] { time, topSpeed };
-                savePbs(pbs);
+                pbTime = had && time < pb.time; pbSpeed = had && topSpeed > pb.speed;
+                pbs[first] = had ? new RunBest { time = Math.Min(pb.time, time), speed = Math.Max(pb.speed, topSpeed) }
+                    : new RunBest { time = time, speed = topSpeed };
+                store?.setItem(PB_KEY, GameJson.Write(pbs));
             }
             // the line is sampled every 2 s: close it at the last position so the end dot is where the run ended
             var tail = line.Count > 0 ? line[line.Count - 1] : null;
@@ -217,28 +231,20 @@ namespace SnowboardAnywhere.Sim
         DayTotals loadDay()
         {
             string date = today(); // read once, so a midnight in here can't put the old totals under the new date
-            if (JsonOut.read(store, DAY_KEY) is Dictionary<string, object> o && o.TryGetValue("date", out var d) && d as string == date)
-                return new DayTotals
-                {
-                    date = date, vertical = JsonOut.numOr(o, "vertical", 0),
-                    runs = (int)JsonOut.numOr(o, "runs", 0), lifts = (int)JsonOut.numOr(o, "lifts", 0),
-                };
+            if (GameJson.Read<DayTotals>(store?.getItem(DAY_KEY)) is DayTotals saved && saved.date == date) return saved;
             return new DayTotals { date = date };
         }
 
-        void saveDay(DayTotals d) => store?.setItem(DAY_KEY, JsonOut.obj(("date", JsonOut.str(d.date)), ("vertical", JsonOut.num(d.vertical)), ("runs", JsonOut.num(d.runs)), ("lifts", JsonOut.num(d.lifts))));
+        void saveDay(DayTotals d) => store?.setItem(DAY_KEY, GameJson.Write(d));
 
-        /// <summary>run name -> [fastest time, top speed], in save order</summary>
-        Dictionary<string, double[]> loadPbs()
+        /// <summary>by run name, in save order; a broken one is left out</summary>
+        Dictionary<string, RunBest> loadPbs()
         {
-            var pbs = new Dictionary<string, double[]>();
-            if (JsonOut.read(store, PB_KEY) is Dictionary<string, object> o)
-                foreach (var kv in o)
-                    if (kv.Value is Dictionary<string, object> v) pbs[kv.Key] = new[] { JsonOut.numOr(v, "time", 0), JsonOut.numOr(v, "speed", 0) };
+            var pbs = new Dictionary<string, RunBest>();
+            if (GameJson.Parse(store?.getItem(PB_KEY)) is JObject saved)
+                foreach (var run in saved)
+                    if (run.Value is JObject) pbs[run.Key] = GameJson.To<RunBest>(run.Value);
             return pbs;
         }
-
-        void savePbs(Dictionary<string, double[]> p) =>
-            store?.setItem(PB_KEY, JsonOut.obj(p.Select(kv => (kv.Key, JsonOut.obj(("time", JsonOut.num(kv.Value[0])), ("speed", JsonOut.num(kv.Value[1]))))).ToArray()));
     }
 }

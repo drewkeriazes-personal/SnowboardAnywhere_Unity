@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             // boarding: carried by their own chair, the hanger up to the cable, not floating
             Assert.True(Scene.Chair.Shown, "the rider's own chair from the boarding frame");
             Assert.True(Scene.Chair.HangerShown, "in the loading dip the hanger reaches up");
-            float cable = WorldFrame.ToUnity(r.X, r.Y, Session.Lift.cableY).y;
+            float cable = WorldFrame.ToUnity(r.X, r.Y, Session.Lift.cableAt(Session.Steps.Alpha)).y;
             Assert.That(Scene.Chair.HangerTop.y, Is.EqualTo(cable).Within(0.05f), "to the cable");
             Assert.That(Scene.Lifts.HiddenCarrier(lift), Is.Not.EqualTo(-1), "the line's carrier at the rider hidden");
             // the pose eases into the seat at the pose blend's rate (TS lerpPose at dt * 10), still in the dip

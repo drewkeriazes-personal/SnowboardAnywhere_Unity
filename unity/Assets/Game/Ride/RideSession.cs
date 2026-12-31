@@ -7,12 +7,10 @@ namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// U-29: one ride on a pack, as TS main runs it each frame: the ground and colliders brought in round the rider, the
-    /// per-frame hit clears (RideFrame), then Rider.Update with the frame's real dt, whose 1/120 s accumulator (capped at
-    /// 0.1 s a frame) makes the fixed steps. Unity's FixedUpdate and PhysX play no part. After the steps the pose is read
-    /// interpolated between the last two (applyRenderPose / restoreSimPose), for drawing. Plain C# under a MonoBehaviour,
-    /// so a test can drive it frame by frame. With <see cref="Lift"/> set (the production scene's lifts), each frame first
-    /// runs the lift ride (TS RideFrame.simulate): E boards in a boarding zone, and while the rider is carried the rider's
-    /// own steps are skipped.
+    /// per-frame hit clears (RideFrame), then the frame's real dt goes to <see cref="Steps"/>, whose fixed 1/120 s steps run
+    /// the lift ride (E boards in a boarding zone), the rider's own step unless it carries him, and the chase. Unity's
+    /// FixedUpdate and PhysX play no part. After the steps the pose is read interpolated between the last two
+    /// (applyRenderPose / restoreSimPose), for drawing. Plain C# under a MonoBehaviour, so a test can drive it frame by frame.
     /// </summary>
     public sealed partial class RideSession
     {
@@ -27,10 +25,12 @@ namespace SnowboardAnywhere.Game.Ride
         public ColliderFeed Colliders { get; } = new ColliderFeed();
         public TreeColliders Trees { get; }
         public Rider Rider { get; }
+        /// <summary>the fixed 1/120 s clock the lift, the rider and what chases him step on</summary>
+        public RideSteps Steps { get; }
         /// <summary>the lift ride on the scene's lifts, or null with none (the tools, a scene whose lifts failed to build)</summary>
-        public LiftRide Lift { get; set; }
+        public LiftRide Lift { get => Steps.Lift; set => Steps.Lift = value; }
         /// <summary>the last Tick carried the rider on a lift (TS RideFrame onLift); false after a frame with no Tick</summary>
-        public bool OnLift { get; private set; }
+        public bool OnLift => Steps.OnLift;
         public PackReader Pack => Stream.Reader;
         /// <summary>the mask sets the sim reads each step (the surface mask, the mogul amplitude, the afternoon bumps), streamed like the fine heights</summary>
         readonly MaskSet[] _masks;
@@ -57,14 +57,14 @@ namespace SnowboardAnywhere.Game.Ride
             _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls, Pack.AfternoonBumps }, k => k != null);
             Trees = new TreeColliders(Pack, Colliders);
             Rider = new Rider(RiderGround, Colliders.Collider) { Lines = Ground.treeLines };
+            Steps = new RideSteps(Rider);
         }
 
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
             // every teleport leaves the lift first (TS liftRide.cancel at each reset), so no carry writes the rider after it
-            Lift?.cancel();
-            OnLift = false;
+            Steps.Clear();
             Surround(x, y);
             Rider.Reset(x, y, heading);
             Rider.Surface.Groomed = groomed ? 1 : 0;
@@ -79,8 +79,7 @@ namespace SnowboardAnywhere.Game.Ride
         {
             Surround(Rider.X, Rider.Y);
             Rider.LastHit = ""; Rider.HitSpeed = 0; // TS RideFrame clears these before each frame
-            OnLift = Lift != null && Lift.update(Rider, dt, interact, input.Tuck || input.TuckButton);
-            if (!OnLift) Rider.Update(dt, input);
+            Steps.Ride(dt, input, interact);
             UpdatePose();
         }
 
@@ -91,20 +90,24 @@ namespace SnowboardAnywhere.Game.Ride
         public void Carry(double dt)
         {
             Surround(Rider.X, Rider.Y);
-            OnLift = Lift != null && Lift.update(Rider, dt, false);
+            Steps.Carry(dt);
             UpdatePose();
         }
 
         /// <summary>
-        /// a frame the sim does not run (the free camera is off the rider): not on a lift this frame (TS onLift is !detached
-        /// &amp;&amp; ...)
+        /// a frame the rider is held (the free camera is off him, the eat has him): no steps and not on a lift (TS onLift is
+        /// !detached &amp;&amp; ...), but the chase goes on
         /// </summary>
-        public void Hold() => OnLift = false;
+        public void Hold(double dt)
+        {
+            Steps.Hold(dt);
+            UpdatePose();
+        }
 
         /// <summary>a frame with the rider moved outside the sim (a replay on it): not on a lift, the pose read from it as it is</summary>
         public void Repose()
         {
-            OnLift = false;
+            Steps.OffLift();
             UpdatePose();
         }
 

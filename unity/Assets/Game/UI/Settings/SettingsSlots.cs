@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Game.UI
             var keysHost = el.Q("mount-keys");
             keysHost.Clear();
             var owner = new Dictionary<string, List<string>>();
-            foreach (var a in s.obj("keys").Keys.Union(Settings.OWN_ACTIONS.Select(o => o.action)))
+            foreach (var a in s.KeyMap.Keys.Union(Settings.OWN_ACTIONS.Select(o => o.action)))
                 foreach (var c in s.keys(a)) { if (!owner.TryGetValue(c, out var l)) owner[c] = l = new List<string>(); l.Add(a); }
             foreach (var (g, list) in Settings.KEY_GROUPS.Concat(Settings.OWN_GROUPS))
             {
@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.UI
             padHost.Clear();
             var powner = new Dictionary<int, List<string>>();
             // a rail action shares its trigger with the tuck or the brake on purpose, so it is no clash
-            foreach (var a in s.obj("padKeys").Keys.Except(Settings.OWN_ACTIONS.Select(o => o.action)))
+            foreach (var a in s.PadMap.Keys.Except(Settings.OWN_ACTIONS.Select(o => o.action)))
                 foreach (var b in s.padKeys(a)) { if (!powner.TryGetValue(b, out var l)) powner[b] = l = new List<string>(); l.Add(a); }
             foreach (var (g, list) in Settings.PAD_GROUPS.Concat(Settings.OWN_GROUPS))
             {
@@ -165,14 +165,25 @@ namespace SnowboardAnywhere.Game.UI
             DrawSlots();
         }
 
-        void SetSlot(Slot slot, object v)
+        void SetKey(Slot slot, string code)
         {
-            var map = s.obj(slot.pad ? "padKeys" : "keys");
-            var arr = (slot.pad ? s.padKeys(slot.action).Select(b => (object)(double)b) : s.keys(slot.action)).ToList();
-            if (v == null) { if (slot.i < arr.Count) arr.RemoveAt(slot.i); }
-            else { while (arr.Count <= slot.i) arr.Add(null); arr[slot.i] = v; }
-            map[slot.action] = arr.Where(x => x != null && !(x is string str && str == "")).Take(2).ToList();
-            Commit(slot.pad ? "padKeys" : "keys");
+            s.KeyMap[slot.action] = Rebound(s.keys(slot.action), slot.i, code == null ? new string[0] : new[] { code });
+            Commit("keys");
+        }
+
+        void SetButton(Slot slot, params int[] button)
+        {
+            s.PadMap[slot.action] = Rebound(s.padKeys(slot.action), slot.i, button);
+            Commit("padKeys");
+        }
+
+        /// <summary>an action's bindings with slot i's (if it has one) out and the given one (none: cleared) in its place</summary>
+        static List<T> Rebound<T>(List<T> bound, int i, T[] with)
+        {
+            i = Mathf.Min(i, bound.Count);
+            if (i < bound.Count) bound.RemoveAt(i);
+            bound.InsertRange(i, with);
+            return bound.Take(2).ToList();
         }
 
         void Done(Slot slot)
@@ -193,16 +204,16 @@ namespace SnowboardAnywhere.Game.UI
             {
                 string code = Bindings.PressedKey();
                 if (code == null) return;
-                if (code == "Delete") SetSlot(slot, null); else if (code != "Escape") SetSlot(slot, code);
+                if (code != "Escape") SetKey(slot, code == "Delete" ? null : code);
                 Done(slot);
                 return;
             }
             listenT += Time.unscaledDeltaTime;
-            if (kb != null && (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) { SetSlot(slot, null); Done(slot); return; }
+            if (kb != null && (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) { SetButton(slot); Done(slot); return; }
             if (kb != null && kb.anyKey.wasPressedThisFrame || listenT > 6) { Done(slot); return; }
             int down = Bindings.DownButton(Gamepad.current);
             if (!padArmed) { if (down < 0) padArmed = true; }
-            else if (down >= 0) { if (!Settings.PAUSE_BUTTONS.Contains(down)) SetSlot(slot, (double)down); Done(slot); }
+            else if (down >= 0) { if (!Settings.PAUSE_BUTTONS.Contains(down)) SetButton(slot, down); Done(slot); }
         }
     }
 }
