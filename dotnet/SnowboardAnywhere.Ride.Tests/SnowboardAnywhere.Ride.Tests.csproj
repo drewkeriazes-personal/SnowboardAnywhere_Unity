@@ -40,6 +40,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Weight.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/ColourPick.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/OwnOutfits.cs" />

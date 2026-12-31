@@ -48,6 +48,9 @@ namespace SnowboardAnywhere.Game.UI
         public static string LineAssistOver(GameOptions o) =>
             Sets("lineAssist", o.LineAssist, LineAssistTune.Parse, "on", "off", "pull", "speed");
 
+        public static string WeightDelayOver(GameOptions o) => Sets("edge", o.Edge, EdgeTune.Parse, "off", "push", "ankle", "feet");
+        public static string WeightTimeOver(GameOptions o) => Sets("edge", o.Edge, EdgeTune.Parse, "off", "push");
+
         /// <summary>the option's name when its text parses (else it is ignored) and gives one of <paramref name="knobs"/></summary>
         static string Sets<T>(string option, string given, Func<string, JumpMode, T> parse, params string[] knobs)
         {

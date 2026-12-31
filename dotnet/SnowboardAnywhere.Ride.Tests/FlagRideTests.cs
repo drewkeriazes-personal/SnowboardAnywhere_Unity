@@ -129,6 +129,34 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheWeightDelayFollowsItsSwitchAndSliderAtOnce()
+        {
+            var r = new Rider(Flat.Ground, null);
+            Set("weightDelayTime", 0.6);
+            Apply(r);
+            Assert.AreEqual((EdgeTune.PushFor(0.6), EdgeTune.Real.Ankle), (r.EdgeTune.Push, r.EdgeTune.Ankle), "changed in the pause menu");
+            Assert.That(r.EdgeTune.Push, Is.LessThan(EdgeTune.Real.Push), "longer is a softer push");
+            _options = Parsed("-edge", "ankle=0.2");
+            Apply(r);
+            Assert.AreEqual((EdgeTune.PushFor(0.6), 0.2), (r.EdgeTune.Push, r.EdgeTune.Ankle), "the option wins only on what it gives");
+            Set("weightDelay", false);
+            _options = Parsed();
+            Apply(r);
+            Assert.AreSame(EdgeTune.Off, r.EdgeTune);
+            _options = Parsed("-edge", "sideways");
+            Apply(r);
+            Assert.AreSame(EdgeTune.Off, r.EdgeTune, "a bad option leaves the switch in charge");
+            _options = Parsed("-edge", "push=30");
+            Apply(r);
+            Assert.AreEqual(30, r.EdgeTune.Push, "a good one wins");
+            _options = Parsed();
+            Set("weightDelay", true);
+            Set("weightDelayTime", EdgeTune.RealTime);
+            Apply(r);
+            Assert.AreSame(EdgeTune.Real, r.EdgeTune);
+        }
+
+        [Test]
         public void HisWeightFromEdgeToEdgeTakesItsKnobs()
         {
             var r = new Rider(Flat.Ground, null);

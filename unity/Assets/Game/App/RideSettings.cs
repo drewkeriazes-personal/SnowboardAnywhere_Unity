@@ -32,6 +32,9 @@ namespace SnowboardAnywhere.Game.App
         public double GrindSlow { get; private set; }
         /// <summary>the line assist in Realistic (Arcade has its own)</summary>
         public bool LineAssist { get; private set; }
+        /// <summary>his weight takes time to cross from edge to edge in Realistic, and how long (s) for a full swing</summary>
+        public bool WeightDelay { get; private set; }
+        public double WeightTime { get; private set; }
         /// <summary>the time trial's Challenge: the ghost style whose path changes the ride; null in Speed</summary>
         public GhostStyle? Challenge { get; private set; }
         /// <summary>the chance ducking the boundary rope wakes the yeti</summary>
@@ -63,6 +66,8 @@ namespace SnowboardAnywhere.Game.App
             Discipline = WireText.ParseOr(s.str("discipline"), Discipline.Board),
             GrindSlow = FlagOptions.Pick(FlagOptions.GrindSlow, s.str("grindSlow")).Value,
             LineAssist = s.on("lineAssist"),
+            WeightDelay = SettingsRows.WeightDelay(s),
+            WeightTime = SettingsRows.WeightTime(s),
             Challenge = s.on("ghostAbilities") ? GhostStyles.Parse(s.str("ghostStyle")) : (GhostStyle?)null,
             YetiOdds = FlagOptions.Pick(FlagOptions.Yeti, s.str("yeti")).Value,
             SnowTriggers = WireText.ParseOr(s.str("snowTriggers"), SnowTriggers.Dig),
@@ -102,11 +107,16 @@ namespace SnowboardAnywhere.Game.App
                 ? "slow=" + GrindSlow.ToString(CultureInfo.InvariantCulture) + "," : "";
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);
             r.SpinTune = Tune("spin", "", o.Spin, SpinTune.Parse, warn);
-            r.EdgeTune = Tune("edge", "", o.Edge, EdgeTune.Parse, warn);
+            r.EdgeTune = Tune("edge", EdgeKnobs, o.Edge, EdgeTune.Parse, warn);
             r.Discipline = Discipline;
             r.SnowTriggers = SnowTriggers;
             r.SpinBite = SpinBite;
         }
+
+        /// <summary>the two weight rows as `-edge` knobs; none at Realistic's own time, so he rides the shared tune</summary>
+        string EdgeKnobs => !WeightDelay ? "off,"
+            : Math.Abs(WeightTime - EdgeTune.RealTime) < 1e-6 ? ""
+            : "push=" + EdgeTune.PushFor(WeightTime).ToString("R", CultureInfo.InvariantCulture) + ",";
 
         /// <summary>the yeti's odds, on every apply so a change holds from the next crossing (no dice: the pack has no rope)</summary>
         public void ApplyTo(YetiEgg egg, GameOptions o)

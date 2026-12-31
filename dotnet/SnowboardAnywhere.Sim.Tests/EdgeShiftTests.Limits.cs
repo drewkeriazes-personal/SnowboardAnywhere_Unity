@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using NUnit.Framework;
 using static SnowboardAnywhere.Sim.Tests.Plane;
 
@@ -331,6 +332,17 @@ namespace SnowboardAnywhere.Sim.Tests
             double free = Middle(EdgeTune.Off), now = Middle(EdgeTune.Real);
             TestContext.WriteLine($"1 m off the line in {now:F3} s, {free:F3} with no limit");
             Assert.That(now, Is.LessThan(free + 0.08));
+        }
+
+        /// <summary>the number on the Weight delay time slider is the time he takes</summary>
+        [Test]
+        public void HeTakesTheTimeHeIsGiven([Values(0.26, 0.32, 0.38, 0.5, 0.6, 0.8)] double seconds, [Values(15, 25)] double v)
+        {
+            var tune = EdgeTune.Parse("push=" + EdgeTune.PushFor(seconds).ToString("R", CultureInfo.InvariantCulture), JumpMode.Real);
+            var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, On.Groomer, DT, 1.4, Full, tune: tune);
+            TestContext.WriteLine($"{seconds} asked, {c.Edge:F3} s");
+            Assert.That(c.Edge, Is.EqualTo(seconds).Within(0.03));
+            Assert.That(c.Fell, Is.False);
         }
 
         [Test]

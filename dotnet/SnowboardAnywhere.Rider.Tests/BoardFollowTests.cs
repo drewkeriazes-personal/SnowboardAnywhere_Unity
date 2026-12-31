@@ -72,9 +72,12 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
-        public void OnSwitchesAndTapsItIsNeverPastTheEdgeAndNeverJerks([Values(8, 12, 14, 20)] double v)
+        public void OnSwitchesAndTapsItIsNeverPastTheEdgeAndNeverJerks([Values(8, 12, 14, 20)] double v,
+            [Values("off", "push=120", "", "push=8", "push=5.5", "push=4")] string edge)
         {
-            var run = new Run(v).Lead();
+            var run = new Run(v);
+            run.R.EdgeTune = EdgeTune.Parse(edge, JumpMode.Real);
+            run.Lead();
             TestContext.WriteLine($"past {run.Past:F4} rad, kink {Worst(run.Drawn):F4}");
             Assert.That(run.Past, Is.LessThan(1e-3f));
             Assert.That(Worst(run.Drawn), Is.LessThan(Kink));
