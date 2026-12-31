@@ -138,6 +138,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnityTest]
         public IEnumerator TheHintSaysWhatTheButtonDoesAndTheGameIsReadOnceAFill()
         {
+            _sheet.nav.Focus(Card("line-assist"));
             StringAssert.Contains("Turn off", HintText);
             _sheet.nav.Focus(Card("terrain-parks"));
             StringAssert.Contains("Take me there", HintText);
