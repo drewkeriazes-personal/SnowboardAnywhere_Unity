@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -15,21 +13,20 @@ namespace SnowboardAnywhere.Game.UI.Map
         public static string Key(string slug) => $"spawn:{slug}";
 
         public static void Save(ISaveStore store, string slug, double x, double y, double h) =>
-            store?.setItem(Key(slug), "{\"x\":" + N(x) + ",\"y\":" + N(y) + ",\"h\":" + N(h) + "}");
+            store?.setItem(Key(slug), GameJson.Write(new { x, y, h }));
 
-        static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+        sealed class Place
+        {
+            public double? X { get; set; }
+            public double? Y { get; set; }
+            public double? H { get; set; }
+        }
 
         /// <summary>the saved drop-in [x, y, h], or null (none saved, or not readable)</summary>
         public static double[] Load(ISaveStore store, string slug)
         {
-            string s = store?.getItem(Key(slug));
-            if (s == null) return null;
-            try
-            {
-                var o = (Dictionary<string, object>)Json.Parse(s);
-                return new[] { (double)o["x"], (double)o["y"], (double)o["h"] };
-            }
-            catch { return null; } // TS: JSON.parse in a try, null on a bad value
+            var p = GameJson.Read<Place>(store?.getItem(Key(slug)));
+            return p?.X is double x && p.Y is double y && p.H is double h ? new[] { x, y, h } : null;
         }
 
         /// <summary>

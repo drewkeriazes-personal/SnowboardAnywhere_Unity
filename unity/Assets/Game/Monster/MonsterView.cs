@@ -84,15 +84,16 @@ namespace SnowboardAnywhere.Game.Monster
         /// flailing out of step with the legs; standing, it sways with the arms half raised; on a lift it tucks its knees.
         /// Allocation-free.
         /// </summary>
-        public void Chase(MonsterState m, IGround ground, float dt)
+        public void Chase(MonsterState m, IGround ground, float dt, double alpha = 1)
         {
-            Place(m.x, m.y, m.z, m.heading);
+            var at = m.poseAt(alpha);
+            Place(at.x, at.y, at.z, at.heading);
             bool onLift = m.mode == MonsterMode.lift;
             float want = onLift ? 1 : Mathf.Min(1, (float)m.speed / 7);
             lean += (want - lean) * Mathf.Min(1, dt * 4);
             float L = lean;
             idleT += dt;
-            float ph = (float)m.phase * Mathf.PI * 2, sp = Mathf.Sin(ph);
+            float ph = (float)at.phase * Mathf.PI * 2, sp = Mathf.Sin(ph);
             bob = L * 0.12f * Mathf.Abs(sp);
             float idle = (1 - L) * 0.03f * Mathf.Sin(idleT * 1.7f);
             this[MB.Hips].localPosition = V(0, HIP_H - 0.2f * L + bob + idle + (onLift ? 0.2f : 0), 0);
@@ -108,7 +109,7 @@ namespace SnowboardAnywhere.Game.Monster
             float A = 0.85f * L, Hh = 0.5f * L;
             for (int s = 0; s < 2; s++)
             {
-                float lat = s == 0 ? -0.3f : 0.3f, a = (float)((m.phase + (s == 0 ? 0 : 0.5)) % 1) * Mathf.PI * 2;
+                float lat = s == 0 ? -0.3f : 0.3f, a = (float)((at.phase + (s == 0 ? 0 : 0.5)) % 1) * Mathf.PI * 2;
                 float tz = A * Mathf.Cos(a), ty;
                 if (onLift) { tz = -0.5f; ty = 0.9f; }
                 else ty = GroundY(ground, Local(lat, 0, tz), gz) - gz + ANKLE + Mathf.Max(0, Mathf.Sin(a)) * Hh;
@@ -121,7 +122,8 @@ namespace SnowboardAnywhere.Game.Monster
             const float shoulderY = HIP_H + SHOULDERS;
             for (int s = 0; s < 2; s++)
             {
-                float lat = s == 0 ? -1 : 1, a = (float)((m.phase + (s == 0 ? 0.25 : 0.75)) % 1) * Mathf.PI * 2, w = idleT * 2.3f + (lat > 0 ? 1.5f : 0);
+                float lat = s == 0 ? -1 : 1, a = (float)((at.phase + (s == 0 ? 0.25 : 0.75)) % 1) * Mathf.PI * 2;
+                float w = idleT * 2.3f + (lat > 0 ? 1.5f : 0);
                 float raise = onLift ? 1 : 0.55f + 0.45f * L;
                 float tx = lat * (0.75f + 0.35f * Mathf.Sin(a) * L + 0.12f * Mathf.Sin(w) * (1 - L));
                 float ty = shoulderY + (-0.4f + 2.0f * raise) + 0.3f * Mathf.Cos(a) * L + 0.08f * Mathf.Sin(w);

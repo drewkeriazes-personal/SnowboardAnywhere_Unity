@@ -5,7 +5,9 @@ using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
-    /// <summary>SLOW signs, trail signs, lamps, the boundary rope and landmarks in the stills; no trial gates, as in TS.</summary>
+    /// <summary>
+    /// SLOW signs, trail signs, unload signs, lamps, the boundary rope and landmarks in the stills; no trial gates, as in TS.
+    /// </summary>
     sealed class PropsStillStep : StillStep
     {
         /// <summary>how far round the eye the surface mask is loaded before the props are placed, in metres</summary>
@@ -16,12 +18,13 @@ namespace SnowboardAnywhere.Game.Props.EditorTools
         public override int Order => 500;
 
         public override void Setup(StillScene scene) => _props = new WorldProps(scene.Stream.Reader, scene.Standing,
-            trailSigns: scene.Options.TrailSigns);
+            trailSigns: scene.Options.TrailSigns, lifts: scene.Lifts);
 
         public override void Settle(StillScene scene, EyePose pose)
         {
             LoadMask(scene.Stream.Reader.Mask, pose.x, pose.y);
             _props.trailSigns.StandAll(pose.x, pose.y);
+            _props.unloadSigns.StandAll(pose.x, pose.y);
             _props.lamps.SetSun(scene.Sky.TrueSunElevation);
             _props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
         }

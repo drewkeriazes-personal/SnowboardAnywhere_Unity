@@ -179,16 +179,16 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`, `face`, `faceColor`, `boardArt`,
         /// `boots`); null, or a key missing or unknown, gives the default's. A save with an earlier round of the model (v1 to v3) rides as the one there is.
         /// </summary>
-        public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
+        public static RiderLook FromOutfit(Outfit outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
-                Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
-                outfit != null && outfit.TryGetValue("model", out var m) && Array.IndexOf(Retired, m) >= 0 ? RiderModel.V4
+                Parse(outfit, "bottom", Default.Bottom), outfit?["onePiece"] is bool one ? one : Default.OnePiece,
+                Array.IndexOf(Retired, outfit?.Str("model")) >= 0 ? RiderModel.V4
                     : Parse(outfit, "model", Default.Model),
                 Parse(outfit, "face", FacePiece.Bare), Rgb(outfit, "faceColor", DefaultFaceColour),
                 BoardOf(outfit), Parse(outfit, "boots", BootPick.Standard));
 
         /// <summary>the board in an outfit setting; the mini one only hangs in the gear room, so nobody rides it</summary>
-        public static BoardArt BoardOf(IDictionary<string, object> outfit)
+        public static BoardArt BoardOf(Outfit outfit)
         {
             var art = Parse(outfit, "boardArt", BoardArt.Plain);
             return art == BoardArt.Mini ? BoardArt.Plain : art;
@@ -201,14 +201,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model, face, faceColour, Board, Boots);
 
         /// <summary>an enum from a setting string by member name only: never a number string ("1"), never an unknown name</summary>
-        static T Parse<T>(IDictionary<string, object> o, string key, T fallback) where T : struct, Enum =>
-            o != null && o.TryGetValue(key, out var v) && v is string s
+        static T Parse<T>(Outfit o, string key, T fallback) where T : struct, Enum =>
+            o?.Str(key) is string s
             && Array.Exists(Enum.GetNames(typeof(T)), n => string.Equals(n, s, StringComparison.OrdinalIgnoreCase))
             && Enum.TryParse(s, true, out T e) ? e : fallback;
 
         /// <summary>a colour from a "#rrggbb" setting string</summary>
-        static int Rgb(IDictionary<string, object> o, string key, int fallback) =>
-            o != null && o.TryGetValue(key, out var v) && v is string s && s.Length == 7 && s[0] == '#'
+        static int Rgb(Outfit o, string key, int fallback) =>
+            o?.Str(key) is string s && s.Length == 7 && s[0] == '#'
             && int.TryParse(s.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb) ? rgb : fallback;
 
         /// <summary>the setting string for a piece</summary>

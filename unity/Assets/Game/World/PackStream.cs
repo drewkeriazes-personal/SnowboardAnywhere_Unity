@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.World
     /// FEAT-429 (U-40): a pack and its tiles streaming in off the main thread; what terrain, trees and the rest subscribe to.
     /// Request asks for the tiles of a set under a rect; the PNG read and decode run on <see cref="Workers"/> (HeightSet.Decode
     /// and MaskSet.Decode are pure), and <see cref="Apply"/>, once a frame on the main thread, hands them to their sets
-    /// and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
+    /// and raises <see cref="TileLoaded"/>; <see cref="LetGo"/> drops the ones left far behind. A tile with no file counts as in, as the TS
     /// loader's "missing" does.
     /// </summary>
     public sealed partial class PackStream
@@ -23,7 +23,26 @@ namespace SnowboardAnywhere.Game.World
 
         readonly ConcurrentQueue<Action> landed = new ConcurrentQueue<Action>();
         readonly HashSet<(object set, int tx, int ty)> pending = new HashSet<(object, int, int)>();
-        readonly HashSet<(object set, int tx, int ty)> ready = new HashSet<(object, int, int)>();
+        readonly Dictionary<(object set, int tx, int ty), Tile> ready = new Dictionary<(object, int, int), Tile>();
+
+        sealed class Tile
+        {
+            /// <summary>the <see cref="_frame"/> it was last asked for on</summary>
+            public int Asked;
+        }
+
+        /// <summary>m past a tile's side that it stays in to (TS evictBeyond's 3000); the chunks read masks to 2,700 m</summary>
+        public const double KeepWithin = 3000;
+        /// <summary>
+        /// Calls of <see cref="LetGo"/> a tile stays through after it was last asked for, however far off (the ride makes one a
+        /// frame, none while ground is being built): whoever waits for a wide area (a lift line's ground) asks again each time,
+        /// and needs all of it in at once.
+        /// </summary>
+        public const int KeepAsked = 600;
+        /// <summary>calls of <see cref="LetGo"/> between two looks for tiles to let go</summary>
+        public const int LetGoEvery = 30;
+        int _frame;
+
         // a tile whose read or decode threw: never ready, never retried, so whatever waits on it waits instead of drawing flat
         readonly HashSet<(object set, int tx, int ty)> failed = new HashSet<(object, int, int)>();
         long decodeTicks;
@@ -82,6 +101,45 @@ namespace SnowboardAnywhere.Game.World
             return n;
         }
 
+        /// <summary>
+        /// Main thread, once a frame while no chunk builds: drops the fine heights and the masks over
+        /// <see cref="KeepWithin"/> from every one of these points (pack m), however they came in; asked for again, they are
+        /// read again. The number dropped.
+        /// </summary>
+        public int LetGo(params (double x, double y)[] around)
+        {
+            if (++_frame % LetGoEvery != 0) return 0;
+            int n = 0;
+            if (Reader.Fine is HeightSet f) n += LetGo(f, f.Meta, f.Size, around, f.IsLoaded, (tx, ty) => f.SetTile(tx, ty, null));
+            foreach (var m in Reader.MaskSets()) n += LetGo(m, m.Meta, m.Size, around, m.IsLoaded, (tx, ty) => m.SetTile(tx, ty, null));
+            return n;
+        }
+
+        int LetGo(object set, GridMeta g, double size, (double x, double y)[] around, Func<int, int, bool> isIn, Action<int, int> drop)
+        {
+            int n = 0;
+            for (int ty = 0; ty < g.TilesY; ty++)
+                for (int tx = 0; tx < g.TilesX; tx++)
+                {
+                    if (!isIn(tx, ty)) continue;
+                    if (!FarFrom(around, g.MinX + (tx + 0.5) * size, g.MinY + (ty + 0.5) * size, KeepWithin + size)) continue;
+                    var key = (set, tx, ty);
+                    if (ready.TryGetValue(key, out var tile) && _frame - tile.Asked <= KeepAsked) continue;
+                    ready.Remove(key);
+                    drop(tx, ty);
+                    n++;
+                }
+            return n;
+        }
+
+        /// <summary>over <paramref name="far"/> m from every point; never with a point that is not a number</summary>
+        static bool FarFrom((double x, double y)[] around, double x, double y, double far)
+        {
+            foreach (var p in around)
+                if (!((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) > far * far)) return false;
+            return true;
+        }
+
         /// <summary>ask for every tile of a height set under a rect (pack metres); true when they are all in</summary>
         public bool Request(HeightSet s, double minX, double minY, double maxX, double maxY) =>
             Request(s, s.Meta, s.Size, Path.GetDirectoryName(s.TilePath(0, 0)), minX, minY, maxX, maxY,
@@ -101,7 +159,7 @@ namespace SnowboardAnywhere.Game.World
                 for (int tx = tx0; tx <= tx1; tx++)
                 {
                     var key = (set, tx, ty);
-                    if (ready.Contains(key)) continue;
+                    if (ready.TryGetValue(key, out var tile)) { tile.Asked = _frame; continue; }
                     all = false;
                     if (failed.Contains(key) || !pending.Add(key)) continue;
                     string path = Path.Combine(dir, $"{tx}_{ty}.png"), name = Path.GetFileName(dir);
@@ -138,7 +196,7 @@ namespace SnowboardAnywhere.Game.World
                                     tiles.Add(new TileCost(name, at, bytes,
                                         Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
                                 }
-                                ready.Add(key);
+                                ready[key] = new Tile { Asked = _frame };
                             });
                         }
                     });

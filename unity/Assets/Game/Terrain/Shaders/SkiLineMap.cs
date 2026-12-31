@@ -25,8 +25,9 @@ namespace SnowboardAnywhere.Game.Terrain
 
         readonly PackReader _pack;
         Texture2D _cells, _points;
+        /// <summary>the baked lines, until they are uploaded</summary>
         SkiLineGrid _grid;
-        bool _begun;
+        bool _begun, _drawn;
         volatile bool _baked, _closed;
 
         /// <summary>the lines are drawn, or there are none to wait for</summary>
@@ -56,7 +57,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         public void Frame(float dt)
         {
-            if (_bound == this && _grid != null && _in < 1)
+            if (_bound == this && _drawn && _in < 1)
             {
                 _in = Application.isPlaying ? Mathf.MoveTowards(_in, 1, dt / ComeIn) : 1; // a still waits for nothing
                 PushDay();
@@ -69,12 +70,15 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             if (!_baked) return;
             Ready = true;
-            if (_grid == null || _bound != this) return;
-            _points = Upload(SkiLineGrid.PointsWide, _grid.Points, "Ski line points");
-            _cells = Upload(_grid.Width, _grid.Cells, "Ski line cells");
+            var grid = _grid;
+            _grid = null;
+            if (grid == null || _bound != this) return;
+            _points = Upload(SkiLineGrid.PointsWide, grid.Points, "Ski line points");
+            _cells = Upload(grid.Width, grid.Cells, "Ski line cells");
             Shader.SetGlobalTexture(PointsId, _points);
             Shader.SetGlobalTexture(CellsId, _cells);
-            Shader.SetGlobalVector(AtId, new Vector4((float)_grid.MinX, (float)_grid.MinY, _grid.Width, _grid.Height));
+            Shader.SetGlobalVector(AtId, new Vector4((float)grid.MinX, (float)grid.MinY, grid.Width, grid.Height));
+            _drawn = true;
             if (!Application.isPlaying) Frame(0);
         }
 

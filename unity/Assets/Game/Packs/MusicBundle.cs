@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Packs
 {
@@ -17,13 +18,8 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>the manifest in `file`, or null when it is missing or not readable</summary>
         public static MusicManifest Read(string file)
         {
-            var o = JsonText.ReadFile(file);
-            if (o == null || JsonText.Str(o, "sha256") == null) return null;
-            return new MusicManifest
-            {
-                Version = (int)JsonText.Num(o, "version"), Url = JsonText.Str(o, "url"),
-                Sha256 = JsonText.Str(o, "sha256"), Bytes = (long)JsonText.Num(o, "bytes"),
-            };
+            var m = GameJson.ReadFile<MusicManifest>(file);
+            return m?.Sha256 == null ? null : m;
         }
     }
 
@@ -46,8 +42,8 @@ namespace SnowboardAnywhere.Game.Packs
         {
             if (m == null || string.IsNullOrEmpty(root)) return null;
             string dir = Path.Combine(root, m.Version.ToString()), music = Path.Combine(dir, TOP);
-            var mark = JsonText.ReadFile(Path.Combine(dir, MARKER));
-            return mark != null && JsonText.Str(mark, "sha256") == m.Sha256 && File.Exists(Path.Combine(music, "playlist.json")) ? music : null;
+            var mark = GameJson.ReadFile<InstallMark>(Path.Combine(dir, MARKER));
+            return mark != null && mark.Sha256 == m.Sha256 && File.Exists(Path.Combine(music, "playlist.json")) ? music : null;
         }
 
         /// <summary>
@@ -70,8 +66,8 @@ namespace SnowboardAnywhere.Game.Packs
                 progress(Phase.unzip, m.Bytes, m.Bytes);
                 ReleaseZip.Unzip(zip, incoming, cancel);
                 if (!File.Exists(Path.Combine(incoming, TOP, "playlist.json"))) throw new InvalidDataException("the zip has no music/playlist.json");
-                File.WriteAllText(Path.Combine(incoming, MARKER), JsonText.Obj(("version", JsonText.Int(m.Version)),
-                    ("sha256", JsonText.Quote(m.Sha256)), ("installed", JsonText.Quote(DateTime.UtcNow.ToString("o")))));
+                File.WriteAllText(Path.Combine(incoming, MARKER),
+                    GameJson.Write(new { version = m.Version, sha256 = m.Sha256, installed = DateTime.UtcNow.ToString("o") }));
                 cancel.ThrowIfCancellationRequested();
                 await ReleaseZip.SwapIn(incoming, dest, old).ConfigureAwait(false);
             }

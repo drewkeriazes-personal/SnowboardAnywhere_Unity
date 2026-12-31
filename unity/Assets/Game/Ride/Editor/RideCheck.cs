@@ -14,6 +14,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Newtonsoft.Json;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
@@ -64,19 +65,10 @@ namespace SnowboardAnywhere.Game.EditorTools
             string inputName = Args.Get("-trace");
             if (inputName != null)
             {
-                var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(repo, inputName)));
-                var list = (List<object>)trace["frames"];
-                for (int i = 0; i < list.Count; i++)
-                {
-                    var f = (Dictionary<string, object>)list[i];
-                    frames.Add(((double)f["dt"], ToInput((Dictionary<string, object>)f["input"]), i == list.Count - 1 ? "trace_end" : null));
-                }
-                var ground = trace.TryGetValue("ground", out var g) ? g as Dictionary<string, object> : null;
-                if (ground != null && ground.TryGetValue("pack", out var p) && (string)p == slug)
-                {
-                    var st = (Dictionary<string, object>)trace["start"];
-                    sx = (double)st["x"]; sy = (double)st["y"]; sh = (double)st["heading"]; sv = (double)st["v"];
-                }
+                var trace = JsonConvert.DeserializeObject<Trace>(File.ReadAllText(Path.Combine(repo, inputName)));
+                for (int i = 0; i < trace.Frames.Length; i++)
+                    frames.Add((trace.Frames[i].Dt, trace.Frames[i].Input, i == trace.Frames.Length - 1 ? "trace_end" : null));
+                if (trace.Ground?.Pack == slug) (sx, sy, sh, sv) = (trace.Start.X, trace.Start.Y, trace.Start.Heading, trace.Start.V);
             }
             else
             {
@@ -130,12 +122,26 @@ namespace SnowboardAnywhere.Game.EditorTools
             return 0;
         }
 
-        static Sim.Input ToInput(Dictionary<string, object> o) => new Sim.Input
+        /// <summary>what this reads of a recorded trace (fixtures/traces)</summary>
+        sealed class Trace
         {
-            Steer = (double)o["steer"], Tuck = (bool)o["tuck"], Brake = (bool)o["brake"], JumpHeld = (bool)o["jumpHeld"],
-            JumpReleased = (bool)o["jumpReleased"], Grab = (bool)o["grab"], Squat = (bool)o["squat"], Skate = (bool)o["skate"],
-            Lean = (double)o["lean"], Balance = (double)o["balance"],
-        };
+            public Frame[] Frames { get; set; }
+            public OnPack Ground { get; set; }
+            public At Start { get; set; }
+        }
+        sealed class Frame
+        {
+            public double Dt { get; set; }
+            public Sim.Input Input { get; set; }
+        }
+        sealed class OnPack { public string Pack { get; set; } }
+        sealed class At
+        {
+            public double X { get; set; }
+            public double Y { get; set; }
+            public double Heading { get; set; }
+            public double V { get; set; }
+        }
 
         static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
 

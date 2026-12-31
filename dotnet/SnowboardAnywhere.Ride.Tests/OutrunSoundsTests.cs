@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Ride.Tests
     /// <summary>Outrun heard through the shipped mode flow (TS OutrunMode's chase calls): beeps, whoosh, chase, music back.</summary>
     public class OutrunSoundsTests
     {
-        const double Dt = 0.25;
+        const double Dt = 0.1; // the most a frame steps
 
         FakeHost _host;
         RideModes _modes;
@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         static bool Tone(object[] e, double freq) => (string)e[0] == "tone" && (double)e[2] == freq;
 
-        void StepUntil(System.Func<bool> done, int max = 400)
+        void StepUntil(System.Func<bool> done, int max = 1000)
         {
             for (int i = 0; i < max && !done(); i++) _modes.Step(Dt, new Input(), false);
         }
@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Ride.Tests
             StepUntil(() => _modes.Outrun.phase == OutrunPhase.chase);
             _modes.Step(Dt, new Input(), false);
             Assert.That(Log.Any(e => (string)e[0] == "roar" && (string)e[1] == "wake"), "it wakes with a roar");
-            StepUntil(() => _host.Music.Calls.Count > 0, 40);
+            StepUntil(() => _host.Music.Calls.Count > 0, 100);
             Assert.That(_host.Music.Calls.First(), Does.StartWith("stage"), "closing in moves the music stage");
             Assert.That(_host.Chase.Layers[2], Is.GreaterThan(0), "the drone is up from 300 m");
         }

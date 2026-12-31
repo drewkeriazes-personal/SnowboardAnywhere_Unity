@@ -236,7 +236,9 @@ namespace SnowboardAnywhere.Game.Trees
                 var b = WorldFrame.ToUnity(c.MinX + c.Size, c.MinY + c.Size, c.ZMax);
                 var bounds = new Bounds((a + b) / 2, b - a);
                 var ground = new[] { c.MinX, c.MinY, c.MinX + c.Size, c.MinY + c.Size };
-                return new Staged(TreeGpu.Stage(c), bounds, ground, height != null ? TreeShadeLayers.Instances(c, height) : null);
+                var staged = new Staged(TreeGpu.Stage(c), bounds, ground, height != null ? TreeShadeLayers.Instances(c, height) : null);
+                c.DropDrawn();
+                return staged;
             });
             Slots.Unqueue(key);
         }

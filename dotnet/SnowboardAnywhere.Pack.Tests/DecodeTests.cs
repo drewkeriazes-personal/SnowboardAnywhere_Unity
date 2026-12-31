@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -101,17 +100,6 @@ namespace SnowboardAnywhere.Pack.Tests
             var t = BakedTreeLines.Parse("{\"version\": 1, \"step\": 3, \"lines\": [{\"p\": [1, 2, 0.5, 1], \"open\": 12}]}");
             Assert.That(t.Lines.Single().P, Is.EqualTo(new[] { 1, 2, 0.5, 1 }));
             Assert.That(t.Lines.Single().Open, Is.EqualTo(12));
-        }
-
-        [Test]
-        public void JsonReadsThePackShapes()
-        {
-            var o = (Dictionary<string, object>)Json.Parse("{\"a\": [1, -2.5e3, 0.1], \"s\": \"x\\\"\\u00e9\", \"t\": true, \"n\": null, \"e\": {}}");
-            Assert.That((List<object>)o["a"], Is.EqualTo(new object[] { 1.0, -2500.0, 0.1 }));
-            Assert.That(o["s"], Is.EqualTo("x\"\u00e9"));
-            Assert.That(o["t"], Is.EqualTo(true));
-            Assert.That(o["n"], Is.Null);
-            Assert.That((Dictionary<string, object>)o["e"], Is.Empty);
         }
     }
 }

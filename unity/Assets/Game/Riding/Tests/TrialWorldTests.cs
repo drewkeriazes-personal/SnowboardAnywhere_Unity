@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Riding.Tests
@@ -58,7 +59,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         public void Load()
         {
             string f = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "trial", "trial-vectors.json"));
-            want = (Dictionary<string, object>)Json.Parse(File.ReadAllText(f));
+            want = FixtureJson.File(f);
         }
 
         [SetUp]

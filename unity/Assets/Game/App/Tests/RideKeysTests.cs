@@ -114,6 +114,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             while (Time.time - t0 < s) yield return null;
         }
 
+        /// <summary>two of the rider's steps: the input is his for the step, so above 120 fps a frame can leave it as it was</summary>
+        IEnumerator Steps()
+        {
+            int to = Rider.Steps + 2;
+            float t0 = Time.realtimeSinceStartup;
+            while (Rider.Steps < to)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 10, "he steps");
+                yield return null;
+            }
+        }
+
         /// <summary>a spot on a run with no lift's prompt in reach, so E is the strap key there</summary>
         void AwayFromLifts()
         {
@@ -201,7 +213,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 _pad.MakeCurrent();
                 InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = to });
                 yield return null;
-                yield return null;
+                yield return Steps();
                 Assert.AreEqual(to.x, Rides.Controls.Now.StickX, 1e-3);
                 Assert.AreEqual(to.y, Rides.Controls.Now.StickY, 1e-3);
             }
@@ -320,14 +332,16 @@ namespace SnowboardAnywhere.Game.App.Tests
             InputSystem.QueueStateEvent(_pad, new GamepadState(GamepadButton.South));
             for (int i = 0; i < 4; i++) yield return null;
             Assert.False(Rides.Paused, "Cross on the focused RESUME resumes");
+            yield return Steps();
             Assert.False(Rides.Controls.Input.JumpHeld, "the Cross still held is no jump");
             Assert.AreEqual(0.0, Rider.JumpCharge, "and charges none");
             InputSystem.QueueStateEvent(_pad, new GamepadState());
             yield return null;
+            yield return Steps();
             Assert.False(Rides.Controls.Input.JumpHeld, "let go");
             InputSystem.QueueStateEvent(_pad, new GamepadState(GamepadButton.South));
             yield return null;
-            yield return null;
+            yield return Steps();
             Assert.True(Rides.Controls.Input.JumpHeld, "pressed again, it is a jump");
             InputSystem.QueueStateEvent(_pad, new GamepadState());
             yield return null;
@@ -345,6 +359,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             yield return null;
             Assert.False(Rides.Paused, "Esc resumes");
+            yield return Steps();
             Assert.True(Rides.Controls.Input.JumpHeld, "Space held through the pause still charges: keys are never muted");
             Keys();
             yield return null;
@@ -355,11 +370,11 @@ namespace SnowboardAnywhere.Game.App.Tests
         public IEnumerator SettingsRebindTheCameraMapTrackAndSquat()
         {
             yield return Boot();
-            var keys = _app.Settings.obj("keys");
-            keys["camera"] = new List<object> { "KeyV" };
-            keys["map"] = new List<object> { "KeyJ" };
-            keys["squat"] = new List<object> { "ControlLeft" };
-            keys["track"] = new List<object> { "KeyU" };
+            var keys = _app.Settings.KeyMap;
+            keys["camera"] = new List<string> { "KeyV" };
+            keys["map"] = new List<string> { "KeyJ" };
+            keys["squat"] = new List<string> { "ControlLeft" };
+            keys["track"] = new List<string> { "KeyU" };
             _app.SettingChanged("keys");
             yield return null;
 
@@ -380,12 +395,12 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             Keys(Key.LeftCtrl);
             yield return null;
-            yield return null;
+            yield return Steps();
             Assert.True(Rides.Controls.Input.Squat, "the squat slot squats");
             Assert.False(Rides.Controls.Input.Grab, "without grabbing");
             Keys(Key.LeftShift);
             yield return null;
-            yield return null;
+            yield return Steps();
             Assert.True(Rides.Controls.Input.Squat && Rides.Controls.Input.Grab, "Shift squats and grabs");
             Keys();
         }

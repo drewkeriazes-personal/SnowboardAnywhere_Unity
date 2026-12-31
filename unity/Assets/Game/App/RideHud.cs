@@ -85,9 +85,9 @@ namespace SnowboardAnywhere.Game.App
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);
-            _hud.Signs(dt, _cam, _settings.on("showMarkers"), r.X, r.Y, lift != null && lift.canBoard ? lift.nearby : null);
+            _hud.Signs(dt, _cam, _settings.ShowMarkers, r.X, r.Y, lift != null && lift.canBoard ? lift.nearby : null);
             bool quiet = Quiet;
-            _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric,
+            _hud.Labels(_cam, _settings.ShowLabels && !_scene.Storm, _settings.metric,
                 quiet ? HorizonPick.QuietPeaks : HorizonPick.FullPeaks);
             // a replay moves the rider through the past: what he does there is no news
             if (!replaying) _quiet.Update(dt, RideMoment.Of(r, stats, state));

@@ -211,6 +211,23 @@ namespace SnowboardAnywhere.Game.App.Tests
             // the props wait for the real ground, which is in round the rider by now
             Assert.IsTrue(scene.Terrain.GroundReady(r.X - 50, r.Y - 50, r.X + 50, r.Y + 50), "the ground round the rider is real");
 
+            // a tile far from the ride goes, the ones under it and at the start stay, and so do the cover's shares alone
+            var fine = scene.Session.Pack.Fine;
+            var fm = fine.Meta;
+            (int x, int y) TileAt(double x, double y) =>
+                ((int)Math.Floor((x - fm.MinX) / fine.Size), (int)Math.Floor((y - fm.MinY) / fine.Size));
+            var (startX, startY) = scene.Session.PlacedAt;
+            (int x, int y) corner = (startX < (fm.MinX + fm.MaxX) / 2 ? fm.TilesX - 1 : 0,
+                startY < (fm.MinY + fm.MaxY) / 2 ? fm.TilesY - 1 : 0);
+            Assert.True(fine.IsLoaded(corner.x, corner.y) || fine.LoadTile(corner.x, corner.y), "Vail has the tile");
+            for (float s = Time.realtimeSinceStartup; fine.IsLoaded(corner.x, corner.y);)
+            {
+                Assert.Less(Time.realtimeSinceStartup - s, 60, "the far tile is let go");
+                yield return null;
+            }
+            foreach (var at in new[] { TileAt(r.X, r.Y), TileAt(startX, startY) }) Assert.True(fine.IsLoaded(at.x, at.y), "in reach");
+            foreach (var level in scene.Session.Pack.Cover.Levels)
+                Assert.True(level.Loaded && level.Pixels == null, "the cover's pixels go once both textures are made");
 
             // C's order: each camera frames the rider; the lens only in first person
             var lens = cam.GetComponent<GoggleLens>();

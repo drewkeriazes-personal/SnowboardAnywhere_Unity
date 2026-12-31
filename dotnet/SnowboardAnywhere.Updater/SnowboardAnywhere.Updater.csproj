@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows self-update's helper (updater.exe), which tools/release/package.mjs builds into the release.
+       .NET Framework, because every Windows 10 and 11 has it and the exe is then one small file. -->
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>updater</AssemblyName>
+    <RootNamespace>SnowboardAnywhere.Updater</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>none</DebugType>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>SnowboardAnywhere updater</AssemblyTitle>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../unity/Assets/Game/Packs/SelfUpdate/InstallSwap.cs" />
+    <Compile Include="../../unity/Assets/Game/Packs/SelfUpdate/ProcessArgs.cs" />
+    <Compile Include="../../unity/Assets/Game/Packs/SelfUpdate/SwapFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/Packs/SelfUpdate/UpdateFolder.cs" />
+  </ItemGroup>
+</Project>

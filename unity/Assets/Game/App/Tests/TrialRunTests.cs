@@ -8,6 +8,7 @@ using SnowboardAnywhere.Game.DualSense;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -32,16 +33,14 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// <summary>a best down Born Free at 10 m/s on the ride's ground, 10 samples a second for 30 s</summary>
         static string BestDown(Course c, IGround ground)
         {
-            string N(double v) => JsonOut.num(v);
             var samples = Enumerable.Range(0, 301).Select(k =>
             {
                 double t = k / 10.0, d = 10 * t;
                 double[] p = Courses.pointAt(c, d), q = Courses.pointAt(c, d + 1);
-                return JsonOut.obj(("t", N(t)), ("x", N(p[0])), ("y", N(p[1])), ("z", N(ground.groundHeight(p[0], p[1]))),
-                    ("h", N(Math.Atan2(q[0] - p[0], q[1] - p[1]))), ("lg", "0"), ("e", "0"), ("f", "1"));
+                double z = ground.groundHeight(p[0], p[1]), h = Math.Atan2(q[0] - p[0], q[1] - p[1]);
+                return new { t, x = p[0], y = p[1], z, h, lg = 0, e = 0, f = 1 };
             });
-            return JsonOut.obj(("time", "30"), ("splits", "[]"), ("samples", JsonOut.arr(samples)),
-                ("date", JsonOut.str("2026-12-01T00:00:00.000Z")), ("jumpMode", JsonOut.str("real")));
+            return GameJson.Write(new { time = 30, splits = new double[0], samples, date = "2026-12-01T00:00:00.000Z", jumpMode = "real" });
         }
 
         [UnityTest, Timeout(900000)]

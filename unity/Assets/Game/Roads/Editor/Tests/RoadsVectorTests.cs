@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
         {
             string dir = Path.Combine(PackStream.DefaultPacksDir(), "vail");
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no vail pack at {dir}");
-            fx = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "roads", "vail-roads-bridges.json"))));
+            fx = FixtureJson.File(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "roads", "vail-roads-bridges.json")));
             pack = PackReader.Load(dir);
             Assume.That(pack.Meta.Build, Is.EqualTo((string)fx["build"]), "the fixture was made on another build of the vail pack");
             pack.Coarse.LoadAll(); pack.Mid.LoadAll(); pack.Far.LoadAll();

@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Game.App
     public sealed class ReplayFlow
     {
         public Replay Recording { get; } = new Replay();
+        /// <summary>what he was told on each step of it, made with the session (<see cref="Record"/>)</summary>
+        public RunLog Inputs { get; private set; }
         public ReplayViewer Viewer { get; } = new ReplayViewer();
         public Rewind Rewind { get; } = new Rewind();
         public bool ViewerOpen { get; private set; }
@@ -71,6 +73,7 @@ namespace SnowboardAnywhere.Game.App
         {
             session.Rider.OnStep += () => Recording.step(session.Rider, _scene.Driver.Tuck, _scene.Driver.Grab);
             session.Rider.Landed += Recording.Mark;
+            session.Steps.Log = Inputs = new RunLog(session.Rider, session.Ground);
         }
 
         /// <summary>why the viewer can't open now, or null (K and the pause menu's Replay both ask)</summary>
@@ -95,6 +98,7 @@ namespace SnowboardAnywhere.Game.App
         public void CloseViewer()
         {
             Restore();
+            Inputs.Break(); // the overlay leaves the edge and lean he was easing to as it showed them
             Viewer.Close();
             ViewerOpen = false;
             _hud.replayBar.Hide();
@@ -151,7 +155,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>
         void Trackside()
         {
-            var p = _trackside.Step(Rider, _scene.Session.RiderGround, _settings.num("fov"), Viewer.PhotoFov);
+            var p = _trackside.Step(Rider, _scene.Session.RiderGround, _settings.Fov, Viewer.PhotoFov);
             _cam.transform.position = p.Position.ToVector3();
             _cam.transform.LookAt(p.Target.ToVector3());
             _cam.fieldOfView = p.Fov;
@@ -194,7 +198,8 @@ namespace SnowboardAnywhere.Game.App
             }
             var (from, to) = span.Value;
             var take = AttractTake.Of(Recording, from, to, _slug, _settings.str("discipline"), _settings.str("stance"),
-                Settings.PresetName(_settings.obj("outfit")));
+                Settings.PresetName(_settings.Outfit));
+            take.run = Inputs.Cut(from, to).ToText();
             string file;
             try { file = TakeFiles.Save(AttractDir, _slug, take.ToJson()); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException)
@@ -218,8 +223,8 @@ namespace SnowboardAnywhere.Game.App
         {
             Rewinding = false;
             bool landed = Rewind.Land(Recording, Rider, _scene.Session.RiderGround);
-            if (landed) _scene.Tracks.Undo(Recording.t);
-            else _scene.Tracks.ShowAt(double.PositiveInfinity);
+            if (landed) { _scene.Tracks.Undo(Recording.t); Inputs.Truncate(Recording.t); }
+            else { _scene.Tracks.ShowAt(double.PositiveInfinity); Inputs.Break(); }
             return landed;
         }
 

@@ -15,7 +15,7 @@ The game opens full screen. The first time, it asks you to pick a resort to down
 
 **Is it the right game?** The browser version's download also holds a `SnowboardAnywhere.exe`. The Unity game's folder has "Unity" and the version in its name and holds `UnityPlayer.dll`. If the game opens in your web browser, you started the browser version: look for the folder named `SnowboardAnywhere-Unity-<version>-win`.
 
-**Updating:** download the newest zip, extract it and delete the old folder. Each version unpacks into its own folder, named with its version. Your resorts, settings and best times are kept in your user folder, not in the game's folder, so the new version finds them.
+**Updating:** it updates itself when you open it. The folder keeps the name it was unpacked with. (A version from before the game could do this needs the newest zip once.)
 
 ## Mac
 
@@ -28,7 +28,7 @@ For Macs with Apple Silicon (M1 or newer: Apple menu > About This Mac says "Chip
 
 No Terminal? Double-click **SnowboardAnywhere**, click **Done** on the box that says Apple could not verify it, then open **System Settings** > **Privacy & Security**, scroll to **"SnowboardAnywhere" was blocked** and click **Open Anyway**, enter your password, and double-click it again.
 
-**Updating:** the same as the first time, with the new zip. Your resorts, settings and best times are kept in your user folder, so the new version finds them.
+**Updating:** it updates itself when you open it, once step 3 is done.
 
 ## Resorts
 
@@ -64,4 +64,6 @@ Plug in a PlayStation or Xbox controller before starting the game. **Controls** 
 | "Apple could not verify SnowboardAnywhere" | Step 3 of the Mac steps, or **Open Anyway** (above). |
 | "No resorts yet" shows no list, or a download stops | The game could not reach the resort list. Check the internet connection, then press **Retry** (or pick the resort again). |
 | A resort you copied into `packs` doesn't show | Check the path: the `packs` folder sits beside `SnowboardAnywhere.exe` (or the Mac app) and holds `vail/meta.json`, not `vail/vail/meta.json`. On a Mac, do step 3. |
+| "The game could not update itself" | You can play on; it tries again at the next start. Close any second copy of the game, or download the newest zip. |
+| You don't want it to update | Start it with `-noUpdate` (Windows: in a shortcut's Target, after the exe's path). |
 | Something else | Send Drew the log: Windows `%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\Player.log`, Mac `~/Library/Logs/SnowboardAnywhere/SnowboardAnywhere/Player.log`. |

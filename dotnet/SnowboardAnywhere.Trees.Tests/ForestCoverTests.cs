@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.EngineFree.Tests;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Tests;
 
 namespace SnowboardAnywhere.Game.Trees.Tests
 {
@@ -28,7 +29,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void DrawnCoverOnHighIsTheLidarCanopy(string slug)
         {
             string file = Path.Combine(Repo.Root, "fixtures", "forest", slug + ".json");
-            var fx = (Dictionary<string, object>)Json.Parse(File.ReadAllText(file));
+            var fx = FixtureJson.File(file);
             string dir = Path.Combine(Repo.Packs, slug);
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
             // the band is the stands' against the lidar's trees; the lift lines cut from them are held to their own share below

@@ -23,6 +23,11 @@ PLAYERS = {
     "mac": ["SnowboardAnywhere.app/Contents/MacOS/SnowboardAnywhere", "SnowboardAnywhere.app/Contents/Frameworks/UnityPlayer.dylib"],
 }
 
+# the Windows game updates itself with these (tools/release/updater.mjs)
+UPDATER, UPDATE_LIST = "SnowboardAnywhere_Data/update/updater.exe", "SnowboardAnywhere_Data/update/files.txt"
+# only a build made to test the updater reads this, to ask a server on the same PC for its updates; C# keeps strings as UTF-16
+UPDATE_TEST = "SBA_UPDATE_FEED".encode("utf-16-le")
+
 DATA = {"win": "SnowboardAnywhere_Data", "mac": "SnowboardAnywhere.app/Contents/Resources/Data"}
 
 
@@ -82,6 +87,20 @@ def menu_failures(z, name, data, commit):
     return fails
 
 
+def update_failures(z, top, platform):
+    """What would keep the game from updating itself, or let something else than a release into it."""
+    names = [n[len(top) + 1:] for n in z.namelist() if not n.endswith("/")]
+    fails = [f"{n} looks for updates on its own PC: an update test build." for n in names
+             if n.endswith(".dll") and "/Managed/" in n and UPDATE_TEST in z.read(f"{top}/{n}")]
+    if platform == "win":
+        if UPDATER not in names:
+            fails.append(f"The Windows zip has no {UPDATER}.")
+        listed = z.read(f"{top}/{UPDATE_LIST}").decode("utf-8").split("\n")[:-1]
+        if sorted(listed) != sorted(names):
+            fails.append(f"{UPDATE_LIST} is not the zip's files: {sorted(set(listed) ^ set(names))[:5]}.")
+    return fails
+
+
 def zip_failures(folder, version, commit, platform):
     name = zip_name(version, platform)
     top = name[:-len(".zip")]
@@ -108,6 +127,7 @@ def zip_failures(folder, version, commit, platform):
                 fails.append(f"The player in {name} was not built as version {version}.")
             if f"{top}/{PLAYERS['mac'][0]}" in names:
                 fails += mac_app_failures(z, top)
+            fails += update_failures(z, top, platform)
             fails += menu_failures(z, name, f"{top}/{DATA[platform]}", commit)
         except KeyError as e:
             fails.append(f"{name}: {e.args[0]}")
