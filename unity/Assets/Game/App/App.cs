@@ -56,6 +56,7 @@ namespace SnowboardAnywhere.Game.App
         public void SettingChanged(string what) => _settings?.Changed(what);
         internal MenuFlow MenuFlow => _menu;
         internal GearRoom Gear => _gear;
+        internal FunFlow Fun => _fun;
         public MapScreen Map => _maps?.Screen;
         public MiniMap Minimap => _maps?.Mini;
         /// <summary>the minimap for this ride frame (Update, after the ride's frame)</summary>
@@ -77,6 +78,7 @@ namespace SnowboardAnywhere.Game.App
         SettingsFlow _settings;
         GameDisplay _display;
         GearRoom _gear;
+        FunFlow _fun;
         FirstRunFlow _firstRun;
         ResortPicker _picker;
         ReleaseToasts _releases;
@@ -170,6 +172,7 @@ namespace SnowboardAnywhere.Game.App
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
                 _gear = new GearRoom(this, _panel, _screens, cam, _settings, () => Menu.Picture, _resort.Name);
+                _fun = new FunFlow(this, _resort, _maps, _settings);
                 Rides.Replays.TakeSaved += take => Ghosts?.Add(take); // -debug's L: the new take rides behind the menu at once
                 _menu.Menu.el.Add(_picker.el);
                 MountAccount();
@@ -266,6 +269,8 @@ namespace SnowboardAnywhere.Game.App
             m.ResetStart += Rides.ResetSpawn;
             m.OpenGear += OpenGear;
             Pause.openGear = OpenGear;
+            m.OpenFun += OpenFun;
+            Pause.openFun = OpenFun;
             m.ChangeResort += () => { _account.Close(); _picker.Toggle(); };
             Rides.SpawnChanged += s => m.SetStart(MenuInfo.StartLine(_resort.Pack.Meta), s != null);
             Rides.LoadSpawn();
@@ -276,6 +281,7 @@ namespace SnowboardAnywhere.Game.App
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
+                _fun.Loaded();
                 _args.LoadFrames?.Live();
                 if (RunOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
@@ -303,7 +309,23 @@ namespace SnowboardAnywhere.Game.App
             if (State != AppState.Menu && !Rides.Paused) return;
             _picker.Close();
             _account.Close();
+            _fun.Did(FunDoes.Gear);
             _gear.Enter();
+        }
+
+        /// <summary>the What's new page, over the menu or a paused ride</summary>
+        public void OpenFun()
+        {
+            _picker.Close();
+            _account.Close();
+            _fun.Open();
+        }
+
+        /// <summary>the resort picker over the main menu's cards</summary>
+        internal void OpenPicker()
+        {
+            _account.Close();
+            _picker.Open();
         }
 
         /// <summary>ride another resort: the scene reloads into it</summary>
@@ -331,6 +353,7 @@ namespace SnowboardAnywhere.Game.App
             _releases.Riding(true);
             _picker.Close();
             _account.Close();
+            _fun.Sheet.Close(); // a RIDE pressed while loading goes with the page up
             _menu.Leave();
             Rides.Enter();
             _settings.Apply("ride");
@@ -359,6 +382,7 @@ namespace SnowboardAnywhere.Game.App
         public void BackToMenu()
         {
             Rides.End();
+            Scene.HoldNight(false);
             _maps.Close();
             EnterMenu();
         }

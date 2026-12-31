@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((Cover.SunnySnow, 0.6, SnowDay.fresh, 2), (l.Cover, l.NewSnow, l.Day, l.Month));
             var changed = Game.UI.Settings.TsDefaults();
             foreach (var (k, v) in new (string, object)[] { ("clouds", "sunnysnow"), ("newSnow", "6in"), ("snowDay", "fresh"),
-                ("timeOfDay", 9.5), ("hud", "quiet"), ("riderModelDefault", 2.0),
+                ("timeOfDay", 9.5), ("hud", "quiet"), ("lineAssist", true), ("riderModelDefault", 2.0),
                 ("padDead", 0.12), ("stickDeadDefault", 2.0) }) changed[k] = v;
             Assert.AreEqual(changed.json, Game.UI.Settings.Defaults().json, "and on TS's defaults in all else");
         }
@@ -179,6 +179,22 @@ namespace SnowboardAnywhere.Settings.Tests
                 + $"{after:F2} m after 20 min of it, {MogulSize(lightSnow):F2} m after 20 min of Light snow");
             Assert.AreEqual(atStart, after, 1e-9);
             Assert.That(atStart, Is.GreaterThan(0.6 * MogulSize(0)), "still big bumps");
+        }
+
+        /// <summary>Gameplay > Feel > Line assist: on for a new player and a save that never touched it; TS's defaults have none</summary>
+        [TestCase(null, true), TestCase("{\"v\":1}", true), TestCase("{\"v\":1,\"hud\":\"full\",\"riderModelDefault\":2}", true)]
+        [TestCase("{\"v\":1,\"lineAssist\":true}", true), TestCase("{\"v\":1,\"lineAssist\":false}", false)]
+        public void LineAssistIsOnUntilSwitchedOff(string saved, bool on)
+        {
+            var row = SettingsRows.ById("lineAssist");
+            var store = new MemorySaveStore();
+            if (saved != null) store.setItem("settings", saved);
+            var s = Game.UI.Settings.Load(store);
+            Assert.AreEqual(on, row.get(s));
+            row.set(s, false);
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)), "switched off, loaded again");
+            Assert.False(Game.UI.Settings.TsDefaults().on("lineAssist"), "tests, stills and measured runs ride as they did");
         }
 
         [Test]

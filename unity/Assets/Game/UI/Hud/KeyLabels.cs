@@ -39,6 +39,9 @@ namespace SnowboardAnywhere.Game.UI
 
         public string K(string action) => PadKey(action) is var p && p.Length > 0 ? _mark(p) : _mark(Keys(action));
 
+        /// <summary>the action's buttons on a pad in use, else its keys, "" with none bound there: never the other device's</summary>
+        public string InHand(string action) => _mark(UsingPad ? PadKey(action) : Keys(action));
+
         public string K1(string action) => Settings.KeyName(_settings.keys(action).FirstOrDefault() ?? "");
 
         public string Pg(int button) => _mark(_pad.Glyph(button));

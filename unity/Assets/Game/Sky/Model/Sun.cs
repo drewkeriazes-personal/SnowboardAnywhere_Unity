@@ -86,6 +86,9 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>a new start from the setting restarts the day, unless -time is over it (and starts the day instead)</summary>
         void RestartUnderSetting() { if (TimeParam == null) run = 0; }
 
+        /// <summary>back to the hour the day started from, whatever has run since</summary>
+        public void RestartDay() => run = 0;
+
         /// <summary>TS Settings.month (1..12, default 2): the season for a set hour</summary>
         public int Month = 2;
         /// <summary>TS ?time=: null for the setting, <see cref="Mode.Now"/> or <see cref="Mode.Hour"/> with <see cref="TimeHour"/></summary>

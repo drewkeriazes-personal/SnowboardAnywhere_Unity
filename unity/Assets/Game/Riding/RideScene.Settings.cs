@@ -41,8 +41,10 @@ namespace SnowboardAnywhere.Game.Riding
             // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
             if (what == "clouds") _options.Reset("weather");
             if (what == "goggleLens" || what == "outfit" || what == "reset") _options.Reset("lens");
+            if (what == "timeOfDay" || what == "reset") _night = false;
             var look = Look();
             if (all) RideCamera.StartMode = look.StartCamera;
+            if (what == "camera" || what == "reset") RideCamera.SetMode(look.StartCamera);
             _fov = look.Fov;
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
@@ -89,7 +91,7 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>the look of the settings as they stand, with the command line and the replay's hour over them</summary>
-        SceneLook Look() => SceneLook.Of(_settings, _options, _replayHour, _shotHold.Held);
+        SceneLook Look() => SceneLook.Of(_settings, _options, _replayHour, _shotHold.Held, _night);
 
         readonly ShotHold _shotHold = new ShotHold();
 
@@ -160,6 +162,17 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         double? _replayHour;
+
+        /// <summary>night over the Time of day setting, which stays as saved, until that is picked or this is let go</summary>
+        public void HoldNight(bool on)
+        {
+            if (!on && !_night) return;
+            _night = on;
+            if (on) Sky.Clock.RestartDay(); // a running day may have come round to morning
+            if (_settings != null) ApplyConditions(Look());
+        }
+
+        bool _night;
 
         /// <summary>the new snow, 0..1: the New snow setting, grown by a storm or flurries as you ride (never melting)</summary>
         double _snowCover;
