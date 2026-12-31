@@ -32,6 +32,7 @@
     <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
     <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" />
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/GhostRuns.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />

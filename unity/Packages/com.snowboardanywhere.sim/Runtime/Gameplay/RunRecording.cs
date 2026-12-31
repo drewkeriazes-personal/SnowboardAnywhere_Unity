@@ -15,17 +15,27 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class RunRecording
     {
-        const int Magic = 0x52424153, Version = 2; // "SABR"
+        const int Magic = 0x52424153, Version = 3, Pathless = 2; // "SABR"; the oldest still read, from before it held a ghost's path
+
+        /// <summary>the furthest a ghost gets between two samples (m); no ride does, a damaged file may</summary>
+        const double MostApart = 1000;
 
         public IReadOnlyList<RunPart> Parts { get; }
         /// <summary>the moment the cut was asked from, on the clock of its parts (s): the first may start up to a minute before</summary>
         public double From { get; }
         /// <summary>the <see cref="Tuning"/> it was ridden on; on another the inputs ride another run</summary>
         public uint TuningId { get; }
+        /// <summary>the numbers of the ghosts' paths it was ridden over (<see cref="ThisPath"/>)</summary>
+        public uint PathId { get; }
+        /// <summary>some number it was ridden on is another one now</summary>
+        public bool OtherNumbers => TuningId != ThisTuning || PathId != ThisPath;
 
-        public RunRecording(IReadOnlyList<RunPart> parts, double from) : this(parts, from, ThisTuning) { }
+        public RunRecording(IReadOnlyList<RunPart> parts, double from) : this(parts, from, ThisTuning, ThisPath) { }
 
-        RunRecording(IReadOnlyList<RunPart> parts, double from, uint tuning) { Parts = parts; From = from; TuningId = tuning; }
+        RunRecording(IReadOnlyList<RunPart> parts, double from, uint tuning, uint path)
+        {
+            Parts = parts; From = from; TuningId = tuning; PathId = path;
+        }
 
         /// <summary>a hash of every number in <see cref="Tuning"/>; the feel presets are in each part's state instead</summary>
         public static readonly uint ThisTuning = HashTuning();
@@ -41,19 +51,49 @@ namespace SnowboardAnywhere.Sim
             return h;
         }
 
+        /// <summary>a hash of every number a ghost's path rides by; apart from <see cref="ThisTuning"/>, since few runs have one</summary>
+        public static readonly uint ThisPath = HashPath();
+
+        static uint HashPath()
+        {
+            uint h = 2166136261;
+            void Add(object from, Type type, BindingFlags which)
+            {
+                foreach (var f in type.GetFields(which | BindingFlags.Public | BindingFlags.NonPublic))
+                {
+                    object v = f.GetValue(from);
+                    if (v is SnowFeel) Add(v, typeof(SnowFeel), BindingFlags.Instance);
+                    else if (v is double || v is float || v is int)
+                        foreach (char c in f.Name + BitConverter.DoubleToInt64Bits(Convert.ToDouble(v))) h = unchecked((h ^ c) * 16777619);
+                }
+            }
+            Add(null, typeof(GhostPatch), BindingFlags.Static);
+            Add(null, typeof(GhostLine), BindingFlags.Static);
+            return h;
+        }
+
         public string ToText()
         {
             var to = new MemoryStream();
             using (var zip = new DeflateStream(to, CompressionLevel.Fastest, true))
             using (var w = new BinaryWriter(zip, Encoding.UTF8))
             {
-                w.Write(Magic); w.Write(Version); w.Write(TuningId); w.Write(From); w.Write(Parts.Count);
-                foreach (var p in Parts) Write(w, p);
+                w.Write(Magic); w.Write(Version); w.Write(TuningId); w.Write(From);
+                var ghosts = new List<GhostSample[]>();
+                foreach (var p in Parts) if (p.Path is PathAt at && !ghosts.Contains(at.Samples)) ghosts.Add(at.Samples);
+                w.Write(PathId); w.Write(ghosts.Count);
+                foreach (var g in ghosts)
+                {
+                    w.Write(g.Length);
+                    foreach (var s in g) { w.Write(s.t); w.Write(s.x); w.Write(s.y); }
+                }
+                w.Write(Parts.Count);
+                foreach (var p in Parts) Write(w, p, ghosts);
             }
             return Convert.ToBase64String(to.GetBuffer(), 0, (int)to.Length);
         }
 
-        static void Write(BinaryWriter w, RunPart p)
+        static void Write(BinaryWriter w, RunPart p, List<GhostSample[]> ghosts)
         {
             w.Write(p.Start); w.Write(p.Continues); w.Write(p.Unheld);
             w.Write(p.State.ToString(Formatting.None));
@@ -67,6 +107,8 @@ namespace SnowboardAnywhere.Sim
             foreach (var n in p.Nudges) { w.Write(n.Step); w.Write(n.X); w.Write(n.Y); w.Write(n.Vx); w.Write(n.Vy); w.Write(n.Vz); }
             w.Write(p.News.Count);
             foreach (var n in p.News) { w.Write(n.Step); w.Write(n.Fall); w.Write(n.What); }
+            w.Write(p.Path is PathAt at ? ghosts.IndexOf(at.Samples) : -1);
+            if (p.Path is PathAt path) { w.Write((int)path.Ability); w.Write(path.Step); }
         }
 
         /// <summary>what <see cref="ToText"/> wrote, or null for none, a broken one or a newer game's</summary>
@@ -77,17 +119,56 @@ namespace SnowboardAnywhere.Sim
             {
                 var packed = new MemoryStream(Convert.FromBase64String(text));
                 using var r = new BinaryReader(new DeflateStream(packed, CompressionMode.Decompress), Encoding.UTF8);
-                if (r.ReadInt32() != Magic || r.ReadInt32() != Version) return null;
+                if (r.ReadInt32() != Magic) return null;
+                int version = r.ReadInt32();
+                if (version != Version && version != Pathless) return null;
                 uint tuning = r.ReadUInt32();
                 double from = r.ReadDouble();
+                uint path = ThisPath;
+                var ghosts = new List<GhostSample[]>();
+                if (version != Pathless)
+                {
+                    uint ridden = r.ReadUInt32();
+                    for (int n = r.ReadInt32(); n > 0; n--) ghosts.Add(ReadGhost(r));
+                    if (ghosts.Count > 0) path = ridden;
+                }
                 var parts = new List<RunPart>();
-                for (int n = r.ReadInt32(); n > 0; n--) parts.Add(ReadPart(r));
-                return new RunRecording(parts, from, tuning);
+                for (int n = r.ReadInt32(); n > 0; n--)
+                {
+                    parts.Add(ReadPart(r));
+                    if (version != Pathless) parts[parts.Count - 1].Path = ReadPath(r, ghosts);
+                }
+                return new RunRecording(parts, from, tuning, path);
             }
             catch (Exception e) when (e is FormatException || e is IOException || e is InvalidDataException || e is JsonException)
             {
                 return null;
             }
+        }
+
+        static GhostSample[] ReadGhost(BinaryReader r)
+        {
+            var samples = new List<GhostSample>();
+            for (int n = r.ReadInt32(); n > 0; n--)
+            {
+                var s = new GhostSample { t = r.ReadDouble(), x = r.ReadDouble(), y = r.ReadDouble() };
+                // a path across such a gap would fill the grid of GhostPatch for minutes
+                if (samples.Count > 0 && Geom2D.Length(s.x - samples[samples.Count - 1].x, s.y - samples[samples.Count - 1].y) > MostApart)
+                    throw new InvalidDataException("a ghost that jumps");
+                samples.Add(s);
+            }
+            if (samples.Count < 2) throw new InvalidDataException($"a ghost of {samples.Count} samples");
+            return samples.ToArray();
+        }
+
+        static PathAt? ReadPath(BinaryReader r, List<GhostSample[]> ghosts)
+        {
+            int ghost = r.ReadInt32();
+            if (ghost == -1) return null;
+            var ability = (GhostAbility)r.ReadInt32();
+            if (ghost < 0 || ghost >= ghosts.Count || ability <= GhostAbility.None || ability > GhostAbility.Boost)
+                throw new InvalidDataException($"a path {ability} of ghost {ghost}");
+            return new PathAt(ability, ghosts[ghost], r.ReadInt32());
         }
 
         static RunPart ReadPart(BinaryReader r)

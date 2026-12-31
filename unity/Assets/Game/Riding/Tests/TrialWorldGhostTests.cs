@@ -68,13 +68,13 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             Assert.False(trail.Lasting, "Heavenly's trail glows and fades");
             Assert.True(trail.Visible, "a trail behind the ghost");
             Assert.That(trail.Points.Count, Is.GreaterThan(2));
-            Assert.True(trail.Points.All(p => p.t > t - GhostTrail.Window && p.t <= t), "only the last 8 s of the run");
+            Assert.True(trail.Points.All(p => p.t > t - GhostLine.Window && p.t <= t), "only the last 8 s of the run");
             Assert.AreEqual(world.Ghost.Pose.t, trail.Points[trail.Points.Count - 1].t, 1e-9, "it ends at the ghost");
             var alpha = trail.Mesh.colors.Select(c => c.a).ToArray();
             Assert.That(alpha[alpha.Length - 1], Is.GreaterThan(alpha[0]), "faded at its old end");
             for (int i = 2; i < alpha.Length; i++) Assert.That(alpha[i], Is.GreaterThanOrEqualTo(alpha[i - 2] - 1e-6f), "fading with age");
             var p0 = trail.Points[0];
-            Assert.AreEqual(trail.Mesh.colors[0].a, world.Ghost.Look.Trail.a * (1 - (t - p0.t) / GhostTrail.Window), 1e-4);
+            Assert.AreEqual(trail.Mesh.colors[0].a, world.Ghost.Look.Trail.a * (1 - (t - p0.t) / GhostLine.Window), 1e-4);
         }
 
         [Test]

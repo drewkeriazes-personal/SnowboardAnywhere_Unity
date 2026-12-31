@@ -29,9 +29,6 @@ namespace SnowboardAnywhere.Game.Riding
         };
         const float MarkerOver = 0.45f;
 
-        /// <summary>the player's rider, who rides the ghost's lasting path (null: nobody does)</summary>
-        public SnowboardAnywhere.Sim.Rider Player { get; set; }
-
         readonly TrialGates _gates;
         readonly SnowTracks _tracks;
         readonly RideSounds _sounds;
@@ -61,23 +58,21 @@ namespace SnowboardAnywhere.Game.Riding
             if (on) return;
             Route.Hide();
             Ghost.Show(null, 0);
-            if (Player != null) Player.SnowPatch = null;
             Race.Stop();
         }
 
         /// <summary>
         /// Once a ride frame, after <paramref name="trial"/>'s update: the ghost at the run's time, then the route, shown
         /// while running or while armed in a gate that starts only one course, and while armed the start lines and lanes.
+        /// The ghost is drawn <paramref name="alpha"/> of the way through the last step, as the rider is.
         /// </summary>
-        public void Frame(TimeTrial trial, double dt)
+        public void Frame(TimeTrial trial, double dt, double alpha = 1)
         {
             if (!Enabled) return;
             _time += dt;
-            Ghost.Show(trial.ghostAt(trial.time), (float)dt);
-            Ghost.ShowTrail(trial.ghost, trial.time);
-            // Challenge (Settings > Time trial): the ghost's path rides differently, only while the run is on
-            bool rides = trial.state == TrialState.running && Ghost.Abilities && Ghost.Look.Ability != GhostAbility.None;
-            if (Player != null) Player.SnowPatch = rides ? Ghost.Patch : null;
+            double shown = System.Math.Max(0, trial.time - (1 - alpha) * Tuning.Step);
+            Ghost.Show(trial.ghostAt(shown), (float)dt);
+            Ghost.ShowTrail(trial.ghost, shown);
             Race.Update(trial, dt);
             if (Race.Pass != GhostPass.None) _sounds?.GhostPass();
             bool walls = trial.state == TrialState.running || (trial.state == TrialState.armed && trial.candidates.Count == 1);

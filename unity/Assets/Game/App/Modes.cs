@@ -51,19 +51,20 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>what the time trial draws while its gates are out: the gates, the course's walls and the best run's ghost</summary>
     interface ITrialView
     {
-        /// <summary>the gates out, the ghost's lasting path under <paramref name="player"/></summary>
-        void Show(Rider player);
+        /// <summary>the gates out</summary>
+        void Show();
         void Hide();
         /// <summary>the ride's tracks cleared, so a ghost run starts on clean snow</summary>
         void ClearTracks();
-        void Frame(TimeTrial trial, double dt);
+        /// <summary>after the frame's steps: the ghost drawn <paramref name="alpha"/> of the way through the last one</summary>
+        void Frame(TimeTrial trial, double dt, double alpha);
     }
 
     /// <summary>
     /// Time trial: the course whose start gate is nearest the resort start, a few metres above that gate on its line, facing
     /// down it (TS TimeTrialMode.goTo; TS's RIDE rides the course picked in the menu's list, which Unity lacks, so the
-    /// nearest stands in); the trial samples its ghost on the sim's fixed step (Rider.OnStep). The pause menu's
-    /// Mode picks another course (<see cref="Pick"/>). With Settings > Gameplay > Time trials on, the flow attaches it
+    /// nearest stands in); the trial, its samples and the ghost's path under the rider all go by the ride's fixed step.
+    /// The pause menu's Mode picks another course (<see cref="Pick"/>). With Settings > Gameplay > Time trials on, the flow attaches it
     /// beside Free ride and Outrun too (<see cref="Attach"/>, TS TimeTrialMode.on). A ghost run starts on clean snow:
     /// placed by this mode above a course whose best rides as a ghost, the ride's tracks are cleared (TS keeps them); Free
     /// ride keeps its tracks.
@@ -77,7 +78,10 @@ namespace SnowboardAnywhere.Game.App
         readonly Func<bool> _tuck;
         readonly double _runUp;
         readonly ITrialView _view;
-        Action _stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
+        Action _sample, _step;  // this mode's Rider.OnStep and IRide.Stepped handlers, so End removes only its own
+        Rider _rider;
+        /// <summary>the Challenge ghost's path under the rider while a run is on, else null</summary>
+        GhostPatch _path;
 
         /// <summary>
         /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
@@ -95,6 +99,8 @@ namespace SnowboardAnywhere.Game.App
             Course = Trial.nearestStart(resortStart.X, resortStart.Y);
             Trial.onEvent = e =>
             {
+                if (e.kind == TrialEventKind.start) LayPath();
+                else if (e.kind == TrialEventKind.finish || e.kind == TrialEventKind.cancel) LiftPath();
                 log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
                 news(e, Trial.candidates.Count);
             };
@@ -112,22 +118,40 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the gates are out and the trial samples the rider's steps (this mode, or the Time trials setting in another)</summary>
-        public bool Attached => _stepHook != null;
+        public bool Attached => _step != null;
 
         public void Attach(IRide ride)
         {
             if (Attached) return;
-            _stepHook = () => Trial.step(ride.Rider, _tuck());
-            ride.Rider.OnStep += _stepHook;
-            _view?.Show(ride.Rider);
+            _rider = ride.Rider;
+            _sample = () => Trial.step(ride.Rider, _tuck());
+            ride.Rider.OnStep += _sample;
+            _step = () => Step(ride);
+            ride.Stepped += _step;
+            _view?.Show();
+        }
+
+        /// <summary>Challenge: the ghost's path starts under the rider with the run</summary>
+        void LayPath()
+        {
+            var ability = GhostStyles.AbilityOf(Trial.challenge);
+            if (ability == GhostAbility.None || Trial.ghost?.hasGhost != true) return;
+            _rider.SnowPatch = _path = new GhostPatch(ability, Trial.ghost.samples);
+        }
+
+        void LiftPath()
+        {
+            if (_path == null) return;
+            _rider.SnowPatch = _path = null;
         }
 
         /// <summary>the gates in; a run in progress stops for <paramref name="why"/></summary>
         public void Detach(IRide ride, string why)
         {
             Trial.cancel(why);
-            ride.Rider.OnStep -= _stepHook;
-            _stepHook = null;
+            ride.Rider.OnStep -= _sample;
+            ride.Stepped -= _step;
+            _step = null;
             _view?.Hide();
         }
 
@@ -156,19 +180,29 @@ namespace SnowboardAnywhere.Game.App
             if (freshSnow && Trial.loadGhost(c)?.hasGhost == true) _view?.ClearTracks();
         }
 
-        /// <summary>
-        /// TS TimeTrialMode.update: on a lift or off the board ends the run, else the trial's frame; then the trial drawn
-        /// </summary>
+        /// <summary>TS TimeTrialMode.update: on a lift or off the board ends the run; true when it did</summary>
+        bool Ended(IRide ride)
+        {
+            string why = ride.OnLift ? "On a lift" : ride.Rider.Unstrapped ? "Unstrapped" : null;
+            if (why != null) Trial.cancel(why);
+            return why != null;
+        }
+
+        /// <summary>the trial's fixed step, so a run starts and ends on the same step at any frame rate</summary>
+        void Step(IRide ride)
+        {
+            if (Ended(ride)) return;
+            if (_path != null) _path.Steps++;
+            Trial.update(ride.Rider, Tuning.Step, _tuck());
+        }
+
         public override void Frame(IRide ride, double dt, bool tuck) => Frame(ride, dt, tuck, false);
 
-        /// <summary><paramref name="frozen"/>: a replay or rewind is on the rider, so the run's clock and gates wait</summary>
+        /// <summary><paramref name="frozen"/>: a replay or rewind is on the rider, so no step came and the gates wait</summary>
         public void Frame(IRide ride, double dt, bool tuck, bool frozen)
         {
-            if (ride.OnLift) Trial.cancel("On a lift");
-            else if (ride.Rider.Unstrapped) Trial.cancel("Unstrapped");
-            else if (!frozen) Trial.update(ride.Rider, dt, tuck);
-            else Trial.Hold(ride.Rider);
-            _view?.Frame(Trial, dt);
+            if (!Ended(ride) && frozen) Trial.Hold(ride.Rider);
+            _view?.Frame(Trial, dt, ride.Alpha);
         }
 
         public override void End(IRide ride) => Detach(ride, "menu");

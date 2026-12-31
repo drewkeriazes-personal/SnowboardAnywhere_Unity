@@ -14,15 +14,10 @@ namespace SnowboardAnywhere.Game.App
 
         public TrialView(TrialWorld world) => _world = world;
 
-        public void Show(Rider player)
-        {
-            _world.Player = player; // the ghost's lasting path rides under this rider
-            _world.SetEnabled(true);
-        }
-
+        public void Show() => _world.SetEnabled(true);
         public void Hide() => _world.SetEnabled(false);
         public void ClearTracks() => _world.ClearTracks();
-        public void Frame(TimeTrial trial, double dt) => _world.Frame(trial, dt);
+        public void Frame(TimeTrial trial, double dt, double alpha) => _world.Frame(trial, dt, alpha);
     }
 
     /// <summary>
