@@ -67,8 +67,8 @@ class WhatsNewTests(unittest.TestCase):
         self.commit("2027-01-03", {"news/FEAT-1.json": line("Better words")}, "0.5.1")
         (self.root / "news" / "2027").mkdir()
         self.git("mv", "news/FEAT-2.json", "news/2027/FEAT-2.json")
-        self.commit("2027-01-04", {}, "0.5.2")
-        self.assertEqual(self.page()[0], [("0.5.0", "2027-01-02", ["FEAT-2", "FEAT-1"])])
+        self.commit("2027-01-04", {"news/2027/FEAT-3.json": line()}, "0.5.2")
+        self.assertEqual(self.page()[0], [("0.5.2", "2027-01-04", ["FEAT-3"]), ("0.5.0", "2027-01-02", ["FEAT-2", "FEAT-1"])])
         self.assertIn("Better words", (self.root / OUT).read_text(encoding="utf-8"))
 
     def test_the_release_being_built_gets_what_no_tag_holds_and_the_day_its_tag_will_have(self):
