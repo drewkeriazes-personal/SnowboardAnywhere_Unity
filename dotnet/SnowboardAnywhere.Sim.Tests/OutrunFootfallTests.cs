@@ -26,5 +26,26 @@ namespace SnowboardAnywhere.Sim.Tests
             Step();
             Assert.False(sim.monsters[0].footfall, "caught, no more feet");
         }
+
+        /// <summary>a sixtieth of a second of its speed at any step length, as TS's one frame at 60 fps</summary>
+        [Test]
+        public void OutOfSightPastTheLastCrumbItStandsAFrameAheadOfIt()
+        {
+            var ground = new FnGround((x, y) => 0, (x, y, o) => { o[0] = 0; o[1] = 0; o[2] = 1; });
+            var sim = new Outrun(ground, BoundaryCheckTests.resort(), "test", new YetiEggCheckTests.NoLifts(), null);
+            var rider = new Rider(ground, null);
+            sim.startChase(new OutrunConfig { difficulty = OutrunDifficulty.chill, escape = Escape.endless }, rider, 45);
+            var monster = sim.monsters[0];
+            (double x, double y) crumb = (rider.X, rider.Y);
+            // until it is there: kept waiting it loses patience and runs straight at him
+            for (int i = 0; i < 2400 && monster.x >= crumb.x; i++)
+            {
+                rider.X = monster.x - 100; // no crumbs from there, and too far off to be seen
+                sim.update(Tuning.Step, rider, null);
+            }
+            Assert.That(monster.mode, Is.EqualTo(MonsterMode.trail));
+            Assert.That(monster.y, Is.EqualTo(crumb.y).Within(1e-9));
+            Assert.That(crumb.x - monster.x, Is.EqualTo(monster.speed / 60).Within(1e-9));
+        }
     }
 }
