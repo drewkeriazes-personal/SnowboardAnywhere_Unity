@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.Snow
     {
         /// <summary>m: a knife cut is about 1 cm wide</summary>
         public const float MinHalf = 0.005f;
-        const float Slant = 0.06f;
+        /// <summary>m: how far out a committed carve's base slants up to the snow</summary>
+        public const float Slant = 0.06f;
 
         /// <summary>per vertex: across offset sx * half + dx (m), height in units of the depth, alpha</summary>
         public static readonly (float Sx, float Dx, float H, float A)[] Vertices =
@@ -58,6 +59,21 @@ namespace SnowboardAnywhere.Game.Snow
 
         /// <summary>+ the engaged side of a tilted section, - the disengaged side, scaled by how far it has collapsed</summary>
         public static float SideMorph(float side, float tilt) => side * Math.Sign(tilt) * EdgeCurve(Math.Abs(tilt));
+
+        /// <summary>
+        /// the most (m) the snow stands over a straight ribbon between two sections' centres; 0 where it dips under it or has
+        /// no height. <paramref name="snow"/> gives the height at a level (x, z)
+        /// </summary>
+        public static float Bulge(Func<float, float, float> snow, (float X, float Y, float Z) a, (float X, float Y, float Z) b)
+        {
+            float most = 0;
+            for (int i = 1; i < 4; i++)
+            {
+                float t = i / 4f, over = snow(a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t) - (a.Y + (b.Y - a.Y) * t);
+                if (over > most) most = over;
+            }
+            return most;
+        }
 
         /// <summary>across offset of vertex k: the floor inset shrinks with the width, the base side slides out along the slant</summary>
         public static float Offset(int k, float half, float lipWidth, float tilt)

@@ -475,6 +475,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, tuck, grab, false);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             if (!double.IsNaN(at)) _tracks.ShowAt(at);
+            SnowTracks.SetBoard(r);
             _deform.Update(r.X, r.Y, r.Vx, r.Vy);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
             UnloadFrame(Driver.Brush, at, live: false);

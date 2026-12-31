@@ -146,6 +146,34 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             AssertJoin(ribbon, 20, 21);
         }
 
+        /// <summary>the snow stands 4 cm over the ribbon between z 1 and 1.5: both its sections carry that, however they age</summary>
+        [TestCase(false, false, 0.04f)]
+        [TestCase(true, false, 0)]
+        [TestCase(false, true, 0)]
+        public void ASectionCarriesHowFarTheSnowStandsOverItsRuns(bool gap, bool pipe, float over)
+        {
+            float Snow(float x, float z) => 0.04f * Mathf.Max(0, 1 - Mathf.Abs(z - 1.25f) / 0.25f);
+            _lane.Dispose();
+            _lane = new TrackLane("test lane", _material, _material, Snow, null);
+            for (int k = 0; k < 5; k++)
+            {
+                if (gap && k == 3) _lane.Gap();
+                var s = Section(k);
+                (s.Z, s.Groomed, s.Canopy, s.InPipe) = (WorldFrame.Origin.z, 0.5f, 0.25f, pipe);
+                _lane.Add(s);
+            }
+            for (int i = 0; i < 60; i++) _lane.Tick(0.1f);
+            var ground = new List<Vector4>();
+            _lane.mesh.GetUVs(4, ground);
+            for (int s = 0; s < 5; s++)
+                for (int k = 0; k < P; k++)
+                {
+                    var g = ground[s * P + k];
+                    Assert.That(g.x, Is.EqualTo(s == 2 || s == 3 ? over : 0).Within(1e-4), $"section {s}");
+                    Assert.That((g.y, g.z), Is.EqualTo((pipe ? -1f : 0.5f, 0.25f)), $"section {s}'s cover");
+                }
+        }
+
         /// <summary>a section a second</summary>
         void LayTimed(int from, int to)
         {

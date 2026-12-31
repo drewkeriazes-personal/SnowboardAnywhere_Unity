@@ -9,6 +9,9 @@
 #include "Assets/Game/Terrain/Shaders/TerrainDetail.hlsl"
 
 float4 _TerrainPackOrigin;
+// the player's board or skis on their track (SnowTracks.SetBoard): the middle and the way it points (Unity x, z), and half its
+// length and width, 0 with none
+float4 _TrackBoard, _TrackBoardHalf;
 
 // how far a wall's shadow eases at its edge: a base (m) and a share of the wall's height, as snow scatters light into it
 #define CUT_SOFT 0.004
@@ -36,16 +39,61 @@ float CutSky(float2 left, float2 right)
     return seen / (1.0 - CUT_BOUNCE * (1.0 - seen));
 }
 
+// m: the least a track's depth is pulled toward the eye, and how far past the snow in front of it the floor is
+#define CUT_PULL 0.09
+#define CUT_CLEAR 0.02
+// the lowest a sight line runs to the snow (the sine) that the floor is pulled out for in full
+#define CUT_GRAZING 0.2
+
+// How far (m) toward the eye to take the depth of a track's point `high` m over the snow, `off` m across it. The snow as
+// drawn has no hole in it, so it covers the floor unless that is taken out along the sight line to where the line leaves
+// the snow: through the track's own opening (`open2`: its left and right edge, m), and not under the board, which it would
+// draw over. `over`: how far (m) the snow as drawn stands over the ribbon's straight run
+float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float high, float2 open2, float over)
+{
+    float rise = max(dot(eye, up), CUT_GRAZING), below = max(-high, 0.0);
+    float leaves = off + below * dot(eye, across) / rise;
+    float past = max(leaves - open2.y, -open2.x - leaves);
+    float2 d = ws.xz + eye.xz * (below / rise) - _TrackBoard.xy;
+    float2 onBoard = abs(float2(dot(d, _TrackBoard.zw), d.x * _TrackBoard.w - d.y * _TrackBoard.z));
+    if (all(onBoard < _TrackBoardHalf.xy)) return CUT_PULL;
+    return max(CUT_PULL, CUT_CLEAR + (below + over) / rise * (1.0 - smoothstep(0.02, 0.06, past)));
+}
+
+// 1 on a cut's floor and low on its walls, 0 at the snow's height
+float CutFloor(float high) { return smoothstep(0.0, -0.012, high); }
+
 // The cut's own grain at a world point `high` m over the snow, `off` m across it: fine lines the length of the floor where
 // the base slid, broken snow on the walls and lips. xyz the slope to take off the normal (Unity), w the tone about 0
 float4 CutGrain(float3 ws, float3 across, float off, float high)
 {
-    float near = 1.0 - smoothstep(CLOSE_FROM, CLOSE_FAR, distance(ws, _WorldSpaceCameraPos)), cut = smoothstep(0.0, -0.012, high);
+    float near = 1.0 - smoothstep(CLOSE_FROM, CLOSE_FAR, distance(ws, _WorldSpaceCameraPos)), cut = CutFloor(high);
     float2 p = ws.xz + _TerrainPackOrigin.xy, line2 = float2(off, 0.06 * vnoise(float3(p * 0.2, 5.0)));
     float3 slid = SnowDetail(line2, ddx(line2), ddy(line2), 0.45, DETAIL_GRAIN);
     float3 loose = SnowDetail(p, ddx(p), ddy(p), 0.83, DETAIL_CLODS);
     return float4(across * (0.28 * slid.x * cut) + float3(loose.x, 0.0, loose.y) * (0.4 * (1.0 - cut)),
         0.05 * slid.z * cut + 0.06 * loose.z * (1.0 - cut)) * near;
+}
+
+// The ice the terrain draws at a world point on the snow, 0 to 1, so a patch runs on through the cut. cover: the ground's
+// groomed and canopy shares
+float CutIce(float3 ws, float3 up, float2 cover)
+{
+    float close = 1.0 - smoothstep(CLOSE_FROM, CLOSE_FAR, distance(ws, _WorldSpaceCameraPos));
+    float3 wp = float3(ws.x + _TerrainPackOrigin.x, ws.y + _TerrainPackOrigin.z, -(ws.z + _TerrainPackOrigin.y));
+    float ice = 0.0;
+    [branch] if (close > 0.0)
+        ice = close * IcePatches(wp, IceShare(float2(wp.x, -wp.z), wp.y, float3(up.x, up.y, -up.z), cover.y, cover.x));
+    return ice;
+}
+
+// The colour of a cut where it runs over `ice`: the base leaves the ice a little paler with fine white scratches along it
+// (scratch -1..1), an edge a thin white line, and the lips are white chips
+float3 CutIceColor(float3 snow, float ice, float high, float halfWidth, float scratch)
+{
+    float knife = 1.0 - smoothstep(0.02, 0.1, halfWidth);
+    float frost = lerp(0.6, lerp(0.35 + 0.35 * scratch, 0.85, knife), CutFloor(high));
+    return lerp(snow, lerp(ICE_ALBEDO, SNOW, frost), ice);
 }
 
 // what the ground at a world point sees of the sky, as the terrain has it: x under the hills and the canopy (SnowSurface.ao),

@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public double Height(double x, double y) => 0;
             public double[] Normal(double x, double y, double[] o) { o[0] = 0; o[1] = 0; o[2] = 1; return o; }
             public double Rock(double x, double y, double z) => 0;
+            public (double Groomed, double Canopy) Cover(double x, double y) => (0.75, x < 0 ? 0.5 : 0.25);
         }
 
         /// <summary>a lane that keeps what it was given: each section, the count it joined after, and its own count</summary>
@@ -51,6 +52,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(right.Laid.All(r => r.s.X > 0.1), "right of travel (+y travel: +x)");
             Assert.That(skierLeft.All(l => l.s.X < -0.1), "the left ski left of it");
             Assert.That(boardLeft[0].s.HalfWidth, Is.GreaterThan(skierLeft[0].s.HalfWidth), "a board cuts wider than a ski");
+            Assert.That((skierLeft[0].s.Groomed, skierLeft[0].s.Canopy, right.Laid[0].s.Canopy), Is.EqualTo((0.75f, 0.5f, 0.25f)),
+                "the ground's cover under each ski");
             // interleaved in one lane, each joins its own last section and never the other rider's
             for (int i = 1; i < 10; i++)
             {
