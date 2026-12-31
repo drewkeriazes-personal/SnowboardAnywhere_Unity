@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Snow;
 using SnowboardAnywhere.Sim;
@@ -114,6 +115,23 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Step(r, view, input);
             Assert.That(view.Rig.carriers.Length, Is.EqualTo(1), "back on the snowboard");
             Assert.That(view.Rig.poleL, Is.Null);
+        }
+
+        [Test]
+        public void TheSkisPointTheWayHeRides()
+        {
+            var view = View();
+            var r = OnThePlane(10);
+            r.Discipline = Discipline.Ski;
+            Step(r, view, new Sim.Input());
+            foreach (var ski in view.Rig.carriers)
+            {
+                var v = ski.GetComponentInChildren<MeshFilter>().sharedMesh.vertices;
+                float front = v.Max(p => p.z), back = v.Min(p => p.z);
+                float Width(float end) => v.Where(p => Mathf.Abs(p.z - end) < 0.002f).Max(p => Mathf.Abs(p.x));
+                Assert.That(ski.InverseTransformDirection(view.Rig[B.Hips].forward).z, Is.GreaterThan(0.6f), "his front is the ski's +z");
+                Assert.That(Width(front), Is.LessThan(0.7f * Width(back)), "the round end is in front");
+            }
         }
 
         [Test]
