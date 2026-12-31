@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -61,12 +62,34 @@ namespace SnowboardAnywhere.Game.Props.Tests
             signs.Maintain(0, 0);
             Assert.That(signs.Root.transform.childCount, Is.Zero, "the trail signs have no places yet");
             _room = true;
-            signs.Maintain(0, 0);
-            Assert.That(signs.Root.transform.childCount, Is.EqualTo(1));
+            Stand(signs);
             var mesh = signs.Signs[0].Drawn.GetComponentInChildren<MeshFilter>().sharedMesh;
             signs.Maintain(0, 5000);
             Assert.That(signs.Root.transform.childCount, Is.Zero, "far ones are freed");
             Assert.That(mesh == null, "and their meshes");
+            Stand(signs); // made again
+        }
+
+        /// <summary>frames near it until its meshes are made on the worker</summary>
+        static void Stand(PatrolSigns signs)
+        {
+            for (int i = 0; i < 1000 && signs.Root.transform.childCount == 0; i++) { signs.Maintain(0, 0); Thread.Sleep(5); }
+            Assert.That(signs.Root.transform.childCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void NothingIsPlannedUntilTheResortHasLoaded()
+        {
+            int plans = 0;
+            var signs = Make(() => { Interlocked.Increment(ref plans); return Array.Empty<PatrolSign>(); });
+            signs.Maintain(0, 0);
+            Assert.That(signs.RoomAt(0, 100), Is.Null, "not known yet");
+            Assert.That(plans, Is.Zero);
+            signs.StartPlan();
+            signs.StartPlan();
+            Assert.That(signs.Signs, Is.Empty);
+            Assert.That(plans, Is.EqualTo(1));
+            Assert.That(signs.RoomAt(0, 100), Is.True);
         }
 
         [Test]

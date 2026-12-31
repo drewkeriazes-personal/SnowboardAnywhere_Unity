@@ -561,6 +561,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
             LiftFrame(view, dt, fx, fy);
+            if (_groundSettled) _props?.patrolSigns.StartPlan(); // after the load, which it would hold up
             Landmark passed;
             using (FrameMarks.Of("props")) passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
