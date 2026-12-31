@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.RiderBody;
+using Outfit = SnowboardAnywhere.Game.People.Outfit;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
