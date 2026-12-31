@@ -7,18 +7,21 @@ Fails (exit 1) on:
   - an em dash in a line the PR adds to a Markdown file ("No em dashes in prose");
   - a commit in the PR with a Co-Authored-By or session-link trailer ("Commit messages: plain");
   - a pointer in docs/wiki-map.md whose path is gone, or whose `path#Symbol` symbol is no longer in that file
-    (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer).
-Warns only (exit 0), as a GitHub annotation, when the PR adds a URL parameter (game/src/core/params.ts),
-changes a key binding (the key tables in game/src/ui/Settings.ts) or adds a game/tools script, and
-touches neither README.md, docs/game-guide.md nor the developer guide (docs/developer-guide.md and its docs/dev/ pages; "Docs travel
-with the change").
-Only the PR's diff and commits are read, so older text on main never fails a PR. Standard library only.
+    (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer);
+  - an added line that is not UTF-8, in any text file;
+  - a TS idiom (csharp_rules.py) on an added line of a new .cs file, unless the PR moved the line there from another file.
+Warns only (exit 0), as a GitHub annotation, on an added .cs line with any other TS idiom, with one of several card ids in a comment,
+or over 140 characters.
+Only the PR's added lines and commits are judged, so older text on main never fails a PR. Standard library only.
 """
 import argparse
+import functools
 import os
 import re
 import subprocess
 import sys
+
+import csharp_rules
 
 EM_DASH = "—"
 TRAILERS = [
@@ -26,31 +29,73 @@ TRAILERS = [
     re.compile(r"claude\.ai/code/session", re.I),
     re.compile(r"^\s*(session|claude-session):\s*https?://", re.I | re.M),
 ]
-PARAM_READ = re.compile(r"""\bp\.(get|has)\(\s*['"]([a-z0-9_]+)['"]""")
-KEY_CODE = re.compile(r"""['"](Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Backspace|Enter|Escape|Shift(Left|Right)|Alt(Left|Right)|Control(Left|Right)|Tab)['"]""")
-DOCS = {"README.md", "docs/game-guide.md", "docs/developer-guide.md"}
 WIKI_MAP = "docs/wiki-map.md"
+NOT_UTF8 = re.compile("[\udc80-\udcff]")
 POINTER = re.compile(r"`([^`\s#]+(?:/[^`\s#]*|\.[A-Za-z]+))(?:#([^`]+))?`")
 
 
-def git(*args):
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True, encoding="utf-8").stdout
+def git(*args, ok=(0,)):
+    """git's output; a byte that is not UTF-8 becomes a lone surrogate, which NOT_UTF8 finds"""
+    ran = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True)
+    if ran.returncode not in ok:
+        ran.check_returncode()
+    return ran.stdout.decode("utf-8", "surrogateescape")
 
 
-def added_lines(base, head, *paths):
+def added_lines(base, head):
     """(path, new line number, text) for every line the PR adds, from base...head"""
-    out = git("diff", "--unified=0", "--no-color", "--no-ext-diff", f"{base}...{head}", "--", *paths)
-    path, line, res = None, 0, []
-    for raw in out.splitlines():
-        if raw.startswith("+++ "):
-            path = raw[6:] if raw.startswith("+++ b/") else None
+    out = git("diff", "--unified=0", "--no-color", "--no-ext-diff", f"{base}...{head}")
+    path, line, left, res = None, 0, 0, []
+    for raw in out.split("\n"):
+        if left and raw.startswith("+"):
+            if path:
+                res.append((path, line, raw[1:].rstrip("\r")))
+            line, left = line + 1, left - 1
+        elif raw.startswith("+++ "):
+            # git ends the header of a path with a space in it with a tab
+            path = raw[6:].rstrip("\t") if raw.startswith("+++ b/") else None
         elif raw.startswith("@@"):
-            m = re.search(r"\+(\d+)", raw)
-            line = int(m.group(1)) if m else 0
-        elif raw.startswith("+") and path:
-            res.append((path, line, raw[1:]))
-            line += 1
+            m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))?", raw)
+            line, left = int(m.group(1)), int(m.group(2) or 1)
     return res
+
+
+def not_utf8(added, head):
+    """(path, line) of each added line that is not UTF-8. A file with a NUL byte is binary (.gitattributes has git
+    diff every .asset as text)."""
+    bad = [(path, line) for path, line, text in added if NOT_UTF8.search(text)]
+    binary = {path for path in {p for p, _ in bad} if "\0" in git("show", f"{head}:{path}")}
+    return [(path, line) for path, line in bad if path not in binary]
+
+
+def csharp_findings(added, base, head):
+    """(kind, message, path, line) for the added C# lines: idioms before the shape warnings, errors last"""
+    lines = {}
+    for path, line, text in added:
+        if path.endswith(".cs"):
+            lines.setdefault(path, {})[line] = text.strip()
+    if not lines:
+        return []
+    fork = git("merge-base", base, head).strip()
+    new = set(git("diff", "-M", "--name-only", "--diff-filter=A", fork, head).split("\n"))
+
+    # a split of an unconverted file moves its lines as they are (csharp-conventions.md, rule 11)
+    moved = {raw[1:].strip() for raw in git("diff", "-M", "--unified=0", fork, head, "--", "*.cs").split("\n") if raw.startswith("-")}
+
+    @functools.lru_cache(maxsize=None)
+    def interfaces():
+        # as they were before the PR: a lowercase interface member the PR adds excuses nobody
+        files = git("grep", "-lE", "interface +I", fork, "--", "*.cs", ok=(0, 1))  # 1: none
+        return csharp_rules.interface_members(git("show", name) for name in files.splitlines())
+
+    idioms, shape = [], []
+    for path, mine in lines.items():
+        text = git("show", f"{head}:{path}")
+        for n, msg in csharp_rules.idioms(path, text, interfaces):
+            if n in mine:
+                idioms.append(("error" if path in new and mine[n] not in moved else "warning", msg, path, n))
+        shape += [("warning", msg, path, n) for n, msg in csharp_rules.shape(text) if n in mine]
+    return sorted(idioms + shape, key=lambda f: f[0] == "error")
 
 
 def wiki_map_breaks(root="."):
@@ -59,14 +104,14 @@ def wiki_map_breaks(root="."):
     if not os.path.exists(path):
         return []
     res = []
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for n, text in enumerate(f, 1):
             for target, symbol in POINTER.findall(text):
                 full = os.path.join(root, target)
                 if not os.path.exists(full):
                     res.append((n, f"{target} does not exist"))
                 elif symbol and os.path.isfile(full):
-                    with open(full, encoding="utf-8") as g:
+                    with open(full, encoding="utf-8", errors="replace") as g:
                         if symbol not in g.read():
                             res.append((n, f"{symbol} is not in {target}"))
     return res
@@ -83,14 +128,25 @@ def main():
     ap.add_argument("--head", default="HEAD")
     a = ap.parse_args()
     fails = 0
+    added = added_lines(a.base, a.head)
 
-    # 1. em dashes in added Markdown lines
-    for path, line, text in added_lines(a.base, a.head, "*.md"):
-        if EM_DASH in text:
+    # 1. C#: first, so its many warnings never push a failure out of the log's end, which the PR reviewer reads
+    for kind, msg, path, line in csharp_findings(added, a.base, a.head):
+        fails += kind == "error"
+        annotate(kind, msg, path, line)
+
+    # 2. lines that are not UTF-8
+    for path, line in not_utf8(added, a.head):
+        fails += 1
+        annotate("error", "Not UTF-8: an editor or a tool saved this line in another encoding. Save the file as UTF-8.", path, line)
+
+    # 3. em dashes in added Markdown lines
+    for path, line, text in added:
+        if path.endswith(".md") and EM_DASH in text:
             fails += 1
             annotate("error", "Em dash in prose (CLAUDE.md: no em dashes). Use a comma, colon, parentheses or a new sentence.", path, line)
 
-    # 2. commit trailers
+    # 4. commit trailers
     log = git("log", "--format=%H%x00%s%x00%B%x1e", f"{a.base}..{a.head}")
     for entry in filter(None, (e.strip("\n") for e in log.split("\x1e"))):
         sha, subject, body = entry.split("\x00", 2)
@@ -101,32 +157,15 @@ def main():
                          "CLAUDE.md: plain commit messages. Reword it (git rebase, then push with --force-with-lease).")
                 break
 
-    # 3. wiki map pointers
+    # 5. wiki map pointers
     for line, msg in wiki_map_breaks():
         fails += 1
         annotate("error", f"Broken pointer in {WIKI_MAP}: {msg}. Point it at the code's new home in this PR.", WIKI_MAP, line)
-
-    # 4. docs heuristic (warning only)
-    changed = set(git("diff", "--name-only", f"{a.base}...{a.head}").split())
-    added_files = set(git("diff", "--name-only", "--diff-filter=A", f"{a.base}...{a.head}").split())
-    if not any(f in DOCS or f.startswith("docs/dev/") for f in changed):
-        reasons = []
-        new_tools = sorted(f for f in added_files if re.fullmatch(r"game/tools/[^/]+\.(mjs|js|ps1)", f))
-        if new_tools:
-            reasons.append(f"adds {', '.join(new_tools)}")
-        params = sorted({m.group(2) for _, _, t in added_lines(a.base, a.head, "game/src/core/params.ts") for m in PARAM_READ.finditer(t)})
-        if params:
-            reasons.append("reads URL parameter(s) " + ", ".join(f"?{p}" for p in params))
-        keys = [(p, n) for p, n, t in added_lines(a.base, a.head, "game/src/ui/Settings.ts") if KEY_CODE.search(t)]
-        if keys:
-            reasons.append(f"changes key bindings (game/src/ui/Settings.ts line {keys[0][1]})")
-        for r in reasons:
-            annotate("warning", f"This PR {r} but touches neither README.md nor the developer guide (docs/dev/) "
-                     "(CLAUDE.md: docs travel with the change). Ignore if nothing user-facing changed.")
 
     print(f"repo rules: {fails} failure(s)")
     return 1 if fails else 0
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")  # a commit subject can hold a byte that is not UTF-8
     sys.exit(main())

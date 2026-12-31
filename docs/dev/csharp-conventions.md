@@ -30,6 +30,12 @@ Every new or converted file:
   - Numbers formatted for a player, a file name or a log a test reads use `CultureInfo.InvariantCulture` (or `Units.F`, `UI/Hud/HudText.cs`), and the test of such a string runs under `de-DE`, setting `CurrentCulture` and restoring it in `finally` as `dotnet/SnowboardAnywhere.Options.Tests/CommandArgsTests.cs` does. Nothing in the game sets the culture, so `{x:F1}` prints a decimal comma on a German or French Windows.
   - A string from a save, an option or a pack becomes an enum through `Enum.TryParse` plus `Enum.IsDefined`, falling back to a stated default, never `Enum.Parse`: `Enum.Parse` throws on a renamed or hand-edited value, and `TryParse` alone accepts a number string (`"7"`) that is no member.
 
+**What CI checks.** `repo-rules` (`tools/ci/csharp_rules.py`) reads the C# lines a PR adds and prints each hit's path, line and rule:
+
+- A lowercase public or interface member, `Dictionary<string, object>` outside tests, `DetMath.` outside `sim/`, `Game/Trees/Generation/`, `Game/People/` and tests, and an `Action<>` with 3 or more parameters. In a new file these fail. In a file already on `main`, or on a line the PR moved from another file, they warn.
+- An `override`, or a name an interface already on `main` asks for (`IGround.groundHeight`), is not a hit: it is renamed where it is declared.
+- More than one card id in a comment, and a line over 140 characters (Code architecture, rules 2 and 9), only warn.
+
 **Fold-in rule.** A card converts TS-style code it finds only when all of these hold. Otherwise it leaves the code for the Phase 8 card that lists the file.
 
 1. The card already edits that file.
