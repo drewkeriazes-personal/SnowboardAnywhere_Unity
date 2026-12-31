@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 near.RemoveAll(r => r.name == piece);
                 near.Add(v);
             }
-            if (ownBoots) near.RemoveAll(r => r.name == "Rider_Boots");
+            if (boots != null) near.RemoveAll(r => r.name == "Rider_Boots");
             if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             if (Look.Face != FacePiece.Bare)
@@ -85,6 +85,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 far[0].subs = far[0].subs.Where(s => s.slot != (int)slot).ToArray();
                 far.Add(Thinned(Import(root, v), FarCell));
             }
+            if (boots == SkiBoot && far != null) far[0].subs = far[0].subs.Where(s => s.slot != (int)M.Boots).ToArray();
             chainPoints = sharedBody?.ChainPoints ?? RegionPoints(farOnly && far != null ? far : parts);
             BuildChains();
             SpreadJoints();
@@ -95,6 +96,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 if (Look.Head == HeadPiece.Beanie) FarSwap(M.Helmet, RiderModels.Beanie);
                 if (Look.Hands == HandPiece.Mitts) FarSwap(M.Gloves, RiderModels.Mitts);
                 var one = Worn("body far", far ?? parts, null);
+                HangBoots(true, true);
                 return (one, one);
             }
             var head = Worn("body head", parts, Part.Head);
@@ -105,7 +107,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var lods = body.gameObject.AddComponent<LODGroup>();
                 var farBody = Worn("body far", far, null);
-                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()), new LOD(0, new Renderer[] { farBody }) });
+                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }.Concat(HangBoots()).ToArray()),
+                    new LOD(0, new Renderer[] { farBody }.Concat(Strapless ? new Renderer[0] : HangBoots(true)).ToArray()) });
                 lods.RecalculateBounds();
             }
             return (head, core);
@@ -494,6 +497,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 m => worn[m.name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots]);
             return (mesh, slots);
         }
+
+        /// <summary>the same binding for a crowd, a tenth of its triangles in one dark colour; null for the code-built rider</summary>
+        (Mesh mesh, Material[] mats)? FarBinding() =>
+            model == null || GearFile == null ? ((Mesh, Material[])?)null : (GearMesh("Binding_far"), new[] { mats[(int)M.Boots] });
 
         /// <summary>a file's rigid mesh as one of the rig's own (it destroys its meshes), in the frame of the file's root</summary>
         static Mesh Copied(GameObject file, MeshFilter f)

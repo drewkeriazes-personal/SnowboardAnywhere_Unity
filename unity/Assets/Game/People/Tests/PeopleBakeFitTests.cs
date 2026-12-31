@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.People.Tests
@@ -187,6 +189,31 @@ namespace SnowboardAnywhere.Game.People.Tests
                 bake.Destroy();
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>a modelled boarder in the crowd stands in a light copy of the modelled binding, not the code-built boxes</summary>
+        [Test]
+        public void TheCrowdsBoardersHaveTheModelledBindingsShape()
+        {
+            var root = new GameObject("binding check");
+            var mats = RiderRig.DefaultMaterials();
+            var rig = new RiderRig(root.transform, mats, false, Discipline.Board, RiderLook.Default, farOnly: true);
+            foreach (string end in new[] { "front", "back" })
+            {
+                var mesh = rig.deck.Find("binding " + end).GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual("Binding_far", mesh.name);
+                Assert.Less(mesh.triangles.Length / 3, 300, end);
+                var (at, normal, t) = (mesh.vertices, mesh.normals, mesh.triangles);
+                for (int i = 0; i < t.Length; i += 3)
+                    Assert.Greater(Vector3.Dot(Vector3.Cross(at[t[i + 1]] - at[t[i]], at[t[i + 2]] - at[t[i]]), normal[t[i]]), -1e-9f,
+                        "a face the camera sees from outside");
+                var high = System.Array.FindAll(mesh.vertices, v => v.y > 0.2f);
+                float Depth(float side) => System.Array.FindAll(high, v => Mathf.Abs(v.z) >= side).Max(v => v.x);
+                Assert.Greater(Depth(0.08f), high.Min(v => v.x) + 0.04f, "a highback that curves round the calf");
+            }
+            rig.Destroy();
+            Object.DestroyImmediate(root);
+            foreach (var m in mats) Object.DestroyImmediate(m);
         }
 
         /// <summary>a turn round his length keeps his feet where they are; a flip goes round his middle and ends as it began</summary>

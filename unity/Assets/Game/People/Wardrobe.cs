@@ -12,22 +12,24 @@ namespace SnowboardAnywhere.Game.People
     public sealed class Outfit
     {
         public readonly string Name, Jacket, Pants, Head, Board, Hands, Sleeves;
+        /// <summary>the balaclava's colour; null for a bare face</summary>
+        public readonly string Balaclava;
         public readonly HeadPiece HeadPiece;
         public readonly HandPiece HandPiece;
 
         public Outfit(string name, string jacket, string pants, string head, string board, string hands,
-            HeadPiece headPiece = HeadPiece.Helmet, HandPiece handPiece = HandPiece.Gloves, string sleeves = null)
+            HeadPiece headPiece = HeadPiece.Helmet, HandPiece handPiece = HandPiece.Gloves, string sleeves = null, string balaclava = null)
         {
             Name = name; Jacket = jacket; Pants = pants; Head = head; Board = board; Hands = hands;
-            HeadPiece = headPiece; HandPiece = handPiece; Sleeves = sleeves ?? jacket;
+            HeadPiece = headPiece; HandPiece = handPiece; Sleeves = sleeves ?? jacket; Balaclava = balaclava;
         }
     }
 
     /// <summary>
     /// What the other people wear, apart from the player's presets: whole outfits, so nobody's colours clash by chance. Most are a
-    /// muted jacket over dark or earth pants and a few are loud, as in a real lift line. Each is worn by <see cref="People"/> kinds
-    /// of people, who differ in skin, lens and boots. An outfit on a person is a row of one small texture
-    /// (<see cref="PeopleBake"/>), so more of them cost no draws. Engine-free.
+    /// muted jacket over dark or earth pants, a few are loud and about a third come with a balaclava, as in a real lift line.
+    /// Each is worn by <see cref="People"/> kinds of people, who differ in skin, lens and boots. An outfit on a person is a row
+    /// of one small texture (<see cref="PeopleBake"/>), so more of them cost no draws. Engine-free.
     /// </summary>
     public static class Wardrobe
     {
@@ -45,28 +47,28 @@ namespace SnowboardAnywhere.Game.People
             // the park: earth and washed colours, most of the beanies, three loud ones
             new Outfit("Olive and black", Olive, Black, Black, Orange, Black),
             new Outfit("Sand and brown", Sand, Brown, Rust, Teal, Brown, Beanie, Mitts, sleeves: Brown),
-            new Outfit("Black and khaki", Black, Khaki, White, Blue, Black),
+            new Outfit("Black and khaki", Black, Khaki, White, Blue, Black, balaclava: Black),
             new Outfit("Rust and charcoal", Rust, Charcoal, Black, White, Black),
             new Outfit("Grey and olive", Grey, Olive, Mustard, Black, Brown, Beanie, sleeves: Charcoal),
-            new Outfit("Lime and black", Lime, Black, Black, White, Black),
+            new Outfit("Lime and black", Lime, Black, Black, White, Black, balaclava: Black),
             new Outfit("Brown and khaki", Brown, Khaki, Charcoal, Orange, Black, HeadPiece.Helmet, Mitts),
             new Outfit("Slate and black", Slate, Black, White, White, Brown, sleeves: Navy),
-            new Outfit("Pink and charcoal", Pink, Charcoal, Black, Teal, Black),
+            new Outfit("Pink and charcoal", Pink, Charcoal, Black, Teal, Black, balaclava: Teal),
             new Outfit("Charcoal and brown", Charcoal, Brown, Burgundy, Mustard, Brown, Beanie, Mitts),
-            new Outfit("Mustard and black", Mustard, Black, Charcoal, Blue, Black, sleeves: Black),
+            new Outfit("Mustard and black", Mustard, Black, Charcoal, Blue, Black, sleeves: Black, balaclava: Black),
             new Outfit("Forest and khaki", Forest, Khaki, Black, Orange, Brown),
             // the runs and the lifts
-            new Outfit("Navy and black", Navy, Black, Black, Red, Black),
+            new Outfit("Navy and black", Navy, Black, Black, Red, Black, balaclava: Black),
             new Outfit("Black and charcoal", Black, Charcoal, Charcoal, Blue, Black),
-            new Outfit("Charcoal and black", Charcoal, Black, White, Black, Brown, HeadPiece.Helmet, Mitts),
+            new Outfit("Charcoal and black", Charcoal, Black, White, Black, Brown, HeadPiece.Helmet, Mitts, balaclava: Charcoal),
             new Outfit("Burgundy and black", Burgundy, Black, Black, White, Black, sleeves: Charcoal),
             new Outfit("Slate and navy", Slate, Navy, Charcoal, Orange, Brown),
-            new Outfit("Red and black", Red, Black, White, Black, Black, sleeves: Black),
+            new Outfit("Red and black", Red, Black, White, Black, Black, sleeves: Black, balaclava: Black),
             new Outfit("Forest and black", Forest, Black, Charcoal, Red, Brown),
             new Outfit("Grey and navy", Grey, Navy, Navy, Blue, Black, Beanie, Mitts),
-            new Outfit("Teal and charcoal", Teal, Charcoal, White, White, Black),
+            new Outfit("Teal and charcoal", Teal, Charcoal, White, White, Black, balaclava: White),
             new Outfit("Navy and khaki", Navy, Khaki, White, Teal, Brown, sleeves: Slate),
-            new Outfit("Orange and charcoal", Orange, Charcoal, Black, Black, Black),
+            new Outfit("Orange and charcoal", Orange, Charcoal, Black, Black, Black, balaclava: Black),
             new Outfit("Sand and black", Sand, Black, Black, Blue, Brown, HeadPiece.Helmet, Mitts),
         };
 
@@ -119,7 +121,7 @@ namespace SnowboardAnywhere.Game.People
                 PersonPart.Board => o.Board,
                 PersonPart.Boots => Boots[kind],
                 PersonPart.Gear => Boots[0],
-                PersonPart.Skin => Skins[kind],
+                PersonPart.Skin => o.Balaclava ?? Skins[kind],
                 PersonPart.Goggles => Lenses[kind],
                 _ => throw new ArgumentOutOfRangeException(nameof(part)),
             };
@@ -132,6 +134,7 @@ namespace SnowboardAnywhere.Game.People
             PersonPart.Board => 0.6,
             PersonPart.Head => Worn(row).HeadPiece == HeadPiece.Helmet ? 0.5 : 0.1,
             PersonPart.Boots => 0.3,
+            PersonPart.Skin when Worn(row).Balaclava != null => 0.1,
             _ => 0.2,
         };
 

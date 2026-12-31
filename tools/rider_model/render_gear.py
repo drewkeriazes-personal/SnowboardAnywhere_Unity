@@ -56,6 +56,7 @@ def aim(scene, sun, at, target, lens, size, path):
     bpy.ops.render.render(write_still=True)
 
 
+PAIRS = {"boots": "Boot", "minis": "MiniBoot", "ski": "SkiBoot", "ski far": "SkiBoot_far"}
 SHOTS = {  # (camera, target, lens), what is there
     "boot_out": ((.75, -.75, .42), (0, -.03, .12), 85, ("boots",)),
     "boot_in": ((-.85, -.55, .35), (0, -.03, .12), 85, ("boots",)),
@@ -63,6 +64,12 @@ SHOTS = {  # (camera, target, lens), what is there
     "boot_over": ((.35, -.55, .85), (0, -.03, .12), 85, ("boots",)),
     "step_in": ((.75, -.55, .60), (0, 0, .09), 80, ("StepIn",)),
     "step_in_toe": ((-.80, -.45, .50), (0, 0, .09), 80, ("StepIn",)),
+    "ski_out": ((.75, -.75, .42), (0, -.05, .13), 85, ("ski",)),
+    "ski_side": ((1.1, -.06, .20), (0, -.06, .14), 85, ("ski",)),
+    "ski_in": ((-.85, -.55, .35), (0, -.05, .13), 85, ("ski",)),
+    "ski_back": ((.45, .95, .45), (0, 0, .13), 85, ("ski",)),
+    "ski_over": ((.35, -.55, .85), (0, -.05, .13), 85, ("ski",)),
+    "ski_far": ((.75, -.75, .42), (0, -.05, .13), 85, ("ski far",)),
     "mini_boot": ((.65, -.65, .32), (0, 0, .07), 100, ("minis",)),
     "mini_binding": ((-.60, -.45, .42), (0, 0, .06), 90, ("MiniBinding",)),
     "mini_binding_back": ((.60, -.35, .42), (0, 0, .06), 90, ("MiniBinding",)),
@@ -78,6 +85,8 @@ def main():
     for o in list(scene.objects):
         bpy.data.objects.remove(o)
     dressed(bpy.data.materials["Gear"], "RiderGear")
+    own, accent = ([float(x) for x in c.split(",")] for c in arg("--ski", ".022,.024,.03;.6,.06,.04").split(";"))
+    dressed(bpy.data.materials["SkiBoot"], "SkiBoot", own, accent)
     snow, sun = RR.stage(scene, scene.collection)
     snow.location.z = 0
     RR.pick_engine(scene)
@@ -85,9 +94,8 @@ def main():
         at, target, lens, what = SHOTS[name]
         made = []
         for w in what:
-            if w in ("boots", "minis"):
-                kind = "Boot" if w == "boots" else "MiniBoot"
-                made += [put(f"{kind}_L", (.09, 0, R.ANKLE_H), 0, scene), put(f"{kind}_R", (-.09, 0, R.ANKLE_H), 0, scene)]
+            if w in PAIRS:
+                made += [put(f"{PAIRS[w]}_{side}", (x, 0, R.ANKLE_H), 0, scene) for side, x in (("L", .09), ("R", -.09))]
             else:
                 made.append(put(w, (0, 0, .01), 0, scene))
         aim(scene, sun, at, target, lens, size, os.path.join(out, f"{name}.png"))

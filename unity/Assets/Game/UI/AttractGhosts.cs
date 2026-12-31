@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Game.UI
         /// modelled rider's "body far" (Rider_LOD1) stays at both: its LODGroup draws only that body once the rider is
         /// small on screen, so hiding it here left a far ghost as a bare board
         /// </summary>
-        static readonly string[] FarKeep = { "deck", "ski ", "body core", "body limbs", "body far" };
-        static readonly string[] MidKeep = { "deck", "ski ", "body core", "body limbs", "body far", "body head", "pole " };
+        static readonly string[] FarKeep = { "deck", "ski ", "body core", "body limbs", "body far", "boots" };
+        static readonly string[] MidKeep = { "deck", "ski ", "body core", "body limbs", "body far", "boots", "body head", "pole " };
 
         sealed class Ghost
         {

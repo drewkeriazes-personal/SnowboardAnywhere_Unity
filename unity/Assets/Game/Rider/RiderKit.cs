@@ -71,6 +71,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             board.SetColor(Accent, Worn(mats[(int)RiderRig.M.Gloves].GetColor(BaseColor)));
         }
 
+        /// <summary>the boots' colour and the jacket's, as their trim, onto the ski boots' own material</summary>
+        public static void PaintSkiBoots(Material[] mats, Material boots)
+        {
+            boots.SetColor(BaseColor, Worn(mats[(int)RiderRig.M.Boots].GetColor(BaseColor)));
+            boots.SetColor(Accent, Worn(mats[(int)RiderRig.M.Jacket].GetColor(BaseColor)));
+        }
+
         /// <summary>
         /// the outfit's colours and the lens's shine as they are on `mats` now, onto the kit; the lens is no cloth, so it takes
         /// its colour exactly

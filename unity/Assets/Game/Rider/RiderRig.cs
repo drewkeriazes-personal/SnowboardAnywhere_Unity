@@ -89,7 +89,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             this.mats = mats;
             this.discipline = discipline;
             Look = look ?? RiderLook.Default;
-            ownBoots = !farOnly && discipline == Discipline.Board && Look.Boots == BootPick.Strapless && GearFile != null;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++) bones[i] = New(((B)i).ToString(), body);
             for (int i = 0; i < bones.Length; i++)
@@ -99,11 +98,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             model = RiderModels.Get(Look.Model);
             boardMesh = BoardMeshName(farOnly);
+            boots = BootsWorn(farOnly);
             worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
-            shared &= model != null && !farOnly && !ownBoots; // those boots are meshes of the rig's own
-            if (shared) sharedBody = SharedBody.Find(Look);
+            shared &= model != null && !farOnly && !Strapless; // those boots are meshes of the rig's own
+            if (shared) sharedBody = SharedBody.Find((Look, discipline));
             if (model != null)
             {
                 (head, core) = ModelBody(farOnly);
@@ -160,8 +160,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             else Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
-            // a crowd takes the boxes: two modelled bindings outweigh the far body they carry
-            var (bindingMesh, bindingMats) = (farOnly ? null : StepIn() ?? ModelBinding()) ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
+            var (bindingMesh, bindingMats) = (farOnly ? FarBinding() : StepIn() ?? ModelBinding())
+                ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];

@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             Rig();
             RiderRig second = Rig(gear: Discipline.Ski), own = Rig(shared: false, gear: Discipline.Ski);
-            foreach (string name in Parts)
+            foreach (string name in Parts.Concat(new[] { "boots", "boots far" }))
             {
                 SkinnedMeshRenderer a = Part(second, name), b = Part(own, name);
                 CollectionAssert.AreEqual(b.bones.Select(t => t.name), a.bones.Select(t => t.name), $"{name}: the bones");
@@ -71,6 +71,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             RiderRig first = Rig(), same = Rig(), beanie = Rig(head: HeadPiece.Beanie), own = Rig(shared: false);
             CollectionAssert.AreEqual(Meshes(first), Meshes(same), "one body");
             CollectionAssert.IsEmpty(Meshes(first).Intersect(Meshes(beanie)), "another look, another body");
+            CollectionAssert.IsEmpty(Meshes(first).Intersect(Meshes(Rig(gear: Discipline.Ski))), "a skier's has no boots of its own");
             CollectionAssert.IsEmpty(Meshes(first).Intersect(Meshes(own)), "a rig that did not ask has its own, for the wind to fit");
         }
 

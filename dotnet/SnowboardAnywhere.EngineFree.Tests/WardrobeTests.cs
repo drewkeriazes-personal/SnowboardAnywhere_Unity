@@ -79,6 +79,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(all.Select(o => o.HandPiece).Distinct().Count(), Is.EqualTo(2));
         }
 
+        /// <summary>on the runs and in the park; it goes over the face of whoever wears the outfit</summary>
+        [Test]
+        public void SomeWearABalaclava()
+        {
+            var all = Wardrobe.All;
+            var masked = Enumerable.Range(0, all.Count).Where(i => all[i].Balaclava != null).ToList();
+            Assert.That(masked.Count, Is.InRange(all.Count / 4, all.Count / 2));
+            Assert.That(masked.Count(i => i < Wardrobe.Park), Is.InRange(3, masked.Count - 3));
+            foreach (int i in masked)
+                Assert.That(Enumerable.Range(0, Wardrobe.People).Select(who => Wardrobe.Colour(Wardrobe.Row(i, who), PersonPart.Skin)),
+                    Is.All.EqualTo(all[i].Balaclava), all[i].Name);
+        }
+
         /// <summary>half, as when three of six were the park's: who turns into one, and every draw after it, hangs on it (Crowd.ComeIn)</summary>
         [Test]
         public void HalfOfThemAreTheParks() => Assert.That(2 * Wardrobe.Park, Is.EqualTo(Wardrobe.All.Count));

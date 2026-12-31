@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.RiderBody
@@ -17,9 +18,9 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         sealed class SharedBody
         {
-            static readonly Dictionary<RiderLook, SharedBody> Made = new Dictionary<RiderLook, SharedBody>();
+            static readonly Dictionary<(RiderLook, Discipline), SharedBody> Made = new Dictionary<(RiderLook, Discipline), SharedBody>();
 
-            readonly RiderLook look;
+            readonly (RiderLook, Discipline) worn;
             /// <summary>the meshes by their renderers' names</summary>
             public readonly Dictionary<string, Mesh> Meshes;
             public readonly Vector3[][] ChainPoints;
@@ -28,23 +29,25 @@ namespace SnowboardAnywhere.Game.RiderBody
 
             SharedBody(RiderRig rig)
             {
-                look = rig.Look;
+                worn = (rig.Look, rig.discipline);
                 ChainPoints = rig.chainPoints;
                 Meshes = rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(r => r.name, r => r.sharedMesh);
             }
 
-            /// <summary>the look's body, or null when none is made; a scene's unload can take the meshes of one that is</summary>
-            public static SharedBody Find(RiderLook look) =>
-                Made.TryGetValue(look, out var b) && b.Meshes.Values.All(m => m != null) ? b : null;
+            /// <summary>
+            /// the body of a look on a board or skis, or null when none is made; a scene's unload can take the meshes of one that is
+            /// </summary>
+            public static SharedBody Find((RiderLook, Discipline) worn) =>
+                Made.TryGetValue(worn, out var b) && b.Meshes.Values.All(m => m != null) ? b : null;
 
             /// <summary>the body <paramref name="rig"/> was just built with, for the next in its look</summary>
-            public static SharedBody Keep(RiderRig rig) => Made[rig.Look] = new SharedBody(rig);
+            public static SharedBody Keep(RiderRig rig) => Made[(rig.Look, rig.discipline)] = new SharedBody(rig);
 
             /// <summary>one rig fewer; true for the last, whose meshes to destroy they are</summary>
             public bool LetGo()
             {
                 if (--Rigs > 0) return false;
-                if (Made.TryGetValue(look, out var b) && b == this) Made.Remove(look);
+                if (Made.TryGetValue(worn, out var b) && b == this) Made.Remove(worn);
                 return true;
             }
         }

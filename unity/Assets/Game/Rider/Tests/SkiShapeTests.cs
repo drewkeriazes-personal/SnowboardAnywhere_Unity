@@ -8,8 +8,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
     /// The modelled ski: its published widths where a ski is widest and narrowest, turned up at both ends and more at the
-    /// tip, the tip in front of the rider and forward when carried, the boot standing on its binding, one mesh for every
-    /// rider, and what the near and the crowd's versions cost.
+    /// tip, the tip in front of the rider and forward when carried, the modelled boot standing on its binding and bending with
+    /// the shin, one mesh for every rider, and what the near and the crowd's versions cost.
     /// </summary>
     public sealed class SkiShapeTests
     {
@@ -80,6 +80,73 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                         "held at toe and heel");
                 }
             }
+        }
+
+        static RiderRig Skier(Transform root, Material[] mats, RiderModel model = RiderModel.V4, bool farOnly = false,
+            BootPick boots = BootPick.Standard) => new RiderRig(root, mats, false, Discipline.Ski,
+                new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, model: model, boots: boots), farOnly: farOnly);
+
+        static SkinnedMeshRenderer[] Boots(RiderRig rig) =>
+            rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith("boots")).ToArray();
+
+        static Vector3[] Drawn(SkinnedMeshRenderer boot)
+        {
+            var m = new Mesh();
+            boot.BakeMesh(m);
+            var v = m.vertices.Select(boot.transform.TransformPoint).ToArray();
+            Object.DestroyImmediate(m);
+            return v;
+        }
+
+        /// <summary>near and far, whichever boots his outfit picks for the board; the body keeps none of its own under them</summary>
+        [Test]
+        public void ASkierWearsSkiBoots([Values] BootPick picked, [Values] bool farOnly)
+        {
+            var root = new GameObject("ski check").transform;
+            var mats = RiderRig.DefaultMaterials();
+            var rig = Skier(root, mats, farOnly: farOnly, boots: picked);
+            var boots = Boots(rig);
+            Assert.That(boots.Select(b => b.name), Is.EqualTo(farOnly ? new[] { "boots far" } : new[] { "boots", "boots far" }));
+            foreach (var body in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true).Except(boots))
+                for (int i = 0; i < body.sharedMesh.subMeshCount; i++)
+                    if (body.sharedMaterials[i].name == mats[(int)RiderRig.M.Boots].name)
+                        Assert.That(body.sharedMesh.GetTriangles(i), Is.Empty, body.name);
+            Assert.That(Triangles(boots.Last().sharedMesh), Is.LessThan(450), "a far pair");
+            var plain = Skier(root, mats, RiderModel.Original);
+            Assert.That(Boots(plain), Is.Empty, "Original keeps its boxes");
+            rig.Destroy();
+            plain.Destroy();
+            Object.DestroyImmediate(root.gameObject);
+            foreach (var m in mats) Object.DestroyImmediate(m);
+        }
+
+        [Test]
+        public void TheModelledBootFillsItsBindingAndBendsWithTheShin()
+        {
+            var root = new GameObject("ski check").transform;
+            var mats = RiderRig.DefaultMaterials();
+            var rig = Skier(root, mats);
+            var boot = Boots(rig)[0];
+            var (left, right) = (rig[B.LeftFoot].position, rig[B.RightFoot].position);
+            var rest = Drawn(boot);
+            foreach (var foot in new[] { left, right })
+            {
+                var one = rest.Where(p => Mathf.Abs(p.x - foot.x) < 0.09f).ToArray();
+                Assert.That(one.Max(p => p.z) - one.Min(p => p.z), Is.EqualTo(2 * SkiShape.HalfSole).Within(0.012f), "toe to heel");
+                Assert.That(one.OrderByDescending(p => p.z).First().z - foot.z, Is.GreaterThan(0.15f), "the toe in front");
+            }
+            float top = rest.Max(p => p.y);
+            var his = Enumerable.Range(0, rest.Length).Where(i => Mathf.Abs(rest[i].x - left.x) < 0.09f).ToArray();
+            var (shaft, sole) = (his.Where(i => rest[i].y > top - 0.03f), his.Where(i => rest[i].y < left.y - 0.07f));
+            rig[B.LeftLeg].Rotate(15, 0, 0, Space.World);
+            rig[B.LeftFoot].Rotate(-15, 0, 0, Space.World);
+            var shift = rig[B.LeftFoot].position - left;
+            var bent = Drawn(boot);
+            Assert.That(sole.Max(i => Vector3.Distance(bent[i] - shift, rest[i])), Is.LessThan(0.002f), "the sole stays with the foot");
+            Assert.That(shaft.Min(i => Vector3.Distance(bent[i] - shift, rest[i])), Is.GreaterThan(0.02f), "the cuff goes with the shin");
+            rig.Destroy();
+            Object.DestroyImmediate(root.gameObject);
+            foreach (var m in mats) Object.DestroyImmediate(m);
         }
 
         [Test]
