@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Ride.Tests
             public Rider R => Host.FakeRide.Rider;
             public TimeTrial Trial => Modes.Trial;
 
-            /// <summary>8 m/s above the start; a Speed best that winds down the course at 16 m/s rides as the ghost</summary>
+            /// <summary>8 m/s above the start; a Speed best that winds down the course at 24 m/s rides as the ghost: it starts
+            /// some 15 m behind him, passes him in the first seconds and leaves its path ahead of him</summary>
             public Run(GhostStyle? style, bool ghost = true)
             {
                 Host.FakeRide = new FakeRide(Host.Log, Hill);
@@ -48,7 +49,7 @@ namespace SnowboardAnywhere.Ride.Tests
                     Host.TrialSaves.setItem("ghost:test:c1:real", GameJson.Write(new Best
                     {
                         time = 25, jumpMode = JumpMode.Real, date = "2026-12-01T00:00:00.000Z",
-                        samples = GhostRuns.Winding(16, 25),
+                        samples = GhostRuns.Winding(24, 25),
                     }));
                 Modes = new RideModes(Host);
                 Modes.EnsureTrial().Trial.setMode(JumpMode.Real, null, style);
@@ -113,6 +114,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public void ThePathChangesTheRide(GhostStyle style)
         {
             Run with = new Run(style).ToTheEnd(60), without = new Run(null).ToTheEnd(60);
+            string Snow(string step) => string.Join(" ", step.Split(' ').Skip(10).Take(2));
+            Assert.That(with.Steps.Count(s => Snow(s) != Snow(without.Steps[0])), Is.GreaterThan(120), "a second or more on the path");
             int n = Math.Min(with.Steps.Count, without.Steps.Count) - 1;
             double Y(Run r) => double.Parse(r.Steps[n].Split(' ')[4]);
             Assert.That(Math.Abs(Y(with) - Y(without)), Is.GreaterThan(0.5));
