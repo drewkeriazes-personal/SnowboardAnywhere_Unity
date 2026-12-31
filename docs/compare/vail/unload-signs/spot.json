@@ -1,0 +1,119 @@
+{
+  "name": "Unload signs: Wildwood Express (on its tower) and Mountain Top Express (six seats, on a mast)",
+  "proposed": "worked out from the pack's lifts; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": -1944.4,
+    "y": 629.7
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "wildwood-seat-30",
+      "note": "from the chair, 30 m before the signs on the tower",
+      "eye": {
+        "x": -1912.2,
+        "y": 688.2,
+        "h": -160.1,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "wildwood-seat-12",
+      "note": "from the chair, 12 m before them",
+      "eye": {
+        "x": -1918.3,
+        "y": 671.3,
+        "h": -160.1,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "wildwood-arriving",
+      "note": "from the chair as it dips, 11 m before the unloading spot",
+      "eye": {
+        "x": -1930.9,
+        "y": 636.5,
+        "h": -160.4,
+        "pitch": -4.0,
+        "fov": 68.0,
+        "eye": 5.0
+      }
+    },
+    {
+      "id": "wildwood-ground-side",
+      "note": "on the snow where a rider steps off, looking back at both places",
+      "eye": {
+        "x": -1946.4,
+        "y": 624.0,
+        "h": 46.4,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "wildwood-ground-below",
+      "note": "on the snow below the station, on the side the empty chairs go down",
+      "eye": {
+        "x": -1922.4,
+        "y": 634.5,
+        "h": -129.8,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "mountain-top-seat-12",
+      "note": "from the chair, 12 m before them",
+      "eye": {
+        "x": -824.1,
+        "y": 599.6,
+        "h": 144.9,
+        "pitch": 4.0,
+        "fov": 68.0,
+        "eye": 9.0
+      }
+    },
+    {
+      "id": "mountain-top-arriving",
+      "note": "from the chair as it dips, 11 m before the unloading spot",
+      "eye": {
+        "x": -810.8,
+        "y": 580.8,
+        "h": 145.0,
+        "pitch": -4.0,
+        "fov": 68.0,
+        "eye": 5.0
+      }
+    },
+    {
+      "id": "mountain-top-ground-side",
+      "note": "on the snow where a rider steps off, looking back at both places",
+      "eye": {
+        "x": -809.5,
+        "y": 560.9,
+        "h": 0.0,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "busy",
+      "note": "three lift tops within 80 m: the view for the draw calls",
+      "eye": {
+        "x": -760.6,
+        "y": 413.6,
+        "h": -3.6,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}
