@@ -1,0 +1,59 @@
+{
+  "name": "Northwoods Express: six-seat chairs at its second tower",
+  "proposed": "worked out from the pack's lift; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": -238.1,
+    "y": 2084.9
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "tower-below",
+      "note": "on the snow under the line, looking up it at the tower with a chair at it",
+      "eye": {
+        "x": -233.2,
+        "y": 2100.1,
+        "h": -162.0,
+        "pitch": 26.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "beside-down-rope",
+      "note": "level with the chairs, beside the rope that goes down: a chair at the tower",
+      "eye": {
+        "x": -225.5,
+        "y": 2091.3,
+        "h": -120.1,
+        "pitch": 2.0,
+        "fov": 68.0,
+        "eye": 8.0
+      }
+    },
+    {
+      "id": "beside-up-rope",
+      "note": "the same from beside the rope the riders go up on",
+      "eye": {
+        "x": -245.5,
+        "y": 2097.8,
+        "h": 147.8,
+        "pitch": 2.0,
+        "fov": 68.0,
+        "eye": 8.0
+      }
+    },
+    {
+      "id": "along-the-line",
+      "note": "over the line at the height of the chairs: the two rows passing each other",
+      "eye": {
+        "x": -220.8,
+        "y": 2138.2,
+        "h": -162.0,
+        "pitch": 3.0,
+        "fov": 68.0,
+        "eye": 10.0
+      }
+    }
+  ]
+}
