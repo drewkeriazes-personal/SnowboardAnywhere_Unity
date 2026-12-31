@@ -27,6 +27,9 @@ namespace SnowboardAnywhere.EditorTools
 
         public static void Release() => Exit(BuildWindows(ReleaseDefines) && BuildMac(ReleaseDefines));
 
+        // tools/release/package.mjs --update-test: a release that asks this PC for its updates, never one to publish
+        public static void UpdateTest() => Exit(BuildWindows(ReleaseDefines.Append("SBA_UPDATE_TEST").ToArray()));
+
         static bool BuildWindows(string[] defines) => Run(BuildTarget.StandaloneWindows64, "Builds/Windows/SnowboardAnywhere.exe", defines);
 
         static bool BuildMac(string[] defines)
