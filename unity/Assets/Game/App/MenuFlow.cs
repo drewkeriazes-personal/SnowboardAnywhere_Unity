@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.App
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
             AttractDir = content.dir;
             double ghosts = load.NowMs;
-            Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground, settings);
+            Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground, settings, scene.Session.Rider);
             load.Add("menu ghosts", ghosts);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
             var numbers = ResortNumbers.Count(pack.Features);

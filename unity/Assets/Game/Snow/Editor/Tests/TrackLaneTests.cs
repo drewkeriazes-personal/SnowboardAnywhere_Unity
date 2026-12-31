@@ -110,6 +110,50 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             Assert.That(AssertCopiesMatch(), Is.All.Zero);
         }
 
+        /// <summary>a replay shows the lane as far as he had cut it, both ways and over the ring's end, and then all of it again</summary>
+        [TestCase(600, 200, 350)]
+        [TestCase(TrackRing.Max + 100, TrackRing.Max - 50, TrackRing.Max + 40)]
+        public void AReplayDrawsOnlyWhatHeHadCut(int laid, int early, int late)
+        {
+            LayTimed(1, laid);
+            _lane.Flush();
+            var whole = AssertCopiesMatch();
+            foreach (int at in new[] { early, late, early })
+            {
+                _lane.ShowAt(at);
+                var shown = AssertCopiesMatch();
+                for (int n = laid; n > laid - 200 && n > 1; n--) // section n is slot n - 1
+                {
+                    int slot = (n - 1) % TrackRing.Max;
+                    Assert.That(Quads(shown, slot), Is.EqualTo(n <= at ? Quads(whole, slot) : new int[QuadIndices]), $"section {n} at {at}");
+                }
+            }
+            _lane.ShowAt(double.PositiveInfinity);
+            Assert.That(AssertCopiesMatch(), Is.EqualTo(whole));
+        }
+
+        [Test]
+        public void ARewindTakesTheTrackAfterItAway([Values] bool shownFirst)
+        {
+            LayTimed(1, 20);
+            if (shownFirst) _lane.ShowAt(8);
+            _lane.Undo(12);
+            LayTimed(13, 14);
+            _lane.Flush();
+            var ribbon = AssertCopiesMatch();
+            AssertJoin(ribbon, 10, 11);
+            for (int slot = 12; slot <= 20; slot++) AssertBroken(ribbon, slot);
+            AssertJoin(ribbon, 20, 21);
+        }
+
+        /// <summary>a section a second</summary>
+        void LayTimed(int from, int to)
+        {
+            for (int n = from; n <= to; n++) { _lane.Now = n; _lane.Add(Section(n)); }
+        }
+
+        static int[] Quads(int[] ribbon, int slot) => ribbon.Skip(slot * QuadIndices).Take(QuadIndices).ToArray();
+
         void Lay(int sections)
         {
             for (int k = 0; k < sections; k++) _lane.Add(Section(k));

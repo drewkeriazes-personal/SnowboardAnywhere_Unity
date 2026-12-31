@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.Game.Snow
         const int Slices = 30;
 
         readonly float[] _age = new float[Max];
+        /// <summary>per slot: the ride recording's clock as its section was laid (s)</summary>
+        readonly double[] _at = new double[Max];
         /// <summary>per slot: the slot whose section joined it (-1: none), so overwriting it can break that join</summary>
         readonly int[] _next = new int[Max];
         int _head, _count, _lastSlot = -1, _cursor, _newest;
@@ -41,6 +43,31 @@ namespace SnowboardAnywhere.Game.Snow
         /// </summary>
         public void JoinAfter(long after) => _lastSlot = after >= 0 && Laid - after < Max ? (int)(after % Max) : -1;
 
+        /// <summary>the ride recording's clock now (s), which stamps each section laid; it never runs back past one still shown</summary>
+        public double Now;
+
+        /// <summary>
+        /// the <see cref="Laid"/> count as it was at `time` on the recording's clock: the sections from there on came later. A
+        /// lane has them in that order
+        /// </summary>
+        public long LaidBy(double time)
+        {
+            long lo = Laid - _count, hi = Laid;
+            while (lo < hi)
+            {
+                long m = (lo + hi) / 2;
+                if (_at[m % Max] <= time) lo = m + 1; else hi = m;
+            }
+            return lo;
+        }
+
+        /// <summary>the sections from count `from` on never were: laid again at `time`, so the order holds, and the next starts a stroke</summary>
+        public void Undo(long from, double time)
+        {
+            for (long n = from; n < Laid; n++) _at[n % Max] = time;
+            Gap();
+        }
+
         /// <summary>sections laid and not yet overwritten</summary>
         public int Count => _count;
 
@@ -54,6 +81,7 @@ namespace SnowboardAnywhere.Game.Snow
         public int Lay(float fill)
         {
             _age[_head] = Fade * (1 - fill);
+            _at[_head] = Now;
             _newest = _head;
             Orphaned = _next[_head];
             _next[_head] = -1;

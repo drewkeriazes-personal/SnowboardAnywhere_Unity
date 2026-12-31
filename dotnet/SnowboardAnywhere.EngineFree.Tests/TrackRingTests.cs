@@ -43,6 +43,45 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(ring.Fill(ring.Lay(0.5f)), Is.EqualTo(0.5).Within(1e-6));
         }
 
+        /// <summary>a section a second from second 1</summary>
+        static TrackRing Ridden(int sections)
+        {
+            var ring = new TrackRing();
+            for (int i = 1; i <= sections; i++) { ring.Now = i; Lay(ring); }
+            return ring;
+        }
+
+        [TestCase(0.5, 0)]
+        [TestCase(1, 1)]
+        [TestCase(6.9, 6)]
+        [TestCase(99, 10)]
+        public void AMomentHasTheSectionsLaidByThen(double time, long laid)
+        {
+            Assert.That(Ridden(10).LaidBy(time), Is.EqualTo(laid));
+        }
+
+        [Test]
+        public void AFullRingStillKnowsItsMoments()
+        {
+            var ring = Ridden(TrackRing.Max + 50);
+            Assert.That(ring.LaidBy(TrackRing.Max + 20), Is.EqualTo(TrackRing.Max + 20));
+            Assert.That(ring.LaidBy(3), Is.EqualTo(50), "those were overwritten: none of what is left is that old");
+            ring.Clear();
+            Assert.That(ring.LaidBy(3), Is.EqualTo(ring.Laid), "nothing laid");
+        }
+
+        [Test]
+        public void AfterARewindTheNextSectionsAreInOrder()
+        {
+            var ring = Ridden(10);
+            ring.Undo(ring.LaidBy(4), 4);
+            ring.Now = 5;
+            Assert.That(Lay(ring), Is.EqualTo(-1), "a new stroke");
+            Assert.That(ring.LaidBy(4), Is.EqualTo(10));
+            Assert.That(ring.LaidBy(5), Is.EqualTo(11));
+            Assert.That(ring.LaidBy(3), Is.EqualTo(3));
+        }
+
         [Test]
         public void AnEmptyRingDoesNotAge()
         {
