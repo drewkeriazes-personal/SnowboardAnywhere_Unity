@@ -48,10 +48,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                 {
                     slip = Wrap(Mathf.Atan2((float)r.Vx, (float)r.Vy) - yaw);
                     float a = Mathf.Abs(slip);
-                    // backwards: a snowboard takes no twist; skis hold the cap past 90 deg and fade to none by 135 deg
-                    // (really backwards), so an overshooting hockey stop does not pop the chest back
+                    // backwards: a snowboard takes no twist; skis, and a board turned on a rail, hold the cap past 90 deg and fade
+                    // to none by 135 deg (really backwards), so the chest does not pop back as he goes past square
                     if (a > Mathf.PI / 2 + SquareSlack)
-                        slip = Board ? 0 : Mathf.Sign(slip) * (Mathf.PI / 2) * Mathf.Max(0, 1 - (a - Mathf.PI / 2) / (Mathf.PI / 4));
+                        slip = Board && !r.Grinding ? 0
+                            : Mathf.Sign(slip) * (Mathf.PI / 2) * Mathf.Max(0, 1 - (a - Mathf.PI / 2) / (Mathf.PI / 4));
                 }
                 // BUG-034: a skier's hockey stop keeps the chest square to the fall line with the skis 84 deg across, so skis take
                 // the full slip (to 90 deg); the snowboarder keeps 70 % up to 60 deg on top of the side-on stance

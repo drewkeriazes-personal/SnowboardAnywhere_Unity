@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>FEAT-133: the board angle to travel this brake is swinging to (0 = snowplough)</summary>
-        static double StopAngle(Rider r)
+        internal static double StopAngle(Rider r)
         {
             if (r.BrakeGamma <= 0) return 0;
             double m = r.Triggers.Swung ? 0 : r.BrakeMod; // dug in from a trigger the edge bites and the board stays where it is

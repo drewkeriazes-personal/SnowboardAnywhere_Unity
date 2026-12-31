@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
         public bool OutrunRunning, OnFoot, OnGround;
         /// <summary>a lift's zone or approach is near (LiftRide.nearby)</summary>
         public bool LiftNearby;
-        /// <summary>a rail or box is just ahead, or under the board, and the triggers put the board across it (RailAim)</summary>
+        /// <summary>a rail or box is just ahead, or under the board, and the triggers turn the board on it (RailTurn)</summary>
         public bool RailAhead, OnRail;
         /// <summary>the triggers swing the board on the snow (Sim.Swing)</summary>
         public bool Swings;
@@ -56,11 +56,13 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{walk} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}"
                     + $"{K("glance")} look behind";
             if (s.OnRail)
-                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} boardslide left / right, let go: 50-50{Dot}"
+                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} turn left / right, let go: stay there{Dot}"
+                    + $"off the end straight or switch{Dot}"
                     + $"{K("pressNose")} {K("pressTail")} press{Dot}"
                     + $"hold {K("jump")} and let go: pop";
             if (s.RailAhead)
-                return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
+                return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} or {K("acrossRight")} to turn, "
+                    + "let go across: boardslide";
             if (!s.OnGround)
                 return $"{steer}{(s.Swings ? $" or {across}" : "")} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab{(s.Soaks ? ", hold it to soak the landing" : "")} ({(s.Swings ? "load a flip with the jump, or it only tips you" : "set up on the snow: the full trick")})";
             if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{stop}";
