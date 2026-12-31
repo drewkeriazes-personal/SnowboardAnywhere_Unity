@@ -7,7 +7,7 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Lifts
 {
     /// <summary>what stands at a lift's ends (<see cref="LiftRuntime.Station"/>)</summary>
-    public enum StationKind { Gondola, Express, Fixed, Surface }
+    public enum StationKind { Gondola, Express, SixSeat, Fixed, Surface }
 
     /// <summary>
     /// FEAT-441 (U-52): one lift's line, the TS world/Lifts.ts `build` without the meshes: the towers (the pack's, else
@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Game.Lifts
         /// cabins pass well clear of each other
         /// </summary>
         public const double GONDOLA_GAUGE = 6.4;
+        /// <summary>between a six-seat chair's two ropes (m): the 6.1 m track of real ones (docs/research/real-structures.md)</summary>
+        public const double SIX_GAUGE = 6.1;
         /// <summary>between the two ropes (m)</summary>
         public double gauge;
         /// <summary>which rope goes up: +1 the one from station a to b, -1 the one back</summary>
@@ -61,6 +63,8 @@ namespace SnowboardAnywhere.Game.Lifts
         public double[][] along;
         /// <summary>the towers: x, y, zGround, height</summary>
         public List<double[]> towers;
+        /// <summary>the same where they are drawn (<see cref="Stand"/>), in the same order</summary>
+        public List<double[]> standing;
         public int nCarriers, seats;
         public double spacing, offset;
         /// <summary>BUG-058: metres the carriers have moved along the loop to keep the rider's own in its slot (kept over rebuilds)</summary>
@@ -84,7 +88,22 @@ namespace SnowboardAnywhere.Game.Lifts
 
         /// <summary>what stands at the lift's ends</summary>
         public StationKind Station => kind == LiftKind.gondola ? StationKind.Gondola
-            : kind == LiftKind.surface ? StationKind.Surface : Detachable(feature) ? StationKind.Express : StationKind.Fixed;
+            : kind == LiftKind.surface ? StationKind.Surface : seats == 6 ? StationKind.SixSeat
+            : Detachable(feature) ? StationKind.Express : StationKind.Fixed;
+
+        static double UpRopeOff(LiftKind kind) => kind == LiftKind.surface ? 0.9 : 1.6;
+
+        static int SeatsOf(LiftFeature f)
+        {
+            double cap = f.Capacity ?? 2400;
+            return cap >= 3000 ? 6 : cap >= 1800 ? 4 : 2;
+        }
+
+        static double GaugeOf(LiftKind kind, int seats) => kind == LiftKind.gondola ? GONDOLA_GAUGE
+            : kind == LiftKind.chair && seats == 6 ? SIX_GAUGE : 2 * UpRopeOff(kind);
+
+        /// <summary><see cref="LiftLine.downWider"/> of a lift of this kind</summary>
+        public static double DownWider(LiftKind kind, LiftFeature f) => GaugeOf(kind, SeatsOf(f)) - 2 * UpRopeOff(kind);
 
         /// <summary>a chair's bench width for `seats` riders (m)</summary>
         public static double ChairWidth(int seats) => Math.Max(1.6, seats * 0.55 + 0.3);
@@ -132,7 +151,8 @@ namespace SnowboardAnywhere.Game.Lifts
             rt.feature = lift; rt.kind = kind; rt.speed = Speed(kind);
             LiftBends.SetEnds(rt, corners);
             foreach (var end in new[] { rt.bottom, rt.top }) end[2] = Ground(end[0], end[1]);
-            rt.towerUp = new double[0]; rt.towers = new List<double[]>(); rt.riderDrop = 0;
+            rt.towerUp = new double[0]; rt.towers = new List<double[]>(); rt.standing = new List<double[]>();
+            rt.riderDrop = 0;
 
             if (kind == LiftKind.carpet)
             {
@@ -213,12 +233,12 @@ namespace SnowboardAnywhere.Game.Lifts
             }
             pts.Add((double[])anchors[anchors.Count - 1].Clone());
             rt.Run(pts, corners);
-            rt.lateralOff = kind == LiftKind.surface ? 0.9 : 1.6;
-            rt.gauge = kind == LiftKind.gondola ? GONDOLA_GAUGE : 2 * rt.lateralOff;
+            rt.lateralOff = UpRopeOff(kind);
+            rt.seats = SeatsOf(lift);
+            rt.gauge = GaugeOf(kind, rt.seats);
+            rt.downWider = DownWider(kind, lift);
             rt.spacing = Spacing(kind);
             rt.nCarriers = Math.Max(2, (int)Math.Floor(2 * rt.length / rt.spacing));
-            double cap = lift.Capacity ?? 2400;
-            rt.seats = cap >= 3000 ? 6 : cap >= 1800 ? 4 : 2;
             rt.riderDrop = kind == LiftKind.gondola ? GONDOLA_RIDER_DROP : kind == LiftKind.surface ? 0 : SEAT_DROP;
             var up = new double[towers.Count];
             var lo = rt.upFromA ? a : b;
@@ -227,6 +247,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Array.Sort(up);
             rt.towerUp = up;
             rt.offset = Phase(lift) * rt.spacing;
+            rt.standing = towers.ConvertAll(t => { var s = rt.Stand(t); return new[] { s.x, s.y, s.z, t[3] }; });
             return rt;
         }
 

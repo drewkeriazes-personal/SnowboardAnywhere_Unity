@@ -286,6 +286,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(new[] { ends[1].ux, ends[1].uy }, Is.EqualTo(l.along[l.along.Length - 1]), "and at station b");
         }
 
+        /// <summary>a drop from the mountain view keeps as clear of the down rope as stepping off the lift does</summary>
+        [TestCase("chair_lift", 2400, 0)]
+        [TestCase("chair_lift", 3000, 2.9)]
+        [TestCase("gondola", 3000, 3.2)]
+        [TestCase("t-bar", 3000, 0)]
+        [TestCase("magic_carpet", 3000, 0)]
+        public void TheMapsLiftIsAsWideAsTheRides(string type, double capacity, double wider)
+        {
+            var f = Gondola(Breck);
+            (f.Type, f.Capacity) = (type, capacity);
+            var features = new Features();
+            features.Lifts.Add(f);
+            Assert.That(Built(f).downWider, Is.EqualTo(wider).Within(1e-9));
+            Assert.That(DropZones.Lifts(features, Repo.Contract.LiftTowers).Single().downWider, Is.EqualTo(wider).Within(1e-9));
+        }
+
         /// <summary>stepping off is kept out of the station as it stands, and from under the cable coming up to it</summary>
         [TestCase(true)]
         [TestCase(false)]

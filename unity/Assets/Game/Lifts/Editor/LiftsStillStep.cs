@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Lifts.EditorTools
             _lifts.Markers.SetActive(false);
             scene.Lifts = _lifts.All;
             scene.LiftNetwork = _lifts;
-            scene.Towers = () => _lifts.All.SelectMany(l => l.towers);
+            scene.Towers = () => _lifts.All.SelectMany(l => l.standing);
             _lines = new LiftLines(scene.Stream, _lifts.All, null);
         }
 

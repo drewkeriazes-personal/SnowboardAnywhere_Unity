@@ -53,6 +53,8 @@ Lengths, widths and heights are the plain stations' own, not measured ones (that
 
 - **Gondola track:** 6.4 m between the ropes, that of the ten-seat [Giggijochbahn](https://www.lift-world.info/en/lifts/18185/datas.htm) in Sölden (Doppelmayr). Gondola One's own was not found. Our cabins reach 1.27 m in from the rope, racks and all, so they pass 3.86 m apart; at TS's 3.2 m it was 0.66 m.
 
+- **Six-seat chair track:** 6.1 m between the ropes: a [Doppelmayr 6-CLD/B of 2007](https://lift-world.info/fr/lifts/12191/datas.htm), the [Prorel](https://www.remontees-mecaniques.net/bdd/reportage-tsd6-du-prorel-leitner-11.html) (Leitner) and the [Prés](https://remontees-mecaniques.net/bdd/reportage-tsd6-des-pres-doppelmayr-2092.html) (Doppelmayr). Others are 5.7 to 6 m. The numbers were read in a search engine's extracts, as the pages could not be opened. Vail's own was not found. Photos of Vail's Northwoods Express: [tower 12](https://liftblog.com/wp-content/uploads/2018/01/img_8261.jpg) and [tower 9](https://liftblog.com/wp-content/uploads/2018/01/img_8200.jpg), each chair well clear of the tube, and [its station](https://liftblog.com/wp-content/uploads/2018/01/img_8188.jpg). Our six-seat station is 10.4 m wide to stand its edge posts outside the chairs; the real one has no such posts.
+
 ## Gateway: the Back Bowls sign, Vail
 
 Looked at, never used in the game: [a photo print](https://art-for-gratitude.myshopify.com/products/vail-ski-resort-legendary-back-bowls-sign-fine-art-photography-print-vail-colorado-wall-art-5) and [Alamy](https://www.alamy.com/stock-photo/back-bowls-vail.html). Sizes are scaled from the pack's 7.1 m between the posts, so they are estimates.

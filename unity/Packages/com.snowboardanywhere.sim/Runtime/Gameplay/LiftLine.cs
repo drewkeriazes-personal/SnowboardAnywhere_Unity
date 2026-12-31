@@ -30,6 +30,11 @@ namespace SnowboardAnywhere.Sim
         public bool upFromA;
         /// <summary>pack coords of the loading point and the unloading point</summary>
         public double[] bottom = new double[3], top = new double[3];
+        /// <summary>
+        /// how much further out than a common chairlift's the rope going down runs (m). It is on the riders' left, and the
+        /// stations reach out with it
+        /// </summary>
+        public double downWider;
         /// <summary>distance from the bottom station node of each tower along the line (sorted ascending)</summary>
         public double[] towerUp = new double[0];
 

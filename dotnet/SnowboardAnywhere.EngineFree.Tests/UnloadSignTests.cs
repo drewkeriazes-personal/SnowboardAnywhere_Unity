@@ -117,15 +117,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var l = Built(Line(900, new[] { tower }, upFromA, seats));
             Assert.That(l.seats, Is.EqualTo(seats));
+            Assert.That(Signs(l)[0].Mount == UnloadSignMount.Mast, Is.EqualTo(tower > 100), "on the tower where one is in reach");
             double half = LiftKit.Chair(seats).Pos.Max(p => Math.Abs(p.X));
             foreach (var s in Signs(l))
                 foreach (var grading in Gradings)
                 {
                     var mesh = new UnloadSignKit(Font, grading).Build(s.Mount, 9).mesh;
                     double left = s.X + mesh.Pos.Min(p => p.X), right = s.X + mesh.Pos.Max(p => p.X);
-                    foreach (double rope in new[] { -l.lateralOff, l.lateralOff })
+                    foreach (double rope in new[] { l.RopeAt(-1), l.RopeAt(1) })
                         Assert.That(right < rope - half || left > rope + half,
                             $"{s.Mount} {grading}: {left:F2} to {right:F2}, chair at {rope}");
+                    Assert.That((s.X - l.RopeAt(1)) * (s.X - l.RopeAt(-1)), Is.LessThan(0), "between the ropes");
                     Assert.That(Math.Abs(s.X), Is.LessThan(4), "under the cable, where LiftRide sets nobody down");
                 }
         }
@@ -182,6 +184,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var both = UnloadSignSites.Of(l, new[] { l, other });
             Assert.That(UnloadSignSites.Room(other, both[0].X, both[0].Y), Is.GreaterThan(0));
             Assert.That(Before(l, both[0]), Is.InRange(UnloadSignSites.Least, UnloadSignSites.Most));
+        }
+
+        /// <summary>the room beside a six-seat lift counts from its own ropes and stations, further out on the riders' left</summary>
+        [Test]
+        public void RoomIsCountedFromWhereAWideLiftStands([Values] bool upFromA)
+        {
+            var l = Built(Line(900, new[] { 40.0 }, upFromA, seats: 6));
+            int right = upFromA ? 1 : -1;
+            double RoomAt(double across, double y) => UnloadSignSites.Room(l, right * across, y);
+            const double Sign = UnloadSignSites.HalfWide, Chair = 1.8, Station = 5.2, Middle = -1.45;
+            Assert.That(RoomAt(1.6 + Chair + Sign + 0.5, 450), Is.EqualTo(0.5).Within(1e-6), "right of the up rope");
+            Assert.That(RoomAt(-4.5 - Chair - Sign - 0.5, 450), Is.EqualTo(0.5).Within(1e-6), "left of the down rope");
+            Assert.That(RoomAt(Middle + Station + Sign + 0.2, 900), Is.EqualTo(0.2).Within(1e-6), "right of the station");
+            Assert.That(RoomAt(Middle - Station - Sign - 0.2, 900), Is.EqualTo(0.2).Within(1e-6), "left of it");
         }
 
         [TestCase("synth")]

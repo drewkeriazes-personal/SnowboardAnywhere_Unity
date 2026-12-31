@@ -21,7 +21,10 @@ namespace SnowboardAnywhere.Game.Lifts
             Footing = Coat.Of(Surface.Concrete, "#a7a49c"), Cushion = Coat.Of(Surface.Rubber, "#2b2e33", true),
             Frame = Coat.Of(Surface.Galvanized, "#b9bec1", true), Grate = ZincDark.Times(0.6);
 
-        /// <summary>how far each side of a chairlift's tower the rope runs (m), as <see cref="LiftRuntime.lateralOff"/></summary>
+        /// <summary>
+        /// how far each side of a chairlift's tower the rope runs (m), as <see cref="LiftRuntime.lateralOff"/>; for six seats it
+        /// is half of <see cref="LiftRuntime.SIX_GAUGE"/>
+        /// </summary>
         const float Rope = 1.6f;
         const float WheelR = 0.2f, WheelEvery = 0.43f;
         const int Wheels = 8;

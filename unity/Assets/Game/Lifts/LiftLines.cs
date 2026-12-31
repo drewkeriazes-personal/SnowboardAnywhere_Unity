@@ -60,8 +60,20 @@ namespace SnowboardAnywhere.Game.Lifts
             public List<double[][]> fences = new List<double[][]>();
         }
 
-        /// <summary>a straight part of a lift line: its lower end, unit up the line, its length</summary>
-        struct Corridor { public double bx, by, ux, uy, len; }
+        /// <summary>
+        /// a straight part of a lift line, its stations' ends included: its lower end, unit up the line, its length, and how much
+        /// further it reaches on the riders' left (<see cref="LiftLine.downWider"/>)
+        /// </summary>
+        public struct Corridor
+        {
+            public double bx, by, ux, uy, len, wider;
+
+            public bool Holds(double x, double y)
+            {
+                double dx = x - bx, dy = y - by, along = dx * ux + dy * uy, right = dx * uy - dy * ux;
+                return along > -TERM_BACK + 0.01 && along < len + TERM_BACK && right < LINE_CLEAR && -right - wider < LINE_CLEAR;
+            }
+        }
 
         /// <summary>one rope of a maze, post to post (pack x, y): the orange outer webbing, or a thinner blue lane rope</summary>
         readonly struct RopeLine
@@ -87,7 +99,7 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 double bx = l.bottom[0], by = l.bottom[1], tx = l.top[0], ty = l.top[1];
                 double d = Geom2D.Length(tx - bx, ty - by);
-                AddCorridors(l);
+                lines.AddRange(Corridors(l));
                 if (l.kind != LiftKind.chair || d < 50) continue; // gondolas load inside their station; surface lifts and carpets have no maze
                 double cap = l.feature.Capacity ?? 2000;
                 int lanes = cap > 2800 ? 4 : cap > 1800 ? 3 : 2;
@@ -97,7 +109,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>a corridor under each straight part of lift l, from its loading point to its unloading point</summary>
-        void AddCorridors(LiftRuntime l)
+        public static IEnumerable<Corridor> Corridors(LiftRuntime l)
         {
             var c = LiftBends.Corners(l.feature);
             if (!l.upFromA) Array.Reverse(c);
@@ -106,7 +118,7 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 double[] p = c[i - 1], u = LiftBends.Direction(p, c[i]);
                 double len = Geom2D.Length(c[i][0] - p[0], c[i][1] - p[1]);
-                if (len > 1) lines.Add(new Corridor { bx = p[0], by = p[1], ux = u[0], uy = u[1], len = len });
+                if (len > 1) yield return new Corridor { bx = p[0], by = p[1], ux = u[0], uy = u[1], len = len, wider = l.downWider };
             }
         }
 
@@ -273,11 +285,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>(x, y) is in a lift line's corridor, in another planned maze, or within 0.5 m of a trunk, rock or wall</summary>
         bool Blocked(Maze m, double x, double y)
         {
-            foreach (var c in lines)
-            {
-                double dx = x - c.bx, dy = y - c.by, along = dx * c.ux + dy * c.uy;
-                if (along > -TERM_BACK + 0.01 && along < c.len + TERM_BACK && Math.Abs(dx * c.uy - dy * c.ux) < LINE_CLEAR) return true;
-            }
+            foreach (var c in lines) if (c.Holds(x, y)) return true;
             foreach (var o in mazes) if (o != m && o.gate != null && LineDist(o.gate, x, y) < o.halfW + 1) return true;
             return colliders?.Blocked != null && colliders.Blocked(x, y, stream.Reader.DemHeight(x, y), 0.5);
         }

@@ -135,9 +135,12 @@ namespace SnowboardAnywhere.Lifts.Tests
         [TestCase("chair_lift", "Mountain Top Express Lift #4", null, StationKind.Express)]
         [TestCase("chair_lift", "Ramcharger HIGH SPEED 8", null, StationKind.Express)]
         [TestCase("chair_lift", "Little Eagle", 2400.0, StationKind.Express)]
+        [TestCase("chair_lift", "Little Eagle", 2999.0, StationKind.Express)]
+        [TestCase("chair_lift", "Kensho SuperChair", 3000.0, StationKind.SixSeat)]
         [TestCase("chair_lift", "Little Eagle", 1200.0, StationKind.Fixed)]
         [TestCase("chair_lift", null, null, StationKind.Fixed)]
         [TestCase("gondola", "Gondola One", null, StationKind.Gondola)]
+        [TestCase("gondola", "Gondola One", 3600.0, StationKind.Gondola)]
         [TestCase("t-bar", "Express T-bar", null, StationKind.Surface)]
         public void AStationFollowsItsLift(string type, string name, double? capacity, StationKind station)
         {

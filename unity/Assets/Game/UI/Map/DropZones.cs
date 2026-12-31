@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -68,6 +69,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 var line = new MapLift { feature = l, kind = KindOf(l.Type, towers) };
                 var corners = LiftBends.Corners(l);
                 LiftBends.SetEnds(line, corners);
+                line.downWider = LiftRuntime.DownWider(line.kind, l);
                 foreach (var end in new[] { line.bottom, line.top }) end[2] = LineZ(end[0], end[1]);
                 var bends = corners.Skip(1).Take(corners.Length - 2);
                 line.line = (line.upFromA ? bends : bends.Reverse()).Prepend(line.bottom).Append(line.top).ToArray();

@@ -30,7 +30,8 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// BUG-151: where the rider may not be set down at the top of lift `l`: under the station's roof, inside the drawn
-        /// terminal (14 x 7 m chair, 20 x 9 m gondola), or under the cable coming up to it. True: keep out.
+        /// terminal (14 x 7 m chair, 20 x 9 m gondola), or under the cable coming up to it; to the left, further by as much as
+        /// the rope going down is (<see cref="LiftLine.downWider"/>). True: keep out.
         /// </summary>
         public static Func<double, double, bool> unloadKeepOut(LiftLine l, IReadOnlyList<BuildingFeature> buildings)
         {
@@ -42,7 +43,8 @@ namespace SnowboardAnywhere.Sim
             var roofs = buildings.Where(b => b.Points.Length >= 3 && Buildings.polyDist(b.Points, nx, ny) < 60).Select(b => b.Points).ToArray();
             return (x, y) =>
             {
-                double a = (x - nx) * ux + (y - ny) * uy, c = Math.Abs((x - nx) * uy - (y - ny) * ux);
+                double a = (x - nx) * ux + (y - ny) * uy, right = (x - nx) * uy - (y - ny) * ux;
+                double c = Math.Max(right, -right - l.downWider);
                 if (Math.Abs(a) < tl / 2 + STATION_CLEAR && c < tw / 2 + STATION_CLEAR) return true;
                 if (a < 0 && a > -(d + 2 * LiftLine.LOAD_OFFSET) && c < CABLE_CLEAR) return true;
                 foreach (var r in roofs) if (Buildings.polyDist(r, x, y) < STATION_CLEAR) return true;
