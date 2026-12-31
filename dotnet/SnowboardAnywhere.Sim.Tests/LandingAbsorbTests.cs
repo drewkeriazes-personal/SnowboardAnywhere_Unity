@@ -277,6 +277,36 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Drop(3, tune: LandTune.Parse("stiff=8", JumpMode.Real)).L.Quality, Is.EqualTo(LandingQuality.Clean), "he rides them");
         }
 
+        // ---- off a kicker
+
+        [TestCase(false, 3.7, LandingQuality.Clean)]
+        [TestCase(false, 4.3, LandingQuality.Sketchy)]
+        [TestCase(false, 7.7, LandingQuality.Sketchy)]
+        [TestCase(false, 8.3, LandingQuality.Crash)]
+        [TestCase(true, 8.2, LandingQuality.Clean)]
+        [TestCase(true, 8.8, LandingQuality.Sketchy)]
+        [TestCase(true, 10.7, LandingQuality.Sketchy)]
+        [TestCase(true, 11.3, LandingQuality.Crash)]
+        public void AKickersLandingGoesByHowHeLeftIt(bool popped, double up, LandingQuality want)
+        {
+            foreach (bool squat in new[] { false, true })
+                foreach (var tune in new[] { LandTune.Real, LandTune.Off })
+                {
+                    var d = Drop(up, hands: (r, i) => { r.OffKicker = !popped; r.PoppedKicker = popped; i.Squat = squat; }, tune: tune);
+                    Assert.That(d.L.Quality, Is.EqualTo(want), $"squat {squat}, rules {tune}");
+                    Assert.That((d.R.OffKicker, d.R.PoppedKicker), Is.EqualTo((false, false)), "the next landing is his legs' again");
+                }
+        }
+
+        [Test]
+        public void APopsLimitTurnedOffLeavesItToHisLegs()
+        {
+            var off = AirTune.Parse("popDrop=0", JumpMode.Real);
+            bool told = false;
+            var d = Drop(3, hands: (r, i) => { r.AirKnobs = off; r.PoppedKicker = true; told |= LandingAim.GetLow(r); });
+            Assert.That((d.L.Quality, told), Is.EqualTo((LandingQuality.Crash, true)), "and he is told to get low");
+        }
+
         // ---- the warning
 
         /// <summary>how long before the snow he is first told to get low (s), straight-legged; NaN: never</summary>

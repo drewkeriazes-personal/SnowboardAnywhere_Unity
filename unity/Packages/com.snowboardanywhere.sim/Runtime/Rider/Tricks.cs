@@ -86,8 +86,7 @@ namespace SnowboardAnywhere.Sim
                 Absorb = r.Absorb, Bumps = Jumps.Bumps(r), Grab = input.Grab, Pipe = pipe.HasValue, CleanShare = pipe?.Cost ?? 1,
                 // tipped off a rail: what that costs is settled here, where the board meets the snow
                 TipOff = r.Rail.TipOff, OffRail = r.Rail.Crooked,
-                Popped = r.PoppedKicker,
-                Kicker = r.OffKicker && r.AirTune.Drop > 0 ? LandTune.Drop(impact) / r.AirTune.Drop : 0,
+                Kicker = Jumps.OffKicker(r, LandTune.Drop(impact)),
             }, tune);
             // what he turned on the rail is the rail's trick: only a half turn made in the air is a spin off it
             double spin = r.Rail.Crooked && Math.Abs(r.Spin) < HalfOff ? 0 : r.Spin;

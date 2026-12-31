@@ -10,10 +10,10 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class AirTune
     {
-        public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0, 0, 0);
-        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8);
+        public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0, 0, 0, 0, 0);
+        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1, 1.5, 8, 8.5, 11);
 
-        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop" };
+        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip", "soak", "drop", "popHard", "popDrop" };
 
         /// <summary>the share of the full spin rate the steer has with no wind-up; a wind-up adds from there to all of it</summary>
         public readonly double Spin;
@@ -33,29 +33,48 @@ namespace SnowboardAnywhere.Sim
         /// off. A rider's legs take 1.5 m, 4 m can paralyse (docs/research/takeoff-physics.md)
         /// </summary>
         public readonly double Drop;
+        /// <summary>
+        /// the same for a jump popped off the kicker, which lands him from higher and further on: the drop that is a sketchy landing, and
+        /// the one that is a fall (0 is off). A full pop at the speed a line brings comes down at up to 8 m on the packs' park jumps
+        /// </summary>
+        public readonly double PopHard, PopDrop;
 
-        public AirTune(double spin, double flip, double pop, double ramp, double lip, double soak, double drop)
+        public AirTune(double spin, double flip, double pop, double ramp, double lip, double soak, double drop,
+            double popHard, double popDrop)
         {
             Spin = Math.Min(1, spin); Flip = flip; Pop = pop; Ramp = Math.Min(1, ramp); Lip = lip; Soak = soak; Drop = drop;
+            PopHard = popHard; PopDrop = popDrop;
+        }
+
+        /// <summary>
+        /// what a drop of this many metres onto the flat makes of a landing off a kicker, `popped` or ridden off; null where that is off
+        /// and his legs judge it (<see cref="LandTune"/>)
+        /// </summary>
+        public LandingQuality? OffKicker(double drop, bool popped)
+        {
+            double hard = popped ? PopHard : Drop / 2, fall = popped ? PopDrop : Drop;
+            if (!(fall > 0)) return null;
+            return drop >= fall ? LandingQuality.Crash : drop >= hard ? LandingQuality.Sketchy : LandingQuality.Clean;
         }
 
         public static AirTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
         /// <summary>
-        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip`, `soak`, `drop` over the jump mode's numbers
-        /// (<see cref="Knobs.Read"/>). Null or empty is <see cref="For"/>.
+        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip`, `soak`, `drop`, `popHard`, `popDrop` over the jump mode's
+        /// numbers (<see cref="Knobs.Read"/>). Null or empty is <see cref="For"/>.
         /// </summary>
         public static AirTune Parse(string text, JumpMode mode)
         {
             var d = For(mode);
             if (string.IsNullOrWhiteSpace(text)) return d;
-            var v = new[] { d.Spin, d.Flip, d.Pop, d.Ramp, d.Lip, d.Soak, d.Drop };
+            var v = new[] { d.Spin, d.Flip, d.Pop, d.Ramp, d.Lip, d.Soak, d.Drop, d.PopHard, d.PopDrop };
             Knobs.Read("air trick", text, Names, v);
-            return new AirTune(v[0], v[1], v[2], v[3], v[4], v[5], v[6]);
+            return new AirTune(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "spin={0},flip={1},pop={2},ramp={3},lip={4},soak={5},drop={6}", Spin, Flip, Pop, Ramp, Lip, Soak, Drop);
+            "spin={0},flip={1},pop={2},ramp={3},lip={4},soak={5},drop={6},popHard={7},popDrop={8}",
+            Spin, Flip, Pop, Ramp, Lip, Soak, Drop, PopHard, PopDrop);
     }
 
     /// <summary>A pop still waiting just after the takeoff: a release while it waits pops as from the lip.</summary>
