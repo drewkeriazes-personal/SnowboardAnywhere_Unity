@@ -20,10 +20,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// </summary>
     public sealed class PeopleCheckTests
     {
-        static readonly System.Text.RegularExpressions.Regex Park = new System.Text.RegularExpressions.Regex(
-            @"terrain park|half ?pipe|superpipe|\bjumps?\b|kicker|\bjibs?\b|\brails?\b|boarder ?cross|skier ?cross",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.ECMAScript);
-
         static PackReader Vail() => PackReader.Load(Repo.PackDir("vail"));
 
         static double RunLength(RunFeature r)
@@ -70,8 +66,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 }
             if (!(liftMin >= PeoplePlan.LIFT_CLEAR - 1e-6 && stationMin >= PeoplePlan.TOP_CLEAR - 1e-6))
                 fails.Add($"nobody on a lift line or at a station: nearest lift line {liftMin:F0} m, station {stationMin:F0} m");
-            int parks = plan.Count(p => Park.IsMatch(p.runName ?? ""));
-            if (parks > 0) fails.Add($"nobody on a terrain park run: {parks} on them");
+            var parks = ParkRuns.Of(f);
+            int inParks = plan.Count(p => parks.Is(f.Runs[p.run]));
+            if (inParks > 0) fails.Add($"nobody on a terrain park run: {inParks} on them");
             double startMin = plan.Min(p => Geom2D.Length(p.x - pack.Meta.StartX, p.y - pack.Meta.StartY));
             if (!(startMin >= PeoplePlan.AVOID_CLEAR)) fails.Add($"clear of the Free ride start: nearest {startMin:F0} m");
             var pairs = plan.Where(p => p.kind == PersonKind.pair).ToList();
