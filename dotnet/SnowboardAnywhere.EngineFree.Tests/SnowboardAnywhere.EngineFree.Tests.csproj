@@ -90,6 +90,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostLineTuning.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/ShotView.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostStartLine.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RideMapping.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PackParks.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PackParks.Pipes.cs" />

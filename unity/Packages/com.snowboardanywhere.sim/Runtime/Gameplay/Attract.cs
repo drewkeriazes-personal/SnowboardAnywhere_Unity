@@ -83,6 +83,7 @@ namespace SnowboardAnywhere.Sim
         public string dir;
         [JsonProperty] public string[] ghosts = new string[0], stills = new string[0];
         [JsonProperty] public bool shots;
+        [JsonProperty] Cast cast;
         /// <summary>the Unity still layer, `engines.unity` (MapPacker pack-format: Stills per engine), or null</summary>
         public JObject unity;
         [JsonProperty("engines")] JToken Engines { set => unity = (value as JObject)?["unity"] as JObject; }
@@ -109,6 +110,18 @@ namespace SnowboardAnywhere.Sim
             return e;
         }
 
+        /// <summary>
+        /// The riders taking turns: `every` is the cycle they share (s) and `delay` when each take first sets off, by its file
+        /// name. Both go over the take file's own, so a take is swapped in the index alone; a listed take with no delay here
+        /// keeps its own timing.
+        /// </summary>
+        [JsonObject(MemberSerialization.OptIn)]
+        sealed class Cast
+        {
+            [JsonProperty] public double? every;
+            [JsonProperty] public Dictionary<string, double> delay;
+        }
+
         /// <summary>every take that loads, in the entry's order (a missing or broken file is left out, as TS does)</summary>
         public List<AttractGhost> load()
         {
@@ -118,7 +131,13 @@ namespace SnowboardAnywhere.Sim
                 string p = Path.Combine(dir, f);
                 AttractTake take = null;
                 try { if (File.Exists(p)) take = AttractTake.parse(File.ReadAllText(p)); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
-                if (take != null) list.Add(new AttractGhost(take, f));
+                if (take == null) continue;
+                if (cast?.delay != null && cast.delay.TryGetValue(f, out double delay))
+                {
+                    take.delay = delay;
+                    take.every = cast.every ?? take.every;
+                }
+                list.Add(new AttractGhost(take, f));
             }
             return list;
         }

@@ -64,6 +64,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual("take-1.json", TakeFiles.NextName(new string[0], new[] { "take-x.json", "my-take-4.json" }));
         }
 
+        [TestCase("16", "take-17.json", TestName = "ADeletedTakesNumberIsNotReused")]
+        [TestCase("\"many\"", "take-14.json", TestName = "ABrokenLastTakeCountsFromTheList")]
+        public void LastTake(string last, string next)
+        {
+            const string cast = "{\"every\":58,\"delay\":{\"take-13.json\":0}}";
+            File.WriteAllText(Path.Combine(_dir, "index.json"),
+                "{\"vail\": {\"ghosts\": [\"take-13.json\"], \"cast\": " + cast + ", \"lastTake\": " + last + "}}");
+            Assert.AreEqual(next, Path.GetFileName(TakeFiles.Save(_dir, "vail", "{}")));
+            Assert.AreEqual(cast, JObject.Parse(Index)["vail"]["cast"].ToString(Formatting.None), "the cast is kept");
+        }
+
         [Test]
         public void ACorruptIndexThrowsWithNothingWritten()
         {

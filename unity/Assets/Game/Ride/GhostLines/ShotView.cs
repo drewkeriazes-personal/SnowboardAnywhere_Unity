@@ -53,7 +53,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>a rider standing at (x, y, z) is in frame and not behind the terrain</summary>
         public bool Sees(double x, double y, double z) => InFrame(x, y, z + Head) && !Occluded(x, y, z + Head);
 
-        bool InFrame(double x, double y, double z)
+        /// <summary>the point is in frame, whatever terrain stands before it</summary>
+        public bool InFrame(double x, double y, double z)
         {
             double dx = x - X, dy = y - Y, dz = z - Z;
             double depth = dx * _fx + dy * _fy + dz * _fz;

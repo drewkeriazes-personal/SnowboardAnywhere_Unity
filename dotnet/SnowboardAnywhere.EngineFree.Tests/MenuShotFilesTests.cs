@@ -102,6 +102,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Write("attract/shots.json", "[{\"id\": \"old\", \"x\": 5, \"y\": 1, \"h\": 2, \"pitch\": 0, \"fov\": 60, \"eye\": 10}]");
             Write("attract/index.json", "{\"generated\": true, \"ghosts\": [\"take-1.json\", \"old-start-run-1.json\"], " +
                 "\"shotGhosts\": {\"old\": [\"old-start-run-1.json\"], \"keep\": [\"k.json\"]}, \"stills\": [\"old\"], " +
+                "\"cast\": {\"every\": 9, \"delay\": {\"take-1.json\": 1, \"old-start-run-1.json\": 2}}, " +
                 "\"looks\": {\"old\": \"a\", \"keep\": \"b\"}}");
             foreach (var f in new[] { "take-1.json", "old-start-run-1.json", "old.jpg", "k.json" }) Write("attract/" + f, "{}");
             var (_, removed) = MenuShotFiles.Save(dir, null, ShotAt("rim", 1));
@@ -111,6 +112,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.True(File.Exists(Path.Combine(dir, "take-1.json")), "a recorded take is never touched");
             var index = JObject.Parse(File.ReadAllText(Path.Combine(dir, "index.json")));
             CollectionAssert.AreEqual(new[] { "take-1.json" }, index["ghosts"].ToObject<string[]>());
+            Assert.AreEqual("{\"take-1.json\":1}", index["cast"]["delay"].ToString(Newtonsoft.Json.Formatting.None), "nor in the cast");
             Assert.Null(index["shotGhosts"]["old"]);
             Assert.NotNull(index["shotGhosts"]["keep"]);
             Assert.IsEmpty(index["stills"]);
