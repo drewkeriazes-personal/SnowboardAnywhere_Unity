@@ -31,7 +31,8 @@ namespace SnowboardAnywhere.Game.App
             string dir = Path.Combine(attractDir, slug);
             // the highest number of a take since deleted, kept by hand: git still has another run under that name
             string last = $"take-{entry["lastTake"]}.json";
-            string name = NextName(ghosts.Select(g => (string)g).Append(last), Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0]);
+            string name = NextName(ghosts.Select(g => (string)g).Append(last),
+                Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0]);
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, name);
             File.WriteAllText(file, json);
