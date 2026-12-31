@@ -149,13 +149,17 @@ namespace SnowboardAnywhere.Sim
         static GhostSample[] ReadGhost(BinaryReader r)
         {
             var samples = new List<GhostSample>();
+            GhostSample last = null;
             for (int n = r.ReadInt32(); n > 0; n--)
             {
                 var s = new GhostSample { t = r.ReadDouble(), x = r.ReadDouble(), y = r.ReadDouble() };
-                // a path across such a gap would fill the grid of GhostPatch for minutes
-                if (samples.Count > 0 && Geom2D.Length(s.x - samples[samples.Count - 1].x, s.y - samples[samples.Count - 1].y) > MostApart)
-                    throw new InvalidDataException("a ghost that jumps");
+                if (!double.IsFinite(s.t)) throw new InvalidDataException("a ghost at no time");
                 samples.Add(s);
+                if (!double.IsFinite(s.x) || !double.IsFinite(s.y)) continue; // a lost pose, which its path skips
+                // a path across such a gap would fill the grid of GhostPatch for minutes
+                if (last != null && Geom2D.Length(s.x - last.x, s.y - last.y) > MostApart)
+                    throw new InvalidDataException("a ghost that jumps");
+                last = s;
             }
             if (samples.Count < 2) throw new InvalidDataException($"a ghost of {samples.Count} samples");
             return samples.ToArray();

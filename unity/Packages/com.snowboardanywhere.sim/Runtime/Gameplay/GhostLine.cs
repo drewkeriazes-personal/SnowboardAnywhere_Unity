@@ -58,8 +58,9 @@ namespace SnowboardAnywhere.Sim
             bool over = samples != _of || !(time >= Time);
             if (over) Clear();
             _of = samples;
+            double shown = Time;
             Time = time;
-            if (Lasting) Grow(now);
+            if (Lasting) Grow(now, shown);
             else Reread(now);
             return over;
         }
@@ -92,7 +93,8 @@ namespace SnowboardAnywhere.Sim
         /// the whole run so far, one point every <see cref="PathStep"/> m, reading only the samples the ghost passed since the
         /// last one, then the pose
         /// </summary>
-        void Grow(GhostSample now)
+        /// <param name="shown">the time it was shown at before this one (s)</param>
+        void Grow(GhostSample now, double shown)
         {
             if (_posed) { _points.RemoveAt(_points.Count - 1); _half.RemoveAt(_half.Count - 1); }
             for (; _next < _of.Length; _next++)
@@ -103,13 +105,10 @@ namespace SnowboardAnywhere.Sim
                 Add(s);
             }
             _posed = Add(now);
-            // the cone's young end widens with age: back to the first point already at its full width
-            for (int i = _points.Count - 1; i >= 0; i--)
-            {
-                double age = Time - _points[i].t, h = HalfWidth(age);
-                if (age >= ConeAge && h == _half[i]) break;
-                _half[i] = h;
-            }
+            // the cone's young end widens with age: back to the first point that had its full width when last shown, which
+            // may be long ago (he stood still), so a new point at its full width says nothing about those before it
+            for (int i = _points.Count - 1; i >= 0 && !(shown - _points[i].t >= ConeAge); i--)
+                _half[i] = HalfWidth(Time - _points[i].t);
         }
 
         /// <summary>the first sample (they are in time order) later than <paramref name="cut"/> s</summary>

@@ -196,6 +196,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var far = (byte[])b.Clone();
             BitConverter.GetBytes(1e7).CopyTo(far, SamplesAt + 4 + 24 * 5 + 8); // the sixth sample's x
             Assert.That(RunRecording.Read(Packed(far)), Is.Null, "a ghost that jumps");
+            foreach (int beside in new[] { 4, 6 }) BitConverter.GetBytes(double.NaN).CopyTo(far, SamplesAt + 4 + 24 * beside + 8);
+            Assert.That(RunRecording.Read(Packed(far)), Is.Null, "a ghost that jumps between lost poses");
         }
 
         [Test]

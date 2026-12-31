@@ -164,6 +164,18 @@ namespace SnowboardAnywhere.Sim.Tests
             return ghost;
         }
 
+        /// <summary>he stands with the map open while the ghost rides on, so his next step asks for the path seconds later</summary>
+        [Test, Combinatorial]
+        public void AJumpInTimeIsLaidAtOnce([ValueSource(nameof(Abilities))] GhostAbility ability, [Values(481, 540, 600, 1680)] int next)
+        {
+            var ghost = GhostRuns.Winding(12, 60);
+            var line = LineAt(ability, ghost, 480);
+            LineAt(ability, ghost, next, line);
+            var fresh = LineAt(ability, ghost, next);
+            Assert.That(line.Points, Is.EqualTo(fresh.Points), "its points");
+            Assert.That(line.HalfWidths, Is.EqualTo(fresh.HalfWidths), "its widths");
+        }
+
         [Test, Combinatorial]
         public void GrownStepByStepIsLaidAtOnce([ValueSource(nameof(Abilities))] GhostAbility ability, [Values] bool gapped)
         {
