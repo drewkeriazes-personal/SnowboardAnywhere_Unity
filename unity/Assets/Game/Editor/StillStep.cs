@@ -65,7 +65,11 @@ namespace SnowboardAnywhere.Game.EditorTools
         public ColliderFeed Standing { get; } = new ColliderFeed();
         /// <summary>the parks' rails and boxes, once the step that builds them has run</summary>
         public IReadOnlyList<JibShape> Jibs { get; set; }
+        /// <summary>the parks as laid, once the same step has; null with none</summary>
+        public PackParks Parks { get; set; }
         /// <summary>the lifts, once theirs has</summary>
+        public ILiftNetwork Lifts { get; set; }
+        /// <summary>their towers, likewise</summary>
         public Func<IEnumerable<double[]>> Towers { get; set; }
         /// <summary>the sky the view's rider hides from the snow, or null with none in it</summary>
         public RiderShade RiderShade { get; set; }

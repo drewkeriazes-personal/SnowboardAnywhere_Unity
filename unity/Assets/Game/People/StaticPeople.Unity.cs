@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.People
         partial void Build(Spot s)
         {
             var p = s.plan;
+            int Row(int k) => Wardrobe.Row(OutfitOf(p, k), WhoOf(p, k));
+            Vector3 Size(int k) => Vector3.one * (float)Wardrobe.Height(WhoOf(p, k));
             if (p.kind == PersonKind.pair)
             {
                 double cx = -s.fy * s.turn, cy = s.fx * s.turn;
@@ -51,17 +53,18 @@ namespace SnowboardAnywhere.Game.People
                     double rx = hy, ry = -hx; // its right
                     float downhill = rx * s.fx + ry * s.fy >= 0 ? 1 : -1;
                     // the skis just on the snow (the drawn terrain is not quite the sampled one)
-                    var frame = Matrix4x4.TRS(V((float)px, (float)pz + 0.02f, (float)-py), Euler(0, (float)Math.Atan2(-hx, hy), 0), Vector3.one);
-                    bake.Skier(frame, OutfitOf(p, k), (float)s.slope, downhill, (k == 0 ? 1 : -1) * 0.12f * (float)(p.seed - 0.5));
+                    var frame = Matrix4x4.TRS(V((float)px, (float)pz + 0.02f, (float)-py),
+                        Euler(0, (float)Math.Atan2(-hx, hy), 0), Size(k));
+                    bake.Skier(frame, Row(k), (float)s.slope, downhill, (k == 0 ? 1 : -1) * 0.12f * (float)(p.seed - 0.5));
                 }
             }
-            else bake.Sitter(Matrix4x4.TRS(V(0, -0.02f, 0), Euler(0, (float)Math.Atan2(s.fy, s.fx), 0), Vector3.one), OutfitOf(p, 0), (float)s.slope);
+            else bake.Sitter(Matrix4x4.TRS(V(0, -0.02f, 0), Euler(0, (float)Math.Atan2(s.fy, s.fx), 0), Size(0)), Row(0), (float)s.slope);
             var go = new GameObject(p.kind == PersonKind.pair ? $"skier pair {p.id}" : $"sitting snowboarder {p.id}");
             go.transform.SetParent(group, false);
             go.transform.position = WorldFrame.ToUnity(s.x, s.y, s.z);
-            go.AddComponent<MeshFilter>().sharedMesh = bake.Take(go.name, out var mats);
+            go.AddComponent<MeshFilter>().sharedMesh = bake.Take(go.name);
             s.mesh = go.AddComponent<MeshRenderer>();
-            s.mesh.sharedMaterials = mats;
+            s.mesh.sharedMaterial = bake.Material;
         }
 
         partial void DropMesh(Spot s)

@@ -25,7 +25,11 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>distance along the line, speed now and the speed it rides at (m/s)</summary>
         public double S, Speed, Cruise;
         public bool Skis;
+        /// <summary>which of <see cref="Wardrobe.All"/> he wears</summary>
         public int Outfit;
+        /// <summary>his row of the wardrobe's colours, and his height against the player's</summary>
+        public int Row => Wardrobe.Row(Outfit, Id);
+        public double Height => Wardrobe.Height(Id);
         /// <summary>0 (first day) to 1 (expert)</summary>
         public double Skill;
         /// <summary>the most it leans into a turn (rad) and so the most sideways or braking pull its edges hold (m/s²)</summary>
@@ -354,6 +358,15 @@ namespace SnowboardAnywhere.Game.People
             return false;
         }
 
+        /// <summary>two in the same outfit this near each other would be seen together (m)</summary>
+        const double TwinR = 150;
+
+        bool WornNear(int outfit, CrowdSlot s)
+        {
+            foreach (var g in _riders) if (g.Outfit == outfit && Geom2D.Length(g.X - s.X, g.Y - s.Y) < TwinR) return true;
+            return false;
+        }
+
         /// <summary>skill by the grade it starts on, then the speed, turns and look that follow from it (taste: a holiday crowd)</summary>
         CrowdRider Make(CrowdSlot slot)
         {
@@ -368,10 +381,11 @@ namespace SnowboardAnywhere.Game.People
             var g = new CrowdRider
             {
                 Id = _made++,
-                Line = slot.Line, S = slot.S, Skis = skis, Skill = skill, Outfit = (int)(_rng.next() * StaticPeople.OUTFITS.Length),
+                Line = slot.Line, S = slot.S, Skis = skis, Skill = skill, Outfit = (int)(_rng.next() * Wardrobe.All.Count),
                 Cruise = Math.Min(SpeedCap, baseSpeed * (0.8 + 0.4 * skill) * pace), LeanMax = lean, Grip = G * Math.Tan(lean),
                 Amp = amp, Phase = 2 * Math.PI * _rng.next(), Drift = grade == Grade.Green ? 4 : 0, DriftPhase = 2 * Math.PI * _rng.next(),
             };
+            g.Outfit = Wardrobe.Unworn(g.Outfit, o => WornNear(o, slot));
             g.Wave = Wave(g.Amp, g.Cruise, g.Grip * TurnUse * (0.8 + 0.2 * _rng.next()));
             g.Speed = g.Cruise;
             Aim(g, g.S, out g.X, out g.Y);

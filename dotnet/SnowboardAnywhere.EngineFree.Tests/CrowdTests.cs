@@ -53,6 +53,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static Crowd On(Features f, uint seed = 7) => new Crowd(f, Plane, null, seed) { Enabled = true };
 
+        /// <summary>riders made near each other never match while there is an outfit left; one far off may wear any</summary>
+        [Test]
+        public void NobodyMatchesWhoIsNearThem()
+        {
+            for (uint seed = 1; seed <= 40; seed++)
+            {
+                var crowd = On(With(Run("easy", 0, 0, 1500)), seed);
+                var line = crowd.Lines.Lines[0];
+                var near = Enumerable.Range(0, 8).Select(i => crowd.Add(line, 100 + 10 * i)).ToList();
+                Assert.That(near.Select(g => g.Outfit), Is.Unique, $"seed {seed}");
+            }
+        }
+
         /// <summary>a rider keeps its id, and no other ever has it, as riders come and go (its sound is told by it)</summary>
         [Test]
         public void ARiderKeepsItsOwnId()

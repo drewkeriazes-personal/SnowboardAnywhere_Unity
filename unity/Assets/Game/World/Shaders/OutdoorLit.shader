@@ -16,6 +16,8 @@ Shader "SnowboardAnywhere/OutdoorLit"
         _EmissionMap("Glow", 2D) = "white" {}
         // Lit's slot for clear coat, which it leaves unused; RiderSnow.shader says indoors with it too
         _ClearCoatMask("Indoors", Range(0.0, 1.0)) = 0.0
+        // its other one, unused there too
+        _ClearCoatSmoothness("Smoothness from the albedo's alpha", Range(0.0, 1.0)) = 0.0
         [HideInInspector] _Surface("__surface", Float) = 0.0
         [HideInInspector] _SrcBlend("__src", Float) = 1.0
         [HideInInspector] _DstBlend("__dst", Float) = 0.0
@@ -39,7 +41,7 @@ Shader "SnowboardAnywhere/OutdoorLit"
             Cull[_Cull]
 
             HLSLPROGRAM
-            #pragma vertex LitPassVertex
+            #pragma vertex OutdoorVertex
             #pragma fragment OutdoorFragment
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _EMISSION
@@ -63,6 +65,23 @@ Shader "SnowboardAnywhere/OutdoorLit"
             #include "Assets/Game/Terrain/Shaders/TerrainHorizon.hlsl"
             #include "Assets/Game/Terrain/Shaders/LampLight.hlsl"
 
+            // how far down the albedo a copy's own colours are: the crowd's, one texture of everybody's (PeopleBake.cs). In the
+            // instanced variants only, so the SRP Batcher's have Lit's buffers and no more; a draw that gives none gets 0
+            #ifdef UNITY_INSTANCING_ENABLED
+            UNITY_INSTANCING_BUFFER_START(Copies)
+                UNITY_DEFINE_INSTANCED_PROP(float, _PaletteRow)
+            UNITY_INSTANCING_BUFFER_END(Copies)
+            #endif
+
+            Varyings OutdoorVertex(Attributes input)
+            {
+                Varyings output = LitPassVertex(input);
+            #ifdef UNITY_INSTANCING_ENABLED
+                output.uv.y += UNITY_ACCESS_INSTANCED_PROP(Copies, _PaletteRow);
+            #endif
+                return output;
+            }
+
             // the light (URP units, luminance) that brings a glow out in full: a grey day's, so the open is under it only in a
             // storm or with the sun gone. Under it the glow falls as the square of the light: falling only as fast as the light,
             // it still left a banner in a ridge's shade nearly twice as bright as the snow, which it is darker than in the sun
@@ -85,6 +104,7 @@ Shader "SnowboardAnywhere/OutdoorLit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
+                surfaceData.smoothness = lerp(surfaceData.smoothness, surfaceData.alpha, _ClearCoatSmoothness);
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);
                 InitializeBakedGIData(input, inputData);

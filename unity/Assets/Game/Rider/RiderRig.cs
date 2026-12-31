@@ -209,8 +209,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// One ski `x` m out (TS's extruded outline: 1.7 m by 10 cm, 1.5 cm thick, one end rounded over its last 10 cm, which
-        /// TS's turn of the shape puts at the tail, three.js +z), a binding block, and the ankle anchor on it, toe forward
+        /// One ski `x` m out (TS's extruded outline: 1.7 m by 10 cm, 1.5 cm thick, its tip rounded over the last 10 cm;
+        /// TS's turn of the shape put that end at the tail), a binding block, and the ankle anchor on it, toe forward
         /// </summary>
         Transform Ski(float x, string side)
         {
@@ -231,8 +231,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// TS's ski shape (x, y): from (-sw, -sl + 0.1) a quadratic curve round (-sw, -sl) to (0, -sl), another round
-        /// (sw, -sl) to (sw, -sl + 0.1), then straight to (sw, sl) and (-sw, sl); three.js's 12 segments a curve. Turned flat
-        /// as TS does (rotateX(-PI / 2)), the shape's y is three.js -z.
+        /// (sw, -sl) to (sw, -sl + 0.1), then straight to (sw, sl) and (-sw, sl); three.js's 12 segments a curve. The
+        /// shape's y is three.js z, so the round end is the tip.
         /// </summary>
         static List<Vector2> SkiOutline()
         {
@@ -252,7 +252,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             o.Add(new Vector2(sw, -sl + 0.1f));
             o.Add(new Vector2(sw, sl));
             o.Add(new Vector2(-sw, sl));
-            return o.ConvertAll(p => new Vector2(p.x, -p.y));
+            return o;
         }
 
         /// <summary>

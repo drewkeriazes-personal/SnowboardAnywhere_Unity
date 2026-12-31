@@ -71,6 +71,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 "TS parsePeopleMode");
         }
 
+        static readonly string[] TsOutfits = { "Classic red", "All black", "Neon 90s", "Powder blue", "Forest", "Safety orange" };
+
         /// <summary>
         /// each spot's plan field for field and its outfits, then settled on the tiles TS had: place, fall line, slope, posts
         /// </summary>
@@ -102,7 +104,12 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     Assert.That(v, Is.EqualTo(D(o[name])).Within(1e-9), $"{at}: {name}");
                 var outfits = L(o["outfits"]);
                 for (int k = 0; k < outfits.Count; k++)
-                    Assert.That(StaticPeople.OutfitOf(p, k).name, Is.EqualTo(outfits[k]), $"{at}: outfit {k}");
+                {
+                    // the wardrobe is the port's own; which one each wears is still TS's draw, read here into TS's six
+                    double draw = StaticPeople.OutfitDraw(p, k);
+                    Assert.That(TsOutfits[(int)(draw * TsOutfits.Length)], Is.EqualTo(outfits[k]), $"{at}: outfit {k}");
+                    Assert.That(StaticPeople.OutfitOf(p, k), Is.EqualTo((int)(draw * Wardrobe.All.Count)), $"{at}: outfit {k}");
+                }
 
                 // settle it on the same tiles TS had: everything within 160 m of every spot so far
                 LoadTiles(pack, p.x, p.y, 160);

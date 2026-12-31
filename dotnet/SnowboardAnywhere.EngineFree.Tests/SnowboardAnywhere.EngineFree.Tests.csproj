@@ -52,7 +52,9 @@
     <Compile Include="../../unity/Assets/Game/People/ParkTrick.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Wardrobe.cs" />
     <Compile Include="../../unity/Assets/Game/People/WayFinder.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/BoxKit.cs" />
     <Compile Include="../../unity/Assets/Game/Props/JibKit.cs" />

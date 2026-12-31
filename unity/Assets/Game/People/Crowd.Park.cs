@@ -129,7 +129,7 @@ namespace SnowboardAnywhere.Game.People
             if (eye.Distance(x, y) > ActiveR || Taken(slot)) return false;
             var g = Make(slot);
             if (eye.Sees(g.X, g.Y)) return false; // his turns put him beside the line
-            g.Outfit %= ParkRiders.Outfits;
+            g.Outfit = ParkRiders.Unworn(g.Outfit % Wardrobe.Park, _riders);
             g.Skill = Math.Max(g.Skill, ParkRiders.Asks(route));
             g.Bound = route;
             _riders.Add(g);
@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Game.People
             foreach (var way in _waysIn)
             {
                 if (g.Line != way.Line || was >= way.At || g.S < way.At || (g.Bound != null && g.Bound != way.Route)) continue;
-                bool comes = g.Bound != null || (_parkWants > 0 && g.Outfit < ParkRiders.Outfits && _rng.next() < TurnsIn);
+                bool comes = g.Bound != null || (_parkWants > 0 && g.Outfit < Wardrobe.Park && _rng.next() < TurnsIn);
                 g.Bound = null;
                 if (comes && Park.TakeIn(g, way.Route, _riders)) return;
             }
