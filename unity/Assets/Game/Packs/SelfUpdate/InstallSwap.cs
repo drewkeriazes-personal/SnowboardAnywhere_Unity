@@ -61,7 +61,8 @@ namespace SnowboardAnywhere.Game.Packs.SelfUpdate
                 _files.Move(New(name), Installed(name));
             }
             _files.Replace(_folder.NewExe, _folder.InstalledExe);
-            _files.Delete(_folder.Journal);
+            // in for good: a journal that can't be deleted now goes with the folder
+            try { _files.Delete(_folder.Journal); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         /// <summary>

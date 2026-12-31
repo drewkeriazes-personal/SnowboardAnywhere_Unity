@@ -128,6 +128,17 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         }
 
         [Test]
+        public void AHeldJournalAfterTheLastStepIsNoFailure()
+        {
+            var files = new FaultyFiles((n, to) =>
+                to == _game.Folder.Journal && !File.Exists(_game.Folder.NewExe) ? new IOException("held") : null);
+            Assert.That(new InstallSwap(_game.Folder, files).Run(), Is.Null);
+            _game.AssertWhole(FakeGame.NewVersion);
+            UpdateRun.Tidy(_game.Folder, tries: 1);
+            Assert.That(Directory.Exists(_game.Folder.Dir), Is.False);
+        }
+
+        [Test]
         public void AFullDiskChangesNothing()
         {
             var files = new FaultyFiles((n, to) =>
