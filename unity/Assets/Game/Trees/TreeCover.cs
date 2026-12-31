@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Game.Trees
         readonly Texture2D[] tex = new Texture2D[3];
         /// <summary>the cover the globals are bound for: disposing any other (a closed scene's, released late) leaves them be</summary>
         static TreeCover bound;
+        /// <summary>the cover levels' pixels are kept for this</summary>
+        bool holds;
         public bool Ready { get; private set; }
 
         TreeCover(PackReader p)
@@ -38,9 +40,11 @@ namespace SnowboardAnywhere.Game.Trees
             BindTreeMap(null, Off);
             // the tree height a step toward the sun stands for, as MapPacker's cover build took it
             Shader.SetGlobalFloat("_TerrainTreeShadowH", (float)ShippedContract.Value.ShadowHeight);
+            holds = p.Cover != null;
+            if (holds) p.Cover.HoldPixels();
             load = Task.Run(() =>
             {
-                if (p.Cover != null) foreach (var l in p.Cover.Levels) if (!l.Loaded) l.Load(p.Dir);
+                p.Cover?.LoadAll();
                 if (p.Canopy != null && !p.Canopy.Loaded) p.Canopy.Load();
             });
         }
@@ -52,7 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             if (Ready || !load.IsCompleted) return Ready;
             Ready = true;
-            if (load.IsFaulted) { Debug.LogException(load.Exception); return true; }
+            if (load.IsFaulted) { LetGo(); Debug.LogException(load.Exception); return true; }
             var cover = pack.Cover;
             if (cover == null) return true;
             var rects = new Vector4[] { Off, Off, Off };
@@ -64,7 +68,7 @@ namespace SnowboardAnywhere.Game.Trees
             for (int i = 0; i < n; i++)
             {
                 var l = cover.Levels[cover.Levels.Length - n + i];
-                bool trees = CoverShare.HasTrees(l);
+                bool trees = l.HasTrees;
                 tex[i] = Texture(l, trees);
                 var r = l.Rect;
                 rects[i] = new Vector4((float)(r[0] - o.x), (float)(r[1] - o.y), (float)(r[2] - o.x), (float)(r[3] - o.y));
@@ -76,11 +80,18 @@ namespace SnowboardAnywhere.Game.Trees
                     treeMapRect = new Vector4((float)r[0], (float)r[1], (float)r[2], (float)r[3]);
                 }
             }
+            LetGo();
             BindTreeMap(treeMap >= 0 ? tex[treeMap] : null, treeMapRect);
             for (int i = 0; i < 3; i++) Shader.SetGlobalTexture(TexIds[i], tex[i] != null ? tex[i] : Texture2D.blackTexture);
             bound = this;
             Bind(rects, lod, hasB, (float)cover.Meta.Blend);
             return true;
+        }
+
+        void LetGo()
+        {
+            if (holds) pack.Cover.ReleasePixels();
+            holds = false;
         }
 
         static void Bind(Vector4[] rects, Vector3 lod, Vector3 hasB, float blend)
@@ -119,6 +130,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>frees the textures and, when the globals are this cover's, sets them back to no cover data</summary>
         public void Dispose()
         {
+            LetGo();
             if (bound == this)
             {
                 bound = null;

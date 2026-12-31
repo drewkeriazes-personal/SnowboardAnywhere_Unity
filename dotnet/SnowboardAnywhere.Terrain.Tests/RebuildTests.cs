@@ -79,6 +79,40 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>
+        /// the ground drawn under the rider while its chunk is built again is the ground still on screen: the worker's new
+        /// heights show only once they are uploaded
+        /// </summary>
+        [Test]
+        public void TheDrawnGroundHoldsUntilARebuildIsUploaded()
+        {
+            var host = new TestHost();
+            var log = new ConcurrentQueue<string>();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, log);
+            try
+            {
+                t.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
+                double x = t.Pack.Meta.StartX, y = t.Pack.Meta.StartY;
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                var at = Enumerable.Range(0, 41 * 41).Select(i => (x: x + i % 41 * 4 - 80, y: y + i / 41 * 4 - 80)).ToList();
+                List<double> Drawn() => at.Select(p => t.SurfaceHeight(p.x, p.y)).ToList();
+                for (int again = 0; again < 2; again++)
+                {
+                    var before = Drawn();
+                    t.SetMoguls(again == 0 ? 0.2 : 1, TerrainMoguls.SeasonCreep(2, 2026));
+                    var t0 = DateTime.UtcNow;
+                    for (double z = t.Tiles.GroundNow(x, y) + 1.7; !t.Busy; t.Tick(x, y, z))
+                        Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 60, "the season builds");
+                    t.Finish();
+                    CollectionAssert.AreEqual(before, Drawn(), "built, not uploaded");
+                    Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                    CollectionAssert.AreNotEqual(before, Drawn(), "uploaded");
+                }
+            }
+            finally { t.Close(); }
+            Assert.IsEmpty(host.Failures);
+        }
+
+        /// <summary>
         /// A rebuild that throws (a corrupt height tile: one sample where the set wants a tile) drops the chunk, and once
         /// it is no longer wanted it is released like any other. The good tiles go back before the failures upload, since
         /// the stitch reads heights on the main thread.

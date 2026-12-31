@@ -359,13 +359,15 @@ namespace SnowboardAnywhere.Terrain.Tests
             finally { Directory.Delete(dir, true); }
         }
 
-        /// <summary>Vail as a ride has it, with only the finest cover level loaded; skips the test without the pack</summary>
+        /// <summary>Vail as a ride has it, the cover textures made and their pixels let go; skips the test without the pack</summary>
         static SkiLineGround Vail(out PackReader pack)
         {
             string dir = Path.Combine(Environment.GetEnvironmentVariable("SBA_PACKS") ?? "none", "vail");
             if (!Directory.Exists(dir)) Assert.Ignore("no Vail pack (set SBA_PACKS)");
             pack = PackReader.Load(dir);
-            pack.Cover.Levels[^1].Load(dir);
+            pack.Cover.HoldPixels();
+            pack.Cover.LoadAll();
+            pack.Cover.ReleasePixels();
             return SkiLineGround.Read(pack);
         }
 
