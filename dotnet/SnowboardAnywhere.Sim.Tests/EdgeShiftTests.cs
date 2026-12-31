@@ -20,10 +20,10 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void WithNoLimitHisWeightGoesThenTheEdgeThenTheTurn([Values(10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder)] object on,
-            [Values(1, -1)] double side)
+        public void HisWeightGoesThenTheEdgeThenTheTurn([Values(10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder)] object on,
+            [Values(1, -1)] double side, [Values] bool limit)
         {
-            var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, side, EdgeTune.Off);
+            var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, side, limit ? EdgeTune.Real : EdgeTune.Off);
             TestContext.WriteLine($"weight {c.Weight:F3} edge flat {c.Flat:F3} over {c.Edge:F3} turn {c.Board:F3} s");
             Assert.That(c.Weight, Is.LessThan(c.Flat));
             Assert.That(c.Board, Is.GreaterThan(c.Weight + 0.02), "the stick never turns the board ahead of him");
@@ -59,12 +59,12 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(h.R.WeightAcross.At, Is.LessThan(h.R.Edge / h.R.WeightAcross.Full - 0.2), "well ahead of the board after 5");
         }
 
-        [TestCase(0, 0.2, 0.02, 0.011)]
-        [TestCase(0.2, -0.2, 0.02, 0.011)]
-        [TestCase(0.5, 0.7, 0.05, 0.035)]
-        [TestCase(0.7, 0.3, 0.05, 0.045)]
-        [TestCase(0, 1, 0.05, 0.09)]
-        public void ASmallCorrectionStaysQuick(double from, double to, double later, double limited)
+        [TestCase(0, 0.2, 0.02)]
+        [TestCase(0.2, -0.2, 0.02)]
+        [TestCase(0.5, 0.7, 0.05)]
+        [TestCase(0.7, 0.3, 0.05)]
+        [TestCase(0, 1, 0.05)]
+        public void ASmallCorrectionStaysQuick(double from, double to, double later)
         {
             double Time(SnowTriggers how, EdgeTune tune)
             {
@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double was = Time(SnowTriggers.Classic, EdgeTune.Off), free = Time(SnowTriggers.Dig, EdgeTune.Off), now = Time(SnowTriggers.Dig, EdgeTune.Real);
             TestContext.WriteLine($"{now:F3} s, {free:F3} with no limit, {was:F3} in Classic");
             Assert.That(free, Is.LessThan(was + later));
-            Assert.That(now, Is.LessThan(free + limited));
+            if (Math.Abs(to - from) < 0.5) Assert.That(now, Is.LessThan(free + 0.0101));
         }
 
         [Test]
@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double landed = h.R.Edge;
             h.X = -Full; h.Each = null;
             h.Step();
-            Assert.That(h.R.PredictIncline(0) / Alone(h.R), Is.GreaterThan(0.85), "his turn is there from the first step");
+            Assert.That(h.R.PredictIncline(0) / Alone(h.R).lean, Is.GreaterThan(0.85), "his turn is there from the first step");
             Assert.That(h.R.WeightAcross.At, Is.EqualTo(landed / h.R.WeightAcross.Full).Within(0.12), "not where he had it on the ramp");
             h.Ride(0.5);
             Assert.That(h.R.Edge / D, Is.LessThan(-40), "and the new edge comes");
@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Sim.Tests
             for (int i = 0; i < 8; i++) h.Step();
             var r = h.R;
             var was = r.WeightAcross;
-            Assert.That(r.PredictEdge(0.2), Is.LessThan(r.Edge - 0.2), "live, his body goes for where the edge will be");
+            Assert.That(r.PredictEdge(0.2), Is.LessThan(r.Edge - 0.3), "live, his body goes for where the edge will be");
             var rp = new Replay();
             rp.overlay(r, new ReplaySample { f = 1, e = 0.5, vy = 15 }, h.R.Pack);
             Assert.That(r.PredictEdge(0.2), Is.EqualTo(r.Edge).Within(1e-9));

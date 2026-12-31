@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Sim
         public double Ask, Free;
         /// <summary>the edge a full stick asks for here (rad); 0 when his weight does not move the edge</summary>
         public double Full;
-        /// <summary>how far over he was lately (0 to 1): the more, the more weight there is to bring across</summary>
+        /// <summary>how far over he was lately (0 to 1); only <see cref="EdgeShift.NoLimit"/> reads it</summary>
         public double Over;
         /// <summary>the edge a full lean holds (rad): <see cref="Full"/>, but it eases down as the edge does when that drops</summary>
         internal double Holds;
@@ -30,17 +30,13 @@ namespace SnowboardAnywhere.Sim
     static class EdgeShift
     {
         /// <summary>
-        /// the board's pace while his weight is on its way, as a share of <see cref="EdgeModel.RollRate"/>: coming off a full edge before he is
-        /// ahead of it (from flat he has nothing to bring across), and what each half of its width he is ahead by adds
+        /// with far to go the board is this far behind his weight (of the way from flat to full), but always rolls this much of it a
+        /// second, so it answers at once
         /// </summary>
-        const double Start = 0.4, Pull = 0.8;
-        /// <summary>coming off a full edge, by how much it goes with his weight near flat and not with the stick</summary>
-        const double Hang = 0.7;
-        /// <summary>how long an edge he has left still counts (s)</summary>
-        const double Forget = 0.5;
+        const double Trail = 0.1, Begin = 1.5;
         /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
         const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
-        /// <summary>and quicker in moguls of `Big` (m): each bump has the board light for a moment, and he turns it there</summary>
+        /// <summary>and quicker, board and body, in moguls of `Big` (m): each bump has the board light for a moment, and he turns it there</summary>
         const double Light = 0.4, Big = 0.4;
 
         internal static bool On(Rider r) => r.Discipline == Discipline.Board && Swing.On(r);
@@ -61,8 +57,11 @@ namespace SnowboardAnywhere.Sim
                 w.At = Math.Max(-1, Math.Min(1, r.Edge / cap)); w.Rate = w.Over = 0; w.Holds = cap;
             }
             w.Step = r.Steps; w.Ask = steer; w.Free = free; w.Full = cap;
-            Move(ref w, ref r.Edge, Pace(r, roll), Tune(r), dt);
+            Move(ref w, ref r.Edge, Pace(r, roll), Push(r), Tune(r), dt);
         }
+
+        /// <summary>his weight moves the edge now, not before a jump, a rail or a change of the trigger setting</summary>
+        internal static bool Live(Rider r) => On(r) && r.WeightAcross.Full > 0 && r.WeightAcross.Step >= r.Steps - 1;
 
         /// <summary>
         /// the most edge (rad) his weight stands on, on the side the board is on: the turn is no more than that edge's. Without end
@@ -71,34 +70,62 @@ namespace SnowboardAnywhere.Sim
         internal static double Stands(Rider r) => Stands(r, r.WeightAcross, r.Edge);
 
         static double Stands(Rider r, in WeightAcross w, double edge) =>
-            On(r) && Tune(r).Waits && w.Full > 0 && w.Step >= r.Steps - 1
+            Live(r) && Tune(r).Waits
                 ? Math.Max(0, w.At * Geom2D.Sign(edge)) * w.Holds : double.PositiveInfinity;
 
+        /// <summary>what turns the board under him with no edge: his weight, or the stick where his weight has no limit</summary>
+        internal static double Steers(Rider r, double steer) => Live(r) && Tune(r).Waits ? r.WeightAcross.At : steer;
+
         /// <summary>
-        /// how far his weight is behind the steer: the small turn a steer makes at speed comes from his weight, so the stick never turns
-        /// the board ahead of him. 0 where the steer makes it at once
+        /// how far his weight is behind `steers`: the small turn a steer makes at speed comes from his weight even with no limit on it.
+        /// 0 where the steer makes it at once
         /// </summary>
-        internal static double Behind(Rider r, double steer) => On(r) && r.WeightAcross.Full > 0 ? r.WeightAcross.At - steer : 0;
+        internal static double Behind(Rider r, double steers) => Live(r) ? r.WeightAcross.At - steers : 0;
 
         static double Pace(Rider r, double roll) =>
             roll / (1 + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Deep * Math.Min(1, Math.Max(0, r.Snow.powder)))
-            * (1 + Light * Math.Min(1, Math.Max(0, r.Surface.Moguls) / Big));
+            * Lightly(r);
 
-        static void Move(ref WeightAcross w, ref double edge, double roll, EdgeTune tune, double dt)
+        static double Push(Rider r) => Tune(r).Push * Lightly(r);
+
+        static double Lightly(Rider r) => 1 + Light * Math.Min(1, Math.Max(0, r.Surface.Moguls) / Big);
+
+        static void Move(ref WeightAcross w, ref double edge, double roll, double push, EdgeTune tune, double dt)
         {
-            w.At = BalanceWeight.Toward(w.At, ref w.Rate, w.Ask, tune.Push, dt);
+            w.At = BalanceWeight.Toward(w.At, ref w.Rate, w.Ask, push, dt);
             w.Holds = w.Full + Math.Max(0, w.Holds - w.Full) * (1 - Math.Min(1, dt * EdgeEase));
-            double stands = edge / w.Full, left = Math.Min(1, Math.Abs(w.Ask - w.At));
+            edge += tune.Waits ? Rolls(w, edge, roll, tune.Ankle, dt) : NoLimit(ref w, edge, roll, dt);
+        }
+
+        /// <summary>
+        /// how far the board rolls in one step. What is near is his ankles' and goes ahead of him; the further he still has to go, the
+        /// more the board waits, until it trails his weight and his weight pulls it over
+        /// </summary>
+        static double Rolls(in WeightAcross w, double edge, double roll, double ankle, double dt)
+        {
+            double left = w.Ask * w.Free * w.Full - edge, way = Geom2D.Sign(left);
             // of the edge a swing leaves him: what it takes away is not his weight going over
+            double ahead = (w.At * w.Free - edge / w.Full) * way;
+            double far = Math.Max(0, Math.Min(1, Math.Abs(w.Ask - w.At) / ankle - 1));
+            double room = Math.Max(ahead + ankle * (1 - far) - Trail * far, Begin * dt) * w.Full;
+            double most = roll * (1 + Math.Max(0, ahead)) * dt;
+            return way * Math.Min(room, Math.Min(most, Math.Abs(left) * Math.Min(1, dt * EdgeEase)));
+        }
+
+        /// <summary>
+        /// The roll before his weight had a limit, for `-edge off` and the spin on the snow. It is here to ride against the new one:
+        /// once one is picked, this and <see cref="WeightAcross.Over"/> go, or <see cref="Rolls"/> does; the spin needs its own answer
+        /// </summary>
+        static double NoLimit(ref WeightAcross w, double edge, double roll, double dt)
+        {
+            const double start = 0.4, pull = 0.8, hang = 0.7, forget = 0.5;
+            double stands = edge / w.Full, left = Math.Min(1, Math.Abs(w.Ask - w.At));
             double ahead = Math.Max(0, (w.At * w.Free - stands) * Math.Sign(w.Ask * w.Free - stands));
-            w.Over = Math.Max(Math.Min(1, Math.Abs(stands)), w.Over - dt / Forget);
-            double pace = 1 - (1 - Start) * left * w.Over + Pull * ahead;
-            double share = w.Ask + (w.At - w.Ask) * Hang * w.Over * Math.Max(0, 1 - Math.Abs(w.At));
+            w.Over = Math.Max(Math.Min(1, Math.Abs(stands)), w.Over - dt / forget);
+            double pace = 1 - (1 - start) * left * w.Over + pull * ahead;
+            double share = w.Ask + (w.At - w.Ask) * hang * w.Over * Math.Max(0, 1 - Math.Abs(w.At));
             double most = roll * pace * dt;
-            double goes = Math.Max(-most, Math.Min(most, (share * w.Free * w.Full - edge) * Math.Min(1, dt * EdgeEase)));
-            // it waits for him, and is never pulled back to him
-            double way = Geom2D.Sign(goes), room = Math.Max(0, (w.At * w.Free - stands) * way + tune.Ankle) * w.Full;
-            edge += way * Math.Min(Math.Abs(goes), room);
+            return Math.Max(-most, Math.Min(most, (share * w.Free * w.Full - edge) * Math.Min(1, dt * EdgeEase)));
         }
 
         /// <summary>
@@ -109,9 +136,9 @@ namespace SnowboardAnywhere.Sim
             var w = r.WeightAcross;
             w.Ask = ask ?? w.Ask;
             int n = (int)Math.Ceiling(lead / 0.02);
-            double e = r.Edge, pace = Pace(r, roll);
+            double e = r.Edge, pace = Pace(r, roll), push = Push(r);
             var tune = Tune(r);
-            for (int i = 0; i < n; i++) Move(ref w, ref e, pace, tune, lead / n);
+            for (int i = 0; i < n; i++) Move(ref w, ref e, pace, push, tune, lead / n);
             stands = Stands(r, w, e);
             return e;
         }
@@ -120,7 +147,7 @@ namespace SnowboardAnywhere.Sim
         internal static double Lead(Rider r)
         {
             var w = r.WeightAcross;
-            return w.Full <= 0 ? 0 : Math.Max(-1, Math.Min(1, w.At * w.Free - r.Edge / w.Full));
+            return !Live(r) ? 0 : Math.Max(-1, Math.Min(1, w.At * w.Free - r.Edge / w.Full));
         }
     }
 }

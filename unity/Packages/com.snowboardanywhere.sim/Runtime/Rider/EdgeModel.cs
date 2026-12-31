@@ -79,8 +79,10 @@ namespace SnowboardAnywhere.Sim
                 if (fall > 0.03) fallRate += FallYaw * fall * Math.Sin(toFall) * lead * climb * flat / (1 + spd / FallYawSpeed);
             }
             // slow or flat: a pivot straight from the steer, gone by F.PivotFade; then a small steer yaw (SteerYaw)
-            double pivotRate = (input.Steer * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, input.Steer) * Yaw(c, 0, H)) * (1 - r.BrakeAmt);
-            if (r.FallLine > 0 && spd < 1 && fall > 0.03 && input.Steer * gLat < 0) pivotRate *= spd;
+            double steers = EdgeShift.Steers(r, input.Steer);
+            double pivotRate = (steers * Yaw(c, input.Tuck ? F.PivotTuck : F.Pivot, H) + EdgeShift.Behind(r, steers) * Yaw(c, 0, H))
+                * (1 - r.BrakeAmt);
+            if (r.FallLine > 0 && spd < 1 && fall > 0.03 && steers * gLat < 0) pivotRate *= spd;
             // The line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
             double along = SnowSpin.Turns(r);
             double turnRate = carveRate * along + pivotRate * along + fallRate * Math.Abs(along) + c.LinePull;
@@ -205,7 +207,7 @@ namespace SnowboardAnywhere.Sim
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
             double rate = RollRate(r, F, Geom2D.Length(r.Vx, r.Vy));
-            if (r.WeightAcross.Full > 0) return EdgeShift.Ahead(r, lead, rate, ask, out stands);
+            if (EdgeShift.Live(r)) return EdgeShift.Ahead(r, lead, rate, ask, out stands);
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EdgeSnap : 1);
