@@ -10,11 +10,11 @@ namespace SnowboardAnywhere.Sim
     public sealed class EdgeTune
     {
         /// <summary>no limit on his weight, and neither the board nor the turn waits for it (<see cref="EdgeShift.NoLimit"/>)</summary>
-        public static readonly EdgeTune Off = new EdgeTune(double.PositiveInfinity, double.PositiveInfinity);
-        /// <summary>a push of 28 is about 2.9 g for a body 1 m up; a full lay-over at 15 m/s is meant to take about 0.4 s</summary>
-        public static readonly EdgeTune Real = new EdgeTune(28, 0.3);
+        public static readonly EdgeTune Off = new EdgeTune(double.PositiveInfinity, double.PositiveInfinity, 1);
+        /// <summary>a push of 28 is about 2.9 g for a body 1 m up; a full lay-over at 15 m/s takes 0.38 s</summary>
+        public static readonly EdgeTune Real = new EdgeTune(28, 0.3, 0);
 
-        static readonly string[] Names = { "push", "ankle" };
+        static readonly string[] Names = { "push", "ankle", "feet" };
         /// <summary>any less and he would never get across, or have no ankles to divide by</summary>
         const double LeastPush = 1, LeastAnkle = 0.01;
 
@@ -26,7 +26,13 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public readonly double Ankle;
 
-        EdgeTune(double push, double ankle) { Push = Math.Max(LeastPush, push); Ankle = Math.Max(LeastAnkle, ankle); }
+        /// <summary>slow, how much of the board's turn under him is his feet's, at once with the stick (0 to 1); the rest waits for his weight</summary>
+        public readonly double Feet;
+
+        EdgeTune(double push, double ankle, double feet)
+        {
+            Push = Math.Max(LeastPush, push); Ankle = Math.Max(LeastAnkle, ankle); Feet = Math.Min(1, feet);
+        }
 
         /// <summary>the turn comes from where his weight is, not from the edge alone</summary>
         internal bool Waits => !double.IsInfinity(Push);
@@ -40,12 +46,12 @@ namespace SnowboardAnywhere.Sim
             text = (text ?? "").Trim();
             if (text.Length == 0) return Real;
             if (text.Equals("off", StringComparison.OrdinalIgnoreCase)) return Off;
-            var v = new[] { Real.Push, Real.Ankle };
+            var v = new[] { Real.Push, Real.Ankle, Real.Feet };
             Knobs.Read("edge", text, Names, v);
-            return new EdgeTune(v[0], v[1]);
+            return new EdgeTune(v[0], v[1], v[2]);
         }
 
         public override string ToString() =>
-            Waits ? string.Format(CultureInfo.InvariantCulture, "push={0},ankle={1}", Push, Ankle) : "off";
+            Waits ? string.Format(CultureInfo.InvariantCulture, "push={0},ankle={1},feet={2}", Push, Ankle, Feet) : "off";
     }
 }

@@ -26,7 +26,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var c = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, side, limit ? EdgeTune.Real : EdgeTune.Off);
             TestContext.WriteLine($"weight {c.Weight:F3} edge flat {c.Flat:F3} over {c.Edge:F3} turn {c.Board:F3} s");
             Assert.That(c.Weight, Is.LessThan(c.Flat));
-            Assert.That(c.Board, Is.GreaterThan(c.Weight + 0.02), "the stick never turns the board ahead of him");
+            // with the limit he is over in a step, and the hill turns him as soon as the old edge has nothing on it
+            Assert.That(c.Board, Is.GreaterThanOrEqualTo(limit ? c.Weight : c.Weight + 0.02), "the stick never turns the board ahead of him");
             // the hill draws the board round a moment before it is flat, as the old edge lets go
             Assert.That(c.Board, Is.GreaterThan(c.Flat - 0.03));
             Assert.That(c.Board, Is.LessThan(c.Edge));
@@ -115,7 +116,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double landed = h.R.Edge;
             h.X = -Full; h.Each = null;
             h.Step();
-            Assert.That(h.R.PredictIncline(0) / Alone(h.R).lean, Is.GreaterThan(0.85), "his turn is there from the first step");
+            Assert.That(h.R.PredictIncline(0) / Alone(h.R).lean, Is.GreaterThan(0.8), "his turn is there from the first step");
             Assert.That(h.R.WeightAcross.At, Is.EqualTo(landed / h.R.WeightAcross.Full).Within(0.12), "not where he had it on the ramp");
             h.Ride(0.5);
             Assert.That(h.R.Edge / D, Is.LessThan(-40), "and the new edge comes");

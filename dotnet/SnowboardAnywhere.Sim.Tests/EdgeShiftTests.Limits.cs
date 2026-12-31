@@ -56,14 +56,14 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void AFullLayOverIsACommitment([Values(5, 10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder, On.Moguls)] object on)
+        public void AFullLayOverIsACommitment([Values(5, 10, 15, 20, 25)] double v, [Values(On.Groomer, On.Ice, On.Powder)] object on)
         {
-            if ((On)on == On.Moguls && v > 15) Assert.Ignore("he is in the air off the bumps");
             EdgeShiftMeasure.Change free = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full, tune: EdgeTune.Off),
                 now = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, (On)on, DT, 0.8, Full);
             TestContext.WriteLine($"90% over in {now.Edge:F3} s ({free.Edge:F3} with no limit), 1 m off the line in {now.OneMetre:F3} s ({free.OneMetre:F3})");
             Assert.That(now.Edge, Is.InRange(0.33, 0.46));
-            Assert.That(now.OneMetre, Is.LessThan(free.OneMetre + 0.13), "a dodge still comes");
+            // slow, the board turned under him with the stick, before he had moved: that waits as well
+            Assert.That(now.OneMetre, Is.LessThan(free.OneMetre + (v < 9 ? 0.17 : 0.13)), "a dodge still comes");
         }
 
         [Test]
@@ -179,20 +179,27 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(h.Falls, Is.Empty);
         }
 
+        /// <summary>over many speeds, since a change that only just holds at one washes out at the next, with or without the limit</summary>
         [Test]
-        public void AHardCarveThroughAChangeWashesOutNoSooner([Values(10, 15, 20)] double v, [Values(On.Groomer, On.Ice)] object on)
+        public void HardCarvesThroughAChangeWashOutNoMoreOften([Values(On.Groomer, On.Ice)] object on)
         {
-            double Lasts(EdgeTune tune)
+            int Falls(EdgeTune tune)
             {
-                var h = new SwingHands(v, SnowTriggers.Dig, (On)on);
-                h.R.EdgeTune = tune; h.Now.Squat = 1;
-                h.Each = s => s.X = (int)(s.T / 0.8) % 2 == 0 ? 1 : -1;
-                while (h.T < 4 && h.Falls.Count == 0) h.Step();
-                return h.T;
+                int fell = 0;
+                foreach (double half in new[] { 0.5, 0.8, 1.2 })
+                    for (double v = 8; v <= 26; v += 0.5)
+                    {
+                        var h = new SwingHands(v, SnowTriggers.Dig, (On)on);
+                        h.R.EdgeTune = tune; h.Now.Squat = 1;
+                        h.Each = s => s.X = (int)(s.T / half) % 2 == 0 ? 1 : -1;
+                        while (h.T < 4 && h.Falls.Count == 0) h.Step();
+                        if (h.Falls.Count > 0) fell++;
+                    }
+                return fell;
             }
-            double free = Lasts(EdgeTune.Off), now = Lasts(EdgeTune.Real);
-            TestContext.WriteLine($"{now:F2} s, {free:F2} with no limit");
-            Assert.That(now, Is.GreaterThan(free - 0.05));
+            int free = Falls(EdgeTune.Off), now = Falls(EdgeTune.Real);
+            TestContext.WriteLine($"{now} of 111 fell, {free} with no limit");
+            Assert.That(now, Is.LessThanOrEqualTo(free + 2));
         }
 
         [TestCase(true), TestCase(false)]
@@ -302,7 +309,36 @@ namespace SnowboardAnywhere.Sim.Tests
         public void InMogulsHeGoesOverQuicker()
         {
             double Crosses(On on) => EdgeShiftMeasure.Over(5, SnowTriggers.Dig, on, DT, 0.8, Full).Weight;
-            Assert.That(Crosses(On.Moguls), Is.LessThan(Crosses(On.Groomer) - 0.02));
+            Assert.That(Crosses(On.Moguls), Is.LessThan(Crosses(On.Groomer) - 0.05));
+        }
+
+        /// <summary>where the bumps are decides a single dodge, so the middle of many; much faster he is in the air for half of it</summary>
+        [Test]
+        public void ADodgeInMogulsIsInTime()
+        {
+            double Middle(EdgeTune tune)
+            {
+                var all = new List<double>();
+                for (double v = 5; v < 12.5; v += 0.5)
+                    foreach (int side in new[] { 1, -1 })
+                    {
+                        double at = EdgeShiftMeasure.Over(v, SnowTriggers.Dig, On.Moguls, DT, 0.8, Full, side, tune).OneMetre;
+                        all.Add(double.IsNaN(at) ? 9 : at);
+                    }
+                all.Sort();
+                return all[all.Count / 2];
+            }
+            double free = Middle(EdgeTune.Off), now = Middle(EdgeTune.Real);
+            TestContext.WriteLine($"1 m off the line in {now:F3} s, {free:F3} with no limit");
+            Assert.That(now, Is.LessThan(free + 0.08));
+        }
+
+        [Test]
+        public void HisFeetCanTurnTheBoardAheadOfHim()
+        {
+            double Dodges(string knobs) => EdgeShiftMeasure.Over(5, SnowTriggers.Dig, On.Groomer, DT, 0.8, Full,
+                tune: EdgeTune.Parse(knobs, JumpMode.Real)).OneMetre;
+            Assert.That(Dodges("feet=1"), Is.LessThan(Dodges("feet=0.5")).And.LessThan(Dodges("") - 0.04));
         }
 
         [Test]

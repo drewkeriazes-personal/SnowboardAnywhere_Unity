@@ -220,7 +220,8 @@ namespace SnowboardAnywhere.Game.Options
                 + "load (s the Quick bite takes), pull (how readily it turns him to the side), e.g. load=0.1,pull=3 (Sim.SpinTune)"),
             new OptionSpec("edge", OptionKind.Text, true,
                 "how his weight goes from edge to edge on a snowboard in Realistic: off (no limit on his weight), or knobs push (how "
-                + "hard he can be pushed across; higher is quicker) and ankle (how near a move is his ankles' alone), e.g. push=35 (Sim.EdgeTune)"),
+                + "hard he can be pushed across; higher is quicker), ankle (how near a move is his ankles' alone) and feet (0 to 1: how much of a "
+                + "slow turn comes at once with the stick), e.g. push=35,feet=0.5 (Sim.EdgeTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),

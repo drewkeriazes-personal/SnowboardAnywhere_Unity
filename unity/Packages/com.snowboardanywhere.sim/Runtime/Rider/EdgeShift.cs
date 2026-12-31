@@ -36,8 +36,11 @@ namespace SnowboardAnywhere.Sim
         const double Trail = 0.1, Begin = 1.5;
         /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
         const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
-        /// <summary>and quicker, board and body, in moguls of `Big` (m): each bump has them light for a moment, and he turns there</summary>
-        const double Light = 0.4, Big = 0.4;
+        /// <summary>
+        /// and quicker in moguls of `Big` (m), where each bump has him light for a moment and he turns there: the board, and how hard
+        /// his weight can be pushed, which is what makes a dodge there late
+        /// </summary>
+        const double Light = 0.4, Lifts = 1.8, Big = 0.4;
 
         internal static bool On(Rider r) => r.Discipline == Discipline.Board && Swing.On(r);
 
@@ -72,8 +75,12 @@ namespace SnowboardAnywhere.Sim
         static double Stands(Rider r, in WeightAcross w, double edge) =>
             Live(r) && Tune(r).Waits ? Math.Max(0, w.At * Geom2D.Sign(edge)) * w.Holds : double.PositiveInfinity;
 
-        /// <summary>what turns the board under him with no edge: his weight, or the stick where his weight has no limit</summary>
-        internal static double Steers(Rider r, double steer) => Live(r) && Tune(r).Waits ? r.WeightAcross.At : steer;
+        /// <summary>
+        /// what turns the board under him with no edge: his weight, and the stick for the share that is his feet's
+        /// (<see cref="EdgeTune.Feet"/>), all of it where his weight has no limit
+        /// </summary>
+        internal static double Steers(Rider r, double steer) =>
+            Live(r) ? r.WeightAcross.At + (steer - r.WeightAcross.At) * Tune(r).Feet : steer;
 
         /// <summary>
         /// how far his weight is behind `steers`: the small turn a steer makes at speed comes from his weight even with no limit on it.
@@ -83,11 +90,11 @@ namespace SnowboardAnywhere.Sim
 
         static double Pace(Rider r, double roll) =>
             roll / (1 + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Deep * Math.Min(1, Math.Max(0, r.Snow.powder)))
-            * Lightly(r);
+            * (1 + Light * Bumps(r));
 
-        static double Push(Rider r) => Tune(r).Push * Lightly(r);
+        static double Push(Rider r) => Tune(r).Push * (1 + Lifts * Bumps(r));
 
-        static double Lightly(Rider r) => 1 + Light * Math.Min(1, Math.Max(0, r.Surface.Moguls) / Big);
+        static double Bumps(Rider r) => Math.Min(1, Math.Max(0, r.Surface.Moguls) / Big);
 
         static void Move(ref WeightAcross w, ref double edge, double roll, double push, EdgeTune tune, double dt)
         {

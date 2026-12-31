@@ -134,9 +134,9 @@ namespace SnowboardAnywhere.Ride.Tests
             var r = new Rider(Flat.Ground, null);
             Apply(r);
             Assert.AreSame(EdgeTune.Real, r.EdgeTune);
-            _options = Parsed("-edge", "push=30");
+            _options = Parsed("-edge", "push=30,feet=0.5");
             Apply(r);
-            Assert.AreEqual((30.0, EdgeTune.Real.Ankle), (r.EdgeTune.Push, r.EdgeTune.Ankle));
+            Assert.AreEqual((30.0, EdgeTune.Real.Ankle, 0.5), (r.EdgeTune.Push, r.EdgeTune.Ankle, r.EdgeTune.Feet));
             _options = Parsed("-edge", "off");
             Apply(r);
             Assert.AreSame(EdgeTune.Off, r.EdgeTune);
