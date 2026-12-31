@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.UI
             for (int i = 0; i < 4; i++) SettingsScreen.Add(all, "cell").pickingMode = PickingMode.Ignore;
         }
 
-        /// <summary>a colour's choices under its name: one of the player's own first while worn, then the presets', then the wheel</summary>
+        /// <summary>a colour's choices under its name: the player's own first while worn, the presets', then the wheel</summary>
         void BuildSwatches(VisualElement row, string id)
         {
             row.AddToClassList("colours");
@@ -300,7 +300,8 @@ namespace SnowboardAnywhere.Game.UI
         void Hints()
         {
             string id = nav?.focused?.userData as string;
-            var open = id == null || !GearRows.Opens(id) ? ("", "") : ("select", id == SettingsRows.Outfit ? "All outfits" : "Colour wheel");
+            var open = id == null || !GearRows.Opens(id) ? ("", "")
+                : ("select", id == SettingsRows.Outfit ? "All outfits" : "Colour wheel");
             MenuNav.Hints(hintBar, ("move", "Move"), ("adjust", "Change"), open, ("cat", "Rider / Outfit / Goggles"), ("back", "Done"));
             SettingsScreen.Text(hintBar, "hint-text", MenuNav.lastWasPad ? "Right stick turns the rider" : "Drag to turn the rider");
         }

@@ -277,6 +277,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             changes.Clear();
             NavScreen.Press(On());
             Assert.IsEmpty(changes, "it is on already");
+            MenuNav.Frame(0.016f); // a screen back on top takes directions once it has seen them let go
             yield return Tap(pad.dpad.right);
             Assert.AreEqual(colours[0].hex, On().userData);
         }

@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
     /// each stop, two outfits, the boards on the wall and under him, the rows, the colour wheel and the outfits
-    /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from Settings,
-    /// so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
+    /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from
+    /// Settings, so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
     /// the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill

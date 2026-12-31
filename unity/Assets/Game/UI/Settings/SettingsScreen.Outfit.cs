@@ -22,7 +22,11 @@ namespace SnowboardAnywhere.Game.UI
         void OpenOutfits()
         {
             Peek(true);
-            Outfits.Open(el, true, s, () => o?.onPreview?.Invoke(), worn => { if (worn) Commit("outfit"); else o?.onChange?.Invoke("save"); }, () =>
+            Outfits.Open(el, true, s, () => o?.onPreview?.Invoke(), worn =>
+            {
+                if (worn) Commit("outfit");
+                else o?.onChange?.Invoke("save");
+            }, () =>
             {
                 Peek(false);
                 FillAll();

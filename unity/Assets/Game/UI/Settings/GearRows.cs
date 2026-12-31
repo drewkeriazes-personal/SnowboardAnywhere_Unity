@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.UI
     {
         static readonly (string id, GearPart part, string label)[] Rider =
         {
-            (SettingsRows.Outfit, GearPart.Whole, "Whole outfit"), ("outfit.model", GearPart.Whole, null), ("outfit.boardArt", GearPart.Board, "Board"),
+            (SettingsRows.Outfit, GearPart.Whole, "Whole outfit"), ("outfit.model", GearPart.Whole, null),
+            ("outfit.boardArt", GearPart.Board, "Board"),
             ("outfit.board", GearPart.Board, "Board colour"), ("outfit.boots", GearPart.Board, null),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
