@@ -564,7 +564,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | `DetMath` in `TerrainWellTests`' grid ground and ride start | open, standing | #323 is closed and left it on purpose: the test still holds the ride to TS at 1e-9 |
 | `DetMath` in `Collider`, `Courses`, `Boundary.resample` | open, standing | #155 is closed and left it: `ColliderQueryTests` and `CourseBoundaryTests` still compare bit for bit |
 | `DetMath` in `Geom2D.SegDist` | open | #323 is closed but did not give people placement its own copy: `Game/People/PeoplePlan.cs:86` still calls `Geom2D.SegDist`, as do `Boundary` and `LiftLine` |
-| Hand-written JSON parser, `Dictionary<string, object>` | partly | #156 typed the pack files and the token claims; the settings, saves and the rest are #632 |
+| Hand-written JSON parser, `Dictionary<string, object>` | done | #156 typed the pack files and the token claims, #632 the settings, saves and the rest; the parser is deleted |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | partly | #169: `GreyCanvas` draws the tree atlas once in the Editor's kit bake, and the player loads the baked kit (`TreeKitAssetTests`); #170 and #171 are open |
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
 | The spike scenes and `Assets/Spike/` stay | done | #158 deleted them; the camera harness draws `TerrainLod` |
