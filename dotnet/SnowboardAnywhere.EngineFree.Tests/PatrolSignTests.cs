@@ -150,6 +150,40 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(far.Tri.Count, Is.LessThan(near.Tri.Count / 3));
         }
 
+        /// <summary>a full stop, or the last piece of a curve: with the I squeezed into it, it drew as two grey ticks</summary>
+        [Test]
+        public void AShortStrokeIsAsSharpAsALongOne()
+        {
+            const double Wide = 0.02;
+            double Tightest(params (double, double)[] line)
+            {
+                var p = new SignPrint(Font);
+                p.Stroke(line, 0, Wide, (0, 0, 0));
+                return Enumerable.Range(0, p.Pos.Count / 2 - 1).Max(i => Math.Abs(p.Uv[2 * i + 2].v - p.Uv[2 * i].v) * Font.Side
+                    / Geom2D.Length(p.Pos[2 * i + 2].X - p.Pos[2 * i].X, p.Pos[2 * i + 2].Y - p.Pos[2 * i].Y));
+            }
+            double across = 2 * 3.7 / Wide; // texels a metre over the line's width
+            Assert.That(Tightest((0, 0), (1, 0)), Is.EqualTo(across).Within(0.01 * across));
+            Assert.That(Tightest((0, 0), (0.004, 0)), Is.LessThan(1.01 * across));
+            Assert.That(Tightest((0, 0), (0.1, 0), (0.104, 0.001)), Is.LessThan(1.01 * across));
+        }
+
+        [Test]
+        public void TheSnowAtItsFootReachesTheGroundOnASlope()
+        {
+            for (uint seed = 1; seed <= 20; seed++)
+            {
+                var disc = new PatrolDisc(seed, false);
+                var words = new PatrolWords { Key = "a", Text = "HI" };
+                var sign = new PatrolSign { Id = "a", Words = words, Seed = seed, Disc = disc, Strokes = PatrolFace.Write(words, disc, seed) };
+                foreach (double finest in new[] { 0, 0.05, 0.14 })
+                {
+                    var foot = PatrolSignKit.Build(sign, Font, finest).mesh.Pos.Where(p => p.Y < 0.5 && Geom2D.Length(p.X, p.Z) > 0.5);
+                    Assert.That(foot.Max(p => p.Y / Geom2D.Length(p.X, p.Z)), Is.LessThan(-Math.Tan(25 * Math.PI / 180)), $"{seed}, {finest}");
+                }
+            }
+        }
+
         [Test]
         public void AStrokeIsAsWideAsAskedAndFacesTheReaderAsALetterDoes()
         {

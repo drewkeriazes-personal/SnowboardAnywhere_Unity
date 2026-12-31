@@ -78,7 +78,8 @@ namespace SnowboardAnywhere.Game.Props
             const double Stem = 3.7, Turn = 0.5;
             var g = _font.Symbol("I");
             double texel = wide / 2 / Stem, middle = (g.Advance * _font.Em / 2 - g.Left) / g.Wide;
-            // from the stem's end to the box's, and the whole way out from where the line stops (texels)
+            // from the stem's end to the box's (texels), and where in the box a line starts, as deep in the stem as its middle is.
+            // It stays there: a short piece that ran up the stem would squeeze it into a pixel or two, and blur
             double field = _font.Spread, end = (Stem + field) / g.High;
             double left = middle * g.Wide * texel, right = (1 - middle) * g.Wide * texel;
             var part = new List<(double x, double y)>();
@@ -112,9 +113,9 @@ namespace SnowboardAnywhere.Game.Props
                     var after = i == last ? stop : Way(p[i], p[i + 1]);
                     double x = before.x + after.x, y = before.y + after.y, l = Math.Sqrt(x * x + y * y);
                     // wider at a corner, so the line stays as wide on both sides of it
-                    Across(p[i], (x / l, y / l), 2 / l, i == 0 ? end : i == last ? 1 - end : 0.5);
+                    Across(p[i], (x / l, y / l), 2 / l, end);
                 }
-                Across((p[last].x + stop.x * past, p[last].y + stop.y * past), stop, 1, 1);
+                Across((p[last].x + stop.x * past, p[last].y + stop.y * past), stop, 1, 0); // the I is the same upside down
                 for (int o = from; o + 3 < Pos.Count; o += 2) Tri.AddRange(new[] { o, o + 2, o + 3, o, o + 3, o + 1 });
             }
             void Across((double x, double y) at, (double x, double y) way, double stretch, double v)

@@ -133,13 +133,26 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        /// <summary>the snow stamped and blown up round the pole's foot</summary>
+        /// <summary>the snow stamped and blown up round the pole's foot, reaching down past it for the slope it stands on</summary>
         static void Heap(BuiltMesh m, PatrolDisc disc)
         {
-            const double Deep = 0.15;
-            double h = disc.Mound;
-            m.Turned(-Float3.Up * (float)Deep, Float3.Up,
-                new[] { (0.42, 0.0), (0.36, Deep + 0.15 * h), (0.22, Deep + 0.6 * h), (0.09, Deep + 0.95 * h), (0, Deep + h) }, 12, Rime);
+            const double Wide = 0.6, Steep = 0.17, Falls = 0.9;
+            int rings = m.Finest <= 0 ? 8 : m.Finest < 0.1 ? 5 : 3, sides = m.Sides(Wide, 16), from = m.Pos.Count;
+            for (int i = 0; i <= rings; i++)
+                for (int k = 0; k <= sides; k++)
+                {
+                    double a = 2 * Math.PI * k / sides, r = Wide * i / rings, high = disc.Mound * Math.Exp(-r * r / (Steep * Steep));
+                    double down = 2 * r * (high / (Steep * Steep) + Falls), x = Math.Cos(a), z = Math.Sin(a);
+                    m.Vert(new Float3((float)(r * x), (float)(high - Falls * r * r), (float)(r * z)),
+                        new Float3((float)(down * x), 1, (float)(down * z)).Normalized, r * x, r * z, Rime);
+                }
+            for (int i = 0; i < rings; i++)
+                for (int k = 0; k < sides; k++)
+                {
+                    int a = from + i * (sides + 1) + k, b = a + sides + 1;
+                    m.Face(a, a + 1, b + 1);
+                    m.Face(a, b + 1, b);
+                }
         }
 
         static void Marks(SignPrint print, PatrolSign sign)

@@ -161,6 +161,8 @@ namespace SnowboardAnywhere.Game.World.Built
                 name = name, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = pos, normals = nrm, uv = uv,
                     colors = col,
             };
+            // the shader reads a wall's windows here, and a mesh without them is not given zeros: whole triangles came out black
+            mesh.SetUVs(1, new Vector2[n]);
             mesh.SetTriangles(m.Tri, 0);
             mesh.RecalculateBounds();
             return mesh;
