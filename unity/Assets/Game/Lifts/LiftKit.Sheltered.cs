@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var (x, y, _) = l.Beside(end, l.Middle);
             var whole = new StationStand(x, y, s[2], bx, by, 0, 0);
             if (roof == null) return whole;
-            var (length, width) = StationSize(l.Station);
+            var (length, width) = LiftRuntime.StationSize(l.Station);
             var (under, posts) = roof(x, y, bx, by, length + 1, width + 0.5);
             if (double.IsInfinity(under)) return whole;
             double high = Math.Max(HighLeast, Math.Min(HighMost, Math.Floor((under - s[2]) / HighStep) * HighStep));

@@ -105,6 +105,13 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary><see cref="LiftLine.downWider"/> of a lift of this kind</summary>
         public static double DownWider(LiftKind kind, LiftFeature f) => GaugeOf(kind, SeatsOf(f)) - 2 * UpRopeOff(kind);
 
+        /// <summary>
+        /// a station's length along the line and width across it (m). Six-seat chairs pass 0.27 m inside the posts at their
+        /// station's edges
+        /// </summary>
+        public static (double length, double width) StationSize(StationKind k) => k == StationKind.Gondola ? (20, 9)
+            : k == StationKind.SixSeat ? (14, 10.4) : (14, 7);
+
         /// <summary>a chair's bench width for `seats` riders (m)</summary>
         public static double ChairWidth(int seats) => Math.Max(1.6, seats * 0.55 + 0.3);
 
