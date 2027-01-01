@@ -6,8 +6,7 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// One of the local's friends, stood at the bar with a beer in every one of its scenes: he nods to the music,
-    /// talks to the other, drinks, looks
-    /// over when you change something, and lifts his mug to a toast. A lighter model than the local's, on the same bones.
+    /// talks to the other, drinks, looks over when you change something, and lifts his mug to a toast. A lighter model than the local's, on the same bones.
     /// </summary>
     sealed class GearFriend
     {
