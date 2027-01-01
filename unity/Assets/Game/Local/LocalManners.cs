@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.Game.Local
         const float SipFirst = 20, SipLeast = 17, SipMost = 27, Raise = 1.1f, Drink = 1.2f, Lower = 1.3f;
         /// <summary>s he takes to change what his hands are at, and a stroke along the board and back</summary>
         const float Shift = 0.28f;
-        public const float StrokeTime = 4.2f;
-        /// <summary>strokes before he lifts the tool and looks along the base, and for how long (s)</summary>
+        const float WaxTime = 4.2f, TurnTime = 1.3f;
+        /// <summary>strokes before he lifts the tool and looks his work over, and for how long (s)</summary>
         const int Strokes = 4;
         const float Checks = 2.6f;
 
@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.Local
         public float Typing { get; private set; } = 1;
         public float Mousing { get; private set; }
         public float Leaning { get; private set; }
-        /// <summary>at the bench: where the tool is along its stroke (-1..1), and how far it is lifted off</summary>
+        /// <summary>at the bench: where the tool is in its stroke along the board or its turn (-1..1), and how far it is lifted off</summary>
         public float Stroke { get; private set; } = -1;
         public float Lifted { get; private set; }
 
@@ -106,11 +106,11 @@ namespace SnowboardAnywhere.Game.Local
 
         void Tunes(float dt)
         {
-            const float round = Strokes * StrokeTime + Checks;
+            float stroke = _scene == LocalScene.Wax ? WaxTime : TurnTime, round = Strokes * stroke + Checks;
             if (_look < Notices) _work = (_work + dt) % round; // he stops where he is to look up
-            float at = Math.Min(_work, Strokes * StrokeTime);
-            Stroke = -(float)Math.Cos(2 * Math.PI * at / StrokeTime);
-            Lifted = Toward(Lifted, _work > Strokes * StrokeTime || _look >= Notices ? 1 : 0, dt, Shift);
+            float at = Math.Min(_work, Strokes * stroke);
+            Stroke = -(float)Math.Cos(2 * Math.PI * at / stroke);
+            Lifted = Toward(Lifted, _work > Strokes * stroke || _look >= Notices ? 1 : 0, dt, Shift);
         }
 
         /// <summary>eased to `to`, all but there in three times `lag` (s)</summary>

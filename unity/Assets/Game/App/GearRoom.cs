@@ -2,8 +2,11 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Local;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -30,6 +33,9 @@ namespace SnowboardAnywhere.Game.App
         readonly SettingsFlow _settings;
         readonly Func<Texture> _picture, _mountain;
         readonly string _resort;
+        /// <summary>what the local is at in the next visit, for the stills; null is any</summary>
+        public LocalScene? Scene { get; set; }
+        readonly LocalScenes _scenes = new LocalScenes((int)Rng.freshSeed());
         readonly List<(VisualElement el, StyleEnum<DisplayStyle> display)> _hidden =
             new List<(VisualElement, StyleEnum<DisplayStyle>)>();
         RenderTexture _shot;
@@ -86,7 +92,8 @@ namespace SnowboardAnywhere.Game.App
 
         IEnumerator Entering()
         {
-            var making = Task.Run(GearRoomShell.Make);
+            var scene = Scene ?? LocalScenes.Named(RunOptions.Current.GearScene) ?? _scenes.Next();
+            var making = Task.Run(() => GearRoomShell.Make(scene));
             Screen.Show(_resort);
             for (float t = 0; t < FadeOut; t += Time.unscaledDeltaTime)
             {

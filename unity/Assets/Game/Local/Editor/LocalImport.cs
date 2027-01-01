@@ -1,4 +1,6 @@
+using System.IO;
 using UnityEditor;
+using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Local.EditorTools
 {
@@ -11,6 +13,37 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
         const string Folder = "Assets/Game/Local/Model/";
 
         public override uint GetVersion() => 1;
+
+        [System.Serializable]
+        sealed class Sizes { public float weaves = 0; }
+
+        /// <summary>-executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect: Resources/Local_*.asset from what is in Model/</summary>
+        public static void Collect()
+        {
+            foreach (string scene in new[] { "Cheers", "Desk", "Tune" })
+            {
+                string path = $"Assets/Game/Local/Resources/Local_{scene}.asset", from = Folder + "Local_" + scene;
+                var asset = AssetDatabase.LoadAssetAtPath<LocalModel>(path);
+                if (asset == null) AssetDatabase.CreateAsset(asset = ScriptableObject.CreateInstance<LocalModel>(), path);
+                var o = new SerializedObject(asset);
+                void Set<T>(string field, string file) where T : Object
+                {
+                    var piece = AssetDatabase.LoadAssetAtPath<T>(file);
+                    if (piece == null) throw new FileNotFoundException(file);
+                    o.FindProperty(field).objectReferenceValue = piece;
+                }
+                Set<GameObject>("model", from + ".fbx");
+                Set<Texture2D>("colour", from + "_Color.png");
+                Set<Texture2D>("normal", from + "_Normal.png");
+                Set<Texture2D>("mask", from + "_Mask.png");
+                Set<Texture2D>("locks", Folder + "Local_Locks.png");
+                Set<Texture2D>("weave", AssetDatabase.GUIDToAssetPath("60ce2f50116f4fd5c1a4d1d076a59882")); // the rider's
+                Set<Shader>("shader", "Assets/Game/Local/Resources/LocalSkin.shader");
+                o.FindProperty("weaves").floatValue = JsonUtility.FromJson<Sizes>(File.ReadAllText(from + ".json")).weaves;
+                o.ApplyModifiedPropertiesWithoutUndo();
+            }
+            AssetDatabase.SaveAssets();
+        }
 
         void OnPreprocessModel()
         {
@@ -44,8 +77,8 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
             t.mipmapEnabled = true;
             t.mipMapsPreserveCoverage = locks;
             t.alphaTestReferenceValue = 0.5f;
-            t.wrapMode = UnityEngine.TextureWrapMode.Clamp;
-            t.filterMode = UnityEngine.FilterMode.Trilinear;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.filterMode = FilterMode.Trilinear;
             t.anisoLevel = 4;
             t.maxTextureSize = 2048;
             var p = t.GetPlatformTextureSettings("Standalone");

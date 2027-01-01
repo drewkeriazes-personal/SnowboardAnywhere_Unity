@@ -45,6 +45,8 @@ namespace SnowboardAnywhere.Game.Local
             }
             LeftGrip = Grip("Left");
             RightGrip = Grip("Right");
+            _leftRest = Root.InverseTransformPoint(LeftGrip.position);
+            _rightRest = Root.InverseTransformPoint(RightGrip.position);
         }
 
         /// <summary>what each hand holds hangs here: its origin in the middle of the fist, y up out of it past the thumb</summary>
@@ -59,6 +61,10 @@ namespace SnowboardAnywhere.Game.Local
             g.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.ProjectOnPlane(Root.forward, up), up));
             return g;
         }
+
+        /// <summary>a grip's place as he rests, in his own space</summary>
+        public Vector3 RestGrip(bool left) => left ? _leftRest : _rightRest;
+        readonly Vector3 _leftRest, _rightRest;
 
         public Vector3 Eyes => _bones["Gaze"].position;
 

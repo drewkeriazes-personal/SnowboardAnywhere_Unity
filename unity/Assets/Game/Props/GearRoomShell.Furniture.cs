@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a big sawn stump by the fire, the yeti's seat</summary>
         void BuildSeat() => Log(Seat, V(0, SeatHeight, 0), 0.3f, 26);
 
-        /// <summary>the boot bench under the window, a blanket folded on it</summary>
+        /// <summary>the boot bench under the window, where the local sits with his beer, a blanket folded on it</summary>
         void BuildBench()
         {
             const float top = 0.44f, z = Back - 0.36f;

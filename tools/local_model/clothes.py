@@ -25,13 +25,18 @@ def body(p, inset):
 
 
 def crew(p):
-    """over 0 above the seam of a crew neck, lower in front"""
-    return (p[:, 2] - (1.538 + .24 * p[:, 1])) / 1.03
+    """over 0 in the neck's opening: an upright tube round it, so the shoulders beside it stay whole, lower in front"""
+    return np.minimum(p[:, 2] - (1.475 + .25 * p[:, 1]), .104 - np.hypot(p[:, 0], p[:, 1] - .004))
 
 
 def top_sheet(inset, hem, sleeve, cell=.0100):
     return C._sheet(lambda p: body(p, inset), (-.75, -.24, hem - .03), (.75, .24, 1.62), cell,
-                    [lambda p: hem - p[:, 2], crew, lambda p: C.on_arm(C.left(p))[:, 0] - sleeve])
+                    [lambda p: hem - p[:, 2], crew, lambda p: past(p, sleeve)])
+
+
+def past(p, sleeve):
+    """over 0 beyond a sleeve's end; the flank lies as far down the arm's line, and is none of it"""
+    return np.where(C.arm_share(C.left(p)) > .5, C.on_arm(C.left(p))[:, 0] - sleeve, -1)
 
 
 VEST_HEM = .885
@@ -133,7 +138,7 @@ def headphones(p):
     dome = smax(r - .0300, np.abs(x - .0285) - .0035, .003)
     yoke = np.maximum(np.abs(np.hypot(y / .92, z) - .0425) - .0020, np.maximum(np.abs(x - .0190) - .0045, -z - .004))
     b = C.left(p) - [0, .006, 1.7180]
-    arc = np.hypot(b[:, 0] / .1010, b[:, 2] / .1420)
+    arc = np.hypot(b[:, 0] / .1010, b[:, 2] / .1310)
     band = np.maximum(np.maximum(np.abs(arc - 1) * .118 - np.where(b[:, 2] > .080, .0062, .0022), np.abs(b[:, 1]) - np.where(b[:, 2] > .080, .0155, .0075)), -b[:, 2] + .018)
     return np.minimum(np.minimum(smin(smin(pad, cup, .002), dome, .002), yoke), band - .0015)
 
@@ -250,7 +255,7 @@ def _top(p, colour, hem, sleeve, cuffed, seed):
     return c
 
 
-TEE_HEM, TEE_SLEEVE, LONG_HEM = .865, .225, .850
+TEE_HEM, TEE_SLEEVE, LONG_HEM = .845, .225, .850
 
 
 def tee(p, n):

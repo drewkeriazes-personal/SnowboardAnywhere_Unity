@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 import body_pose as B  # noqa: E402
 import head_shape as H  # noqa: E402  (puts rider_model on the path)
@@ -109,7 +110,9 @@ class Scene:
         return self.add(Part(name, paint, place, f, v, tris, weights, density))
 
     def place(self, v, w):
-        return D.moved(v, R.limit(w[:, :len(R.BONES)]), self.m)
+        own = w[:, :len(R.BONES)].copy()
+        own[:, R.B["Head"]] += w[:, [B.AT[n] for n in B.FACE_BONES]].sum(1)
+        return D.moved(v, R.limit(own), self.m)
 
     def cloth(self, name, sheet, weights, paint, tris, pin, relief=None, calm=None, panels=None, over=(), lined=None, **hang):
         """a sheet hung on him in his pose, its folds kept in a file"""
@@ -227,7 +230,7 @@ def desk(s):
     s.cloth("joggers", G.jogger_sheet(), R.w_pants, G.joggers, 6500,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8 * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=seat, grow=.035, bend=7, weight=.9)
     s.cloth("tee", G.top_sheet(.018, G.TEE_HEM, G.TEE_SLEEVE), C.w_jacket, G.tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
-            over=seat + s.worn[-1:], grow=.020, bend=4, mass=.2,
+            over=s.worn[-1:], grow=.020, bend=6, mass=.2,
             lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:, 2] < G.TEE_HEM + .04))
     s.solid("slippers", G.slippers, G.slipper_paint, (-.17, -.235, -.03), (.17, .10, .14), .0016, 2600, lambda p: wide(R.w_boots(p)), 1.1)
     s.head(.60, hidden=lambda p: p[:, 2] < 1.47)
@@ -290,11 +293,13 @@ def armature(s):
     for n in B.HAND_BONES:
         parent[n] = n[:-1] + str(int(n[-1]) - 1) if n[-1] != "1" else ("Left" if n.startswith("Left") else "Right") + "Hand"
     parent.update({n: "Head" for n in B.FACE_BONES})
+    parent.update({n: up for n, (up, _) in s.pose.marks().items()})
     made = {}
     for n, up in parent.items():
         b = made[n] = arm.edit_bones.new(n)
-        b.head = s.pose.P[n] + [0, 0, s.pose.lift]
-        b.tail = b.head + __import__("mathutils").Vector(-s.pose.W[n][:, 2] * .03)
+        at, down = (s.pose.P[n], -s.pose.W[n][:, 2]) if n in s.pose.P else (s.pose.marks()[n][1], np.array([0, 0, -1.0]))
+        b.head = at + [0, 0, s.pose.lift]
+        b.tail = b.head + Vector(down * .03)
         b.roll = 0
         b.parent = made[up] if up else None
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -361,6 +366,9 @@ def export(path, rig, meshes):
         use_custom_props=False, path_mode="AUTO")
 
 
+WEAVE = .05  # m, one repeat of the rider's weave (RiderKit_Detail)
+
+
 def main():
     global QUICK
     args = sys.argv[sys.argv.index("--") + 1:]
@@ -384,6 +392,8 @@ def main():
     if any(p.piece.name == "lens" for p in s.parts):
         meshes.append(joined(s, rig, "Lens", [p for p in s.parts if p.piece.name == "lens"]))
     export(os.path.join(out, f"Local_{name}.fbx"), rig, meshes)
+    with open(os.path.join(out, f"Local_{name}.json"), "w", newline="\n") as f:
+        json.dump(dict(weaves=round(size / texels / WEAVE, 2)), f)
     count = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes}
     print(json.dumps(dict(scene=name, triangles=count, total=sum(count.values()), seconds=round(time.time() - t0))), flush=True)
     if "--sheet" in args:

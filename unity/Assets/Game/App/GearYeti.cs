@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.App
     sealed class GearYeti
     {
         /// <summary>he is 3.4 m standing, which fills the hut and hides the stove behind him: sat smaller, you find him second</summary>
-        const float Size = 0.72f;
+        public const float Size = 0.72f;
         /// <summary>the way he faces, between the rider and you (deg)</summary>
         const float Facing = 194;
         /// <summary>the furthest his head turns to look at the rider, and how deep he nods (deg)</summary>

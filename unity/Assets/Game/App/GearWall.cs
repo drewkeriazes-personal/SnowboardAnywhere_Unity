@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Local;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
@@ -33,13 +35,15 @@ namespace SnowboardAnywhere.Game.App
 
         readonly Transform _root;
         readonly Material[] _mats;
+        readonly LocalScene _scene;
         readonly List<Piece> _pieces = new List<Piece>();
         readonly List<Object> _made = new List<Object>();
         readonly Dictionary<BoardArt, (Mesh mesh, Material mat)> _boards = new Dictionary<BoardArt, (Mesh, Material)>();
         Material _plain, _gear;
 
         /// <param name="mats">the room rider's plain materials, whose board colour the plain board takes</param>
-        public GearWall(Transform root, Material[] mats) => (_root, _mats) = (root, mats);
+        /// <param name="scene">what the local is at: at the bench he has his own board off the rack</param>
+        public GearWall(Transform root, Material[] mats, LocalScene scene) => (_root, _mats, _scene) = (root, mats, scene);
 
         /// <summary>everything onto the walls, a piece a frame: each board brings three textures</summary>
         public IEnumerable<string> Hang()
@@ -47,7 +51,8 @@ namespace SnowboardAnywhere.Game.App
             foreach (var (art, z) in Rack)
             {
                 float half = BoardShape.Of(art).Value.Length / 2;
-                Board(art, new Vector3(RailX, LedgeY + half, z), Upright, Setting(art));
+                if (art == BoardArt.MountainRepair && _scene >= LocalScene.Wax) OnTheBench(art);
+                else Board(art, new Vector3(RailX, LedgeY + half, z), Upright, Setting(art));
                 yield return art.ToString();
             }
             _plain = Board(BoardArt.Plain, new Vector3(1.43f, 2.92f, 2.925f), Quaternion.LookRotation(Vector3.left, Vector3.back), "plain");
@@ -62,6 +67,19 @@ namespace SnowboardAnywhere.Game.App
                 Click(Put(mesh, _gear, new Vector3(2.88f, RiderRig.ANKLE_H, z), Quaternion.Euler(0, yaw, 0)), "outfit.boots", "strapless");
             yield return "boots";
         }
+
+        /// <summary>in the local's vises, its base up to be waxed or its top up for the bindings, and still to be picked</summary>
+        void OnTheBench(BoardArt art)
+        {
+            bool waxed = _scene == LocalScene.Wax;
+            Board(art, GearRoomShell.BenchBoard, Quaternion.LookRotation(Vector3.right, waxed ? Vector3.down : Vector3.up), Setting(art));
+            var lies = _pieces[_pieces.Count - 1].On.transform;
+            float foot = _boards[art].mesh.bounds.min.y; // flat there: the tips are turned up, not down
+            lies.localPosition += Vector3.up * (waxed ? foot : -foot - DeckThick);
+        }
+
+        /// <summary>m, a board from its base to its top between the bindings</summary>
+        const float DeckThick = 0.012f;
 
         /// <summary>the nose up, the top out from the right wall</summary>
         static readonly Quaternion Upright = Quaternion.LookRotation(Vector3.up, Vector3.left);

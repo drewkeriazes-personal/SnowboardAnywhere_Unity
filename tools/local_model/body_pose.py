@@ -119,6 +119,20 @@ class Pose:
             self.W[n], self.P[n] = self.W["Head"], self._from("Head", at - R.J[R.B["Head"]])
         return self
 
+    def marks(self):
+        """
+        places the game reads, as bones that carry nothing (name: parent, where): the middle of what each fist holds and a
+        point along it past the thumb, and the middle of his eyes and a point he looks at
+        """
+        out = {}
+        for side, s in (("Left", 1), ("Right", -1)):
+            at, W = self.P[side + "Hand"], self.W[side + "Hand"]
+            grip = at + W @ np.array([-.025 * s, 0, -.077])
+            out[side + "Grip"], out[side + "GripUp"] = (side + "Hand", grip), (side + "Hand", grip - W[:, 1] * .05)
+        eyes = self._from("Head", H.EYE * [0, 1, 1] - R.J[R.B["Head"]])
+        out["Gaze"], out["GazeTo"] = ("Head", eyes), ("Head", eyes - self.W["Head"][:, 1] * .3)
+        return out
+
     def skins(self):
         """the rider's bones' and the spread ones' matrices, as drape.py has them"""
         m = np.tile(np.eye(4), (len(R.BONES), 1, 1))

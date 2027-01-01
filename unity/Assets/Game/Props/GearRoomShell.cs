@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Local;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.World.Built;
 using UnityEngine;
@@ -32,13 +33,19 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the foot of the yeti's stump, clear of the stove by his knee and its hair, and its height (m)</summary>
         public static readonly Vector3 Seat = new Vector3(1.34f, 0, 2.45f);
         public const float SeatHeight = 0.42f;
+        /// <summary>the yeti's mug made for a man's hand</summary>
+        public const float PintSize = 0.36f;
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
 
         readonly SolidMesh _cloth = new SolidMesh(), _lit = new SolidMesh(),
             _outside = new SolidMesh(), _mug = new SolidMesh(),
             _beer = new SolidMesh(), _lens = new SolidMesh();
-        readonly BuiltMesh _built = new BuiltMesh();
+        readonly BuiltMesh _room = new BuiltMesh(), _tool = new BuiltMesh();
+        /// <summary>what is being built: the room, or the tool that moves in it</summary>
+        BuiltMesh _built;
+        readonly LocalScene _scene;
+        readonly LocalSpot _spot;
         // old honey pine, a walked dark floor, a paler roof, hewn beams, blackened iron
         static readonly Coat Pine = Coat.Of(Surface.Timber, "#b8966b", true), Planks = Coat.Of(Surface.Timber, "#64493a", true),
             Roof = Coat.Of(Surface.Timber, "#c3a079", true), Hewn = Coat.Of(Surface.Timber, "#694a30", true),
@@ -49,18 +56,26 @@ namespace SnowboardAnywhere.Game.Props
         Color32[] _pixels;
         int _seed;
 
-        GearRoomShell() { }
+        GearRoomShell(LocalScene scene) => (_scene, _spot, _built) = (scene, LocalSpot.Of(scene), _room);
+
+        /// <summary>what the local is at in it</summary>
+        public LocalScene Scene => _scene;
 
         /// <summary>the yeti's mug, at the room's middle until he takes it (null until placed)</summary>
         public Transform Mug { get; private set; }
+
+        /// <summary>the local's mug (null but in Cheers), and his tool at the bench, its foot at its origin and the bar he holds at
+        /// <see cref="ToolGrip"/> over it, along z (null but there)</summary>
+        public Transform Pint { get; private set; }
+        public Transform Tool { get; private set; }
 
         /// <summary>what its wood, stone and iron are drawn with (null until placed)</summary>
         public Material Built { get; private set; }
 
         /// <summary>the geometry and the picture, safe on a worker</summary>
-        public static GearRoomShell Make()
+        public static GearRoomShell Make(LocalScene scene)
         {
-            var s = new GearRoomShell();
+            var s = new GearRoomShell(scene);
             s.BuildWalls();
             s.BuildRoof();
             s.BuildFloor();
@@ -69,7 +84,9 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildLogs();
             s.BuildSeat();
             s.BuildMug();
-            s.BuildBench();
+            if (scene == LocalScene.Cheers) s.BuildBench();
+            else if (scene == LocalScene.Desk) s.BuildDesk();
+            else s.BuildWorkbench();
             s.BuildRail();
             s.BuildSheave();
             s.BuildLantern();
@@ -103,13 +120,20 @@ namespace SnowboardAnywhere.Game.Props
             built.SetFloat("_Ridge", Ridge);
             Built = built;
             _ = BuiltLook.Material; // the surfaces its shader reads
-            Part(parent, "built", BuiltLook.ToMesh(_built, "gear room built"), true, built);
+            Part(parent, "built", BuiltLook.ToMesh(_room, "gear room built"), true, built);
             yield return "room";
             var cloth = PropMaterial.Lit("gear room cloth", "#ffffff", 0.72f, 0, texture);
             Part(parent, "cloth", _cloth, true, cloth);
             Mug = Part(parent, "mug", _mug, true, cloth).transform;
             // the fire and the lamp shine through it, which opaque glass can only show as a little light of its own
             Part(Mug, "beer", _beer, true, PropMaterial.Lit("gear room beer", "#e8930c", 0.12f, 0, null, "#c26a00", null, 0.3f));
+            if (_scene == LocalScene.Cheers)
+            {
+                Pint = UnityEngine.Object.Instantiate(Mug.gameObject, parent, false).transform;
+                Pint.name = "pint";
+                Pint.localScale = Vector3.one * PintSize;
+            }
+            if (_tool.Tri.Count > 0) Tool = Part(parent, "tool", BuiltLook.ToMesh(_tool, "gear room tool"), true, built).transform;
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
             // brighter than the picture is on the screen: from a dim room the snow outside is the brightest thing there
@@ -126,6 +150,9 @@ namespace SnowboardAnywhere.Game.Props
             Part(parent, "picture", picture, false, PropMaterial.Lit("gear room picture", "#ffffff", 0.6f, 0, mountain, "#ffffff", mountain,
                 0.4f));
             yield return "picture";
+            if (_scene != LocalScene.Desk) yield break;
+            PlaceScreens(parent, view, mountain, name);
+            yield return "screens";
         }
 
         /// <summary>free the meshes, textures and materials</summary>

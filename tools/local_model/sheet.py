@@ -23,6 +23,7 @@ def dress(ob, out, scene):
     def image(name, data):
         i = bpy.data.images.load(os.path.join(out, name + ".png"), check_existing=True)
         i.colorspace_settings.name = "Non-Color" if data else "sRGB"
+        i.alpha_mode = "CHANNEL_PACKED"  # their alpha is data too
         return _node(m, "ShaderNodeTexImage", image=i)
     if ob.name.startswith("Hair"):
         t, a, mul = image("Local_Locks", True), _node(m, "ShaderNodeVertexColor", layer_name="Color"), _node(m, "ShaderNodeVectorMath", operation="MULTIPLY")

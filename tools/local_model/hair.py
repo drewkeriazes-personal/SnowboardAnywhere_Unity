@@ -139,7 +139,7 @@ def scalp(v, f, rnd, count=26000, under=None):
     length = .0115 + .0265 * high + .0050 * front
     length *= .45 + .55 * smoothstep(0, .012, d)
     width = .0046 + .0058 * high
-    pick = thinned(p, width * .46)
+    pick = thinned(p, width * .52)
     p, n, d, high, front, length, width = (a[pick] for a in (p, n, d, high, front, length, width))
     lift = .08 + .05 * high + .20 * front
     c = BROWN + (DARK - BROWN) * (.55 * (1 - high))[:, None]
