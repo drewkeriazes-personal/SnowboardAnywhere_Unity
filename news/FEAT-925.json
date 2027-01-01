@@ -1,6 +1,6 @@
 {
-  "title": "Three boards, three rides",
-  "line": "A park board, an all mountain board and a powder surfer now each ride their own way. Pick one in the gear room.",
+  "title": "Every board rides its own way",
+  "line": "Park, all mountain, freestyle and powder boards, each with its own ride and its stats on a card. See them turn under the lamp in the gear room.",
   "does": "gear",
   "realisticOnly": true
 }

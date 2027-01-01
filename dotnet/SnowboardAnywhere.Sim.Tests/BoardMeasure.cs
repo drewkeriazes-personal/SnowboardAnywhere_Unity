@@ -5,7 +5,8 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
-    /// <summary>Every board as it was first (v1) and as it is (v2) beside the plain one, each thing it is for in one table; run by name.</summary>
+    /// <summary>Every board in each set of numbers it has had beside the plain one, each thing it is for in one table; run by
+    /// name.</summary>
     [Explicit("prints tables")]
     public class BoardMeasure
     {
@@ -14,11 +15,9 @@ namespace SnowboardAnywhere.Sim.Tests
         static IEnumerable<(string, Feel)> Boards()
         {
             yield return ("plain", null);
-            foreach (var type in new[] { BoardType.Park, BoardType.AllMountain, BoardType.PowderSurfer })
-            {
-                yield return (type + " v1", BoardTune.For(type, first: true));
-                yield return (type + " v2", BoardTune.For(type));
-            }
+            foreach (var type in new[] { BoardType.Park, BoardType.AllMountain, BoardType.Freestyle, BoardType.PowderSurfer })
+                for (int version = 1; version <= BoardTune.Latest; version++) yield return ($"{type} v{version}", BoardTune.For(type,
+                    version));
         }
 
         static string Cell(Carved c) => $"{f(c.Pull)}g {f(c.Radius, 1),5}m {f(c.Slip, 0),2}'{(c.Fell ? " FELL" : "")}";

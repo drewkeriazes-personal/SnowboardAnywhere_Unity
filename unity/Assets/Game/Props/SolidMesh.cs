@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.Props
                 {
                     float u = i / (float)across, v = j / (float)up, inner = Mathf.Clamp(v, 0.02f, 0.98f); // a pole has no slope across
                     var n = Vector3.Cross(at(u, inner + Step) - at(u, inner - Step), at(u + Step, inner) - at(u - Step, inner));
-                    Vert(at(u, v), n.normalized, uv);
+                    Vert(at(u, v), (n * 1e6f).normalized, uv); // Unity calls a short vector zero, and a bulb's steps are short
                     if (i == across || j == up) continue;
                     int k = o + j * (across + 1) + i;
                     _tri.AddRange(new[] { k, k + across + 1, k + across + 2, k, k + across + 2, k + 1 });

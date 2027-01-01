@@ -135,22 +135,23 @@ namespace SnowboardAnywhere.Settings.Tests
         public void ABoardWithItsOwnColoursHidesTheBoardColourAndNothingElseChanges()
         {
             var s = S();
-            var before = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id)).ToList();
+            var before = GearRows.Ids(GearStop.Board).Where(id => GearRows.Shown(s, id)).ToList();
             Assert.That(before, Does.Contain("outfit.board").And.Contain("outfit.boardArt").And.Contain("outfit.boots"));
             string colour = GearRows.Hex(s, "outfit.board");
             Assert.That(Step(s, "outfit.boardArt", 1), Is.True);
             Assert.That(s.Outfit["boardArt"], Is.EqualTo("mountainRepair"));
-            var after = GearRows.Ids(GearStop.Rider).Where(id => GearRows.Shown(s, id));
+            var after = GearRows.Ids(GearStop.Board).Where(id => GearRows.Shown(s, id));
             Assert.That(before.Except(after), Is.EqualTo(new[] { "outfit.board" }));
             s["discipline"] = "ski";
             Assert.That(GearRows.Shown(s, "outfit.board"), Is.True, "skis are always in the picked colour");
             s["discipline"] = "board";
-            for (int i = 0; i < 4; i++) Step(s, "outfit.boardArt", 1);
+            for (int i = 0; i < 5; i++) Step(s, "outfit.boardArt", 1);
             Assert.That(s.Outfit["boardArt"], Is.EqualTo("plain"), "round to the plain one");
             Assert.That(GearRows.Hex(s, "outfit.board"), Is.EqualTo(colour), "its colour kept");
         }
 
-        [TestCase("plain", "Plain board"), TestCase("nightMoon", "Park board"), TestCase("mountainRepair", "All mountain board")]
+        [TestCase("plain", "Plain board"), TestCase("nightMoon", "Freestyle board"), TestCase("twinSuns", "Park board"),
+            TestCase("mountainRepair", "All mountain board")]
         [TestCase("retroStripes", "Powder surfer"), TestCase("tealLeaves", "Rides as the plain board")]
         public void TheBoardPickedSaysWhatItIs(string art, string starts)
         {

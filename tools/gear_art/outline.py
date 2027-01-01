@@ -10,15 +10,17 @@ import re
 import numpy as np
 
 # length, width where the nose begins, at the waist and where the tail begins, the lengths of the tips (mm), and how blunt
-# each is (2 round, 3 square). Between the tips is the effective edge: 1215, 1130 and 1215 mm on the three below the plain one,
-# as published, with the lengths, the waists and the mountain's and the moon's noses. Estimates: how each pair of tips shares what
-# is left, the retro's nose and tail (its 7.5 m sidecut gives their mean), the moon's tail (a true twin, so its nose again), the
-# plain board, and the teal and the mini one's lengths
+# each is (2 round, 3 square). Between the tips is the effective edge: 1165, 1130, 1170 and 1210 mm on the four below the plain
+# one. The mountain's and the retro's are published. The other two's published edges (1215 or 1235, and 1256) do not go with
+# their widths and sidecuts (edge^2 / (4 * (tip - waist)) is the radius), so theirs are what those give. Other estimates: how each
+# pair of tips shares what is left, the retro's nose and tail (its 7.5 m sidecut gives their mean), the moon's tail (a true twin,
+# so its nose again), the plain board, and the teal and the mini one's lengths
 OUTLINES = {
     "Plain": (1560, 297, 253, 290, 215, 200, 2.15, 2.25),
-    "MountainRepair": (1580, 305, 262, 305, 190, 175, 2.5, 2.6),
+    "MountainRepair": (1580, 305, 262, 305, 215, 200, 2.5, 2.6),
     "RetroStripes": (1550, 300, 252, 290, 250, 170, 2.0, 2.4),
-    "NightMoon": (1580, 295, 251, 295, 182.5, 182.5, 2.2, 2.2),
+    "NightMoon": (1580, 295, 251, 295, 205, 205, 2.2, 2.2),
+    "TwinSuns": (1580, 300, 254, 300, 185, 185, 2.3, 2.3),
     "TealLeaves": (1480, 283, 240, 283, 200, 190, 2.3, 2.3),
     "Mini": (900, 205, 183, 205, 170, 170, 2.0, 2.0),
 }
@@ -27,9 +29,9 @@ REST = 3.0  # the base over the deck's origin: puts the top at the bindings' und
 STEEL, ROUND = 2.0, 2.6  # the edge's height and width, and the top edge's rounding
 KICK = 46.0  # how far the tips turn up
 # early rise, at the nose and at the tail: how far inside the edge's end the base starts to lift, and how high it is there (mm).
-# Estimates: the retro's nose, and both ends of the moon outside the bindings, are published as having it, with no sizes
-RISE = {"RetroStripes": ((230, 5), (0, 0)), "NightMoon": ((130, 3), (130, 3))}
-# how far behind the board's middle the bindings are (mm), the game's own (BoardShape.cs)
+# Estimates: the retro's nose, and both ends of the moon and the suns outside the bindings, are published as having it, with no sizes
+RISE = {"RetroStripes": ((230, 5), (0, 0)), "NightMoon": ((130, 3), (130, 3)), "TwinSuns": ((110, 3), (110, 3))}
+# how far behind the board's middle the bindings are (mm), the game's own (BoardPlan.cs)
 SETBACK = {"MountainRepair": 20, "RetroStripes": 65}
 
 # the picture (canvas.py), top to bottom: the top, the base, the sidewall, the steel; its rows of 1024
@@ -126,14 +128,12 @@ def mesh(art, rows, fine=True):
 
 
 def check():
-    """the game's own list of lengths and setbacks (BoardShape.cs) says the same"""
+    """the game's own list of sizes and setbacks (BoardPlan.cs) says the same"""
     here = os.path.dirname(os.path.abspath(__file__))
-    text = open(os.path.join(here, "..", "..", "unity", "Assets", "Game", "Rider", "BoardShape.cs"), encoding="utf-8").read()
-    game = {a: round(float(m) * 1000) for a, m in re.findall(r"\[BoardArt\.(\w+)\] = new BoardShape\(([\d.]+)f", text)}
-    game["Plain"] = 1560  # RiderRig.BOARD_HALF
-    assert game == {a: o[0] for a, o in OUTLINES.items()}, game
-    back = {a: round(float(m) * 1000) for a, m in re.findall(r"\[BoardArt\.(\w+)\] = [^\n]*, ([\d.]+)f\)", text)}
-    assert back == SETBACK, back
+    text = open(os.path.join(here, "..", "..", "unity", "Assets", "Game", "Rider", "BoardPlan.cs"), encoding="utf-8").read()
+    rows = re.findall(r"\[BoardArt\.(\w+)\] = new BoardPlan\(([\d., f]+)", text)
+    game = {art: [float(n.strip(" f")) for n in row.split(",")[:7]] for art, row in rows}
+    assert game == {a: [*o[:6], SETBACK.get(a, 0)] for a, o in OUTLINES.items()}, game
 
 
 if __name__ == "__main__":

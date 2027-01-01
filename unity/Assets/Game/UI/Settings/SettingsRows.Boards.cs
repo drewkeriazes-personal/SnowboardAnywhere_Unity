@@ -12,12 +12,14 @@ namespace SnowboardAnywhere.Game.UI
             var type = BoardShape.TypeOf(art);
             string line = type switch
             {
-                BoardType.Park => "Park board. Quick and forgiving, pops high, easy to press and the same both ways. "
-                    + "Gives up some edge on hard snow.",
-                BoardType.AllMountain => "All mountain board. Carves hardest and holds on ice, steady in rough snow. "
-                    + "Slower to turn, and it rides better forward.",
+                BoardType.Park => "Park board. The most pop of them all, lively both ways and easy to press. "
+                    + "Sinks a little in deep snow.",
+                BoardType.AllMountain => "All mountain board. Carves hardest, holds on ice and pops high. "
+                    + "Stiffer: it asks more of a press and bites back when an edge catches.",
                 BoardType.PowderSurfer => "Powder surfer. Keeps its speed in deep snow and slashes easily. "
                     + "On a groomer the tail slides out early: ease off and it grips again.",
+                BoardType.Freestyle => "Freestyle board. Soft and forgiving: the easiest to press, butter and ride backward. "
+                    + "Lets go sooner in a hard carve and on ice.",
                 _ when art == BoardArt.Plain => "Plain board, in your own colour. The all-rounder the game was tuned on.",
                 _ => "Rides as the plain board.",
             };

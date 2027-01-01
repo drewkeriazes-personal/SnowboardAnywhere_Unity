@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// The board's design (tools/gear_art): Plain takes the Board colour, the rest have their own (<see cref="BoardShape"/>),
     /// which also says what each is built for
     /// </summary>
-    public enum BoardArt { Plain, MountainRepair, RetroStripes, NightMoon, TealLeaves, Mini }
+    public enum BoardArt { Plain, MountainRepair, RetroStripes, NightMoon, TealLeaves, Mini, TwinSuns }
 
     /// <summary>The boots: the outfit's own, or strapless ones with a dial, which bring the bindings they step into</summary>
     public enum BootPick { Standard, Strapless }

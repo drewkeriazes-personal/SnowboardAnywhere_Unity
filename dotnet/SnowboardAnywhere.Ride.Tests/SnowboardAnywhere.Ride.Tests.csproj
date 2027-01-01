@@ -36,6 +36,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BoardShape.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BoardPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
