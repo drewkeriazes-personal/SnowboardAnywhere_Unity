@@ -56,7 +56,7 @@ Shader "Game/Trees/Far"
                 if (keep < 1.0) o.lod.x *= saturate((keep - t.thin) * 12.0 / max(keep, 1e-4));
                 o.lod.x *= TreeStemVis(dxz, t.stem); // the stems hand over to the grown crowns
                 float grow = TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz);
-                hw *= grow * TreeFatAt(t.pos, dxz);
+                hw *= grow * (t.lone ? 1.0 : TreeFatAt(t.pos, dxz)); // a lone tree has grown already (TreeLoneGrowth)
                 float2 toCam = _WorldSpaceCameraPos.xz - t.pos.xz;
                 float2 w = toCam / max(length(toCam), 1e-3);
                 float3 right = float3(-w.y, 0, w.x); // Unity's camera right seen from that side

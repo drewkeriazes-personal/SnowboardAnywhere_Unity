@@ -20,10 +20,12 @@ Shader "Hidden/SnowboardAnywhere/TreeShade"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
 
+            #include "Assets/Game/Trees/Shaders/TreeLone.hlsl"
+
             // the longest shadow, in tree heights (the sun about 7 degrees up)
             #define COT_MAX 8.0
 
-            // two per tree: (x, y, height, crown radius), (kit species, ground dz/dx, dz/dy, 0)
+            // two per tree: (x, y, height, crown radius), (kit species, ground dz/dx, dz/dy, 1 for a lone tree)
             StructuredBuffer<float4> _ShadeTrees;
             float4 _ShadeSun;   // unit, toward the sun
             float4 _ShadeLevel; // the layer's centre x, y, half-width and texel (m)
@@ -51,7 +53,9 @@ Shader "Hidden/SnowboardAnywhere/TreeShade"
                 float2 side = float2(-away.y, away.x);
                 float cot = min(sunH / max(s.z, 1e-3), COT_MAX);
                 int sp = (int)(c.x + 0.5);
-                float h = t.z, r = t.w;
+                // a lone tree's shadow grows with it; the layer's centre stands in for the camera
+                float2 grown = c.w > 0.5 ? TreeLoneGrowth(distance(t.xy, _ShadeLevel.xy)) : 1.0;
+                float h = t.z * grown.y, r = t.w * grown.x;
                 // on a slope the shadow stretches along its length by tan(e) / (tan(e) + the ground's rise away from the sun):
                 // shorter on a slope facing the sun, longer on one turned away
                 float tanE = s.z / max(sunH, 1e-4);

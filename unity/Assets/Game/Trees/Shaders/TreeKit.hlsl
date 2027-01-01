@@ -14,6 +14,7 @@ struct Tree
     float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
     float stem; // a generated stem's handover draw, 0..1 (TreeGpu.StemDraw); -1 on a detected crown
     float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
+    bool lone; // a conifer on open snow (OpenCrowns.Lone)
     uint trimBits; // the same 32 bits as packed: an extra kit's own fields
 };
 
@@ -24,11 +25,19 @@ struct Tree
 #define TREE_EXTRA_KITS 21u
 uint TreeExtraKit(TreeGpu g) { return (g.bits >> 16) & 255u; }
 
+// the camera the bands are measured from (also in the shadow pass)
+float3 _TreeLodCam;
+
+#include "TreeLone.hlsl"
+
 Tree UnpackTree(TreeGpu g)
 {
     Tree t;
     t.pos = g.pos;
-    t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32(g.hr >> 16);
+    t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32((g.hr >> 16) & 0x7fffu);
+    t.lone = (g.hr >> 31) != 0u;
+    float2 grown = t.lone ? TreeLoneGrowth(distance(t.pos, _TreeLodCam)) : 1.0;
+    t.r *= grown.x; t.h *= grown.y;
     t.yaw = (g.bits & 1023u) * (6.2831853 / 1024.0);
     t.species = (g.bits >> 10) & 15u; t.variant = (g.bits >> 14) & 3u;
     t.thin = ((g.bits >> 16) & 255u) / 256.0;
@@ -77,8 +86,6 @@ float4 TreeNearBand(uint species)
 }
 // past this (m from the camera) a LOD0 tree casts its shadow as LOD1's cones (TreeRenderer.fullCasters)
 float _TreeFullCasters;
-// the camera the bands are measured from (also in the shadow pass)
-float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)
 float _TreeThin;
 float2 _TreeFarEdge, _TreeLeanFar;

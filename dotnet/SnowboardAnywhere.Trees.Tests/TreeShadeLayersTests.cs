@@ -197,7 +197,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         {
             MinX = 1000, MinY = 2000, Size = 1000,
             Records = trees.SelectMany(t => new[] { t.x, t.y, 0f, t.h, 0f, 0f }).ToArray(),
-            Crown = trees.Select(t => t.crown).ToArray(),
+            Crown = trees.Select(t => t.crown).ToArray(), Lone = trees.Select(t => t.sp == 0).ToArray(),
             Species = trees.Select(t => t.sp).ToArray(),
         };
 
@@ -210,6 +210,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.AreEqual(new[] { 1500f, 2500f, 20f, 3f, 4f }, o.Take(5).ToArray(), "x, y, height, crown, species");
             Assert.AreEqual(0.25, o[5], 1e-6, "dz/dx");
             Assert.AreEqual(-0.5, o[6], 1e-6, "dz/dy");
+            Assert.AreEqual(0, o[7], "in a stand");
         }
 
         [Test]
@@ -222,6 +223,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.AreEqual(0, o[5], 1e-6, "a tree far west reads the grid's west edge, flat");
             Assert.AreEqual(2.5, o[6], 1e-3, "and far north its top square, rising (TS m - 2.001)");
             Assert.AreEqual((0f, 0f), (o[13], o[14]), "the corner tree in flat ground");
+            Assert.AreEqual((1f, 1f), (o[7], o[15]), "both alone, so their shadows grow with them");
         }
 
         [Test]

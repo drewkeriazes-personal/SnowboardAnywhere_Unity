@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.Trees
         public byte[] Species, Variant;
         /// <summary>drawn crown radius (m), yaw (rad), the impostor thinning draw 0..1, the crown's squared growth less one past the stems</summary>
         public float[] Crown, Yaw, Thin, Grow;
+        /// <summary>a conifer on open snow, which the shaders grow far off (TreeKit.hlsl TreeLoneGrowth)</summary>
+        public bool[] Lone;
         /// <summary>3 per tree: brightness and slight hue shift (r, g, b multipliers)</summary>
         public float[] Tint;
         /// <summary>3 per tree: (t, bare, hs) of the glade trim (TrimLean.TreeTrim); zero untrimmed</summary>
@@ -40,13 +42,14 @@ namespace SnowboardAnywhere.Game.Trees
         public TreeBurial Burial;
 
         /// <summary>
-        /// Lets go of what only the drawn instances take from the cell, once they are staged: the yaw, thinning, growth, tint
-        /// and variant. The records, crowns, species, trim and lean stay for the riders, the puffs and the snow wells.
+        /// Lets go of what only the drawn instances take from the cell, once they are staged: the yaw, thinning, growth, tint,
+        /// variant and lone flag. The records, crowns, species, trim and lean stay for the riders, the puffs and the snow wells.
         /// </summary>
         public void DropDrawn()
         {
             Variant = null;
             Yaw = Thin = Grow = Tint = null;
+            Lone = null;
         }
 
         public int Count => Records.Length / PackReader.RecordFloats;
@@ -168,7 +171,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         float[] Clear(float[] records) => Cut?.Clear(records) ?? records;
 
-        /// <summary>a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>)</summary>
+        /// <summary>a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>), and flagged when its ground is open</summary>
         void Widen(TreeCell c, StandCover cover)
         {
             var d = c.Records;
@@ -176,7 +179,9 @@ namespace SnowboardAnywhere.Game.Trees
             {
                 int o = i * PackReader.RecordFloats;
                 double closed = TrimLean.StandGate(cover.At(d[o], d[o + 1]));
-                c.Crown[i] = (float)OpenCrowns.Radius(TreeSpecies.All[c.Species[i]].Form, d[o + 3], c.Crown[i], closed);
+                var form = TreeSpecies.All[c.Species[i]].Form;
+                c.Crown[i] = (float)OpenCrowns.Radius(form, d[o + 3], c.Crown[i], closed);
+                c.Lone[i] = closed <= 0 && !TreeSpecies.LeafOff(form);
             }
         }
 
@@ -188,7 +193,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             var d = c.Records;
             int n = c.Count;
-            c.Species = new byte[n]; c.Variant = new byte[n]; c.Crown = new float[n]; c.Yaw = new float[n]; c.Tint = new float[n * 3];
+            c.Species = new byte[n]; c.Variant = new byte[n]; c.Crown = new float[n]; c.Lone = new bool[n]; c.Yaw = new float[n]; c.Tint = new float[n * 3];
             c.Thin = new float[n]; c.Trim = new float[n * 3];
             float zMin = float.PositiveInfinity, zMax = float.NegativeInfinity;
             for (int i = 0; i < n; i++)
