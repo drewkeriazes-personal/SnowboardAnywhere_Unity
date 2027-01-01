@@ -61,9 +61,6 @@ namespace SnowboardAnywhere.Game.Trees
     /// </summary>
     public sealed class TreeGenerator
     {
-        /// <summary>FEAT-303: the bins (m) the trim reads a tree's stand cover from</summary>
-        const double TRIM_BIN = 8;
-
         public readonly PackReader Pack;
         /// <summary>the contract's species: each one's crown ratio and the drawn clamp</summary>
         public readonly SpeciesRule Species;
@@ -78,6 +75,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>FEAT-337: stems in clumps (TS default); false scatters them evenly (`?evenstems`)</summary>
         public readonly bool Clumps;
         readonly HashSet<(int, int)> standCells;
+        readonly bool openCrowns;
         volatile TreeBurial burial;
 
         /// <summary>
@@ -86,8 +84,10 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public TreeBurial Burial { get => burial; set => burial = value; }
 
-        public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true, bool liftCut = true)
+        public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true, bool liftCut = true,
+            bool openCrowns = true)
         {
+            this.openCrowns = openCrowns;
             Pack = pack;
             Species = contract.Species;
             Widths = CrownWidths.Of(pack.Meta, contract.WidthStep);
@@ -169,6 +169,22 @@ namespace SnowboardAnywhere.Game.Trees
         float[] Clear(float[] records) => Cut?.Clear(records) ?? records;
 
         /// <summary>
+        /// a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>); one on a tree line keeps the
+        /// record's crown, so the way through stays as wide as it was
+        /// </summary>
+        void Widen(TreeCell c, StandCover cover)
+        {
+            var d = c.Records;
+            for (int i = 0; i < c.Count; i++)
+            {
+                int o = i * PackReader.RecordFloats;
+                double x = d[o], y = d[o + 1];
+                if (Lines != null && Lines.TrimAt(x, y) > 0) continue;
+                c.Crown[i] = (float)OpenCrowns.Radius(TreeSpecies.All[c.Species[i]].Form, d[o + 3], c.Crown[i], cover.At(x, y));
+            }
+        }
+
+        /// <summary>
         /// TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws. <paramref name="sink"/>: each tree's
         /// sink into the snowpack (null: none), which its trim line is raised by
         /// </summary>
@@ -194,28 +210,17 @@ namespace SnowboardAnywhere.Game.Trees
                 zMin = Math.Min(zMin, d[o + 2]); zMax = Math.Max(zMax, (float)(d[o + 2] + h));
             }
             c.ZMin = n > 0 ? zMin : 0; c.ZMax = n > 0 ? zMax : 0;
-            if (!trim || Lines == null || n == 0) return;
-            // FEAT-303: the trim's stand cover (crown cover over TRIM_BIN m bins), then each tree's trim and lean
-            int nb = (int)Math.Ceiling(c.Size / TRIM_BIN);
-            var area = new float[nb * nb];
-            int Bin(double v, double m) => (int)Math.Max(0, Math.Min(nb - 1, Math.Floor((v - m) / TRIM_BIN)));
-            for (int i = 0; i < n; i++)
-            {
-                int at = Bin(d[i * 6 + 1], c.MinY) * nb + Bin(d[i * 6], c.MinX);
-                area[at] = (float)(area[at] + Math.PI * c.Crown[i] * c.Crown[i]);
-            }
+            if (n == 0) return;
+            var cover = new StandCover(c);
+            if (openCrowns) Widen(c, cover);
+            if (!trim || Lines == null) return;
             var hit = new double[5];
             for (int i = 0; i < n; i++)
             {
                 double x = d[i * 6], y = d[i * 6 + 1], level = Lines.TrimAt(x, y);
                 if (level <= 0) continue;
-                int bx = Bin(x, c.MinX), by = Bin(y, c.MinY);
-                double a = 0;
-                int k = 0;
-                for (int q = Math.Max(0, by - 1); q <= Math.Min(nb - 1, by + 1); q++)
-                    for (int j = Math.Max(0, bx - 1); j <= Math.Min(nb - 1, bx + 1); j++) { a += area[q * nb + j]; k++; }
                 float sunk = sink?[i] ?? 0;
-                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3, sunk);
+                TrimLean.TreeTrim(level, TrimLean.StandGate(cover.At(x, y)), x, y, c.Trim, i * 3, sunk);
                 c.Lean = TrimLean.LineCanopy(Lines, x, y, c.Crown[i], c.Trim, i, c.Lean, n, hit);
                 // a crown that would lean into a lift's carriers stands straight
                 if (Cut != null && c.Lean != null && c.Lean[i * 2 + 1] > 0 && Cut.Reaches(x, y, d[i * 6 + 2] + sunk + d[i * 6 + 3],

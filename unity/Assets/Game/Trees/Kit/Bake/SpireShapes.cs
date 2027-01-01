@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             public double Low, Mid, High, TipUp;
             /// <summary>a bough's width over its reach</summary>
             public double Width = 1.2;
+            /// <summary>how far out the shaded middle hangs (shares of the crown)</summary>
+            public double Inside = 0.5;
             /// <summary>how far a LOD1 tier's points hang (crown radii)</summary>
             public double Hang;
             /// <summary>a LOD1 cone's reach over the boughs': a cone is solid where they are ragged, and must cover the same sky</summary>
@@ -35,7 +37,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             TreeForm.Spruce => new Habit { Boughs = 140, Low = 0.85, Mid = 0.8, High = 0.5, TipUp = 0.35, Hang = 0.35 },
             TreeForm.Fir => new Habit
             {
-                Boughs = 160, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Hang = 0.2, Solid = 0.85,
+                Boughs = 160, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.6, Inside = 0.6, Hang = 0.2, Solid = 0.85,
             },
             TreeForm.Douglas => new Habit { Boughs = 140, Low = 0.45, Mid = 0.3, High = -0.3, TipUp = 0.35, Width = 1.15, Hang = 0.2, Solid = 1.08 },
             TreeForm.Hemlock => new Habit { Boughs = 150, Low = 0.4, Mid = 0.4, High = 0.2, TipUp = -0.3, Width = 1.15, Hang = 0.3, Solid = 1.12 },
@@ -194,7 +196,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static void Middle(KitBuilder b, Tree tree, Rgb needle)
         {
             const int Tiers = 5, Sides = 3;
-            const double Inside = 0.5, Across = 1.5, Overlap = 1.35, Shade = 0.5;
+            const double Across = 1.5, Overlap = 1.35, Shade = 0.5;
             (b.HoldK, b.Kind) = (0, KitMesh.Plain);
             double foot = tree.Base + 0.02, step = (tree.Top - foot) / Tiers;
             for (int k = 0; k < Tiers; k++)
@@ -202,7 +204,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 {
                     double top = tree.Top - k * step, low = Math.Max(foot, top - step * Overlap), wide = tree.Reach(low);
                     double az = tree.Seed + k * 1.1 + j * Math.PI * 2 / Sides;
-                    double hung = tree.Reach(top) * Inside * 0.5, outward = wide * Inside - hung;
+                    double hung = tree.Reach(top) * tree.Habit.Inside * 0.5, outward = wide * tree.Habit.Inside - hung;
                     var from = new V3(Math.Cos(az) * hung, top, Math.Sin(az) * hung);
                     var dir = new V3(Math.Cos(az) * outward, low - top, Math.Sin(az) * outward);
                     Card(b, from, dir, Math.Sqrt(dir.LengthSq), wide * Across, 0, 0,

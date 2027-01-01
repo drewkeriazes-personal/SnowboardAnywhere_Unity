@@ -149,7 +149,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             var needle = Rgb.Hex(sp.Needles[0]).Lerp(Rgb.Hex(sp.Needles[1]), Clamp01(variant / 3.0 * 0.8 + r() * 0.2));
             needle = needle * (1 + (r() - 0.5) * 0.08);
-            if (!TreeSpecies.LeafOff(sp.Form)) needle = needle * TreeSpecies.NeedleDepth;
+            if (!TreeSpecies.LeafOff(sp.Form)) needle = needle * TreeSpecies.NeedleDepth(sp.Form);
             double cm = Or(cellMean[sp.Cells[0]]), dm = Or(cellMean[TreeSpecies.Dense]), bm = Or(barkMean[sp.BarkSwatch]);
             return new Tints { Needle = needle * (1 / cm), NeedleDense = needle * (1 / dm), Bark = Rgb.Hex(sp.Bark) * (1 / bm) };
         }

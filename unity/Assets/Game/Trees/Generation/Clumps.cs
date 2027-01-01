@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.Trees
                 if (TreeSpecies.LeafOff(s.Form)) continue;
                 shares += m[1];
                 foreach (uint hex in s.Needles)
-                    for (int c = 0; c < 3; c++) sum[c] += m[1] * TreeSpecies.NeedleDepth[c] * Linear((hex >> (16 - 8 * c)) & 255) / s.Needles.Length;
+                    for (int c = 0; c < 3; c++) sum[c] += m[1] * TreeSpecies.NeedleDepth(s.Form)[c] * Linear((hex >> (16 - 8 * c)) & 255) / s.Needles.Length;
             }
             return shares;
         }

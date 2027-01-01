@@ -47,7 +47,7 @@ Shader "Game/Trees/Clumps"
         #define W _ClumpW
         #define DMAX _ClumpDMax
         static const float HS_MIN = 0.75, HS_MAX = 1.25, STRETCH = 2.0, STRETCH_OVER = 3000.0;
-        static const float FAR_GAIN = 2.1, SNOW_K = 0.9, THIN_FULL = 0.6, SPEC_K = 0.25 * 3.14159265;
+        static const float FAR_GAIN = 1.9, SNOW_K = 0.9, THIN_FULL = 0.6, SPEC_K = 0.25 * 3.14159265;
         static const float CROWN_W = 5.0, CROWN_H = 16.0, CELL_PX = 2.4, TAPER = 0.8, GAP_TONE = 0.6, TONE_VAR = 0.35, SNOW_VAR = 1.0, SNOW_PEAK = 0.6;
 
         #ifdef CLUMP_CONSERVATIVE
@@ -186,7 +186,7 @@ Shader "Game/Trees/Clumps"
             scov = lerp(scov, clamp(scov * ((1.0 - 0.5 * SNOW_VAR) + SNOW_VAR * hc.x), 0.0, lerp(SNOW_PEAK, 1.0, heavy)) * lerp(inC, 1.0, 0.6 * heavy), dk);
             scov = lerp(scov, 1.0, BareSeeThrough(i.world - _WorldSpaceCameraPos));
             float gap = lerp(GAP_TONE, 1.0, 1.0 - self);
-            o.needle = albT * i.misc.y * FAR_GAIN * float3(1.1, 1.0, 1.0) * lerp(1.0, ((1.0 - TONE_VAR) + 2.0 * TONE_VAR * hc.z) * lerp(gap, 1.0, inC), dk);
+            o.needle = albT * i.misc.y * FAR_GAIN * lerp(1.0, ((1.0 - TONE_VAR) + 2.0 * TONE_VAR * hc.z) * lerp(gap, 1.0, inC), dk);
             o.alb = lerp(o.needle, TREE_SNOW_ALB, scov);
             // a crown this small is one soft shape to the sun, as an impostor's own small mips are: a full round side would leave
             // half of every crown black

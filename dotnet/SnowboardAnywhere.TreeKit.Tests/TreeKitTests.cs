@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
         {
             var sp = TreeSpecies.All[species];
             Rgb ours = Rgb.Hex(sp.Bark), ts = TsBark.TryGetValue(species, out uint bark) ? Rgb.Hex(bark) : ours;
-            double[] depth = TreeSpecies.LeafOff(sp.Form) ? new double[] { 1, 1, 1 } : TreeSpecies.NeedleDepth;
+            double[] depth = TreeSpecies.LeafOff(sp.Form) ? new double[] { 1, 1, 1 } : TreeSpecies.NeedleDepth(sp.Form);
             var k = new[] { ts.R / ours.R, ts.G / ours.G, ts.B / ours.B };
             var col = (float[])m.Col.Clone();
             double barkTop = TreeAtlas.BarkRect(0, 0).V1;
