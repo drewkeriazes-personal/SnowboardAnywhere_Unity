@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -136,7 +137,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             string before = Borrowed();
             int fur = Furs();
+            var game = Drawing();
+            var (at, turn, fov) = (game.transform.position, game.transform.rotation, game.fieldOfView);
             yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
+            Assert.AreEqual((at, turn, fov), (game.transform.position, game.transform.rotation, game.fieldOfView),
+                "the picture of the mountain is taken and the game's camera put back");
             Assert.AreEqual(DisplayStyle.None, _app.Menu.el.style.display.value, "the menu steps out");
 
             var gear = Room;
@@ -184,10 +189,20 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
 
             var walls = GameObject.Find(RoomObject).transform;
+            Assert.AreEqual("mountain picture", walls.Find("picture").GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap").name);
+            // the stove's own half width and depth, and the length of his hair
+            Vector3 facing = GearRoomShell.FireFacing, side = Vector3.Cross(Vector3.up, facing), stove = GearRoomShell.Fire - facing * 0.27f;
+            var bones = mug.root.GetComponentsInChildren<Transform>();
+            foreach (string limb in new[] { "LArm", "LFore", "LHand", "LThigh", "LShin", "LFoot" })
+            {
+                var from = walls.InverseTransformPoint(bones.First(t => t.name == limb).position) - stove;
+                float ahead = Mathf.Abs(Vector3.Dot(from, facing)), along = Mathf.Abs(Vector3.Dot(from, side));
+                Assert.That(ahead > 0.29f + 0.1f || along > 0.35f + 0.1f, $"the yeti's {limb} is clear of the stove");
+            }
             Transform Wall(string mesh) => walls.Find("wall " + mesh);
             foreach (string piece in new[] { "Board_Plain", "Board_MountainRepair", "Board_RetroStripes", "Board_NightMoon",
                 "Board_TwinSuns",
-                "Board_TealLeaves",                 "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
+                "Board_TealLeaves", "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
                 Assert.NotNull(Wall(piece), $"{piece} is in the room");
             Click("Board_NightMoon");
             Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board past him");

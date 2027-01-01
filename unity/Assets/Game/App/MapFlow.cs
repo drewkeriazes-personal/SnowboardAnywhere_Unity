@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Sim;
@@ -74,6 +75,20 @@ namespace SnowboardAnywhere.Game.App
             _scene.Sky.Overview = on;
             if (on) _pisteWhileRiding = _scene.PisteLines;
             _scene.PisteLines = on || _pisteWhileRiding;
+        }
+
+        /// <summary>the 3D map's view of the mountain as a picture, without its marks; the caller destroys it</summary>
+        public RenderTexture Picture(int width, int height)
+        {
+            var picture = new RenderTexture(new RenderTextureDescriptor(width, height, RenderTextureFormat.ARGB32, 24)
+            {
+                sRGB = true, useMipMap = true, autoGenerateMips = true,
+            }) { name = "mountain picture", anisoLevel = 8 };
+            bool overview = _scene.Sky.Overview;
+            _scene.Sky.Overview = true;
+            try { Screen.mountain.Snap(cam => CameraPicture.Render(cam, picture)); }
+            finally { _scene.Sky.Overview = overview; }
+            return picture;
         }
 
         /// <summary>"or drop in from the map" on the menu: the mode the ride starts in (an Outrun waits for the map to close)</summary>

@@ -169,6 +169,24 @@ namespace SnowboardAnywhere.Game.UI.Map
             x = q.X, y = q.Y, h = q.Yaw * 180 / Math.PI, pitch = q.Pitch * 180 / Math.PI, fov = MountainOrbit.Fov, eye = q.Z - orbit.Ground(q.X, q.Y),
         }, orbit.Ground);
 
+        /// <summary>draw the whole mountain once from <see cref="MountainOrbit.Portrait"/>, the camera then put back as it was</summary>
+        public void Snap(Action<Camera> draw)
+        {
+            var cam = p.cam;
+            var (at, turn) = (cam.transform.position, cam.transform.rotation);
+            var (fov, near, far, lens) = (cam.fieldOfView, cam.nearClipPlane, cam.farClipPlane, cam.usePhysicalProperties);
+            try
+            {
+                Place(orbit.Portrait());
+                draw(cam);
+            }
+            finally
+            {
+                cam.transform.SetPositionAndRotation(at, turn);
+                (cam.fieldOfView, cam.nearClipPlane, cam.farClipPlane, cam.usePhysicalProperties) = (fov, near, far, lens);
+            }
+        }
+
         Vector2 Size => new Vector2(el.layout.width > 0 ? el.layout.width : Screen.width, el.layout.height > 0 ? el.layout.height : Screen.height);
 
         /// <summary>a pack point on the panel, or null behind the camera or past its far plane</summary>
