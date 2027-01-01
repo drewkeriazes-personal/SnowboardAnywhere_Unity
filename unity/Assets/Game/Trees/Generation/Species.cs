@@ -71,6 +71,12 @@ namespace SnowboardAnywhere.Game.Trees
         public static int Count => All.Length;
 
         /// <summary>
+        /// What the <see cref="Species.Needles"/> colours are multiplied by (linear red, green, blue) wherever a needle is drawn,
+        /// near or far: a winter conifer across open snow is close to black, its green more blue than yellow
+        /// </summary>
+        public static readonly double[] NeedleDepth = { 0.55, 0.58, 0.66 };
+
+        /// <summary>
         /// How much of the sun a crown of this form takes (TS world/TreeShade.ts DARK): leafless aspen, bare hardwood and
         /// snags let most of it through, lodgepole and limber pine's open crowns some
         /// </summary>

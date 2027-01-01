@@ -177,7 +177,7 @@ Shader "Game/Trees/Clumps"
             nb.x *= i.misc.z;
             float3 n = normalize(i.r * nb.x + float3(0, 1, 0) * nb.y + i.b * nb.z);
             float load = i.snow.x * (1.0 - _TreeSnow.y * saturate(dot(n.xz, sunDir.xz) * 1.5) * (1.0 - i.snow.y));
-            float scov = (load < 0.5 ? sm.r * load * 2.0 : lerp(sm.r, sm.g, load * 2.0 - 1.0)) * SNOW_K;
+            float scov = TreeFarSnow(sm.r, sm.g, load) * SNOW_K;
             scov = lerp(scov, max(scov, sm.g), i.snow.y);
             float dk = mk;
             float heavy = smoothstep(0.45, 0.9, load);

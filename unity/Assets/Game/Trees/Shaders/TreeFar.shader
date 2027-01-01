@@ -131,7 +131,7 @@ Shader "Game/Trees/Far"
                 Light sun = GetMainLight();
                 sun.color *= lit.sun;
                 float load = i.snow.x * (1.0 - _TreeSnow.y * saturate(dot(n.xz, sun.direction.xz) * 1.5) * (1.0 - i.snow.y));
-                float cov = load < 0.5 ? m.r * load * 2.0 : lerp(m.r, m.g, load * 2.0 - 1.0);
+                float cov = TreeFarSnow(m.r, m.g, load);
                 cov = a.a > 0.5 ? lerp(cov, m.b, i.snow.y) : 1.0;
                 cov = lerp(cov, 1.0, BareSeeThrough(i.positionWS - _WorldSpaceCameraPos));
                 float3 needle = a.rgb * i.tint * FAR_GAIN;

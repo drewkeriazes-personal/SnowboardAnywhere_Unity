@@ -43,16 +43,22 @@ namespace SnowboardAnywhere.TreeKit.Tests
         /// <summary>the bark colours that are not TS's: aspen's cream and lodgepole's grey, as TS has them (species.ts)</summary>
         static readonly Dictionary<int, uint> TsBark = new Dictionary<int, uint> { [1] = 0xd9d8cf, [4] = 0x6b5a44 };
 
-        /// <summary>the mesh with its bark's colour put back to TS's, so every other term of the colour is still compared</summary>
-        static KitMesh InTsBark(KitMesh m, int species)
+        /// <summary>the mesh with its bark's and needles' colours put back to TS's, so every other term is still compared</summary>
+        static KitMesh InTsColours(KitMesh m, int species)
         {
-            if (!TsBark.TryGetValue(species, out uint bark)) return m;
-            Rgb ts = Rgb.Hex(bark), ours = Rgb.Hex(TreeSpecies.All[species].Bark);
+            var sp = TreeSpecies.All[species];
+            Rgb ours = Rgb.Hex(sp.Bark), ts = TsBark.TryGetValue(species, out uint bark) ? Rgb.Hex(bark) : ours;
+            double[] depth = TreeSpecies.LeafOff(sp.Form) ? new double[] { 1, 1, 1 } : TreeSpecies.NeedleDepth;
             var k = new[] { ts.R / ours.R, ts.G / ours.G, ts.B / ours.B };
             var col = (float[])m.Col.Clone();
             double barkTop = TreeAtlas.BarkRect(0, 0).V1;
+            var dead = TreeAtlas.CellRect(TreeSpecies.Dead);
             for (int i = 0; i < m.VertexCount; i++)
-                if (m.Uv[i * 2 + 1] <= barkTop) for (int c = 0; c < 3; c++) col[i * 3 + c] = (float)(col[i * 3 + c] * k[c]);
+            {
+                double u = m.Uv[i * 2], v = m.Uv[i * 2 + 1];
+                if (u >= dead.U0 && u <= dead.U1 && v >= dead.V0 && v <= dead.V1) continue; // a dead twig has its own grey
+                for (int c = 0; c < 3; c++) col[i * 3 + c] = (float)(col[i * 3 + c] * (v <= barkTop ? k[c] : 1 / depth[c]));
+            }
             return new KitMesh
             {
                 Pos = m.Pos, Nor = m.Nor, Uv = m.Uv, Col = col, Hold = m.Hold,
@@ -73,7 +79,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 int s = (int)(double)m["species"], v = (int)(double)m["variant"], lod = (int)(double)m["lod"];
                 if (Array.IndexOf(SpireShapeTests.Built, s) >= 0) continue;
                 compared++;
-                var k = InTsBark((lod == 0 ? l0 : l1)[s][v], s);
+                var k = InTsColours((lod == 0 ? l0 : l1)[s][v], s);
                 string at = $"species {s} variant {v} lod{lod}";
                 Assert.AreEqual((double)m["vertices"], k.VertexCount, at + " vertices");
                 Assert.AreEqual((double)m["indices"], k.Idx.Length, at + " indices");
