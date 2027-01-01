@@ -24,13 +24,13 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the middle of the window's glass</summary>
         public static readonly Vector3 Window = new Vector3((WindowLeft + WindowRight) / 2, (Sill + WindowTop) / 2, Back);
         /// <summary>the fire's mouth, the way it faces, and the lamp's flame</summary>
-        public static readonly Vector3 Fire = new Vector3(2.02f, 0.5f, 1.5f), FireFacing = new Vector3(-0.8f, 0, -0.6f),
+        public static readonly Vector3 Fire = new Vector3(2.2f, 0.5f, 1.3f), FireFacing = new Vector3(-0.8f, 0, -0.6f),
             Lantern = new Vector3(1.14f, 2.06f, -1.3f);
         /// <summary>where the stand for the board he rides is, on the floor: the lamp hangs a little in front of it, to light its
         /// face</summary>
         public static readonly Vector3 Stand = new Vector3(1.6f, 0, -1.3f);
-        /// <summary>the foot of the yeti's stump, and its height (m)</summary>
-        public static readonly Vector3 Seat = new Vector3(1.42f, 0, 2.3f);
+        /// <summary>the foot of the yeti's stump, clear of the stove by his knee and its hair, and its height (m)</summary>
+        public static readonly Vector3 Seat = new Vector3(1.34f, 0, 2.45f);
         public const float SeatHeight = 0.42f;
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
@@ -84,10 +84,12 @@ namespace SnowboardAnywhere.Game.Props
 
         /// <summary>
         /// The upload in named steps, one a frame, so opening the room never holds a frame for all of it. `view` is the
-        /// picture outside (its owner frees it), `name` the resort's for the sign.
+        /// picture outside (its owner frees it), `mountain` the one framed over the shelf (the
+        /// room's own from here), `name` the resort's for the sign.
         /// </summary>
-        public IEnumerable<string> Place(Transform parent, Texture view, string name)
+        public IEnumerable<string> Place(Transform parent, Texture view, Texture mountain, string name)
         {
+            Made(mountain);
             var texture = Made(new Texture2D(GearRoomPaint.Width, GearRoomPaint.Height, TextureFormat.RGBA32, true)
             {
                 name = "gear room", anisoLevel = 8, wrapMode = TextureWrapMode.Clamp,
@@ -117,11 +119,13 @@ namespace SnowboardAnywhere.Game.Props
             sign.Sheet(new Vector3(0.78f, 2.4f, Back - 0.105f), new Vector3(1.3f, 0, 0), new Vector3(0, 0.26f, 0), new Rect(0, 0, 1, 1));
             Part(parent, "sign", sign, false, PropMaterial.Lit("gear room sign", "#ffffff", 0.8f, 0, Made(Sign(name))));
             yield return "sign";
-            var map = new SolidMesh();
-            map.Sheet(V(HalfWidth - 0.085f, MapY - MapTall / 2, ShelfZ + MapWide / 2), V(0, 0, -MapWide), V(0, MapTall, 0), new Rect(0,
-                0, 1, 1));
-            Part(parent, "map", map, false, PropMaterial.Lit("gear room map", "#ffffff", 0.6f, 0, Made(TrailMap())));
-            yield return "map";
+            var picture = new SolidMesh();
+            picture.Sheet(V(HalfWidth - 0.085f, PictureY - PictureTall / 2, ShelfZ + PictureWide / 2), V(0, 0, -PictureWide),
+                V(0, PictureTall, 0), new Rect(0, 0, 1, 1));
+            // a little of its own light, as if a lamp were over it: the wall there is in the shade
+            Part(parent, "picture", picture, false, PropMaterial.Lit("gear room picture", "#ffffff", 0.6f, 0, mountain, "#ffffff", mountain,
+                0.4f));
+            yield return "picture";
         }
 
         /// <summary>free the meshes, textures and materials</summary>

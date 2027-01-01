@@ -6,11 +6,15 @@ using Tile = SnowboardAnywhere.Game.Props.GearRoomPaint.Tile;
 
 namespace SnowboardAnywhere.Game.Props
 {
-    /// <summary>What hangs round the gear room's rack: old skis, trail markers, a map, the waxing shelf and a string of bulbs.</summary>
+    /// <summary>What hangs round the gear room's rack: trail markers, a picture of the mountain, the waxing shelf and a string of
+    /// bulbs.</summary>
     public sealed partial class GearRoomShell
     {
-        /// <summary>the middle of the shelf over the logs, and the map above it (m)</summary>
-        const float ShelfZ = -0.3f, ShelfY = 1.06f, MapY = 1.98f, MapWide = 0.74f, MapTall = 0.5f;
+        /// <summary>
+        /// the middle of the logs, the shelf and the picture over them, between the boards and the post, and the picture's own
+        /// height and size (m)
+        /// </summary>
+        const float ShelfZ = -0.2f, ShelfY = 1.06f, PictureY = 1.98f, PictureWide = 0.78f, PictureTall = 0.52f;
 
         void BuildShelf()
         {
@@ -34,15 +38,14 @@ namespace SnowboardAnywhere.Game.Props
             Slab(Coat.Of(Surface.Rubber, "#c9a86a", true), V(near, top + 0.02f, ShelfZ + 0.29f), V(0.085f, 0, 0), V(0, 0.04f, 0), V(0, 0,
                 0.125f));
             Markers(wall);
-            Skis(wall);
-            // the map's frame
+            // the picture's frame
             var frame = Hewn.Times(0.8);
             foreach (int s in new[] { -1, 1 })
             {
-                Slab(frame, V(wall - 0.018f, MapY + s * (MapTall / 2 + 0.018f), ShelfZ), V(0.045f, 0, 0), V(0, 0.045f, 0), V(0, 0,
-                    MapWide + 0.08f), 0.006f);
-                Slab(frame, V(wall - 0.018f, MapY, ShelfZ + s * (MapWide / 2 + 0.018f)), V(0.045f, 0, 0), V(0, MapTall, 0), V(0, 0,
-                    0.045f), 0.006f);
+                Slab(frame, V(wall - 0.018f, PictureY + s * (PictureTall / 2 + 0.018f), ShelfZ), V(0.045f, 0, 0), V(0, 0.045f, 0), V(0, 0,
+                    PictureWide + 0.08f), 0.006f);
+                Slab(frame, V(wall - 0.018f, PictureY, ShelfZ + s * (PictureWide / 2 + 0.018f)), V(0.045f, 0, 0),
+                    V(0, PictureTall, 0), V(0, 0, 0.045f), 0.006f);
             }
         }
 
@@ -78,31 +81,6 @@ namespace SnowboardAnywhere.Game.Props
             Square(2, black, 0.07f, 0.014f, 45);
         }
 
-        /// <summary>a pair of old wooden skis crossed over the rack, their tips turned up off the wall</summary>
-        void Skis(float wall)
-        {
-            const float y = 2.2f, z = -1.65f, half = 0.84f, lean = 11;
-            foreach (int s in new[] { -1, 1 })
-            {
-                var along = Quaternion.Euler(s * lean, 0, 0) * Vector3.forward;
-                var up = Vector3.Cross(Vector3.left, along);
-                Vector3 mid = V(wall - (s > 0 ? 0.018f : 0.036f), y, z), out1 = Vector3.left;
-                var coat = Coat.Of(Surface.Timber, s > 0 ? "#a5622f" : "#8f4f27", true);
-                Slab(coat, mid, along * half * 2, up * 0.078f, out1 * 0.014f);
-                // the tip, in short lengths each further off the wall and narrower
-                Vector3 at = mid + along * half;
-                const int steps = 7;
-                for (int i = 1; i <= steps; i++)
-                {
-                    var step = (along + out1 * (0.09f * i)).normalized * 0.03f;
-                    float wide = 0.078f * Mathf.Sqrt(1 - Mathf.Pow((i - 0.5f) / steps, 3));
-                    Slab(coat, at + step / 2, step * 1.25f, up * wide, Vector3.Cross(step.normalized, up) * 0.013f, 0.002f);
-                    at += step;
-                }
-                Slab(Iron, mid + out1 * 0.016f, along * 0.12f, up * 0.086f, out1 * 0.018f);
-            }
-        }
-
         /// <summary>small bulbs on a slack wire along the eaves of both walls</summary>
         void BuildBulbs()
         {
@@ -127,47 +105,6 @@ namespace SnowboardAnywhere.Game.Props
                     }, GearRoomPaint.Point(Tile.Glow));
                 }
             }
-        }
-
-        /// <summary>a trail map painted as the old ones are: a peak under a blue sky, its bowls shaded, runs down it in three
-        /// colours</summary>
-        static Texture2D TrailMap()
-        {
-            const int w = 592, h = 400;
-            var c = new Canvas2D(w, h);
-            for (int y = 0; y < h; y++) c.FillRect(0, y, w, 1, Color32.Lerp(Canvas2D.Hex("#4f93cf"), Canvas2D.Hex("#dcebf3"),
-                y / (h * 0.6f)));
-            Vector2 P(float x, float y) => new Vector2(x * w, y * h);
-            void Peak(float x, float top, float half, string lit, string shade)
-            {
-                c.FillPath(Canvas2D.Hex(lit), P(x, top), P(x + half, 1), P(x - half, 1));
-                c.FillPath(Canvas2D.Hex(shade), P(x, top), P(x + half, 1), P(x + half * 0.25f, 1), P(x + half * 0.13f, top + 0.3f),
-                    P(x - half * 0.06f, top + 0.16f));
-            }
-            Peak(0.14f, 0.34f, 0.4f, "#e6eff6", "#a9c3da");
-            Peak(0.86f, 0.3f, 0.42f, "#e6eff6", "#a9c3da");
-            Peak(0.5f, 0.12f, 0.62f, "#f8fbfd", "#bdd2e5");
-            // trees thicken toward the foot, and leave the runs open
-            for (int i = 0; i < 900; i++)
-            {
-                float y = 0.5f + 0.5f * Mathf.Sqrt(GearRoomPaint.Hash(i, 31)), x = GearRoomPaint.Hash(i, 37), s = 0.012f + 0.01f * y;
-                if (Mathf.Abs(Mathf.Sin(x * 17 + y * 4)) < 0.34f) continue;
-                c.FillPath(Canvas2D.Hex(i % 3 == 0 ? "#2f5a45" : "#3f6f55"), P(x, y - s * 2), P(x + s * 0.55f, y), P(x - s * 0.55f, y));
-            }
-            var runs = new[] { ("#1f8a4c", 0.44f, -0.34f), ("#1f5fb8", 0.47f, -0.14f), ("#17171a", 0.5f, 0.02f), ("#1f5fb8", 0.53f,
-                0.18f), ("#1f8a4c", 0.56f, 0.36f) };
-            foreach (var (colour, from, to) in runs)
-            {
-                Vector2 Run(float t) => P(from + to * t + 0.022f * Mathf.Sin(t * 13 + from * 40) * (0.3f + t), 0.24f + 0.68f * t);
-                for (int i = 0; i < 40; i++)
-                {
-                    Vector2 a = Run(i / 40f), b = Run((i + 1) / 40f), n = new Vector2(a.y - b.y, b.x - a.x).normalized * 2.6f;
-                    c.FillPath(Canvas2D.Hex(colour), a - n, b - n, b + n, a + n);
-                }
-            }
-            c.FillRect(0, h * 0.925f, w, h * 0.075f, Canvas2D.Hex("#f3ecdb"));
-            c.StrokeRect(5, 5, w - 10, h - 10, 4, Canvas2D.Hex("#f3ecdb"));
-            return c.ToTexture("gear room map", 4);
         }
     }
 }

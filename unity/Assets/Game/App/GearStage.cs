@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.App
             if (stop == GearStop.Board && _rider?.Discipline != Discipline.Ski) return new Shot(-1.2f, 1.3f, -1.38f, 1.6f, 1.02f, -1.3f,
                 50);
             if (stop == GearStop.Board) stop = GearStop.Rider;
-            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.36f, 1.1f, 0.6f, 47);
+            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.28f, 1.1f, 0.6f, 47);
             if (stop == GearStop.Goggles) return new Shot(-0.65f, 1.62f, -1, -0.38f, 1.55f, 1.5f, 42);
             switch (part)
             {
@@ -149,9 +149,9 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the shell onto the GPU, a step a frame, then the rider posed and everything on the room's layer</summary>
-        public IEnumerable<string> Place(Texture view, string resort)
+        public IEnumerable<string> Place(Texture view, Texture mountain, string resort)
         {
-            foreach (string step in _shell.Place(_root, view, resort)) yield return step;
+            foreach (string step in _shell.Place(_root, view, mountain, resort)) yield return step;
             foreach (string step in _wall.Hang()) yield return step;
             _stand = new GearStand(_root, _shell.Built, _lamp, _fill);
             Yeti = new GearYeti(_root, _shell.Mug, Camera);

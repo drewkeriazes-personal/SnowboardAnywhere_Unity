@@ -92,16 +92,29 @@ namespace SnowboardAnywhere.Game.Props
             _built.Turned(a.ToFloat3(), along.ToFloat3(), new (double, double)[] { (rim, len), (0, len) }, sides, end);
         }
 
-        /// <summary>split logs stacked along the right wall, their cut ends toward the room</summary>
+        /// <summary>logs in an iron rack under the shelf, each row in the hollows of the last, their cut ends in one plane</summary>
         void BuildLogs()
         {
-            for (int row = 0; row < 5; row++)
-                for (int i = 0; i < 7 - row % 2; i++)
+            const float radius = 0.074f, pitch = 0.151f, rise = 0.131f, foot = 0.07f, face = HalfWidth - 0.48f, wall = HalfWidth - 0.07f;
+            const int across = 5, rows = 5;
+            for (int row = 0; row < rows; row++)
+            {
+                int n = across - row % 2;
+                for (int i = 0; i < n; i++)
                 {
-                    float z = -0.95f + 0.17f * i + 0.085f * (row % 2) + Next(-0.01f, 0.01f), y = 0.085f + 0.148f * row, len =
-                        Next(0.36f, 0.44f);
-                    Log(V(HalfWidth - 0.06f - len, y, z), V(len, 0, 0), Next(0.07f, 0.082f), 12);
+                    float inset = Next(0, 0.012f);
+                    Log(V(face + inset, foot + radius + rise * row, ShelfZ + pitch * (i - (n - 1) / 2f)), V(wall - face - inset, 0, 0),
+                        radius * Next(0.95f, 1), 16);
                 }
+            }
+            const float half = pitch * across / 2 + 0.014f, high = foot + 2 * radius + rise * (rows - 1) + 0.04f;
+            foreach (float x in new[] { face + 0.07f, wall - 0.07f })
+            {
+                Bar(Iron, V(x, foot - 0.014f, ShelfZ - half), V(x, foot - 0.014f, ShelfZ + half), 0.012f);
+                foreach (int s in new[] { -1, 1 }) Bar(Iron, V(x, 0, ShelfZ + s * half), V(x, high, ShelfZ + s * half), 0.012f);
+            }
+            foreach (int s in new[] { -1, 1 })
+                Bar(Iron, V(face + 0.07f, high, ShelfZ + s * half), V(wall - 0.07f, high, ShelfZ + s * half), 0.012f);
         }
 
         /// <summary>a big sawn stump by the fire, the yeti's seat</summary>

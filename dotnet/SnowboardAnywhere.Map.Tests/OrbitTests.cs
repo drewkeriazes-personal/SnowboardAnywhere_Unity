@@ -55,6 +55,20 @@ namespace SnowboardAnywhere.Map.Tests
         }
 
         [Test]
+        public void ThePortraitIsTheWholeMountainWhereverTheViewIs()
+        {
+            var o = new FakeMountain().Orbit(FakeMountain.Zone("Z", 10, 10));
+            var home = o.Pose();
+            var before = o.Portrait();
+            o.Steer(1, 1, 1, 1, 1, 0.5);
+            var view = o.Pose();
+            Assert.AreEqual(before, o.Portrait(), "the picture is not of where the map was left");
+            Assert.AreEqual(view, o.Pose(), "and taking it does not move the map");
+            Assert.AreEqual(home.Yaw, before.Yaw, "from the side its lifts are seen from");
+            Assert.Greater(before.Pitch, home.Pitch, "lower, for some sky");
+        }
+
+        [Test]
         public void SteerTurnsAndClampsPitchAndZoom()
         {
             var o = new FakeMountain().Orbit();

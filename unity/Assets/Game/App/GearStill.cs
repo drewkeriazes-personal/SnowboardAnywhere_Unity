@@ -156,7 +156,9 @@ namespace SnowboardAnywhere.Game.App
                 yield return Shot($"spin-{i}");
             }
             yield return From(stage, new Vector3(0.9f, 1.3f, -1.9f), new Vector3(3.4f, 1.2f, -1.95f), "rack-close");
-            yield return From(stage, new Vector3(1.6f, 1.5f, -0.3f), new Vector3(3.4f, 1.45f, -0.3f), "shelf-close");
+            yield return From(stage, new Vector3(1.3f, 1.3f, -0.45f), new Vector3(3.4f, 1.12f, -0.3f), "shelf-close");
+            yield return From(stage, new Vector3(2.1f, 1.9f, -0.35f), new Vector3(3.4f, 1.9f, -0.3f), "picture-close");
+            yield return From(stage, new Vector3(2.3f, 1.75f, 0.2f), new Vector3(1.85f, 0.5f, 1.75f), "yeti-and-stove-close");
             yield return From(stage, new Vector3(0.1f, 1.75f, -2), new Vector3(1.3f, 1.9f, -1.3f), "lamp-close");
             yield return From(stage, new Vector3(0.9f, 1.5f, 0.1f), new Vector3(2.6f, 0.7f, 2), "stove-close");
             screen.Pick("outfit.boots", "strapless");
