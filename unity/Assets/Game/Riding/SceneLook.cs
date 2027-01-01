@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float FpShake { get; private set; }
         /// <summary>Reduce motion: the rider's balancing is half as big, and still when he is centred</summary>
         public bool CalmRider { get; private set; }
+        /// <summary>how long his body takes to sway from edge to edge (s), 0 none</summary>
+        public float BodySway { get; private set; }
         public float LookSpeed { get; private set; }
         public bool InvertLookY { get; private set; }
         public bool SeeThroughTrees { get; private set; }
@@ -114,6 +116,7 @@ namespace SnowboardAnywhere.Game.Riding
                 GrindCam = SettingsRows.GrindCam(s) && !reduceMotion,
                 FpShake = reduceMotion ? 0 : (float)s.num("fpShake"),
                 CalmRider = reduceMotion,
+                BodySway = SettingsRows.BodySway(s) ? (float)SettingsRows.BodySwayTime(s) : 0,
                 LookSpeed = (float)s.num("lookSens"),
                 InvertLookY = s.on("invertLookY"),
                 SeeThroughTrees = s.on("seeThroughTrees"),

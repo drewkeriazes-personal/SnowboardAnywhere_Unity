@@ -26,11 +26,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the knees and the waist, before the hips are held over the deck</summary>
         void BalanceShift(Pose p, SimRider r, float dt, bool free)
         {
+            balance.ChestStays = Sway.Wait;
             balance.Step(r.BodyWeight, Facing, free, dt);
             var b = balance.Now;
             p.hipsY -= b.Drop;
             // the pelvis faces the toes: + about its x lifts the chest back, and + about its z rolls it to the nose
-            waist = Euler(-b.Pitch, 0, b.Roll);
+            waist = Euler(-(b.Pitch + Sway.Chest), 0, b.Roll);
         }
 
         void BalanceReach(Pose p)

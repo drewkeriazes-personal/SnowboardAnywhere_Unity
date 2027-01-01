@@ -21,6 +21,7 @@
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" Link="LeadTune.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Follow.cs" Link="Follow.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BoardFollow.cs" Link="BoardFollow.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BodySway.cs" Link="BodySway.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BalanceBody.cs" Link="BalanceBody.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/SkateStride.cs" Link="SkateStride.cs" />
   </ItemGroup>

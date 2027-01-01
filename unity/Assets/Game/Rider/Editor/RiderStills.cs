@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             /// `share` of it has run (of the foot's way out or in, or of the stroke), on his third stroke or later
             /// </summary>
             public string skate;
+            /// <summary>he rides one edge, then steers to this side (+1 his toes, -1 his heels) and is shot `frames` frames later</summary>
+            public int swing;
             public float share;
             public bool glide;
         }
@@ -109,6 +111,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     lookY = 0.5f;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} sim at y {1:F2} m, speed {2:F2} m/s, crashed {3}, ragdoll {4}, recover {5:F2} s",
                         s.name, cr.Y, cr.Speed, cr.Crashed > 0, view.Tumble.active, view.Tumble.recoverT));
+                }
+                else if (s.swing != 0)
+                {
+                    var wr = Swinging(s, view, out slope);
+                    at = WorldFrame.ToUnity(wr.X, wr.Y, wr.Z);
+                    Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} board {1:F2}, body {2:F2}, chest {3:F2} rad, foot gap {4:F4} m",
+                        s.name, view.BoardRollDrawn, view.LeanAngle, view.Sway.Chest, view.FootGap));
                 }
                 else if (!string.IsNullOrEmpty(s.skate))
                 {
@@ -191,6 +200,28 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             r.Crash(1.3);
             for (int i = 0; i < s.frames; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
             slope = Snow(s.deg);
+            return r;
+        }
+
+        /// <summary>he goes from edge to edge on a groomed 10 degrees, the swing starting as he crosses the fall line</summary>
+        static Rider Swinging(State s, RiderView view, out GameObject slope)
+        {
+            const float deg = 10;
+            var g = new PlaneGround(deg);
+            var r = new Rider(g, null) { SnowTriggers = SnowTriggers.Dig };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, 0);
+            r.Vy = r.Speed = s.speed;
+            view.Ground = g;
+            var input = new SnowboardAnywhere.Sim.Input { Steer = s.swing };
+            for (int i = 0; i < 40 + 60 + s.frames; i++)
+            {
+                if (i == 40) input.Steer = -s.swing;
+                if (i == 100) input.Steer = s.swing;
+                r.Update(1 / 60.0, input);
+                view.Update(r, 1 / 60f, false, false);
+            }
+            slope = Snow(deg);
             return r;
         }
 

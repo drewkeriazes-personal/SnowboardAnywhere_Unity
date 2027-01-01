@@ -52,6 +52,7 @@ namespace SnowboardAnywhere.Game.Riding
             _grindCam = look.GrindCam;
             _view.CalmBalance = look.CalmRider;
             _vfx.ReduceMotion = look.CalmRider;
+            ApplyLead();
             (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
