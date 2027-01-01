@@ -36,10 +36,14 @@ Tree UnpackTree(TreeGpu g)
     t.pos = g.pos;
     t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32((g.hr >> 16) & 0x7fffu);
     t.lone = (g.hr >> 31) != 0u;
-    float2 grown = t.lone ? TreeLoneGrowth(distance(t.pos, _TreeLodCam)) : 1.0;
-    t.r *= grown.x; t.h *= grown.y;
     t.yaw = (g.bits & 1023u) * (6.2831853 / 1024.0);
     t.species = (g.bits >> 10) & 15u; t.variant = (g.bits >> 14) & 3u;
+    if (t.species < TREE_EXTRA_SPECIES)
+    {
+        float away = distance(t.pos, _TreeLodCam);
+        float2 grown = t.lone ? TreeLoneGrowth(away) : TreeStandGrowth(away);
+        t.r *= grown.x; t.h *= grown.y;
+    }
     t.thin = ((g.bits >> 16) & 255u) / 256.0;
     t.grow = (g.bits >> 24) / 16.0;
     t.tint = 0.85 + 0.3 / 255.0 * float3(g.tint & 255u, (g.tint >> 8) & 255u, (g.tint >> 16) & 255u);

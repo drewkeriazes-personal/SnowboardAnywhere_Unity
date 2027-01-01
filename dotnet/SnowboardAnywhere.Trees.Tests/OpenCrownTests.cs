@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                     if (a.Trim[i * 3 + 1] == 0 && a.Trim[i * 3] > 0.98f)
                         Assert.That(a.Crown[i], Is.EqualTo(b.Crown[i]).Within(0.05), "a tree on a line");
                     if (a.Lone[i]) Assert.That(a.Trim[i * 3], Is.EqualTo(0), "a cut tree is not alone");
-                    Assert.That(b.Lone[i], Is.False, "TS grows none");
+                    Assert.That(b.Lone[i], Is.False, "off: none is alone");
                 }
             }
             Assert.That(wider, Is.GreaterThan(0), "the synth pack has open trees");

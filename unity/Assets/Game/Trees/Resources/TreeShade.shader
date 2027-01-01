@@ -53,8 +53,9 @@ Shader "Hidden/SnowboardAnywhere/TreeShade"
                 float2 side = float2(-away.y, away.x);
                 float cot = min(sunH / max(s.z, 1e-3), COT_MAX);
                 int sp = (int)(c.x + 0.5);
-                // a lone tree's shadow grows with it; the layer's centre stands in for the camera
-                float2 grown = c.w > 0.5 ? TreeLoneGrowth(distance(t.xy, _ShadeLevel.xy)) : 1.0;
+                // a shadow grows with its tree; the layer's centre stands in for the camera
+                float range = distance(t.xy, _ShadeLevel.xy);
+                float2 grown = c.w > 0.5 ? TreeLoneGrowth(range) : TreeStandGrowth(range);
                 float h = t.z * grown.y, r = t.w * grown.x;
                 // on a slope the shadow stretches along its length by tan(e) / (tan(e) + the ground's rise away from the sun):
                 // shorter on a slope facing the sun, longer on one turned away

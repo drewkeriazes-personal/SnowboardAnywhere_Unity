@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.Trees
         public byte[] Species, Variant;
         /// <summary>drawn crown radius (m), yaw (rad), the impostor thinning draw 0..1, the crown's squared growth less one past the stems</summary>
         public float[] Crown, Yaw, Thin, Grow;
-        /// <summary>a conifer on open snow, which the shaders grow far off (TreeKit.hlsl TreeLoneGrowth)</summary>
+        /// <summary>a conifer on open snow, which the shaders grow more with distance (TreeLone.hlsl)</summary>
         public bool[] Lone;
         /// <summary>3 per tree: brightness and slight hue shift (r, g, b multipliers)</summary>
         public float[] Tint;
