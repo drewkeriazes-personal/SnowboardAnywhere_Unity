@@ -204,7 +204,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Transform Wall(string mesh) => walls.Find("wall " + mesh);
             foreach (string piece in new[] { "Board_Plain", "Board_MountainRepair", "Board_RetroStripes", "Board_NightMoon",
-                "Board_TwinSuns",
+                "Board_TwinSuns", "Board_Ridgeline",
                 "Board_TealLeaves", "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
                 Assert.NotNull(Wall(piece), $"{piece} is in the room");
             Click("Board_NightMoon");

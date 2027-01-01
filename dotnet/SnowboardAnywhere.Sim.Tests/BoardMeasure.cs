@@ -15,7 +15,8 @@ namespace SnowboardAnywhere.Sim.Tests
         static IEnumerable<(string, Feel)> Boards()
         {
             yield return ("plain", null);
-            foreach (var type in new[] { BoardType.Park, BoardType.AllMountain, BoardType.Freestyle, BoardType.PowderSurfer })
+            foreach (var type in new[] { BoardType.Park, BoardType.AllMountain, BoardType.AllMountainFreestyle, BoardType.Freestyle,
+                BoardType.PowderSurfer })
                 for (int version = 1; version <= BoardTune.Latest; version++) yield return ($"{type} v{version}", BoardTune.For(type,
                     version));
         }

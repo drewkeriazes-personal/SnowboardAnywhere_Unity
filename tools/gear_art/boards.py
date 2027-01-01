@@ -1,5 +1,6 @@
 """The full-size boards' art, each drawn from shapes written here (canvas.py's millimetres)."""
 import numpy as np
+from PIL import Image
 
 import stickers
 import bases
@@ -421,6 +422,72 @@ def twin_suns():
     return board
 
 
+COAL = "#101116"
+# the light along the range, nose to tail: (share of the board, colour)
+DUSK = ((0, "#5d4a7c"), (.16, "#8d5a86"), (.30, "#c8452f"), (.44, "#9a948e"), (.58, "#6f8f92"), (.72, "#1f9a98"), (.86, "#8a6a58"), (1, "#c07a52"))
+
+
+def dusk(along, share):
+    """DUSK's colour at each share of the way along the board, `share` of its brightness"""
+    at = [k for k, _ in DUSK]
+    return np.stack([np.interp(along, at, [int(c[i:i + 2], 16) for _, c in DUSK]) for i in (1, 3, 5)], axis=2) * np.asarray(share)[..., None]
+
+
+def ranges(x, y, mm):
+    """ranges one behind another up a strip of the board, peaks toward the nose, lit from the toe edge: colours at (x, y)"""
+    k = x / mm
+    picture = dusk(k, .34 + .22 * noise(x, y, 46, 3) + .10 * noise(x, y, 2.2, 4))  # the sky, sprayed on
+    for cx, cy, r in ((120, -4, 40), (835, 6, 38), (1415, 0, 42)):  # a moon at each end and one between
+        disc = np.hypot(x - cx, y - cy) < r
+        picture[disc] = dusk(k, 1.05 + .35 * np.clip((x - cx) / r, -1, 1) + .3 * (noise(x, y, 3, 7) - .5))[disc]
+    sky, rnd = picture.copy(), np.random.default_rng(12)
+    for i, top in enumerate((165, 262, 352, 455, 560, 880, 985, 1085, 1200, 1450)):
+        tips = [(rnd.uniform(-46, -20), rnd.uniform(4, 34)), (rnd.uniform(-9, 9), rnd.uniform(-26, -8)), (rnd.uniform(20, 46), rnd.uniform(4, 38))]
+        rough = 9 * (noise(y, 0, 9, i) - .5) + 4 * (noise(y, 0, 3, i + 30) - .5)
+        each = np.stack([x - (top + low + 1.3 * np.abs(y - at)) for at, low in tips]) + rough  # mm under each peak's own sides
+        down, peak = each.max(0), each.argmax(0)
+        side = y - np.array([at for at, _ in tips])[peak]
+        far = x - np.array([top + low for _, low in tips])[peak]  # mm below its peak
+        spine = 7 * np.sin(far / 13 + peak * 2 + i) * np.clip(far / 30, 0, 1)
+        # gullies run down from the peak and open out as they go
+        run = np.arctan2(side - spine, far + 9) + .16 * (noise(x, y, 11, i + 50) - .5)
+        gully = .65 * noise(run * 30, far * .09, 2.6, i + 70) + .35 * noise(run * 30, far * .3, 1.1, i + 90)
+        lit = np.clip(.5 - (side - spine) / 3, 0, 1)  # the sun is at the toe edge
+        light = (.34 + .80 * lit) * np.clip(.1 + 1.9 * (gully - .12), .25, 1.35) * np.clip(1.15 - far / 190, .2, 1)
+        face = dusk(k, np.maximum(light, .16))
+        snow = np.clip((gully - .46) * 9, 0, 1) * np.clip(1.3 - far / 62, 0, 1) * (.3 + .7 * lit)
+        face += (np.array((232, 232, 236)) - face) * snow[..., None] * .8
+        face[down < 1.1] = face[down < 1.1] * .5 + 105 * .5
+        face += (sky - face) * np.clip((far - 95) / 130, 0, .85)[..., None]  # mist between the ranges
+        picture[down > 0] = face[down > 0]
+    return np.clip(picture, 0, 255).astype(np.uint8)
+
+
+def ridgeline():
+    """black, a strip of ranges down its middle from dusk at the nose to ice and late sun at the tail"""
+    board = Board("Ridgeline", COAL, COAL, wall="#1b6f72")
+    b = board.top
+    wide = 49
+    rows = np.flatnonzero(np.abs(b.y[:, 0]) < wide)
+    rows = slice(rows[0], rows[-1] + 1)
+    b.im.paste(Image.fromarray(ranges(b.x[rows], b.y[rows], b.mm)), (0, rows.start))
+    for y in (-wide, wide):
+        b.line([(-5, y), (b.mm + 5, y)], 1.6, "#34363f")
+    mid = b.shape.stance
+    for r, colour in ((36, "#d8d5cc"), (33, COAL)):
+        b.fill(ring(mid, 0, r), colour)
+    b.fill([(mid - v * 17, -u * 17) for u, v in MARK], "#d8d5cc")  # upright, as the ranges are
+    b.inserts((mid - 285, mid + 285))
+    b.worn("#4a4d57", .15, 19)
+    b = board.base
+    glow = np.clip((np.abs(b.y) - 78) / 64, 0, 1) ** 1.3
+    ink = np.asarray(b.im).astype(float)
+    b.im.paste(Image.fromarray((ink + (dusk(b.x / b.mm, 1 + 0 * b.x) - ink) * glow[..., None]).astype(np.uint8)))
+    for x, colour in ((330, "#c8452f"), (1240, "#1f9a98")):
+        b.fill(peaks(x, 4, 50), colour)
+    return board
+
+
 def plain():
     """the board in the outfit's colour: tone on tone, with lines and our mark in the gloves' colour"""
     board = Board("Plain", "#000000", "#000000", wall="#17181b")
@@ -451,4 +518,4 @@ def plain():
 
 
 BOARDS = {"Plain": plain, "MountainRepair": mountain_repair, "RetroStripes": retro_stripes, "NightMoon": night_moon, "TealLeaves": teal_leaves,
-          "TwinSuns": twin_suns}
+          "TwinSuns": twin_suns, "Ridgeline": ridgeline}

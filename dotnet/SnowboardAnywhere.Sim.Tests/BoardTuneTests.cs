@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Sim.Tests
     public class BoardTuneTests
     {
         static readonly Feel Park = BoardTune.For(BoardType.Park), Mountain = BoardTune.For(BoardType.AllMountain),
-            Surfer = BoardTune.For(BoardType.PowderSurfer), Freestyle = BoardTune.For(BoardType.Freestyle);
+            Surfer = BoardTune.For(BoardType.PowderSurfer), Freestyle = BoardTune.For(BoardType.Freestyle), Ridge = BoardTune.For(BoardType.AllMountainFreestyle);
 
         [Test]
         public void ThePlainBoardTakesNoNumbersAndNoKnobs()
@@ -129,6 +129,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Freestyle.Press, Is.LessThan(Math.Min(Mountain.Press, Park.Press)), "the easiest to press");
             Assert.That(Freestyle.Catch, Is.LessThan(Math.Min(Mountain.Catch, Park.Catch)), "it forgives a flat edge");
             Assert.That(Freestyle.Backward, Is.LessThan(Mountain.Backward), "and rides backward as well");
+        }
+
+        /// <summary>both reviews put it near the top on ice and for presses, and short of the best at a carve and at pop</summary>
+        [Test]
+        public void TheAllMountainFreestyleStandsBetweenThem()
+        {
+            double Carves(Feel board) => Carve(board, 15, how: Turning.Squat).Pull;
+            double Ice(Feel board) => Carve(board, 12, On.Ice).Pull;
+            Assert.That(Carves(Ridge), Is.LessThan(Carves(Mountain) - 0.05).And.GreaterThan(Carves(Freestyle) + 0.05), "g, a hard carve");
+            Assert.That(Ice(Ridge), Is.LessThan(Ice(Mountain)).And.GreaterThan(Ice(Park)).And.GreaterThan(Ice(null)), "g, on ice");
+            Assert.That(Pops(Ridge), Is.LessThan(Pops(Mountain)).And.GreaterThan(Pops(Freestyle)), "m");
+            Assert.That(RunsOut(Ridge), Is.GreaterThan(RunsOut(Mountain)).And.LessThan(RunsOut(Surfer)), "m, in powder");
+            Assert.That(Ridge.Press, Is.LessThan(Park.Press).And.GreaterThan(Freestyle.Press), "how hard a press is");
         }
 
         [Test]

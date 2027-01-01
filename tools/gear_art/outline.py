@@ -10,17 +10,18 @@ import re
 import numpy as np
 
 # length, width where the nose begins, at the waist and where the tail begins, the lengths of the tips (mm), and how blunt
-# each is (2 round, 3 square). Between the tips is the effective edge: 1165, 1130, 1170 and 1210 mm on the four below the plain
-# one. The mountain's and the retro's are published. The other two's published edges (1215 or 1235, and 1256) do not go with
+# each is (2 round, 3 square). Between the tips is the effective edge: 1165, 1130, 1170, 1210 and 1172 mm on the five below the plain
+# one. The mountain's and the retro's are published. The other three's published edges (1215 or 1235, 1256, and 1230) do not go with
 # their widths and sidecuts (edge^2 / (4 * (tip - waist)) is the radius), so theirs are what those give. Other estimates: how each
 # pair of tips shares what is left, the retro's nose and tail (its 7.5 m sidecut gives their mean), the moon's tail (a true twin,
-# so its nose again), the plain board, and the teal and the mini one's lengths
+# so its nose again), how much longer the ridgeline's nose is than its tail, the plain board, and the teal and the mini one's lengths
 OUTLINES = {
     "Plain": (1560, 297, 253, 290, 215, 200, 2.15, 2.25),
     "MountainRepair": (1580, 305, 262, 305, 215, 200, 2.5, 2.6),
     "RetroStripes": (1550, 300, 252, 290, 250, 170, 2.0, 2.4),
     "NightMoon": (1580, 295, 251, 295, 205, 205, 2.2, 2.2),
     "TwinSuns": (1580, 300, 254, 300, 185, 185, 2.3, 2.3),
+    "Ridgeline": (1590, 304, 261, 304, 219, 199, 2.35, 2.35),
     "TealLeaves": (1480, 283, 240, 283, 200, 190, 2.3, 2.3),
     "Mini": (900, 205, 183, 205, 170, 170, 2.0, 2.0),
 }
@@ -29,10 +30,11 @@ REST = 3.0  # the base over the deck's origin: puts the top at the bindings' und
 STEEL, ROUND = 2.0, 2.6  # the edge's height and width, and the top edge's rounding
 KICK = 46.0  # how far the tips turn up
 # early rise, at the nose and at the tail: how far inside the edge's end the base starts to lift, and how high it is there (mm).
-# Estimates: the retro's nose, and both ends of the moon and the suns outside the bindings, are published as having it, with no sizes
-RISE = {"RetroStripes": ((230, 5), (0, 0)), "NightMoon": ((130, 3), (130, 3)), "TwinSuns": ((110, 3), (110, 3))}
+# Estimates: the retro's nose, and both ends of the moon, the suns and the ridgeline outside the bindings, are published as having it, with no sizes
+RISE = {"RetroStripes": ((230, 5), (0, 0)), "NightMoon": ((130, 3), (130, 3)), "TwinSuns": ((110, 3), (110, 3)),
+        "Ridgeline": ((170, 5), (170, 5))}
 # how far behind the board's middle the bindings are (mm), the game's own (BoardPlan.cs)
-SETBACK = {"MountainRepair": 20, "RetroStripes": 65}
+SETBACK = {"MountainRepair": 20, "RetroStripes": 65, "Ridgeline": 10}
 
 # the picture (canvas.py), top to bottom: the top, the base, the sidewall, the steel; its rows of 1024
 TOP, BASE, WALL, EDGE = 448, 448, 96, 32

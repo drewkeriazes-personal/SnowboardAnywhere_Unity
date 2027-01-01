@@ -15,6 +15,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             [BoardArt.RetroStripes] = new BoardShape(BoardArt.RetroStripes, "#191a20", BoardType.PowderSurfer),
             [BoardArt.NightMoon] = new BoardShape(BoardArt.NightMoon, "#bdbdb2", BoardType.Freestyle),
             [BoardArt.TwinSuns] = new BoardShape(BoardArt.TwinSuns, "#1d4ed0", BoardType.Park),
+            [BoardArt.Ridgeline] = new BoardShape(BoardArt.Ridgeline, "#24252c", BoardType.AllMountainFreestyle),
             [BoardArt.TealLeaves] = new BoardShape(BoardArt.TealLeaves, "#74cfc4"), // what it is for is not known
             [BoardArt.Mini] = new BoardShape(BoardArt.Mini, "#8ba59b"),
         };

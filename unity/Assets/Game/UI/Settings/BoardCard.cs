@@ -119,7 +119,8 @@ namespace SnowboardAnywhere.Game.UI
             const float scale = Wide / 1600, arch = 7, tip = 15, snow = ProfileTall - 4;
             float half = p.Length / 2, mid = Wide / 2;
             // how far in from each contact point the board has already left the snow (mm)
-            float early = p.Profile == BoardProfile.Camber ? 0 : 130, noseIn = p.Profile == BoardProfile.CamberRockerNose ? 230 : early,
+            float early = p.Profile == BoardProfile.Camber ? 0 : p.Profile == BoardProfile.CamberRockerTips ? 200 : 130,
+                noseIn = p.Profile == BoardProfile.CamberRockerNose ? 230 : early,
                 tailIn = p.Profile == BoardProfile.CamberRockerNose ? 0 : early;
             float from = -half + p.NoseTip + noseIn, to = half - p.TailTip - tailIn;
             Line(g, 0, snow + 2, Wide, snow + 2, Faint, 1);
