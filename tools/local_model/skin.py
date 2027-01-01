@@ -1,0 +1,56 @@
+"""The colour, smoothness and fine relief of the local's skin at points of his head (head_shape.py's frame). Linear colour."""
+import numpy as np
+
+import head_shape as H
+from kit_paint import noise
+from sdf import smoothstep
+
+BASE = np.array([.560, .315, .225])
+RED, PALE, LIP, SHADOW = np.array([.52, .215, .150]), np.array([.625, .385, .290]), np.array([.43, .165, .135]), np.array([.30, .215, .175])
+MOLES = [(-.0440, 1.6560, .0014), (-.0425, 1.6170, .0016), (-.0200, 1.6030, .0008)]  # (x, z, radius) on his right
+
+
+def blob(p, c, r):
+    return np.exp(-(((p - np.asarray(c)) / np.asarray(r)) ** 2).sum(1))
+
+
+def mix(a, b, k):
+    return a + (b - a) * np.clip(k, 0, 1)[:, None]
+
+
+def beard(p):
+    """0..1: where stubble grows: jaw, chin, cheeks' lower part, lip, and down onto the neck"""
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+    line = 1.650 + .9 * np.maximum(x - .030, 0) + .55 * np.maximum(y + .045, 0)  # the cheek's line, up into the sideburn
+    k = smoothstep(line + .008, line - .010, z) * smoothstep(1.545, 1.580, z - .25 * np.maximum(y, -.05)) * smoothstep(.030, .012, y)
+    lip = smoothstep(.0300, .0240, x) * smoothstep(1.670, 1.664, z) * smoothstep(1.6475, 1.6500, z)
+    mouth = np.maximum(x / .0275, np.abs(z - H.MOUTH_Z + .0005) / .0062)
+    k = np.maximum(k, lip) * smoothstep(.85, 1.15, mouth)
+    return k * (1 - .5 * blob(p * [1, 0, 1], (0, 0, 1.6290), (.020, 1, .004)))
+
+
+def head(p, stubble=.55):
+    """(linear colour, smoothness, relief in metres) of the bare skin"""
+    n = len(p)
+    s = np.column_stack([np.abs(p[:, 0]), p[:, 1:]])
+    c = np.tile(BASE, (n, 1))
+    c = mix(c, RED, .55 * blob(s, (.040, -.065, 1.682), (.022, .04, .018)))           # cheeks
+    c = mix(c, RED, .70 * blob(p, (0, -.112, 1.678), (.015, .018, .014)))             # the nose's tip
+    c = mix(c, RED, .75 * smoothstep(.066, .082, s[:, 0]) * smoothstep(-.02, .0, p[:, 1]))  # ears
+    c = mix(c, PALE, .55 * blob(p, (0, -.085, 1.775), (.05, .04, .028)))              # forehead
+    c = mix(c, RED * .80, .50 * blob(s, (.030, -.080, 1.7080), (.014, .02, .0065)))    # under the eyes
+    c = mix(c, RED * .85, .45 * blob(s, (.032, -.080, 1.7270), (.015, .02, .0050)))
+    c *= (1 + .055 * noise(p, .010, 1) + .045 * noise(p, .0032, 2) + .03 * noise(p, .0013, 3))[:, None]
+    c = mix(c, c * (1.12, .90, .86), .5 * np.clip(noise(p, .018, 4), 0, 1))
+    grow = beard(p)
+    dots = np.clip(noise(p, .00085, 5) * 1.5 + .35, 0, 1) * (.65 + .35 * noise(p, .006, 6))
+    c = mix(c, SHADOW * .62, grow * stubble * (.38 + .62 * dots))
+    m = np.maximum(s[:, 0] / .0262, 1e-6)
+    lips = smoothstep(1.10, .90, np.hypot(m, (p[:, 2] - H.MOUTH_Z + .0008) / np.maximum(.0076 * (1 - .55 * np.clip(m, 0, 1) ** 2), .001))) * (p[:, 1] < -.07)
+    c = mix(c, LIP, .80 * lips)
+    c = mix(c, LIP * .35, .85 * np.exp(-((p[:, 2] - H.MOUTH_Z + 1.2 * p[:, 0] ** 2) / .0009) ** 2) * (s[:, 0] < .026) * (p[:, 1] < -.07))
+    for x, z, r in MOLES:
+        c = mix(c, np.array([.10, .040, .025]), .88 * smoothstep(1.25, .75, np.hypot(p[:, 0] - x, p[:, 2] - z) / r) * (p[:, 1] < 0))
+    rough = .40 + .10 * blob(p, (0, -.10, 1.70), (.018, .03, .04)) + .06 * blob(p, (0, -.09, 1.77), (.05, .04, .03)) + .16 * lips - .10 * grow * stubble
+    relief = .00010 * noise(p, .0011, 7) + .00006 * noise(p, .0006, 8) + .00005 * grow * stubble * dots
+    return np.clip(c, 0, 1), rough + .05 * noise(p, .004, 9), relief

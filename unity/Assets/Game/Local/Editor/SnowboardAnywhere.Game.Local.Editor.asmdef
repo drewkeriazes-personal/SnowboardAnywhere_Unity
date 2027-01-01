@@ -1,0 +1,8 @@
+{
+    "name": "SnowboardAnywhere.Game.Local.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Local.EditorTools",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

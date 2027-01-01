@@ -88,7 +88,7 @@ def _animate(ob, v, w, frames):
     ob.shape_key_add(name="Basis", from_mix=False)
     for n, (_, m) in enumerate(frames):
         sk = ob.shape_key_add(name=str(n), from_mix=False)
-        sk.data.foreach_set("co", moved(v, w, m).ravel())
+        sk.data.foreach_set("co", (w(n / (len(frames) - 1)) if callable(w) else moved(v, w, m)).ravel())
     keys = ob.data.shape_keys
     for n, (fr, _) in enumerate(frames):
         for k in range(len(frames)):
@@ -113,16 +113,17 @@ def _between(a, b, t):
 
 
 def drape(name, v, f, w, pin, colliders, grow=0.03, bend=11.0, tension=25.0, mass=0.25, self_gap=0.004,
-          frames=(MOVE, SETTLE), air=1.0, stiff=None, sewn=None, weight=1.0):
+          frames=(MOVE, SETTLE), air=1.0, stiff=None, sewn=None, weight=1.0, pose=None):
     """
     the sheet (v in the pattern pose, quads f, weights w, pin 0..1) draped; returns its vertices in the bind pose and in
-    the riding pose. `colliders`: [(bind vertices, faces, weights)]. `grow`: the cloth's extra length, which is what folds, one
+    the riding pose. `colliders`: [(bind vertices, faces, weights)], a
+    function of 0..1 through the move for the weights of one that is no body (a seat). `pose`: the turns to settle in, else the riding pose's. `grow`: the cloth's extra length, which is what folds, one
     number or one a point; `stiff`: 0..1 where doubled cloth (a zip's flap, a hem) bends less; `sewn`:
     the turns of the pose its panels are cut for; `weight`: the share of gravity it hangs under, less for cloth that is also seen
     in poses the fall of it would be wrong for
     """
     t0 = time.time()
-    P, D = pattern_pose(), riding_pose()
+    P, D = pattern_pose(), pose or riding_pose()
     steps = 7
     poses = [(1 + round(frames[0] * i / (steps - 1)),
               skins(_between(P, D, float(R.smoothstep(0, 1, i / (steps - 1)))))) for i in range(steps)]

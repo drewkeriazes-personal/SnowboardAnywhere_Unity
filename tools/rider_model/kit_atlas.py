@@ -94,7 +94,7 @@ def unwrap(made):
     """the piece's own charts, (faces, 3, 2), at no scale yet"""
     f = made.lf[~made.lining]
     ob = _linked(made.lv, f)
-    ids = P.charts(made)
+    ids = made.panels if hasattr(made, "panels") else P.charts(made)
     if ids is None:
         ids = charts(made.lp, f)
     side = {}
