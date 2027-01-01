@@ -39,7 +39,8 @@ namespace SnowboardAnywhere.Game.Local
         public float Typing { get; private set; } = 1;
         public float Mousing { get; private set; }
         public float Leaning { get; private set; }
-        /// <summary>at the bench: where the tool is in its stroke along the board or its turn (-1..1), and how far it is lifted off</summary>
+        /// <summary>at the bench: where the tool is in its stroke along the board or its turn (-1..1), and how far it is lifted
+        /// off</summary>
         public float Stroke { get; private set; } = -1;
         public float Lifted { get; private set; }
 
@@ -47,7 +48,8 @@ namespace SnowboardAnywhere.Game.Local
         public bool Held { get; set; }
         /// <summary>neither drinking nor looking over</summary>
         public bool Free => Sip == 0 && (_look < 0 || Waits);
-        /// <summary>a change he will look at once the toast is done: one he had begun on he finishes, or the toast would wait for ever</summary>
+        /// <summary>a change he will look at once the toast is done: one he had begun on he finishes, or the toast would wait for
+        /// ever</summary>
         bool Waits => Held && _look == 0;
 
         /// <summary>something changed on the rider: he looks over, or keeps looking; in a toast, once it is done</summary>

@@ -94,7 +94,8 @@ def slipper(p):
     round_ = np.maximum(np.abs(y + .068) - .1420, 0)
     d = (side ** (1 / 2.4) - 1) * .040 + round_ * .4
     upper = smax(smax(d, -z - .006, .006), np.abs(y + .068) - .1455, .016)
-    sole = smax(np.hypot(np.maximum(np.abs(x - mid) - wide + .018, 0), np.maximum(np.abs(y + .068) - .126, 0)) - .0235, np.abs(z + .006) - .0085, .004)
+    sole = smax(np.hypot(np.maximum(np.abs(x - mid) - wide + .018, 0), np.maximum(np.abs(y + .068) - .126, 0)) - .0235, np.abs(z + .006)
+        - .0085, .004)
     return upper, sole, collar(p)
 
 
@@ -151,11 +152,13 @@ def headphones(p):
     yoke = np.maximum(np.abs(np.hypot(y / .92, z) - .0425) - .0020, np.maximum(np.abs(x - .0190) - .0045, -z - .004))
     b = C.left(p) - [0, .006, 1.7180]
     arc = np.hypot(b[:, 0] / .1010, b[:, 2] / .1310)
-    band = np.maximum(np.maximum(np.abs(arc - 1) * .118 - np.where(b[:, 2] > .080, .0062, .0022), np.abs(b[:, 1]) - np.where(b[:, 2] > .080, .0155, .0075)), -b[:, 2] + .018)
+    band = np.maximum(np.maximum(np.abs(arc - 1) * .118 - np.where(b[:, 2] > .080, .0062, .0022), np.abs(b[:, 1])
+        - np.where(b[:, 2] > .080, .0155, .0075)), -b[:, 2] + .018)
     return np.minimum(np.minimum(smin(smin(pad, cup, .002), dome, .002), yoke), band - .0015)
 
 
-STRAP = [(.0650, -.018, 1.668), (.0700, -.022, 1.640), (.0800, -.030, 1.616), (.0960, -.040, 1.594), (.1085, -.045, 1.572), (.1100, -.047, 1.548)]  # the left one's middle
+STRAP = [(.0650, -.018, 1.668), (.0700, -.022, 1.640), (.0800, -.030, 1.616), (.0960, -.040, 1.594), (.1085, -.045, 1.572), (.1100, -.047,
+    1.548)]  # the left one's middle
 
 
 def loose_strap(p):
@@ -217,7 +220,8 @@ def open_collar_paint(p, n):
 LOOSE = [(1.47, 0, .010, .090, .090, .098, .092), (1.525, 0, .006, .085, .085, .094, .086), (1.552, 0, .005, .080, .080, .089, .078),
          (1.572, 0, .007, .071, .071, .079, .069), (1.588, 0, .012, .059, .059, .062, .060)]
 _LOOSE = Loft(LOOSE, n=2.0, cap=(True, True), round_r=.008,
-              disp=lambda z, th: .0042 * np.sin(2 * np.pi * z / .024 + 2.1 * np.sin(th + .7) + .9 * np.sin(3 * th)) + .0016 * np.sin(2 * np.pi * z / .011 + 4 * np.sin(2 * th)))
+              disp=lambda z, th: .0042 * np.sin(2 * np.pi * z / .024 + 2.1 * np.sin(th + .7) + .9 * np.sin(3 * th)) + .0016 * np.sin(2
+                  * np.pi * z / .011 + 4 * np.sin(2 * th)))
 
 
 def loose_gaiter(p):
@@ -245,7 +249,8 @@ def yoke(inset, outer, inner, rows=10, turns=96):
     for t in np.linspace(0, 1, rows + 1):
         bow = np.array([0, 0, .0035]) * np.sin(np.pi * t)
         v.append(foot + (top - foot) * t + bow)
-    f = [(r * turns + i, (r + 1) * turns + i, (r + 1) * turns + (i + 1) % turns, r * turns + (i + 1) % turns) for r in range(rows) for i in range(turns)]
+    f = [(r * turns + i, (r + 1) * turns + i, (r + 1) * turns + (i + 1) % turns, r * turns
+        + (i + 1) % turns) for r in range(rows) for i in range(turns)]
     return np.concatenate(v), np.array(f)
 
 
@@ -461,14 +466,16 @@ def sleeve(pose, side):
     P = pose.P
     shoulder, elbow, wrist = (P[side + b] for b in ("Arm", "ForeArm", "Hand"))
     toward = lambda a, b, t: P[a] + (P[b] - P[a]) * t
-    neck, ribs, flank = toward(side + "Arm", "Neck", .32) + [0, .034, .006], toward(side + "Arm", "Spine2", .38), toward(side + "Arm", "Spine1", .42)
+    neck, ribs, flank = toward(side + "Arm", "Neck", .32) + [0, .034, .006], toward(side + "Arm", "Spine2", .38), toward(side + "Arm",
+        "Spine1", .42)
     back = np.array([0, .065, -.01])
 
     def shape(p):
         s, a, low = along_arm(pose, side, p)
         d = smin(capsule(p, shoulder, elbow, .0560, .0465), capsule(p, elbow, wrist, .0465, .0345), .016)
         d = smin(d, capsule(p, neck, shoulder, .0540, .0560), .030)
-        d = smin(d, smin(capsule(p, ribs, flank, .0720, .0800), capsule(p, ribs + back, flank + back, .0700, .0820), .03), .040) - creases(s, a, low, p)
+        d = smin(d, smin(capsule(p, ribs, flank, .0720, .0800), capsule(p, ribs + back, flank + back, .0700, .0820), .03),
+            .040) - creases(s, a, low, p)
         cuff = capsule(p, elbow, wrist, .0400, .0300)
         return smax(np.where(s > CUFF_FROM - .004, smin(smax(d, s - CUFF_FROM, .008), cuff, .004), d), s - CUFF_TO, .003)
     return shape

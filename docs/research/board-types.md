@@ -4,28 +4,28 @@ Designed 2026-11-10, refined the same day against `main` at 30a335a. This replac
 
 Idea from Drew: pick a board (a real model) and it rides differently. KISS: a board is a small stat table that scales the feel constants the rider already has. No new physics.
 
-**In Unity (FEAT-925)** four types ride differently: park, all mountain, freestyle and powder surfer, in `BoardTune.cs` ([how](../dev/ride.md#the-board-he-rides)). What it does other than below: the numbers are set per type by hand, not by the formulas; switch, slide and float go past the 0.75 to 1.25 clamp, so the difference can be felt; a hard carve's cap (`drive`), ice, the slide and what it costs have numbers of their own; and Arcade rides every board alike. The catalog (section 4) is still #266.
+**In Unity (FEAT-925)** five types ride differently: park, all mountain, all mountain freestyle, freestyle and powder surfer, in `BoardTune.cs` ([how](../dev/ride.md#the-board-he-rides)). What it does other than below: the numbers are set per type by hand, not by the formulas; switch, slide and float go past the 0.75 to 1.25 clamp, so the difference can be felt; a hard carve's cap (`drive`), ice, the slide and what it costs have numbers of their own; and Arcade rides every board alike. The catalog (section 4) is still #266.
 
-## The real boards behind the four
+## The real boards behind the five
 
 Looked up Dec 31, 2026 and Jan 1, 2027. The game names none of them. Radius = edge squared / (4 x (tip width - waist)) is how the sizes were checked against each other.
 
-| | Mountain repair | Twin suns | Night moon | Retro stripes |
-| --- | --- | --- | --- | --- |
-| Based on | Burton Custom 158W | CAPiTA DOA 158 | Burton Descendant 158 | Kemper SR Surf Rider 155 |
-| Type | all mountain | park | freestyle | powder surfer |
-| Nose, waist, tail (mm) | 305, 262, 305 | 300, 254, 300 | 295, 251, 295 | 300, 252, 290 |
-| Effective edge (mm) | 1165 | 1210, derived (published 1256) | 1170, derived (listings give 1215 and 1235) | 1130 |
-| Sidecut (m) | 7.9 | 8.1 | 7.7 | 7.5 |
-| Flex of 10 | 4 to 7 | 5 | 3 to 5 | 7 |
-| Profile | camber | camber, tips rise early | camber, tips rise early | camber, rocker nose |
-| Shape, stance | directional, 12.5 mm back | true twin, centred | true twin, centred | directional, 25 mm back |
-| [The Good Ride](https://thegoodride.com/snowboard-reviews/burton-custom) on carving, jumps, jibs (of 5) | 4.5, 4.5, 2 | 3, 5, 3 | 1.5, 3, 4 | not reviewed |
-| The same on pop | "Excellent Ollie Power" | "Excellent Ollie Power" | "just a mid-range board when it comes to pop" | |
+| | Mountain repair | Twin suns | Night moon | Retro stripes | Ridgeline |
+| --- | --- | --- | --- | --- | --- |
+| Based on | Burton Custom 158W | CAPiTA DOA 158 | Burton Descendant 158 | Kemper SR Surf Rider 155 | Jones Mountain Twin 159W |
+| Type | all mountain | park | freestyle | powder surfer | all mountain freestyle |
+| Nose, waist, tail (mm) | 305, 262, 305 | 300, 254, 300 | 295, 251, 295 | 300, 252, 290 | 304, 261, 304 |
+| Effective edge (mm) | 1165 | 1210, derived (published 1256) | 1170, derived (listings give 1215 and 1235) | 1130 | 1172, derived (published 1230) |
+| Sidecut (m) | 7.9 | 8.1 | 7.7 | 7.5 | 8.0 |
+| Flex of 10 | 4 to 7 | 5 | 3 to 5 | 7 | 4 tips, 6 middle |
+| Profile | camber | camber, tips rise early | camber, tips rise early | camber, rocker nose | camber, rocker tips |
+| Shape, stance | directional, 12.5 mm back | true twin, centred | true twin, centred | directional, 25 mm back | directional twin, centred on its edge |
+| [The Good Ride](https://thegoodride.com/snowboard-reviews/burton-custom) on carving, jumps, jibs (of 5) | 4.5, 4.5, 2 | 3, 5, 3 | 1.5, 3, 4 | not reviewed | 3, 4.5, 3 (read off its bars) |
+| The same on pop | "Excellent Ollie Power" | "Excellent Ollie Power" | "just a mid-range board when it comes to pop" | | decent, not very poppy |
 
-So the Custom beats the Descendant on carving, ice, speed and pop, and loses to it on presses, forgiveness and riding backward. The DOA is the one built for jumps, and has the most pop in the game. Where the nose ends and the tail begins on the Custom (215 and 200 mm) is an estimate; only their sum is published.
+So the Custom beats the Descendant on carving, ice, speed and pop, and loses to it on presses, forgiveness and riding backward. The DOA is the one built for jumps, and has the most pop in the game. The Mountain Twin was scored by [a second site](https://www.boardoftheworld.com/jones-mountain-twin-review/) too, which gives it 10 of 10 for carving and ice, 8 for pop and 9 for powder, where The Good Ride has it good at a carve, average in powder and a little loose at the nose on hard snow. The game takes the middle: nearly the Custom on ice, a step under it at a carve and at pop, easier to press, and a little float from its rocker tips. Its published edge does not go with its widths and sidecut (that gives 8.8 m), so the edge is derived, and how much longer its nose is than its tail (20 mm) is an estimate. Where the nose ends and the tail begins on the Custom (215 and 200 mm) is an estimate; only their sum is published.
 
-Sources: [Custom review](https://thegoodride.com/snowboard-reviews/burton-custom), [Descendant review](https://thegoodride.com/snowboard-reviews/burton-descendant-review-and-buying-advice), [DOA review](https://thegoodride.com/snowboard-reviews/capita-defenders-of-awesome), [Custom, a second review](https://snowboardingprofiles.com/burton-custom-camber-review-snowboard), [DOA 2027 sizes](https://blauerboardshop.com/products/capita-d-o-a-snowboard-2027), [Burton size chart 2020](https://www.evo.com/pages/burton-snowboard-size-chart-2020), [Surf Rider](https://www.steepandcheap.com/kemper-snowboards-sr-surf-rider-snowboard-2022), [how a board is measured](https://www.burton.com/blogs/the-burton-blog/snowboard-measurements), [camber profiles](https://thegoodride.com/snowboard-camber-profiles/), [shapes](https://thegoodride.com/snowboard-shapes/). The Custom 158W's sizes are evo's table, as Drew pasted it.
+Sources: [Custom review](https://thegoodride.com/snowboard-reviews/burton-custom), [Descendant review](https://thegoodride.com/snowboard-reviews/burton-descendant-review-and-buying-advice), [Mountain Twin review](https://thegoodride.com/snowboard-reviews/jones-mountain-twin), [Mountain Twin sizes and a second review](https://www.boardoftheworld.com/jones-mountain-twin-review/), [DOA review](https://thegoodride.com/snowboard-reviews/capita-defenders-of-awesome), [Custom, a second review](https://snowboardingprofiles.com/burton-custom-camber-review-snowboard), [DOA 2027 sizes](https://blauerboardshop.com/products/capita-d-o-a-snowboard-2027), [Burton size chart 2020](https://www.evo.com/pages/burton-snowboard-size-chart-2020), [Surf Rider](https://www.steepandcheap.com/kemper-snowboards-sr-surf-rider-snowboard-2022), [how a board is measured](https://www.burton.com/blogs/the-burton-blog/snowboard-measurements), [camber profiles](https://thegoodride.com/snowboard-camber-profiles/), [shapes](https://thegoodride.com/snowboard-shapes/). The Custom 158W's sizes are evo's table, as Drew pasted it.
 
 ## 1. Rules
 1. **Default = today.** Every factor is a ratio to the reference board `custom-camber`, so it returns `FEEL.board` exactly and all mods are 1. Existing checks must match `main` to the digit.

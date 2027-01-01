@@ -15,8 +15,10 @@ import spread
 
 FINGERS = ("Index", "Middle", "Ring", "Pinky")
 # the left hand as it hangs, from the wrist: fingers down -z, thumb toward -y, palm toward -x
-KNUCKLE = {"Index": (.001, -.0300, -.0920), "Middle": (.0025, -.0095, -.0960), "Ring": (.0015, .0110, -.0910), "Pinky": (-.002, .0295, -.0830)}
-BONE_LENGTH = {"Index": (.0420, .0250, .0200), "Middle": (.0460, .0290, .0210), "Ring": (.0420, .0270, .0210), "Pinky": (.0330, .0200, .0185)}
+KNUCKLE = {"Index": (.001, -.0300, -.0920), "Middle": (.0025, -.0095, -.0960), "Ring": (.0015, .0110, -.0910), "Pinky": (-.002, .0295,
+    -.0830)}
+BONE_LENGTH = {"Index": (.0420, .0250, .0200), "Middle": (.0460, .0290, .0210), "Ring": (.0420, .0270, .0210), "Pinky": (.0330, .0200,
+    .0185)}
 THUMB_AT, THUMB_LENGTH = (-.0060, -.0230, -.0260), (.0440, .0330, .0260)
 HAND_BONES = [s + f + str(k) for s in ("Left", "Right") for f in ("Thumb",) + FINGERS for k in (1, 2, 3)]
 FACE_BONES = ["LeftEye", "RightEye", "LeftLid", "RightLid"]
@@ -173,37 +175,45 @@ def cheers():
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "UpLeg", "Leg", "Foot", (.20 * s, -.43 - .05 * s, floor + .10), (.25 * s, -.5, 1), True).foot(side, 14)
     p.limb("Left", "Arm", "ForeArm", "Hand", (.265, -.335, 1.150), (.55, .55, -.6)).hand("Left", (-.22, -1, .10), (-1, .22, 0), FIST, ROUND)
-    p.limb("Right", "Arm", "ForeArm", "Hand", (-.155, -.300, 1.068), (-.75, .45, -.2)).hand("Right", (.42, -1, -.34), (.25, -.15, -1), REST, ALONG)
+    p.limb("Right", "Arm", "ForeArm", "Hand", (-.155, -.300, 1.068), (-.75, .45, -.2)).hand("Right", (.42, -1, -.34), (.25, -.15, -1),
+        REST, ALONG)
     return p.face()
 
 
 def desk():
     """sat at the desk, a hand on the keys and one on the mouse, leaning in a little"""
-    t = {"Hips": turn("X", -2), "Spine": turn("X", 6), "Spine1": turn("X", 7), "Spine2": turn("X", 5), "Neck": turn("X", 2), "Head": turn("X", -12)}
+    t = {"Hips": turn("X", -2), "Spine": turn("X", 6), "Spine1": turn("X", 7), "Spine2": turn("X", 5), "Neck": turn("X", 2),
+        "Head": turn("X", -12)}
     p = Pose(t, .47 - (.93 - SEAT))
     floor, top = -p.lift, .735 - p.lift
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "UpLeg", "Leg", "Foot", (.15 * s, -.40 + .06 * s, floor + .10), (.15 * s, -.5, 1), True).foot(side, 9)
-    p.limb("Left", "Arm", "ForeArm", "Hand", (.135, -.375, top + .048), (.55, .6, -.6)).hand("Left", (-.16, -1, -.03), (-.10, 0, -1), KEYS, UNDER)
-    p.limb("Right", "Arm", "ForeArm", "Hand", (-.265, -.385, top + .038), (-.55, .6, -.6)).hand("Right", (.06, -1, .06), (.06, 0, -1), REST, ALONG)
+    p.limb("Left", "Arm", "ForeArm", "Hand", (.135, -.375, top + .048), (.55, .6, -.6)).hand("Left", (-.16, -1, -.03), (-.10, 0, -1),
+        KEYS, UNDER)
+    p.limb("Right", "Arm", "ForeArm", "Hand", (-.265, -.385, top + .038), (-.55, .6, -.6)).hand("Right", (.06, -1, .06), (.06, 0, -1),
+        REST, ALONG)
     return p.face()
 
 
 def tune():
     """stood at the bench over a board, his right hand round a tool and his left flat on the base"""
-    t = {"Hips": turn("X", 14), "Spine": turn("X", 7), "Spine1": turn("X", 7), "Spine2": turn("X", 5), "Neck": turn("X", 2), "Head": turn("X", 2)}
+    t = {"Hips": turn("X", 14), "Spine": turn("X", 7), "Spine1": turn("X", 7), "Spine2": turn("X", 5), "Neck": turn("X", 2),
+        "Head": turn("X", 2)}
     p = Pose(t, -.035)
     top = .985 - p.lift  # the board's base, up
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "UpLeg", "Leg", "Foot", (.17 * s, .02 - .10 * s, .10 - p.lift), (.25 * s, -1, .1), True).foot(side, 16)
-    p.limb("Left", "Arm", "ForeArm", "Hand", (.290, -.400, top + .052), (.8, .5, -.1)).hand("Left", (-.25, -1, -.34), (-.10, .25, -1), (4, 10, 8), ALONG)
-    p.limb("Right", "Arm", "ForeArm", "Hand", (-.150, -.395, top + .118), (-.8, .5, .1)).hand("Right", (.06, -1, -.25), (0, .25, -1), FIST, ROUND)
+    p.limb("Left", "Arm", "ForeArm", "Hand", (.290, -.400, top + .052), (.8, .5, -.1)).hand("Left", (-.25, -1, -.34), (-.10, .25, -1), (4,
+        10, 8), ALONG)
+    p.limb("Right", "Arm", "ForeArm", "Hand", (-.150, -.395, top + .118), (-.8, .5, .1)).hand("Right", (.06, -1, -.25), (0, .25, -1),
+        FIST, ROUND)
     return p.face()
 
 
 def friend():
     """stood easy with his weight on one leg, a mug held up before his chest in his left hand and the other at his side"""
-    t = {"Hips": turn("Z", 4) @ turn("Y", 2), "Spine": turn("X", 1), "Spine1": turn("Y", -2), "Spine2": turn("X", 3), "Neck": turn("X", 2), "Head": turn("X", -4)}
+    t = {"Hips": turn("Z", 4) @ turn("Y", 2), "Spine": turn("X", 1), "Spine1": turn("Y", -2), "Spine2": turn("X", 3), "Neck": turn("X",
+        2), "Head": turn("X", -4)}
     p = Pose(t, -.012)
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "UpLeg", "Leg", "Foot", (.13 * s + .01, -.03 - .05 * s, .10 - p.lift), (.2 * s, -1, .1), True).foot(side, 15)

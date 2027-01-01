@@ -26,7 +26,8 @@ def dress(ob, out, scene):
         i.alpha_mode = "CHANNEL_PACKED"  # their alpha is data too
         return _node(m, "ShaderNodeTexImage", image=i)
     if ob.name.startswith("Hair"):
-        t, a, mul = image("Local_Locks", True), _node(m, "ShaderNodeVertexColor", layer_name="Color"), _node(m, "ShaderNodeVectorMath", operation="MULTIPLY")
+        t, a, mul = image("Local_Locks", True), _node(m, "ShaderNodeVertexColor", layer_name="Color"), _node(m, "ShaderNodeVectorMath",
+            operation="MULTIPLY")
         link(a.outputs[0], mul.inputs[0])
         link(a.outputs[0], mul.inputs[1])
         by = _node(m, "ShaderNodeVectorMath", operation="MULTIPLY")
@@ -60,10 +61,12 @@ def shoot(s, meshes, out, path):
         dress(o, out, s.name)
     L.studio()
     up = np.array([0, 0, s.pose.lift])
-    head, hands = s.pose.carry("Head", np.array([0, -.03, 1.70])) + up, [(s.pose.P[k] + s.pose.P[k[:-4] + "Middle2"]) / 2 + up for k in ("LeftHand", "RightHand")]
+    head, hands = s.pose.carry("Head", np.array([0, -.03, 1.70])) + up, [(s.pose.P[k] + s.pose.P[k[:-4] + "Middle2"]) / 2
+        + up for k in ("LeftHand", "RightHand")]
     mid = (head + s.pose.P["Hips"] + up) / 2 - [0, .12, .12]
     turn = np.degrees(np.arctan2(-s.pose.W["Head"][0, 1], s.pose.W["Head"][1, 1]))
     L.shoot(path + ".a.png", [(0, 6, 2.4), (-52, 10, 2.4), (52, 10, 2.4), (150, 14, 2.4)], at=tuple(mid), size=(620, 860), high=1.62)
-    L.shoot(path + ".b.png", [(turn, 2, .8), (turn - 40, 3, .8), (turn - 88, 3, .8), (turn + 40, 4, .8)], at=tuple(head), size=(620, 720), high=.34)
+    L.shoot(path + ".b.png", [(turn, 2, .8), (turn - 40, 3, .8), (turn - 88, 3, .8), (turn + 40, 4, .8)], at=tuple(head), size=(620, 720),
+        high=.34)
     L.shoot(path + ".c.png", [(25, 20, .8), (-60, 20, .8)], at=tuple(hands[0]), size=(620, 480), high=.26)
     L.shoot(path + ".d.png", [(-25, 20, .8), (60, 20, .8)], at=tuple(hands[1]), size=(620, 480), high=.26)

@@ -14,34 +14,6 @@ def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def material(name, rough=.5, sss=0.0, alpha=None, metal=0.0, coat=0.0):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    a = m.node_tree.nodes.new("ShaderNodeVertexColor")
-    a.layer_name = "Color"
-    m.node_tree.links.new(a.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
-    b.inputs["Coat Weight"].default_value = coat
-    if sss:
-        b.inputs["Subsurface Weight"].default_value = sss
-        b.inputs["Subsurface Radius"].default_value = (.008, .003, .0015)
-        b.inputs["Subsurface Scale"].default_value = 1.0
-    if alpha:
-        img = bpy.data.images.load(alpha)
-        img.colorspace_settings.name = "Non-Color"
-        t, uv, mul = (m.node_tree.nodes.new(k) for k in ("ShaderNodeTexImage", "ShaderNodeUVMap", "ShaderNodeMixRGB"))
-        t.image, uv.uv_map = img, "UVMap"
-        m.node_tree.links.new(uv.outputs["UV"], t.inputs["Vector"])
-        m.node_tree.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
-        mul.blend_type, mul.inputs[0].default_value = "MULTIPLY", 1
-        m.node_tree.links.new(a.outputs["Color"], mul.inputs[1])
-        m.node_tree.links.new(t.outputs["Color"], mul.inputs[2])
-        m.node_tree.links.new(mul.outputs["Color"], b.inputs["Base Color"])
-    return m
-
-
 def add(name, v, f, rgb, mat, uv=None, n=None):
     me = bpy.data.meshes.new(name)
     me.from_pydata(np.asarray(v).tolist(), [], np.asarray(f).tolist())

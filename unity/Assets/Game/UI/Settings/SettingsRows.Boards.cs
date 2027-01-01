@@ -20,6 +20,8 @@ namespace SnowboardAnywhere.Game.UI
                     + "On a groomer the tail slides out early: ease off and it grips again.",
                 BoardType.Freestyle => "Freestyle board. Soft and forgiving: the easiest to press, butter and ride backward. "
                     + "Lets go sooner in a hard carve and on ice.",
+                BoardType.AllMountainFreestyle => "All mountain freestyle board. Grips ice, floats a little and is easy to press and ride "
+                    + "backward. Carves and pops a step below the all mountain board.",
                 _ when art == BoardArt.Plain => "Plain board, in your own colour. The all-rounder the game was tuned on.",
                 _ => "Rides as the plain board.",
             };

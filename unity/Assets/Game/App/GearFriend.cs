@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.Game.App
             _view.Turn("Head", -9 * sip, 0, 0);
             var fire = _room.TransformPoint(GearRoomShell.Fire);
             var to = Vector3.Lerp(local.Head, fire, still ? 0 : 0.5f + 0.5f * Mathf.Sin(_time * 0.19f));
-            _view.LookAt(Vector3.Lerp(Vector3.Lerp(to, local.Head, raise), rider, _manners.Glance), Mathf.Max(0.6f * (1 - 0.8f * sip), _manners.Glance));
+            _view.LookAt(Vector3.Lerp(Vector3.Lerp(to, local.Head, raise), rider, _manners.Glance), Mathf.Max(0.6f * (1 - 0.8f * sip),
+                _manners.Glance));
             _mug.Hold(_view.Root.TransformPoint(-0.10f, 1.42f, 0.46f), raise, sip);
         }
 

@@ -20,10 +20,9 @@ namespace SnowboardAnywhere.Game.App
         public HeldMug(LocalView view, Transform mug)
         {
             (_view, _mug) = (view, mug);
-            var out_ = Quaternion.Euler(0, HandleTurn, 0);
             mug.SetParent(view.LeftGrip, false);
-            mug.localRotation = out_ * Quaternion.Euler(0, -90, 0);
-            mug.localPosition = out_ * new Vector3(0, 0, Handle);
+            mug.localRotation = Quaternion.Euler(0, HandleTurn - 90, 0);
+            mug.localPosition = HandleWay * Handle;
         }
 
         /// <summary>its middle (world)</summary>

@@ -56,7 +56,8 @@ namespace SnowboardAnywhere.Ride.Tests
         // ---------------------------------------------------------------- the board he picked
 
         [TestCase("plain", BoardType.Plain), TestCase("mountainRepair", BoardType.AllMountain), TestCase("retroStripes", BoardType.PowderSurfer)]
-        [TestCase("nightMoon", BoardType.Freestyle), TestCase("twinSuns", BoardType.Park), TestCase("tealLeaves", BoardType.Plain),
+        [TestCase("nightMoon", BoardType.Freestyle), TestCase("twinSuns", BoardType.Park), TestCase("ridgeline", BoardType.AllMountainFreestyle),
+         TestCase("tealLeaves", BoardType.Plain),
             TestCase("mini", BoardType.Plain)]
         [TestCase("a later build's board", BoardType.Plain)]
         public void TheBoardPickedIsTheBoardRidden(string pick, BoardType want)

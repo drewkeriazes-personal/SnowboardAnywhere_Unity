@@ -106,7 +106,8 @@ namespace SnowboardAnywhere.Game.Local
             foreach (string eye in new[] { "LeftEye", "RightEye" })
             {
                 var turn = Quaternion.FromToRotation(Ahead, to - _bones[eye].position);
-                _bones[eye].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.RotateTowards(Quaternion.identity, turn, MostEye), w)
+                _bones[eye].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.RotateTowards(Quaternion.identity, turn, MostEye),
+                    w)
                     * _bones[eye].rotation;
             }
         }
@@ -123,7 +124,8 @@ namespace SnowboardAnywhere.Game.Local
         }
 
         /// <summary>
-        /// A hand's grip to a place (world), the hand turned by `turn`, in his own space, from how it rests. The elbow stays on the side it is on, let down by `low`.
+        /// A hand's grip to a place (world), the hand turned by `turn`, in his own space, from how it rests. The elbow stays on the side
+        /// it is on, let down by `low`.
         /// </summary>
         public void Reach(bool left, Vector3 grip, Quaternion turn, float low = 0)
         {
@@ -136,7 +138,8 @@ namespace SnowboardAnywhere.Game.Local
             float a = (e - s).magnitude, b = (hand.position - e).magnitude;
             float d = Mathf.Clamp((to - s).magnitude, Mathf.Abs(a - b) + 1e-3f, (a + b) * 0.999f);
             var way = (to - s).normalized;
-            var outward = Vector3.ProjectOnPlane(Vector3.ProjectOnPlane(e - (s + hand.position) / 2, way).normalized - Root.up * low, way).normalized;
+            var outward = Vector3.ProjectOnPlane(Vector3.ProjectOnPlane(e - (s + hand.position) / 2, way).normalized - Root.up * low,
+                way).normalized;
             float k = (a * a - b * b + d * d) / (2 * d);
             var elbow = s + way * k + outward * Mathf.Sqrt(Mathf.Max(0, a * a - k * k));
             upper.rotation = Quaternion.FromToRotation(e - s, elbow - s) * upper.rotation;

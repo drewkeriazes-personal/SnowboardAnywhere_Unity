@@ -15,7 +15,8 @@ GIRTH = {"Index": (.0098, .0088, .0080, .0070), "Middle": (.0101, .0091, .0082, 
 THUMB_GIRTH = (.0150, .0112, .0104, .0084)
 # the forearm down its bone: (up from the wrist, off its outer side, back, out, in, front, back)
 FOREARM = [(-.012, 0, 0, .0200, .0200, .0275, .0270), (.015, 0, 0, .0195, .0195, .0280, .0275), (.05, 0, 0, .0220, .0220, .0300, .0290),
-           (.11, 0, .001, .0300, .0290, .0350, .0340), (.17, 0, .002, .0390, .0360, .0400, .0400), (.22, 0, .002, .0420, .0380, .0410, .0420),
+           (.11, 0, .001, .0300, .0290, .0350, .0340), (.17, 0, .002, .0390, .0360, .0400, .0400), (.22, 0, .002, .0420, .0380, .0410,
+               .0420),
            (.27, 0, .002, .0390, .0370, .0390, .0400)]
 
 
@@ -29,8 +30,10 @@ def hand(pose, side):
 
     def shape(p):
         q = _own(pose, side, side + "Hand", p)
-        d = Loft([(-.062, 0, .000, .0125, .0125, .0385, .0365), (-.045, 0, 0, .0135, .0145, .0390, .0370), (-.020, 0, 0, .0150, .0150, .0325, .0315),
-                  (.006, 0, 0, .0185, .0185, .0270, .0265), (.030, 0, 0, .0195, .0195, .0280, .0275)], n=2.3, cap=(True, True), round_r=.008)(q)
+        d = Loft([(-.062, 0, .000, .0125, .0125, .0385, .0365), (-.045, 0, 0, .0135, .0145, .0390, .0370), (-.020, 0, 0, .0150, .0150,
+            .0325, .0315),
+                  (.006, 0, 0, .0185, .0185, .0270, .0265), (.030, 0, 0, .0195, .0195, .0280,
+                      .0275)], n=2.3, cap=(True, True), round_r=.008)(q)
         for f in B.FINGERS:
             k = np.array(B.KNUCKLE[f])
             d = smin(d, capsule(q, (k[0] * .6, k[1] * .72, -.035), k + [-.0015, 0, .003], .0125, GIRTH[f][0] * 1.13), .008)
@@ -85,8 +88,10 @@ def arm(pose, side, above=.16):
 
 def weights(pose, side):
     """on the hand's bones by how near each is, along each finger only its own"""
-    chain = [(side + "ForeArm", pose.P[side + "ForeArm"], pose.P[side + "Hand"], .034), (side + "Arm", pose.P[side + "Arm"], pose.P[side + "ForeArm"], .046)]
-    fingers = {f: [(f"{side}{f}{k}", pose.P[f"{side}{f}{k}"], pose.P[f"{side}{f}{k + 1}"], (GIRTH.get(f) or THUMB_GIRTH)[k - 1]) for k in (1, 2, 3)]
+    chain = [(side + "ForeArm", pose.P[side + "ForeArm"], pose.P[side + "Hand"], .034), (side + "Arm", pose.P[side + "Arm"],
+        pose.P[side + "ForeArm"], .046)]
+    fingers = {f: [(f"{side}{f}{k}", pose.P[f"{side}{f}{k}"], pose.P[f"{side}{f}{k + 1}"],
+        (GIRTH.get(f) or THUMB_GIRTH)[k - 1]) for k in (1, 2, 3)]
                for f in ("Thumb",) + B.FINGERS}
 
     def w(p):
@@ -121,7 +126,8 @@ def paint(pose, side):
         c *= (1 + .05 * noise(q, .012, 11) + .04 * noise(q, .0035, 12))[:, None]
         relief = .00009 * noise(q, .0010, 13)
         arm_ = q[:, 2] > .02
-        vein = np.exp(-((q[:, 1] - .010 * np.sin(q[:, 2] * 45) - .004) / .0016) ** 2) * (q[:, 0] > .006) * (q[:, 2] > -.075) * smoothstep(.10, .0, q[:, 2])
+        vein = np.exp(-((q[:, 1] - .010 * np.sin(q[:, 2] * 45) - .004) / .0016) ** 2) * (q[:, 0] > .006) * (q[:,
+            2] > -.075) * smoothstep(.10, .0, q[:, 2])
         relief += .00035 * vein
         c = skin.mix(c, c * [.90, .97, 1.02], .5 * vein)
         for f_ in ("Thumb",) + B.FINGERS:

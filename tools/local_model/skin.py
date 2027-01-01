@@ -54,7 +54,8 @@ def head(p, stubble=.55, scalp=None):
     dots = np.clip(noise(p, .00085, 5) * 1.5 + .35, 0, 1) * (.65 + .35 * noise(p, .006, 6))
     c = mix(c, SHADOW * .62, grow * stubble * (.38 + .62 * dots))
     m = np.maximum(s[:, 0] / .0262, 1e-6)
-    lips = smoothstep(1.10, .90, np.hypot(m, (p[:, 2] - H.MOUTH_Z + .0008) / np.maximum(.0076 * (1 - .55 * np.clip(m, 0, 1) ** 2), .001))) * (p[:, 1] < -.07)
+    lips = smoothstep(1.10, .90, np.hypot(m, (p[:, 2] - H.MOUTH_Z + .0008) / np.maximum(.0076 * (1 - .55 * np.clip(m, 0, 1) ** 2),
+        .001))) * (p[:, 1] < -.07)
     c = mix(c, LIP, .80 * lips)
     c = mix(c, LIP * .35, .85 * np.exp(-((p[:, 2] - H.MOUTH_Z + 1.2 * p[:, 0] ** 2) / .0009) ** 2) * (s[:, 0] < .026) * (p[:, 1] < -.07))
     for x, z, r in MOLES:
@@ -62,6 +63,7 @@ def head(p, stubble=.55, scalp=None):
     if scalp is not None:
         above, colour = scalp
         c = mix(c, colour * .8, .94 * smoothstep(-.001, .006, above(p)) * smoothstep(.002, .006, H.ear(s)))
-    rough = .40 + .10 * blob(p, (0, -.10, 1.70), (.018, .03, .04)) + .06 * blob(p, (0, -.09, 1.77), (.05, .04, .03)) + .16 * lips - .10 * grow * stubble
+    rough = .40 + .10 * blob(p, (0, -.10, 1.70), (.018, .03, .04)) + .06 * blob(p, (0, -.09, 1.77), (.05, .04,
+        .03)) + .16 * lips - .10 * grow * stubble
     relief = .00010 * noise(p, .0011, 7) + .00006 * noise(p, .0006, 8) + .00005 * grow * stubble * dots
     return np.clip(c, 0, 1), rough + .05 * noise(p, .004, 9), relief

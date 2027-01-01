@@ -57,7 +57,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>his face from the front and both sides, and all of him</summary>
         IEnumerator About(string name)
         {
-            foreach (var (from, deg) in new[] { ("front", 0), ("three-quarter", -40), ("left", -85), ("right", 60) }) yield return Face($"{name}-face-{from}", deg);
+            foreach (var (from, deg) in new[] { ("front", 0), ("three-quarter", -40), ("left", -85), ("right", 60) })
+                yield return Face($"{name}-face-{from}", deg);
             var spot = LocalSpot.Of(Stage.Scene);
             foreach (var (from, x, z) in new[] { ("front", 0.5f, 2.3f), ("side", -1.9f, 0.9f) })
                 yield return _still.From(Stage, Inside(spot.P(x, 1.4f, z)), spot.P(0, 0.8f, 0.2f), $"{name}-whole-{from}");
@@ -71,7 +72,8 @@ namespace SnowboardAnywhere.Game.App
         {
             var spot = LocalSpot.Of(Stage.Scene);
             var eyes = Stage.Camera.transform.parent.InverseTransformPoint(Him.Head) + Vector3.down * 0.02f;
-            yield return _still.From(Stage, Inside(eyes + spot.Turn * Quaternion.Euler(0, deg, 0) * new Vector3(0, 0.02f, 0.62f)), eyes, name);
+            yield return _still.From(Stage, Inside(eyes + spot.Turn * Quaternion.Euler(0, deg, 0) * new Vector3(0, 0.02f, 0.62f)), eyes,
+                name);
         }
 
         IEnumerator Toast(string name)
@@ -80,7 +82,8 @@ namespace SnowboardAnywhere.Game.App
             yield return _still.Shot($"{name}-raise");
             yield return Until(() => Him.Toast.Raise > 0.985f, 5);
             yield return _still.Shot($"{name}-clink");
-            Debug.Log($"GearStill: the mugs' middles {Him.Apart(Stage.Yeti) * 100:0.0} cm apart as they touch, {GearLocal.Touching * 100:0.0} wanted; short {Him.Short(Stage.Yeti)}");
+            Debug.Log($"GearStill: the mugs' middles {Him.Apart(Stage.Yeti) * 100:0.0} cm apart as they touch, "
+                + $"{GearLocal.Touching * 100:0.0} wanted; short {Him.Short(Stage.Yeti)}");
             yield return Until(() => Him.Toast.Sip > 0.97f, 5);
             yield return Face($"{name}-sip", -35);
             yield return Until(() => Him.Toast.Sip < 0.01f && Him.Manners.Sip > 0.97f, 60);
@@ -96,8 +99,10 @@ namespace SnowboardAnywhere.Game.App
             yield return _still.From(Stage, spot.P(-0.35f, 1.3f, 0.15f), spot.P(0, 0.75f, 0.5f), $"{name}-typing");
             yield return Until(() => Him.Manners.Mousing > 0.97f, 40);
             yield return _still.From(Stage, spot.P(0.5f, 1.2f, 0.1f), spot.P(0.2f, 0.75f, 0.5f), $"{name}-mouse");
-            yield return _still.From(Stage, GearRoomShell.MenuScreen + spot.D(-0.1f, 0.05f, -0.75f), GearRoomShell.MenuScreen, $"{name}-menu-screen");
-            yield return _still.From(Stage, GearRoomShell.MountainScreen + new Vector3(-0.1f, 0.05f, -0.8f), GearRoomShell.MountainScreen, $"{name}-mountain-screen");
+            yield return _still.From(Stage, GearRoomShell.MenuScreen + spot.D(-0.1f, 0.05f, -0.75f), GearRoomShell.MenuScreen,
+                $"{name}-menu-screen");
+            yield return _still.From(Stage, GearRoomShell.MountainScreen + new Vector3(-0.1f, 0.05f, -0.8f), GearRoomShell.MountainScreen,
+                $"{name}-mountain-screen");
             yield return Until(() => Him.Manners.Leaning > 0.97f, 40);
             yield return _still.Shot($"{name}-leans-back");
         }
@@ -120,7 +125,9 @@ namespace SnowboardAnywhere.Game.App
         {
             for (float from = Time.realtimeSinceStartup; !done();)
             {
-                if (Time.realtimeSinceStartup - from > most) { Debug.LogError("GearStill: a moment of the local's never came"); yield break; }
+                if (Time.realtimeSinceStartup - from <= most) continue;
+                Debug.LogError("GearStill: a moment of the local's never came");
+                yield break;
                 yield return null;
             }
         }

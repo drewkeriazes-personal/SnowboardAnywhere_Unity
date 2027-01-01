@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.Props
         {
             var spot = Local.LocalSpot.Of(Local.LocalScene.Desk);
             // the far one stands between him and you, so that the mountain on it is seen from the room too
-            return menu ? (spot.P(0.03f, ScreenY, 0.80f), spot.D(0, 0, -1)) : (spot.P(-0.58f, ScreenY, 0.74f), V(-0.36f, 0, -0.93f).normalized);
+            return menu ? (spot.P(0.03f, ScreenY, 0.80f), spot.D(0, 0, -1)) : (spot.P(-0.58f, ScreenY, 0.74f),
+                V(-0.36f, 0, -0.93f).normalized);
         }
 
         /// <summary>where the screens' light falls from</summary>
@@ -37,11 +38,13 @@ namespace SnowboardAnywhere.Game.Props
         {
             const float thick = 0.036f, mid = (DeskNear + DeskFar) / 2, deep = DeskFar - DeskNear;
             for (int i = 0; i < 4; i++)
-                Own(Own(Pine).Times(0.8f), 0, DeskTop - thick / 2, DeskNear + deep * (i + 0.5f) / 4, 2 * DeskHalf, thick, deep / 4 - 0.002f, 0.005f);
+                Own(Own(Pine).Times(0.8f), 0, DeskTop - thick / 2, DeskNear + deep * (i + 0.5f) / 4, 2 * DeskHalf, thick, deep / 4
+                    - 0.002f, 0.005f);
             foreach (int sx in new[] { -1, 1 })
             {
                 float x = sx * (DeskHalf - 0.08f);
-                foreach (float z in new[] { DeskNear + 0.07f, DeskFar - 0.07f }) Own(Iron, x, (DeskTop - thick) / 2, z, 0.04f, DeskTop - thick, 0.04f);
+                foreach (float z in new[] { DeskNear + 0.07f, DeskFar - 0.07f }) Own(Iron, x, (DeskTop - thick) / 2, z, 0.04f, DeskTop
+                    - thick, 0.04f);
                 Own(Iron, x, 0.02f, mid, 0.04f, 0.03f, deep - 0.1f);
                 Own(Iron, x, DeskTop - thick - 0.018f, mid, 0.04f, 0.03f, deep - 0.1f);
             }
@@ -57,7 +60,8 @@ namespace SnowboardAnywhere.Game.Props
             _cloth.Rod(cup + V(0, 0.07f, 0), cup + V(0, 0.078f, 0), 0.0395f, 24, GearRoomPaint.Point(Tile.Rubber), true);
             for (int i = 0; i < 8; i++)
             {
-                Vector3 Ear(int k) => cup + V(0, 0.047f, 0) + _spot.D(0.038f + 0.026f * Mathf.Sin(Mathf.PI * k / 8), 0.028f * Mathf.Cos(Mathf.PI * k / 8), 0);
+                Vector3 Ear(int k) => cup + V(0, 0.047f, 0) + _spot.D(0.038f + 0.026f * Mathf.Sin(Mathf.PI * k / 8), 0.028f
+                    * Mathf.Cos(Mathf.PI * k / 8), 0);
                 _cloth.Rod(Ear(i), Ear(i + 1), 0.005f, 8, GearRoomPaint.Point(Tile.Cream));
             }
             Own(Coat.Of(Surface.Rubber, "#3f7fd0", true), 0.60f, DeskTop + 0.016f, 0.42f, 0.1f, 0.032f, 0.06f, 0.006f);
@@ -86,7 +90,8 @@ namespace SnowboardAnywhere.Game.Props
                 for (int i = 0; i < 15; i++)
                 {
                     if (row == 0 && i > 3 && i < 11) continue; // the space bar's
-                    Own(row == 4 && i == 0 ? accent : caps, x + (i - 7) * (key + 0.0014f), DeskTop + 0.021f, z - 0.044f + 0.0215f * row, key - 0.002f,
+                    Own(row == 4 && i == 0 ? accent : caps, x + (i - 7) * (key + 0.0014f), DeskTop + 0.021f, z - 0.044f + 0.0215f * row,
+                        key - 0.002f,
                         0.009f, key - 0.001f, 0.0015f);
                 }
             Own(caps, x, DeskTop + 0.021f, z - 0.044f, 7 * key + 0.006f, 0.009f, key - 0.001f, 0.0015f);
@@ -108,17 +113,20 @@ namespace SnowboardAnywhere.Game.Props
             {
                 var out_ = Quaternion.Euler(0, 72 * i + 20, 0) * _spot.D(0, 0, 1);
                 Bar(Iron, hub, hub + out_ * 0.27f - up * 0.035f, 0.016f, 10);
-                Bar(Dark, hub + out_ * 0.27f - up * 0.06f - Vector3.Cross(up, out_) * 0.014f, hub + out_ * 0.27f - up * 0.06f + Vector3.Cross(up, out_) * 0.014f, 0.029f, 16);
+                Bar(Dark, hub + out_ * 0.27f - up * 0.06f - Vector3.Cross(up, out_) * 0.014f, hub + out_ * 0.27f - up * 0.06f
+                    + Vector3.Cross(up, out_) * 0.014f, 0.029f, 16);
             }
             Bar(Iron, hub - up * 0.02f, _spot.P(0, seat - 0.07f, back), 0.024f, 16);
             _built.Turned(_spot.P(0, seat - 0.075f, back).ToFloat3(), up.ToFloat3(), new (double, double)[]
-                { (0, 0), (0.19, 0), (0.215, 0.015), (0.222, 0.04), (0.212, 0.064), (0.18, 0.075), (0, 0.072) }, 40, Coat.Of(Surface.Rubber, "#4a2f20", true));
+                { (0, 0), (0.19, 0), (0.215, 0.015), (0.222, 0.04), (0.212, 0.064), (0.18, 0.075), (0, 0.072) }, 40,
+                    Coat.Of(Surface.Rubber, "#4a2f20", true));
             Bar(Iron, _spot.P(0, seat - 0.05f, back - 0.18f), _spot.P(0, seat + 0.24f, back - 0.285f), 0.013f);
             var hide = Coat.Of(Surface.Rubber, "#4a2f20", true);
             for (int i = -3; i <= 3; i++)
             {
                 float a = i * 9 * Mathf.Deg2Rad;
-                Slab(hide, _spot.P(0.5f * Mathf.Sin(a), seat + 0.27f, back - 0.77f + 0.5f * Mathf.Cos(a) + 0.02f), _spot.D(0.081f * Mathf.Cos(a), 0, -0.081f * Mathf.Sin(a)),
+                Slab(hide, _spot.P(0.5f * Mathf.Sin(a), seat + 0.27f, back - 0.77f + 0.5f * Mathf.Cos(a) + 0.02f),
+                    _spot.D(0.081f * Mathf.Cos(a), 0, -0.081f * Mathf.Sin(a)),
                     V(0, 0.15f, 0), _spot.D(0.036f * Mathf.Sin(a), 0, 0.036f * Mathf.Cos(a)), 0.006f);
             }
         }
@@ -130,17 +138,20 @@ namespace SnowboardAnywhere.Game.Props
                 var (at, front) = ScreenAt(menu);
                 var right = Vector3.Cross(Vector3.up, front);
                 var sheet = new SolidMesh();
-                sheet.Sheet(at + front * out_ + right * (ScreenWide / 2) - Vector3.up * (ScreenTall / 2), -right * ScreenWide, V(0, ScreenTall, 0),
+                sheet.Sheet(at + front * out_ + right * (ScreenWide / 2) - Vector3.up * (ScreenTall / 2), -right * ScreenWide, V(0,
+                    ScreenTall, 0),
                     new Rect(0, (1 - tall) / 2, 1, tall));
                 Part(parent, what, sheet, false, mat);
             }
             const float bright = 0.85f;
-            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room menu screen", "#000000", 0.35f, 0, null, "#ffffff", view, bright), Crop(view));
+            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room menu screen", "#000000", 0.35f, 0, null, "#ffffff", view,
+                bright), Crop(view));
             var words = PropMaterial.Banner("gear room menu words", Made(MenuWords(name)));
             words.SetColor("_EmissionColor", Color.white * bright);
             words.SetColor("_BaseColor", Color.black);
             Glass("menu words", true, 0.002f, words, 1);
-            Glass("mountain screen", false, 0.0005f, PropMaterial.Lit("gear room mountain screen", "#000000", 0.35f, 0, null, "#ffffff", mountain, bright), Crop(mountain));
+            Glass("mountain screen", false, 0.0005f, PropMaterial.Lit("gear room mountain screen", "#000000", 0.35f, 0, null, "#ffffff",
+                mountain, bright), Crop(mountain));
         }
 
         /// <summary>the share of a picture's height a 16 to 9 screen shows</summary>
@@ -151,14 +162,17 @@ namespace SnowboardAnywhere.Game.Props
         {
             const int w = 1280, h = 720;
             var c = new Canvas2D(w, h);
-            Font big = Canvas2D.Family("Barlow Condensed", "Bahnschrift", "Arial Narrow", "Arial"), small = Canvas2D.Family("Barlow", "Segoe UI", "Arial");
-            Color32 accent = Canvas2D.Hex("#ffd166"), ink = Canvas2D.Hex("#161a24"), panel = Canvas2D.Hex("#141b2b"), dim = Canvas2D.Hex("#aab4c6");
+            Font big = Canvas2D.Family("Barlow Condensed", "Bahnschrift", "Arial Narrow", "Arial"), small = Canvas2D.Family("Barlow",
+                "Segoe UI", "Arial");
+            Color32 accent = Canvas2D.Hex("#ffd166"), ink = Canvas2D.Hex("#161a24"), panel = Canvas2D.Hex("#141b2b"),
+                dim = Canvas2D.Hex("#aab4c6");
             c.Text(big, 92, FontStyle.Bold, (resort ?? "").ToUpperInvariant(), 56, 138, Color.white);
             c.Text(small, 24, FontStyle.Bold, "SNOWBOARD ANYWHERE", 58, 54, accent);
             c.Text(small, 22, FontStyle.Bold, "GEAR     SETTINGS     CONTROLS", w - 56, 54, Color.white, "right");
             c.FillRect(56, 356, 300, 92, accent);
             c.Text(big, 50, FontStyle.Bold, "RIDE", 206, 402, ink, "center", "middle");
-            var cards = new[] { ("FREE RIDE", "Ride anywhere on the mountain."), ("TIME TRIAL", "Race a real run against your best."), ("OUTRUN", "A snow monster chases you down.") };
+            var cards = new[] { ("FREE RIDE", "Ride anywhere on the mountain."), ("TIME TRIAL", "Race a real run against your best."),
+                ("OUTRUN", "A snow monster chases you down.") };
             for (int i = 0; i < cards.Length; i++)
             {
                 float x = 56 + 296 * i;

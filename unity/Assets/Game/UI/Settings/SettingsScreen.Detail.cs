@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             var card = new BoardCard();
             card.Show(src);
-            detail.Add(card.el);
+            detail.Add(card.Root);
         }
 
         void Hints()

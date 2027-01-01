@@ -29,7 +29,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             new Biquad(FilterType.bandpass);
         readonly Biquad _air = new Biquad(FilterType.bandpass), _cloth = new Biquad(FilterType.highpass),
             _wax = new Biquad(FilterType.bandpass), _key = new Biquad(FilterType.bandpass);
-        double _level, _popLeft, _popEnv, _popFade, _gustAt, _gust = 0.5, _swingT = SwingSeconds, _rustleT = 2 * RustleSeconds, _clinkT = ClinkSeconds,
+        double _level, _popLeft, _popEnv, _popFade, _gustAt, _gust = 0.5, _swingT = SwingSeconds, _rustleT = 2 * RustleSeconds,
+            _clinkT = ClinkSeconds,
             _scrapeT = ScrapeSeconds, _keyT = KeySeconds;
         volatile bool _swing, _rustle, _clink, _scrape, _press;
         volatile float _target;

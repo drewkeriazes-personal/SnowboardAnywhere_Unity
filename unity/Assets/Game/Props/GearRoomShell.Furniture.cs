@@ -213,11 +213,11 @@ namespace SnowboardAnywhere.Game.Props
         {
             Vector2 lace = GearRoomPaint.Point(Tile.Cream);
             foreach (float x in new[] { 0.99f, 1.85f }) Bar(Iron, V(x, 2.77f, Back - 0.05f), V(x, 2.785f, Back - 0.18f), 0.011f);
-            const float near = -2.6f, far = -0.66f;
+            const float near = -2.7f, far = -0.66f;
             Beam(V(HalfWidth - 0.13f, 0.36f, near), V(HalfWidth - 0.13f, 0.36f, far), 0.17f, 0.05f);
             Beam(V(HalfWidth - 0.205f, 0.4f, near), V(HalfWidth - 0.205f, 0.4f, far), 0.02f, 0.05f); // the lip
             Beam(V(HalfWidth - 0.075f, 1.5f, near), V(HalfWidth - 0.075f, 1.5f, far), 0.06f, 0.09f);
-            const float mini = -2.76f;
+            const float mini = -2.84f;
             Bar(Iron, V(HalfWidth - 0.05f, 1.34f, mini), V(HalfWidth - 0.13f, 1.35f, mini), 0.01f);
             foreach (float side in new[] { -1f, 1f })
             {

@@ -126,7 +126,8 @@ namespace SnowboardAnywhere.Game.Props
             yield return "room";
             var cloth = PropMaterial.Lit("gear room cloth", "#ffffff", 0.72f, 0, texture);
             Part(parent, "cloth", _cloth, true, cloth);
-            Mug = Part(parent, "mug", _mug, false, new Material(Resources.Load<Shader>("BeerGlass")) { name = "gear room glass" }).transform;
+            Mug = Part(parent, "mug", _mug, false,
+                new Material(Resources.Load<Shader>("BeerGlass")) { name = "gear room glass" }).transform;
             var beer = Resources.Load<Shader>("Beer");
             Part(Mug, "beer", _beer, true, new Material(beer) { name = "gear room beer" });
             var foam = new Material(beer) { name = "gear room head" };

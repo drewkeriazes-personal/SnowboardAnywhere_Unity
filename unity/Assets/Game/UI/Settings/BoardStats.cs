@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Game.UI
                 BoardType.AllMountain => "All mountain",
                 BoardType.PowderSurfer => "Powder surfer",
                 BoardType.Freestyle => "Freestyle",
+                BoardType.AllMountainFreestyle => "All mountain freestyle",
                 _ => "All-rounder",
             };
             Sizes = new[]
@@ -66,9 +67,15 @@ namespace SnowboardAnywhere.Game.UI
             {
                 BoardProfile.Camber => "Camber",
                 BoardProfile.CamberEarlyRise => "Camber, tips rise early",
+                BoardProfile.CamberRockerTips => "Camber, rocker tips",
                 _ => "Camber, rocker nose",
             };
-            Outline = Plan.Outline == BoardOutline.TrueTwin ? "True twin" : "Directional";
+            Outline = Plan.Outline switch
+            {
+                BoardOutline.TrueTwin => "True twin",
+                BoardOutline.DirectionalTwin => "Directional twin",
+                _ => "Directional",
+            };
             float flex = (Plan.FlexFrom + Plan.FlexTo) / 2f;
             Flex = (flex < 4.5f ? "Soft" : flex < 6 ? "Medium" : "Stiff") + (Plan.FlexFrom == Plan.FlexTo ? $", {Plan.FlexTo} of 10" :
                 $", {Plan.FlexFrom} to {Plan.FlexTo} of 10");

@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Settings.Tests
     /// <summary>A board's card tells the truth: its sizes agree with each other, and its bars stand in the order the boards ride.</summary>
     public class BoardStatsTests
     {
-        static readonly string[] Boards = { "plain", "mountainRepair", "twinSuns", "retroStripes", "nightMoon", "tealLeaves" };
+        static readonly string[] Boards = { "plain", "mountainRepair", "twinSuns", "ridgeline", "retroStripes", "nightMoon", "tealLeaves" };
 
         static BoardStats Card(string art, string mode = "real")
         {
@@ -36,6 +36,8 @@ namespace SnowboardAnywhere.Settings.Tests
                     $"{art}, m: widths are published to the millimetre, which alone is 2%");
                 Assert.That(p.Outline == BoardOutline.TrueTwin, Is.EqualTo(p.Nose == p.Tail && p.NoseTip == p.TailTip && p.Stance == 0),
                     $"{art}: a twin is the same both ways");
+                if (p.Outline == BoardOutline.DirectionalTwin)
+                    Assert.That((p.Nose == p.Tail, p.NoseTip > p.TailTip, p.SetBack), Is.EqualTo((true, true, 0f)), $"{art}");
             }
         }
 
@@ -60,11 +62,11 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(c.Note, Is.Null);
         }
 
-        [TestCase("Pop", "twinSuns", "mountainRepair", "nightMoon", "retroStripes")]
-        [TestCase("Edge hold", "mountainRepair", "twinSuns", "nightMoon", "retroStripes")]
-        [TestCase("Ice grip", "mountainRepair", "twinSuns", "nightMoon", "retroStripes")]
-        [TestCase("Powder float", "retroStripes", "mountainRepair", "nightMoon", "twinSuns")]
-        [TestCase("Forgiveness", "nightMoon", "retroStripes", "twinSuns", "mountainRepair")]
+        [TestCase("Pop", "twinSuns", "mountainRepair", "ridgeline", "nightMoon", "retroStripes")]
+        [TestCase("Edge hold", "mountainRepair", "ridgeline", "twinSuns", "nightMoon", "retroStripes")]
+        [TestCase("Ice grip", "mountainRepair", "ridgeline", "twinSuns", "nightMoon", "retroStripes")]
+        [TestCase("Powder float", "retroStripes", "ridgeline", "mountainRepair", "nightMoon", "twinSuns")]
+        [TestCase("Forgiveness", "nightMoon", "retroStripes", "ridgeline", "twinSuns", "mountainRepair")]
         public void TheBarsStandInTheOrderTheyRide(string label, params string[] best)
         {
             var bars = best.Select(b => Bar(b, label)).ToArray();

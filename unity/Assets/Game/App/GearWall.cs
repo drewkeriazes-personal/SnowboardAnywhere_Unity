@@ -21,10 +21,10 @@ namespace SnowboardAnywhere.Game.App
         const float RailX = 3.39f, LedgeY = 0.385f;
         static readonly (BoardArt art, float z)[] Rack =
         {
-            (BoardArt.TwinSuns, -0.87f), (BoardArt.MountainRepair, -1.25f), (BoardArt.RetroStripes, -1.63f), (BoardArt.NightMoon,
-                -2.01f), (BoardArt.TealLeaves, -2.39f),
+            (BoardArt.TwinSuns, -0.86f), (BoardArt.MountainRepair, -1.2f), (BoardArt.Ridgeline, -1.54f), (BoardArt.RetroStripes, -1.88f),
+            (BoardArt.NightMoon, -2.22f), (BoardArt.TealLeaves, -2.55f),
         };
-        const float MiniY = 1.5f, MiniZ = -2.76f;
+        const float MiniY = 1.5f, MiniZ = -2.84f;
 
         readonly struct Piece
         {

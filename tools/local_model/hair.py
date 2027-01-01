@@ -24,7 +24,8 @@ def flat(v, n):
 
 # the hair's edge, from the middle of the forehead round the temple, down the sideburn, over the ear and to the nape:
 # by angle about the head's upright axis (deg, 0 the front), the height it starts at
-EDGE = [(0, 1.7850), (18, 1.7850), (30, 1.7800), (40, 1.7690), (50, 1.7560), (60, 1.7420), (68, 1.7260), (74, 1.7080), (80, 1.6900), (90, 1.6880), (96, 1.7050),
+EDGE = [(0, 1.7850), (18, 1.7850), (30, 1.7800), (40, 1.7690), (50, 1.7560), (60, 1.7420), (68, 1.7260), (74, 1.7080), (80, 1.6900), (90,
+    1.6880), (96, 1.7050),
         (100, 1.7330), (110, 1.7350), (118, 1.7200), (128, 1.6900), (140, 1.6650), (160, 1.6540), (180, 1.6520)]
 
 
@@ -146,7 +147,8 @@ def scalp(v, f, rnd, count=26000, under=None):
     return Locks(p, n, length, width, top_comb(p), lift, c, rnd)
 
 
-BROW = [(.0085, 1.7282), (.0160, 1.7300), (.0270, 1.7330), (.0380, 1.7345), (.0460, 1.7325), (.0515, 1.7285)]  # the left one's middle, (x, z)
+BROW = [(.0085, 1.7282), (.0160, 1.7300), (.0270, 1.7330), (.0380, 1.7345), (.0460, 1.7325), (.0515,
+    1.7285)]  # the left one's middle, (x, z)
 
 
 def on_face(x, z):
@@ -174,7 +176,8 @@ def brows(rnd, count=620):
         n = normals(H.head, p)
         up = np.interp(t, [0, .25, .6, 1], [1.1, .35, -.05, -.30]) - off * .25
         comb = np.column_stack([np.full(count, s * 1.0), .5 * x / .05, up])
-        out.append(Locks(p, n, np.full(count, .0080), np.full(count, .0012), comb, np.full(count, .14), np.tile(BROW_COLOUR, (count, 1)), rnd, .15, .12))
+        out.append(Locks(p, n, np.full(count, .0080), np.full(count, .0012), comb, np.full(count, .14), np.tile(BROW_COLOUR, (count, 1)),
+            rnd, .15, .12))
     return out
 
 
@@ -190,7 +193,8 @@ def lashes(rnd, count=46):
             n = unit(p - H.EYE)
             comb = np.column_stack([u * 40, 0 * u - .25, np.full(count, .9 if upper else -.9)])
             p, n, comb = (a * [s, 1, 1] for a in (p, n, comb))
-            out.append(Locks(p, n, np.full(count, .0054 if upper else .0026), np.full(count, .0010 if upper else .0007), comb, np.full(count, .62),
+            out.append(Locks(p, n, np.full(count, .0054 if upper else .0026), np.full(count, .0010 if upper else .0007), comb,
+                np.full(count, .62),
                              np.tile(DARK * .6, (count, 1)), rnd, .1, .1))
     return out
 

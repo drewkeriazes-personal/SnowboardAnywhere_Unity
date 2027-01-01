@@ -27,7 +27,8 @@ namespace SnowboardAnywhere.Game.Props
             _cloth.Patch(56, 8, (u, v) => Edge(u, 1.2f - 0.22f * v * v, 0.045f * (1 - v) * (1 - v) - 0.012f * Mathf.Sin(v * Mathf.PI)),
                 frame);
             // the strap, up from each temple and over the hook
-            Vector3 Loop(float u) => at + V(-Mathf.Cos(u * Mathf.PI) * half * 1.02f, 0.225f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(u * Mathf.PI)), 0.8f), 0.035f);
+            Vector3 Loop(float u) => at + V(-Mathf.Cos(u * Mathf.PI) * half * 1.02f, 0.225f
+                * Mathf.Pow(Mathf.Max(0, Mathf.Sin(u * Mathf.PI)), 0.8f), 0.035f);
             _cloth.Patch(32, 1, (u, v) =>
             {
                 u = Mathf.Clamp01(u);

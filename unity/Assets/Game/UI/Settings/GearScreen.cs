@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Game.UI
             hintBar = SettingsScreen.Add(panel, "hintbar");
             cardAt = SettingsScreen.Add(el, "card");
             cardAt.pickingMode = PickingMode.Ignore;
-            cardAt.Add(card.el);
+            cardAt.Add(card.Root);
             black = SettingsScreen.Add(el, "black");
             black.pickingMode = PickingMode.Ignore;
 

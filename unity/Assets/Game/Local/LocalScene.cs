@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.Local
     /// <summary>Which of them a visit finds: any, but never in the clothes of the one before it.</summary>
     public sealed class LocalScenes
     {
-        static readonly LocalScene[][] Places = { new[] { LocalScene.Cheers }, new[] { LocalScene.Desk }, new[] { LocalScene.Wax, LocalScene.Bolts } };
+        static readonly LocalScene[][] Places = { new[] { LocalScene.Cheers }, new[] { LocalScene.Desk },
+            new[] { LocalScene.Wax, LocalScene.Bolts } };
         readonly System.Random _random;
         int _last = -1;
 

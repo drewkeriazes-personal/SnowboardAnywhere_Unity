@@ -6,7 +6,7 @@ using System.Linq;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>What a snowboard is built for. Plain is the one every feel number was tuned on.</summary>
-    public enum BoardType { Plain, Park, AllMountain, PowderSurfer, Freestyle }
+    public enum BoardType { Plain, Park, AllMountain, PowderSurfer, Freestyle, AllMountainFreestyle }
 
     /// <summary>
     /// How a type of board rides, as shares of the plain board's <see cref="Feel"/>, and the `-board` knobs over them. Realistic and a
@@ -52,6 +52,10 @@ namespace SnowboardAnywhere.Sim
                 [BoardType.AllMountain] = new[] { 7.9, 1.08, 1.15, 1.1, 0.85, 0.96, 0.92, 1.13, 1.15, 1, 1, 0.9, 1, 1.15, 1, 1.05, 1.3 },
                 [BoardType.PowderSurfer] = new[] { 7.5, 0.8, 0.9, 0.92, 1.6, 1, 1.12, 0.93, 0.6, 1.65, 1.2, 1, 3, 1, 0.5, 0.85, 1.6 },
                 [BoardType.Freestyle] = new[] { 7.7, 0.88, 0.88, 0.88, 1.25, 1.05, 1.15, 1, 0.65, 0.95, 1, 0.85, 0, 0.6, 0.85, 0.93, 1.1 },
+                [BoardType.AllMountainFreestyle] = new[]
+                {
+                    8, 1, 1.18, 1, 0.95, 1.02, 1.03, 1.06, 0.85, 1.12, 1.03, 1, 0.5, 0.78, 1, 0.98, 1.1,
+                },
             },
         };
 

@@ -118,12 +118,14 @@ namespace SnowboardAnywhere.Game.App
             float lean = Manners.Leaning, typing = still ? 0 : Manners.Typing, mousing = still ? 0 : Manners.Mousing;
             _view.Turn("Spine", -5 * lean, 0, 0);
             _view.Turn("Spine1", -4 * lean, 0, 0);
-            var screen = Vector3.Lerp(_room.TransformPoint(GearRoomShell.MenuScreen), _room.TransformPoint(GearRoomShell.MountainScreen), Mathf.Clamp01(1.4f * lean));
+            var screen = Vector3.Lerp(_room.TransformPoint(GearRoomShell.MenuScreen), _room.TransformPoint(GearRoomShell.MountainScreen),
+                Mathf.Clamp01(1.4f * lean));
             _view.LookAt(Vector3.Lerp(screen, rider, Manners.Glance), Mathf.Lerp(0.7f, 1, Manners.Glance));
 
             Vector3 left = _view.RestGrip(true), right = _view.RestGrip(false);
             right += Vector3.Lerp(Vector3.zero, new Vector3(-0.155f, 0.022f, 0.012f), typing);
-            right += mousing * new Vector3(0.022f * Mathf.Sin(_time * 2.1f) + 0.01f * Mathf.Sin(_time * 5.3f), 0, 0.018f * Mathf.Sin(_time * 1.7f + 1));
+            right += mousing * new Vector3(0.022f * Mathf.Sin(_time * 2.1f) + 0.01f * Mathf.Sin(_time * 5.3f), 0, 0.018f
+                * Mathf.Sin(_time * 1.7f + 1));
             left.x += typing * 0.012f * Mathf.Sin(_time * 1.3f);
             _view.Reach(true, World(left), Quaternion.identity);
             _view.Reach(false, World(right), Quaternion.Euler(0, -14 * typing, 0));
@@ -139,7 +141,8 @@ namespace SnowboardAnywhere.Game.App
                 _leftKeys = _random.NextDouble() < 0.35 ? _leftKeys : !_leftKeys;
                 int f = _random.Next(FingerNames.Length);
                 _keys[f] = 1;
-                _nextKey = _random.NextDouble() < 0.16 ? 0.35f + 0.3f * (float)_random.NextDouble() : 0.085f + 0.08f * (float)_random.NextDouble();
+                _nextKey = _random.NextDouble() < 0.16 ? 0.35f + 0.3f * (float)_random.NextDouble() : 0.085f + 0.08f
+                    * (float)_random.NextDouble();
                 _mix.Key();
             }
             for (int f = 0; f < _keys.Length; f++)

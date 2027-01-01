@@ -156,7 +156,8 @@ class Scene:
             into *= np.sign(((inner - on_him) * into).sum())
             up = T.unit(up)
             # across it: over the cloth, round the edge, and back inside
-            rows = [(high, .0006), (high - .002, .0026), (high * .5, .0030), (0, .0028), (-.0042, .0016), (-.0046, -.0008), (-.002, -.0032), (high * .6, -.0036)]
+            rows = [(high, .0006), (high - .002, .0026), (high * .5, .0030), (0, .0028), (-.0042, .0016), (-.0046, -.0008), (-.002,
+                -.0032), (high * .6, -.0036)]
             v = np.concatenate([on_him + into * s + up * t for s, t in rows])
             p = np.concatenate([flat + [0, 0, .0001 * k] for k in range(len(rows))])
             i, j = np.arange(n), (np.arange(n) + 1) % n
@@ -204,7 +205,8 @@ class Scene:
             out = wide(R.w_head_skin(p))
             q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
             r = np.linalg.norm(q, axis=1)
-            lid = smoothstep(.0175, .0146, r) * smoothstep(-.0012, .0012, q[:, 2] - .05 * q[:, 0]) * (q[:, 1] < .002) * smoothstep(.0125, .0060, q[:, 2])
+            lid = smoothstep(.0175, .0146, r) * smoothstep(-.0012, .0012, q[:, 2] - .05 * q[:, 0]) * (q[:, 1] < .002) * smoothstep(.0125,
+                .0060, q[:, 2])
             out *= (1 - lid)[:, None]
             out[:, B.AT["LeftLid"]], out[:, B.AT["RightLid"]] = lid * (p[:, 0] > 0), lid * (p[:, 0] <= 0)
             return out
@@ -242,7 +244,8 @@ class Scene:
                 shape = F.hand(self.pose, side)
                 pts = np.concatenate([pts, [self.pose.carry(side + "Hand", R.J[R.B[side + "Hand"]] + [0, 0, .03])]])
             lo, hi = pts.min(0) - .05, pts.max(0) + .05
-            self.solid("arm" if bare else "hand", shape, G.fleshed(F.paint(self.pose, side)), lo, hi, .0013, 4200 if bare else 3400, F.weights(self.pose, side), 1.7, posed=True)
+            self.solid("arm" if bare else "hand", shape, G.fleshed(F.paint(self.pose, side)), lo, hi, .0013, 4200 if bare else 3400,
+                F.weights(self.pose, side), 1.7, posed=True)
 
 
 def eye_paint(p, n):
@@ -267,9 +270,11 @@ def cheers(s):
     seat = [s.seat()]
     boots(s, lambda p, n: gear_shapes.paint_boot(C.left(p), n), lambda p: gear_shapes.boot(C.left(p)))
     s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(G.trousers, G.trouser_colour), 7000,
-            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, over=seat, grow=.03,
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5
+                * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, over=seat, grow=.03,
             bend=26, weight=.8, lined=P.edge_pants)
-    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(G.shell, G.shell_colour), 9000, jacket_pin, panels=trunk_and_arms, over=seat + s.worn[-1:], grow=.014,
+    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(G.shell, G.shell_colour), 9000, jacket_pin, panels=trunk_and_arms, over=seat
+        + s.worn[-1:], grow=.014,
             bend=20, lined=P.edge_jacket)
     s.solid("collar", G.open_collar, G.open_collar_paint, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100, lambda p: wide(P.w_collar(p)))
     s.solid("hood", S.hood(), G.dyed(K.hood, G.NAVY), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
@@ -277,8 +282,10 @@ def cheers(s):
     edge = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p))
     s.solid("helmet", G.helmet, G.helmet_paint, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
     up = tipped(34, .0155, .012)
-    s.solid("frame", lambda p: S.goggle_frame()(up(p)), lambda p, n: G.dyed(K.goggle_frame, (1, 1, 1))(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 1400, HEAD, 1.1)
-    s.solid("lens", lambda p: S.goggle_lens()(up(p)), lambda p, n: G.lens(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 600, HEAD, 1.4)
+    s.solid("frame", lambda p: S.goggle_frame()(up(p)), lambda p, n: G.dyed(K.goggle_frame, (1, 1, 1))(up(p), n), (-.15, -.19, 1.68),
+        (.15, .07, 1.92), .0013, 1400, HEAD, 1.1)
+    s.solid("lens", lambda p: S.goggle_lens()(up(p)), lambda p, n: G.lens(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 600,
+        HEAD, 1.4)
     s.head(.42, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.50))
     s.hair(np.random.default_rng(1), True, under=lambda p: edge(p) < -.003, stache=True)
     s.hands()
@@ -287,10 +294,12 @@ def cheers(s):
 def desk(s):
     seat = [s.seat()]
     s.cloth("joggers", G.jogger_sheet(), R.w_pants, G.joggers, 6500,
-            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8 * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=seat, grow=.035, bend=7, weight=.9)
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8
+                * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=seat, grow=.035, bend=7, weight=.9)
     s.cloth("tee", G.tee_sheet(), C.w_jacket, G.tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
             over=s.worn[-1:], calm=soft, grow=.012, bend=9, mass=.2,
-            lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:, 2] < G.TEE_HEM + .04))
+            lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:,
+                2] < G.TEE_HEM + .04))
     s.bands(G.band_paint)
     s.chest()
     s.solid("slippers", G.slippers, G.slipper_paint, (-.17, -.235, -.03), (.17, .10, .14), .0016, 2600, lambda p: wide(R.w_boots(p)), 1.1)
@@ -303,7 +312,8 @@ def desk(s):
 def tune(s):
     boots(s, G.dyed(K.boots, G.shoe_colour))
     s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, G.TAN), 7000,
-            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=16,
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5
+                * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=16,
             weight=.8, lined=P.edge_pants)
     for side in ("Left", "Right"):
         line = np.array([s.pose.P[n] for n in (side + "Arm", side + "ForeArm", side + "Hand", "Neck", "Spine1")])
@@ -317,7 +327,8 @@ def tune(s):
     s.solid("collar", G.low_collar, G.vest_collar, (-.13, -.14, 1.44), (.13, .14, 1.65), .0022, 900, lambda p: wide(P.w_collar(p)))
     s.solid("cap", G.cap, G.cap_paint, (-.11, -.14, 1.66), (.11, .22, 1.87), .0012, 3400, HEAD, 1.2)
     s.head(.60, hidden=lambda p: (G.cap_edge(p) > .045) | (p[:, 2] < 1.47))
-    s.hair(np.random.default_rng(1), True, under=lambda p: (G.cap_edge(p) < -.002) | (np.hypot(p[:, 0], (G.cap_edge(p) - .016)) < .026) & (p[:, 1] < 0))
+    s.hair(np.random.default_rng(1), True, under=lambda p: (G.cap_edge(p) < -.002) | (np.hypot(p[:, 0], (G.cap_edge(p) - .016)) < .026)
+        & (p[:, 1] < 0))
     s.hands()
 
 
@@ -325,9 +336,11 @@ def friend(s):
     """the local's friend, seen across the room: dark helmet, goggles down, a full beard, black jacket and orange trousers"""
     boots(s, G.dyed(K.boots, (.42, .43, .45)))
     s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, G.friend_trousers), 7000,
-            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=20,
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5
+                * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=20,
             weight=.8, lined=P.edge_pants)
-    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(K.jacket, G.VEST * 1.2), 9000, jacket_pin, panels=trunk_and_arms, over=s.worn[-1:], grow=.014,
+    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(K.jacket, G.VEST * 1.2), 9000, jacket_pin, panels=trunk_and_arms,
+        over=s.worn[-1:], grow=.014,
             bend=20, lined=P.edge_jacket)
     s.solid("collar", G.open_collar, G.vest_yoke, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100, lambda p: wide(P.w_collar(p)))
     s.solid("hood", S.hood(), G.dyed(K.hood, G.VEST * 1.2), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
@@ -335,7 +348,8 @@ def friend(s):
     edge = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p))
     s.solid("helmet", S.helmet(), G.friend_helmet_paint, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
     s.solid("strap", S.goggle_strap(), G.dyed(K.goggle_strap, (.02, .02, .022)), (-.14, -.04, 1.68), (.14, .19, 1.80), .0013, 500, HEAD)
-    s.solid("frame", S.goggle_frame(), G.dyed(K.goggle_frame, (.02, .02, .022)), (-.15, -.15, 1.65), (.15, .07, 1.80), .0013, 1300, HEAD, 1.1)
+    s.solid("frame", S.goggle_frame(), G.dyed(K.goggle_frame, (.02, .02, .022)), (-.15, -.15, 1.65), (.15, .07, 1.80), .0013, 1300, HEAD,
+        1.1)
     s.solid("lens", S.goggle_lens(), G.red_lens, (-.15, -.15, 1.66), (.15, .05, 1.79), .0013, 420, HEAD, 1.4)
     s.head(.95, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.50), beard=True)
     s.hair(np.random.default_rng(5), True, under=lambda p: edge(p) < -.003, beard=True)
@@ -492,7 +506,8 @@ def hair_object(s, rig):
         gap = np.maximum(H.head(v), 0)
         shade = np.clip(.40 + gap / .016, .40, 1) * (.72 + .28 * up)
         head = s.pose.carry("Head", v)
-        for k, a in zip("vnfuwc", (head, n @ s.pose.W["Head"].T, f + base, uv[f], on("Head")(v), np.column_stack([np.sqrt(np.clip(colour, 0, 1)), shade]))):
+        for k, a in zip("vnfuwc", (head, n @ s.pose.W["Head"].T, f + base, uv[f], on("Head")(v),
+            np.column_stack([np.sqrt(np.clip(colour, 0, 1)), shade]))):
             got[k].append(a)
         base += len(v)
     return skinned(s, rig, "Hair", *(np.concatenate(got[k]) for k in "vnfuwc"))
@@ -504,7 +519,8 @@ def export(path, rig, meshes):
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(
-        filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
+        filepath=path, use_selection=True, object_types={"ARMATURE",
+            "MESH"}, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
         bake_space_transform=False, use_mesh_modifiers=False, mesh_smooth_type="FACE", use_triangles=True, use_tspace=False, colors_type="LINEAR",
         add_leaf_bones=False, use_armature_deform_only=False, armature_nodetype="NULL", primary_bone_axis="Y", secondary_bone_axis="X", bake_anim=False,
         use_custom_props=False, path_mode="AUTO")

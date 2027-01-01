@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
         [System.Serializable]
         sealed class Sizes { public float weaves = 0; }
 
-        /// <summary>-executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect: Resources/Local_*.asset from what is in Model/</summary>
+        /// <summary>-executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect: Resources/Local_*.asset from what is in
+        /// Model/</summary>
         public static void Collect()
         {
             foreach (string scene in new[] { "Cheers", "Desk", "Tune", "Friend" })
