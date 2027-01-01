@@ -80,6 +80,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _ridingFollows ??= new[] { leanF, rollF, yawLeadF, spinLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
             foreach (var fl in _ridingFollows) fl.Snap(0);
             balance.Reset();
+            Sway.Reset(0); LeanAngle = EdgeUpper = 0;
             twist = 0; visLive = false;
             Lean.localPosition = Vector3.zero; Lean.localRotation = Quaternion.identity;
 
