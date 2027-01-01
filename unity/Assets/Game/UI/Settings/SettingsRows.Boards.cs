@@ -3,12 +3,9 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>The boards to pick from, and what each one is and how it rides, shown while it is the one picked.</summary>
+    /// <summary>What the board picked is and how it rides.</summary>
     public static partial class SettingsRows
     {
-        static readonly Opt[] BOARDS = O(("plain", "Plain"), ("mountainRepair", "Mountain repair 158W"), ("retroStripes", "Retro stripes 155"),
-            ("nightMoon", "Night moon 158"), ("tealLeaves", "Teal leaves 148"));
-
         static string BoardLine(Settings s)
         {
             var art = RiderLook.BoardOf(s.Outfit);

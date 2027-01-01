@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Sim
         static readonly Dictionary<BoardType, double[]> Ours = new Dictionary<BoardType, double[]>
         {
             [BoardType.Park] = new[] { 7.7, 0.95, 0.93, 0.94, 1.1, 1.15, 1.2, 1.1, 0.7, 0.92, 1, 1.1, 0, 0.65, 0.9, 0.93, 1 },
-            [BoardType.AllMountain] = new[] { 7.9, 1.08, 1.2, 1.07, 0.85, 0.9, 0.86, 1, 1.15, 1, 1, 0.75, 2, 1.15, 1, 1.1, 1 },
+            [BoardType.AllMountain] = new[] { 7.9, 1.08, 1.2, 1.1, 0.85, 0.9, 0.86, 1, 1.15, 1, 1, 0.75, 2, 1.15, 1, 1.1, 1.3 },
             [BoardType.PowderSurfer] = new[] { 7.5, 0.8, 0.9, 0.92, 1.6, 1, 1.12, 0.93, 0.6, 1.65, 1.2, 1, 3, 1, 0.5, 0.85, 1.6 },
         };
 

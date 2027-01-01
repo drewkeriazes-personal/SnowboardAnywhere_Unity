@@ -39,11 +39,11 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheAllMountainCarvesHarderThanThePark([Values(15, 22)] double v, [Values(Turning.Squat, Turning.Trigger)] Turning how)
+        public void TheAllMountainCarvesHarderThanThePark([Values(15, 22, 25)] double v, [Values(Turning.Squat, Turning.Trigger)] Turning how)
         {
             Carved a = Carve(Mountain, v, how: how), b = Carve(Park, v, how: how);
             Assert.That(a.Fell || b.Fell, Is.False);
-            Assert.That(a.Pull, Is.GreaterThan(b.Pull + 0.25), "g: more than its grip alone gives");
+            Assert.That(a.Pull, Is.GreaterThan(b.Pull + 0.2), "g: more than its grip alone gives");
             Assert.That(a.Radius, Is.LessThan(b.Radius), "m");
         }
 

@@ -92,6 +92,8 @@ namespace SnowboardAnywhere.Game.UI
         public const string Face = "outfit.face", FaceColour = "outfit.faceColor";
         static readonly Opt[] FACES = O(("bare", "Bare"), ("black", "Black balaclava"), ("rainbow", "Rainbow balaclava"), ("custom", "Custom balaclava"));
 
+        static readonly Opt[] BOARDS = O(("plain", "Plain"), ("mountainRepair", "Mountain repair 158W"), ("retroStripes", "Retro stripes 155"),
+            ("nightMoon", "Night moon 158"), ("tealLeaves", "Teal leaves 148"));
         static readonly Opt[] BOOTS = O(("standard", "Lace-up"), ("strapless", "Strapless"));
         /// <summary>the whole outfit, a preset or one of the player's own</summary>
         public const string Outfit = "outfit.preset";
