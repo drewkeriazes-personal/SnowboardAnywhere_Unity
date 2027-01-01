@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class BoardCard
     {
-        public readonly VisualElement el = new VisualElement { name = "board-card", pickingMode = PickingMode.Ignore };
+        public readonly VisualElement Root = new VisualElement { name = "board-card", pickingMode = PickingMode.Ignore };
         static readonly Color Ink = new Color(1, 1, 1, 0.92f), Faint = new Color(1, 1, 1, 0.34f), Fill = new Color(1, 1, 1, 0.1f);
         static readonly Color32 Accent = new Color32(255, 209, 102, 255);
         /// <summary>mm, half his stance: where the middles of his feet are from its middle</summary>
@@ -19,20 +19,20 @@ namespace SnowboardAnywhere.Game.UI
 
         public BoardCard()
         {
-            el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/BoardCard"));
+            Root.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/BoardCard"));
         }
 
         /// <summary>the board in the settings now; nothing on skis</summary>
         public void Show(Settings s)
         {
-            el.Clear();
+            Root.Clear();
             var b = BoardStats.Of(s);
-            el.style.display = b != null ? DisplayStyle.Flex : DisplayStyle.None;
+            Root.style.display = b != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (b == null) return;
-            SettingsScreen.Text(el, "kind", b.Kind.ToUpperInvariant());
-            SettingsScreen.Text(el, "name", b.Name.ToUpperInvariant());
+            SettingsScreen.Text(Root, "kind", b.Kind.ToUpperInvariant());
+            SettingsScreen.Text(Root, "name", b.Name.ToUpperInvariant());
 
-            var sizes = SettingsScreen.Add(el, "sizes");
+            var sizes = SettingsScreen.Add(Root, "sizes");
             foreach (var (label, value) in b.Sizes)
             {
                 var cell = SettingsScreen.Add(sizes, "size");
@@ -40,11 +40,11 @@ namespace SnowboardAnywhere.Game.UI
                 SettingsScreen.Text(cell, "v", value);
             }
             Drawn("shape", "Shape", b.Outline, g => Shape(g, b.Plan));
-            SettingsScreen.Text(el, "said", b.Stance);
+            SettingsScreen.Text(Root, "said", b.Stance);
             Drawn("profile", "Profile", b.Profile, g => Profile(g, b.Plan));
             Drawn("flex", "Flex", b.Flex, g => Flex(g, b.Plan));
 
-            var ride = SettingsScreen.Add(el, "ride");
+            var ride = SettingsScreen.Add(Root, "ride");
             foreach (var bar in b.Ride)
             {
                 var row = SettingsScreen.Add(ride, "bar");
@@ -54,17 +54,17 @@ namespace SnowboardAnywhere.Game.UI
                 fill.style.width = Length.Percent(100 * bar.Fill);
                 SettingsScreen.Add(track, "mark").style.left = Length.Percent(100 * BoardStats.Bar.Plain);
             }
-            SettingsScreen.Text(el, "said", "The line on each bar is the plain board.");
-            if (b.Note != null) SettingsScreen.Text(el, "said", b.Note);
-            el.Query().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            SettingsScreen.Text(Root, "said", "The line on each bar is the plain board.");
+            if (b.Note != null) SettingsScreen.Text(Root, "said", b.Note);
+            Root.Query().ForEach(e => e.pickingMode = PickingMode.Ignore);
         }
 
         void Drawn(string cls, string label, string value, System.Action<Painter2D> paint)
         {
-            var head = SettingsScreen.Add(el, "head");
+            var head = SettingsScreen.Add(Root, "head");
             SettingsScreen.Text(head, "k", label);
             SettingsScreen.Text(head, "v", value);
-            var art = SettingsScreen.Add(el, cls);
+            var art = SettingsScreen.Add(Root, cls);
             art.generateVisualContent += ctx => paint(ctx.painter2D);
         }
 
