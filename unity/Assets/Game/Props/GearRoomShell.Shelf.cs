@@ -14,12 +14,12 @@ namespace SnowboardAnywhere.Game.Props
         /// the middle of the logs, the shelf and the picture over them, between the boards and the post, and the picture's own
         /// height and size (m)
         /// </summary>
-        const float ShelfZ = -0.2f, ShelfY = 1.06f, PictureY = 1.98f, PictureWide = 0.78f, PictureTall = 0.52f;
+        const float ShelfZ = -0.25f, ShelfY = 1.06f, PictureY = 1.92f, PictureWide = 0.69f, PictureTall = 0.46f;
 
         void BuildShelf()
         {
             float wall = HalfWidth - 0.05f;
-            Slab(Own(Pine), V(wall - 0.12f, ShelfY, ShelfZ), V(0.24f, 0, 0), V(0, 0.035f, 0), V(0, 0, 0.8f), 0.006f);
+            Slab(Own(Pine), V(wall - 0.12f, ShelfY, ShelfZ), V(0.24f, 0, 0), V(0, 0.035f, 0), V(0, 0, 0.77f), 0.006f);
             foreach (float z in new[] { ShelfZ - 0.3f, ShelfZ + 0.3f })
             {
                 Bar(Iron, V(wall, ShelfY - 0.02f, z), V(wall - 0.2f, ShelfY - 0.02f, z), 0.008f);

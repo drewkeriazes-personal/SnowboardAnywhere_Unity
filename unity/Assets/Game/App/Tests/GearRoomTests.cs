@@ -189,7 +189,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
 
             var walls = GameObject.Find(RoomObject).transform;
-            Assert.AreEqual("mountain picture", walls.Find("picture").GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap").name);
+            var picture = walls.Find("picture").GetComponent<Renderer>();
+            Assert.AreEqual("mountain picture", picture.sharedMaterial.GetTexture("_BaseMap").name);
+            // 4 cm of frame round it, and the post's near side is at 0.21
+            Assert.Less(walls.InverseTransformPoint(picture.bounds.max).z + 0.04f, 0.21f - 0.05f, "its frame hangs clear of the post");
             // the stove's own half width and depth, and the length of his hair
             Vector3 facing = GearRoomShell.FireFacing, side = Vector3.Cross(Vector3.up, facing), stove = GearRoomShell.Fire - facing * 0.27f;
             var bones = mug.root.GetComponentsInChildren<Transform>();
