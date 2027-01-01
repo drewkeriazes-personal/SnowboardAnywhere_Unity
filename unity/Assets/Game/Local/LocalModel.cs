@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.Local
 
         public GameObject Model => model;
 
-        /// <summary>the friend's, the same in every scene</summary>
-        public const string Friend = "Local_Friend";
+        /// <summary>his two friends', the same in every scene</summary>
+        public const string Friend = "Local_Friend", Mate = "Local_Mate";
 
         /// <summary>the name of the local's for a scene</summary>
         public static string Of(LocalScene scene) => "Local_"

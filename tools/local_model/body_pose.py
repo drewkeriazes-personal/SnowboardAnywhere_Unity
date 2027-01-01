@@ -222,4 +222,16 @@ def friend():
     return p.face()
 
 
-SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend}
+def mate():
+    """stood the other way, leaning a little, his head to one side, the same mug held lower"""
+    t = {"Hips": turn("Z", -5) @ turn("Y", -3), "Spine": turn("X", 2), "Spine1": turn("Y", 3), "Spine2": turn("X", 3),
+        "Neck": turn("X", 2) @ turn("Y", 3), "Head": turn("X", -2) @ turn("Y", 5)}
+    p = Pose(t, -.014)
+    for side, s in (("Left", 1), ("Right", -1)):
+        p.limb(side, "UpLeg", "Leg", "Foot", (.14 * s - .01, -.03 + .06 * s, .10 - p.lift), (.2 * s, -1, .1), True).foot(side, 18)
+    p.limb("Left", "Arm", "ForeArm", "Hand", (.200, -.320, 1.160), (.6, .5, -.7)).hand("Left", (-.30, -1, .10), (-1, .30, 0), FIST, ROUND)
+    p.limb("Right", "Arm", "ForeArm", "Hand", (-.300, -.030, .900), (-.5, .9, 0)).hand("Right", (.06, -.30, -1), (1, .25, 0), REST, ALONG)
+    return p.face()
+
+
+SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend, "Mate": mate}

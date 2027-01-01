@@ -278,7 +278,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     var held = holds == "pint" ? thing.position : thing.TransformPoint(0, GearRoomShell.ToolGrip, 0);
                     Assert.That((held - grip).magnitude, Is.LessThan(holds == "pint" ? 0.12f : 0.01f), $"{scene}: in his hand");
                 }
-                Assert.NotNull(room.Find("local friend"), $"{scene}: his friend is there too");
+                Assert.AreEqual(2, room.Cast<Transform>().Count(t => t.name == "local friend"), $"{scene}: his friends are there too");
                 if (scene == "cheers") yield return Clinks(room);
                 var board = room.Find("wall Board_MountainRepair").GetComponent<Renderer>().bounds.center;
                 Press(Room, Drawing().WorldToViewportPoint(board));

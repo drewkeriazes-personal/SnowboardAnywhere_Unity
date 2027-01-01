@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         static readonly double[] Glass = { 1870, 2310, 4020, 5260, 7480 };
         /// <summary>each sound's own level under <see cref="Level"/> 1</summary>
         const float RoarGain = 0.5f, PopGain = 0.3f, WindGain = 0.3f, SwingGain = 0.16f, RustleGain = 0.13f,
-            ClinkGain = 0.05f, ScrapeGain = 0.05f, KeyGain = 0.05f;
+            ClinkGain = 0.05f, ScrapeGain = 0.11f, KeyGain = 0.13f;
 
         readonly double _rate, _ease;
         readonly Rng _random;

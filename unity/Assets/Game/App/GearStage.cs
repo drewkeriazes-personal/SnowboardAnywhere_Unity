@@ -32,8 +32,9 @@ namespace SnowboardAnywhere.Game.App
         /// window)
         /// </summary>
         const float StandZ = 0.45f, Facing = Mathf.PI + 0.3f, FacingWindow = -1.25f;
-        /// <summary>with the local and the yeti at their beer he stands left of the middle, or he would hide their mugs</summary>
-        const float StandsAt = 0.25f, StandsAside = -0.52f;
+        /// <summary>where the shots of him are set for, and where he stands: between the bar and the yeti, or, with those two at their
+        /// beer, between the bar and their mugs</summary>
+        const float Usual = 0.25f, StandsAt = 0.54f, StandsAside = -0.44f;
         /// <summary>s the camera lags its goal (it is there after about three and a half of these), and the rider his</summary>
         const float CameraLag = 0.2f, TurnLag = 0.3f;
         /// <summary>
@@ -67,7 +68,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a shot of him from as far to the side as he stands from his usual place</summary>
         Shot Aside(Shot s)
         {
-            float by = _standX - StandsAt;
+            float by = _standX - Usual;
             return new Shot(s.Eye.x + by, s.Eye.y, s.Eye.z, s.Look.x + by, s.Look.y, s.Look.z, s.Fov);
         }
 
@@ -88,8 +89,10 @@ namespace SnowboardAnywhere.Game.App
         public GearYeti Yeti { get; private set; }
         /// <summary>the local at his beer, his desk or the bench (null until placed)</summary>
         public GearLocal Local { get; private set; }
-        public GearFriend Friend { get; private set; }
+        readonly List<GearFriend> _friends = new List<GearFriend>();
         public LocalScene Scene { get; }
+        /// <summary>there is music to hear: the two at the bar nod to it</summary>
+        public bool Music { private get; set; }
 
         readonly Transform _root;
         readonly float _standX;
@@ -184,9 +187,14 @@ namespace SnowboardAnywhere.Game.App
             Local = new GearLocal(_root, Scene, _shell, Sounds.Mix, seed);
             Local.Frame(0, true, Camera.transform.position, Yeti);
             yield return "local";
-            Friend = new GearFriend(_root, Scene, _shell.FriendsPint, seed + 1);
-            Friend.Frame(0, true, Camera.transform.position, Local, null);
-            yield return "friend";
+            foreach (var (model, spot) in new[] { (LocalModel.Friend, LocalSpot.Friend(Scene, 0)),
+                (LocalModel.Mate, LocalSpot.Friend(Scene, 1)) })
+            {
+                var friend = new GearFriend(_root, model, spot, _shell.FriendsPints[_friends.Count], seed + 1 + _friends.Count);
+                friend.Frame(0, true, Camera.transform.position, Local, null, false);
+                _friends.Add(friend);
+                yield return "friend";
+            }
             for (int i = 0; i < 40; i++) _view.Update(_rider, 1 / 30f, false, false); // settled before anyone sees him
             foreach (var t in _root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             _layered = _view.Rig;
@@ -303,7 +311,7 @@ namespace SnowboardAnywhere.Game.App
             _side = -_side;
             Yeti?.Notice();
             Local?.Notice();
-            Friend?.Notice();
+            foreach (var friend in _friends) friend.Notice();
             Sounds.Mix.Rustle();
         }
 
@@ -377,7 +385,8 @@ namespace SnowboardAnywhere.Game.App
             _stand.Frame(dt, Still);
             var rider = _root.TransformPoint(_standX, 1.6f, StandZ);
             Local.Frame(dt, Still, rider, Yeti);
-            Friend.Frame(dt, Still, rider, Local, Still ? null : Local.Toast);
+            for (int i = 0; i < _friends.Count; i++) _friends[i].Other = _friends[1 - i].Head;
+            foreach (var friend in _friends) friend.Frame(dt, Still, rider, Local, Still ? null : Local.Toast, Music);
             Yeti.Frame(dt, Still, rider, Still ? null : Local.Toast, Local.YetiMeets, Local.Head);
             // new pieces are new objects, made on the default layer
             if (_view.Rig != _layered)
@@ -392,7 +401,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Yeti?.Destroy();
             Local?.Destroy();
-            Friend?.Destroy();
+            foreach (var friend in _friends) friend.Destroy();
             _stand?.Destroy();
             _view.Destroy();
             _wall.Destroy();

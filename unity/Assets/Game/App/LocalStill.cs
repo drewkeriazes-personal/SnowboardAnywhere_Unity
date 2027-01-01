@@ -36,8 +36,10 @@ namespace SnowboardAnywhere.Game.App
             yield return GearStill.Cost($"{name}, the same without him");
             Him.Visible = true;
             yield return About(name);
-            var friend = LocalSpot.Friend(scene);
-            yield return _still.From(Stage, Inside(friend.P(0.1f, 1.55f, 1.5f)), friend.P(0, 1.2f, 0), $"{name}-friend");
+            foreach (var (who, at) in new[] { ("friend", LocalSpot.Friend(scene, 0)), ("mate", LocalSpot.Friend(scene, 1)) })
+                yield return _still.From(Stage, Inside(at.P(0.1f, 1.6f, 1.0f)), at.P(0, 1.5f, 0), $"{name}-{who}");
+            float bar = LocalSpot.Bar(scene).X;
+            yield return _still.From(Stage, new Vector3(bar - 0.35f, 1.55f, 0.1f), new Vector3(bar - 0.1f, 1.05f, 2.3f), $"{name}-bar");
             if (scene == LocalScene.Cheers) yield return Toast(name);
             else if (scene == LocalScene.Desk) yield return Desk(name);
             else yield return Bench(name);
@@ -123,13 +125,9 @@ namespace SnowboardAnywhere.Game.App
 
         static IEnumerator Until(Func<bool> done, float most)
         {
-            for (float from = Time.realtimeSinceStartup; !done();)
-            {
-                if (Time.realtimeSinceStartup - from <= most) continue;
-                Debug.LogError("GearStill: a moment of the local's never came");
-                yield break;
-                yield return null;
-            }
+            float from = Time.realtimeSinceStartup;
+            while (!done() && Time.realtimeSinceStartup - from < most) yield return null;
+            if (!done()) Debug.LogError("GearStill: a moment of the local's never came");
         }
     }
 }

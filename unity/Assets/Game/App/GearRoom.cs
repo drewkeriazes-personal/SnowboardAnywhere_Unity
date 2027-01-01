@@ -174,6 +174,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Screen.Black(black);
             var s = _app.Settings;
+            Stage.Music = !s.Muted && s.MusicVolume > 0;
             Stage.Sounds.Mix.Level = s.Muted ? 0 : (float)s.SfxVolume * (1 - black);
         }
 

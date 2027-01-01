@@ -17,7 +17,6 @@ from sdf import Loft, capsule, ellipsoid, rbox, smax, smin, smoothstep
 NAVY, BLUE, KHAKI, KNEE = (np.array(c) for c in ((.020, .030, .078), (.008, .150, .360), (.215, .150, .078), (.026, .029, .038)))
 LIME, WHITE, PADS = np.array([.40, .58, .070]), np.array([.72, .74, .74]), np.array([.060, .062, .068])
 TEE, JOGGERS, CHESTNUT, WOOL = (np.array(c) for c in ((.175, .215, .225), (.062, .066, .078), (.235, .100, .038), (.60, .49, .35)))
-SLATE, ORANGE = np.array([.050, .054, .062]), np.array([.520, .120, .022])  # the friend's helmet and trousers
 VEST, SLEEVE, TAN, SHOE = (np.array(c) for c in ((.016, .017, .019), (.030, .066, .044), (.395, .262, .132), (.120, .078, .048)))
 
 
@@ -333,27 +332,6 @@ def helmet_paint(p, n):
     band, clip = loose_strap(q)
     c.fill((band < .0009) * 1.0, np.array([.075, .085, .105]), 0, .25, .9)
     c.fill((clip < .0009) * 1.0, np.array([.020, .020, .022]), 0, .5, PLASTIC)
-    return c
-
-
-def friend_helmet_paint(p, n):
-    return dyed(K.helmet, SLATE, (.03, .03, .03))(p, n)
-
-
-def friend_trousers(p):
-    """orange, black from the shin down inside"""
-    q = C.left(p)
-    guard = K.box(q[:, 0] - .070, p[:, 2] - .120, .050, .110, .012)
-    k = smoothstep(.0008, -.0008, guard)
-    return ORANGE + (VEST - ORANGE) * k[:, None]
-
-
-def red_lens(p, n):
-    """a fire mirror: red, going to amber where it looks up"""
-    c = K.goggle_lens(p, n)
-    up = smoothstep(1.700, 1.760, S.head_space(p)[:, 2])[:, None]
-    c.own = c.own + c.dye[:, None] * (np.array([.62, .045, .012]) * (1 - up) + np.array([.72, .24, .020]) * up)
-    c.dye = np.zeros(len(p))
     return c
 
 

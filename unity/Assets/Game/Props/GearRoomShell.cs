@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <see cref="ToolGrip"/> over it, along z (null but there)</summary>
         public Transform Pint { get; private set; }
         /// <summary>his friend's mug</summary>
-        public Transform FriendsPint { get; private set; }
+        public Transform[] FriendsPints { get; private set; }
         public Transform Tool { get; private set; }
 
         /// <summary>what its wood, stone and iron are drawn with (null until placed)</summary>
@@ -89,6 +89,7 @@ namespace SnowboardAnywhere.Game.Props
             if (scene == LocalScene.Cheers) s.BuildBench();
             else if (scene == LocalScene.Desk) s.BuildDesk();
             else s.BuildWorkbench();
+            s.BuildBar();
             s.BuildRail();
             s.BuildSheave();
             s.BuildLantern();
@@ -134,7 +135,7 @@ namespace SnowboardAnywhere.Game.Props
             foam.SetFloat("_Head", 1);
             Part(Mug, "head", _foam, true, foam);
             if (_scene == LocalScene.Cheers) Pint = SmallMug(parent, "pint");
-            FriendsPint = SmallMug(parent, "friend's pint");
+            FriendsPints = new[] { SmallMug(parent, "friend's pint"), SmallMug(parent, "friend's pint") };
             if (_tool.Tri.Count > 0) Tool = Part(parent, "tool", BuiltLook.ToMesh(_tool, "gear room tool"), true, built).transform;
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));

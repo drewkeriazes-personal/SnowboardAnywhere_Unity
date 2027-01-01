@@ -1,7 +1,7 @@
 """
 Builds the local for one scene of the gear room (Blender 5.3, headless):
 
-    blender --background --factory-startup --python build_local.py -- Cheers|Desk|Tune|Friend [--quick] [--drape <dir>] [--sheet out.png]
+    blender --background --factory-startup --python build_local.py -- Cheers|Desk|Tune|Friend|Mate [--quick] [--drape <dir>] [--sheet out.png]
 
 and writes Local_<Scene>.fbx with its three textures and the locks' own into unity/Assets/Game/Local/Model/. README.md has the steps.
 """
@@ -23,6 +23,7 @@ import clothes as G  # noqa: E402
 import cloth_cut as C  # noqa: E402
 import drape as D  # noqa: E402
 import flesh as F  # noqa: E402
+import friends as M  # noqa: E402
 import gear_shapes  # noqa: E402
 import hair as A  # noqa: E402
 import kit_atlas  # noqa: E402
@@ -84,6 +85,9 @@ class Part:
         self.lf = np.concatenate([self.lf, extra])
         self.lining = np.concatenate([self.lining, np.ones(len(extra), bool)])
         return self
+
+
+DARK_BROWN, CLEAR_BLUE = (.115, .050, .020), (.060, .190, .400)  # irises
 
 
 class Scene:
@@ -200,7 +204,8 @@ class Scene:
 
     # ---------------------------------------------------------------- himself
 
-    def head(self, stubble, hidden=None, beard=False):
+    def head(self, stubble, hidden=None, beard=False, rest=lambda p: p, iris=DARK_BROWN):
+        """`rest`: the points of another look on his face, taken back to this one"""
         def w(p):
             out = wide(R.w_head_skin(p))
             q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
@@ -211,15 +216,17 @@ class Scene:
             out[:, B.AT["LeftLid"]], out[:, B.AT["RightLid"]] = lid * (p[:, 0] > 0), lid * (p[:, 0] <= 0)
             return out
         def paint(p):
+            p = rest(p)
             c, smooth, h = skin.head(p, stubble, (A.hairline, A.BROWN))
             return skin.mix(c, A.DARK, .88 * skin.full(p)) if beard else c, smooth, h
-        self.solid("head", H.head, G.fleshed(paint), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, w, 2.7, hidden=hidden)
+        self.solid("head", lambda p: H.head(rest(p)), G.fleshed(paint), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, w, 2.7,
+                   hidden=hidden)
         both = lambda p: H.eyes(np.column_stack([np.abs(p[:, 0]), p[:, 1:]]))
         eye = lambda p: np.where((p[:, 0] > 0)[:, None], on("LeftEye")(p), on("RightEye")(p))
         v, q = sdf.surface_nets(both, H.EYE * [-1, 1, 1] - .016, H.EYE + .016, .0006 if not QUICK else .001, relax=2)
         f = T.triangles(q)
         v, f = P.kept(v, f, (v[f][:, :, 1] < H.EYE[1] + .002).any(1))
-        self.add(Part("eyes", eye_paint, self.pose.carry("Head", v), f, v, 900, eye, 2.6))
+        self.add(Part("eyes", lambda p, n: eye_paint(p, n, iris), self.pose.carry("Head", v), f, v, 900, eye, 2.6))
 
     def hair(self, rnd, kind, under=None, stache=False, beard=False):
         v, q = sdf.surface_nets(H.near(H.head, (-.11, -.135, 1.56), (.11, .13, 1.85)), (-.11, -.135, 1.56), (.11, .13, 1.85), .0025)
@@ -248,15 +255,15 @@ class Scene:
                 F.weights(self.pose, side), 1.7, posed=True)
 
 
-def eye_paint(p, n):
-    """a dark brown iris with its darker rim and pupil in a white that reddens at the corners"""
+def eye_paint(p, n, iris=DARK_BROWN):
+    """an iris with its darker rim and pupil in a white that reddens at the corners"""
     c = K.Coat(len(p), tint=0, smooth=.93, weave=0)
     q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
     r, a, front = np.hypot(q[:, 0], q[:, 2]), np.arctan2(q[:, 2], q[:, 0]), q[:, 1] < 0
     c.own[:] = np.array([.60, .55, .51])
     c.fill(smoothstep(.007, .013, np.abs(q[:, 0])), np.array([.56, .44, .39]))
     fibre = .75 + .25 * np.sin(a * 46 + 3 * np.sin(a * 7)) * smoothstep(.002, .004, r)
-    iris = np.array([.115, .050, .020]) * (fibre * (1.25 - .75 * smoothstep(.0038, .0062, r)))[:, None]
+    iris = np.array(iris) * (fibre * (1.25 - .75 * smoothstep(.0038, .0062, r)))[:, None]
     k = (smoothstep(.0063, .0058, r) * front)[:, None]
     c.own = c.own * (1 - k) + iris * k
     c.fill(smoothstep(.0026, .0022, r) * front, np.array([.004, .004, .004]))
@@ -335,7 +342,7 @@ def tune(s):
 def friend(s):
     """the local's friend, seen across the room: dark helmet, goggles down, a full beard, black jacket and orange trousers"""
     boots(s, G.dyed(K.boots, (.42, .43, .45)))
-    s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, G.friend_trousers), 7000,
+    s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, M.orange_trousers), 7000,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5
                 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=20,
             weight=.8, lined=P.edge_pants)
@@ -346,13 +353,37 @@ def friend(s):
     s.solid("hood", S.hood(), G.dyed(K.hood, G.VEST * 1.2), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
     s.solid("gaiter", G.loose_gaiter, G.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0022, 800, lambda p: wide(P.w_collar(p)))
     edge = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p))
-    s.solid("helmet", S.helmet(), G.friend_helmet_paint, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
+    s.solid("helmet", S.helmet(), M.slate_helmet, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
     s.solid("strap", S.goggle_strap(), G.dyed(K.goggle_strap, (.02, .02, .022)), (-.14, -.04, 1.68), (.14, .19, 1.80), .0013, 500, HEAD)
     s.solid("frame", S.goggle_frame(), G.dyed(K.goggle_frame, (.02, .02, .022)), (-.15, -.15, 1.65), (.15, .07, 1.80), .0013, 1300, HEAD,
         1.1)
-    s.solid("lens", S.goggle_lens(), G.red_lens, (-.15, -.15, 1.66), (.15, .05, 1.79), .0013, 420, HEAD, 1.4)
+    s.solid("lens", S.goggle_lens(), M.red_lens, (-.15, -.15, 1.66), (.15, .05, 1.79), .0013, 420, HEAD, 1.4)
     s.head(.95, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.50), beard=True)
     s.hair(np.random.default_rng(5), True, under=lambda p: edge(p) < -.003, beard=True)
+    s.hands()
+
+
+def mate(s):
+    """another friend, warming himself at the stove: black helmet, goggles pushed up, sandy stubble and a smile, olive parka"""
+    A.BROWN, A.BROW_COLOUR = M.SANDY, M.SANDY * .75  # his colours, in this build alone
+    skin.MOLES = []
+    boots(s, G.dyed(K.boots, (.05, .05, .055)))
+    s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, M.COAL), 7000,
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief,
+            panels=legs, grow=.03, bend=20, weight=.8, lined=P.edge_pants)
+    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(K.jacket, M.OLIVE), 9000, jacket_pin, panels=trunk_and_arms,
+            over=s.worn[-1:], grow=.014, bend=20, lined=P.edge_jacket)
+    s.solid("collar", G.open_collar, M.olive_collar, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100,
+            lambda p: wide(P.w_collar(p)))
+    s.solid("hood", S.hood(), G.dyed(K.hood, M.OLIVE), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
+    edge, up = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p)), tipped(34, .0155, .012)
+    s.solid("helmet", S.helmet(), G.dyed(K.helmet, M.COAL, (.03, .03, .03)), (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
+    s.solid("frame", lambda p: S.goggle_frame()(up(p)), lambda p, n: G.dyed(K.goggle_frame, (.02, .02, .022))(up(p), n),
+            (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 1300, HEAD, 1.1)
+    s.solid("lens", lambda p: S.goggle_lens()(up(p)), lambda p, n: M.smoke_lens(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92),
+            .0013, 420, HEAD, 1.4)
+    s.head(.5, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.44), rest=M.smile, iris=CLEAR_BLUE)
+    s.hair(np.random.default_rng(9), True, under=lambda p: edge(p) < -.003)
     s.hands()
 
 
@@ -533,15 +564,16 @@ def main():
     global QUICK, LIGHT
     args = sys.argv[sys.argv.index("--") + 1:]
     name, t0 = args[0], time.time()
-    QUICK = "--quick" in args or name == "Friend"  # he stands at the back of the room
-    LIGHT = .55 if name == "Friend" else 1
+    far = name in ("Friend", "Mate")  # they stand at the back of the room
+    QUICK = "--quick" in args or far
+    LIGHT = .55 if far else 1
     cache = args[args.index("--drape") + 1] if "--drape" in args else os.path.join(HERE, "drapes")
     os.makedirs(cache, exist_ok=True)
     out = args[args.index("--out") + 1] if "--out" in args else OUT
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = Scene(name, cache)
-    {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend}[name](s)
+    {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend, "Mate": mate}[name](s)
     print(f"made in {time.time() - t0:.0f}s", flush=True)
     size = SIZE // 2 if QUICK else SIZE
     texels, lining = kit_atlas.pack(s.parts, size)
