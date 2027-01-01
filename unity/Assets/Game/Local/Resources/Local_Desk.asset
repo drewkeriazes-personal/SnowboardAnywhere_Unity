@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc2f494aa4ab01b4680147aaa1e238e1, type: 3}
+  m_Name: Local_Desk
+  m_EditorClassIdentifier: SnowboardAnywhere.Game.Local::SnowboardAnywhere.Game.Local.LocalModel
+  model: {fileID: 919132149155446097, guid: caccd345b10ee63489c74d820e594c9a, type: 3}
+  colour: {fileID: 2800000, guid: 9daf49f8ff379ed4b9db627b8c625a5c, type: 3}
+  normal: {fileID: 2800000, guid: d0bbbe772c0e2764a9b3e68a8f844e9c, type: 3}
+  mask: {fileID: 2800000, guid: eef26760e041d0d44ae465b1ce31f95f, type: 3}
+  locks: {fileID: 2800000, guid: 9b13d57082bc1d846b634a2a0ef71012, type: 3}
+  weave: {fileID: 2800000, guid: 60ce2f50116f4fd5c1a4d1d076a59882, type: 3}
+  shader: {fileID: 4800000, guid: d4fd16e00ea1ca84d8a48606ce5e4718, type: 3}
+  weaves: 57.81

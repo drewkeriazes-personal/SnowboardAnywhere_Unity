@@ -38,11 +38,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             UnityEngine.Cursor.lockState = CursorLockMode.None;
         }
 
-        IEnumerator Boot(bool live)
+        IEnumerator Boot(bool live, string scene = "cheers")
         {
             if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
                 Assert.Ignore("no synth pack (set SBA_PACKS)");
-            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
             SceneManager.LoadScene("Main");
             yield return null;
             _app = Object.FindAnyObjectByType<App>();
@@ -117,6 +117,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// <summary>the lens colour as drawn: a material rounds a colour's last digits</summary>
         static Color32 Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
             .First(m => m.name == "goggles kit").GetColor("_BaseColor");
+
+        static int Locals() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("local "));
 
         static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
 
@@ -247,6 +249,36 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(DisplayStyle.Flex, _app.Menu.el.style.display.value, "the menu is back");
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "and has the keys");
             Assert.AreEqual(before, Borrowed(), "nothing leaks out of the room");
+        }
+
+        /// <summary>what each scene has in the room that the others do not, and his hand on it</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheLocalIsAtEachOfHisScenes()
+        {
+            yield return Boot(true);
+            string before = Borrowed();
+            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("wax", "tool"), ("bolts", "tool") })
+            {
+                RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
+                yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
+                var room = GameObject.Find(RoomObject).transform;
+                var bones = room.Find("local").GetComponentsInChildren<Transform>();
+                for (int i = 0; i < 120; i++) yield return null;
+                Assert.AreEqual(scene == "computer", room.Find("menu screen") != null, $"{scene}: his screens");
+                if (holds != null)
+                {
+                    var thing = room.GetComponentsInChildren<Transform>().Single(t => t.name == holds);
+                    var grip = bones.Single(t => t.name == (holds == "pint" ? "LeftGrip" : "RightGrip")).position;
+                    var held = holds == "pint" ? thing.position : thing.TransformPoint(0, GearRoomShell.ToolGrip, 0);
+                    Assert.That((held - grip).magnitude, Is.LessThan(holds == "pint" ? 0.12f : 0.01f), $"{scene}: in his hand");
+                }
+                var board = room.Find("wall Board_MountainRepair").GetComponent<Renderer>().bounds.center;
+                Press(Room, Drawing().WorldToViewportPoint(board));
+                yield return Leave();
+                yield return null;
+                Assert.Zero(Locals(), $"{scene}: his materials went with him");
+                Assert.AreEqual(before, Borrowed(), $"{scene}: nothing leaks out of the room");
+            }
         }
 
         [UnityTest, Timeout(600000)]

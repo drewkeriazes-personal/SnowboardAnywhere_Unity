@@ -92,3 +92,6 @@ docs/compare/unity/forest-check/
 # the tree kit stills and the ride-in clip (TreeShot, tools/canopy_clip.mjs)
 docs/compare/unity/treeshot/
 docs/compare/unity/canopy-clip*.mp4
+
+# the local's hung cloth, kept between builds (tools/local_model/README.md)
+tools/local_model/drapes/

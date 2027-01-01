@@ -139,6 +139,9 @@
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/LocalManners.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/LocalScene.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/Toast.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/CrowdTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/RiderReadout.cs" />

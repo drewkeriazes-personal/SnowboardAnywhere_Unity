@@ -296,8 +296,8 @@ namespace SnowboardAnywhere.Options.Tests
             var terms = Args("-perf", "perf.json", "-perfTerms");
             Assert.That((perf.PerfAblate, perf.PerfTerms, perf.PerfMarks, terms.PerfAblate, terms.PerfTerms, terms.PerfMarks),
                 Is.EqualTo((true, true, true, false, true, false)), "the ablation, the terrain's terms and the marks are asked for apart");
-            var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames", "-gaugeStills", "g", "-gearStill", "gear");
-            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames, app.GaugeStills, app.GearStill), Is.EqualTo((0, "maps", true, "frames", "g", "gear")),
+            var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames", "-gaugeStills", "g", "-gearStill", "gear", "-gearScene", "computer");
+            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames, app.GaugeStills, (app.GearStill, app.GearScene)), Is.EqualTo((0, "maps", true, "frames", "g", ("gear", "computer"))),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000").Warnings, Is.Empty, "the tree tools' flags pass through");
             Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");

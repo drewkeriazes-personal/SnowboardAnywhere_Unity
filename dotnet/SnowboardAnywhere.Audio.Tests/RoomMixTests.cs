@@ -82,7 +82,8 @@ namespace SnowboardAnywhere.Audio.Tests
         [Test]
         public void ASwingAndAChangeAreHeardOverTheRoomOnce()
         {
-            foreach (var (cue, seconds) in new (Action<RoomMix>, double)[] { (m => m.Swing(), 0.7), (m => m.Rustle(), 0.3) })
+            foreach (var (cue, seconds) in new (Action<RoomMix>, double)[] { (m => m.Swing(), 0.7), (m => m.Rustle(), 0.3),
+                (m => m.Clink(), 0.3), (m => m.Scrape(), 1.2), (m => m.Key(), 0.05) })
             {
                 RoomMix quiet = At(1), cued = At(1);
                 cue(cued);
