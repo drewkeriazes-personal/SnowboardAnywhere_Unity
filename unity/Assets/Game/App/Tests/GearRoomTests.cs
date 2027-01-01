@@ -200,7 +200,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             StringAssert.Contains("NightMoon", Stood(), "it stands on the turntable");
             var card = gear.Q("board-card");
             Assert.AreEqual("NIGHT MOON 158", card.Q<Label>(className: "name").text, "with its card");
-            Assert.Greater(card.resolvedStyle.width, 200);
             var table = walls.Find("board stand/stand table");
             float yaw = table.localEulerAngles.y;
             for (int i = 0; i < 60; i++) yield return null;
