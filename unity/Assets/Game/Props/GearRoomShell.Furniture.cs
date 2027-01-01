@@ -124,13 +124,13 @@ namespace SnowboardAnywhere.Game.Props
         void BuildBench()
         {
             const float top = 0.44f, z = Back - 0.36f;
-            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(-0.42f, top, z - 0.1f + 0.2f * i), V(1.5f, 0, 0), V(0, 0.05f, 0), V(0, 0,
+            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(-0.8f, top, z - 0.1f + 0.2f * i), V(2.3f, 0, 0), V(0, 0.05f, 0), V(0, 0,
                 0.19f), 0.008f);
-            foreach (float x in new[] { -1.0f, 0.16f }) Slab(Hewn, V(x, top / 2, z), V(0.07f, 0, 0), V(0, top - 0.04f, 0), V(0, 0, 0.36f));
+            foreach (float x in new[] { -1.75f, 0.15f }) Slab(Hewn, V(x, top / 2, z), V(0.07f, 0, 0), V(0, top - 0.04f, 0), V(0, 0, 0.36f));
             for (int i = 0; i < 3; i++)
             {
                 Rect wool = GearRoomPaint.Of(i == 1 ? Tile.Cream : Tile.Red);
-                Box(_cloth, V(-0.85f, top + 0.045f + 0.036f * i, z), V(0.44f - 0.015f * i, 0, 0), V(0, 0.034f, 0),
+                Box(_cloth, V(-1.55f, top + 0.045f + 0.036f * i, z), V(0.5f - 0.015f * i, 0, 0), V(0, 0.034f, 0),
                     V(0, 0, 0.33f - 0.01f * i), wool);
             }
         }

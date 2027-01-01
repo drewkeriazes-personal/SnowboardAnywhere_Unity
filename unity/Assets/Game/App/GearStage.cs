@@ -32,9 +32,8 @@ namespace SnowboardAnywhere.Game.App
         /// window)
         /// </summary>
         const float StandZ = 0.45f, Facing = Mathf.PI + 0.3f, FacingWindow = -1.25f;
-        /// <summary>where the shots of him are set for, and where he stands: between the bar and the yeti, or, with those two at their
-        /// beer, between the bar and their mugs</summary>
-        const float Usual = 0.25f, StandsAt = 0.54f, StandsAside = -0.44f;
+        /// <summary>with the local and the yeti at their beer he stands left of the middle, or he would hide their mugs</summary>
+        const float StandsAt = 0.25f, StandsAside = -0.52f;
         /// <summary>s the camera lags its goal (it is there after about three and a half of these), and the rider his</summary>
         const float CameraLag = 0.2f, TurnLag = 0.3f;
         /// <summary>
@@ -68,7 +67,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a shot of him from as far to the side as he stands from his usual place</summary>
         Shot Aside(Shot s)
         {
-            float by = _standX - Usual;
+            float by = _standX - StandsAt;
             return new Shot(s.Eye.x + by, s.Eye.y, s.Eye.z, s.Look.x + by, s.Look.y, s.Look.z, s.Fov);
         }
 
@@ -140,6 +139,7 @@ namespace SnowboardAnywhere.Game.App
             Sun();
             var fire = GearRoomShell.Fire + GearRoomShell.FireFacing * 0.12f + Vector3.up * 0.12f;
             _stove = Spot("stove", fire, new Vector3(_standX, 1, 0.2f), 150, 8, new Color(1, 0.5f, 0.18f));
+            Glow("bar glow", LocalSpot.Bar.P(0, 1.95f, 0.75f), 2.2f, new Color(1, 0.72f, 0.42f));
             Glow("stove glow", GearRoomShell.Fire + GearRoomShell.FireFacing * 0.5f + Vector3.up * 0.4f, 1.6f, new Color(1, 0.5f, 0.2f));
             // its shade throws the light down; a little comes back up off the floor and the boards
             _lamp = Spot("lamp", GearStand.LampFrom, GearStand.LampTo, 52, 0, new Color(1, 0.84f, 0.62f));
@@ -187,8 +187,8 @@ namespace SnowboardAnywhere.Game.App
             Local = new GearLocal(_root, Scene, _shell, Sounds.Mix, seed);
             Local.Frame(0, true, Camera.transform.position, Yeti);
             yield return "local";
-            foreach (var (model, spot) in new[] { (LocalModel.Friend, LocalSpot.Friend(Scene, 0)),
-                (LocalModel.Mate, LocalSpot.Friend(Scene, 1)) })
+            foreach (var (model, spot) in new[] { (LocalModel.Friend, LocalSpot.Friend(0)),
+                (LocalModel.Mate, LocalSpot.Friend(1)) })
             {
                 var friend = new GearFriend(_root, model, spot, _shell.FriendsPints[_friends.Count], seed + 1 + _friends.Count);
                 friend.Frame(0, true, Camera.transform.position, Local, null, false);

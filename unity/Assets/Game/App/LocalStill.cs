@@ -36,10 +36,9 @@ namespace SnowboardAnywhere.Game.App
             yield return GearStill.Cost($"{name}, the same without him");
             Him.Visible = true;
             yield return About(name);
-            foreach (var (who, at) in new[] { ("friend", LocalSpot.Friend(scene, 0)), ("mate", LocalSpot.Friend(scene, 1)) })
+            foreach (var (who, at) in new[] { ("friend", LocalSpot.Friend(0)), ("mate", LocalSpot.Friend(1)) })
                 yield return _still.From(Stage, Inside(at.P(0.1f, 1.6f, 1.0f)), at.P(0, 1.5f, 0), $"{name}-{who}");
-            float bar = LocalSpot.Bar(scene).X;
-            yield return _still.From(Stage, new Vector3(bar - 0.35f, 1.55f, 0.1f), new Vector3(bar - 0.1f, 1.05f, 2.3f), $"{name}-bar");
+            yield return _still.From(Stage, LocalSpot.Bar.P(0.9f, 1.6f, 2.5f), LocalSpot.Bar.P(0, 1.05f, 0.2f), $"{name}-bar");
             if (scene == LocalScene.Cheers) yield return Toast(name);
             else if (scene == LocalScene.Desk) yield return Desk(name);
             else yield return Bench(name);

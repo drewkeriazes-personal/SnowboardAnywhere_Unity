@@ -17,14 +17,15 @@ namespace SnowboardAnywhere.Game.Local
             _ => new LocalSpot(-1.3f, 2.5f, 180),
         };
 
-        /// <summary>the bar's middle along the back wall, and half its length: where the scene leaves the window free</summary>
-        public static (float X, float Half) Bar(LocalScene scene) => scene == LocalScene.Cheers ? (-1.86f, 0.62f) : (0.10f, 0.47f);
+        /// <summary>behind the bar along the left wall, past the rider and most of it behind the menu's panel: its middle, facing
+        /// the room</summary>
+        public static LocalSpot Bar => new LocalSpot(-3.02f, 1.08f, 90);
 
-        /// <summary>his two friends behind the bar, side by side and half turned to each other: 0 the left one, 1 the right</summary>
-        public static LocalSpot Friend(LocalScene scene, int which)
+        /// <summary>his two friends at the bar, half turned to each other and the room: 0 the far one, 1 the near one</summary>
+        public static LocalSpot Friend(int which)
         {
-            var (x, half) = Bar(scene);
-            return new LocalSpot(x + (which == 0 ? -0.6f : 0.6f) * half, 2.48f, which == 0 ? 158 : 200);
+            var at = Bar.P(which == 0 ? -0.37f : 0.37f, 0, 0);
+            return new LocalSpot(at.x, at.z, which == 0 ? 128 : 102);
         }
 
         public Vector3 P(float x, float y, float z) => At + Turn * new Vector3(x, y, z);
