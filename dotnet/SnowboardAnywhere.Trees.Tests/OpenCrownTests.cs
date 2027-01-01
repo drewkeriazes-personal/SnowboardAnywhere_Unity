@@ -36,7 +36,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                     if (a.Crown[i] == b.Crown[i]) continue;
                     wider++;
                     // a tree cut right back for a glade line stands in a closed stand
-                    if (a.Trim[i * 3 + 1] == 0 && a.Trim[i * 3] > 0.98f) Assert.That(a.Crown[i], Is.EqualTo(b.Crown[i]).Within(0.05), "a tree on a line");
+                    if (a.Trim[i * 3 + 1] == 0 && a.Trim[i * 3] > 0.98f)
+                        Assert.That(a.Crown[i], Is.EqualTo(b.Crown[i]).Within(0.05), "a tree on a line");
                 }
             }
             Assert.That(wider, Is.GreaterThan(0), "the synth pack has open trees");

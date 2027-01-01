@@ -128,7 +128,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 double full = Cover(a.Mips[0], 1024, c, 128), at64 = Cover(a.Mips[4], 64, c, 128);
                 TestContext.WriteLine($"cell {c}: cover {full:F3} at 1024, {at64:F3} at 64 px");
                 Assert.That(full, Is.InRange(0.02, 0.9), $"cell {c} coverage");
-                Assert.AreEqual(Math.Min(1, full * TreeAtlas.FarFill(4, c)), at64, 0.06, $"cell {c} keeps its coverage, or closes up, through the mips");
+                Assert.AreEqual(Math.Min(1, full * TreeAtlas.FarFill(4, c)), at64, 0.06,
+                    $"cell {c} keeps its coverage, or closes up, through the mips");
             }
             foreach (double m in a.CellMean) Assert.That(m, Is.InRange(0.15, 0.9));
             foreach (double m in a.BarkMean) Assert.That(m, Is.InRange(0.1, 0.9));

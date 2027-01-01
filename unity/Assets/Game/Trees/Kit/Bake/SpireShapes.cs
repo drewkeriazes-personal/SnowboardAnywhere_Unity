@@ -100,7 +100,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             public double Reach(double y)
             {
                 double t = Clamp01((y - Sp.CrownBase) / (1 - Sp.CrownBase));
-                return R * Math.Pow(CrownProfile.At(Sp.Form, t), Lerp(Rounder, 1, t * t)) * (1 - Own.Waist * Math.Sin(Math.PI * Math.Sqrt(t)));
+                double round = Math.Pow(CrownProfile.At(Sp.Form, t), Lerp(Rounder, 1, t * t));
+                return R * round * (1 - Own.Waist * Math.Sin(Math.PI * Math.Sqrt(t)));
             }
             /// <summary>a bough's share of its reach on the side it grows</summary>
             public double Side(double az) => 1 - Own.Flag * (0.5 + 0.5 * Math.Cos(az - FlagAz));

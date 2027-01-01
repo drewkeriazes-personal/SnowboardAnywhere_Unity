@@ -15,7 +15,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>
         /// The radius (m) to draw a tree h m tall at, from the record's <paramref name="crown"/> and how closed its stand is
-        /// (<see cref="TrimLean.StandGate"/>): the glade trim cuts only where that is over 0, so no cut tree is widened whole. Never narrower than the record, and the record's own for a form that is not a spire.
+        /// (<see cref="TrimLean.StandGate"/>): the glade trim cuts only where that is over 0, so no cut tree
+        /// is widened whole. Never narrower than the record, and the record's own for a form that is not a spire.
         /// </summary>
         public static double Radius(TreeForm form, double h, double crown, double closed)
         {

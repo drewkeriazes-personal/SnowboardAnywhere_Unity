@@ -168,9 +168,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         float[] Clear(float[] records) => Cut?.Clear(records) ?? records;
 
-        /// <summary>
-        /// a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>)
-        /// </summary>
+        /// <summary>a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>)</summary>
         void Widen(TreeCell c, StandCover cover)
         {
             var d = c.Records;

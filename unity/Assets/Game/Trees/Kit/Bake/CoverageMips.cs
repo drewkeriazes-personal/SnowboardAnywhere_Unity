@@ -70,7 +70,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     {
                         double scale = (double)cut / Math.Max(1, at); // the 1e-6 below: a texel at the new cut must not round under it
                         for (int y = y0; y < y0 + ch; y++)
-                            for (int x = x0; x < x0 + cw; x++) { int p = (y * w + x) * 4 + 3; o[p] = (byte)Math.Min(255, o[p] * scale + 1e-6); }
+                            for (int x = x0; x < x0 + cw; x++)
+                            {
+                                int p = (y * w + x) * 4 + 3;
+                                o[p] = (byte)Math.Min(255, o[p] * scale + 1e-6);
+                            }
                     }
                 }
                 mips.Add(o);

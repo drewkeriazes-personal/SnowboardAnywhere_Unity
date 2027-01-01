@@ -3,7 +3,7 @@ using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Trees
 {
-    /// <summary>The share of the ground under crowns round each place in a cell, from its trees' record crowns in bins (FEAT-303)</summary>
+    /// <summary>The share of the ground under crowns round each place in a cell, from its trees' record crowns in bins</summary>
     sealed class StandCover
     {
         /// <summary>a bin's side (m); a place reads its own bin and the eight round it</summary>
