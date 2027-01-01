@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Carved a = Carve(Mountain, v, how: how), b = Carve(Park, v, how: how);
             Assert.That(a.Fell || b.Fell, Is.False);
-            Assert.That(a.Pull, Is.GreaterThan(b.Pull + 0.1), "g");
+            Assert.That(a.Pull, Is.GreaterThan(b.Pull + 0.25), "g: more than its grip alone gives");
             Assert.That(a.Radius, Is.LessThan(b.Radius), "m");
         }
 
@@ -65,6 +65,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var slide = SlidesFor(Surfer, v);
             Assert.That(slide.Fell, Is.False);
             Assert.That(slide.Slip, Is.InRange(8, 35), "degrees: seen, and short of a spin");
+            var tight = SlidesFor(BoardTune.Parse("slide=1", BoardType.PowderSurfer), v);
+            Assert.That(slide.Slip, Is.GreaterThan(tight.Slip + 1), "its tail goes further out for the same turn");
             Assert.That(slide.Seconds, Is.LessThan(0.8), "back in line once he eases off");
         }
 
@@ -119,6 +121,23 @@ namespace SnowboardAnywhere.Sim.Tests
             double Loses(Feel board) => Carve(board, 15).Pull - Carve(board, 15, backward: true).Pull;
             Assert.That(Loses(Park), Is.EqualTo(0).Within(0.01));
             Assert.That(Loses(Surfer), Is.GreaterThan(0.08), "g");
+        }
+
+        [Test]
+        public void ALooseBoardCatchesLessAndASoftOneIsEasierToPress()
+        {
+            SwingHands Put(Feel board, Action<SwingHands> how)
+            {
+                var h = new SwingHands(12, SnowTriggers.Dig) { Raw = true };
+                h.R.Board = board;
+                how(h);
+                return h;
+            }
+            double Catches(Feel board) => Put(board, h => { h.R.Heading = h.R.BoardYaw = 0.8; h.Step(); }).R.CatchRisk;
+            Assert.That(Catches(null), Is.GreaterThan(0), "sideways on a flat board");
+            Assert.That(Catches(Surfer), Is.EqualTo(Surfer.Catch * Catches(null)).Within(1e-6));
+            double Presses(Feel board) => Put(board, h => { h.Press(1); h.Ride(0.8); }).R.Difficulty;
+            Assert.That(Presses(Park), Is.LessThan(0.8 * Presses(null)));
         }
 
         [Test]
