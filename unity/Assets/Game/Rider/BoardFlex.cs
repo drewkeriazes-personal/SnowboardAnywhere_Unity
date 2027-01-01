@@ -19,8 +19,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>how far an unweighted board's middle stands off flat snow, how far in from its tips it touches, and the feet's place (m)</summary>
         const float CAMBER = 0.008f, CONTACT = 0.19f, FEET = 0.29f;
 
-        /// <summary>half the board's length (m)</summary>
-        readonly float half;
+        /// <summary>half the board's length, and where its middle is along the deck, three.js z (m): the feet are not always at its middle</summary>
+        readonly float half, middle;
         readonly Mesh mesh;
         readonly Vector3[] rest, restN, pos, nrm;
         readonly Transform[] bindings;
@@ -40,14 +40,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float loose { get; private set; }
 
         /// <summary>`mesh` is the deck (every vertex bends); the bindings are children of the deck, in their rest place</summary>
-        public BoardFlex(Mesh mesh, Transform[] bindings, float half, bool cambered)
+        public BoardFlex(Mesh mesh, Transform[] bindings, float half, bool cambered, float ahead = 0)
         {
             this.half = half;
+            middle = -ahead;
             this.mesh = mesh;
             rest = mesh.vertices; restN = mesh.normals;
             pos = (Vector3[])rest.Clone(); nrm = (Vector3[])restN.Clone();
             drop = new float[rest.Length];
-            for (int i = 0; cambered && i < rest.Length; i++) drop[i] = Arch(rest[i].z) - Arch(FEET);
+            for (int i = 0; cambered && i < rest.Length; i++) drop[i] = Arch(-rest[i].z - middle) - Arch(FEET);
             this.bindings = bindings;
             bindY = new float[bindings.Length]; bindZ = new float[bindings.Length]; bindQ = new Quaternion[bindings.Length];
             for (int i = 0; i < bindings.Length; i++)
@@ -96,7 +97,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 if (t > T0) { float u = (t - T0) / (1 - T0); slope = amt * RISE * (6 * u * u - 4 * u * u * u) / (1 - T0) / len; }
                 float th = Mathf.Atan(slope);
                 if (i > 0) { x += ds * Mathf.Cos(th); y += ds * Mathf.Sin(th); }
-                zs[i] = s * (half - x); ys[i] = y; ang[i] = th * s; // + about x lifts the nose (-z)
+                zs[i] = middle + s * (half - x); ys[i] = y; ang[i] = th * s; // + about x lifts the nose (-z)
             }
             for (int v = 0; v < rest.Length; v++)
             {
@@ -122,7 +123,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         void At(float s, float z)
         {
             float ds = 2 * half / (N - 1);
-            float f = Mathf.Clamp((half - s * z) / ds, 0, N - 1);
+            float f = Mathf.Clamp((half - s * (z - middle)) / ds, 0, N - 1);
             int i = Mathf.Min(N - 2, (int)f);
             float k = f - i;
             oz = zs[i] + (zs[i + 1] - zs[i]) * k; oy = ys[i] + (ys[i + 1] - ys[i]) * k; oa = ang[i] + (ang[i + 1] - ang[i]) * k;

@@ -178,6 +178,10 @@ namespace SnowboardAnywhere.Sim
         public bool Boost;
         public double Distance, MaxSpeed;
         public Discipline Discipline = Discipline.Board;
+        /// <summary>how the snowboard he has rides (<see cref="BoardTune"/>); null for the plain one</summary>
+        public Feel Board;
+        /// <summary>what he rides on: his board in Realistic, the plain one in Arcade, or skis</summary>
+        public Feel Feel => Board != null && Discipline == Discipline.Board && JumpMode == JumpMode.Real ? Board : FeelFor(Discipline);
         /// <summary>FEAT-134: 1 realistic, 0.5 assisted, 0 off</summary>
         public double FallLine = 1;
         public JumpMode JumpMode = JumpMode.Real;

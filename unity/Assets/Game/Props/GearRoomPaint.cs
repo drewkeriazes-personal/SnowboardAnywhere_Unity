@@ -4,37 +4,23 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The gear room's one texture: strips of wood grain, one board each (walls, floor, timber), over a row of plain
-    /// tiles (stone, iron, cloth, snow, fire). Painted from noise on the CPU, off the main thread; no picture ships.
+    /// The gear room's one painted texture: a row of plain tiles (cloth, snow, fire) for what the built surfaces do not
+    /// have. Painted from noise on the CPU, off the main thread; no picture ships.
     /// </summary>
     static class GearRoomPaint
     {
-        public const int Size = 1024;
-        const int StripH = 64, TileW = 128, TileRow = 14 * StripH;
-        /// <summary>m of board one strip runs</summary>
-        public const float StripLength = 3.2f;
-        const int WallStrips = 8, FloorStrips = 4, TimberStrips = 2;
-        /// <summary>kept clear at a strip's edges, so the mips do not bleed in the board beside it (px)</summary>
+        public const int Width = 1024, Height = 128;
+        const int TileW = Height;
+        /// <summary>kept clear at a tile's edges, so the mips do not bleed in the one beside it (px)</summary>
         const float Inset = 3;
 
-        public enum Tile { Stone, Iron, Fire, Glow, Cream, Red, Rubber, Snow }
+        public enum Tile { Fire, Glow, Cream, Red, Rubber, Snow }
 
-        /// <summary>a wall board's place in the texture, `length` m of it from `from` m along</summary>
-        public static Rect Wall(int strip, float from, float length) => Strip(strip % WallStrips, from, length);
-        public static Rect Floor(int strip, float from, float length) => Strip(WallStrips + strip % FloorStrips, from, length);
-        public static Rect Timber(int strip, float from, float length) =>
-            Strip(WallStrips + FloorStrips + strip % TimberStrips, from, length);
-
-        // past the texture's end the board repeats: the texture wraps along its length
-        static Rect Strip(int row, float from, float length) =>
-            new Rect(from / StripLength, (row * StripH + Inset) / Size, length / StripLength, (StripH - 2 * Inset) / Size);
-
-        /// <summary>a tile, or the share of it from (u, v) `w` by `h` (each 0..1), for a stone cut out of the slab</summary>
+        /// <summary>a tile, or the share of it from (u, v) `w` by `h` (each 0..1)</summary>
         public static Rect Of(Tile t, float u = 0, float v = 0, float w = 1, float h = 1)
         {
             float room = TileW - 2 * Inset;
-            return new Rect(((int)t * TileW + Inset + u * room) / Size, (TileRow + Inset + v * room) / Size, w * room / Size,
-                h * room / Size);
+            return new Rect(((int)t * TileW + Inset + u * room) / Width, (Inset + v * room) / Height, w * room / Width, h * room / Height);
         }
 
         /// <summary>the middle of a tile, for a rod's one colour</summary>
@@ -43,45 +29,11 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the pixels, row 0 at the bottom as a Texture2D takes them</summary>
         public static Color32[] Pixels()
         {
-            var px = new Color32[Size * Size];
-            for (int row = 0; row < WallStrips + FloorStrips + TimberStrips; row++) Wood(px, row);
+            var px = new Color32[Width * Height];
             foreach (Tile t in Enum.GetValues(typeof(Tile)))
                 for (int y = 0; y < TileW; y++)
-                    for (int x = 0; x < TileW; x++) px[(TileRow + y) * Size + (int)t * TileW + x] = TilePixel(t, x, y);
+                    for (int x = 0; x < TileW; x++) px[y * Width + (int)t * TileW + x] = TilePixel(t, x, y);
             return px;
-        }
-
-        /// <summary>one board: long streaks, growth rings bent round a knot or two, a tone of its own</summary>
-        static void Wood(Color32[] px, int row)
-        {
-            bool wall = row < WallStrips, floor = !wall && row < WallStrips + FloorStrips;
-            var (light, dark) = wall ? (new Vector3(178, 122, 70), new Vector3(104, 62, 32))
-                : floor ? (new Vector3(134, 94, 60), new Vector3(74, 48, 30)) : (new Vector3(112, 76, 48), new Vector3(52, 33, 20));
-            float tone = 0.86f + 0.24f * Hash(row, 7);
-            // knots sit away from the ends, where the strip wraps
-            var knots = new (float x, float y, float r)[wall ? 2 : 1];
-            for (int k = 0; k < knots.Length; k++)
-                knots[k] = (Size * (0.15f + 0.7f * Hash(row * 3 + k, 11)), StripH * (0.25f + 0.5f * Hash(row * 3 + k, 13)),
-                    5 + 6 * Hash(row * 3 + k, 17));
-            for (int y = 0; y < StripH; y++)
-                for (int x = 0; x < Size; x++)
-                {
-                    float bend = 0, knot = 0;
-                    foreach (var (kx, ky, r) in knots)
-                    {
-                        float dx = (x - kx) / 3.2f, dy = y - ky, d = (float)Math.Sqrt(dx * dx + dy * dy);
-                        bend += Math.Sign(dy) * r * r / (r + d) * 0.5f;
-                        knot = Math.Max(knot, 1 - d / r);
-                    }
-                    float v = y + bend + 5 * Noise(x / 128f, y / 40f, row, 8);
-                    float ring = 0.5f + 0.5f * (float)Math.Sin(v * 0.55f + row * 2.1f);
-                    float streak = Noise(x / 32f, y * 0.9f, row + 40, 32), fine = Noise(x / 8f, y * 1.7f, row + 80, 128);
-                    var c = Vector3.Lerp(dark, light, 0.18f + 0.26f * ring + 0.36f * streak + 0.2f * fine) * tone;
-                    if (knot > 0) c = Vector3.Lerp(c, dark * 0.8f, knot * 1.1f);
-                    float edge = Math.Min(y, StripH - 1 - y) / 5f; // years of dirt along the joint
-                    if (edge < 1) c *= 0.72f + 0.28f * edge;
-                    px[(row * StripH + y) * Size + x] = Rgb(c);
-                }
         }
 
         static Color32 TilePixel(Tile t, int x, int y)
@@ -90,8 +42,6 @@ namespace SnowboardAnywhere.Game.Props
             float weave = 0.86f + 0.14f * ((x / 3 + y / 3) % 2);
             switch (t)
             {
-                case Tile.Stone: return Rgb(Vector3.Lerp(new Vector3(70, 67, 64), new Vector3(140, 132, 122), n));
-                case Tile.Iron: return Rgb(new Vector3(34, 34, 37) * (0.8f + 0.4f * n));
                 case Tile.Fire:
                 {
                     // hottest low in the middle, licking up in tongues

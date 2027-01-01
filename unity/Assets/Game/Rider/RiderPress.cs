@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 float sz = flexDir < 0 ? 1 : -1;
                 // snow gives under the last of the tip; steel and plastic do not, so there he stands on the very end
                 float half = r.Grinding ? Rig.BoardHalf : TipHalf;
-                var end = V(0, 0, sz * Mathf.Lerp(half, SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
+                var end = V(0, 0, Mathf.Lerp(sz * half - Rig.BoardAhead, sz * SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
                 var q = Euler(sz * tipF.x, 0, -ex); // + about x lifts the nose
                 Rig.board.localRotation = q;
                 Rig.board.localPosition += end - q * end;

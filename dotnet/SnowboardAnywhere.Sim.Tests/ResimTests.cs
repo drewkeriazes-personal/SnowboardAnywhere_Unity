@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
 using static SnowboardAnywhere.Sim.Tests.Plane;
@@ -140,6 +141,7 @@ namespace SnowboardAnywhere.Sim.Tests
             ["the fall line setting"] = r => r.FallLine = 0,
             ["the trigger setting"] = r => r.SnowTriggers = r.SnowTriggers == SnowTriggers.Dig ? SnowTriggers.Swing : SnowTriggers.Dig,
             ["skis"] = r => r.Discipline = Discipline.Ski,
+            ["another board"] = r => r.Board = BoardTune.For(BoardType.PowderSurfer),
         };
         static IEnumerable<string> OutsideNames => Outside.Keys;
 
@@ -151,6 +153,45 @@ namespace SnowboardAnywhere.Sim.Tests
             ride.Ride(5, Weave);
             Assert.That(ride.Log.Parts.Select(p => p.Continues), Is.EqualTo(new[] { false, false }));
             IsTheSame(ride.Again(Other(Hill)));
+        }
+
+        // ---- the board he rode
+
+        [Test]
+        public void ARunGoesAgainOnTheBoardItWasRiddenOn()
+        {
+            var ride = OnTheHill();
+            ride.R.Board = BoardTune.For(BoardType.PowderSurfer);
+            ride.Ride(70, Weave);
+            Assert.That(ride.Log.Parts.Count, Is.EqualTo(2), "a minute's check in it");
+            var fresh = Other(Hill);
+            IsTheSame(ride.Again(fresh));
+            Assert.That(fresh.Board.Slide, Is.EqualTo(ride.R.Board.Slide));
+        }
+
+        /// <summary>a plain run is saved as every run was before boards rode differently: with no word of one</summary>
+        [Test]
+        public void ARunWithNoBoardInItIsThePlainOnes()
+        {
+            var ride = OnTheHill().Ride(70, Weave);
+            Assert.That(ride.Log.Parts.Select(p => p.State["Board"]), Is.All.Null);
+            var fresh = Other(Hill);
+            fresh.Board = BoardTune.For(BoardType.PowderSurfer);
+            IsTheSame(ride.Again(fresh));
+            Assert.That(fresh.Board, Is.Null);
+        }
+
+        [Test]
+        public void ANumberTheSavedBoardLacksIsThePlainOnes()
+        {
+            var mine = BoardTune.For(BoardType.Park);
+            double pop = mine.Pop, slide = mine.Slide;
+            var state = RiderState.Of(new Rider(Hill, null) { Board = mine });
+            ((JObject)state["Board"]).Remove("Pop");
+            var r = new Rider(Hill, null) { Board = mine };
+            RiderState.Put(state, r);
+            Assert.That((r.Board.Pop, r.Board.Slide), Is.EqualTo((1.0, slide)));
+            Assert.That(mine.Pop, Is.EqualTo(pop), "the shared board is not written into");
         }
 
         [Test]

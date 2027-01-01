@@ -185,22 +185,42 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             var walls = GameObject.Find(RoomObject).transform;
             Transform Wall(string mesh) => walls.Find("wall " + mesh);
-            foreach (string piece in new[] { "Board_Plain", "Board_MountainRepair", "Board_RetroStripes", "Board_NightMoon", "Board_TealLeaves",
-                "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
+            foreach (string piece in new[] { "Board_Plain", "Board_MountainRepair", "Board_RetroStripes", "Board_NightMoon",
+                "Board_TwinSuns",
+                "Board_TealLeaves",                 "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
                 Assert.NotNull(Wall(piece), $"{piece} is in the room");
-            MenuNav.top.Focus(gear.Q("g-outfit.boardArt"));
+            Click("Board_NightMoon");
+            Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board past him");
+            Assert.NotNull(gear.Q("g-outfit.boardArt"), "opens the board's own tab");
             for (int i = 0; i < 90; i++) yield return null;
             object Worn(string piece) => _app.Settings.Outfit[piece];
             void ClickAt(Vector3 world) => Press(gear, Drawing().WorldToViewportPoint(world));
             void Click(string mesh) => ClickAt(Wall(mesh).GetComponent<Renderer>().bounds.center);
-            Click("Board_NightMoon");
-            Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board in the rack puts it under him");
+            string Stood() => walls.GetComponentsInChildren<MeshFilter>().Single(m => m.name.StartsWith("stand Board_")).sharedMesh.name;
+            StringAssert.Contains("NightMoon", Stood(), "it stands on the turntable");
+            var card = gear.Q("board-card");
+            Assert.AreEqual("NIGHT MOON 158", card.Q<Label>(className: "name").text, "with its card");
+            bool small = gear.panel.visualTree.Query(className: "short").First() != null
+                || gear.panel.visualTree.Query(className: "narrow").First() != null;
+            Assert.AreEqual(!small, card.resolvedStyle.width > 200, "the card is drawn where the window has room for it");
+            var table = walls.Find("board stand/stand table");
+            float yaw = table.localEulerAngles.y;
+            for (int i = 0; i < 60; i++) yield return null;
+            Assert.AreNotEqual(yaw, table.localEulerAngles.y, "and turns by itself");
+            var middle = Drawing().WorldToViewportPoint(table.TransformPoint(0, 0.9f, 0));
+            Assert.That(middle.x, Is.EqualTo(0.5f).Within(0.01f), "in the middle of the screen");
             Click("Board_RetroStripes");
             Assert.AreEqual("retroStripes", Worn("boardArt"));
             Click("Board_RetroStripes");
             Assert.AreEqual("plain", Worn("boardArt"), "a click on the one he has puts it back");
             Click("Boot_L");
             Assert.AreEqual("strapless", Worn("boots"));
+            StringAssert.Contains("Plain", Stood());
+            ClickAt(table.TransformPoint(0, 0.9f, 0));
+            Assert.AreEqual(("plain", "strapless"), ((string)Worn("boardArt"), (string)Worn("boots")),
+                "nor does a click on the one that turns");
+            NavScreen.Press(gear.Q<Button>("tab-Rider"));
+            for (int i = 0; i < 90; i++) yield return null;
             ClickAt(walls.TransformPoint(0.25f, 0.9f, 0.45f));
             Assert.AreEqual(("plain", "strapless"), ((string)Worn("boardArt"), (string)Worn("boots")), "a click on him changes nothing");
 

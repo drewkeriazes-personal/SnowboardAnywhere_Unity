@@ -18,7 +18,7 @@ blender --background --factory-startup --python tools/rider_model/build_gear.py 
 A board is 2048 x 1024: 448 rows of top, 448 of base (320 mm across each), 96 of sidewall, 32 of steel. x runs from the nose
 to the tail; the top is seen from above with a regular rider's toe edge up, the base from below with his heel edge up.
 
-**A new board:** a row in `outline.py`'s `OUTLINES`, a function in `boards.py`, a `BoardArt` in `RiderLook.cs`, its length and
-main colour in `BoardShape.cs`, an option in `SettingsRows.BOARDS` and a place in `GearWall.Rack`; then the three commands.
+**A new board:** a row in `outline.py`'s `OUTLINES`, a function in `boards.py`, a `BoardArt` in `RiderLook.cs`, its sizes in
+`BoardPlan.cs`, its main colour and type in `BoardShape.cs`, an option in `SettingsRows.BOARDS` and a place in `GearWall.Rack`; then the three commands.
 
-The plain, teal and mini boards' lengths are estimates.
+The plain, teal and mini boards' lengths are estimates. `outline.py` says which of the other sizes are.

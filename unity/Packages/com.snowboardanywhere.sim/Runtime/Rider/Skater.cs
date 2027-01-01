@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Sim
         static void Read(Rider r, SkateTune t, SkateSense s, double spd)
         {
             Downhill.Hill(r, Under, r.Z, out double x, out double y);
-            double slope = Geom2D.Length(x, y), drag = Ride.StraightDrag(r.Snow, Math.Max(spd, t.Low));
+            double slope = Geom2D.Length(x, y), drag = Ride.StraightDrag(r.Snow, Math.Max(spd, t.Low), r.Feel.Float);
             // off the pack's edge the heights are NaN: neither a hill nor steep, and the walk stops there too
             bool faces = Faces(r, x, y);
             s.Hill = G * slope / (1 + slope * slope) - drag > t.Pull && !faces;

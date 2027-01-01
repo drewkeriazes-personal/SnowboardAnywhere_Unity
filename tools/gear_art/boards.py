@@ -65,7 +65,7 @@ def retro_stripes():
             continue
         run = 170 - abs(y)
         b.line([(nose, y), (bend, y), (bend + run * 1.41, y + out * run)], 24.5, colour)
-    b.inserts((b.mm / 2 - 285, b.mm / 2 + 285))
+    b.inserts((b.shape.stance - 285, b.shape.stance + 285))
     b.worn("#555862", .15, 3)
     bases.rainbow(board.base, (ORANGE, RED, PINK, PURPLE, TEAL))
     return board
@@ -375,6 +375,52 @@ def teal_leaves():
     return board
 
 
+COBALT, DEEP, FLAME, SUN, SNOW = "#1d4ed0", "#122a78", "#f25c45", "#ffc93c", "#f6efe0"
+
+
+def rising_sun(b, x, way, r):
+    """half a sun standing on the line across the board at x, its rays out to the tip (`way` -1 the nose, 1 the tail)"""
+    for i in range(9):
+        a = np.pi * (i + .5) / 9
+        for wide, colour in ((.105, FLAME), (.04, SNOW)):
+            b.fill([(x, 0), *((x + way * 330 * np.sin(a + d), 330 * np.cos(a + d)) for d in (-wide, wide))], colour)
+    for size, colour in ((r + 13, DEEP), (r, SUN), (r * .68, "#ffb02e"), (r * .36, FLAME)):
+        a = np.linspace(0, np.pi, 40)
+        b.fill(np.stack([x + way * size * np.sin(a), size * np.cos(a)], axis=1), colour)
+
+
+def zigzag(b, x, width, colour, deep=46, teeth=4):
+    """a band of points across the board"""
+    y = np.linspace(-170, 170, 2 * teeth + 1)
+    b.line(np.stack([x + np.where(np.arange(len(y)) % 2, deep, -deep) / 2, y], axis=1), width, colour)
+
+
+def twin_suns():
+    """cobalt, a sun coming up at each tip and bands of peaks between them, the same from either end"""
+    board = Board("TwinSuns", COBALT, DEEP, wall=FLAME)
+    b = board.top
+    mid = b.mm / 2
+    for way in (-1, 1):
+        horizon = mid + way * 520
+        b.fill([(horizon, -170), (mid + way * 800, -170), (mid + way * 800, 170), (horizon, 170)], DEEP)
+        rising_sun(b, horizon, way, 92)
+        b.fill([(horizon - 9, -170), (horizon + 9, -170), (horizon + 9, 170), (horizon - 9, 170)], SNOW)
+        for off, width, colour in ((468, 30, FLAME), (424, 20, SUN), (388, 11, SNOW), (176, 11, SNOW), (140, 20, SUN), (96, 30, FLAME)):
+            zigzag(b, mid + way * off, width, colour)
+    b.fill(ring(mid, 0, 40), SNOW)
+    b.fill(ring(mid, 0, 34), DEEP)
+    b.fill(peaks(mid, 2, 17), SUN)
+    b.inserts((b.shape.stance - 285, b.shape.stance + 285))
+    b.worn("#a9bdf0", .15, 17)
+    b = board.base
+    for i, colour in enumerate((FLAME, SUN, SNOW, COBALT) * 5):
+        zigzag(b, 60 + i * 82, 34, colour, deep=120, teeth=2)
+    b.fill(ring(mid, 0, 118, n=96), DEEP)
+    b.fill(ring(mid, 0, 104, n=96), SUN)
+    b.fill(peaks(mid, 4, 56), DEEP)
+    return board
+
+
 def plain():
     """the board in the outfit's colour: tone on tone, with lines and our mark in the gloves' colour"""
     board = Board("Plain", "#000000", "#000000", wall="#17181b")
@@ -404,4 +450,5 @@ def plain():
     return board
 
 
-BOARDS = {"Plain": plain, "MountainRepair": mountain_repair, "RetroStripes": retro_stripes, "NightMoon": night_moon, "TealLeaves": teal_leaves}
+BOARDS = {"Plain": plain, "MountainRepair": mountain_repair, "RetroStripes": retro_stripes, "NightMoon": night_moon, "TealLeaves": teal_leaves,
+          "TwinSuns": twin_suns}

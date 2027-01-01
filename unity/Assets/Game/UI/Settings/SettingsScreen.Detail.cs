@@ -21,6 +21,7 @@ namespace SnowboardAnywhere.Game.UI
                 Text(detail, "eyebrow", SettingsRows.HomeOf(r).ToUpperInvariant());
                 Text(detail, "h3", (keyLabel ?? r.label).ToUpperInvariant());
                 Text(detail, "p", r.desc(src));
+                if (r.id == "outfit.boardArt") ShowBoard(src);
                 if (rowE.Q<Label>(className: "sdesc") is Label sdesc) sdesc.text = r.desc(src);
                 var note = editor.Overridden(r, RunOptions.Current);
                 if (note != null) Text(detail, "note", note);
@@ -55,6 +56,13 @@ namespace SnowboardAnywhere.Game.UI
             }
             else if (f == search) { Text(detail, "h3", "SEARCH"); Text(detail, "p", "Type to find a setting in any category by its name or description."); }
             detail.style.display = detail.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        void ShowBoard(Settings src)
+        {
+            var card = new BoardCard();
+            card.Show(src);
+            detail.Add(card.el);
         }
 
         void Hints()

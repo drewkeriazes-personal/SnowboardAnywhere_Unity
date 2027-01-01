@@ -153,7 +153,7 @@ namespace SnowboardAnywhere.Sim
             double share = JumpHold.PopShare(r);
             r.FlipLoaded |= Math.Abs(r.Lean) > 0.5; // a late pop keeps what the takeoff had
             double flex = r.FlipLoaded ? 1 + (P.Ollie - 1) * share : 1;
-            double pop = (P.Base + P.Charge * r.JumpCharge) * spring * flex;
+            double pop = (P.Base + P.Charge * r.JumpCharge) * spring * flex * r.Feel.Pop;
             r.Vx += n[0] * pop; r.Vy += n[1] * pop;
             if (P.SlopeKick) r.Vz = n[2] * pop + Math.Max(0, -(r.Vx * n[0] + r.Vy * n[1]));
             else r.Vz += n[2] * pop;

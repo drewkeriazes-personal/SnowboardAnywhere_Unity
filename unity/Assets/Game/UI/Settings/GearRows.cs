@@ -3,11 +3,12 @@ using System.Linq;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>where the gear room's camera stands: the rider whole, his clothes, his goggles with the window beyond</summary>
-    public enum GearStop { Rider, Outfit, Goggles }
+    /// <summary>where the gear room's camera stands: the rider whole, the board he rides on its stand, his clothes, his goggles with the
+    /// window beyond</summary>
+    public enum GearStop { Rider, Board, Outfit, Goggles }
 
-    /// <summary>what of the rider a row changes, which the camera looks at; Board is him with the boards on the wall</summary>
-    public enum GearPart { Whole, Head, Top, Hands, Legs, Board }
+    /// <summary>what of the rider a row changes, which the camera looks at</summary>
+    public enum GearPart { Whole, Head, Top, Hands, Legs }
 
     /// <summary>
     /// The gear room's rows: Settings > Rider's own and the goggle lens, sorted by camera stop, so both screens write the
@@ -19,8 +20,11 @@ namespace SnowboardAnywhere.Game.UI
         static readonly (string id, GearPart part, string label)[] Rider =
         {
             (SettingsRows.Outfit, GearPart.Whole, "Whole outfit"), ("outfit.model", GearPart.Whole, null),
-            ("outfit.boardArt", GearPart.Board, "Board"),
-            ("outfit.board", GearPart.Board, "Board colour"), ("outfit.boots", GearPart.Board, null),
+        };
+        static readonly (string id, GearPart part, string label)[] Board =
+        {
+            ("outfit.boardArt", GearPart.Whole, "Board"), ("outfit.board", GearPart.Whole, "Board colour"), ("outfit.boots",
+                GearPart.Whole, null),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
         {
@@ -37,12 +41,16 @@ namespace SnowboardAnywhere.Game.UI
         };
 
         static (string id, GearPart part, string label)[] All(GearStop stop) =>
-            stop == GearStop.Rider ? Rider : stop == GearStop.Outfit ? Outfit : Goggles;
+            stop == GearStop.Rider ? Rider : stop == GearStop.Board ? Board : stop == GearStop.Outfit ? Outfit : Goggles;
+
+        /// <summary>the stop whose page has the row</summary>
+        public static GearStop StopOf(string id) => new[] { GearStop.Rider, GearStop.Board, GearStop.Outfit,
+            GearStop.Goggles }.First(s => Ids(s).Contains(id));
 
         /// <summary>the row opens a sheet on select: the colour wheel, or every outfit as tiles</summary>
         public static bool Opens(string id) => id == SettingsRows.Outfit || SettingsRows.ById(id).kind == RowKind.color;
 
-        static IEnumerable<(string id, GearPart part, string label)> Every => Rider.Concat(Outfit).Concat(Goggles);
+        static IEnumerable<(string id, GearPart part, string label)> Every => Rider.Concat(Board).Concat(Outfit).Concat(Goggles);
 
         /// <summary>every row id at a stop, shown or not</summary>
         public static IEnumerable<string> Ids(GearStop stop) => All(stop).Select(r => r.id);

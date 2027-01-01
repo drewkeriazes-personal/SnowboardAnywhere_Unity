@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             foreach (var art in Arts)
             {
                 var rig = Rig(Look(RiderModel.V4, art));
-                float along = RiderJointsOf.Read(rig).Plate.Along.Length(), half = Deck(rig).vertices.Max(p => p.z);
+                float along = RiderJointsOf.Read(rig).Plate.Along.Length(), half = BoardShape.Of(art)?.Length / 2 ?? RiderRig.BOARD_HALF;
                 Assert.That(along, Is.InRange(half - 0.06f, half - 0.02f), $"{art}");
             }
         }
@@ -117,6 +117,24 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Vector3[] a = Deck(Rig(Look(RiderModel.V4, BoardArt.RetroStripes))).vertices,
                 b = Deck(Rig(Look(RiderModel.V4, BoardArt.RetroStripes), goofy: true)).vertices;
             for (int i = 0; i < a.Length; i += 17) Assert.Less(Vector3.Distance(new Vector3(-a[i].x, a[i].y, -a[i].z), b[i]), 1e-4f);
+        }
+
+        [Test]
+        public void HeStandsSetBackOnABoardBuiltSo([Values] bool goofy)
+        {
+            foreach (var model in new[] { RiderModel.Original, RiderModel.V4 })
+                foreach (var art in Arts.Where(a => a != BoardArt.Plain))
+                {
+                    var rig = Rig(Look(model, art), goofy);
+                    var z = Deck(rig).vertices.Select(p => p.z * (goofy ? -1 : 1)).ToArray();
+                    var shape = BoardShape.Of(art).Value;
+                    Assert.AreEqual(shape.Length, z.Max() - z.Min(), 0.002f, $"{model} {art}: its length");
+                    Assert.AreEqual(shape.Setback, (z.Max() + z.Min()) / 2, 0.001f, $"{model} {art}: more nose than tail");
+                    var plate = RiderJointsOf.Read(rig).Plate.Middle;
+                    var middle = rig.deck.TransformPoint(0, 0, rig.BoardAhead);
+                    Assert.Less(Vector3.Distance(middle, new Vector3(plate.X, plate.Y, plate.Z)), 0.001f, $"{model} {art}: its shade goes with it");
+                }
+            Assert.AreEqual(0.03f, BoardShape.Of(BoardArt.MountainRepair).Value.Length - BoardShape.Of(BoardArt.RetroStripes).Value.Length, 1e-4f);
         }
 
         [Test]
