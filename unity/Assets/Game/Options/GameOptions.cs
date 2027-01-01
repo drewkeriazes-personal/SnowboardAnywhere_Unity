@@ -222,8 +222,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("board", OptionKind.Text, true,
                 "how the board he wears rides, in Realistic, as shares of the plain board's numbers: knobs sidecut (m), hold, ice, "
                 + "drive (the hardest carve), slide (how far the tail goes out), roll, pivot, pop, catch, float, lean (the edge in "
-                + "powder), chop, switch (grip lost riding backward), press, e.g. hold=0.9,slide=1.3; the plain board takes none "
-                + "(Sim.BoardTune)"),
+                + "powder), chop, switch (grip lost riding backward), press, scrub (what a slide costs), swing (s a trigger takes), wash, "
+                + "e.g. hold=0.9,slide=1.3; v1 in front: the first numbers; the plain board takes none (Sim.BoardTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),

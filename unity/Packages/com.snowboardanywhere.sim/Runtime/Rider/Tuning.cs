@@ -158,21 +158,24 @@ namespace SnowboardAnywhere.Sim
         public readonly bool Fakie;
         /// <summary>
         /// what a board of its own changes (<see cref="BoardTune"/>), each at 1 where nothing does: the grip, and again on slick snow,
-        /// how far the tail slides out, the pop, the edge catch, float in loose snow, chop, riding backward, balancing a press
+        /// how far the tail slides out, the pop, the edge catch, float in loose snow, chop, riding backward, balancing a press, what a
+        /// skid costs, how long a trigger takes to swing it across, and how overloaded the edge can be before he goes down
         /// </summary>
-        public readonly double Hold, Ice, Slide, Pop, Catch, Float, Chop, Backward, Press;
+        public readonly double Hold, Ice, Slide, Pop, Catch, Float, Chop, Backward, Press, Scrub, Swing, Wash;
         /// <summary>the most a hard carve pulls (g) and the lean that balances it (rad)</summary>
         public readonly double HardG, HardPhi;
 
         public Feel(double pivot, double pivotTuck, double pivotFade, double sidecut, double psiMax, double psiPowder, double roll, double angulation,
             double gripFlat, double gripEdge, double brake, bool fakie, double aero, double aeroTuck,
             double hold = 1, double ice = 1, double slide = 1, double pop = 1, double @catch = 1, double @float = 1, double chop = 1,
-            double backward = 1, double press = 1, double hardG = Tuning.HardG, double hardPhi = Tuning.HardPhi)
+            double backward = 1, double press = 1, double scrub = 1, double swing = 1, double wash = 1,
+            double hardG = Tuning.HardG, double hardPhi = Tuning.HardPhi)
         {
             this.Pivot = pivot; this.PivotTuck = pivotTuck; this.PivotFade = pivotFade; this.Sidecut = sidecut; this.PsiMax = psiMax;
             this.PsiPowder = psiPowder; this.Roll = roll; this.Angulation = angulation; this.GripFlat = gripFlat; this.GripEdge = gripEdge;
             this.Brake = brake; this.Fakie = fakie; this.Aero = aero; this.AeroTuck = aeroTuck;
-            Hold = hold; Ice = ice; Slide = slide; Pop = pop; Catch = @catch; Float = @float; Chop = chop; Backward = backward; Press = press;
+            Hold = hold; Ice = ice; Slide = slide; Pop = pop; Catch = @catch; Float = @float; Chop = chop; Backward = backward;
+            Press = press; Scrub = scrub; Swing = swing; Wash = wash;
             HardG = hardG; HardPhi = hardPhi;
         }
 

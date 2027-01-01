@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Sim
             double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
             r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
             double snowDrag = SnowDrag(snow, spd, deep, sinkNow, F.Float)
-                + 0.35 * r.Skid * G * snow.skidScrub * (1 + H)
+                + 0.35 * r.Skid * G * snow.skidScrub * (1 + H) * F.Scrub
                 + HardDrag * H * Math.Abs(latAcc)
                 + r.Surface.Shrub * (ShrubDrag + ShrubDragV * spd);
             double dragAcc = aero + snowDrag + plough + c.LineCheck;

@@ -303,7 +303,7 @@ namespace SnowboardAnywhere.Sim
             double turn = Math.Max(Math.Min(carve, Math.Max(hold, carve / Slashed)), into * hold) * (1 - (1 - swing) * (1 - r.BrakeAmt));
             double way = Geom2D.Sign(steer);
             side += (way * turn - side) * k;
-            double scrubs = (with ? Turns : Skids) * (2 - r.BrakeAmt);
+            double scrubs = (with ? Turns : Skids) * (2 - r.BrakeAmt) * c.F.Scrub;
             along = along * Math.Sqrt(1 - Shared * steer * steer * k) - scrubs * turn * k;
             r.Heading += way * turn * k / c.Spd * dt;
         }

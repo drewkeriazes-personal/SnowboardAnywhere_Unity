@@ -119,9 +119,12 @@ A landing with the board up to 53 degrees off the way he is going slides round; 
 
 `Rider/BoardTune.cs`: a type of board (`BoardType`: park, all mountain, powder surfer) is the plain board's `Feel` with some numbers scaled, held in `Rider.Board` and read through `Rider.Feel`. No board of his own, Arcade and skis are `Tuning.FeelFor`, as before, to the bit. Unity-only.
 
-- **Which is which:** `BoardShape.Type`, from the design picked (`boardArt`); `RideSettings.ApplyTo` puts it on him, so a change in the pause menu holds from the next step. Teal rides as the plain board, since what it is for is not known. The numbers on a live knob: `-board`.
+- **Which is which:** `BoardShape.Type`, from the design picked (`boardArt`); `RideSettings.ApplyTo` puts it on him, so a change in the pause menu holds from the next step. Teal rides as the plain board, since what it is for is not known. The numbers on a live knob: [`-board`](command-line.md).
 - **What a squatted carve can pull** is `Feel.HardG`, not grip: on a groomer the cap and the lean that balances it stop it first, so `drive` moves both, and the trigger's dug-in carve and the drawn lean with them.
 - **Letting go:** full stick asks about 1.99 g of a groomer and the plain edge has 2.03, so less `hold` lets the tail out only near the end of the stick, and `slide` says how far. The board slides to the outside on its inner edge, which `EdgeModel.Grip` never counts as a catch; easing the stick brings it back. Where an edge is not what holds a board, in deep snow, `hold` fades to 1. `ice` counts from a grip of 0.85 down to ice's 0.5.
+- **The surfer's slide is a turn, not a brake:** `scrub` halves what a skid or a slash takes, `swing` brings the board across sooner on a trigger, and `wash` lets a squatted edge be overloaded further before he goes down.
+- **Each board pays for what it is best at:** the all mountain has the most edge and is the slowest to turn and swing, with no more pop or float than the plain one; the park gives up edge; the surfer gives up edge, pop and riding backward.
+- **Two sets of numbers:** `-board v1` rides the first ones, kept to compare; the table below prints both.
 - **Float** divides what loose snow takes: its drag, the sink and the speed the board comes up at (`Ride.SnowDrag`), and `Skater` reads the same.
 - **Sidecut** is the real radius. Above about 8 m/s his lean is what limits the turn, so it shows only slow.
 - **Air drag is every board's the same:** park jumps are sized with it (`JumpGlide`).

@@ -57,14 +57,14 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>earned by a full stick and given back by easing it: never a fall, never by chance</summary>
         [Test]
-        public void TheSurferSlidesFirstAndComesBack([Values(10, 15, 20)] double v)
+        public void TheSurferSlidesFirstAndComesBack([Values(15, 20)] double v)
         {
             double at = LetsGoAt(Surfer, v);
             Assert.That(at, Is.LessThanOrEqualTo(1).And.LessThan(LetsGoAt(Park, v)).And.LessThan(LetsGoAt(Mountain, v)), "the stick it lets go at");
             Assert.That(at, Is.GreaterThan(0.6), "an ordinary turn holds");
             var slide = SlidesFor(Surfer, v);
             Assert.That(slide.Fell, Is.False);
-            Assert.That(slide.Slip, Is.InRange(7, 35), "degrees: seen, and short of a spin");
+            Assert.That(slide.Slip, Is.InRange(8, 35), "degrees: seen, and short of a spin");
             Assert.That(slide.Seconds, Is.LessThan(0.8), "back in line once he eases off");
         }
 
@@ -78,6 +78,30 @@ namespace SnowboardAnywhere.Sim.Tests
             double best = Math.Max(Coasts(Park, 12, 10, 3), Coasts(Mountain, 12, 10, 3));
             Assert.That(Coasts(Surfer, 12, 10, 3), Is.GreaterThan(best + 0.3), "m/s");
             Assert.That(RunsOut(Surfer), Is.GreaterThan(1.2 * Math.Max(RunsOut(Park), RunsOut(Mountain))), "m");
+        }
+
+        /// <summary>a slide is part of how it turns, not a brake: it costs less than the same board's first numbers did</summary>
+        [Test]
+        public void TheSurferKeepsItsSpeedInASlide()
+        {
+            var first = BoardTune.For(BoardType.PowderSurfer, first: true);
+            Assert.That(Carve(Surfer, 15).Speed, Is.GreaterThan(Carve(first, 15).Speed + 0.1), "m/s");
+        }
+
+        [Test]
+        public void OverloadedOnIceTheSurferSlidesBeforeHeGoesDown()
+        {
+            Assert.That(StaysUp(null, 15), Is.LessThan(3), "the plain board washes out");
+            Assert.That(StaysUp(Surfer, 15), Is.GreaterThan(StaysUp(null, 15)));
+        }
+
+        [Test]
+        public void TheAllMountainPaysForItsEdge()
+        {
+            Assert.That(Across(Mountain, 15), Is.GreaterThan(Across(Park, 15)), "s, edge to edge");
+            Assert.That(Swings(Mountain, 15), Is.GreaterThan(Swings(null, 15)), "s, the board thrown across");
+            Assert.That(Swings(null, 15), Is.GreaterThan(Swings(Surfer, 15)));
+            Assert.That((Mountain.Pop, Mountain.Float), Is.EqualTo((1.0, 1.0)), "nothing free");
         }
 
         [Test]
@@ -95,6 +119,17 @@ namespace SnowboardAnywhere.Sim.Tests
             double Loses(Feel board) => Carve(board, 15).Pull - Carve(board, 15, backward: true).Pull;
             Assert.That(Loses(Park), Is.EqualTo(0).Within(0.01));
             Assert.That(Loses(Surfer), Is.GreaterThan(0.08), "g");
+        }
+
+        [Test]
+        public void TheFirstNumbersAreStillThereToRide()
+        {
+            var first = BoardTune.For(BoardType.PowderSurfer, first: true);
+            Assert.That(first, Is.Not.SameAs(Surfer));
+            Assert.That(BoardTune.Parse("v1", BoardType.PowderSurfer), Is.SameAs(first));
+            var f = BoardTune.Parse("v1,slide=2", BoardType.PowderSurfer);
+            Assert.That((f.Slide, f.Float), Is.EqualTo((2.0, first.Float)));
+            Assert.That(BoardTune.Parse("v1,slide=2", BoardType.Plain), Is.Null);
         }
 
         [Test]

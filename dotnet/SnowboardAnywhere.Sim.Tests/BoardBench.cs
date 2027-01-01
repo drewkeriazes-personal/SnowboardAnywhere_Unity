@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>the least stick, in twentieths, that has the tail out past `slip` degrees on a groomer; over 1 where none does</summary>
-        internal static double LetsGoAt(Feel board, double v, double slip = 7)
+        internal static double LetsGoAt(Feel board, double v, double slip = 8)
         {
             for (int k = 8; k <= 20; k++) if (Carve(board, v, stick: k / 20.0).Slip > slip) return k / 20.0;
             return 1.05;
@@ -94,6 +94,24 @@ namespace SnowboardAnywhere.Sim.Tests
             double top = 0;
             h.Ride(1, _ => top = Math.Max(top, h.R.Z));
             return top;
+        }
+
+        /// <summary>how long a trigger pulled all the way takes to bring the board across (s)</summary>
+        internal static double Swings(Feel board, double v)
+        {
+            var h = Hands(board, v, On.Groomer);
+            h.R2 = 1;
+            while (h.T < 2 && h.R.BrakeAmt < 0.9) h.Step();
+            return h.T;
+        }
+
+        /// <summary>how long a squatted carve on ice stays up (s), at most 3</summary>
+        internal static double StaysUp(Feel board, double v)
+        {
+            var h = Hands(board, v, On.Ice);
+            h.X = 1; h.Now.Squat = 1;
+            while (h.T < 3 && h.Falls.Count == 0) h.Step();
+            return h.T;
         }
 
         /// <summary>a full carve to 90% of the other edge (s)</summary>

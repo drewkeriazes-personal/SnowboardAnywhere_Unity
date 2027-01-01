@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         internal static bool WashesOut(Rider r, double dt, double spd, double deepPow, double shortBy, double side)
         {
-            double fast = Math.Max(0, (spd - WashV0) / WashSpan) * (1 - deepPow), over = shortBy - WashShare;
+            double fast = Math.Max(0, (spd - WashV0) / WashSpan) * (1 - deepPow), over = shortBy / r.Feel.Wash - WashShare;
             r.Washout = over > 0 && fast > 0 ? r.Washout + over * fast * WashRate * dt : Math.Max(0, r.Washout - WashDrain * dt);
             if (r.Washout < 1) return false;
             r.Crash(1.3, why: FallReason.Washout); r.CrashSide = side; r.CrashFall = 0;
