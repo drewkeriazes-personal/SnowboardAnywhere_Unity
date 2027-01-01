@@ -92,8 +92,6 @@ namespace SnowboardAnywhere.Game.UI
         public const string Face = "outfit.face", FaceColour = "outfit.faceColor";
         static readonly Opt[] FACES = O(("bare", "Bare"), ("black", "Black balaclava"), ("rainbow", "Rainbow balaclava"), ("custom", "Custom balaclava"));
 
-        static readonly Opt[] BOARDS = O(("plain", "Plain"), ("mountainRepair", "Mountain repair 158W"), ("retroStripes", "Retro stripes 155"),
-            ("nightMoon", "Night moon 158"), ("tealLeaves", "Teal leaves 148"));
         static readonly Opt[] BOOTS = O(("standard", "Lace-up"), ("strapless", "Strapless"));
         /// <summary>the whole outfit, a preset or one of the player's own</summary>
         public const string Outfit = "outfit.preset";
@@ -497,7 +495,7 @@ namespace SnowboardAnywhere.Game.UI
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"),
                 Colour("board", "Board").With(r => r.off = s => Str(s["discipline"]) == "ski" || RiderLook.BoardOf(s.Outfit) == BoardArt.Plain
                     ? null : "This board has its own colours: pick Plain under Board design."),
-                Gear("boardArt", "Board design", BOARDS, "What you ride: the plain board in your own colour, or one from the gear room's wall. Click one there to take it. They all ride the same."),
+                Gear("boardArt", "Board design", BOARDS, "").With(r => r.desc = BoardLine),
                 Gear("boots", "Boots", BOOTS, "Lace-up boots, or strapless ones with a dial, with the bindings they step into. Worn on a snowboard."),
                 new Row
                 {

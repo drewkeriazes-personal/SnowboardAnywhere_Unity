@@ -150,6 +150,20 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.That(GearRows.Hex(s, "outfit.board"), Is.EqualTo(colour), "its colour kept");
         }
 
+        [TestCase("plain", "Plain board"), TestCase("nightMoon", "Park board"), TestCase("mountainRepair", "All mountain board")]
+        [TestCase("retroStripes", "Powder surfer"), TestCase("tealLeaves", "Rides as the plain board")]
+        public void TheBoardPickedSaysWhatItIs(string art, string starts)
+        {
+            var s = S();
+            s.Outfit["boardArt"] = art;
+            s["jumpMode"] = "real";
+            string line = SettingsRows.ById("outfit.boardArt").desc(s);
+            Assert.That(line, Does.StartWith(starts).And.Not.Contain("Arcade"));
+            s["jumpMode"] = "arcade";
+            Assert.That(SettingsRows.ById("outfit.boardArt").desc(s).Contains("In Arcade it rides as the plain board"),
+                Is.EqualTo(art != "plain" && art != "tealLeaves"));
+        }
+
         [Test]
         public void AWordFromAnotherBuildIsShownAsWhatIsRidden()
         {

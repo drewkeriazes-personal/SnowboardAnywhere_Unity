@@ -53,6 +53,38 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.AreEqual(SnowTriggers.Classic, r.SnowTriggers, "changed in the pause menu");
         }
 
+        // ---------------------------------------------------------------- the board he picked
+
+        [TestCase("plain", BoardType.Plain), TestCase("mountainRepair", BoardType.AllMountain), TestCase("retroStripes", BoardType.PowderSurfer)]
+        [TestCase("nightMoon", BoardType.Park), TestCase("tealLeaves", BoardType.Plain), TestCase("mini", BoardType.Plain)]
+        [TestCase("a later build's board", BoardType.Plain)]
+        public void TheBoardPickedIsTheBoardRidden(string pick, BoardType want)
+        {
+            var r = new Rider(Flat.Ground, null);
+            _settings.Outfit["boardArt"] = pick;
+            Apply(r);
+            Assert.AreSame(BoardTune.For(want), r.Board);
+            _settings.Outfit["boardArt"] = "nightMoon";
+            Apply(r);
+            Assert.AreSame(BoardTune.For(BoardType.Park), r.Board, "changed in the pause menu");
+        }
+
+        [Test]
+        public void TheBoardKnobReachesHimAndABadOneLeavesHisBoard()
+        {
+            var r = new Rider(Flat.Ground, null);
+            _settings.Outfit["boardArt"] = "retroStripes";
+            _options = Parsed("-board", "slide=2");
+            Apply(r);
+            Assert.AreEqual((2.0, BoardTune.For(BoardType.PowderSurfer).Hold), (r.Board.Slide, r.Board.Hold));
+            Assert.That(_warned, Is.Empty);
+            _options = Parsed("-board", "surfy");
+            Apply(r);
+            Assert.AreSame(BoardTune.For(BoardType.PowderSurfer), r.Board);
+            Assert.AreEqual(1, _warned.Count);
+            Assert.IsTrue(RideSettings.Reads("board"), "live");
+        }
+
         // ---------------------------------------------------------------- skating on his own
 
         [Test]

@@ -25,10 +25,12 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>set on a full edge for `held` s (at `deg` of it, or as far as he can), then the stick thrown across in `sweep` s</summary>
-        internal static Change Over(double v, SnowTriggers how, On on, double sweep, double held = 0.8, double full = 1, double from = 1)
+        internal static Change Over(double v, SnowTriggers how, On on, double sweep, double held = 0.8, double full = 1, double from = 1,
+            Feel board = null)
         {
             var h = new SwingHands(v, how, on) { Raw = true };
             var stay = new SwingHands(v, how, on) { Raw = true };
+            h.R.Board = stay.R.Board = board;
             stay.Ride(held, s => s.X = from * full);
             h.Ride(held, s => s.X = from * full);
             var r = h.R; var c = new Change { From = Math.Abs(r.Edge) / D };

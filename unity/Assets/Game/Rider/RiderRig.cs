@@ -177,7 +177,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
-            return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds, BoardHalf, boardMesh != null));
+            return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds, BoardHalf, boardMesh != null, BoardAhead));
         }
 
         /// <summary>the Original's plain board: 0.13 m half-width at the nose tapering to 0.92 of that at the tail, rounded tips</summary>

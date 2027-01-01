@@ -305,7 +305,7 @@ namespace SnowboardAnywhere.Sim
             double c = 1 / Math.Sqrt(1 + k * k), tz = k * g.Dir * c;
             double bite = r.GrindTune.Bite * Scrape(r) * Geom2D.SmoothStep(g.Speed, BiteFrom, BiteFull);
             double mu = g.Lifted ? 0 : (j.Type == JibType.Rail ? RailMu : BoxMu) + bite;
-            double aero = FeelFor(r.Discipline).Aero;
+            double aero = r.Feel.Aero;
             g.Speed += (-G * tz - mu * G * c - aero * g.Speed * g.Speed) * dt;
             if (g.Speed <= 0)
             {

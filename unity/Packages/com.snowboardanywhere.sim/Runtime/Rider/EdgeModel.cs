@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Sim
             else r.Edge += Math.Max(-roll, Math.Min(roll, (want - r.Edge) * Math.Min(1, dt * EdgeEase)));
             double psi = Math.Abs(r.Edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
-            double phiMax = PhiMax + (HardPhi - PhiMax) * H;
+            double phiMax = PhiMax + (F.HardPhi - PhiMax) * H;
             double gInRaw = (ax * lx + ay * ly) * Geom2D.Sign(r.Edge);
             double gIn = gInRaw < 0 ? gInRaw * GinFight : gInRaw;
             double aLat = Balance(psi, spd, snow.turn, F, phiMax, n[2], gIn);
@@ -38,8 +38,8 @@ namespace SnowboardAnywhere.Sim
             {
                 r.HardDrive = r.Edge * want > 0 ? Math.Min(1, r.HardDrive + dt / HardDriveT) : 0;
                 double psiAsk = psi + Math.Max(0, Math.Abs(want) - psi) * r.HardDrive;
-                double aAsk = Math.Min(HardG * G, Balance(psiAsk, spd, snow.turn, F, phiMax, n[2], gIn));
-                hardHold = Math.Min(aLat * Math.Min(1, snow.grip), HardG * G * gripBase / (GroomedGrip * (1 + SquatGrip * r.Squat)));
+                double aAsk = Math.Min(F.HardG * G, Balance(psiAsk, spd, snow.turn, F, phiMax, n[2], gIn));
+                hardHold = Math.Min(aLat * Math.Min(1, snow.grip), F.HardG * G * gripBase / (GroomedGrip * (1 + SquatGrip * r.Squat)));
                 r.CarveShort = H * Math.Max(0, aAsk - hardHold) / G;
                 aLat += (aAsk - aLat) * H;
                 if (WashesOut(r, dt, spd, deepPow, aAsk > 0.5 ? H * Math.Max(0, aAsk - hardHold) / aAsk : 0, r.Edge < 0 ? -1 : 1))
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Sim
             if (spd > 0.5 && psi > 0)
             {
                 double ahead = RiderMath.Wrap(r.Heading - Math.Atan2(r.Vx, r.Vy)) * Geom2D.Sign(r.Edge);
-                if (ahead > SlipHold && ahead < Math.PI / 2) hold = Math.Max(0, 1 - (ahead - SlipHold) / SlipWash);
+                if (ahead > SlipHold && ahead < Math.PI / 2) hold = Math.Max(0, 1 - (ahead - SlipHold) / (SlipWash * F.Slide));
             }
             double carveRate = spd > 0.1 ? Geom2D.Sign(r.Edge) * (aLat / spd) * hold : 0;
             double bite = Math.Min(1, psi / GripEdge);
@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Sim
                 if (r.ChopT <= 0)
                 {
                     r.ChopT = ChopGap * (0.5 + r.Rng.next());
-                    double amp = snow.jolt * Math.Min(1, spd / ChopSpeed);
+                    double amp = snow.jolt * Math.Min(1, spd / ChopSpeed) * F.Chop;
                     double r1 = r.Rng.next() * 2 - 1, r2 = r.Rng.next() * 2 - 1;
                     r.Heading += ChopYaw * amp * r1;
                     r.Vx += lx * ChopKick * amp * r2; r.Vy += ly * ChopKick * amp * r2;
@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Sim
                     double dig = Math.Min(1, Math.Max(0, lead / CatchEdge));
                     double bare = (1 - dig) * (1 - Math.Min(1, Math.Max(0, -lead / CatchGuard)));
                     double rough = CatchRough + snow.jolt + Math.Min(1, r.Surface.Moguls / 0.4);
-                    r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed * c.Weight;
+                    r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed * c.Weight * F.Catch;
                     if (r.Rng.next() < r.CatchRisk * dt)
                         Trip(r, Geom2D.Sign(vLat));
                 }
@@ -196,7 +196,7 @@ namespace SnowboardAnywhere.Sim
         public static double EdgeIn(Rider r, double lead, double? ask = null)
         {
             if (lead <= 0) return r.Edge;
-            var F = FeelFor(r.Discipline);
+            var F = r.Feel;
             double want = r.EdgeTarget;
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.Edge;
@@ -214,9 +214,9 @@ namespace SnowboardAnywhere.Sim
         public static double InclineIn(Rider r, double lead)
         {
             double e = EdgeIn(r, lead), psi = Math.Abs(e);
-            var F = FeelFor(r.Discipline);
+            var F = r.Feel;
             double spd = Geom2D.Length(r.Vx, r.Vy);
-            double phi = Math.Min(PhiMax + (HardPhi - PhiMax) * r.HardCarve, psi * (1 - F.Angulation));
+            double phi = Math.Min(PhiMax + (F.HardPhi - PhiMax) * r.HardCarve, psi * (1 - F.Angulation));
             double aLat = Math.Min((spd * spd) / (F.Sidecut * Math.Cos(psi)), G * r.Normal[2] * Math.Tan(phi));
             return Geom2D.Sign(e) * Math.Atan(aLat / G);
         }

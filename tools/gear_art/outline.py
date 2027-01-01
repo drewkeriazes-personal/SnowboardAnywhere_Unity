@@ -10,12 +10,15 @@ import re
 import numpy as np
 
 # length, width where the nose begins, at the waist and where the tail begins, the lengths of the tips (mm), and how blunt
-# each is (2 round, 3 square). The plain board, and the teal and the mini one's lengths, are estimates
+# each is (2 round, 3 square). Between the tips is the effective edge: 1215, 1130 and 1215 mm on the three below the plain one,
+# as published, with the lengths, the waists and the mountain's and the moon's noses. Estimates: how each pair of tips shares what
+# is left, the retro's nose and tail (its 7.5 m sidecut gives their mean), the moon's tail (a true twin, so its nose again), the
+# plain board, and the teal and the mini one's lengths
 OUTLINES = {
     "Plain": (1560, 297, 253, 290, 215, 200, 2.15, 2.25),
-    "MountainRepair": (1580, 305, 262, 305, 190, 180, 2.5, 2.6),
-    "RetroStripes": (1550, 302, 252, 292, 270, 170, 2.0, 2.4),
-    "NightMoon": (1580, 297, 252, 297, 210, 220, 2.2, 2.2),
+    "MountainRepair": (1580, 305, 262, 305, 190, 175, 2.5, 2.6),
+    "RetroStripes": (1550, 300, 252, 290, 250, 170, 2.0, 2.4),
+    "NightMoon": (1580, 295, 251, 295, 182.5, 182.5, 2.2, 2.2),
     "TealLeaves": (1480, 283, 240, 283, 200, 190, 2.3, 2.3),
     "Mini": (900, 205, 183, 205, 170, 170, 2.0, 2.0),
 }
@@ -23,6 +26,11 @@ THICK, THIN = 12.0, 6.0  # mm, in the middle and at the ends of the tips
 REST = 3.0  # the base over the deck's origin: puts the top at the bindings' underside (RiderRig: 25 - 10 mm)
 STEEL, ROUND = 2.0, 2.6  # the edge's height and width, and the top edge's rounding
 KICK = 46.0  # how far the tips turn up
+# early rise, at the nose and at the tail: how far inside the edge's end the base starts to lift, and how high it is there (mm).
+# Estimates: the retro's nose, and both ends of the moon outside the bindings, are published as having it, with no sizes
+RISE = {"RetroStripes": ((230, 5), (0, 0)), "NightMoon": ((130, 3), (130, 3))}
+# how far behind the board's middle the bindings are (mm), the game's own (BoardShape.cs)
+SETBACK = {"MountainRepair": 20, "RetroStripes": 65}
 
 # the picture (canvas.py), top to bottom: the top, the base, the sidewall, the steel; its rows of 1024
 TOP, BASE, WALL, EDGE = 448, 448, 96, 32
@@ -33,6 +41,8 @@ class Shape:
     def __init__(self, art):
         (self.mm, self.nose, self.waist, self.tail, self.nose_long, self.tail_long, self.nose_blunt,
          self.tail_blunt) = OUTLINES[art]
+        self.rise = RISE.get(art, ((0, 0), (0, 0)))
+        self.stance = self.mm / 2 + SETBACK.get(art, 0)
 
     def half(self, x):
         """half the width at x mm from the nose"""
@@ -47,11 +57,15 @@ class Shape:
         return w * (1 - tip ** k) ** (1 / k)
 
     def lift(self, x):
-        """how high the base is: flat, then the kick"""
+        """how high the base is: flat, then the early rise a board has, then the kick"""
         x = np.asarray(x, float)
         a, b = self.nose_long * .92, self.mm - self.tail_long * .92
         over = np.clip(np.where(x < a, (a - x) / a, (x - b) / (self.mm - b)), 0, 1)
-        return REST + KICK * min(1, self.mm / 1300) * over ** 1.9
+        y = REST + KICK * min(1, self.mm / 1300) * over ** 1.9
+        for (long, high), edge in zip(self.rise, (self.nose_long - x, x - (self.mm - self.tail_long))):
+            if high:
+                y = y + high * np.clip(1 + edge / long, 0, None) ** 2
+        return y
 
     def thick(self, x):
         end = np.minimum(np.asarray(x, float), self.mm - x) / (self.nose_long * 1.1)
@@ -112,12 +126,14 @@ def mesh(art, rows, fine=True):
 
 
 def check():
-    """the game's own list of lengths (BoardShape.cs) says the same"""
+    """the game's own list of lengths and setbacks (BoardShape.cs) says the same"""
     here = os.path.dirname(os.path.abspath(__file__))
     text = open(os.path.join(here, "..", "..", "unity", "Assets", "Game", "Rider", "BoardShape.cs"), encoding="utf-8").read()
     game = {a: round(float(m) * 1000) for a, m in re.findall(r"\[BoardArt\.(\w+)\] = new BoardShape\(([\d.]+)f", text)}
     game["Plain"] = 1560  # RiderRig.BOARD_HALF
     assert game == {a: o[0] for a, o in OUTLINES.items()}, game
+    back = {a: round(float(m) * 1000) for a, m in re.findall(r"\[BoardArt\.(\w+)\] = [^\n]*, ([\d.]+)f\)", text)}
+    assert back == SETBACK, back
 
 
 if __name__ == "__main__":

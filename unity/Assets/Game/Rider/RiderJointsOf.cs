@@ -27,13 +27,13 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Hips = At(B.Hips),
                 Left = (At(B.LeftLeg), At(B.LeftFoot), At(B.LeftForeArm), At(B.LeftHand)),
                 Right = (At(B.RightLeg), At(B.RightFoot), At(B.RightForeArm), At(B.RightHand)),
-                Plate = Plate(carriers[0], rig.BoardHalf - RoundEnd, skis),
+                Plate = Plate(carriers[0], rig.BoardHalf - RoundEnd, skis, rig.BoardAhead),
                 Second = carriers.Length > 1 ? Plate(carriers[1], SkiAlong, skis) : default,
                 TwoPlates = carriers.Length > 1,
             };
         }
 
-        static (V3, V3, V3) Plate(Transform t, float along, bool ski) => (Of(t.position),
+        static (V3, V3, V3) Plate(Transform t, float along, bool ski, float ahead = 0) => (Of(t.position + t.forward * ahead),
             Of(t.forward * (ski ? SkiAlong : along)), Of(t.right * (ski ? SkiAcross : BoardAcross)));
 
         static V3 Of(Vector3 v) => new V3(v.x, v.y, v.z);

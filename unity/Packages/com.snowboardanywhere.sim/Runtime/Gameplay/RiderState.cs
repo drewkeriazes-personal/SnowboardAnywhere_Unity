@@ -19,10 +19,21 @@ namespace SnowboardAnywhere.Sim
             nameof(Rider.Boost),
         };
 
-        public static JObject Of(Rider r) => (JObject)Save(r, r);
+        public static JObject Of(Rider r)
+        {
+            var state = (JObject)Save(r, r);
+            // left out, as in a run from before boards had their own ride
+            if (r.Board == null) state.Remove(nameof(Rider.Board));
+            return state;
+        }
 
-        /// <summary>puts `state` on `r`, which stands on the same ground with the same rails and pipes; a field it lacks stays</summary>
-        public static void Put(JObject state, Rider r) => Fill(r, state, r);
+        /// <summary>puts `state` on `r`, which stands on the same ground with the same rails and pipes; a field it lacks stays, but for
+        /// the board, which is then the plain one</summary>
+        public static void Put(JObject state, Rider r)
+        {
+            if (state[nameof(Rider.Board)] == null) r.Board = null;
+            Fill(r, state, r);
+        }
 
         /// <summary>the names of the fields two states differ in</summary>
         public static List<string> Differences(JObject a, JObject b)
@@ -116,7 +127,8 @@ namespace SnowboardAnywhere.Sim
                 return all;
             }
             // what he may swap for another (a set of feel numbers) is shared between riders: never written into
-            object o = now != null && (f.IsInitOnly || type.IsValueType) ? now : FormatterServices.GetUninitializedObject(type);
+            object o = type == typeof(Feel) ? Tuning.FeelBoard.Copy() // a number the saved board lacks is the plain one's
+                : now != null && (f.IsInitOnly || type.IsValueType) ? now : FormatterServices.GetUninitializedObject(type);
             Fill(o, (JObject)v, r);
             return o;
         }

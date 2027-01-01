@@ -71,9 +71,10 @@ namespace SnowboardAnywhere.Sim
             var snow = r.Snow;
             double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
             double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
+            var F = r.Feel;
             double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
-                * (r.Switch ? 1 - SwitchGrip : 1);
-            c.F = FeelFor(r.Discipline); c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+                * (r.Switch ? 1 - SwitchGrip * F.Backward : 1) * F.Holds(snow, deepPow);
+            c.F = F; c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
         }
 
         /// <summary>The drag, aerodynamic and snow (FEAT-053, FEAT-112, FEAT-148, FEAT-152), one on-snow step.</summary>
@@ -92,10 +93,10 @@ namespace SnowboardAnywhere.Sim
             double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
             double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);
             double aero = aeroK * spd * spd * (r.Boost ? 0.55 : 1) + pressDrag;
-            double sinkSpeed = r.SinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
+            double sinkSpeed = r.SinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back) / F.Float;
             double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
             r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
-            double snowDrag = SnowDrag(snow, spd, deep, sinkNow)
+            double snowDrag = SnowDrag(snow, spd, deep, sinkNow, F.Float)
                 + 0.35 * r.Skid * G * snow.skidScrub * (1 + H)
                 + HardDrag * H * Math.Abs(latAcc)
                 + r.Surface.Shrub * (ShrubDrag + ShrubDragV * spd);
@@ -108,15 +109,19 @@ namespace SnowboardAnywhere.Sim
             c.Ax = ax; c.Ay = ay;
         }
 
-        /// <summary>what the snow under a flat board takes (m/s^2): `deep` how deep it is, `sink` how far the board is in it, 0..1</summary>
-        static double SnowDrag(SnowState snow, double spd, double deep, double sink) => snow.drag0 + snow.drag1 * spd
-            + snow.powder * PowderDrag * Math.Min(spd, PlaneSpeed) * (0.6 + 0.6 * deep) + sink * SinkDrag * G;
+        /// <summary>
+        /// what the snow under a flat board takes (m/s^2): `deep` how deep it is, `sink` how far the board is in it, 0..1; `floats`
+        /// how well the board does (<see cref="Feel.Float"/>)
+        /// </summary>
+        static double SnowDrag(SnowState snow, double spd, double deep, double sink, double floats) =>
+            (snow.drag0 + snow.drag1 * spd + snow.powder * PowderDrag * Math.Min(spd, PlaneSpeed) * (0.6 + 0.6 * deep))
+            * (1 + (1 / floats - 1) * snow.powder * deep) + sink * SinkDrag * G / floats;
 
         /// <summary>the same for a rider standing on it and gliding straight</summary>
-        internal static double StraightDrag(SnowState snow, double spd)
+        internal static double StraightDrag(SnowState snow, double spd, double floats)
         {
             double deep = Math.Min(1, snow.depth / 0.3);
-            return SnowDrag(snow, spd, deep, snow.powder * deep * Math.Max(0, 1 - spd / SinkSpeed));
+            return SnowDrag(snow, spd, deep, snow.powder * deep * Math.Max(0, 1 - spd * floats / SinkSpeed), floats);
         }
 
         /// <summary>The tuck push and skating (FEAT-085), standing on the uphill edge, riding switch (FEAT-139), then the velocity and position.</summary>

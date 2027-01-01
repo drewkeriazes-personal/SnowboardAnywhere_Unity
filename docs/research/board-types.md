@@ -4,6 +4,8 @@ Designed 2026-11-10, refined the same day against `main` at 30a335a. This replac
 
 Idea from Drew: pick a board (a real model) and it rides differently. KISS: a board is a small stat table that scales the feel constants the rider already has. No new physics.
 
+**In Unity (FEAT-925)** three types ride differently: park, all mountain and powder surfer, in `BoardTune.cs` ([how](../dev/ride.md#the-board-he-rides)). What it does other than below: the numbers are set per type by hand, not by the formulas; switch, slide and float go past the 0.75 to 1.25 clamp, so the difference can be felt; a hard carve's cap (`drive`), ice and the slide have numbers of their own; and Arcade rides every board alike. The catalog (section 4) is still #266.
+
 ## 1. Rules
 1. **Default = today.** Every factor is a ratio to the reference board `custom-camber`, so it returns `FEEL.board` exactly and all mods are 1. Existing checks must match `main` to the digit.
 2. **Small numbers.** Except sidecut, every ratio is clamped to 0.75 to 1.25.

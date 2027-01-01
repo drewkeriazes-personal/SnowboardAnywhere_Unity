@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>half the length of the board ridden, and how much longer that is than the plain one's (m)</summary>
         public float BoardHalf => boardMesh != null && BoardShape.Of(Look.Board) is BoardShape s ? s.Length / 2 : BOARD_HALF;
         public float BoardLonger => BoardHalf - BOARD_HALF;
+        /// <summary>how far the board's middle is ahead of the middle of his stance, toward the deck's +z (m): a goofy rider's nose is at -z</summary>
+        public float BoardAhead { get; private set; }
         /// <summary>how much farther out its edge is by the hand that carries it than the Original's narrower strip (m)</summary>
         public float EdgeOut => boardMesh != null ? 0.01f : 0;
 
@@ -71,11 +73,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         Mesh BoardDeck(bool goofy)
         {
             var mesh = GearMesh(boardMesh);
+            // a far rider's is the plain one
+            float back = boardMesh == BoardFile(Look.Board) ? BoardShape.Of(Look.Board)?.Setback ?? 0 : 0, turn = goofy ? -1 : 1;
+            BoardAhead = turn * back;
+            if (!goofy && back == 0) return mesh;
+            mesh.vertices = Array.ConvertAll(mesh.vertices, v => new Vector3(turn * v.x, v.y, turn * (v.z + back)));
+            mesh.RecalculateBounds();
             if (!goofy) return mesh;
-            mesh.vertices = Array.ConvertAll(mesh.vertices, v => new Vector3(-v.x, v.y, -v.z));
             mesh.normals = Array.ConvertAll(mesh.normals, n => new Vector3(-n.x, n.y, -n.z));
             mesh.tangents = Array.ConvertAll(mesh.tangents, t => new Vector4(-t.x, t.y, -t.z, t.w));
-            mesh.RecalculateBounds();
             return mesh;
         }
 

@@ -20,8 +20,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum BottomFit { Shell, Baggy, Slim }
 
     /// <summary>
-    /// The board's design (tools/gear_art): Plain takes the Board colour, the rest have their own (<see cref="BoardShape"/>).
-    /// Looks only: every one rides the same
+    /// The board's design (tools/gear_art): Plain takes the Board colour, the rest have their own (<see cref="BoardShape"/>),
+    /// which also says what each is built for
     /// </summary>
     public enum BoardArt { Plain, MountainRepair, RetroStripes, NightMoon, TealLeaves, Mini }
 

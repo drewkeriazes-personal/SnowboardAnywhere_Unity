@@ -65,7 +65,7 @@ def retro_stripes():
             continue
         run = 170 - abs(y)
         b.line([(nose, y), (bend, y), (bend + run * 1.41, y + out * run)], 24.5, colour)
-    b.inserts((b.mm / 2 - 285, b.mm / 2 + 285))
+    b.inserts((b.shape.stance - 285, b.shape.stance + 285))
     b.worn("#555862", .15, 3)
     bases.rainbow(board.base, (ORANGE, RED, PINK, PURPLE, TEAL))
     return board

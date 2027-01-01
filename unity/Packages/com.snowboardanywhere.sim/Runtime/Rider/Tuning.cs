@@ -156,14 +156,37 @@ namespace SnowboardAnywhere.Sim
     {
         public readonly double Pivot, PivotTuck, PivotFade, Sidecut, PsiMax, PsiPowder, Roll, Angulation, GripFlat, GripEdge, Brake, Aero, AeroTuck;
         public readonly bool Fakie;
+        /// <summary>
+        /// what a board of its own changes (<see cref="BoardTune"/>), each at 1 where nothing does: the grip, and again on slick snow,
+        /// how far the tail slides out, the pop, the edge catch, float in loose snow, chop, riding backward, balancing a press
+        /// </summary>
+        public readonly double Hold, Ice, Slide, Pop, Catch, Float, Chop, Backward, Press;
+        /// <summary>the most a hard carve pulls (g) and the lean that balances it (rad)</summary>
+        public readonly double HardG, HardPhi;
 
         public Feel(double pivot, double pivotTuck, double pivotFade, double sidecut, double psiMax, double psiPowder, double roll, double angulation,
-            double gripFlat, double gripEdge, double brake, bool fakie, double aero, double aeroTuck)
+            double gripFlat, double gripEdge, double brake, bool fakie, double aero, double aeroTuck,
+            double hold = 1, double ice = 1, double slide = 1, double pop = 1, double @catch = 1, double @float = 1, double chop = 1,
+            double backward = 1, double press = 1, double hardG = Tuning.HardG, double hardPhi = Tuning.HardPhi)
         {
             this.Pivot = pivot; this.PivotTuck = pivotTuck; this.PivotFade = pivotFade; this.Sidecut = sidecut; this.PsiMax = psiMax;
             this.PsiPowder = psiPowder; this.Roll = roll; this.Angulation = angulation; this.GripFlat = gripFlat; this.GripEdge = gripEdge;
             this.Brake = brake; this.Fakie = fakie; this.Aero = aero; this.AeroTuck = aeroTuck;
+            Hold = hold; Ice = ice; Slide = slide; Pop = pop; Catch = @catch; Float = @float; Chop = chop; Backward = backward; Press = press;
+            HardG = hardG; HardPhi = hardPhi;
         }
+
+        /// <summary>the snow's own grip where it starts to be slick, and on ice, where a sharp edge tells most</summary>
+        const double SlickFrom = 0.85, SlickFull = 0.5;
+
+        /// <summary>the share of the plain board's grip this one has here: none of it is the edge's in deep snow (`deep`, 0..1)</summary>
+        internal double Holds(SnowState snow, double deep)
+        {
+            double firm = Hold * (1 + (Ice - 1) * Math.Clamp((SlickFrom - snow.grip) / (SlickFrom - SlickFull), 0, 1));
+            return firm + (1 - firm) * deep;
+        }
+
+        internal Feel Copy() => (Feel)MemberwiseClone();
     }
 
     /// <summary>FEAT-311: one row of TS JUMP_POP</summary>

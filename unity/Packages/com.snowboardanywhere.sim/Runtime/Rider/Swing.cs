@@ -296,8 +296,8 @@ namespace SnowboardAnywhere.Sim
             if (k <= 0) return;
             bool with = steer * r.BrakeSide >= 0;
             double into = with ? Math.Abs(steer) * r.BrakeMod * swing : 0;
-            double hold = HardG * G * Math.Min(1, c.GripBase / GroomedGrip) * c.Snow.turn;
-            if (EdgeModel.WashesOut(r, dt, c.Spd, c.DeepPow, into * (1 - hold / (HardG * G)), r.BrakeSide)) { along = side = 0; return; }
+            double most = c.F.HardG * G, hold = most * Math.Min(1, c.GripBase / GroomedGrip) * c.Snow.turn;
+            if (EdgeModel.WashesOut(r, dt, c.Spd, c.DeepPow, into * (1 - hold / most), r.BrakeSide)) { along = side = 0; return; }
             double carve = EdgeModel.Carves(r, input, c) * (1 + ((with ? Slashed : Drifts) - 1) * r.BrakeAmt);
             // what the straight board still carves by itself is the edge's already
             double turn = Math.Max(Math.Min(carve, Math.Max(hold, carve / Slashed)), into * hold) * (1 - (1 - swing) * (1 - r.BrakeAmt));
