@@ -10,21 +10,18 @@ namespace SnowboardAnywhere.Game.Trees
     /// </summary>
     public static class OpenCrowns
     {
-        /// <summary>the crown cover round a tree under which it stands open, and over which it stands in a closed stand</summary>
-        const double Open = 0.12, Closed = 0.5;
         /// <summary>an open tree's radius over the record's; its least and its most as shares of the height</summary>
-        const double Wider = 1.35, Least = 0.17, Most = 0.24;
+        const double Wider = 1.3, Least = 0.18, Most = 0.25;
 
         /// <summary>
-        /// The radius (m) to draw a tree h m tall at, from the record's <paramref name="crown"/> and the share of the ground
-        /// round it under crowns. Never narrower than the record, and the record's own for a form that is not a spire.
+        /// The radius (m) to draw a tree h m tall at, from the record's <paramref name="crown"/> and how closed its stand is
+        /// (<see cref="TrimLean.StandGate"/>): the glade trim cuts only where that is over 0, so no cut tree is widened whole. Never narrower than the record, and the record's own for a form that is not a spire.
         /// </summary>
-        public static double Radius(TreeForm form, double h, double crown, double cover)
+        public static double Radius(TreeForm form, double h, double crown, double closed)
         {
             if (!Spire(form)) return crown;
-            double t = Math.Max(0, Math.Min(1, (cover - Open) / (Closed - Open))), open = 1 - t * t * (3 - 2 * t);
             double wide = Math.Max(crown, Math.Min(Most * h, Math.Max(Wider * crown, Least * h)));
-            return crown + (wide - crown) * open;
+            return crown + (wide - crown) * (1 - closed);
         }
 
         static bool Spire(TreeForm form) => form is TreeForm.Spruce or TreeForm.Fir or TreeForm.Douglas or TreeForm.Hemlock;

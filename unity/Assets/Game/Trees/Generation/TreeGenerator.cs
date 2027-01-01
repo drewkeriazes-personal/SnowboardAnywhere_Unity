@@ -169,8 +169,7 @@ namespace SnowboardAnywhere.Game.Trees
         float[] Clear(float[] records) => Cut?.Clear(records) ?? records;
 
         /// <summary>
-        /// a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>); one on a tree line keeps the
-        /// record's crown, so the way through stays as wide as it was
+        /// a conifer on its own is drawn as wide as it grows there (<see cref="OpenCrowns"/>)
         /// </summary>
         void Widen(TreeCell c, StandCover cover)
         {
@@ -178,9 +177,8 @@ namespace SnowboardAnywhere.Game.Trees
             for (int i = 0; i < c.Count; i++)
             {
                 int o = i * PackReader.RecordFloats;
-                double x = d[o], y = d[o + 1];
-                if (Lines != null && Lines.TrimAt(x, y) > 0) continue;
-                c.Crown[i] = (float)OpenCrowns.Radius(TreeSpecies.All[c.Species[i]].Form, d[o + 3], c.Crown[i], cover.At(x, y));
+                double closed = TrimLean.StandGate(cover.At(d[o], d[o + 1]));
+                c.Crown[i] = (float)OpenCrowns.Radius(TreeSpecies.All[c.Species[i]].Form, d[o + 3], c.Crown[i], closed);
             }
         }
 

@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             TreeForm.Spruce => new Habit { Boughs = 140, Low = 0.85, Mid = 0.8, High = 0.5, TipUp = 0.35, Hang = 0.35 },
             TreeForm.Fir => new Habit
             {
-                Boughs = 160, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.6, Inside = 0.6, Hang = 0.2, Solid = 0.85,
+                Boughs = 160, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Inside = 0.6, Hang = 0.2, Solid = 0.88,
             },
             TreeForm.Douglas => new Habit { Boughs = 140, Low = 0.45, Mid = 0.3, High = -0.3, TipUp = 0.35, Width = 1.15, Hang = 0.2, Solid = 1.08 },
             TreeForm.Hemlock => new Habit { Boughs = 150, Low = 0.4, Mid = 0.4, High = 0.2, TipUp = -0.3, Width = 1.15, Hang = 0.3, Solid = 1.12 },
@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             new Character { Spike = 0.035, Waist = 0.02, Ragged = 0.16 },
             new Character { Spike = 0.03, Waist = 0.14, Ragged = 0.14 },
-            new Character { Spike = 0.04, Bare = 0.02, Waist = 0.05, Ragged = 0.3, Gaps = new[] { 0.62 }, Dense = 0.95 },
+            new Character { Spike = 0.045, Bare = 0.03, Waist = 0.05, Ragged = 0.3, Gaps = new[] { 0.62 }, Dense = 0.95 },
             new Character { Spike = 0.08, Waist = 0.08, Flag = 0.3, Ragged = 0.22, Gaps = new[] { 0.48 } },
         };
 
