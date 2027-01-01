@@ -74,6 +74,11 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ASquattedCarveOnTheSurferDoesNotWashOutOnAGroomer([Values(15, 22)] double v) =>
             Assert.That(Carve(Surfer, v, how: Turning.Squat).Fell, Is.False);
 
+        /// <summary>slow, the cap on a hard carve is what holds it back, not its grip</summary>
+        [Test]
+        public void ASquattedCarveOnTheSurferPullsLess() =>
+            Assert.That(Carve(Surfer, 8, how: Turning.Squat).Pull, Is.LessThan(Carve(Mountain, 8, how: Turning.Squat).Pull - 0.1), "g");
+
         [Test]
         public void TheSurferKeepsItsSpeedInDeepSnow()
         {
