@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>
-    /// Time-trial courses built from the real piste routes (sim/Courses.ts). OSM splits a run into several ways with the
-    /// same name, so segments with one name are oriented downhill and chained top to bottom where one ends within JOIN m
+    /// Time-trial courses built from the real piste routes (sim/Courses.ts), those people snowboard. OSM splits a run into several ways
+    /// with the same name, so segments with one name are oriented downhill and chained top to bottom where one ends within JOIN m
     /// of the next start; the longest chain per name becomes the course, with checkpoints every CHECK_SPACING m. FEAT-232:
     /// the minimum length and drop scale with the resort, by the contract's <see cref="CourseRule"/> (MapPacker
     /// pack_report.py `course_thresholds` reads the same rule).
@@ -33,6 +33,9 @@ namespace SnowboardAnywhere.Sim
     {
         const double JOIN = 25, CHECK_SPACING = 150;
         static readonly Regex NOT_SLUG = new Regex("[^a-z0-9]+");
+        /// <summary>ends the id of a course whose name a cross-country, touring or sled trail has too: bests were saved under the
+        /// plain id when the course ran on over that trail. No slug has two dashes in a row</summary>
+        const string RiddenPart = "--run";
 
         /// <summary>[min length, min drop] in m for a resort whose biggest named run drops `maxDrop` m</summary>
         public static double[] courseThresholds(double maxDrop, CourseRule rule)
@@ -44,10 +47,12 @@ namespace SnowboardAnywhere.Sim
         public static List<Course> buildCourses(Features features, CourseRule rule)
         {
             var names = new List<string>(); // Map insertion order
+            var unridden = new HashSet<string>();
             var byName = new Dictionary<string, (string difficulty, List<double[][]> segs)>();
             foreach (var r in features.Runs)
             {
                 if (string.IsNullOrEmpty(r.Name) || r.Area || r.Points.Length < 2) continue;
+                if (!r.Ridden) { unridden.Add(r.Name); continue; }
                 var pts = r.Points.Select(p => new[] { p[0], p[1], p[2] }).ToArray();
                 if (pts[0][2] < pts[pts.Length - 1][2]) Array.Reverse(pts); // downhill
                 if (!byName.TryGetValue(r.Name, out var e)) { byName[r.Name] = e = (r.Difficulty, new List<double[][]>()); names.Add(r.Name); }
@@ -97,7 +102,8 @@ namespace SnowboardAnywhere.Sim
                 double dx = best[1][0] - best[0][0], dy = best[1][1] - best[0][1], len = DetMath.hypot(dx, dy), dl = len > 0 ? len : 1;
                 courses.Add(new Course
                 {
-                    id = NOT_SLUG.Replace(name.ToLowerInvariant(), "-"), name = name, difficulty = difficulty, points = best.ToArray(), cum = cum,
+                    id = NOT_SLUG.Replace(name.ToLowerInvariant(), "-") + (unridden.Contains(name) ? RiddenPart : ""),
+                    name = name, difficulty = difficulty, points = best.ToArray(), cum = cum,
                     length = bestLen, drop = drop, checkpoints = checkpoints.ToArray(), start = best[0], finish = best[best.Count - 1], dir = new[] { dx / dl, dy / dl },
                 });
             }

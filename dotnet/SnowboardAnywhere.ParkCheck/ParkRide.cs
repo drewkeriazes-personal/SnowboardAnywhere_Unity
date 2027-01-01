@@ -27,12 +27,17 @@ namespace SnowboardAnywhere.ParkCheck
     /// </summary>
     public sealed class ParkRide
     {
+        /// <summary>how long before the lip a pop starts to charge, and when it is let go (s)</summary>
+        const double ChargeFrom = 0.75, PopAt = 0.03;
+
         readonly RideSession _session;
         public DemGround Ground => _session.Ground;
         public PackParks Parks { get; }
         /// <summary>how he pumps on the way: Realistic's own; `Timed`: and every pump squatted for at the best moment</summary>
         public PumpTune Pump = PumpTune.Real;
         public bool Timed;
+        /// <summary>he pops off the lip as hard as he can: a full charge, a loaded nose and a squat</summary>
+        public bool Pops;
 
         /// <param name="features">whose parks to lay: the pack's own, or another block for its ground</param>
         public ParkRide(LoadedPack pack, Features features)
@@ -77,8 +82,8 @@ namespace SnowboardAnywhere.ParkCheck
         }
 
         /// <summary>
-        /// Down the line from `from` at `speed`, no input but a timed pump's squat, groomed, to the first landing past the lip. On the
-        /// snow he is kept on the line, as a rider's edge keeps him where the hill falls away to a side.
+        /// Down the line from `from` at `speed`, no input but a timed pump's squat and a pop, groomed, to the first landing past the
+        /// lip. On the snow he is kept on the line, as a rider's edge keeps him where the hill falls away to a side.
         /// </summary>
         public JumpRun Ride(JumpShape j, double from, double speed)
         {
@@ -89,16 +94,23 @@ namespace SnowboardAnywhere.ParkCheck
             r.Landed += l => quality = l.Quality;
             var input = new Input();
             double at = from;
+            if (Pops) r.JumpCharge = 1; // held since before a short run-in starts
             var pilot = Timed ? new PumpPilot() : null;
             for (double t = 0; t < 90; t += Tuning.Step)
             {
                 bool was = r.OnGround;
                 input.Squat = at < 0 && pilot != null && pilot.Squat(r, Tuning.Step); // soft knees at a lip take air out
+                double toLip = (j.LipS - at) / Math.Max(1, r.Speed);
+                bool near = Pops && r.OnGround && at < j.LipS && toLip < ChargeFrom;
+                input.JumpReleased = near && toLip <= PopAt;
+                input.JumpHeld = near && !input.JumpReleased;
+                input.Lean = near ? 1 : 0;
+                input.Squat |= near;
                 r.Update(Tuning.Step, input);
                 j.Local(r.X, r.Y, out double s, out double across);
                 at = s;
                 if (s > j.LipS && !was && r.OnGround) return new JumpRun(lip, s, quality);
-                if (s > j.EndS + 2) break;
+                if (s > j.EndS + 2 && (r.OnGround || !Pops)) break; // a pop is followed down, however far past the jump
                 if (!r.OnGround || s >= j.LipS) continue;
                 double along = r.Vx * ux + r.Vy * uy;
                 r.X -= uy * across; r.Y += ux * across; r.Z = Ground.groundHeight(r.X, r.Y);

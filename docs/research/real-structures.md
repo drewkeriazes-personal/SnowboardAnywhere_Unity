@@ -26,6 +26,14 @@ Photo: [Wedgewood Lodge](https://commons.wikimedia.org/wiki/File:Wedgewood_Lodge
 
 Photo: [a Winter Park day lodge](https://commons.wikimedia.org/wiki/File:Winter_Park_Colorado_-_massive_day_lodge_(expensive_food)_-_(13843523774).jpg) (Wikimedia Commons). Honey-coloured timber, fieldstone at the ground, wide panes, a shake roof under snow. Source of the lodges on the mountain at every resort.
 
+## Small huts
+
+Photos: [huts at Bosco Gurin](https://commons.wikimedia.org/wiki/File:Bosco_gurin_20100117_0150_1.jpg), [Munggä Hüttä, Elm](https://commons.wikimedia.org/wiki/File:CH.GL.Elm_2024-01-04_munggae-huettae.jpg) and [Peggy Hill Cabin, Colorado](https://commons.wikimedia.org/wiki/File:1._Peggy_Hill_Cabin_-_Exterior_-_Shutters_Closed_(East_Elevation).jpg) (Wikimedia Commons).
+
+- One low storey under a plain gable, about 30 to 45 degrees (estimated), with the snow lying thick on it. The roof is about as high as the wall, never a spire.
+- Short eaves of dark boards that end above the door's head; nothing hangs from them.
+- In the woods the trees stand well over the ridge. From the air a small hut's roof and the tree beside it are easy to take for one another.
+
 ## Lift tower: Gondola One and the Wildwood Express, Vail
 
 Photos: [Gondola One, tower 7](https://liftblog.com/wp-content/uploads/2015/11/img_3476.jpg) and [Wildwood Express](https://liftblog.com/wp-content/uploads/2015/11/img_3514.jpg) (Lift Blog).
@@ -53,6 +61,8 @@ Lengths, widths and heights are the plain stations' own, not measured ones (that
 
 - **Gondola track:** 6.4 m between the ropes, that of the ten-seat [Giggijochbahn](https://www.lift-world.info/en/lifts/18185/datas.htm) in Sölden (Doppelmayr). Gondola One's own was not found. Our cabins reach 1.27 m in from the rope, racks and all, so they pass 3.86 m apart; at TS's 3.2 m it was 0.66 m.
 
+- **Six-seat chair track:** 6.1 m between the ropes: a [Doppelmayr 6-CLD/B of 2007](https://lift-world.info/fr/lifts/12191/datas.htm), the [Prorel](https://www.remontees-mecaniques.net/bdd/reportage-tsd6-du-prorel-leitner-11.html) (Leitner) and the [Prés](https://remontees-mecaniques.net/bdd/reportage-tsd6-des-pres-doppelmayr-2092.html) (Doppelmayr). Others are 5.7 to 6 m. The numbers were read in a search engine's extracts, as the pages could not be opened. Vail's own was not found. Photos of Vail's Northwoods Express: [tower 12](https://liftblog.com/wp-content/uploads/2018/01/img_8261.jpg) and [tower 9](https://liftblog.com/wp-content/uploads/2018/01/img_8200.jpg), each chair well clear of the tube, and [its station](https://liftblog.com/wp-content/uploads/2018/01/img_8188.jpg). Our six-seat station is 10.4 m wide to stand its edge posts outside the chairs; the real one has no such posts.
+
 ## Gateway: the Back Bowls sign, Vail
 
 Looked at, never used in the game: [a photo print](https://art-for-gratitude.myshopify.com/products/vail-ski-resort-legendary-back-bowls-sign-fine-art-photography-print-vail-colorado-wall-art-5) and [Alamy](https://www.alamy.com/stock-photo/back-bowls-vail.html). Sizes are scaled from the pack's 7.1 m between the posts, so they are estimates.
@@ -71,6 +81,13 @@ Photos: [Quincy Express, Deer Valley](https://liftblog.com/wp-content/uploads/20
 - Colorado's words and distances: PREPARE TO UNLOAD 50 ft or more ahead, KEEP SKI TIPS UP, UNLOAD HERE at the spot ([C.R.S. 33-44-106](https://colorado.public.law/statutes/crs_33-44-106)).
 - France: blue discs with a white rim, raise the bar over raise the tips, on a post or the station's column ([STRMTG RM1](https://www.gart.org/wp-content/uploads/2023/07/Guide-RM1_v5.pdf), A.4.1.1). The rules add "stand up and go" at the spot; no picture of it was found, so ours is a guess.
 - Guesses: Canada, Oceania, China and Korea (as the US), the rest of Europe (as France), and Japan, whose two pictograms follow [JIS Z8210](https://www.mlit.go.jp/sogoseisaku/barrierfree/content/001727479.pdf) but whose panels, places and third sign have no photo behind them.
+
+## Patrol signs
+
+Drew's photo at Copper Mountain (described on card #1040, not in the repo) is the one source for the disc and pole: a flexible green plastic disc with a slot near its top and bottom, a weathered bamboo pole with worn red paint through both so that the disc bows, two punched holes, small icicles, uneven slanted capitals in black marker and "SKI PATROL" with a heart. For the hand: [a marker board at the edge of expert terrain](https://www.flickr.com/photos/rudiriet/6726499453/) (bigger first letters, lines that drift) and [a hand-drawn lift sign](https://www.flickr.com/photos/gilmorehouse/4375987953/) (a drawing beside the words). For the size against a person: [a patroller by a CLOSED disc](https://www.flickr.com/photos/traylorphotography/38935762594/).
+
+- Estimates: the disc is about 1.1 m across, where a real one looks nearer 60 cm, so that 11 cm letters can be read from the chase camera as he passes; the other plastic colours; how often a lift has one.
+- Walking times are the Munter method: a kilometre, or 100 m of climbing, is a unit, and four units take an hour.
 
 ## Park rail: a flat bar
 

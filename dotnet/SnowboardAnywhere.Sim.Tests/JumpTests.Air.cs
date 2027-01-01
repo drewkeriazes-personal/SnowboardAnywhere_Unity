@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Sim.Tests
             /// far off the line)
             /// </summary>
             public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN, LandT;
+            /// <summary>how hard the landing was, as a drop onto the flat (m)</summary>
+            public double Drop;
             public LandingQuality? Quality;
             public string Trick = "";
         }
@@ -47,7 +49,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var n = g.groundNormal(x, y);
             r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
             var f = new Flight();
-            r.Landed += l => f.Quality ??= l.Quality;
+            r.Landed += l => { if (f.Quality == null) { f.Quality = l.Quality; f.Drop = LandTune.Drop(l.Impact); } };
             r.TrickLanded += t => f.Trick = t;
             double Speed() => Geom2D.Length(r.Vx, r.Vy, r.Vz);
             double Energy() => Speed() * Speed() / 2 + Tuning.G * r.Z;
@@ -271,7 +273,9 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreSame(AirTune.Real, AirTune.Parse(null, JumpMode.Real));
             Assert.AreSame(AirTune.Arcade, AirTune.Parse(" ", JumpMode.Arcade));
             var t = AirTune.Parse("spin=0.5, pop=0.15,flip=360", JumpMode.Real);
-            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1,soak=1.5,drop=8", t.ToString());
+            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1,soak=1.5,drop=8,pophard=8.5,popdrop=13", t.ToString());
+            var pops = AirTune.Parse("popHard=9,popdrop=12", JumpMode.Real);
+            Assert.That((pops.PopHard, pops.PopDrop, pops.Drop), Is.EqualTo((9.0, 12.0, 8.0)));
             foreach (string bad in new[] { "hold=1", "spin=-1", "spin=NaN", "spin" })
                 Assert.Throws<FormatException>(() => AirTune.Parse(bad, JumpMode.Real), bad);
             Assert.AreSame(t, new Rider(null, null) { AirKnobs = t }.AirTune, "the rider rides the knobs");

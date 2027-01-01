@@ -34,6 +34,7 @@ jobs:
           path: trusted
           clean: false
           lfs: true
+          fetch-depth: 0 # the What's new page is dated by the release tags
           persist-credentials: false
       - name: Maintainer, Unity license, Editor closed
         shell: powershell

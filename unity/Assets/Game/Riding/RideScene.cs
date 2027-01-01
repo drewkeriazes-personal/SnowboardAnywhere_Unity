@@ -94,8 +94,13 @@ namespace SnowboardAnywhere.Game.Riding
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
         public Boundary Boundary => _props?.rope?.boundary;
-        /// <summary>is there room for a standing person, clear of the trail signs? null: they are not all placed there yet</summary>
-        public bool? RoomBySigns(double x, double y) => _props == null ? true : _props.trailSigns.RoomAt(x, y);
+        /// <summary>is there room for a standing person, clear of the trail signs and the patrol's? null: they are not all placed there yet</summary>
+        public bool? RoomBySigns(double x, double y)
+        {
+            if (_props == null) return true;
+            bool? trail = _props.trailSigns.RoomAt(x, y), patrol = _props.patrolSigns.RoomAt(x, y);
+            return trail & patrol; // no room by either is no, whatever the other does not know yet
+        }
         /// <summary>the rope is drawn (TS BoundaryRope.visible: hidden, the out of bounds yeti is off with it)</summary>
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
         /// <summary>the pack's landmarks (none if the props failed to build)</summary>
@@ -131,8 +136,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
-            AtmospherePass.Markers.Append(CloudShadePass.Marker).Append(SnowGlarePass.Marker).Concat(LensPass.Samplers.Select(s => s.name))
-                .Append(SnowVfxPass.Sampler.name);
+            AtmospherePass.Markers.Append(CloudShadePass.Marker).Append(AfterHazePass.Marker).Append(SnowGlarePass.Marker)
+                .Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
         LoadLog _load;
@@ -479,6 +484,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, tuck, grab, false);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             if (!double.IsNaN(at)) _tracks.ShowAt(at);
+            SnowTracks.SetBoard(r);
             _deform.Update(r.X, r.Y, r.Vx, r.Vy);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
             UnloadFrame(Driver.Brush, at, live: false);
@@ -559,6 +565,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
             LiftFrame(view, dt, fx, fy);
+            if (_groundSettled) _props?.patrolSigns.StartPlan(); // after the load, which it would hold up
             Landmark passed;
             using (FrameMarks.Of("props")) passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name

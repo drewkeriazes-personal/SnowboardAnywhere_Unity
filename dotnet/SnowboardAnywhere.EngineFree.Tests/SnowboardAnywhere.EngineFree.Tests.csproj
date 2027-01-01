@@ -68,6 +68,15 @@
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Props/BowlWays.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BareRock.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/WholeGround.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/MarkerHand.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/MarkerLetters.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PatrolDisc.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PatrolFace.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PatrolPlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PatrolSignKit.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PatrolWords.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />
     <Compile Include="../../unity/Assets/Game/Props/ParkRuns.cs" />

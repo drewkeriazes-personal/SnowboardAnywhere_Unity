@@ -19,6 +19,24 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-139: the flags for rider `r` now</summary>
         public static int flags(Rider r, bool tuck) =>
             (r.OnGround ? 1 : 0) | (tuck ? 2 : 0) | (r.Crashed > 0 ? 4 : 0) | (r.Switch ? 8 : 0) | (r.Goofy ? 16 : 0);
+
+        /// <summary>the ghost's pose at run time `t` between its samples `s` (one or more), stood at the last once past it</summary>
+        public static GhostSample At(GhostSample[] s, double t)
+        {
+            if (t >= s[s.Length - 1].t) return s[s.Length - 1];
+            int lo = 0, hi = s.Length - 1;
+            while (hi - lo > 1) { int m = (lo + hi) >> 1; if (s[m].t <= t) lo = m; else hi = m; }
+            GhostSample a = s[lo], b = s[hi];
+            double k = (t - a.t) / Math.Max(1e-6, b.t - a.t);
+            double dh = b.h - a.h; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
+            // FEAT-139: the heading turning round with the stance (riding switch) is a jump, not a spin: hold it with the flags
+            double h = Math.Abs(dh) < 1 ? a.h + dh * k : k < 0.5 ? a.h : b.h;
+            return new GhostSample
+            {
+                t = t, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k, h = h,
+                lg = a.lg + (b.lg - a.lg) * k, e = a.e + (b.e - a.e) * k, f = k < 0.5 ? a.f : b.f,
+            };
+        }
     }
 
     /// <summary>The best run on a course: time, splits, the 10 Hz ghost, the date (ISO) and the jump mode (BUG-055; null on old saves).</summary>
@@ -84,7 +102,7 @@ namespace SnowboardAnywhere.Sim
     /// BUG-187 (SnowboardAnywhere#893), fixed here rather than ported: TS samples the ghost on the first frame at or after
     /// 0.1 s and drops the remainder, so samples land 0.117 s apart at 60 fps and 0.133 s at 30. This port samples on the
     /// sim's fixed step instead: the driver calls `step` from Rider.OnStep, and every 12th 1/120 s step after the start is
-    /// a sample stamped `n * 0.1` s, whatever the frame rate. `update` still runs once a frame. Old ghosts play as before,
+    /// a sample stamped `n * 0.1` s, whatever the frame rate. The game calls `update` on each step too. Old ghosts play as before,
     /// since ghostAt interpolates on each sample's own `t`.
     /// </summary>
     public sealed class TimeTrial
@@ -258,7 +276,7 @@ namespace SnowboardAnywhere.Sim
             t = fix(t, 2), x = fix(r.X, 2), y = fix(r.Y, 2), z = fix(r.Z, 2), h = fix(r.BoardYaw, 3), lg = fix(r.LateralG, 2), e = fix(r.EdgeAngle, 2), f = GhostSample.flags(r, tuck),
         });
 
-        /// <summary>Once a frame, after the rider's steps.</summary>
+        /// <summary>After each of the rider's steps, `dt` s on.</summary>
         public void update(Rider r, double dt, bool tuck)
         {
             if (state == TrialState.idle) { Arm(r); return; }
@@ -363,19 +381,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>Ghost pose at the current run time (interpolated), or null.</summary>
-        public GhostSample ghostAt(double t)
-        {
-            if (ghost?.hasGhost != true || state != TrialState.running) return null;
-            var s = ghost.samples;
-            if (t >= s[s.Length - 1].t) return s[s.Length - 1];
-            int lo = 0, hi = s.Length - 1;
-            while (hi - lo > 1) { int m = (lo + hi) >> 1; if (s[m].t <= t) lo = m; else hi = m; }
-            GhostSample a = s[lo], b = s[hi];
-            double k = (t - a.t) / Math.Max(1e-6, b.t - a.t);
-            double dh = b.h - a.h; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
-            // FEAT-139: the heading turning round with the stance (riding switch) is a jump, not a spin: hold it with the flags
-            double h = Math.Abs(dh) < 1 ? a.h + dh * k : k < 0.5 ? a.h : b.h;
-            return new GhostSample { t = t, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k, h = h, lg = a.lg + (b.lg - a.lg) * k, e = a.e + (b.e - a.e) * k, f = k < 0.5 ? a.f : b.f };
-        }
+        public GhostSample ghostAt(double t) =>
+            ghost?.hasGhost == true && state == TrialState.running ? GhostSample.At(ghost.samples, t) : null;
     }
 }

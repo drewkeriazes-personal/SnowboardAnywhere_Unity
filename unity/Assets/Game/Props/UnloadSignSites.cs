@@ -30,8 +30,8 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>
     /// Where a chairlift's unload signs go. "Prepare to unload" and "tips up" share the last tower that is far enough ahead, or a
     /// mast where no tower is; "unload here" is on a post at the unloading spot. Colorado asks for 50 ft of warning (C.R.S.
-    /// 33-44-106). A mast or post stands between the ropes, where no carrier goes, or outside the up rope when the chairs are too
-    /// wide for that, a tower is in the way or another lift is.
+    /// 33-44-106). A mast or post stands between the ropes, where no carrier goes, or outside the up rope when a tower or another
+    /// lift is in the way.
     /// </summary>
     public static class UnloadSignSites
     {
@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Game.Props
         static UnloadSignSpot? OnTower(LiftRuntime lift, double spot)
         {
             if (!Between(lift)) return null;
-            var end = At(lift, spot, 0, UnloadSignMount.Post);
+            var end = At(lift, spot, Middle(lift), UnloadSignMount.Post);
             UnloadSignSpot? best = null;
             double nearest = Most;
             foreach (var t in lift.towers)
@@ -94,12 +94,15 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>do chairs on both ropes pass clear of a sign between them?</summary>
-        static bool Between(LiftRuntime lift) => lift.lateralOff - LiftRuntime.ChairWidth(lift.seats) / 2 >= HalfWide + TowerGap;
+        static bool Between(LiftRuntime lift) => lift.gauge / 2 - LiftRuntime.ChairWidth(lift.seats) / 2 >= HalfWide + TowerGap;
 
-        /// <summary>how far to the riders' right of the line's middle a sign may stand (m), best first</summary>
+        /// <summary>how far to the riders' right of the line the middle of its ropes is (m)</summary>
+        static double Middle(LiftRuntime lift) => lift.lateralOff - lift.gauge / 2;
+
+        /// <summary>how far to the riders' right of the line a sign may stand (m), best first</summary>
         static IEnumerable<double> Across(LiftRuntime lift, bool between)
         {
-            if (between && Between(lift)) yield return 0;
+            if (between && Between(lift)) yield return Middle(lift);
             yield return lift.lateralOff + LiftRuntime.ChairWidth(lift.seats) / 2 + Gap + HalfWide;
         }
 
@@ -135,16 +138,20 @@ namespace SnowboardAnywhere.Game.Props
                 ? LiftRuntime.CABIN_W : 1;
             double line = double.PositiveInfinity;
             var c = lift.curve;
-            for (int i = 0; i + 1 < c.Length; i++) line = Math.Min(line, Geom2D.SegDist(x, y, c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]));
-            double room = line - Math.Max(Math.Abs(lift.RopeAt(1)), Math.Abs(lift.RopeAt(-1))) - carrier / 2;
+            for (int i = 0; i + 1 < c.Length; i++)
+            {
+                var (p, q) = (lift.Beside(i, lift.Middle), lift.Beside(i + 1, lift.Middle));
+                line = Math.Min(line, Geom2D.SegDist(x, y, p.x, p.y, q.x, q.y));
+            }
+            double room = line - lift.gauge / 2 - carrier / 2;
             if (lift.kind == LiftKind.chair || lift.kind == LiftKind.gondola)
             {
-                // the drawn stations (LiftKit.StationSize), about the rope's ends
-                var (halfLong, half) = lift.kind == LiftKind.chair ? (7, 3.5) : (10, 4.5);
+                var (length, width) = LiftRuntime.StationSize(lift.Station);
                 foreach (int i in new[] { 0, c.Length - 1 })
                 {
-                    double dx = lift.along[i][0] * halfLong, dy = lift.along[i][1] * halfLong;
-                    room = Math.Min(room, Geom2D.SegDist(x, y, c[i][0] - dx, c[i][1] - dy, c[i][0] + dx, c[i][1] + dy) - half);
+                    var (sx, sy, _) = lift.Beside(i, lift.Middle);
+                    double dx = lift.along[i][0] * length / 2, dy = lift.along[i][1] * length / 2;
+                    room = Math.Min(room, Geom2D.SegDist(x, y, sx - dx, sy - dy, sx + dx, sy + dy) - width / 2);
                 }
             }
             return room - HalfWide;

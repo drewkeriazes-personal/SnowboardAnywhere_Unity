@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -130,8 +131,8 @@ namespace SnowboardAnywhere.Game.People
 
     /// <summary>
     /// The pack's runs as crowd lines, and a slot every <see cref="SlotM"/> along each, weighted by how busy its grade is
-    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and parks aside; a run a
-    /// park is built on goes round it (<see cref="ParkDetour"/>).
+    /// (riders per km); a green near a lift's bottom station is the base area, busier still. Lifts, areas and
+    /// <see cref="ParkRuns"/> aside; a run a park is built on goes round it (<see cref="ParkDetour"/>).
     /// </summary>
     public sealed class CrowdLines
     {
@@ -162,10 +163,11 @@ namespace SnowboardAnywhere.Game.People
             _made = true;
             var (features, parks) = (_features, _parks);
             var bottoms = LiftBottoms(features);
+            var parkRuns = ParkRuns.Of(features);
             for (int ri = 0; ri < features.Runs.Count; ri++)
             {
                 var run = features.Runs[ri];
-                if (run.Area || run.Points == null || run.Points.Length < 2 || PeoplePlan.IsPark(run.Name)) continue;
+                if (run.Area || run.Points == null || run.Points.Length < 2 || parkRuns.Is(run)) continue;
                 var line = new CrowdLine(ri, GradeOf(run.Difficulty), run.Points);
                 if (line.Length < MinLength) continue;
                 if (parks == null) Add(line, bottoms);

@@ -1,0 +1,38 @@
+{
+  "name": "3 Kings: who is on the park, from below and along its last features",
+  "proposed": "picked with the shipped crowd run at each eye; shoot with -withcrowd busy -crowdtime 90, or no other rider is drawn; no photo",
+  "game": {
+    "x": 3262,
+    "y": -150
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "end-from-the-side",
+      "x": 3285.0,
+      "y": -150.0,
+      "h": 265.0,
+      "pitch": 0.0,
+      "fov": 60.0,
+      "note": "the park's last metres, 22 m away: riders of the 3 Kings run stand here before BUG-346, nobody after"
+    },
+    {
+      "id": "end-from-above",
+      "x": 3255.0,
+      "y": -185.0,
+      "h": 10.0,
+      "pitch": -5.0,
+      "fov": 60.0,
+      "note": "down past the last box to the same place, 30 to 45 m away; the people further on are at the lifts' base"
+    },
+    {
+      "id": "end-from-below",
+      "x": 3270.0,
+      "y": -125.0,
+      "h": 200.0,
+      "pitch": 3.0,
+      "fov": 60.0,
+      "note": "up the park from below its end"
+    }
+  ]
+}

@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Props/BowlWays.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/BareRock.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/WholeGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/GroomedEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LampField.cs" />
     <Compile Include="../../unity/Assets/Game/Props/LineBox.cs" />

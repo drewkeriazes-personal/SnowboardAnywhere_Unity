@@ -109,19 +109,34 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void NothingHangsWhereARiderWouldMeetIt()
         {
+            var low = new List<string>();
             foreach (var p in _town.Plans)
             {
                 if (p.Canopy) continue;
                 var (whole, shapes, near) = Parts(p);
+                double lowest = 2;
+                string what = null;
                 foreach (var m in new[] { whole, shapes, near })
                     for (int i = 0; i < m.Pos.Count; i++)
                     {
                         var v = m.Pos[i];
                         // within a hand of the wall a rider's own width stops him first
-                        if (v.Y > 2 || Off(p.Points, v.X + p.Points[0][0], v.Z + p.Points[0][1]) < 0.25) continue;
-                        Assert.Fail($"{Name(p)}: {BuiltTests.Made(m, i)} {v.Y:F2} m over the ground, out past the wall");
+                        if (v.Y > lowest || Off(p.Points, v.X + p.Points[0][0], v.Z + p.Points[0][1]) < 0.25) continue;
+                        lowest = v.Y;
+                        what = $"{Name(p)}: {BuiltTests.Made(m, i)} {v.Y:F2} m over the ground, out past the wall";
                     }
+                if (what != null) low.Add(what);
             }
+            Assert.That(low, Is.Empty);
+        }
+
+        /// <summary>a hut under a tall ridge is a spire: what was measured is the tree beside it</summary>
+        [Test]
+        public void NoRoofIsSteeperThanAnAFrame()
+        {
+            var spires = _town.Plans.Where(p => !p.Flat && p.Rise > p.Box.Half * Math.Sqrt(3) + 1e-9)
+                .Select(p => $"{Name(p)}: {p.Rise:F1} m of roof on {2 * p.Box.Half:F1} m").ToList();
+            Assert.That(spires, Is.Empty);
         }
 
         /// <summary>the rider lands on a flat roof as a deck at its top, with nothing on it to hit</summary>
@@ -316,6 +331,31 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var town = new BuildingMesh(new[] { b }, new Dictionary<BuildingFeature, Shelter>(), Repo.Contract.BigLodge, region);
             Assert.That(town.Plans.Single().Height, Is.EqualTo(5));
             BuiltTests.Sound(town.Cells().Single().Mesh, "its cell");
+        }
+
+        /// <summary>a shutter lies against its window's surround, and neither draws the edge between them; all others are drawn</summary>
+        [TestCase(FacadeKind.Casement, 24)]
+        [TestCase(FacadeKind.Shuttered, 28)]
+        public void TheWoodworkDrawsNoEdgeNobodyCanSee(FacadeKind upper, int each)
+        {
+            // an L: a level roof, so no chimney pot is counted with the joinery
+            BuildingPlan House(double x) => new BuildingMesh(new[]
+            {
+                new BuildingFeature
+                {
+                    Kind = "apartments", ZBase = 10, Height = 16,
+                    Points = new[] { new[] { x, 0.0 }, new[] { x + 30, 0 }, new[] { x + 30, 8 }, new[] { x + 8, 8 },
+                        new[] { x + 8, 30 }, new[] { x, 30 } },
+                },
+            }, new Dictionary<BuildingFeature, Shelter>(), Repo.Contract.BigLodge, BuildingRegion.Vail).Plans.Single();
+            var plan = Enumerable.Range(0, 100).Select(i => House(i)).First(p => p.Dress.Upper == upper);
+            var m = BuildingMesh.Near(new[] { plan }, (plan.Points[0][0], plan.Points[0][1], plan.Ground));
+            var joinery = Enumerable.Range(0, m.Tri.Count / 3).Select(t => 3 * t)
+                .Where(t => BuiltTests.Made(m, m.Tri[t]) == Surface.Enamel).ToList();
+            // a lintel's top and a sill's: four triangles a window, of five storeys the lowest without shutters
+            double windows = joinery.Count(t => m.Nrm[m.Tri[t]].Y > 0.9f) / 4.0;
+            Assert.That(windows, Is.GreaterThan(50));
+            Assert.That(joinery.Count, Is.EqualTo(windows / 5 * 24 + windows * 4 / 5 * each).Within(1e-6));
         }
 
         [Test]

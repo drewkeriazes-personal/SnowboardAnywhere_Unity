@@ -43,6 +43,15 @@ namespace SnowboardAnywhere.Game.Props
         }
     }
 
+    /// <summary>how a sign that is no stack of panels stands: how far from the middle of the way out it may be, and over the snow the
+    /// top of its face and its middle (m)</summary>
+    public sealed class TrailSignStand
+    {
+        public double Furthest, Top, Middle;
+        /// <summary>the way someone reading it faces when it stands at (x, y)</summary>
+        public Func<double, double, double> Facing;
+    }
+
     /// <summary>a sign the rule asks for: what it says, and where it may stand, the best place first</summary>
     public sealed class TrailSignSite
     {
@@ -58,13 +67,17 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>bowls for the rows it has left, the nearest first: on it only where it stands with them
         /// (<see cref="TrailSignPlace.WithBowls"/>)</summary>
         public IReadOnlyList<TrailPanel> Bowls = Array.Empty<TrailPanel>();
+        /// <summary>null: posts and panels, read by someone coming down the way</summary>
+        public TrailSignStand Stand;
+        /// <summary>the top of its face over the snow (m)</summary>
+        public double Top => Stand?.Top ?? TrailSignKit.TopOf(Panels.Count);
         public double X => Stations[0].X;
         public double Y => Stations[0].Y;
 
         /// <summary>the same sign with these panels, left arrows at the top, as a rider's eye goes</summary>
         public TrailSignSite With(IEnumerable<TrailPanel> panels) => new TrailSignSite
         {
-            Id = Id, Reason = Reason, Stations = Stations, Else = Else, Side = Side,
+            Id = Id, Reason = Reason, Stations = Stations, Else = Else, Side = Side, Stand = Stand,
             Panels = panels.OrderBy(p => TrailSignSites.Turn(p.Leaves - Stations[0].Comes)).ToList(),
         };
     }
@@ -97,10 +110,11 @@ namespace SnowboardAnywhere.Game.Props
         /// is slower</summary>
         public const double ReadLast = 25;
         /// <summary>a run starts at a lift's top within this of it and this little above it (m)</summary>
-        const double AtLift = 90, OverLift = 8;
+        public const double AtLift = 90, OverLift = 8;
         /// <summary>lift tops this near share a sign, splits this near do, and a run's end this near a lift's bottom reaches it
         /// (m)</summary>
-        const double LiftsShare = 60, SplitsShare = 30, SameJunction = 60, Reaches = 80;
+        public const double LiftsShare = 60;
+        const double SplitsShare = 30, SameJunction = 60, Reaches = 80;
         /// <summary>a lift top's sign is past the unloading ramp: from this far on (m)</summary>
         const double PastLift = 22;
         const double DownFromTop = 10;

@@ -1,0 +1,7 @@
+{
+  "title": "Line assist",
+  "line": "Now on by default: your rider holds the good line in the trees and checks speed before a tight turn.",
+  "does": "switch",
+  "row": "lineAssist",
+  "onAtFirst": true
+}

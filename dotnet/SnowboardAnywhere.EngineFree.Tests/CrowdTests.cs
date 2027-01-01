@@ -99,6 +99,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((fy, fty), Is.EqualTo((1000.0, -1.0)));
         }
 
+        /// <summary>the pack says which runs are parks, by a tag or in its list, whatever they are called</summary>
+        [Test]
+        public void SkipsWhatThePackCallsAPark()
+        {
+            var tagged = Run("easy", 100, 0, 500, "Blue Grouse");
+            tagged.PisteType = "snow_park";
+            var features = With(Run("easy", 0, 0, 500, "3 Kings"), tagged, Run("easy", 200, 0, 500, "Blue Grouse"),
+                Run("easy", 300, 0, 500, "Jump Hill"));
+            features.Parks = new ParksBlock();
+            features.Parks.Parks.Add(new Park { Name = "3 Kings" });
+            Assert.That(new CrowdLines(features).Lines.Select(l => l.Run), Is.EqualTo(new[] { 2, 3 }));
+        }
+
         [Test]
         public void SkipsAreasParksAndShortRuns()
         {

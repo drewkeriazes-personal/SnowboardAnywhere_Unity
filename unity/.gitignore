@@ -140,3 +140,7 @@ crashlytics-build.properties
 # U-78: the Firebase client config (tools/firebase_config.mjs writes it; never committed)
 /[Aa]ssets/Game/Accounts/Resources/SnowboardAnywhere/firebase.json
 /[Aa]ssets/Game/Accounts/Resources/SnowboardAnywhere/firebase.json.meta
+
+# The What's new page's data, written for each build by tools/release/whats_new.mjs
+/Assets/StreamingAssets/whats-new.json
+/Assets/StreamingAssets/whats-new.json.meta

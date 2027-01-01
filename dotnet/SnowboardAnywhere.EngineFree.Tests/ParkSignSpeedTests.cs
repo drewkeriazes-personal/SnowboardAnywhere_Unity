@@ -45,6 +45,29 @@ namespace SnowboardAnywhere.EngineFree.Tests
             });
         }
 
+        /// <summary>popped as hard as he can at the sign's speed, and at the speed a glide and a timed pump bring</summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        [TestCase("park-city-mountain")]
+        public void EveryJumpPoppedAtTheSpeedItIsRiddenAtLandsClean(string slug)
+        {
+            Open(slug);
+            _ride.Pops = true;
+            Assert.Multiple(() =>
+            {
+                foreach (var j in _ride.Parks.Jumps)
+                    foreach (double speed in new[] { j.ClearSpeed, j.FlowSpeed, j.TimedSpeed })
+                    {
+                        var run = _ride.AtTheLip(j, speed);
+                        string what = $"{j.Size} on {j.HillDeg:F1} deg at ({j.X:F0}, {j.Y:F0}), {speed:F2} m/s: " +
+                            $"down {run.Down - j.LandingS:F2} m into a {j.LandingLength:F1} m landing, {run.Quality}";
+                        TestContext.Out.WriteLine(what);
+                        Assert.That(run.Down, Is.GreaterThan(j.LandingS - 0.5), what);
+                        Assert.That(run.Quality, Is.EqualTo(LandingQuality.Clean), what);
+                    }
+            });
+        }
+
         /// <summary>both ends of the speeds on a sign land on the straight, or at the fast end on the first of the run-out</summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]

@@ -1,0 +1,103 @@
+{
+  "name": "Handwritten patrol signs that point to the hikes, at Imperial SuperChair and Kensho SuperChair, and the rope at Falcon",
+  "proposed": "places worked out from the pack by the game's own rule (PatrolPlan); on main the same views show the bare snow",
+  "game": {
+    "x": -1687.7,
+    "y": -220.1
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "imperial-5",
+      "note": "the hike to Peak 8, from 5 m, to read the hand",
+      "eye": {
+        "x": -1687.7,
+        "y": -220.1,
+        "h": -31.5,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "imperial-15",
+      "note": "the hike to Peak 8, from 15 m as a skier has it",
+      "eye": {
+        "x": -1682.5,
+        "y": -228.6,
+        "h": -31.5,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "imperial-passing",
+      "note": "the hike to Peak 8, from the chase camera with the rider 10 m before it and 5 m to its side: every word must be readable",
+      "chase": {
+        "x": -1689.3,
+        "y": -226.9,
+        "h": 328.5,
+        "speed": 8.0
+      }
+    },
+    {
+      "id": "kensho-5",
+      "note": "the hike to Peak 6 and the sign beside it, from 5 m, to read the hand",
+      "eye": {
+        "x": -2281.6,
+        "y": 2202.5,
+        "h": -68.4,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "kensho-15",
+      "note": "the hike to Peak 6 and the sign beside it, from 15 m as a skier has it",
+      "eye": {
+        "x": -2272.3,
+        "y": 2198.8,
+        "h": -68.4,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "kensho-passing",
+      "note": "the hike to Peak 6 and the sign beside it, from the chase camera with the rider 10 m before it and 5 m to its side: every word must be readable",
+      "chase": {
+        "x": -2278.7,
+        "y": 2196.0,
+        "h": 291.6,
+        "speed": 8.0
+      }
+    },
+    {
+      "id": "falcon-5",
+      "note": "the boundary warning, from 5 m, to read the hand",
+      "eye": {
+        "x": 586.2,
+        "y": -2397.7,
+        "h": -107.9,
+        "pitch": 0.0,
+        "fov": 40.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "falcon-15",
+      "note": "the boundary warning, from 15 m as a skier has it",
+      "eye": {
+        "x": 595.7,
+        "y": -2394.6,
+        "h": -107.9,
+        "pitch": 0.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}

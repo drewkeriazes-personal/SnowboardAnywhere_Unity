@@ -50,13 +50,14 @@ namespace SnowboardAnywhere.Sim
             DemGround ground = null)
         {
             ground ??= r.Pack as DemGround;
-            var result = new ResimResult { OtherTuning = run.TuningId != RunRecording.ThisTuning };
+            var result = new ResimResult { OtherTuning = run.OtherNumbers };
             var drift = new List<string>();
             var happened = new List<NewsAt>();
             var input = new Input();
             int step = 0, sample = 0;
             void Trick(string name) => happened.Add(new NewsAt(step, false, name));
             void Fell(FallReason why) => happened.Add(new NewsAt(step, true, why.ToString()));
+            var bare = r.SnowPatch;
             r.TrickLanded += Trick;
             r.Fell += Fell;
             try
@@ -67,6 +68,8 @@ namespace SnowboardAnywhere.Sim
                     if (first || !part.Continues) RiderState.Put(part.State, r);
                     else if (drift.Count == 0) drift.AddRange(RiderState.Differences(part.State, RiderState.Of(r)));
                     first = false;
+                    var laid = part.Path is PathAt at ? new GhostPatch(at.Ability, at.Samples) : null;
+                    r.SnowPatch = laid ?? bare;
                     result.Unheld |= part.Unheld;
                     happened.Clear();
                     int day = 0, nudge = 0;
@@ -77,6 +80,7 @@ namespace SnowboardAnywhere.Sim
                             part.Nudges[nudge].To(r);
                         part.Inputs[step].To(input);
                         r.Boost = part.Inputs[step].Boost;
+                        if (laid != null) laid.Steps = part.Path.Value.Step + step;
                         before?.Invoke(r);
                         r.Update(Tuning.Step, input);
                         result.Steps++;
@@ -88,6 +92,7 @@ namespace SnowboardAnywhere.Sim
             }
             finally
             {
+                r.SnowPatch = bare;
                 r.TrickLanded -= Trick;
                 r.Fell -= Fell;
             }

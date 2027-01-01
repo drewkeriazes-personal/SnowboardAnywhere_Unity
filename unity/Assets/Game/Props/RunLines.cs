@@ -54,6 +54,9 @@ namespace SnowboardAnywhere.Game.Props
 
         public RunFeature PieceAt(double s) => _pieces[Step(s)];
 
+        /// <summary>what it is joined from, from the top</summary>
+        public IEnumerable<RunFeature> Pieces => _pieces.Distinct();
+
         int Step(double s)
         {
             int i = 1;
@@ -124,7 +127,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a named run a sign could be for: not a cross-country, touring or sled trail</summary>
-        public static bool Signs(RunFeature r) => !string.IsNullOrWhiteSpace(r.Name) && !(r.PisteType is "nordic" or "skitour" or "sled");
+        public static bool Signs(RunFeature r) => !string.IsNullOrWhiteSpace(r.Name) && r.Ridden;
 
         /// <summary>why a run gives no line down, null when it does. A bowl drawn as an area has an outline and no way down it: its
         /// arrow is the way in (<see cref="BowlWays"/>)</summary>

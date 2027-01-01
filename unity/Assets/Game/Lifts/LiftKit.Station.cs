@@ -38,17 +38,16 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>the slot the arms run in, inside and outside of the rope, and how far past the rope's end it goes (m)</summary>
         const double SlotIn = 0.48, SlotOut = 0.52, SlotEnd = 1.3;
         /// <summary>how far each side of a station the rope runs (m), as <see cref="LiftRuntime.gauge"/></summary>
-        static double RopeOf(StationKind k) => k == StationKind.Gondola ? LiftRuntime.GONDOLA_GAUGE / 2 : Rope;
-
-        /// <summary>a station's length along the line and width across it (m)</summary>
-        public static (double length, double width) StationSize(StationKind k) => k == StationKind.Gondola ? (20, 9) : (14, 7);
+        static double RopeOf(StationKind k) => k == StationKind.Gondola ? LiftRuntime.GONDOLA_GAUGE / 2
+            : k == StationKind.SixSeat ? LiftRuntime.SIX_GAUGE / 2 : Rope;
 
         /// <summary>where a lift's name goes: both long sides, the outer end, then the end the line leaves by</summary>
         public static NameBand[] Bands(StationKind k)
         {
             if (k == StationKind.Fixed) return Round(1.45, 8.35, 1.75, 5.25, 0.6, 2.6);
             // the end the line leaves by is open, so its band is a panel between the two ropes
-            return k == StationKind.Gondola ? Round(4.5, 7.45, -9.8, 10, 1.15, 4.2) : Round(3.54, 7.4, -6.8, 7.04, 0.8, 2.1);
+            return k == StationKind.Gondola ? Round(4.5, 7.45, -9.8, 10, 1.15, 4.2)
+                : Round(LiftRuntime.StationSize(k).width / 2 + 0.04, 7.4, -6.8, 7.04, 0.8, 2 * RopeOf(k) - 1.1);
 
             static NameBand[] Round(double x, double y, double z0, double z1, double high, double lineWide)
             {
@@ -65,8 +64,8 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             var m = new BuiltMesh(finest);
             if (k == StationKind.Surface) { SurfaceStation(m); return m; }
-            var (l, w) = StationSize(k);
-            if (k == StationKind.Gondola) Pod(m, l, w); else if (k == StationKind.Express) House(m, l, w); else OpenSteel(m);
+            var (l, w) = LiftRuntime.StationSize(k);
+            if (k == StationKind.Gondola) Pod(m, l, w); else if (k == StationKind.Fixed) OpenSteel(m); else House(m, l, w, RopeOf(k));
             foreach (var b in Bands(k))
                 m.Box(b.Middle - b.Outward * 0.02f, BuiltMesh.Cross(Y, b.Outward) * b.Wide, Y * b.High, b.Outward * 0.04f, Blue);
             m.Box(V(0, 0.06, 3 - l / 2), X * (float)(w - 1.5), Y * 0.12f, Z * 6, Deck);
@@ -143,7 +142,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>the express chair's house: ribbed blue-gray walls under a roof hipped at its outer end</summary>
-        static void House(BuiltMesh m, double l, double w)
+        static void House(BuiltMesh m, double l, double w, double rope)
         {
             const double Eave = 8.05, Ridge = 9.55, Chin = 6.75, Low = StationClear + 0.05;
             double half = w / 2, foot = half - 0.45, z0 = 0.2 - l / 2, z1 = l / 2, over = half + 0.12;
@@ -164,7 +163,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Sheet(m, V(-half, Chin, z1), V(half, Chin, z1), V(half, Eave, z1), V(-half, Eave, z1), Z, X, BlueRib);
             Sheet(m, V(-foot, Low, z1 - 0.45), V(foot, Low, z1 - 0.45), V(half, Chin, z1), V(-half, Chin, z1), Z - Y, X, BlueRib);
             Sheet(m, V(-over, Eave - 0.05, z1 + 0.12), V(over, Eave - 0.05, z1 + 0.12), top1, top1, Z + Y * 2, X, BlueRib);
-            Under(m, z0, z1 - 0.5, foot, Dim, RopeOf(StationKind.Express));
+            Under(m, z0, z1 - 0.5, foot, Dim, rope);
             // one stout column past the turn, and a slim pair at the edges, outside the widest chair
             m.Box(V(0, 2.75, 2.6), X * 0.75f, Y * 7.5f, Z * 1.1f, Column, 0.06);
             foreach (int s in new[] { -1, 1 })

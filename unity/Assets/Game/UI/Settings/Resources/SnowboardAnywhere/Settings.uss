@@ -1,8 +1,8 @@
 /*
  * FEAT-455 (U-72): the TS game/src/ui/theme.css settings screen and pause menu (FEAT-128 layout B) on Theme.uss's
- * tokens. USS stand-ins: grid is flex rows and columns; the gradients behind the pause column and the settings over the
- * game are flat washes; box-shadow focus rings are a 2px accent border; backdrop-filter blur is left out; the toggle,
- * the Pending tag and the slider track are plain elements. --ui-scale is PanelSettings.scale (the whole panel).
+ * tokens. USS stand-ins: grid is flex rows and columns; the gradient behind the pause column is ramp textures (Shade.cs)
+ * and the settings' over the game a flat wash; box-shadow focus rings are a 2px accent border; backdrop-filter blur is
+ * left out; the toggle, the Pending tag and the slider track are plain elements. --ui-scale is PanelSettings.scale (the whole panel).
  */
 #settings-screen, #pause { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
 #settings-screen Button, #settings-screen Label, #pause Button, #pause Label {
@@ -139,8 +139,14 @@
 #settings-screen .leave Button.nav-focus { border-width: 2px; border-color: var(--accent); }
 
 /* ---------------------------------------------------------------- the pause menu */
-#pause { flex-direction: row; background-color: rgba(6, 10, 20, 0.35); }
-#pause .col { width: 440px; max-width: 100%; height: 100%; padding: var(--sp-6) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.85); }
+#pause { flex-direction: row; }
+/* TS #pause's gradient: its stops are at 0, 440px, 62% and 78%. In one row, so the three meet on the same pixel at any width */
+#pause .shades { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; }
+#pause .shade { -unity-background-scale-mode: stretch-to-fill; }
+#pause .shade-col { width: 440px; flex-shrink: 0; }
+#pause .shade-mid { flex-grow: 1; flex-basis: 0; }
+#pause .shade-far { width: 16%; flex-shrink: 0; margin-right: 22%; }
+#pause .col { width: 440px; max-width: 100%; height: 100%; padding: var(--sp-6) var(--sp-6) var(--sp-4) var(--sp-6); }
 #pause .head { flex-shrink: 0; }
 /* the 5 px focus ring outside a primary needs room inside the list's viewport, which clips: the padding makes it and the
    negative margin gives it back, so nothing moves */
@@ -191,6 +197,7 @@
 /* ---------------------------------------------------------------- the window too narrow or too short (Viewport.cs) */
 /* TS theme.css @media (max-width: 820px) and (max-height: 480px) for the pause menu */
 .narrow #pause { background-color: rgba(6, 10, 20, 0.82); }
+.narrow #pause .shades { display: none; }
 .narrow #pause .col { width: 100%; padding: var(--sp-4); }
 .narrow #pause .place { font-size: var(--fs-xxl); }
 .short #pause .col { padding: var(--sp-3) var(--sp-4); }

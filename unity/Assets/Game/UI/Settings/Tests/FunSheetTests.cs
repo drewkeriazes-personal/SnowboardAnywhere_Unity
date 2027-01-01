@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Sim;
@@ -21,6 +22,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         Keyboard _keys;
         GameObject _go;
         VisualElement _root, _under;
+        FunList _news;
         FunState _state;
         FunSheet _sheet;
         readonly List<string> _pressed = new List<string>();
@@ -53,15 +55,26 @@ namespace SnowboardAnywhere.Game.UI.Tests
             _under = new VisualElement();
             _root.Add(_under);
 
+            yield return OpenOn(Shipped, "2026-11-30"); // he has had the page since before all of it came out
+        }
+
+        /// <summary>a page kept from 0.4.5, so a new release changes nothing here</summary>
+        internal static FunList Shipped =>
+            FunList.ReadFile(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "whats-new", "releases.json")));
+
+        IEnumerator OpenOn(FunList news, string since)
+        {
+            if (_sheet?.IsOpen == true) _sheet.Close();
+            _news = news;
             var settings = Settings.Defaults();
             var store = new MemorySaveStore();
-            store.setItem(FunState.SinceKey, "\"2026-11-30\""); // he has had the page since before all of it came out
-            _state = new FunState(store, settings);
+            store.setItem(FunState.SinceKey, $"\"{since}\"");
+            _state = new FunState(store, settings, news);
             var labels = new KeyLabels(settings, k => k);
             var world = new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true };
             _pressed.Clear();
             _closed = 0;
-            _sheet = new FunSheet
+            _sheet = new FunSheet(news)
             {
                 Cards = () => { _asked++; return _state.Cards(world, labels); },
                 Pressed = e => { _pressed.Add(e.Id); _state.Try(e); _sheet.Fill(); }, FlagsPressed = () => _pressed.Add("flags"),
@@ -96,7 +109,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator DownWalksEveryCardInOrderAndEachIsInView()
         {
             var walked = new List<string>();
-            for (int i = 0; i < FunList.All.Count - 1; i++)
+            var want = _news.Releases.SelectMany(r => r.Cards.Concat(r.Small)).Where(e => e.Id != "night-lights")
+                .Select(e => "fun-" + e.Id).ToList();
+            for (int i = 0; i < want.Count; i++)
             {
                 var f = _sheet.nav.focused;
                 walked.Add(f.name);
@@ -106,7 +121,62 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 Assert.LessOrEqual(f.worldBound.yMax, view.yMax + 1.5f, f.name);
                 yield return Tap(_keys.downArrowKey);
             }
-            CollectionAssert.AreEqual(FunList.All.Where(e => e.Id != "night-lights").Select(e => "fun-" + e.Id), walked, "Vail has no lamps");
+            CollectionAssert.AreEqual(want, walked, "all of it is new to him, and Vail has no lamps");
+        }
+
+        bool IsShown(string name) => _sheet.el.Q(name) is VisualElement e && NavScreen.Shown(e);
+
+        [UnityTest]
+        public IEnumerator AnOlderReleaseIsOneRowThatOpensOnAPress()
+        {
+            yield return OpenOn(Shipped, "2026-12-31");
+            Assert.True(IsShown("fun-FEAT-918") && IsShown("fun-rail-turns"), "the two newest stand open");
+            Assert.False(IsShown("release-0.4.4") || IsShown("fun-superpipe"));
+            var row = _sheet.el.Q("release-0.3.40");
+            StringAssert.Contains("Superpipe", string.Join(" ", row.Query<Label>().ToList().Select(l => l.text)));
+            _sheet.nav.Focus(row);
+            StringAssert.Contains("Open", HintText);
+            yield return Tap(_keys.enterKey);
+            Assert.AreSame(Card("superpipe"), _sheet.nav.focused, "on to what it holds");
+            Assert.False(IsShown("release-0.3.40"));
+            Assert.AreEqual("Change resort", Card("superpipe").Q<Button>().text, "drawn as it stands");
+            _sheet.Close();
+            _sheet.Open(_under, "Vail", true, () => { });
+            Assert.True(IsShown("fun-superpipe"), "back from Feature flags as he left it");
+            _sheet.Close();
+            _sheet.Open(_under, "Vail", false, () => { });
+            Assert.False(IsShown("fun-superpipe"), "shut again the next time");
+        }
+
+        [UnityTest]
+        public IEnumerator AReleaseWithSomethingNewStandsOpen()
+        {
+            yield return OpenOn(Shipped, "2026-12-28");
+            Assert.True(IsShown("fun-pumping"));
+            Assert.False(IsShown("fun-superpipe"), "out before he had the page");
+            _state.Seen(new FunWorld { Resort = "Vail", Riding = true, Parks = true, Courses = true });
+            _sheet.Fill();
+            Assert.True(IsShown("fun-pumping"), "read, and still not shut under him");
+        }
+
+        [UnityTest]
+        public IEnumerator APageWithNothingOutHasItsLinkAlone()
+        {
+            yield return OpenOn(FunList.Read(null), "2026-12-31");
+            Assert.AreEqual("fun-flags", _sheet.nav.focused.name);
+        }
+
+        [UnityTest]
+        public IEnumerator TheFocusStartsOnTheFirstThingThisResortHas()
+        {
+            const string lamps = "{\"id\":\"a\",\"title\":\"A\",\"line\":\"A.\",\"does\":\"lamps\"}";
+            const string small = "{\"id\":\"b\",\"title\":\"B\",\"line\":\"B.\"}";
+            const string page = "{\"releases\":[{\"version\":\"0.5.0\",\"day\":\"2027-01-02\",\"news\":[" + lamps + "," + small + "]}]}";
+            yield return OpenOn(FunList.Read(page), "2026-12-31");
+            Assert.AreEqual("fun-b", _sheet.nav.focused.name, "Vail has no lamps");
+            Assert.AreEqual("Move Back", HintText, "a small change has nothing to press");
+            yield return Tap(_keys.enterKey);
+            Assert.IsEmpty(_pressed);
         }
 
         [UnityTest]
@@ -177,7 +247,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual(1, _closed);
             Assert.IsNull(MenuNav.top);
             _sheet.Open(_under, "Vail", false, () => { });
-            Assert.AreSame(Card(FunList.All[0].Id), _sheet.nav.focused);
+            Assert.AreSame(Card(_news.Cards[0].Id), _sheet.nav.focused);
             _sheet.nav.Focus(Card("helmet-cam"));
             _sheet.Close();
             _sheet.Open(_under, "Vail", true, () => { });

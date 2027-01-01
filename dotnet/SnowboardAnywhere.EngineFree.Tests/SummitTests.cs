@@ -73,12 +73,38 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(m.Pos.Max(v => v.Y), Is.EqualTo(roof + plan.Dress.Snow).Within(0.02), "its ridge, under its snow");
         }
 
+        /// <summary>the lidar has the tree beside a small hut, and no roof that narrow reaches it</summary>
+        [TestCase("yes", true, 14.6)]
+        [TestCase("yes", false, 14.6)]
+        [TestCase("yurt", true, 14.6)]
+        [TestCase("yes", true, double.NaN)]
+        public void ARidgeNoRoofCouldReachIsLeftToTheGuess(string kind, bool guessed, double ridge)
+        {
+            BuildingPlan Hut(double? roof) => Town(new[]
+            {
+                House(kind == "yurt" ? Circle(3) : Rect(0, 0, 10, 4.7), kind, guessed: guessed, roof: roof),
+            }).Plans.Single();
+            BuildingPlan plan = Hut(ridge), guess = Hut(null);
+            Assert.That(plan.Flat, Is.False);
+            Assert.That((plan.Height, plan.Rise), Is.EqualTo((guess.Height, guess.Rise)));
+        }
+
         [Test]
-        public void AMeasuredLevelRoofIsTheDeck()
+        public void AnAFrameKeepsItsMeasuredRidgeAndClearsARider()
+        {
+            var plan = Town(new[] { House(Rect(0, 0, 10, 4.7), roof: 7) }).Plans.Single();
+            Assert.That(plan.Height + plan.Rise, Is.EqualTo(7).Within(1e-9), "59.6 degrees over its 3 m walls");
+            Assert.That(Drawn(plan).whole.Pos.Where(v => v.Z < -0.1).Min(v => v.Y), Is.GreaterThan(2), "its eaves");
+        }
+
+        /// <summary>a level roof has no pitch, so any height measured over it stands</summary>
+        [TestCase(4.2)]
+        [TestCase(30)]
+        public void AMeasuredLevelRoofIsTheDeck(double roof)
         {
             var corner = new[] { new[] { 0.0, 0 }, new[] { 20.0, 0 }, new[] { 20.0, 5 }, new[] { 5.0, 5 }, new[] { 5.0, 20 }, new[] { 0.0, 20 } };
-            var plan = Town(new[] { House(corner, roof: 4.2) }).Plans.Single();
-            Assert.That((plan.Flat, plan.Height), Is.EqualTo((true, 4.2)).Within(1e-9));
+            var plan = Town(new[] { House(corner, roof: roof) }).Plans.Single();
+            Assert.That((plan.Flat, plan.Height), Is.EqualTo((true, roof)).Within(1e-9));
         }
 
         static PatioFeature Deck(double? z = 101.5) =>

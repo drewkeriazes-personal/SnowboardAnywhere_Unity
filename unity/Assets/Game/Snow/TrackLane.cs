@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Snow
         static readonly Color PipeTone = new Color(0.9f, 0.94f, 0.98f, 0.7f);
 
         [StructLayout(LayoutKind.Sequential)]
-        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread; public Vector4 stamp; public Vector4 cut, up; }
+        struct Vert { public Vector3 pos, nor; public Color col; public Vector4 spread, stamp, cut, up, ground; }
         static readonly VertexAttributeDescriptor[] Layout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position),
@@ -33,6 +33,7 @@ namespace SnowboardAnywhere.Game.Snow
             new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float32, 4),
         };
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
 
@@ -150,6 +151,7 @@ namespace SnowboardAnywhere.Game.Snow
             {
                 float off = TrackProfile.Offset(k, half, lw, tilt);
                 ground[s * P + k] = t.InPipe ? c.y : surface(c.x + ax * off, c.z + az * off);
+                verts[s * P + k].ground = new Vector4(0, t.InPipe ? -1 : t.Groomed, t.Canopy); // a pipe draws no ice
             }
             Shape(s);
             Bound(s);
@@ -166,6 +168,7 @@ namespace SnowboardAnywhere.Game.Snow
             }
             else Array.Clear(idx, q, (P - 1) * 6);
             DirtyIdx(q, q + (P - 1) * 6);
+            if (joined >= 0) Bulge(joined, s);
             // the quads of the section that joined the one just overwritten would join this one: break them
             if (orphan >= 0)
             {
@@ -186,6 +189,25 @@ namespace SnowboardAnywhere.Game.Snow
             Add(t);
             return ring.Laid - 1;
         }
+
+        /// <summary>both sections of a new join carry how far the snow stands over the straight run between them</summary>
+        void Bulge(int joined, int s)
+        {
+            if (sec[joined * SEC + 17] > 0 || sec[s * SEC + 17] > 0) return; // a pipe is not the ground's height
+            float over = TrackProfile.Bulge(surface, Centre(joined), Centre(s));
+            if (over <= 0) return;
+            if (joined != s - 1) Flush(); // or the range uploaded runs from one to the other
+            Raise(joined, over);
+            Raise(s, over);
+        }
+
+        void Raise(int s, float over)
+        {
+            for (int v = s * P; v < s * P + P; v++) verts[v].ground.x = Math.Max(verts[v].ground.x, over);
+            DirtyVerts(s * P, s * P + P);
+        }
+
+        (float X, float Y, float Z) Centre(int s) => (sec[s * SEC], sec[s * SEC + 1], sec[s * SEC + 2]);
 
         /// <summary>grow block b's bounds by section s (a fresh block starts empty)</summary>
         void Bound(int s)
@@ -262,6 +284,7 @@ namespace SnowboardAnywhere.Game.Snow
                 // for the walls' own shadow: where across the cut this is, and the lips that stand over it
                 v.cut = new Vector4(xs[k], half, Math.Max(hs[1], hs[2]), Math.Max(hs[P - 3], hs[P - 2]));
                 v.up = new Vector4(gn.x, gn.y, gn.z, hs[k]);
+                v.ground.w = -Math.Sign(tilt) * ec * TrackProfile.Slant;
                 // the terrain's snow (the shader's _Snow), the polished floor a little brighter, a knife cut's slot darker
                 bool floor = Profile[k].H < 0;
                 float tone = floor ? 1 + 0.03f * polish : 0.98f;

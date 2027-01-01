@@ -63,6 +63,16 @@ namespace SnowboardAnywhere.Sim
         internal void To(Rider r) { r.X = X; r.Y = Y; r.Vx = Vx; r.Vy = Vy; r.Vz = Vz; }
     }
 
+    /// <summary>the Challenge ghost's path under him as a part starts: whose, and how many steps old its run is</summary>
+    public readonly struct PathAt
+    {
+        public readonly GhostAbility Ability;
+        public readonly int Step;
+        internal readonly GhostSample[] Samples;
+        internal PathAt(GhostPatch p) : this(p.Ability, p.Samples, p.Steps) { }
+        internal PathAt(GhostAbility ability, GhostSample[] samples, int step) { Ability = ability; Samples = samples; Step = step; }
+    }
+
     /// <summary>a trick landed (its name) or a fall (its reason) on `Step`</summary>
     public readonly struct NewsAt : IEquatable<NewsAt>
     {
@@ -84,10 +94,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>it carries straight on from the part before: its state is a check, not a new start</summary>
         public bool Continues { get; internal set; }
         /// <summary>
-        /// the snow under him came from what no log holds (a ghost's path, tree wells in falling snow): this part is not
-        /// promised to ride the same
+        /// the snow under him came from what no log holds (tree wells in falling snow, a ghost's path in an old file): this
+        /// part is not promised to ride the same
         /// </summary>
         public bool Unheld { get; internal set; }
+        /// <summary>the ghost's path he rides, a step older on each of his; null: none</summary>
+        public PathAt? Path { get; internal set; }
         /// <summary>him as it starts (<see cref="RiderState"/>)</summary>
         public JObject State { get; internal set; }
         internal readonly List<StepInput> Inputs = new List<StepInput>();
@@ -103,7 +115,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>it as far as its first `steps` steps</summary>
         internal RunPart Upto(int steps)
         {
-            var p = new RunPart { Start = Start, Continues = Continues, Unheld = Unheld, State = State };
+            var p = new RunPart { Start = Start, Continues = Continues, Unheld = Unheld, Path = Path, State = State };
             p.Inputs.AddRange(Inputs.GetRange(0, Math.Max(0, Math.Min(steps, Inputs.Count))));
             p.Day.AddRange(Day.FindAll(s => s.Step < p.Inputs.Count || s.Step == 0));
             p.Nudges.AddRange(Nudges.FindAll(n => n.Step < p.Inputs.Count));

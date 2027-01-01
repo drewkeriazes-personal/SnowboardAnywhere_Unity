@@ -72,10 +72,10 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool Shown;
         public int Frames, Clears;
 
-        public void Show(Rider player) => Shown = true;
+        public void Show() => Shown = true;
         public void Hide() => Shown = false;
         public void ClearTracks() => Clears++;
-        public void Frame(TimeTrial trial, double dt) => Frames++;
+        public void Frame(TimeTrial trial, double dt, double alpha) => Frames++;
     }
 
     sealed class FakeMusic : IChaseMusic

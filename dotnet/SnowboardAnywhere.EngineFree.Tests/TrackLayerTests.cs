@@ -40,6 +40,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             public double Height(double x, double y) => HeightAt(x, y);
             public double[] Normal(double x, double y, double[] o) { o[0] = 0; o[1] = 0; o[2] = 1; return o; }
             public double Rock(double x, double y, double z) => RockAt(x, y);
+            public (double Groomed, double Canopy) Cover(double x, double y) => (0.75, x < 0 ? 0.5 : 0.25);
         }
 
         Snow _snow;
@@ -355,6 +356,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Ski2Board();
             Lay();
             Assert.That(_lanes[0].Last.HalfWidth, Is.EqualTo(0.5 * 1.55).Within(1e-6), "the raw width, not grown from the last");
+        }
+
+        /// <summary>which say where the cut runs over ice, as the ground beside it has them</summary>
+        [Test]
+        public void EverySectionCarriesTheCoverOfItsOwnSpot()
+        {
+            Ski();
+            Lay();
+            var boots = new[] { new Lane(), new Lane() };
+            _r.IsOnFoot = true; _r.SlipT = 1;
+            _layer.BootSkid(_r, boots);
+            foreach (var pair in new[] { _lanes, boots })
+            {
+                Assert.That((pair[0].Last.Groomed, pair[0].Last.Canopy), Is.EqualTo((0.75f, 0.5f)), "the left one");
+                Assert.That((pair[1].Last.Groomed, pair[1].Last.Canopy), Is.EqualTo((0.75f, 0.25f)), "the right one");
+            }
         }
 
         void Ski2Board()

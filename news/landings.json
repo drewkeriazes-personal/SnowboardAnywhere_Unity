@@ -1,0 +1,9 @@
+{
+  "title": "Soak up a landing",
+  "line": "Hold grab until you touch down and your legs take the hit from a bigger drop.",
+  "does": "nothing",
+  "onAtFirst": true,
+  "realisticOnly": true,
+  "keyWords": "{0} in the air",
+  "actions": ["grab"]
+}

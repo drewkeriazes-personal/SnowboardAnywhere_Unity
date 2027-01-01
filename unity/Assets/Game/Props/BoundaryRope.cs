@@ -13,6 +13,7 @@ namespace SnowboardAnywhere.Game.Props
     /// per span, sagging and lifted CLEAR m over any ground that rises under it. Two meshes (posts, rope; TS two
     /// InstancedMeshes), no shadows, nothing past DRAW m, refilled round the rider when it has moved REFILL m and every
     /// REHEIGHT s while it stands, so the posts settle onto the fine terrain. Not a collider: you can duck it.
+    /// Far off, where either is under two pixels wide, its shader draws it as a line (Resources/BoundaryRope.shader).
     /// </summary>
     public sealed class BoundaryRope
     {
@@ -32,6 +33,8 @@ namespace SnowboardAnywhere.Game.Props
         readonly Geo postGeo = Geo.Cylinder(POST_R, POST_R * 1.2f, 1, 6).Translate(0, 0.5f, 0);
         readonly Geo ropeGeo = Geo.Cylinder(ROPE_R, ROPE_R, 1, 5, true).Translate(0, 0.5f, 0);
         readonly List<Vector3> pv = new List<Vector3>(), pn = new List<Vector3>();
+        readonly List<Vector4> along = new List<Vector4>();
+        readonly List<Vector2> radii = new List<Vector2>();
         readonly List<int> pi = new List<int>(); // Draw's buffers, kept between refills
         double fx = double.PositiveInfinity, fy = double.PositiveInfinity, t;
         bool on = true;
@@ -44,6 +47,8 @@ namespace SnowboardAnywhere.Game.Props
             // the bright orange of boundary rope, a touch of its own glow so it still reads in the shade
             var ropeMat = PropMaterial.Lit("boundary rope", "#ff6a00", 0.7f, 0, null, "#ff5200", null, 0.35f);
             var postMat = PropMaterial.Lit("boundary posts", "#e8681a", 0.6f);
+            ropeMat.shader = postMat.shader = Resources.Load<Shader>("BoundaryRope")
+                ?? throw new MissingReferenceException("Resources/BoundaryRope.shader is missing");
             PropMaterial.Part(root.transform, "boundary posts", postMesh, false, postMat);
             PropMaterial.Part(root.transform, "boundary rope", ropeMesh, false, ropeMat);
         }
@@ -106,37 +111,59 @@ namespace SnowboardAnywhere.Game.Props
 
         void Draw()
         {
-            pv.Clear(); pn.Clear(); pi.Clear();
-            foreach (var p in posts) Add(postGeo, U(p), Quaternion.identity, (float)POST_H, pv, pn, pi);
-            Set(postMesh, pv, pn, pi);
-            pv.Clear(); pn.Clear(); pi.Clear();
-            foreach (var (a, b) in pieces)
+            foreach (var p in posts) Add(postGeo, POST_R, U(p), U(p) + Vector3.up * (float)POST_H, Vector3.up, Vector3.up);
+            Set(postMesh);
+            for (int i = 0; i < pieces.Count; i++)
             {
-                Vector3 ua = U(a), d = U(b) - ua;
-                float L = d.magnitude;
-                Add(ropeGeo, ua, Quaternion.FromToRotation(Vector3.up, L > 0 ? d / L : Vector3.up), L, pv, pn, pi);
+                Vector3 way = Way(i);
+                Add(ropeGeo, ROPE_R, U(pieces[i].a), U(pieces[i].b), Joint(i - 1, i, way), Joint(i, i + 1, way));
             }
-            Set(ropeMesh, pv, pn, pi);
+            Set(ropeMesh);
         }
 
-        /// <summary>a unit piece (along +y, base at the origin) at `at`, turned by q, stretched to `len` along its axis</summary>
-        static void Add(Geo g, Vector3 at, Quaternion q, float len, List<Vector3> v, List<Vector3> n, List<int> idx)
+        Vector3 Way(int piece)
         {
-            int o = v.Count;
+            Vector3 d = U(pieces[piece].b) - U(pieces[piece].a);
+            return d.sqrMagnitude > 0 ? d.normalized : Vector3.up;
+        }
+
+        /// <summary>
+        /// the rope's way where one piece meets the next, half of each one's, so both end in the same ring and far off no pixel falls
+        /// between them or in both; `own` at an end of the rope or a sharp corner
+        /// </summary>
+        Vector3 Joint(int piece, int next, Vector3 own)
+        {
+            if (piece < 0 || next >= pieces.Count || (U(pieces[piece].b) - U(pieces[next].a)).sqrMagnitude > 1e-6f) return own;
+            Vector3 a = Way(piece), b = Way(next);
+            return Vector3.Dot(a, b) > 0.5f ? (a + b).normalized : own;
+        }
+
+        /// <summary>a unit piece (along +y, base at the origin) from a to b, its ends square to the ways `atA` and `atB`</summary>
+        void Add(Geo g, float radius, Vector3 a, Vector3 b, Vector3 atA, Vector3 atB)
+        {
+            int o = pv.Count;
+            Quaternion qa = Quaternion.FromToRotation(Vector3.up, atA), qb = Quaternion.FromToRotation(Vector3.up, atB);
             for (int k = 0; k < g.Count; k++)
             {
                 var p = g.pos[k];
-                v.Add(at + q * new Vector3(p.x, p.y * len, -p.z));
-                n.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
+                bool end = p.y > 0.5f;
+                Quaternion q = end ? qb : qa;
+                Vector3 way = end ? atB : atA;
+                pv.Add((end ? b : a) + q * new Vector3(p.x, 0, -p.z));
+                pn.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
+                along.Add(new Vector4(way.x, way.y, way.z, 1));
+                radii.Add(new Vector2(radius, 0));
             }
-            g.Tris(offset: o, into: idx);
+            g.Tris(offset: o, into: pi);
         }
 
-        static void Set(Mesh m, List<Vector3> v, List<Vector3> n, List<int> idx)
+        /// <summary>the mesh takes the buffers, which are then empty for the next</summary>
+        void Set(Mesh m)
         {
             m.Clear();
-            m.SetVertices(v); m.SetNormals(n); m.SetTriangles(idx, 0);
+            m.SetVertices(pv); m.SetNormals(pn); m.SetTangents(along); m.SetUVs(0, radii); m.SetTriangles(pi, 0);
             m.RecalculateBounds();
+            pv.Clear(); pn.Clear(); along.Clear(); radii.Clear(); pi.Clear();
         }
     }
 }

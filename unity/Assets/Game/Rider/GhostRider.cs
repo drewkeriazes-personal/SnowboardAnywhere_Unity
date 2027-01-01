@@ -56,8 +56,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         public GhostBanks Banks { get; }
         /// <summary>what each style leaves in the air and on the snow round it (sparkles, a light pillar, smoke, a dark pool)</summary>
         public GhostWake Wake { get; }
-        /// <summary>how the ghost's lasting path rides, for the player's rider (the rider's SnowPatch)</summary>
-        public GhostPatch Patch { get; } = new GhostPatch();
         bool Freezes => Look.Ability == GhostAbility.Freeze;
         /// <summary>Challenge (Settings > Time trial): the trail changes the ride (and Ice's banks stand); off (Speed), looks only</summary>
         public bool Abilities
@@ -109,7 +107,6 @@ namespace SnowboardAnywhere.Game.RiderBody
                 if (!Melts) { Fire.Hide(); Melt?.Hide(); }
                 if (!Freezes) Banks.Hide();
                 Wake.Apply(Look);
-                Patch.Set(Trail, Look.Ability);
             }
         }
 

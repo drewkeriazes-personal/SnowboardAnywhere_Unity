@@ -1,0 +1,12 @@
+{
+  "title": "Swing and dig",
+  "line": "Swing the board round or dig it in, by feel.",
+  "does": "switch",
+  "row": "snowTriggers",
+  "on": "dig",
+  "alsoOn": "swing",
+  "off": "classic",
+  "onAtFirst": true,
+  "keyWords": "{0} and {1} on snow",
+  "actions": ["acrossLeft", "acrossRight"]
+}

@@ -1,0 +1,293 @@
+{
+ "version": null,
+ "releases": [
+  {
+   "version": "0.4.5",
+   "day": "2026-12-31",
+   "news": [
+    {
+     "id": "FEAT-918",
+     "title": "Try outfits on",
+     "line": "Every outfit is a tile. Move onto one and your rider tries it on, goggles too.",
+     "does": "gear"
+    },
+    {
+     "id": "FEAT-577",
+     "title": "The game updates itself",
+     "line": "Open the game and it gets the newest release for you. Play now skips it."
+    },
+    {
+     "id": "FEAT-915",
+     "title": "Tricks in replays",
+     "line": "Replays and rewinds show grabs, presses, butters and rail slides, and your track is cut as you ride."
+    },
+    {
+     "id": "FEAT-917",
+     "title": "New outfits on the mountain",
+     "line": "Other riders wear 24 outfits of their own, some with a balaclava."
+    },
+    {
+     "id": "FEAT-920",
+     "title": "New skis and ski boots",
+     "line": "Everybody's skis are a new model, yours too, and skiers stand in real ski boots."
+    },
+    {
+     "id": "FEAT-910",
+     "title": "Unload signs",
+     "line": "Signs at the top of every chairlift say when to get ready and where to get off."
+    },
+    {
+     "id": "FEAT-916",
+     "title": "Friends on Vail's menu",
+     "line": "Four friends drop in behind the menu and ride past doing ground tricks."
+    },
+    {
+     "id": "FEAT-579",
+     "title": "Smoother lifts and chases",
+     "line": "Lifts, Outrun and the yeti move smoothly and play the same at any frame rate."
+    },
+    {
+     "id": "FEAT-578",
+     "title": "Quick flicks count",
+     "line": "A flick of the stick or a trigger that is over within one frame is no longer lost."
+    },
+    {
+     "id": "FEAT-900",
+     "title": "Trail signs clear of the lamps",
+     "line": "No lamp pole stands against a trail sign or hides its names."
+    },
+    {
+     "id": "BUG-276",
+     "title": "Less memory at Vail",
+     "line": "The game lets go of terrain far behind you, so a long ride at Vail needs less memory."
+    }
+   ]
+  },
+  {
+   "version": "0.4.4",
+   "day": "2026-12-31",
+   "news": [
+    {
+     "id": "rail-turns",
+     "title": "Turn on rails",
+     "line": "Turn your board all the way round on a rail or box. Let go and it stays where it is.",
+     "does": "nothing",
+     "onAtFirst": true,
+     "realisticOnly": true,
+     "keyWords": "{0} or {1} on a rail",
+     "actions": [
+      "acrossLeft",
+      "acrossRight"
+     ]
+    },
+    {
+     "id": "snow-spins",
+     "title": "Spin on the snow",
+     "line": "Spin your board as you slide. Pull back to stay on your edge: flat or forward, it catches.",
+     "does": "nothing",
+     "onAtFirst": true,
+     "realisticOnly": true,
+     "needsSwing": true,
+     "keyWords": "{0} with {1} or {2}",
+     "actions": [
+      "skate",
+      "acrossLeft",
+      "acrossRight"
+     ]
+    },
+    {
+     "id": "park-riders",
+     "title": "Riders in the park",
+     "line": "Some other riders now hit the jumps, and the rest share your runs and lifts.",
+     "does": "switch",
+     "row": "otherRiders"
+    },
+    {
+     "id": "line-assist",
+     "title": "Line assist",
+     "line": "Now on by default: your rider holds the good line in the trees and checks speed before a tight turn.",
+     "does": "switch",
+     "row": "lineAssist",
+     "onAtFirst": true
+    },
+    {
+     "id": "FEAT-907",
+     "title": "Clouds with shape",
+     "line": "Under cloud, slopes show their bumps again, and you, the trees and the rails cast a faint shadow."
+    },
+    {
+     "id": "FEAT-908",
+     "title": "EX and park marks on trail signs",
+     "line": "Extreme runs show EX in their double diamond, and terrain parks an orange oval."
+    },
+    {
+     "id": "FEAT-835",
+     "title": "The What's new page",
+     "line": "Recent things you can try, on the main menu and the pause menu."
+    }
+   ]
+  },
+  {
+   "version": "0.4.2",
+   "day": "2026-12-30",
+   "news": [
+    {
+     "id": "challenge-ghosts",
+     "title": "Challenge ghosts",
+     "line": "Set a time, then race its ghost. Its trail is fast ice, or fire that slows you down.",
+     "does": "switch",
+     "row": "ghostAbilities",
+     "needs": "timeTrials",
+     "then": "trial",
+     "keyWords": "{0} goes to the nearest course",
+     "actions": [
+      "trial"
+     ]
+    },
+    {
+     "id": "landings",
+     "title": "Soak up a landing",
+     "line": "Hold grab until you touch down and your legs take the hit from a bigger drop.",
+     "does": "nothing",
+     "onAtFirst": true,
+     "realisticOnly": true,
+     "keyWords": "{0} in the air",
+     "actions": [
+      "grab"
+     ]
+    },
+    {
+     "id": "trail-signs",
+     "title": "Trail signs",
+     "line": "Posts before each split name the runs and point the way, at every resort.",
+     "does": "nothing",
+     "onAtFirst": true
+    },
+    {
+     "id": "night-lights",
+     "title": "Night lights",
+     "line": "Ride lit runs and parks after dark.",
+     "does": "lamps"
+    }
+   ]
+  },
+  {
+   "version": "0.4.0",
+   "day": "2026-12-28",
+   "news": [
+    {
+     "id": "pumping",
+     "title": "Pump for speed",
+     "line": "Squat over the top of a roller and let go in the dip to come out faster.",
+     "does": "nothing",
+     "onAtFirst": true,
+     "realisticOnly": true,
+     "keyWords": "{0} to squat",
+     "actions": [
+      "grab"
+     ]
+    },
+    {
+     "id": "mountain-sounds",
+     "title": "New sounds",
+     "line": "Recorded snow, lifts, birds and lodges.",
+     "does": "nothing",
+     "onAtFirst": true
+    }
+   ]
+  },
+  {
+   "version": "0.3.40",
+   "day": "2026-12-23",
+   "news": [
+    {
+     "id": "superpipe",
+     "title": "Superpipe",
+     "line": "Ride wall to wall, air over the lip.",
+     "does": "pipe",
+     "foundAt": "Breckenridge"
+    },
+    {
+     "id": "terrain-parks",
+     "title": "Terrain parks",
+     "line": "Jumps, rails and boxes, built into the snow.",
+     "does": "park",
+     "foundAt": "Breckenridge"
+    },
+    {
+     "id": "snow-triggers",
+     "title": "Swing and dig",
+     "line": "Swing the board round or dig it in, by feel.",
+     "does": "switch",
+     "row": "snowTriggers",
+     "on": "dig",
+     "alsoOn": "swing",
+     "off": "classic",
+     "onAtFirst": true,
+     "keyWords": "{0} and {1} on snow",
+     "actions": [
+      "acrossLeft",
+      "acrossRight"
+     ]
+    },
+    {
+     "id": "butters",
+     "title": "Butters",
+     "line": "Press onto the nose or tail, then squeeze a trigger to swing the board round.",
+     "does": "nothing",
+     "onAtFirst": true,
+     "realisticOnly": true,
+     "needsSwing": true,
+     "keyWords": "{0} or {1}, then {2} or {3}",
+     "actions": [
+      "pressNose",
+      "pressTail",
+      "acrossLeft",
+      "acrossRight"
+     ]
+    },
+    {
+     "id": "gear-room",
+     "title": "Rider and outfits",
+     "line": "Outfits, boards and boots, by the stove. Mind the yeti.",
+     "does": "gear"
+    }
+   ]
+  },
+  {
+   "version": "0.2.4",
+   "day": "2026-12-13",
+   "news": [
+    {
+     "id": "replays",
+     "title": "Replays",
+     "line": "Watch your last run from any camera.",
+     "does": "replay",
+     "keyWords": "{0} opens it while you ride",
+     "actions": [
+      "replay"
+     ]
+    }
+   ]
+  },
+  {
+   "version": "0.2.0",
+   "day": "2026-11-30",
+   "news": [
+    {
+     "id": "helmet-cam",
+     "title": "Helmet cam",
+     "line": "See the run from your head.",
+     "does": "switch",
+     "row": "camera",
+     "on": "helmet",
+     "off": "chase",
+     "keyWords": "{0} changes the camera",
+     "actions": [
+      "camera"
+     ]
+    }
+   ]
+  }
+ ]
+}

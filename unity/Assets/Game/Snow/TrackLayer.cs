@@ -121,12 +121,14 @@ namespace SnowboardAnywhere.Game.Snow
                 if (rock > RockCut) { lanes[i].Gap(); continue; }
                 double fill = rock > RockFade ? 1 - (rock - RockFade) / (RockCut - RockFade) : 1;
                 var n = pipe ? r.Normal : _ground.Normal(cx, cy, _normal);
+                var cover = _ground.Cover(cx, cy);
                 lanes[i].Add(new TrackSection
                 {
                     X = cx, Y = cy, Z = g, AcrossX = (float)ax, AcrossY = (float)ay, AcrossZ = (float)az, InPipe = pipe,
                     HalfWidth = (float)bandHalf, Depth = (float)depth,
                     Tilt = (float)tilt, Ridge = (float)ridge, RidgeSide = (float)ridgeSide, Polish = (float)gs, Fill = (float)fill,
                     NormalX = n[0], NormalY = n[1], NormalZ = n[2], Soft = (float)soft, Berm = (float)(gs * dig),
+                    Groomed = (float)cover.Groomed, Canopy = (float)cover.Canopy,
                 });
             }
         }
@@ -160,11 +162,13 @@ namespace SnowboardAnywhere.Game.Snow
                 double cx = r.X + rx * side * 0.11, cy = r.Y + ry * side * 0.11, g = _ground.Height(cx, cy);
                 if (double.IsNaN(g)) continue;
                 var n = _ground.Normal(cx, cy, _normal);
+                var cover = _ground.Cover(cx, cy);
                 boots[i].Add(new TrackSection
                 {
                     X = cx, Y = cy, Z = g, AcrossX = (float)ax, AcrossY = (float)ay, HalfWidth = 0.07f, Depth = (float)depth, Tilt = 0,
                     Ridge = 0.01f, RidgeSide = 0, Polish = 0.4f, Fill = 1, NormalX = n[0], NormalY = n[1], NormalZ = n[2],
                     Soft = (float)Math.Min(1, r.Sink / 0.2), Berm = 0.4f,
+                    Groomed = (float)cover.Groomed, Canopy = (float)cover.Canopy,
                 });
             }
         }

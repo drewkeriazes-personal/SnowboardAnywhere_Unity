@@ -131,7 +131,7 @@ namespace SnowboardAnywhere.Ride.Tests
         // ---------------------------------------------------------------- grind slow motion
 
         /// <summary>the seconds the ride and the trial run in a 0.1 s frame, well onto a rail</summary>
-        (double ride, double trial) FrameOnARail()
+        (double ride, double trial, double stepped) FrameOnARail()
         {
             var host = new FakeHost();
             var modes = new RideModes(host);
@@ -144,17 +144,20 @@ namespace SnowboardAnywhere.Ride.Tests
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
             r.Rail.Slowed = 1;
             double before = modes.Trial.time;
+            int steps = 0;
+            host.FakeRide.Stepped += () => steps++;
             modes.Step(0.1, new Input(), false);
-            return (host.Ridden, modes.Trial.time - before);
+            return (host.Ridden, modes.Trial.time - before, steps * Tuning.Step);
         }
 
         [TestCase("off", 0.1), TestCase("light", 0.08), TestCase("strong", 0.05), TestCase("a later build's word", 0.1)]
         public void GrindSlowMotionSlowsTheRideOnARail(string pick, double ran)
         {
             Set("grindSlow", pick);
-            var (ride, trial) = FrameOnARail();
+            var (ride, trial, stepped) = FrameOnARail();
             Assert.That(ride, Is.EqualTo(ran).Within(1e-9));
-            Assert.That(trial, Is.EqualTo(ran).Within(1e-9), "the trial's clock slows with it");
+            Assert.That(stepped, Is.EqualTo(ran).Within(1.001 * Tuning.Step), "what is short of a step waits for the next frame");
+            Assert.That(trial, Is.EqualTo(stepped).Within(1e-9), "the trial's clock slows with it");
         }
 
         [TestCase("jumpMode", "arcade"), TestCase("pressBalance", "off")]

@@ -546,6 +546,7 @@ namespace SnowboardAnywhere.Game.App
             Rides?.Dispose();
             _eye?.Dispose();
             Menu?.Dispose();
+            Pause?.Dispose();
             _panel?.Dispose();
             _accountLine?.Dispose();
             _account?.Dispose();

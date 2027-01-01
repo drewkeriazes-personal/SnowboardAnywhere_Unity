@@ -1,0 +1,47 @@
+{
+  "name": "A 4.7 m wide hut under tall trees, north side of the village",
+  "proposed": "worked out from the pack's footprint; the photos to judge by are linked in docs/research/real-structures.md",
+  "game": {
+    "x": -1579.9,
+    "y": 4408.6
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "whole",
+      "note": "the whole roof from 24 m, clear of the trees",
+      "eye": {
+        "x": -1595.3,
+        "y": 4427.0,
+        "h": 140.0,
+        "pitch": 8.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "eaves",
+      "note": "the eaves and the wall from 12 m, as a rider comes at them",
+      "eye": {
+        "x": -1589.1,
+        "y": 4416.3,
+        "h": 130.0,
+        "pitch": 6.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "gable",
+      "note": "side on from 24 m",
+      "eye": {
+        "x": -1603.9,
+        "y": 4408.6,
+        "h": 90.0,
+        "pitch": 8.0,
+        "fov": 68.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}

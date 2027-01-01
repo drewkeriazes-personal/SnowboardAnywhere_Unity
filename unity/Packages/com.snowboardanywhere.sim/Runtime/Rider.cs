@@ -66,9 +66,9 @@ namespace SnowboardAnywhere.Sim
         public bool FlipLoaded;
         /// <summary>a pop that still counts just after the takeoff</summary>
         public readonly LatePop LatePop = new LatePop();
-        /// <summary>in the air off a park kicker's lip, where <see cref="Sim.AirTune.Drop"/> judges the landing</summary>
+        /// <summary>in the air off a park kicker's lip, where the drop judges the landing (<see cref="Sim.AirTune.OffKicker"/>)</summary>
         public bool OffKicker;
-        /// <summary>in the air popped off a kicker's ramp: higher than its lip sends him, so neither that nor his legs' limit judges it</summary>
+        /// <summary>in the air popped off a kicker's ramp or just past its lip: higher than the lip sends him, so by a pop's own limits</summary>
         public bool PoppedKicker;
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
         public double Flip, FlipRate, TuckDir, TuckT, TuckRate;

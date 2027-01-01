@@ -1,0 +1,59 @@
+{
+  "name": "SLOW rows: gone from three cross-country trails, kept on a downhill run",
+  "proposed": "worked out from the pack's runs and the game's SLOW sites; no photo",
+  "game": {
+    "x": 1966.8,
+    "y": 1179.6
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "nordic-link",
+      "note": "an unnamed cross-country trail, 37 m above where its SLOW row stood",
+      "eye": {
+        "x": 1935.5,
+        "y": 1160.0,
+        "h": 58.1,
+        "pitch": -3.0,
+        "fov": 60.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "morning-glory",
+      "note": "Morning Glory, a cross-country trail, 38 m above where its SLOW row stood",
+      "eye": {
+        "x": 1849.9,
+        "y": 979.7,
+        "h": 48.8,
+        "pitch": -3.0,
+        "fov": 60.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "buffalo-flats",
+      "note": "Buffalo Flats, a cross-country trail, 36 m above where its SLOW row stood",
+      "eye": {
+        "x": 4394.7,
+        "y": 5462.9,
+        "h": 13.1,
+        "pitch": -3.0,
+        "fov": 60.0,
+        "eye": 1.7
+      }
+    },
+    {
+      "id": "angels-rest",
+      "note": "Angels Rest, a downhill run: its SLOW row stays",
+      "eye": {
+        "x": 86.7,
+        "y": 1521.6,
+        "h": 52.1,
+        "pitch": -3.0,
+        "fov": 60.0,
+        "eye": 1.7
+      }
+    }
+  ]
+}

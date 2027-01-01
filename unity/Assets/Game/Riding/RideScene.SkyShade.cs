@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.Riding
             bool built = (_skyShadeOn & SkyShadePart.Built) != 0, rails = (_skyShadeOn & SkyShadePart.Rails) != 0;
             var ground = Terrain.Moguls.Ground;
             var shapes = StandingShapes.Round(x, y, (px, py) => ground.groundHeight(px, py), built ? Session.Colliders : null,
-                rails ? Session.Rider.Jibs : null, built ? towers?.SelectMany(l => l.towers) : null, out bool waiting);
+                rails ? Session.Rider.Jibs : null, built ? towers?.SelectMany(l => l.standing) : null, out bool waiting);
             _builtShade.Draw(x, y, shapes, of);
             if (waiting) _askAgain++; // the snow under something is still loading: drawn again at the next look
         }

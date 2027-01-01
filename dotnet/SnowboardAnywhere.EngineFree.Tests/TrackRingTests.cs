@@ -167,6 +167,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(TrackProfile.Offset(4, TrackProfile.MinHalf, 1, 0), Is.EqualTo(0.55f * TrackProfile.MinHalf).Within(1e-7));
         }
 
+        [TestCase(0f, 0f, TestName = "FlatSnowDoesNotStandOverTheRibbon")]
+        [TestCase(0.04f, 0.04f, TestName = "ACrestStandsOverTheRibbonByItsHeight")]
+        [TestCase(-0.04f, 0f, TestName = "ADipLeavesTheRibbonOverTheSnow")]
+        [TestCase(float.NaN, 0f, TestName = "SnowWithNoHeightStandsOverNothing")]
+        public void TheBulgeIsTheSnowOverTheStraightRun(float middle, float bulge)
+        {
+            // a slope from 10 to 11 m, off it by `middle` half way along
+            float Snow(float x, float z) => 10 + z + middle * (1 - System.Math.Abs(z - 0.5f) / 0.5f);
+            Assert.That(TrackProfile.Bulge(Snow, (3, 10, 0), (3, 11, 1)), Is.EqualTo(bulge).Within(1e-5));
+        }
+
         [TestCase(TrackProfile.MinHalf, 1f, TestName = "AKnifeCutWorksABoardsWidthOfSnow")]
         [TestCase(0.13f, 0f, TestName = "AFlatBoardWorksItsOwnWidthOfSnow")]
         [TestCase(0.8f, 0f, TestName = "ASkidWorksAsWideAsItIs")]

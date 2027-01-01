@@ -1,0 +1,7 @@
+{
+  "title": "Replays",
+  "line": "Watch your last run from any camera.",
+  "does": "replay",
+  "keyWords": "{0} opens it while you ride",
+  "actions": ["replay"]
+}

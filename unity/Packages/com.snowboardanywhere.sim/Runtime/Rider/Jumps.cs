@@ -89,6 +89,7 @@ namespace SnowboardAnywhere.Sim
             {
                 r.Vz -= late.Lift;
                 Pop(r, late.N);
+                r.PoppedKicker = r.OffKicker;
                 return;
             }
             if (late.Left <= dt) r.EndLatePop();
@@ -125,7 +126,13 @@ namespace SnowboardAnywhere.Sim
                 var built = r.Built;
                 bool park = keepCoil || (built != null && built.At(r.X, r.Y) != 0);
                 double from = LateFrom(r, park, Bumps(r));
-                double boost = park && !keepCoil && r.Vz > 0 ? built.LipBoost(r.X, r.Y, r.X, r.Y) : 1;
+                double boost = 1;
+                if (built != null && !keepCoil && r.Vz > 0)
+                {
+                    boost = built.LipBoost(r.X, r.Y, r.X, r.Y);
+                    // let go on the last step of the face, which has carried him over the lip
+                    if (!(boost > 1)) boost = built.LipBoost(r.X - r.Vx * dt, r.Y - r.Vy * dt, r.X, r.Y);
+                }
                 if (boost > 1) Boost(r, boost);
                 r.LeaveSnow(from);
                 r.PoppedKicker = boost > 1;
@@ -165,6 +172,13 @@ namespace SnowboardAnywhere.Sim
             r.Vx *= k; r.Vy *= k; r.Vz *= k;
             r.OffKicker = boost > 1;
         }
+
+        /// <summary>
+        /// what a drop of this many metres onto the flat makes of a landing out of this air, where a kicker's limits judge it; null
+        /// anywhere else
+        /// </summary>
+        internal static LandingQuality? OffKicker(Rider r, double drop) =>
+            r.OffKicker || r.PoppedKicker ? r.AirTune.OffKicker(drop, r.PoppedKicker) : null;
 
         /// <summary>
         /// Built snow turns the speed with it: after a step from the normal `n` onto `n2` the velocity loses its part into (or
