@@ -23,9 +23,10 @@ namespace SnowboardAnywhere.Game.Local
         public Transform this[string bone] => _bones[bone];
         public bool Visible { set => _model.SetActive(value); }
 
-        public LocalView(Transform parent, LocalScene scene)
+        /// <param name="model">one of <see cref="LocalModel"/>'s names</param>
+        public LocalView(Transform parent, string model)
         {
-            var file = LocalModel.Load(scene);
+            var file = LocalModel.Load(model);
             Root = new GameObject("local").transform;
             Root.SetParent(parent, false);
             _model = Object.Instantiate(file.Model, Root, false);
@@ -67,6 +68,16 @@ namespace SnowboardAnywhere.Game.Local
         readonly Vector3 _leftRest, _rightRest;
 
         public Vector3 Eyes => _bones["Gaze"].position;
+
+        /// <summary>the way his head is turned from his own ahead (deg, more to his right)</summary>
+        public float HeadYaw => Yaw(Root.InverseTransformDirection(Ahead));
+
+        /// <summary>a place on his head (world), from the middle of his eyes: x his right, y up, z out of his face</summary>
+        public Vector3 Head(float x, float y, float z)
+        {
+            Vector3 ahead = Ahead.normalized, right = Vector3.Cross(Root.up, ahead).normalized;
+            return Eyes + right * x + Vector3.Cross(ahead, right) * y + ahead * z;
+        }
 
         public void Rest()
         {
@@ -112,20 +123,20 @@ namespace SnowboardAnywhere.Game.Local
         }
 
         /// <summary>
-        /// A hand's grip to a place (world), the hand turned by `turn` from how it rests. The elbow stays on the side it is on.
+        /// A hand's grip to a place (world), the hand turned by `turn`, in his own space, from how it rests. The elbow stays on the side it is on, let down by `low`.
         /// </summary>
-        public void Reach(bool left, Vector3 grip, Quaternion turn)
+        public void Reach(bool left, Vector3 grip, Quaternion turn, float low = 0)
         {
             string side = left ? "Left" : "Right";
             Transform upper = _bones[side + "Arm"], lower = _bones[side + "ForeArm"], hand = _bones[side + "Hand"];
             var held = left ? LeftGrip : RightGrip;
-            var facing = turn * Root.rotation * _stood[hand];
+            var facing = Root.rotation * turn * _stood[hand];
             var to = grip - facing * Vector3.Scale(held.localPosition, hand.lossyScale);
             Vector3 s = upper.position, e = lower.position;
             float a = (e - s).magnitude, b = (hand.position - e).magnitude;
             float d = Mathf.Clamp((to - s).magnitude, Mathf.Abs(a - b) + 1e-3f, (a + b) * 0.999f);
             var way = (to - s).normalized;
-            var outward = Vector3.ProjectOnPlane(e - (s + hand.position) / 2, way).normalized;
+            var outward = Vector3.ProjectOnPlane(Vector3.ProjectOnPlane(e - (s + hand.position) / 2, way).normalized - Root.up * low, way).normalized;
             float k = (a * a - b * b + d * d) / (2 * d);
             var elbow = s + way * k + outward * Mathf.Sqrt(Mathf.Max(0, a * a - k * k));
             upper.rotation = Quaternion.FromToRotation(e - s, elbow - s) * upper.rotation;

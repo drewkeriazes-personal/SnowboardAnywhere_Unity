@@ -36,11 +36,13 @@ namespace SnowboardAnywhere.Game.App
             yield return GearStill.Cost($"{name}, the same without him");
             Him.Visible = true;
             yield return About(name);
+            var friend = LocalSpot.Friend(scene);
+            yield return _still.From(Stage, Inside(friend.P(0.1f, 1.55f, 1.5f)), friend.P(0, 1.2f, 0), $"{name}-friend");
             if (scene == LocalScene.Cheers) yield return Toast(name);
             else if (scene == LocalScene.Desk) yield return Desk(name);
             else yield return Bench(name);
             _app.Gear.Screen.Change("outfit.preset", 1);
-            yield return Until(() => Him.Manners.Glance > 0.97f, 6);
+            yield return Until(() => Him.Manners.Glance > 0.97f, 14);
             yield return Face(name + "-looks-over", -12);
             foreach (GearStop stop in new[] { GearStop.Outfit, GearStop.Goggles, GearStop.Board })
             {
@@ -78,8 +80,11 @@ namespace SnowboardAnywhere.Game.App
             yield return _still.Shot($"{name}-raise");
             yield return Until(() => Him.Toast.Raise > 0.985f, 5);
             yield return _still.Shot($"{name}-clink");
+            Debug.Log($"GearStill: the mugs' middles {Him.Apart(Stage.Yeti) * 100:0.0} cm apart as they touch, {GearLocal.Touching * 100:0.0} wanted; short {Him.Short(Stage.Yeti)}");
             yield return Until(() => Him.Toast.Sip > 0.97f, 5);
             yield return Face($"{name}-sip", -35);
+            yield return Until(() => Him.Toast.Sip < 0.01f && Him.Manners.Sip > 0.97f, 60);
+            yield return Face($"{name}-sip-side", -80);
             yield return Until(() => Him.Toast.Raise > 0.985f, 90);
             yield return _still.From(Stage, new Vector3(0.45f, 1.45f, 1.1f), new Vector3(0.62f, 1.15f, 2.2f), $"{name}-clink-close");
         }
@@ -106,7 +111,7 @@ namespace SnowboardAnywhere.Game.App
                 yield return Until(() => Him.Manners.Lifted < 0.05f && Him.Manners.Stroke * at > 0.8f, 40);
                 yield return _still.From(Stage, work + spot.D(-0.35f, 0.5f, 0.35f), work, $"{name}-stroke-{(at < 0 ? "left" : "right")}");
             }
-            yield return _still.From(Stage, work + spot.D(0.6f, 0.9f, -1.1f), work, $"{name}-bench");
+            yield return _still.From(Stage, work + spot.D(0.9f, 0.85f, 1.1f), work, $"{name}-bench");
             yield return Until(() => Him.Manners.Lifted > 0.95f, 40);
             yield return _still.From(Stage, Inside(spot.P(1.1f, 1.5f, 0.6f)), spot.P(0, 1.2f, 0.2f), $"{name}-checks");
         }

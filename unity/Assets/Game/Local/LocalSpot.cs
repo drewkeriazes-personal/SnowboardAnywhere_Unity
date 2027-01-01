@@ -12,10 +12,14 @@ namespace SnowboardAnywhere.Game.Local
 
         public static LocalSpot Of(LocalScene scene) => scene switch
         {
-            LocalScene.Cheers => new LocalSpot(0.08f, 2.64f, 168), // the near end of the boot bench, turned a little to the yeti
+            LocalScene.Cheers => new LocalSpot(-0.10f, 2.62f, 166), // the near end of the boot bench, turned a little to the yeti
             LocalScene.Desk => new LocalSpot(-1.95f, 2.02f, 104),
             _ => new LocalSpot(-1.3f, 2.5f, 180),
         };
+
+        /// <summary>where his friend stands: by the window, clear of the rider, or at the bench's end to watch him work</summary>
+        public static LocalSpot Friend(LocalScene scene) =>
+            scene == LocalScene.Cheers ? new LocalSpot(-1.62f, 2.02f, 138) : new LocalSpot(-0.16f, 2.42f, 205);
 
         public Vector3 P(float x, float y, float z) => At + Turn * new Vector3(x, y, z);
         public Vector3 D(float x, float y, float z) => Turn * new Vector3(x, y, z);

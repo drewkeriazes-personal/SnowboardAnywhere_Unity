@@ -45,13 +45,16 @@ def frame(down, front):
 class Pose:
     """W[bone] the world turn from the bind frame, P[bone] where it is"""
 
-    def __init__(self, trunk, lift):
+    def __init__(self, trunk, lift, sunk=.027):
+        """`sunk`: how much nearer his shoulders his head sits than the rider's, whose neck is drawn long for his collar. The arms
+        hang lower too: the rider's shoulders are a padded jacket's"""
         self.W, self.P, self.lift = {}, {}, lift
+        own = {"Head": np.array([0, 0, sunk]), "LeftArm": np.array([.010, 0, .020]), "RightArm": np.array([-.010, 0, .020])}
         for i in R.ORDER:
             n, p = R.BONES[i], R.PARENT[i]
             t = trunk.get(n, np.eye(3))
             self.W[n] = t if p is None else self.W[R.BONES[p]] @ t
-            self.P[n] = R.J[i].copy() if p is None else self._from(R.BONES[p], R.J[i] - R.J[p])
+            self.P[n] = R.J[i].copy() if p is None else self._from(R.BONES[p], R.J[i] - R.J[p] - own.get(n, np.zeros(3)))
         self.fingers = {}
 
     def _from(self, parent, offset):
@@ -165,7 +168,7 @@ def cheers():
     """sat forward on the boot bench, a forearm on his thigh, the mug in his left hand, toward the yeti"""
     t = {"Hips": turn("X", -4), "Spine": turn("X", 9), "Spine1": turn("Z", 5) @ turn("X", 9), "Spine2": turn("Z", 7) @ turn("X", 5),
          "Neck": turn("Z", 8) @ turn("X", -4), "Head": turn("Z", 9) @ turn("X", -9)}
-    p = Pose(t, .44 - (.93 - SEAT))
+    p = Pose(t, .44 - (.93 - SEAT), .018)
     floor = -p.lift
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "UpLeg", "Leg", "Foot", (.20 * s, -.43 - .05 * s, floor + .10), (.25 * s, -.5, 1), True).foot(side, 14)
@@ -198,4 +201,15 @@ def tune():
     return p.face()
 
 
-SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune}
+def friend():
+    """stood easy with his weight on one leg, a mug held up before his chest in his left hand and the other at his side"""
+    t = {"Hips": turn("Z", 4) @ turn("Y", 2), "Spine": turn("X", 1), "Spine1": turn("Y", -2), "Spine2": turn("X", 3), "Neck": turn("X", 2), "Head": turn("X", -4)}
+    p = Pose(t, -.012)
+    for side, s in (("Left", 1), ("Right", -1)):
+        p.limb(side, "UpLeg", "Leg", "Foot", (.13 * s + .01, -.03 - .05 * s, .10 - p.lift), (.2 * s, -1, .1), True).foot(side, 15)
+    p.limb("Left", "Arm", "ForeArm", "Hand", (.215, -.335, 1.215), (.6, .5, -.7)).hand("Left", (-.30, -1, .10), (-1, .30, 0), FIST, ROUND)
+    p.limb("Right", "Arm", "ForeArm", "Hand", (-.315, -.060, .905), (-.5, .9, 0)).hand("Right", (.06, -.30, -1), (1, .25, 0), REST, ALONG)
+    return p.face()
+
+
+SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend}

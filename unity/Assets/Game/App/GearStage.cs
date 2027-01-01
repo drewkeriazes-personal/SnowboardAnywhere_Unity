@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         const float StandZ = 0.45f, Facing = Mathf.PI + 0.3f, FacingWindow = -1.25f;
         /// <summary>with the local and the yeti at their beer he stands left of the middle, or he would hide their mugs</summary>
-        const float StandsAt = 0.25f, StandsAside = -0.32f;
+        const float StandsAt = 0.25f, StandsAside = -0.52f;
         /// <summary>s the camera lags its goal (it is there after about three and a half of these), and the rider his</summary>
         const float CameraLag = 0.2f, TurnLag = 0.3f;
         /// <summary>
@@ -88,6 +88,7 @@ namespace SnowboardAnywhere.Game.App
         public GearYeti Yeti { get; private set; }
         /// <summary>the local at his beer, his desk or the bench (null until placed)</summary>
         public GearLocal Local { get; private set; }
+        public GearFriend Friend { get; private set; }
         public LocalScene Scene { get; }
 
         readonly Transform _root;
@@ -179,9 +180,13 @@ namespace SnowboardAnywhere.Game.App
             Yeti = new GearYeti(_root, _shell.Mug, Camera);
             for (int i = 0; i < 40; i++) Yeti.Frame(1 / 30f, true, _root.position); // his hair hangs still, his face at ease
             yield return "yeti";
-            Local = new GearLocal(_root, Scene, _shell, Sounds.Mix, Rng.freshSeed() is var seed ? (int)seed : 0);
+            int seed = (int)Rng.freshSeed();
+            Local = new GearLocal(_root, Scene, _shell, Sounds.Mix, seed);
             Local.Frame(0, true, Camera.transform.position, Yeti);
             yield return "local";
+            Friend = new GearFriend(_root, Scene, _shell.FriendsPint, seed + 1);
+            Friend.Frame(0, true, Camera.transform.position, Local, null);
+            yield return "friend";
             for (int i = 0; i < 40; i++) _view.Update(_rider, 1 / 30f, false, false); // settled before anyone sees him
             foreach (var t in _root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             _layered = _view.Rig;
@@ -219,11 +224,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>what lights the local: his screens, or the lamp on his bench; the fire does with the yeti</summary>
         void Lights()
         {
-            if (Scene == LocalScene.Desk) Glow("screens", GearRoomShell.ScreenGlow, 0.42f, new Color(0.62f, 0.78f, 1));
+            if (Scene == LocalScene.Desk) Glow("screens", GearRoomShell.ScreenGlow, 0.16f, new Color(0.62f, 0.78f, 1));
             if (Scene < LocalScene.Wax) return;
-            var lamp = Spot("bench lamp", GearRoomShell.BenchLamp, GearRoomShell.BenchBoard, 120, 2.2f, new Color(1, 0.8f, 0.56f));
+            var lamp = Spot("bench lamp", GearRoomShell.BenchLamp, GearRoomShell.BenchBoard, 120, 0.18f, new Color(1, 0.8f, 0.56f));
             lamp.shadows = LightShadows.None;
-            Glow("bench glow", GearRoomShell.BenchBoard + new Vector3(0, 0.45f, -0.2f), 0.3f, new Color(1, 0.8f, 0.56f));
+            Glow("bench glow", GearRoomShell.BenchBoard + new Vector3(0, 0.45f, -0.2f), 0.16f, new Color(1, 0.8f, 0.56f));
         }
 
         /// <summary>the day through the window, high and to the left, falling across the floor to his feet</summary>
@@ -298,6 +303,7 @@ namespace SnowboardAnywhere.Game.App
             _side = -_side;
             Yeti?.Notice();
             Local?.Notice();
+            Friend?.Notice();
             Sounds.Mix.Rustle();
         }
 
@@ -371,6 +377,7 @@ namespace SnowboardAnywhere.Game.App
             _stand.Frame(dt, Still);
             var rider = _root.TransformPoint(_standX, 1.6f, StandZ);
             Local.Frame(dt, Still, rider, Yeti);
+            Friend.Frame(dt, Still, rider, Local, Still ? null : Local.Toast);
             Yeti.Frame(dt, Still, rider, Still ? null : Local.Toast, Local.YetiMeets, Local.Head);
             // new pieces are new objects, made on the default layer
             if (_view.Rig != _layered)
@@ -385,6 +392,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Yeti?.Destroy();
             Local?.Destroy();
+            Friend?.Destroy();
             _stand?.Destroy();
             _view.Destroy();
             _wall.Destroy();

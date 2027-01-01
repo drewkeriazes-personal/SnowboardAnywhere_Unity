@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Monster
         public Transform MugHand { get; }
 
         /// <summary>how far round he turns his fist to hold the mug out, so that it is the glass that leads (deg)</summary>
-        const float ToastTurn = -62;
+        const float ToastTurn = 92;
         float _toast;
         Vector3 _meet;
 

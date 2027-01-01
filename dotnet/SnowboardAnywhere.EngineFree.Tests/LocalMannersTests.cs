@@ -72,6 +72,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That((m.Sip, m.Glance), Is.EqualTo((0f, 0f)));
             }
             Assert.That(m.Free);
+            m.Held = false;
+            float most = 0;
+            for (int i = 0; i < 2 / Dt; i++) { m.Frame(Dt); most = Math.Max(most, m.Glance); }
+            Assert.That(most, Is.EqualTo(1), "and looks at the change once it is done");
+        }
+
+        [Test]
+        public void AToastWaitsOutALookHeHadBegun()
+        {
+            var m = new LocalManners(LocalScene.Cheers, 5);
+            m.Notice();
+            for (int i = 0; i < 1 / Dt; i++) m.Frame(Dt);
+            Assert.That(m.Free, Is.False);
+            m.Held = true;
+            for (int i = 0; i < 4 / Dt; i++) m.Frame(Dt);
+            Assert.That(m.Free, "so the two do not wait for each other");
         }
 
         [Test]

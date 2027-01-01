@@ -35,12 +35,13 @@ namespace SnowboardAnywhere.Game.Props
         public const float SeatHeight = 0.42f;
         /// <summary>the yeti's mug made for a man's hand</summary>
         public const float PintSize = 0.36f;
+        /// <summary>from a mug's middle to its glass, to the bar of its handle and up to its rim, at the yeti's size (m)</summary>
+        public const float MugOut = BeerMug.Radius, MugGrip = BeerMug.Grip, MugRim = BeerMug.Rim;
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
 
         readonly SolidMesh _cloth = new SolidMesh(), _lit = new SolidMesh(),
-            _outside = new SolidMesh(), _mug = new SolidMesh(),
-            _beer = new SolidMesh(), _lens = new SolidMesh();
+            _outside = new SolidMesh(), _mug = BeerMug.Glass(), _beer = BeerMug.Beer(), _foam = BeerMug.Head(), _lens = new SolidMesh();
         readonly BuiltMesh _room = new BuiltMesh(), _tool = new BuiltMesh();
         /// <summary>what is being built: the room, or the tool that moves in it</summary>
         BuiltMesh _built;
@@ -67,6 +68,8 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the local's mug (null but in Cheers), and his tool at the bench, its foot at its origin and the bar he holds at
         /// <see cref="ToolGrip"/> over it, along z (null but there)</summary>
         public Transform Pint { get; private set; }
+        /// <summary>his friend's mug</summary>
+        public Transform FriendsPint { get; private set; }
         public Transform Tool { get; private set; }
 
         /// <summary>what its wood, stone and iron are drawn with (null until placed)</summary>
@@ -83,7 +86,6 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildStove();
             s.BuildLogs();
             s.BuildSeat();
-            s.BuildMug();
             if (scene == LocalScene.Cheers) s.BuildBench();
             else if (scene == LocalScene.Desk) s.BuildDesk();
             else s.BuildWorkbench();
@@ -124,15 +126,14 @@ namespace SnowboardAnywhere.Game.Props
             yield return "room";
             var cloth = PropMaterial.Lit("gear room cloth", "#ffffff", 0.72f, 0, texture);
             Part(parent, "cloth", _cloth, true, cloth);
-            Mug = Part(parent, "mug", _mug, true, cloth).transform;
-            // the fire and the lamp shine through it, which opaque glass can only show as a little light of its own
-            Part(Mug, "beer", _beer, true, PropMaterial.Lit("gear room beer", "#e8930c", 0.12f, 0, null, "#c26a00", null, 0.3f));
-            if (_scene == LocalScene.Cheers)
-            {
-                Pint = UnityEngine.Object.Instantiate(Mug.gameObject, parent, false).transform;
-                Pint.name = "pint";
-                Pint.localScale = Vector3.one * PintSize;
-            }
+            Mug = Part(parent, "mug", _mug, false, new Material(Resources.Load<Shader>("BeerGlass")) { name = "gear room glass" }).transform;
+            var beer = Resources.Load<Shader>("Beer");
+            Part(Mug, "beer", _beer, true, new Material(beer) { name = "gear room beer" });
+            var foam = new Material(beer) { name = "gear room head" };
+            foam.SetFloat("_Head", 1);
+            Part(Mug, "head", _foam, true, foam);
+            if (_scene == LocalScene.Cheers) Pint = SmallMug(parent, "pint");
+            FriendsPint = SmallMug(parent, "friend's pint");
             if (_tool.Tri.Count > 0) Tool = Part(parent, "tool", BuiltLook.ToMesh(_tool, "gear room tool"), true, built).transform;
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
@@ -166,6 +167,14 @@ namespace SnowboardAnywhere.Game.Props
         {
             _made.Add(o);
             return o;
+        }
+
+        Transform SmallMug(Transform parent, string name)
+        {
+            var pint = UnityEngine.Object.Instantiate(Mug.gameObject, parent, false).transform;
+            pint.name = name;
+            pint.localScale = Vector3.one * PintSize;
+            return pint;
         }
 
         GameObject Part(Transform parent, string name, SolidMesh mesh, bool shadows, Material mat) =>

@@ -3,35 +3,41 @@ What the local wears that the rider has no pattern for: a tee, a long sleeve, a 
 rider's own jacket and pants drawn in (cloth_cut.py), slippers, a cap and headphones as signed distances, and how each is made
 and coloured. Colours are linear. No bpy here.
 """
+import functools
+
 import numpy as np
 
 import cloth_cut as C
 import kit_paint as K
 import kit_shapes as S
+import rider_parts as R
 from kit_paint import KNIT, LEATHER, MM, PLASTIC, RUBBER, Coat, noise
 from sdf import Loft, capsule, ellipsoid, rbox, smax, smin, smoothstep
 
 NAVY, BLUE, KHAKI, KNEE = (np.array(c) for c in ((.020, .030, .078), (.008, .150, .360), (.215, .150, .078), (.026, .029, .038)))
 LIME, WHITE, PADS = np.array([.40, .58, .070]), np.array([.72, .74, .74]), np.array([.060, .062, .068])
 TEE, JOGGERS, CHESTNUT, WOOL = (np.array(c) for c in ((.175, .215, .225), (.062, .066, .078), (.235, .100, .038), (.60, .49, .35)))
+SLATE, ORANGE = np.array([.050, .054, .062]), np.array([.520, .120, .022])  # the friend's helmet and trousers
 VEST, SLEEVE, TAN, SHOE = (np.array(c) for c in ((.016, .017, .019), (.030, .066, .044), (.395, .262, .132), (.120, .078, .048)))
 
 
 # ---------------------------------------------------------------- the patterns
 
-def body(p, inset):
-    """the rider's jacket drawn in to a thinner garment"""
-    return C.jacket_solid()(p) + inset
+def body(p, inset, arms=0.0):
+    """the rider's jacket drawn in to a thinner garment, its sleeves by `arms` more"""
+    d = C.jacket_solid()(p) + inset
+    return d + arms * smoothstep(.35, .85, C.arm_share(C.left(p))) if arms else d
 
 
 def crew(p):
     """over 0 in the neck's opening: an upright tube round it, so the shoulders beside it stay whole, lower in front"""
-    return np.minimum(p[:, 2] - (1.475 + .25 * p[:, 1]), .104 - np.hypot(p[:, 0], p[:, 1] - .004))
+    r = np.hypot(p[:, 0], p[:, 1] - .004)
+    return np.maximum(np.minimum(p[:, 2] - (1.475 + .25 * p[:, 1]), .081 - r), np.minimum(p[:, 2] - (1.512 + .20 * p[:, 1]), .094 - r))
 
 
-def top_sheet(inset, hem, sleeve, cell=.0100):
-    return C._sheet(lambda p: body(p, inset), (-.75, -.24, hem - .03), (.75, .24, 1.62), cell,
-                    [lambda p: hem - p[:, 2], crew, lambda p: past(p, sleeve)])
+def tee_sheet(cell=.0100):
+    return C._sheet(lambda p: body(p, .020, .004), (-.75, -.24, TEE_HEM - .03), (.75, .24, 1.62), cell,
+                    [lambda p: TEE_HEM - p[:, 2], crew, lambda p: past(p, TEE_SLEEVE)])
 
 
 def past(p, sleeve):
@@ -39,15 +45,15 @@ def past(p, sleeve):
     return np.where(C.arm_share(C.left(p)) > .5, C.on_arm(C.left(p))[:, 0] - sleeve, -1)
 
 
-VEST_HEM = .885
+VEST_HEM = .915
 
 
 def armhole(p):
-    return (C.arm_share(C.left(p)) - .40) * .13
+    return (C.arm_share(C.left(p)) - .43) * .13
 
 
 def vest_sheet(cell=.0100):
-    return C._sheet(lambda p: body(p, -.002), (-.40, -.24, VEST_HEM - .03), (.40, .24, 1.62), cell,
+    return C._sheet(lambda p: body(p, .006), (-.40, -.24, VEST_HEM - .03), (.40, .24, 1.62), cell,
                     [lambda p: VEST_HEM - p[:, 2], C.neck_cut, armhole])
 
 
@@ -60,13 +66,19 @@ def jogger_sheet(cell=.0104):
     return C._sheet(f, (-.30, -.2, JOGGER_HEM - .03), (.30, .22, 1.06), cell, [lambda p: JOGGER_HEM - p[:, 2], lambda p: p[:, 2] - C.WAIST])
 
 
+def settled(p):
+    """a garment's pattern with its shoulders let down off a padded jacket's onto his own"""
+    x = np.abs(p[:, 0])
+    return p - np.column_stack([0 * x, 0 * x, .036 * smoothstep(.075, .170, x) * smoothstep(1.36, 1.52, p[:, 2])])
+
+
 def baffles(p):
     """how far the vest's down stands off its lining (m): rows of it between level seams"""
     row = ((p[:, 2] - 1.02) / .062) % 1
     puff = np.sin(np.pi * np.clip(row, 0, 1)) ** .55
     plain = smoothstep(.030, .018, np.abs(p[:, 0])) * (p[:, 1] < -.04)
     edge = smoothstep(.0, .016, np.minimum(-armhole(p), p[:, 2] - VEST_HEM))
-    return .0125 * puff * (1 - plain) * edge
+    return .0125 * puff * (1 - plain) * edge * smoothstep(.0, .030, -C.neck_cut(p))
 
 
 # ---------------------------------------------------------------- the modelled pieces
@@ -143,6 +155,103 @@ def headphones(p):
     return np.minimum(np.minimum(smin(smin(pad, cup, .002), dome, .002), yoke), band - .0015)
 
 
+STRAP = [(.0650, -.018, 1.668), (.0700, -.022, 1.640), (.0800, -.030, 1.616), (.0960, -.040, 1.594), (.1085, -.045, 1.572), (.1100, -.047, 1.548)]  # the left one's middle
+
+
+def loose_strap(p):
+    """(the chin strap's two ends hanging undone from the ear pads, their buckle's halves), over the open collar"""
+    q, flat = C.left(p), np.array([1, .22, 1])  # squeezed across, a round cord is webbing
+    line = np.array(STRAP) * flat
+    band = np.min([capsule(q * flat, a, b, .0019) for a, b in zip(line[:-1], line[1:])], 0)
+    return band, rbox(q, np.array(STRAP[-1]) - [0, 0, .006], (.0036, .0105, .0125), .0025)
+
+
+def helmet(p):
+    """the rider's, its strap undone"""
+    shell, pads = _helmet_parts()
+    q = S.head_space(p)
+    return np.minimum(np.minimum(np.minimum(shell(q), pads(q)), S.helmet_clip(q)), np.minimum(*loose_strap(q)))
+
+
+@functools.lru_cache(maxsize=None)
+def _helmet_parts():
+    return S.helmet_shell(), S.helmet_pads()
+
+
+OPEN = [(1.455, 0, .010, .094, .094, .088, .096), (1.50, 0, .008, .100, .100, .105, .102), (1.540, 0, .004, .099, .099, .108, .098),
+        (1.575, 0, .002, .104, .104, .116, .097), (1.620, 0, .000, .116, .116, .128, .098)]
+
+
+def _open_slack(z, th):
+    return S._slack(z, th) * 1.25
+
+
+_OPEN_OUT = Loft(OPEN, n=2.1, cap=(False, False), disp=_open_slack)
+_OPEN_IN = Loft(OPEN, n=2.1, cap=(False, False), disp=lambda z, th: _open_slack(z, th) - .0065)
+
+
+def open_collar(p):
+    """the jacket's collar unzipped: it falls open to both sides and stands off the neck"""
+    d = smax(_OPEN_OUT(p), -_OPEN_IN(p), .003)
+    d = smax(d, np.maximum(p[:, 2] - S.collar_top(p) + .004, -.040 - C.neck_line(p)), .006)
+    gap = (.004 + .62 * np.maximum(p[:, 2] - 1.497, 0) - np.abs(p[:, 0] - .003)) / 1.18
+    return smax(d, np.where(p[:, 1] < 0, gap, -1), .004)
+
+
+def open_collar_paint(p, n):
+    """navy, its lining blue"""
+    c = Coat(len(p), tint=0, smooth=.20, weave=.8)
+    lining = smoothstep(-.0025, -.0040, _OPEN_OUT(p))
+    c.own[:] = NAVY
+    c.fill(lining, BLUE * .9, 0, .18, .5)
+    c.tone(1 + .05 * noise(p, .012, 4))
+    edge = S.collar_top(p) - .004 - p[:, 2]
+    c.stitches(edge - .010, np.arctan2(p[:, 0], p[:, 1]) * .1, 1 - lining)
+    front = (.004 + .62 * np.maximum(p[:, 2] - 1.497, 0) - np.abs(p[:, 0] - .003)) / 1.18
+    zipper = smoothstep(-.0085, -.0075, front) * (p[:, 1] < 0)
+    c.fill(zipper, NAVY * .55, 0, .35, .6)
+    c.h += zipper * .5 * MM * (np.sin(p[:, 2] * 2 * np.pi / .0032) > 0) * smoothstep(-.005, -.004, front)
+    return c
+
+
+LOOSE = [(1.47, 0, .010, .090, .090, .098, .092), (1.525, 0, .006, .085, .085, .094, .086), (1.552, 0, .005, .080, .080, .089, .078),
+         (1.572, 0, .007, .071, .071, .079, .069), (1.588, 0, .012, .059, .059, .062, .060)]
+_LOOSE = Loft(LOOSE, n=2.0, cap=(True, True), round_r=.008,
+              disp=lambda z, th: .0042 * np.sin(2 * np.pi * z / .024 + 2.1 * np.sin(th + .7) + .9 * np.sin(3 * th)) + .0016 * np.sin(2 * np.pi * z / .011 + 4 * np.sin(2 * th)))
+
+
+def loose_gaiter(p):
+    """a neck tube pushed down off the chin, slack in the open collar"""
+    return smax(smax(_LOOSE(p), _OPEN_IN(p) + .0010, .003), p[:, 2] - (1.572 + .10 * p[:, 1]), .010)
+
+
+def yoke(inset, outer, inner, rows=10, turns=96):
+    """
+    a knit's neck as a sheet of its own, from over the garment's cut edge (`outer` m round the neck) up to the neck's foot: a
+    smooth collar where the cloth's own edge is as coarse as its cells. `inner`: (radius, how far back its middle is, height,
+    how much higher behind). Quads over (turn, row), closed
+    """
+    a = np.linspace(-np.pi, np.pi, turns, endpoint=False)
+    z = np.arange(1.40, 1.58, .001)
+    lie = []
+    for t in a:
+        under = np.nonzero(body(np.column_stack([np.sin(t) * outer + 0 * z, .004 + np.cos(t) * outer + 0 * z, z]), inset) < 0)[0]
+        lie.append(z[under[-1]] if len(under) else 1.46)
+    lie = np.real(np.fft.ifft(np.fft.fft(lie) * (np.abs(np.fft.fftfreq(turns) * turns) < 7)))
+    radius, back, high, rise = inner
+    foot = np.column_stack([np.sin(a) * outer, .004 + np.cos(a) * outer, lie + .0015])
+    top = np.column_stack([np.sin(a) * radius, back + np.cos(a) * radius, high + rise * np.cos(a) * radius])
+    v = []
+    for t in np.linspace(0, 1, rows + 1):
+        bow = np.array([0, 0, .0035]) * np.sin(np.pi * t)
+        v.append(foot + (top - foot) * t + bow)
+    f = [(r * turns + i, (r + 1) * turns + i, (r + 1) * turns + (i + 1) % turns, r * turns + (i + 1) % turns) for r in range(rows) for i in range(turns)]
+    return np.concatenate(v), np.array(f)
+
+
+TEE_NECK, VEST_NECK = (.0640, .0165, 1.532, .30), (.0790, .0100, 1.557, .22)
+
+
 # ---------------------------------------------------------------- how each is made
 
 def dyed(paint, colour, accent=(.55, .58, .60)):
@@ -210,6 +319,70 @@ def helmet_colour(p):
     return LIME + (WHITE - LIME) * k[:, None]
 
 
+def helmet_paint(p, n):
+    c = dyed(K.helmet, helmet_colour, (.03, .03, .03))(p, n)
+    q = S.head_space(p)
+    shell, pads = _helmet_parts()
+    soft = pads(q) < np.minimum(shell(q), S.helmet_clip(q))
+    c.fill(soft * 1.0, PADS, 0, .12, .6)
+    band, clip = loose_strap(q)
+    c.fill((band < .0009) * 1.0, np.array([.075, .085, .105]), 0, .25, .9)
+    c.fill((clip < .0009) * 1.0, np.array([.020, .020, .022]), 0, .5, PLASTIC)
+    return c
+
+
+def friend_helmet_paint(p, n):
+    return dyed(K.helmet, SLATE, (.03, .03, .03))(p, n)
+
+
+def friend_trousers(p):
+    """orange, black from the shin down inside"""
+    q = C.left(p)
+    guard = K.box(q[:, 0] - .070, p[:, 2] - .120, .050, .110, .012)
+    k = smoothstep(.0008, -.0008, guard)
+    return ORANGE + (VEST - ORANGE) * k[:, None]
+
+
+def red_lens(p, n):
+    """a fire mirror: red, going to amber where it looks up"""
+    c = K.goggle_lens(p, n)
+    up = smoothstep(1.700, 1.760, S.head_space(p)[:, 2])[:, None]
+    c.own = c.own + c.dye[:, None] * (np.array([.62, .045, .012]) * (1 - up) + np.array([.72, .24, .020]) * up)
+    c.dye = np.zeros(len(p))
+    return c
+
+
+def band_paint(p, n):
+    """the tee's neck in a rib, its hems plain"""
+    c = _jersey(len(p), TEE, p, 3)
+    _rib(c, (p[:, 2] > 1.42) * (np.abs(p[:, 0]) < .14), np.arctan2(p[:, 0], p[:, 1]) * .09)
+    return c
+
+
+def yoke_paint(colour, inner):
+    """a knit, its last two centimetres a rib"""
+    def f(p, n):
+        c = _jersey(len(p), colour, p, 3)
+        r = np.hypot(p[:, 0], p[:, 1] - inner[1]) - inner[0]
+        rib = smoothstep(.0190, .0180, r)
+        _rib(c, rib, np.arctan2(p[:, 0], p[:, 1] - inner[1]) * .075)
+        c.h += .5 * MM * rib
+        c.stitches(r - .0220, np.arctan2(p[:, 0], p[:, 1]) * .09, 1)
+        return c
+    return f
+
+
+def vest_yoke(p, n):
+    c = Coat(len(p), tint=0, smooth=.44, weave=.8)
+    c.own[:] = VEST
+    return c
+
+
+def low_collar(p):
+    """the vest's stand collar, a short one"""
+    return smax(S.collar()(p), p[:, 2] - (1.573 + .30 * p[:, 1]), .005)
+
+
 def gaiter(p, n):
     c = K.gaiter(p, n)
     c.own[:], c.dye[:] = np.array([.030, .060, .062]), 0
@@ -231,40 +404,98 @@ def _rib(c, k, s, pitch=2.6 * MM):
     c.shade(k * (wave < -.3), .84)
 
 
-def _top(p, colour, hem, sleeve, cuffed, seed):
-    c = _jersey(len(p), colour, p, seed)
+def tee(p, n):
+    c, hem, sleeve = _jersey(len(p), TEE, p, 3), TEE_HEM, TEE_SLEEVE
     q = C.left(p)
     along, across, behind = C.on_arm(q).T
     hole = K.iso(lambda v: C.arm_share(C.left(v)) - .55, p)
     arm = smoothstep(-.01, .01, C.arm_share(q) - .55)
     c.seam(hole, p[:, 2], stitch=0, width=.7)
-    neck = crew(p)
-    c.seam(neck + .019, np.arctan2(p[:, 0], p[:, 1]) * .09, stitch=1, width=.8)
-    band = smoothstep(-.0195, -.0185, neck)
-    _rib(c, band, np.arctan2(p[:, 0], p[:, 1] - .01) * .085)
-    c.h += .6 * MM * band
     c.stitches(p[:, 2] - hem - .020, p[:, 0] + p[:, 1], 1 - arm)
     c.stitches(p[:, 2] - hem - .024, p[:, 0] + p[:, 1], 1 - arm)
-    if cuffed:
-        cuff = smoothstep(sleeve - .0455, sleeve - .0445, along) * arm
-        c.seam(along - sleeve + .045, behind + across, arm, stitch=0)
-        _rib(c, cuff, np.arctan2(behind, across) * .055)
-    else:
-        c.stitches(along - sleeve + .020, behind + across, arm)
-        c.stitches(along - sleeve + .024, behind + across, arm)
+    c.stitches(along - sleeve + .020, behind + across, arm)
+    c.stitches(along - sleeve + .024, behind + across, arm)
     return c
 
 
-TEE_HEM, TEE_SLEEVE, LONG_HEM = .845, .225, .850
+TEE_HEM, TEE_SLEEVE = .845, .225
 
 
-def tee(p, n):
-    return _top(p, TEE, TEE_HEM, TEE_SLEEVE, False, 3)
+def along_arm(pose, side, p):
+    """
+    points of the pose by his arm: (m past the elbow, negative above it; the turn round it, 0 on the inside of the bend; 0..1
+    how far on its underside). The turn is measured from the line the elbow hinges on, so it runs on unbroken across the bend
+    """
+    shoulder, elbow, wrist = (pose.P[side + b] for b in ("Arm", "ForeArm", "Hand"))
+    up, fore = (v / np.linalg.norm(v) for v in (elbow - shoulder, wrist - elbow))
+    hinge = np.cross(up, fore)
+    hinge /= np.linalg.norm(hinge)
+    past = (p - elbow) @ (up + fore) > 0
+    way = np.where(past[:, None], fore, up)
+    s = ((p - elbow) * way).sum(1)
+    out = p - elbow - way * s[:, None]
+    low = -out[:, 2] / np.maximum(np.linalg.norm(out, axis=1), 1e-6)
+    inside = np.cross(hinge, way)
+    return s, np.arctan2(out @ hinge, (out * inside).sum(1)), np.clip(low, 0, 1)
 
 
-def long_sleeve(p, n):
-    c = _top(p, SLEEVE, LONG_HEM, C.CUFF_AT, True, 6)
-    return c
+CUFF_FROM, CUFF_TO = .205, .246  # m past the elbow
+
+
+def creases(s, a, low, p):
+    """how far a soft knit stands off a bent arm (m): pinched inside the elbow, slack under the arm and stacked over the cuff"""
+    fold = lambda phase: np.abs(np.sin(phase / 2)) ** .8 - .62  # round crests, tight valleys
+    near = lambda at, wide: np.exp(-((s - at) / wide) ** 2)
+    stray = 2.6 * K.noise(p, .050, 21)
+    some = np.clip(.65 + .9 * K.noise(p, .038, 23), .1, 1.3)
+    inside = .5 + .5 * np.cos(a)
+    h = .0052 * inside ** 1.5 * near(0, .060) * fold(np.abs(s) * 2 * np.pi / .030 + 2 * np.abs(a) + stray)
+    h += .0030 * some * near(-.235, .060) * fold(s * 2 * np.pi / .070 + 3 * a + stray)
+    h += .0017 * some * near(-.110, .070) * fold(s * 2 * np.pi / .130 - 3 * a + 1.4 * stray)
+    h += .0026 * some * near(.165, .040) * fold(s * 2 * np.pi / .030 + 2 * a + 1.3 * stray)
+    return h + .0070 * low * near(-.130, .085) + .0035 * near(.180, .022)
+
+
+def sleeve(pose, side):
+    """one side of a knit shirt drawn on him as he stands: from the shoulder and ribs under his vest down a close sleeve to its cuff"""
+    P = pose.P
+    shoulder, elbow, wrist = (P[side + b] for b in ("Arm", "ForeArm", "Hand"))
+    toward = lambda a, b, t: P[a] + (P[b] - P[a]) * t
+    neck, ribs, flank = toward(side + "Arm", "Neck", .32) + [0, .034, .006], toward(side + "Arm", "Spine2", .38), toward(side + "Arm", "Spine1", .42)
+    back = np.array([0, .065, -.01])
+
+    def shape(p):
+        s, a, low = along_arm(pose, side, p)
+        d = smin(capsule(p, shoulder, elbow, .0560, .0465), capsule(p, elbow, wrist, .0465, .0345), .016)
+        d = smin(d, capsule(p, neck, shoulder, .0540, .0560), .030)
+        d = smin(d, smin(capsule(p, ribs, flank, .0720, .0800), capsule(p, ribs + back, flank + back, .0700, .0820), .03), .040) - creases(s, a, low, p)
+        cuff = capsule(p, elbow, wrist, .0400, .0300)
+        return smax(np.where(s > CUFF_FROM - .004, smin(smax(d, s - CUFF_FROM, .008), cuff, .004), d), s - CUFF_TO, .003)
+    return shape
+
+
+def sleeve_weights(pose, side, arm):
+    """the arm's own (`arm`), given over to the chest in from its joint"""
+    def w(p):
+        out = arm(p)
+        chest = smoothstep(-.030, .045, pose.own(side + "Arm", p)[:, 2])[:, None]
+        out = out * (1 - chest)
+        out[:, R.B["Spine2"]] += chest[:, 0]
+        return out
+    return w
+
+
+def sleeve_paint(pose, side):
+    def f(p, n):
+        c = _jersey(len(p), SLEEVE, p, 6)
+        s, a, low = along_arm(pose, side, p)
+        cuff = smoothstep(CUFF_FROM - .001, CUFF_FROM + .001, s)
+        c.tone(1 + np.clip(70 * creases(s, a, low, p), -.22, .10) * (1 - cuff))
+        _rib(c, cuff, a * .034)
+        c.seam(s - CUFF_FROM, a * .035, stitch=0)
+        c.seam(s + .238, a * .055, stitch=1)
+        return c
+    return f
 
 
 def vest(p, n):

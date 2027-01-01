@@ -251,6 +251,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(before, Borrowed(), "nothing leaks out of the room");
         }
 
+        /// <summary>between the middles of the two mugs with their glass touching, and 2 cm (m)</summary>
+        const float MugsTouch = 0.171f;
+
         /// <summary>what each scene has in the room that the others do not, and his hand on it</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator TheLocalIsAtEachOfHisScenes()
@@ -272,6 +275,8 @@ namespace SnowboardAnywhere.Game.App.Tests
                     var held = holds == "pint" ? thing.position : thing.TransformPoint(0, GearRoomShell.ToolGrip, 0);
                     Assert.That((held - grip).magnitude, Is.LessThan(holds == "pint" ? 0.12f : 0.01f), $"{scene}: in his hand");
                 }
+                Assert.NotNull(room.Find("local friend"), $"{scene}: his friend is there too");
+                if (scene == "cheers") yield return Clinks(room);
                 var board = room.Find("wall Board_MountainRepair").GetComponent<Renderer>().bounds.center;
                 Press(Room, Drawing().WorldToViewportPoint(board));
                 yield return Leave();
@@ -279,6 +284,24 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.Zero(Locals(), $"{scene}: his materials went with him");
                 Assert.AreEqual(before, Borrowed(), $"{scene}: nothing leaks out of the room");
             }
+        }
+
+        /// <summary>the two mugs meet glass to glass, and he drinks with his tipped to him and not away</summary>
+        static IEnumerator Clinks(Transform room)
+        {
+            var things = room.GetComponentsInChildren<Transform>();
+            Transform his = things.Single(t => t.name == "pint"), yetis = things.Single(t => t.name == "mug");
+            float nearest = 9, end = Time.time + 90;
+            while (nearest > MugsTouch && Time.time < end)
+            {
+                nearest = Mathf.Min(nearest, Vector3.Distance(his.position, yetis.position));
+                yield return null;
+            }
+            Assert.That(nearest, Is.LessThan(MugsTouch), "the mugs touch");
+            while (Vector3.Angle(his.up, Vector3.up) < 35 && Time.time < end) yield return null;
+            var toHim = things.Single(t => t.name == "local").position - his.position;
+            toHim.y = 0;
+            Assert.That(Vector3.Dot(his.up, toHim.normalized), Is.GreaterThan(0.4f), "tipped to him");
         }
 
         [UnityTest, Timeout(600000)]

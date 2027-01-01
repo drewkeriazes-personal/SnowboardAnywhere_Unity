@@ -12,16 +12,13 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class GearLocal
     {
-        /// <summary>the yeti's mug and his, out from the middle to where they touch (m)</summary>
-        const float YetiMug = 0.158f * GearYeti.Size, OwnMug = 0.158f * GearRoomShell.PintSize;
-        /// <summary>his mug's middle from the bar of its handle, and the way it lies round from the front of his fist (deg)</summary>
-        const float Handle = 0.245f * GearRoomShell.PintSize, HandleTurn = 25;
-        /// <summary>his hand's turn with the mug held out, and at his mouth, where it also tips (deg)</summary>
-        const float OutTurn = -50, MouthTurn = 48, MouthTip = -38;
+        /// <summary>the yeti's mug, out from its middle to where they touch (m)</summary>
+        const float YetiMug = GearRoomShell.MugOut * GearYeti.Size;
         /// <summary>m each way: a stroke of the iron, and where its middle is from where he works; deg: a turn of the driver</summary>
         const float StrokeHalf = 0.20f, StrokeMid = 0.10f, DriverTurn = 32;
 
-        readonly Transform _room, _pint, _tool;
+        readonly Transform _room, _tool;
+        readonly HeldMug _mug;
         readonly LocalScene _scene;
         readonly LocalView _view;
         readonly RoomMix _mix;
@@ -33,19 +30,16 @@ namespace SnowboardAnywhere.Game.App
 
         public GearLocal(Transform room, LocalScene scene, GearRoomShell shell, RoomMix mix, int seed)
         {
-            (_room, _scene, _pint, _tool, _mix) = (room, scene, shell.Pint, shell.Tool, mix);
-            _view = new LocalView(room, scene);
+            (_room, _scene, _tool, _mix) = (room, scene, shell.Tool, mix);
+            _view = new LocalView(room, LocalModel.Of(scene));
             var spot = LocalSpot.Of(scene);
             _view.Root.localPosition = spot.At;
             _view.Root.localRotation = spot.Turn;
             Manners = new LocalManners(scene, seed);
             _random = new System.Random(seed);
-            if (_pint == null) return;
+            if (shell.Pint == null) return;
             Toast = new Toast(seed);
-            var out_ = Quaternion.Euler(0, HandleTurn, 0);
-            _pint.SetParent(_view.LeftGrip, false);
-            _pint.localRotation = out_ * Quaternion.Euler(0, -90, 0);
-            _pint.localPosition = out_ * new Vector3(0, 0, Handle);
+            _mug = new HeldMug(_view, shell.Pint);
         }
 
         /// <summary>what he is doing just now</summary>
@@ -57,11 +51,19 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>drawn: off only to measure what he costs</summary>
         public bool Visible { set => _view.Visible = value; }
 
-        /// <summary>where the mugs touch: between the two seats, nearer the yeti, whose arm is the longer</summary>
-        static Vector3 Touch => GearRoomShell.Seat + new Vector3(-0.72f, 1.15f, -0.33f);
+        /// <summary>where the mugs touch: out in front between the two seats, as far as a man's arm goes</summary>
+        static Vector3 Touch => GearRoomShell.Seat + new Vector3(-0.81f, 1.09f, -0.49f);
         static Vector3 Across => Vector3.ProjectOnPlane(GearRoomShell.Seat - LocalSpot.Of(LocalScene.Cheers).At, Vector3.up).normalized;
         /// <summary>the middle of the yeti's mug as they touch (world)</summary>
         public Vector3 YetiMeets => _room.TransformPoint(Touch + Across * YetiMug);
+
+        Vector3 Meets => _room.TransformPoint(Touch - Across * HeldMug.Out);
+
+        /// <summary>between the two mugs' middles as they touch (m), and as they are</summary>
+        public static float Touching => YetiMug + HeldMug.Out;
+        public float Apart(GearYeti yeti) => Vector3.Distance(_mug.At, yeti.Mug);
+        /// <summary>how far short of the meeting his mug stops, and the yeti's (m)</summary>
+        public (float His, float Yetis) Short(GearYeti yeti) => (Vector3.Distance(_mug.At, Meets), Vector3.Distance(yeti.Mug, YetiMeets));
 
         public void Notice() => Manners.Notice();
 
@@ -95,30 +97,19 @@ namespace SnowboardAnywhere.Game.App
         void Drink(Vector3 rider, GearYeti yeti)
         {
             float raise = Toast.Raise, sip = Mathf.Max(Toast.Sip, Manners.Sip);
-            _view.Turn("Spine", -3 * sip, 0, 0);
+            _view.Turn("Spine", 9 * raise - 3 * sip, 0, 0);
             _view.Turn("Spine1", 0, 12 * raise, 0);
             _view.Turn("Head", -9 * sip, 0, 0);
             // the fire holds his eye, and the company
             var fire = _room.TransformPoint(GearRoomShell.Fire);
             float drift = 0.5f + 0.5f * Mathf.Sin(_time * 0.23f);
             var to = Vector3.Lerp(Vector3.Lerp(fire, yeti.Head, drift), yeti.Head, Toast.Look);
-            float w = Mathf.Max(0.55f * (1 - sip), Toast.Look);
+            float w = Mathf.Max(0.55f, Toast.Look) * (1 - 0.8f * sip);
             _view.LookAt(Vector3.Lerp(to, rider, Manners.Glance), Mathf.Max(w, Manners.Glance));
 
-            var outTurn = Quaternion.Euler(0, OutTurn, 0);
-            var met = _room.TransformPoint(Touch - Across * OwnMug);
-            var out_ = met - _view.Root.rotation * (outTurn * (HandleWay * Handle));
-            // the rim to his lip
-            var mouthTurn = Quaternion.Euler(MouthTip, 0, 0) * Quaternion.Euler(0, MouthTurn, 0);
-            var lip = _view.Eyes + _view.Root.TransformDirection(0, -0.072f, 0.012f);
-            var atMouth = lip - _view.Root.rotation * (Quaternion.Euler(MouthTip, 0, 0) * new Vector3(0, 0.058f, -0.052f))
-                - _view.Root.rotation * (mouthTurn * (HandleWay * Handle));
-            var grip = Vector3.Lerp(Vector3.Lerp(World(_view.RestGrip(true)), out_, raise), atMouth, sip);
-            _view.Reach(true, grip, Quaternion.Slerp(Quaternion.Slerp(Quaternion.identity, outTurn, raise), mouthTurn, sip));
+            _mug.Hold(Meets, raise, sip);
             _view.Reach(false, World(_view.RestGrip(false)), Quaternion.identity);
         }
-
-        static Vector3 HandleWay => Quaternion.Euler(0, HandleTurn, 0) * Vector3.forward;
 
         // ---------------------------------------------------------------- at the desk
 

@@ -129,7 +129,7 @@ def scalp(v, f, rnd, count=26000, under=None):
     """the head of hair; `under` keeps only what shows under a hat (points to keep)"""
     p = scatter(v, f, count, rnd)
     d = hairline(p)
-    k = (d > 0) & (np.abs(p[:, 0]) < .0795)
+    k = (d > 0) & (H.ear(np.column_stack([np.abs(p[:, 0]), p[:, 1:]])) > .003)
     if under is not None:
         k &= under(p)
     p, d = p[k], d[k]
@@ -158,6 +158,9 @@ def on_face(x, z):
     return np.column_stack([x, y, z])
 
 
+BROW_COLOUR = np.array([.066, .037, .022])
+
+
 def brows(rnd, count=620):
     out = []
     b = np.array(BROW)
@@ -171,7 +174,7 @@ def brows(rnd, count=620):
         n = normals(H.head, p)
         up = np.interp(t, [0, .25, .6, 1], [1.1, .35, -.05, -.30]) - off * .25
         comb = np.column_stack([np.full(count, s * 1.0), .5 * x / .05, up])
-        out.append(Locks(p, n, np.full(count, .0080), np.full(count, .0015), comb, np.full(count, .14), np.tile(DARK, (count, 1)), rnd, .15, .12))
+        out.append(Locks(p, n, np.full(count, .0080), np.full(count, .0012), comb, np.full(count, .14), np.tile(BROW_COLOUR, (count, 1)), rnd, .15, .12))
     return out
 
 
@@ -206,8 +209,17 @@ def moustache(rnd, count=1500):
     return [Locks(p, n, np.full(count, .0086), np.full(count, .0027), comb, .22 + .12 * v, c, rnd, .22, .16)]
 
 
-def beard(v, f, rnd, count=0):
-    return []
+def full_beard(v, f, rnd, grows, count=14000):
+    """a short full one, cheeks to throat and over the lip, longest at the chin; `grows`: 0..1 where (skin.beard)"""
+    p = scatter(v, f, count, rnd)
+    k = (grows(p) > .2) & (H.ear(np.column_stack([np.abs(p[:, 0]), p[:, 1:]])) > .003)
+    p = p[k]
+    p = p[thinned(p, np.full(len(p), .0017))]
+    n = normals(H.head, p)
+    chin = np.exp(-(p[:, 0] / .032) ** 2) * smoothstep(1.640, 1.615, p[:, 2])
+    comb = np.column_stack([p[:, 0] * 2, np.full(len(p), -.15), np.full(len(p), -1.0)])
+    c = DARK * 1.15 + (GINGER * .6 - DARK) * rnd.uniform(0, .5, len(p))[:, None] ** 2
+    return Locks(p, n, .0105 + .0085 * chin, np.full(len(p), .0044), comb, .26 + .14 * chin, c, rnd, .22, .22)
 
 
 def locks_png(path, w=1024, h=256, strands=15, seed=3):

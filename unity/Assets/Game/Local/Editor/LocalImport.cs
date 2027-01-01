@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
         /// <summary>-executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect: Resources/Local_*.asset from what is in Model/</summary>
         public static void Collect()
         {
-            foreach (string scene in new[] { "Cheers", "Desk", "Tune" })
+            foreach (string scene in new[] { "Cheers", "Desk", "Tune", "Friend" })
             {
                 string path = $"Assets/Game/Local/Resources/Local_{scene}.asset", from = Folder + "Local_" + scene;
                 var asset = AssetDatabase.LoadAssetAtPath<LocalModel>(path);

@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the bench's top, and the upper face of the board on it, which build_local.py's hands are made for (body_pose.tune)</summary>
         const float BenchTop = 0.905f, BoardTop = 0.985f;
         /// <summary>the bench's middle and the line of the board along it, from him, and where he works on the board</summary>
-        const float BenchX = -0.14f, BenchZ = 0.47f, BoardZ = 0.455f, WorkX = 0.15f;
+        const float BenchX = -0.14f, BenchZ = 0.47f, UnderZ = 0.58f, BoardZ = 0.455f, WorkX = 0.15f;
         /// <summary>the bar of his tool over its foot</summary>
         public const float ToolGrip = 0.105f;
         /// <summary>from one binding's middle to the other's</summary>
@@ -35,7 +35,8 @@ namespace SnowboardAnywhere.Game.Props
                 foreach (int sz in new[] { -1, 1 })
                     Own(Hewn, BenchX + sx * (half - 0.09f), (BenchTop - thick) / 2, BenchZ + sz * (deep / 2 - 0.06f), 0.085f, BenchTop - thick, 0.085f, 0.007f);
             foreach (int sz in new[] { -1, 1 }) Own(Hewn.Times(1.1f), BenchX, BenchTop - thick - 0.05f, BenchZ + sz * (deep / 2 - 0.06f), 2 * half - 0.2f, 0.09f, 0.04f);
-            for (int i = 0; i < 3; i++) Own(Own(Pine), BenchX, 0.22f, BenchZ + 0.13f * (i - 1), 2 * half - 0.12f, 0.024f, 0.125f);
+            // the shelf under it keeps to the back: he stands with his toes and shins under the front
+            for (int i = 0; i < 2; i++) Own(Own(Pine), BenchX, 0.22f, UnderZ + 0.13f * (i - 0.5f), 2 * half - 0.12f, 0.024f, 0.125f);
             // the vises: a cast foot, a post and a rubber pad the board lies on
             foreach (int s in new[] { -1, 1 })
             {
@@ -66,9 +67,9 @@ namespace SnowboardAnywhere.Game.Props
                 Own(Coat.Of(Surface.Rubber, waxes[i], true), 0.50f + 0.012f * (i % 2), BenchTop + 0.016f, 0.33f + 0.085f * i, 0.1f, 0.032f, 0.06f, 0.006f);
             Own(Coat.Of(Surface.Enamel, "#9fc3cf", true), 0.38f, BenchTop + 0.003f, 0.655f, 0.15f, 0.005f, 0.065f, 0.001f);
             _cloth.Rod(_spot.P(-0.80f, BenchTop + 0.045f, 0.60f), _spot.P(-0.60f, BenchTop + 0.045f, 0.64f), 0.045f, 24, GearRoomPaint.Point(GearRoomPaint.Tile.Cream), true);
-            Own(Coat.Of(Surface.Enamel, "#7d2a20", true), -0.55f, 0.22f + 0.115f, BenchZ, 0.42f, 0.2f, 0.22f, 0.008f);
-            Bar(Steel, _spot.P(-0.63f, 0.46f, BenchZ), _spot.P(-0.47f, 0.46f, BenchZ), 0.009f);
-            Own(Own(Pine).Times(0.7f), 0.1f, 0.22f + 0.1f, BenchZ, 0.5f, 0.17f, 0.3f, 0.006f);
+            Own(Coat.Of(Surface.Enamel, "#7d2a20", true), -0.55f, 0.22f + 0.115f, UnderZ, 0.42f, 0.2f, 0.20f, 0.008f);
+            Bar(Steel, _spot.P(-0.63f, 0.46f, UnderZ), _spot.P(-0.47f, 0.46f, UnderZ), 0.009f);
+            Own(Own(Pine).Times(0.7f), 0.1f, 0.22f + 0.1f, UnderZ, 0.5f, 0.17f, 0.22f, 0.006f);
         }
 
         /// <summary>both bindings' discs, each with its four screws, when he is at those: the plates are off to be seen to</summary>

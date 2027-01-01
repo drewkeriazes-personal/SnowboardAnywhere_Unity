@@ -1,7 +1,7 @@
 """
 Builds the local for one scene of the gear room (Blender 5.3, headless):
 
-    blender --background --factory-startup --python build_local.py -- Cheers|Desk|Tune [--quick] [--drape <dir>] [--sheet out.png]
+    blender --background --factory-startup --python build_local.py -- Cheers|Desk|Tune|Friend [--quick] [--drape <dir>] [--sheet out.png]
 
 and writes Local_<Scene>.fbx with its three textures and the locks' own into unity/Assets/Game/Local/Model/. README.md has the steps.
 """
@@ -23,6 +23,7 @@ import clothes as G  # noqa: E402
 import cloth_cut as C  # noqa: E402
 import drape as D  # noqa: E402
 import flesh as F  # noqa: E402
+import gear_shapes  # noqa: E402
 import hair as A  # noqa: E402
 import kit_atlas  # noqa: E402
 import kit_bake as T  # noqa: E402
@@ -38,6 +39,7 @@ from sdf import smoothstep  # noqa: E402
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "unity", "Assets", "Game", "Local", "Model"))
 SIZE = 2048
 QUICK = False
+LIGHT = 1  # the share of its triangles each part keeps
 
 
 def wide(w):
@@ -55,7 +57,7 @@ class Part:
     def __init__(self, name, paint, hv, hf, hp, tris, weights, density=1.0, panels=None, ob="Kit"):
         self.piece = SimpleNamespace(name=name, ob=ob, density=density, mirror=False, static=False, paint=paint)
         self.hv, self.hf, self.hp = hv, hf, hp
-        self.lv, self.lf = P.lighter(hv, hf, tris)
+        self.lv, self.lf = P.lighter(hv, hf, round(tris * LIGHT))
         self.lp = P.nearest_on(hv, hf, hp, self.lv)
         self.hn = T.vertex_normals(hv, hf)
         self.ln, self.pn = P.nearest_on(hv, hf, self.hn, self.lv), T.vertex_normals(self.lp, self.lf)
@@ -102,7 +104,7 @@ class Scene:
 
     def solid(self, name, shape, paint, lo, hi, cell, tris, weights, density=1.0, posed=False, hidden=None, flat=False):
         """a distance field, in the bind pose and carried into his own unless it is `posed` already"""
-        v, q = sdf.surface_nets(H.near(shape, lo, hi), lo, hi, cell * (1.7 if QUICK else 1), relax=2, lam=.3)
+        v, q = sdf.surface_nets(H.near(shape, lo, hi), lo, hi, cell * (1.7 if QUICK and name != "cap" else 1), relax=2, lam=.3)
         f = T.triangles(q)
         if hidden is not None:
             v, f = P.kept(v, f, ~hidden(v)[f].all(1))
@@ -114,12 +116,15 @@ class Scene:
         own[:, R.B["Head"]] += w[:, [B.AT[n] for n in B.FACE_BONES]].sum(1)
         return D.moved(v, R.limit(own), self.m)
 
-    def cloth(self, name, sheet, weights, paint, tris, pin, relief=None, calm=None, panels=None, over=(), lined=None, **hang):
-        """a sheet hung on him in his pose, its folds kept in a file"""
+    def cloth(self, name, sheet, weights, paint, tris, pin, relief=None, calm=None, panels=None, over=(), lined=None, stiff=None, **hang):
+        """a sheet hung on him in his pose, its folds kept in a file. `stiff`: one that stands on its own goes
+        with his trunk unhung, from this shape of its pattern"""
         pattern, quads = sheet
         file = os.path.join(self.cache, f"{self.name}_{name}.npy")
         w = spread.weights(R.limit(weights(pattern)))
-        if os.path.exists(file) and len(np.load(file)) == len(pattern):
+        if stiff:
+            hung = even_rim(quads, self.place(stiff(pattern), wide(weights(pattern))))
+        elif os.path.exists(file) and len(np.load(file)) == len(pattern):
             hung = np.load(file)
         else:
             _, hung = D.drape(name, pattern, quads, w, pin(pattern), [self.body, *over], pose=self.pose.turns(), **hang)
@@ -132,8 +137,57 @@ class Scene:
         if relief is not None:
             hv = hv + T.vertex_normals(hv, hf) * relief(hp)[:, None]
         self.worn.append((pattern, quads, w))
+        self.sewn = (pattern, quads, hung)
         part = Part(name, paint, hv, hf, hp, tris, lambda p: wide(R.limit(weights(p))), panels=panels)
         return self.add(part.lined(lined) if lined else part)
+
+    def bands(self, paint, high=.0165):
+        """the doubled knit sewn round each open edge of the cloth hung last: its neck's rib and its hems"""
+        pattern, quads, hung = self.sewn
+        lift = T.vertex_normals(hung, T.triangles(quads))
+        for loop in rims(quads):
+            near = quads[np.isin(quads, loop).any(1)]
+            middle = hung[np.setdiff1d(near, loop)]
+            n = max(24, round(np.linalg.norm(np.diff(hung[loop], axis=0), axis=1).sum() / .006))
+            on_him, flat, up = (even_loop(a[loop], hung[loop], n) for a in (hung, pattern, lift))
+            along = np.roll(on_him, -1, 0) - np.roll(on_him, 1, 0)
+            into = T.unit(np.cross(along, up))
+            inner = np.array([middle[np.linalg.norm(middle - x, axis=1).argmin()] for x in on_him])
+            into *= np.sign(((inner - on_him) * into).sum())
+            up = T.unit(up)
+            # across it: over the cloth, round the edge, and back inside
+            rows = [(high, .0006), (high - .002, .0026), (high * .5, .0030), (0, .0028), (-.0042, .0016), (-.0046, -.0008), (-.002, -.0032), (high * .6, -.0036)]
+            v = np.concatenate([on_him + into * s + up * t for s, t in rows])
+            p = np.concatenate([flat + [0, 0, .0001 * k] for k in range(len(rows))])
+            i, j = np.arange(n), (np.arange(n) + 1) % n
+            q = np.concatenate([np.column_stack([r * n + i, r * n + j, (r + 1) * n + j, (r + 1) * n + i]) for r in range(len(rows) - 1)])
+            f = T.triangles(q)
+            if (T.vertex_normals(v, f)[2 * n:3 * n] * up).sum() < 0:
+                f = f[:, ::-1]
+            self.add(Part("band", paint, v, f, p, len(f), lambda p: wide(R.limit(C.w_jacket(p)))))
+
+    def yoke(self, inset, outer, inner, paint, laid=True):
+        """a knit's neck (clothes.yoke), carried into his pose and `laid` at its foot on the cloth hung last"""
+        v, q = G.yoke(inset, outer, inner)
+        v, f = P.finer(v, q, 1, True)
+        w = lambda p: wide(R.limit(C.w_jacket(p)))
+        at = self.place(v, w(v))
+        if laid:
+            cloth = self.parts[-1]
+            bvh, n = T.tree(cloth.hv, cloth.hf), T.vertex_normals(cloth.hv, cloth.hf)
+            hit = [bvh.find_nearest(x) for x in at.tolist()]
+            on_it = np.array([h[0][:] for h in hit]) + n[cloth.hf[[h[2] for h in hit]]].mean(1) * .0022
+            up = (outer - np.hypot(v[:, 0], v[:, 1] - .004)) / (outer - inner[0])
+            at += (on_it - at) * smoothstep(.62, .36, up)[:, None]
+        part = Part("yoke", paint, at, f, v, 2400, w)
+        return self.add(part.lined(lambda p: np.hypot(p[:, 0], p[:, 1] - inner[1]) < inner[0] + .016, .0025))
+
+    def chest(self):
+        """the skin in a tee's neck: his neck's foot and the tops of his shoulders"""
+        v, q, w = self.body
+        v, f = P.finer(v, q[((np.abs(v[:, 0]) < .100) & (v[:, 2] > 1.38))[q].all(1)], 1)
+        w = lambda p: wide(R.limit(C.w_jacket(p)))
+        self.add(Part("chest", G.fleshed(lambda p: skin.head(p, 0)), self.place(v, w(v)), f, v, 900, w))
 
     def seat(self):
         """what he sits on, slid in under him from behind as he sits down: a collider for drape()"""
@@ -145,7 +199,7 @@ class Scene:
 
     # ---------------------------------------------------------------- himself
 
-    def head(self, stubble, hidden=None):
+    def head(self, stubble, hidden=None, beard=False):
         def w(p):
             out = wide(R.w_head_skin(p))
             q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
@@ -154,7 +208,10 @@ class Scene:
             out *= (1 - lid)[:, None]
             out[:, B.AT["LeftLid"]], out[:, B.AT["RightLid"]] = lid * (p[:, 0] > 0), lid * (p[:, 0] <= 0)
             return out
-        self.solid("head", H.head, G.fleshed(lambda p: skin.head(p, stubble)), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, w, 2.7, hidden=hidden)
+        def paint(p):
+            c, smooth, h = skin.head(p, stubble, (A.hairline, A.BROWN))
+            return skin.mix(c, A.DARK, .88 * skin.full(p)) if beard else c, smooth, h
+        self.solid("head", H.head, G.fleshed(paint), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, w, 2.7, hidden=hidden)
         both = lambda p: H.eyes(np.column_stack([np.abs(p[:, 0]), p[:, 1:]]))
         eye = lambda p: np.where((p[:, 0] > 0)[:, None], on("LeftEye")(p), on("RightEye")(p))
         v, q = sdf.surface_nets(both, H.EYE * [-1, 1, 1] - .016, H.EYE + .016, .0006 if not QUICK else .001, relax=2)
@@ -162,7 +219,7 @@ class Scene:
         v, f = P.kept(v, f, (v[f][:, :, 1] < H.EYE[1] + .002).any(1))
         self.add(Part("eyes", eye_paint, self.pose.carry("Head", v), f, v, 900, eye, 2.6))
 
-    def hair(self, rnd, kind, under=None, stache=False):
+    def hair(self, rnd, kind, under=None, stache=False, beard=False):
         v, q = sdf.surface_nets(H.near(H.head, (-.11, -.135, 1.56), (.11, .13, 1.85)), (-.11, -.135, 1.56), (.11, .13, 1.85), .0025)
         f = T.triangles(q)
         near = H.near(H.head, (-.15, -.18, 1.48), (.15, .18, 1.92), .004)
@@ -170,6 +227,8 @@ class Scene:
         sets += [(x, 2, 2, 0) for x in A.brows(rnd)] + [(x, 1, 2, 0) for x in A.lashes(rnd)]
         if stache:
             sets += [(x, 2, 2, .1) for x in A.moustache(rnd)]
+        if beard:
+            sets.append((A.full_beard(v, f, rnd, skin.full), 2, 2, .2))
         for locks, segs, cols, fall in sets:
             self.locks.append(locks.grow(near, segs, .0006, fall, cols))
 
@@ -192,7 +251,7 @@ def eye_paint(p, n):
     q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
     r, a, front = np.hypot(q[:, 0], q[:, 2]), np.arctan2(q[:, 2], q[:, 0]), q[:, 1] < 0
     c.own[:] = np.array([.60, .55, .51])
-    c.fill(smoothstep(.007, .013, np.abs(q[:, 0])), np.array([.55, .36, .31]))
+    c.fill(smoothstep(.007, .013, np.abs(q[:, 0])), np.array([.56, .44, .39]))
     fibre = .75 + .25 * np.sin(a * 46 + 3 * np.sin(a * 7)) * smoothstep(.002, .004, r)
     iris = np.array([.115, .050, .020]) * (fibre * (1.25 - .75 * smoothstep(.0038, .0062, r)))[:, None]
     k = (smoothstep(.0063, .0058, r) * front)[:, None]
@@ -206,17 +265,17 @@ HEAD = on("Head")
 
 def cheers(s):
     seat = [s.seat()]
-    boots(s, G.dyed(K.boots, (.030, .032, .038)))
+    boots(s, lambda p, n: gear_shapes.paint_boot(C.left(p), n), lambda p: gear_shapes.boot(C.left(p)))
     s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(G.trousers, G.trouser_colour), 7000,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, over=seat, grow=.03,
             bend=26, weight=.8, lined=P.edge_pants)
-    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(G.shell, G.shell_colour), 9000, jacket_pin, panels=trunk_and_arms, over=seat + s.worn[-1:], grow=.024,
-            bend=14, lined=P.edge_jacket)
-    s.solid("collar", S.collar(), G.dyed(K.collar, G.NAVY), (-.13, -.14, 1.44), (.13, .14, 1.65), .0022, 800, lambda p: wide(P.w_collar(p)))
+    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(G.shell, G.shell_colour), 9000, jacket_pin, panels=trunk_and_arms, over=seat + s.worn[-1:], grow=.014,
+            bend=20, lined=P.edge_jacket)
+    s.solid("collar", G.open_collar, G.open_collar_paint, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100, lambda p: wide(P.w_collar(p)))
     s.solid("hood", S.hood(), G.dyed(K.hood, G.NAVY), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
-    s.solid("gaiter", S.gaiter(), G.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0022, 800, lambda p: wide(P.w_collar(p)))
+    s.solid("gaiter", G.loose_gaiter, G.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0022, 800, lambda p: wide(P.w_collar(p)))
     edge = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p))
-    s.solid("helmet", S.helmet(), G.dyed(K.helmet, G.helmet_colour, (.03, .03, .03)), (-.13, -.15, 1.55), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
+    s.solid("helmet", G.helmet, G.helmet_paint, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
     up = tipped(34, .0155, .012)
     s.solid("frame", lambda p: S.goggle_frame()(up(p)), lambda p, n: G.dyed(K.goggle_frame, (1, 1, 1))(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 1400, HEAD, 1.1)
     s.solid("lens", lambda p: S.goggle_lens()(up(p)), lambda p, n: G.lens(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 600, HEAD, 1.4)
@@ -229,9 +288,11 @@ def desk(s):
     seat = [s.seat()]
     s.cloth("joggers", G.jogger_sheet(), R.w_pants, G.joggers, 6500,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8 * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=seat, grow=.035, bend=7, weight=.9)
-    s.cloth("tee", G.top_sheet(.018, G.TEE_HEM, G.TEE_SLEEVE), C.w_jacket, G.tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
-            over=s.worn[-1:], grow=.020, bend=6, mass=.2,
+    s.cloth("tee", G.tee_sheet(), C.w_jacket, G.tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
+            over=s.worn[-1:], calm=soft, grow=.012, bend=9, mass=.2,
             lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:, 2] < G.TEE_HEM + .04))
+    s.bands(G.band_paint)
+    s.chest()
     s.solid("slippers", G.slippers, G.slipper_paint, (-.17, -.235, -.03), (.17, .10, .14), .0016, 2600, lambda p: wide(R.w_boots(p)), 1.1)
     s.head(.60, hidden=lambda p: p[:, 2] < 1.47)
     s.hair(np.random.default_rng(1), True)
@@ -244,21 +305,104 @@ def tune(s):
     s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, G.TAN), 7000,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=16,
             weight=.8, lined=P.edge_pants)
-    s.cloth("long_sleeve", G.top_sheet(.016, G.LONG_HEM, C.CUFF_AT), C.w_jacket, G.long_sleeve, 7500,
-            lambda p: np.maximum(smoothstep(-.022, -.004, G.crew(p)), .8 * (C.on_arm(C.left(p))[:, 0] > C.CUFF_AT - .03)), panels=trunk_and_arms,
-            over=s.worn[-1:], grow=.030, bend=5, mass=.2, lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > C.CUFF_AT - .035) & (P.trunk(p) < .5))
-    s.cloth("vest", G.vest_sheet(), C.w_jacket, G.vest, 7000, lambda p: smoothstep(-.022, -.006, C.neck_cut(p)), G.baffles,
-            panels=lambda c: (c[:, 1] > 0) * 1, over=s.worn[-1:], grow=.014, bend=22,
+    for side in ("Left", "Right"):
+        line = np.array([s.pose.P[n] for n in (side + "Arm", side + "ForeArm", side + "Hand", "Neck", "Spine1")])
+        s.solid("sleeve", G.sleeve(s.pose, side), G.sleeve_paint(s.pose, side), line.min(0) - .08, line.max(0) + .08, .0018, 4200,
+                G.sleeve_weights(s.pose, side, F.weights(s.pose, side)), posed=True)
+    s.yoke(.022, .106, G.TEE_NECK, G.yoke_paint(G.SLEEVE, G.TEE_NECK), laid=False)
+    s.cloth("vest", G.vest_sheet(), on_trunk, G.vest, 7000, lambda p: smoothstep(-.022, -.006, C.neck_cut(p)), G.baffles,
+            panels=lambda c: (c[:, 1] > 0) * 1, stiff=G.settled,
             lined=lambda p: (G.armhole(p) > -.05) | (p[:, 2] < G.VEST_HEM + .05))
-    s.solid("collar", S.collar(), G.vest_collar, (-.13, -.14, 1.44), (.13, .14, 1.65), .0022, 900, lambda p: wide(P.w_collar(p)))
+    s.yoke(.001, .128, G.VEST_NECK, G.vest_yoke)
+    s.solid("collar", G.low_collar, G.vest_collar, (-.13, -.14, 1.44), (.13, .14, 1.65), .0022, 900, lambda p: wide(P.w_collar(p)))
     s.solid("cap", G.cap, G.cap_paint, (-.11, -.14, 1.66), (.11, .22, 1.87), .0012, 3400, HEAD, 1.2)
     s.head(.60, hidden=lambda p: (G.cap_edge(p) > .045) | (p[:, 2] < 1.47))
     s.hair(np.random.default_rng(1), True, under=lambda p: (G.cap_edge(p) < -.002) | (np.hypot(p[:, 0], (G.cap_edge(p) - .016)) < .026) & (p[:, 1] < 0))
     s.hands()
 
 
-def boots(s, paint):
-    s.solid("boots", S.boots(), paint, (-.18, -.24, -.05), (.18, .13, .31), .0018, 4400, lambda p: wide(R.w_boots(p)), .9)
+def friend(s):
+    """the local's friend, seen across the room: dark helmet, goggles down, a full beard, black jacket and orange trousers"""
+    boots(s, G.dyed(K.boots, (.42, .43, .45)))
+    s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, G.friend_trousers), 7000,
+            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief, panels=legs, grow=.03, bend=20,
+            weight=.8, lined=P.edge_pants)
+    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(K.jacket, G.VEST * 1.2), 9000, jacket_pin, panels=trunk_and_arms, over=s.worn[-1:], grow=.014,
+            bend=20, lined=P.edge_jacket)
+    s.solid("collar", G.open_collar, G.vest_yoke, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100, lambda p: wide(P.w_collar(p)))
+    s.solid("hood", S.hood(), G.dyed(K.hood, G.VEST * 1.2), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
+    s.solid("gaiter", G.loose_gaiter, G.gaiter, (-.1, -.12, 1.47), (.1, .11, 1.63), .0022, 800, lambda p: wide(P.w_collar(p)))
+    edge = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p))
+    s.solid("helmet", S.helmet(), G.friend_helmet_paint, (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
+    s.solid("strap", S.goggle_strap(), G.dyed(K.goggle_strap, (.02, .02, .022)), (-.14, -.04, 1.68), (.14, .19, 1.80), .0013, 500, HEAD)
+    s.solid("frame", S.goggle_frame(), G.dyed(K.goggle_frame, (.02, .02, .022)), (-.15, -.15, 1.65), (.15, .07, 1.80), .0013, 1300, HEAD, 1.1)
+    s.solid("lens", S.goggle_lens(), G.red_lens, (-.15, -.15, 1.66), (.15, .05, 1.79), .0013, 420, HEAD, 1.4)
+    s.head(.95, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.50), beard=True)
+    s.hair(np.random.default_rng(5), True, under=lambda p: edge(p) < -.003, beard=True)
+    s.hands()
+
+
+def _eased(v, a, b, held, rounds):
+    """points drawn toward the middle of their neighbours (edges a to b and back), the `held` ones left"""
+    a, b = np.concatenate([a, b]), np.concatenate([b, a])
+    n = np.bincount(a, minlength=len(v))[:, None]
+    for _ in range(rounds):
+        near = np.stack([np.bincount(a, v[b, k], len(v)) for k in range(3)], 1) / np.maximum(n, 1)
+        v = np.where(held[:, None] | (n == 0), v, v + .6 * (near - v))
+    return v
+
+
+def even_rim(quads, v, rounds=12):
+    """a garment's cut edges run smooth, as sewn ones do"""
+    a, b = quads.ravel(), np.roll(quads, -1, 1).ravel()
+    key = np.minimum(a, b).astype(np.int64) * len(v) + np.maximum(a, b)
+    _, at, times = np.unique(key, return_index=True, return_counts=True)
+    at = at[times == 1]
+    return _eased(v, a[at], b[at], np.zeros(len(v), bool), rounds)
+
+
+def rims(quads):
+    """a sheet's open edges, each as its points in order"""
+    a, b = quads.ravel(), np.roll(quads, -1, 1).ravel()
+    edges = set(zip(a.tolist(), b.tolist()))
+    after = {i: j for i, j in edges if (j, i) not in edges}
+    loops = []
+    while after:
+        at, loop = next(iter(after)), []
+        while at in after:
+            loop.append(at)
+            at = after.pop(at)
+        loops.append(np.array(loop))
+    return loops
+
+
+def even_loop(a, along, n, waves=7):
+    """`n` values round a closed line, evenly by its length, with only its broad bends kept"""
+    step = np.linalg.norm(np.roll(along, -1, 0) - along, axis=1)
+    s = np.concatenate([[0], np.cumsum(step)])
+    t = np.arange(n) * s[-1] / n
+    v = np.column_stack([np.interp(t, s, np.append(a[:, k], a[0, k])) for k in range(3)])
+    return np.real(np.fft.ifft(np.fft.fft(v, axis=0) * (np.abs(np.fft.fftfreq(n) * n) < waves)[:, None], axis=0))
+
+
+def soft(p, quads, hung):
+    """a worn knit: its finest creases fallen out, and its shoulders let down onto his"""
+    rim = np.bincount(quads.ravel(), minlength=len(hung)) < 4
+    hung = _eased(even_rim(quads, hung), quads.ravel(), np.roll(quads, -1, 1).ravel(), rim, 7)
+    return hung + G.settled(p) - p
+
+
+def on_trunk(p):
+    """a jacket's weights with its arms' given to the chest"""
+    w = C.w_jacket(p).copy()
+    arms = [i for n, i in R.B.items() if "Arm" in n or "Hand" in n or "Shoulder" in n]
+    w[:, R.B["Spine2"]] += w[:, arms].sum(1)
+    w[:, arms] = 0
+    return w
+
+
+def boots(s, paint, shape=None):
+    s.solid("boots", shape or S.boots(), paint, (-.18, -.24, -.05), (.18, .13, .31), .0018, 4400, lambda p: wide(R.w_boots(p)), .9)
 
 
 def jacket_pin(p):
@@ -370,17 +514,18 @@ WEAVE = .05  # m, one repeat of the rider's weave (RiderKit_Detail)
 
 
 def main():
-    global QUICK
+    global QUICK, LIGHT
     args = sys.argv[sys.argv.index("--") + 1:]
     name, t0 = args[0], time.time()
-    QUICK = "--quick" in args
+    QUICK = "--quick" in args or name == "Friend"  # he stands at the back of the room
+    LIGHT = .55 if name == "Friend" else 1
     cache = args[args.index("--drape") + 1] if "--drape" in args else os.path.join(HERE, "drapes")
     os.makedirs(cache, exist_ok=True)
     out = args[args.index("--out") + 1] if "--out" in args else OUT
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = Scene(name, cache)
-    {"Cheers": cheers, "Desk": desk, "Tune": tune}[name](s)
+    {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend}[name](s)
     print(f"made in {time.time() - t0:.0f}s", flush=True)
     size = SIZE // 2 if QUICK else SIZE
     texels, lining = kit_atlas.pack(s.parts, size)

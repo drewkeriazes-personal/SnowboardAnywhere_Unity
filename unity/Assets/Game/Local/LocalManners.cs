@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.Local
         const float SipFirst = 20, SipLeast = 17, SipMost = 27, Raise = 1.1f, Drink = 1.2f, Lower = 1.3f;
         /// <summary>s he takes to change what his hands are at, and a stroke along the board and back</summary>
         const float Shift = 0.28f;
+        /// <summary>and to lift his tool: off the board before his eyes are (s)</summary>
+        const float LiftShift = 0.17f;
         const float WaxTime = 4.2f, TurnTime = 1.3f;
         /// <summary>strokes before he lifts the tool and looks his work over, and for how long (s)</summary>
         const int Strokes = 4;
@@ -44,12 +46,13 @@ namespace SnowboardAnywhere.Game.Local
         /// <summary>a toast is on: he starts nothing of his own</summary>
         public bool Held { get; set; }
         /// <summary>neither drinking nor looking over</summary>
-        public bool Free => Sip == 0 && _look < 0;
+        public bool Free => Sip == 0 && (_look < 0 || Waits);
+        /// <summary>a change he will look at once the toast is done: one he had begun on he finishes, or the toast would wait for ever</summary>
+        bool Waits => Held && _look == 0;
 
-        /// <summary>something changed on the rider: he looks over, or keeps looking</summary>
+        /// <summary>something changed on the rider: he looks over, or keeps looking; in a toast, once it is done</summary>
         public void Notice()
         {
-            if (Held) return;
             if (_look < 0) _look = 0;
             else if (_look > Notices + Turn) _look = Notices + Turn;
         }
@@ -75,7 +78,7 @@ namespace SnowboardAnywhere.Game.Local
 
         void Glances(float dt)
         {
-            if (_look >= 0 && Sip == 0) _look += dt;
+            if (_look >= 0 && Sip == 0 && !Waits) _look += dt;
             float on = _look - Notices, off = on - Turn - Looks;
             Glance = _look < 0 || on <= 0 ? 0 : Ease(off > 0 ? 1 - off / Back : on / Turn);
             if (off >= Back) _look = -1;
@@ -110,7 +113,7 @@ namespace SnowboardAnywhere.Game.Local
             if (_look < Notices) _work = (_work + dt) % round; // he stops where he is to look up
             float at = Math.Min(_work, Strokes * stroke);
             Stroke = -(float)Math.Cos(2 * Math.PI * at / stroke);
-            Lifted = Toward(Lifted, _work > Strokes * stroke || _look >= Notices ? 1 : 0, dt, Shift);
+            Lifted = Toward(Lifted, _work > Strokes * stroke || _look >= Notices ? 1 : 0, dt, LiftShift);
         }
 
         /// <summary>eased to `to`, all but there in three times `lag` (s)</summary>

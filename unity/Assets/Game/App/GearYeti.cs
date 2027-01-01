@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.App
         public bool Free => _manners.Free;
         /// <summary>his head (world)</summary>
         public Vector3 Head => _view[MonsterView.MB.Head].position;
+        /// <summary>the middle of his mug (world)</summary>
+        public Vector3 Mug => _view.MugHand.position;
         /// <summary>drawn: off only to measure what he costs</summary>
         public bool Visible { set => _view.visible = value; }
 

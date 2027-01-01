@@ -5,8 +5,8 @@ Frame: rider_model's (Blender, metres, facing -y, x to his left, z up), on the r
 helmet and goggles (kit_shapes.py) fit him.
 
 The proportions are ratios measured off several photos of a real person, by eye and ruler, scaled by 63 mm between the
-pupils. Seen from the front: face width at the cheekbones 2.2 eye spacings, at the mouth 1.87; eye to chin 1.94, eye to the
-nose's base 0.80, eye to mouth 1.19, eye to hairline 1.10; nose 0.58 wide, mouth 0.83, moustache 1.1. No photo is in the repo.
+pupils. Seen from the front: face width at the cheekbones 2.2 eye spacings, at the mouth 1.85; eye to chin 1.84, eye to the
+nose's base 0.76, eye to mouth 1.12, eye to hairline 1.10; nose 0.58 wide, mouth 0.83, moustache 1.1. No photo is in the repo.
 """
 import os
 import sys
@@ -23,9 +23,9 @@ LID = .0139  # the lids' outside, from the same middle
 MOUTH_Z = 1.6435
 
 # front half of the head by height: (z, cx, cy, left, right, front, back)
-FACE = [(1.586, 0, 0, .018, .018, .072, .03), (1.594, 0, 0, .0335, .0335, .0850, .03), (1.604, 0, 0, .0450, .0450, .0905, .03),
-        (1.616, 0, 0, .0538, .0538, .0895, .03), (1.630, 0, 0, .0592, .0592, .0870, .04), (1.645, 0, 0, .0624, .0624, .0880, .04),
-        (1.662, 0, 0, .0646, .0646, .0880, .05), (1.680, 0, 0, .0664, .0664, .0870, .05), (1.700, 0, 0, .0682, .0682, .0850, .05),
+FACE = [(1.595, 0, 0, .012, .012, .060, .03), (1.601, 0, 0, .0250, .0250, .0745, .03), (1.609, 0, 0, .0365, .0365, .0825, .03),
+        (1.619, 0, 0, .0462, .0462, .0850, .03), (1.631, 0, 0, .0535, .0535, .0852, .04), (1.645, 0, 0, .0588, .0588, .0870, .04),
+        (1.662, 0, 0, .0630, .0630, .0880, .05), (1.680, 0, 0, .0660, .0660, .0872, .05), (1.700, 0, 0, .0680, .0680, .0855, .05),
         (1.718, 0, 0, .0690, .0690, .0860, .05), (1.736, 0, 0, .0692, .0692, .0905, .05), (1.755, 0, 0, .0700, .0700, .0912, .05),
         (1.772, 0, 0, .0665, .0665, .0850, .05), (1.786, 0, 0, .0560, .0560, .0720, .05)]
 
@@ -38,7 +38,7 @@ NOSE = [(1.6690, 0, -.0800, .0140, .0140, .0285, .01), (1.6760, 0, -.0800, .0138
 
 def under_jaw(p):
     """over 0 below the jaw's line, from the chin up to the ear"""
-    return (1.5905 + .50 * np.maximum(p[:, 1] + .078, 0) - p[:, 2]) / 1.12
+    return (1.6010 + .40 * np.maximum(p[:, 1] + .066, 0) - p[:, 2]) / 1.08
 
 
 def ear(p):
@@ -78,12 +78,12 @@ def lids(p, close=0.0):
 
 def head(p):
     s = np.column_stack([np.abs(p[:, 0]), p[:, 1:]])
-    face = smax(Loft(FACE, n=2.25, cap=(True, True), round_r=.014)(p), under_jaw(p), .014)
+    face = smax(Loft(FACE, n=2.25, cap=(True, True), round_r=.014)(p), under_jaw(p), .020)
     skull = ellipsoid(p, (0, .012, 1.7385), (.0755, .1020, .0885))
     d = smin(face, skull, .030)
-    d = smin(d, capsule(s, (.0575, .0060, 1.6500), (.0300, -.0620, 1.6070), .0120, .0120), .020)  # the jaw's edge
-    d = smin(d, ellipsoid(s, (.0425, -.0500, 1.6930), (.0200, .0280, .0140)), .030)  # the cheekbone
-    d = smin(d, ellipsoid(p, (0, -.0800, 1.6060), (.0270, .0150, .0155)), .014)  # a broad round chin
+    d = smin(d, capsule(s, (.0560, .0060, 1.6540), (.0240, -.0560, 1.6190), .0115, .0115), .024)  # the jaw's edge
+    d = smin(d, ellipsoid(s, (.0420, -.0490, 1.6900), (.0195, .0270, .0170)), .034)  # the cheekbone
+    d = smin(d, ellipsoid(p, (0, -.0735, 1.6165), (.0205, .0140, .0135)), .018)  # a small round chin, no further out than the lip
     d = smin(d, ellipsoid(p, (0, -.0735, 1.6480), (.0340, .0205, .0240)), .014)  # the teeth's curve
     d = smin(d, capsule(s, (.0090, -.0880, 1.7310), (.0450, -.0745, 1.7345), .0078, .0062), .012)  # the brow's ridge
 
@@ -107,7 +107,7 @@ def head(p):
     lower = capsule(s, (.0, -.0945, 1.6390), (.0215, -.0850, 1.6420), .0049, .0018)
     d = smin(d, smin(upper, lower, .0010), .0045)
     d = smax(d, -ellipsoid(p, (0, -.1025, 1.6570), (.0030, .0065, .0070)), .0045)  # under the nose
-    d = smax(d, -ellipsoid(p, (0, -.1000, 1.6265), (.0160, .0085, .0050)), .0070)  # under the lower lip
+    d = smax(d, -ellipsoid(p, (0, -.0985, 1.6295), (.0150, .0080, .0042)), .0070)  # under the lower lip
     fold = capsule(s, (.0200, -.0940, 1.6700), (.0320, -.0790, 1.6420), 0)
     d = d + .0008 * np.exp(-(fold / .0055) ** 2)
     line = np.exp(-((p[:, 2] - MOUTH_Z + 1.2 * p[:, 0] ** 2) / .0010) ** 2) * smoothstep(.0270, .0210, s[:, 0])
@@ -119,7 +119,8 @@ def head(p):
                  (1.61, 0, .022, .0485, .0485, .0550, .0590), (1.68, 0, .026, .0480, .0480, .0530, .0610)], n=2.05, cap=(False, True))(p)
     neck = smin(neck, capsule(s, (.0530, .0240, 1.6450), (.0140, -.0270, 1.4700), .0095), .018)
     neck = smin(neck, ellipsoid(p, (0, -.0340, 1.5640), (.0095, .0095, .0150)), .012)
-    d = smin(d, neck, .013)
+    neck = smin(neck, capsule(p, (0, -.0520, 1.6180), (0, -.0300, 1.5960), .0150, .0200), .022)  # the soft of the throat
+    d = smin(d, neck, .024)
     return smin(d, ear(s), .0050)
 
 

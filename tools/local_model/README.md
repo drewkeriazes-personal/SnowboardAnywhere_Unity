@@ -3,7 +3,7 @@
 The man in the gear room, built by script in Blender 5.3 and posed by `unity/Assets/Game/Local/`. No scan, download or photo is in it: his face is a distance field whose numbers were read off photos that stay out of this repo.
 
 ```
-blender --background --factory-startup --python tools/local_model/build_local.py -- Cheers|Desk|Tune [--quick] [--drape dir] [--out dir] [--sheet path]
+blender --background --factory-startup --python tools/local_model/build_local.py -- Cheers|Desk|Tune|Friend [--quick] [--drape dir] [--out dir] [--sheet path]
 Unity -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect
 ```
 
@@ -14,13 +14,17 @@ The first writes `Local_<Scene>.fbx`, its colour, normal and mask maps and `Loca
 | `head_shape.py` | His skull, face, ears and eyes as one distance field, with the measured proportions beside it |
 | `skin.py` | Skin colour, pores, stubble |
 | `hair.py` | Hair, brows, lashes and moustache: locks combed over the head, and the picture they share |
-| `body_pose.py` | The three poses, on the rider's bones plus fingers, eyes and lids, and the grips the game reaches with |
+| `body_pose.py` | The three poses and his friend's, on the rider's bones plus fingers, eyes and lids, and the grips the game reaches with |
 | `flesh.py` | Hands and bare arms |
 | `clothes.py` | Patterns, slippers, cap, headphones, and how each garment is sewn and coloured |
 | `build_local.py` | Hangs the cloth on the pose, unwraps, bakes and exports |
 | `sheet.py`, `look.py` | The review renders |
 
 What it takes from `tools/rider_model/`: the jacket and pants patterns, the cloth solver, the helmet, goggles and boots, the atlas and the bake. So a change there can change him: build a scene and look.
+
+**His friend** (`Friend`) is the same man underneath with a beard, goggles and other clothes, always built at the `--quick` size.
+
+**Not every garment hangs.** A knit sleeve hung by the solver crumples on a bent arm, so the long sleeve is a distance field on the posed arm, its folds placed where a sleeve gathers; the vest stands by itself; a hung tee gets its neck and hems sewn on after (`Scene.bands`), because the cloth's own edge is as coarse as its cells.
 
 **His rest is the pose he is seen in.** The cloth hangs and the folds are baked there, so the game only moves him a little from it. A new scene is a new pose and a new build, not an animation.
 
