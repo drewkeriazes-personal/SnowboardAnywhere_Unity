@@ -42,6 +42,8 @@ namespace SnowboardAnywhere.Game.People
         const double RaceM = 12, LostM = 70, LostS = 5, RaceS = 75;
         /// <summary>to get from one side of the player's strip to the other he needs about this long (s)</summary>
         const double OverS = 4.5;
+        /// <summary>in front with the player coming, the near side wins: each metre across counts this much against a side</summary>
+        const double OverCost = 1.5;
         /// <summary>racing, he cuts across again about this often (s), and stops for it when the player would be on him this soon (s)</summary>
         const double AgainS = 9, TooSoonS = 1.4;
         /// <summary>a swerve is answered from this far off (s), with this much between two bodies (m) past a touch</summary>
@@ -154,7 +156,11 @@ namespace SnowboardAnywhere.Game.People
             }
             // whatever he was doing in front, the player coming up on him comes first
             double comes = _pAlong - Along;
-            if (Phase >= MatePhase.Show && Ahead > 0 && Ahead < 5 + OverS * Math.Max(0, comes) && comes > 0.5) { _slashT = 0; MakeWay(); }
+            if (Phase >= MatePhase.Show && Ahead > 0 && Ahead < 5 + OverS * Math.Max(0, comes) && comes > 0.5)
+            {
+                _slashT = 0;
+                MakeWay();
+            }
         }
 
         double Middle()
@@ -206,7 +212,7 @@ namespace SnowboardAnywhere.Game.People
             double right = hi - LaneOn(1), left = LaneOn(-1) - lo;
             if (right < 0 && left < 0) return 0;
             double Score(double spare, int side) => spare < 0 ? double.NegativeInfinity
-                : 4 / (1 + spare) + (side == _side ? 3 : 0) - 0.3 * Math.Abs(LaneOn(side) - Track.Off)
+                : 4 / (1 + spare) + (side == _side ? 3 : 0) - (Ahead > 0 ? OverCost : 0.3) * Math.Abs(LaneOn(side) - Track.Off)
                 - (Math.Abs(Ahead) < 4 && side * Right < 0 ? 20 : 0); // beside the player already: never back across him
             return Score(right, 1) >= Score(left, -1) ? 1 : -1;
         }

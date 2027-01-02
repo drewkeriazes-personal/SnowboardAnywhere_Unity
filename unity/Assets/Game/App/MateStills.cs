@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// `-meetStills &lt;dir&gt;`: a scripted ride down the run at the start (-x -y pick another) at a fixed 60 frames a second in the chase
     /// camera, until the fast locals have been by <see cref="Meetings"/> times. While one is near it saves a picture every sixth frame
-    /// as `0123.png`, and a row for each of them and frame in `meet.csv`. Exit code 1 when nobody came, or the rider was hit.
+    /// as `00123.png`, and a row for each of them and frame in `meet.csv`. Exit code 1 when nobody came, or the rider was hit.
     /// </summary>
     sealed class MateStills
     {
@@ -87,9 +87,9 @@ namespace SnowboardAnywhere.Game.App
                 if (near && frame % Every == 0) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{frame:D5}.png"));
             }
             File.WriteAllText(Path.Combine(_dir, "meet.csv"), csv.ToString());
-            Debug.Log($"MateStills: {mates.Meetings} meetings in {t:F0} s, {mates.Bails} bails, {mates.Shoves} shoves, {mates.Falls} falls"
+            Debug.Log($"MateStills: {mates.Meetings - before} meetings in {t:F0} s, {mates.Bails} bails, {mates.Shoves} shoves, {mates.Falls} falls"
                 + $", wrote {_dir}");
-            Application.Quit(mates.Meetings > 0 && mates.Shoves + mates.Falls == 0 ? 0 : 1);
+            Application.Quit(mates.Meetings > before && mates.Shoves + mates.Falls == 0 ? 0 : 1);
         }
     }
 }
