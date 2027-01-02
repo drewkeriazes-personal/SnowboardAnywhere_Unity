@@ -1,0 +1,93 @@
+// The rider's seven voice slots, and the sound work between a microphone and a take: shared by the page (index.html), the
+// server (booth.mjs) and the tests. Plain functions on Float32Array samples, mono.
+
+/**
+ * slot: its folder under RideSounds/voice (SoundTakes.cs VoiceFolders, same order); gap: s of quiet that ends a take, longer
+ * where a take has quiet inside it
+ */
+export const SLOTS = [
+  { slot: 'breath', title: 'Breath', gap: 0.6, when: 'You stop after a long stretch of hard riding.', say: 'One breath out through the mouth, like letting go of a run.' },
+  { slot: 'grunt-small', title: 'Small grunt', gap: 0.4, when: 'A firm landing you ride away from.', say: 'A short "hm" or "hup" from the chest, mouth nearly closed.' },
+  { slot: 'grunt-big', title: 'Big grunt', gap: 0.4, when: 'A heavy landing you ride away from.', say: 'A hard "HUH" as the air is pushed out of you.' },
+  { slot: 'hard-breathing', title: 'Hard breathing', gap: 1.5, when: 'Hiking uphill on foot, out of breath.', say: 'Three or four quick breaths, in and out, as one take.' },
+  { slot: 'whoa', title: 'Whoa', gap: 0.5, when: 'You nearly go over and save it.', say: 'A quiet "whoa", to yourself, not to a friend.' },
+  { slot: 'oof', title: 'Oof', gap: 0.5, when: 'You fall.', say: 'An "oof" as you hit the snow.' },
+  { slot: 'laugh', title: 'Laugh', gap: 0.9, when: 'You land a big jump.', say: 'A short, surprised laugh.' },
+];
+
+const FRAME = 0.01; // s
+const SHORTEST = 0.08; // s: anything less is a click
+const BEFORE = 0.03, AFTER = 0.15; // s kept round a take
+
+const db = (x) => 20 * Math.log10(Math.max(x, 1e-7));
+
+/** the level of each 10 ms */
+function levels(x, rate) {
+  const n = Math.round(FRAME * rate);
+  const out = new Float32Array(Math.floor(x.length / n));
+  for (let f = 0; f < out.length; f++) {
+    let sum = 0;
+    for (let i = f * n; i < (f + 1) * n; i++) sum += x[i] * x[i];
+    out[f] = Math.sqrt(sum / n);
+  }
+  return out;
+}
+
+/** a second order high-pass: handling and room rumble go, the voice stays */
+export function highpass(x, rate, hz = 80) {
+  const w = 2 * Math.PI * hz / rate, a = Math.sin(w) / Math.SQRT2, c = Math.cos(w), a0 = 1 + a;
+  const b0 = (1 + c) / 2 / a0, b1 = -(1 + c) / a0, a1 = -2 * c / a0, a2 = (1 - a) / a0;
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = v;
+    y[i] = v;
+  }
+  return y;
+}
+
+/** where each take is, [from, to) in samples: the parts well over the room, a pause of `gap` s between them */
+export function findTakes(x, rate, gap) {
+  const level = levels(x, rate);
+  if (!level.length) return [];
+  const room = Float32Array.from(level).sort()[Math.floor(level.length * 0.1)];
+  const loud = Math.max(...level);
+  const over = Math.max(room * 4, loud * 0.02);
+  const found = [];
+  level.forEach((v, f) => {
+    if (v <= over) return;
+    const last = found.at(-1);
+    if (last && (f - last[1]) * FRAME < gap) last[1] = f + 1;
+    else found.push([f, f + 1]);
+  });
+  const at = (s) => Math.max(0, Math.min(x.length, Math.round(s * rate)));
+  return found.filter(([a, b]) => (b - a) * FRAME >= SHORTEST).map(([a, b]) => [at(a * FRAME - BEFORE), at(b * FRAME + AFTER)]);
+}
+
+/** a take ready for the game: faded at both ends, its peak at 0.9 */
+export function finish(x, rate) {
+  const y = Float32Array.from(x), fadeIn = Math.round(0.005 * rate), fadeOut = Math.round(0.06 * rate);
+  let peak = 0;
+  for (const v of y) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < y.length; i++) y[i] *= 0.9 / (peak || 1) * Math.min(1, i / fadeIn, (y.length - 1 - i) / fadeOut);
+  return y;
+}
+
+/** a whole recording cut into takes */
+export function cut(x, rate, gap) {
+  const clean = highpass(x, rate);
+  return findTakes(clean, rate, gap).map(([a, b]) => ({ at: a / rate, seconds: (b - a) / rate, peakDb: db(Math.max(...x.subarray(a, b).map(Math.abs))), samples: finish(clean.subarray(a, b), rate) }));
+}
+
+/** 16 bit mono WAV */
+export function wav(x, rate) {
+  const out = new DataView(new ArrayBuffer(44 + 2 * x.length));
+  const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); out.setUint32(4, 36 + 2 * x.length, true); text(8, 'WAVEfmt ');
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, 2 * rate, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  text(36, 'data'); out.setUint32(40, 2 * x.length, true);
+  x.forEach((v, i) => out.setInt16(44 + 2 * i, Math.round(Math.max(-1, Math.min(1, v)) * 32767), true));
+  return out.buffer;
+}

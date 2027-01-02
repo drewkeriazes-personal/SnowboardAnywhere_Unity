@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rider voice booth</title>
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --go: #c8321e; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  section { border-top: 1px solid var(--line); padding: 1rem 0; }
+  h2 { font-size: 1.1rem; margin: 0; }
+  p { margin: .2rem 0; }
+  .dim { opacity: .7; }
+  button { font: inherit; padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  button.rec { background: var(--go); color: #fff; border-color: var(--go); }
+  li { display: flex; gap: .5rem; align-items: center; margin: .3rem 0; }
+  li span { flex: 1; }
+  ul { padding: 0; margin: .5rem 0 0; }
+  meter { width: 100%; }
+  #note { min-height: 1.5em; color: var(--go); }
+</style>
+<h1>Rider voice booth</h1>
+<p class="dim">Press Record, do the sound four or five times with a pause between each, press Stop. Keep the ones you like. Nothing leaves this PC.</p>
+<meter id="level" min="0" max="1" low="0.1" high="0.9" optimum="0.5" value="0"></meter>
+<p id="note" role="status"></p>
+<main></main>
+<script type="module">
+import { SLOTS, cut, wav } from './takes.mjs';
+
+const note = (s) => { document.getElementById('note').textContent = s; };
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+// the browser's own clean-up is for calls: it swallows breaths and squashes shouts
+const MIC = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } };
+const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  process([[x]]) { if (x) this.port.postMessage(x.slice()); return true; } });`;
+
+let ctx, parts, recording = null;
+
+async function openMic() {
+  if (ctx) return;
+  const mic = await navigator.mediaDevices.getUserMedia(MIC);
+  ctx = new AudioContext();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })));
+  const tap = new AudioWorkletNode(ctx, 'tap');
+  let peak = 0;
+  tap.port.onmessage = ({ data }) => {
+    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    if (recording) parts.push(data);
+  };
+  setInterval(() => { document.getElementById('level').value = peak; peak = 0; }, 80);
+  ctx.createMediaStreamSource(mic).connect(tap);
+}
+
+function play(samples) {
+  const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+  buffer.copyToChannel(samples, 0);
+  const src = new AudioBufferSourceNode(ctx, { buffer });
+  src.connect(ctx.destination);
+  src.start();
+}
+
+async function ask(url, options) {
+  const res = await fetch(url, options), body = await res.json();
+  if (!res.ok) throw new Error(body.error);
+  return body;
+}
+
+const sections = SLOTS.map((s) => {
+  const button = el('button', { textContent: 'Record' }), fresh = el('ul'), saved = el('ul');
+  const show = (names) => saved.replaceChildren(...names.map((name) => {
+    const url = `/take/${s.slot}/${name}`;
+    return el('li', {}, el('span', { textContent: `In the game: ${name}` }),
+      el('button', { textContent: 'Play', onclick: () => new Audio(url).play() }),
+      el('button', { textContent: 'Delete', onclick: async () => refresh(await ask(url, { method: 'DELETE' })) }));
+  }));
+  button.onclick = async () => {
+    try {
+      if (recording === s) {
+        recording = null;
+        button.textContent = 'Record';
+        button.className = '';
+        const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+        let at = 0;
+        for (const p of parts) { all.set(p, at); at += p.length; }
+        const takes = cut(all, ctx.sampleRate, s.gap);
+        note(takes.length ? '' : 'Nothing heard. Is the right microphone on?');
+        fresh.replaceChildren(...takes.map((t, i) => {
+          const row = el('li', {}, el('span', { textContent: `Take ${i + 1}, ${t.seconds.toFixed(1)} s` }),
+            el('button', { textContent: 'Play', onclick: () => play(t.samples) }),
+            el('button', { textContent: 'Keep', onclick: async () => {
+              refresh(await ask(`/take/${s.slot}`, { method: 'POST', body: wav(t.samples, ctx.sampleRate) }));
+              row.remove();
+            } }),
+            el('button', { textContent: 'Drop', onclick: () => row.remove() }));
+          return row;
+        }));
+        return;
+      }
+      if (recording) return note('Stop the other one first.');
+      await openMic();
+      parts = [];
+      recording = s;
+      button.textContent = 'Stop';
+      button.className = 'rec';
+      note('');
+    } catch (e) { note(e.message); }
+  };
+  document.querySelector('main').append(el('section', { id: s.slot }, el('h2', { textContent: s.title }),
+    el('p', { textContent: s.say }), el('p', { className: 'dim', textContent: `Plays when: ${s.when}` }), button, fresh, saved));
+  return { s, show };
+});
+const refresh = (all) => sections.forEach(({ s, show }) => show(all[s.slot]));
+refresh(await ask('/takes'));
+</script>
+</html>
