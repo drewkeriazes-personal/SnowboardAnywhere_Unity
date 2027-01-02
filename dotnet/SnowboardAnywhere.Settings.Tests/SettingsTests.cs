@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps", "rideInfo" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -171,6 +171,19 @@ namespace SnowboardAnywhere.Settings.Tests
             var store = new MemorySaveStore();
             s.Save(store);
             Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)));
+        }
+
+        /// <summary>Map and world > Snow, slope and altitude: on in an old save too, and off stays off</summary>
+        [Test]
+        public void TheSnowSlopeAndAltitudeStartShown()
+        {
+            var row = SettingsRows.All.Single(r => r.id == "rideInfo");
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual(true, row.get(s));
+            row.set(s, false);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)));
         }
 
         /// <summary>Map and world > On the mountain > Rider density: Normal until picked, Few / Normal / Busy, saved</summary>

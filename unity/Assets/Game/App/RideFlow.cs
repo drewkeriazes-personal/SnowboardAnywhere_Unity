@@ -439,7 +439,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
                 camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = RunOptions.Current.DebugHud,
-                quiet = _rideHud.Quiet, snowApart = _hud.snow.Shown, fpsApart = true,
+                quiet = _rideHud.Quiet, snowApart = true, fpsApart = true,
                 crowdOn = Crowd.Enabled, crowdTarget = Crowd.Target, crowdLive = Crowd.Riders.Count, crowdDrawn = _crowdView.Drawn,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);

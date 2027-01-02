@@ -41,7 +41,7 @@
 #speed #word.failed { color: #ff7878; }
 #speed #gauge #live { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
-/* the snow under the board, in the speed's lettering: its kind and what it does over its depth. HudSpots.SnowHigh is its height */
+/* the snow under the board, in the speed's lettering: its kind and what it does over its depth, the slope and the altitude. HudSpots.SnowHigh is its height */
 #snow {
     position: absolute; left: 16px; bottom: 14px; align-items: flex-start;
     -unity-font-definition: url("../../../Fonts/cabin-700.ttf"); -unity-font-style: normal;
@@ -51,6 +51,7 @@
 #snow #doing { font-size: 14px; margin-left: 8px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
 #snow #dial { flex-direction: row; height: 48px; }
 #snow #depth { height: 48px; font-size: 46px; }
+#snow #slope, #snow #altitude { font-size: 24px; margin-left: 18px; align-self: flex-end; margin-bottom: 3px; }
 #snow #unit { font-size: 14px; margin-left: 3px; align-self: flex-end; margin-bottom: 5px; }
 #hud-root.snow-shown #hud { bottom: 92px; }
 
@@ -206,6 +207,8 @@
 /* the speed and the messages stand over the bar, as does the song's name (HudSpots.OverBar) */
 #hud-root.viewer #speed { bottom: 110px; }
 #hud-root.viewer #toast { bottom: 190px; }
+#hud-root.viewer #snow { bottom: 110px; }
+#hud-root.viewer.snow-shown #hud { bottom: 188px; }
 
 /* the viewer's clean view (H) hides what TS's body.eye-mode hides (index.html) */
 #hud-root.clean #hud, #hud-root.clean #prompt, #hud-root.clean #trial, #hud-root.clean #finish-arrow, #hud-root.clean #help,

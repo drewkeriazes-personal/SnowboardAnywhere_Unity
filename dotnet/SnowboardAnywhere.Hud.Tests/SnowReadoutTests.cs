@@ -43,6 +43,20 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
+        public void SaysTheSlopeAndTheAltitudeWhichGoesOnInTheAir()
+        {
+            Lie(SnowKind.groomed, 1 * Inch);
+            _r.Z = 3419;
+            Ride(Dt);
+            Assert.That((_s.Slope, _s.Altitude), Is.EqualTo((20, "11,217 ft")));
+            _r.OnGround = false; _r.SlopeDeg = 45; _r.Z = 3409;
+            Ride(1);
+            Assert.That((_s.Slope, _s.Altitude), Is.EqualTo((20, "11,184 ft")));
+            Ride(Dt, metric: true);
+            Assert.That(_s.Altitude, Is.EqualTo("3409 m"), "a change of units is at once");
+        }
+
+        [Test]
         public void AStripOfOtherSnowIsNotNamed()
         {
             Lie(SnowKind.groomed, 1 * Inch);
@@ -90,8 +104,9 @@ namespace SnowboardAnywhere.Hud.Tests
             var stats = new RunStats(new Features(), new MemorySaveStore());
             string Line(HudStats st) => HudText.Line(_r, stats, false, new Conditions(), 0, st);
             Assert.That(Line(new HudStats { fps = 60 }), Does.Contain("Powder 14 in").And.Contain("60 fps"));
-            Assert.That(Line(new HudStats { fps = 60, snowApart = true, fpsApart = true }),
-                Does.Not.Contain("Powder").And.Not.Contain("fps").And.Contain("slope").And.Contain("chunks"));
+            Assert.That(Line(new HudStats { fps = 60, chunks = 12, snowApart = true, fpsApart = true }),
+                Does.Not.Contain("Powder").And.Not.Contain("fps").And.Not.Contain("slope").And.Contain("12 chunks"));
+            Assert.That(Line(new HudStats { chunks = 12, quiet = true, snowApart = true }), Is.Empty, "no run, no row");
             Assert.That(Line(new HudStats { fps = 60, fpsApart = true, debug = true }), Does.Contain("60 fps"), "-debug keeps it");
         }
 

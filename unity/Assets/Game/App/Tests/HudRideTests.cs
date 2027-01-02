@@ -128,12 +128,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.LessOrEqual(line.worldBound.yMax, snow.worldBound.yMin + 1, "the height's text over it");
             Assert.AreEqual(DisplayStyle.None, fps.resolvedStyle.display, "no frame rate until it is asked for");
             _app.Settings["showFps"] = true;
-            _app.Settings["riderHud"] = "off";
+            _app.Settings["rideInfo"] = false;
             Frame();
             yield return null;
             Assert.AreEqual(DisplayStyle.Flex, fps.resolvedStyle.display);
             StringAssert.EndsWith(" fps", ((Label)fps).text);
-            Assert.False(_app.Hud.snow.Shown, "Rider HUD off: no snow either");
+            Assert.False(_app.Hud.snow.Shown, "Snow, slope and altitude off");
         }
 
         [UnityTest, Timeout(900000)]

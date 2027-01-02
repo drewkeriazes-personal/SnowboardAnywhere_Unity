@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.Greater(moved, 0.1, $"{m}: the rider moves off the start");
                 if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.Rides.Trial.state, "the trial arms at its start gate");
                 if (m == Mode.outrun) Assert.True(app.Rides.Outrun.active, "Outrun runs");
-                StringAssert.Contains("slope", app.Hud.lineText, $"{m}: the HUD line");
+                Assert.True(app.Hud.snow.Shown, $"{m}: the snow, slope and altitude");
                 TestContext.WriteLine($"{m}: HUD line {app.Hud.lineText.Replace('\n', '|')}");
                 Assert.AreEqual(m == Mode.trial, app.Hud.el.Q("trial").style.display.value == DisplayStyle.Flex, $"{m}: the trial panel");
                 Assert.AreEqual(m == Mode.outrun, app.Hud.el.Q("outrun").style.display.value == DisplayStyle.Flex, $"{m}: the Outrun panel");

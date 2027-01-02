@@ -440,10 +440,12 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
-                Seg("hud", "HUD", O(("quiet", "Quiet"), ("full", "Full")), "The words round the edge of the screen; your speed has its own row below. Quiet: height and run name show when the run changes and when you stop, then fade, and the key hints fade after your first minute of riding and come back when you stop, on foot and by a lift. Full keeps all of it up.")
+                Seg("hud", "HUD", O(("quiet", "Quiet"), ("full", "Full")), "The words round the edge of the screen; your speed has its own row below. Quiet: run name and stats show when the run changes and when you stop, then fade, and the key hints fade after your first minute of riding and come back when you stop, on foot and by a lift. Full keeps all of it up.")
                     .With(r => r.get = s => WireText.Of(s.Words)),
-                Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. The snow under you and its depth stand in the bottom left corner with Full and Speed only. Full: an arc and a small board show how much of your edge's grip you use, and when it matters an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Green is good, yellow is close to failing, red has failed. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
+                Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: an arc and a small board show how much of your edge's grip you use, and when it matters an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Green is good, yellow is close to failing, red has failed. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
                     .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
+                Toggle("rideInfo", "Snow, slope and altitude", "The bottom left corner: the snow under you, how deep it lies loose and what it is doing, how steep the ground is and how high you are.")
+                    .With(r => r.get = s => s.RideInfo),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },
