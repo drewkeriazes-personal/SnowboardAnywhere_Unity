@@ -390,37 +390,11 @@ namespace SnowboardAnywhere.Game.Riding
             Trial.SetEnabled(false);
         }
 
-        Framing CloseCamOption() => FramingOption("closeCam", _options.CloseCam, ChaseCamera.Close);
-        Framing GrindCamOption() => FramingOption("grindCam", _options.GrindCam, ChaseCamera.OnRail);
-
-        /// <summary>a framing option over its camera's framing, or the framing alone when it is absent or does not parse</summary>
-        static Framing FramingOption(string name, string text, Framing over)
-        {
-            try { return Framing.Parse(text, over); }
-            catch (FormatException e)
-            {
-                Debug.LogWarning($"-{name} ignored: {e.Message}");
-                return over;
-            }
-        }
-
         /// <summary>-lead's knobs over the Body sway setting, on the player's body (TS tunes only the session's view); the ghosts keep the defaults</summary>
         void ApplyLead()
         {
             var set = _settings == null ? LeadTune.Default : LeadTune.Default.WithSway(Look().BodySway);
             _view.SetLead(Knobs("lead", _options.Lead, text => LeadTune.Parse(text, set), set));
-        }
-
-        /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>
-        void BuildCamera()
-        {
-            RideCamera = _cam.gameObject.AddComponent<RideCamera>();
-            RideCamera.Target = Driver;
-            RideCamera.HostDriven = true;
-            RideCamera.CloseView = CloseCamOption();
-            RideCamera.GrindView = GrindCamOption();
-            _lens = _cam.gameObject.AddComponent<GoggleLens>();
-            _lens.ThroughGoggles = false;
         }
 
         T Child<T>(string name) where T : Component
@@ -484,7 +458,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, tuck, grab, false);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             if (!double.IsNaN(at)) _tracks.ShowAt(at);
-            SnowTracks.SetBoard(r);
+            SnowTracks.SetBoard(r, _tracks.Deck);
             _deform.Update(r.X, r.Y, r.Vx, r.Vy);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
             UnloadFrame(Driver.Brush, at, live: false);
@@ -507,7 +481,7 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>
-        /// After every Update (App's LateUpdate): the camera (riding), the lens, tree fade and canopy light that read it, then
+        /// After every Update (App's LateUpdate): the camera (riding) with its lens and tree fade, the canopy light that reads it, then
         /// the lifts, lift lines and props kept round the streaming focus.
         /// </summary>
         public void LateFrame(float dt, RideView view)
@@ -517,38 +491,8 @@ namespace SnowboardAnywhere.Game.Riding
             if (view != RideView.Paused) SeatRider(view);
             SoundFrame(view, dt);
             _vfx.PuffsHeld = view == RideView.Paused;
-            var rig = Rig;
-            if (rig != null)
-            {
-                // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
-                rig.baseFov = _fov + FovBoost + PhotoFov;
-                rig.speedFov = _speedFov;
-                rig.camShake = _camShake;
-                rig.fpShake = _fpShake;
-                rig.grindCam = _grindCam;
-                rig.gaugeRoom = GaugeRoom;
-            }
-            bool modeCamera = false;
-            if (view == RideView.Riding)
-            {
-                RideCamera.Frame(dt);
-                modeCamera = ModeCamera?.Invoke() == true;
-                // the held rider is seen whole from the mode's camera (TS draws the eat's own copy of the rider)
-                if (modeCamera) _view.FirstPerson = false;
-            }
-            else if (view == RideView.Replay)
-            {
-                if (CameraOverride != null && rig != null && !rig.FirstPerson && !rig.Detached) CameraOverride();
-                else RideCamera.Frame(dt, keys: false);
-            }
-            rig = Rig;
-            bool onRider = view != RideView.Menu && rig != null;
-            // U-58: through the goggles in first person only; the helmet cam is a GoPro, untinted (TS cam.mode === 'fp')
-            _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp && !modeCamera;
+            bool onRider = CameraFrame(dt, view);
             var r = Session.Rider;
-            // FEAT-155: third person only
-            if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
-            else TreeFade.Off();
             _buildings?.Follow(_cam.transform.position);
             DayFrame(view, dt);
             _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
@@ -560,7 +504,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (view == RideView.Paused) return;
             _elapsed += dt;
             ForestFrame(view, dt);
-            bool detached = !onRider || rig.Detached;
+            bool detached = !onRider || Rig.Detached;
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
@@ -581,11 +525,14 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var r = Session.Rider;
             _view.FirstPerson = Rig != null && Rig.FirstPerson;
+            _view.HelmetCam = Rig?.mode == CameraMode.helmet;
             // BUG-058: in a gondola the board rides in the cabin's rack
             _view.BoardStowed = Driver.OnLift && Session.Lift.lift?.kind == LiftKind.gondola;
             r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
+            var rig = _view.Rig; // a change of gear makes a new one
+            _tracks.Deck = (rig.carriers[0], rig.deck == null ? rig.carriers[1] : null, rig.BoardHalf, rig.BoardAhead);
             _drawnFrame = Time.frameCount;
         }
 

@@ -358,7 +358,8 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "camera", title = "View", rows = new[] {
                 Pick("camera", "Default camera", O(("chase", "Chase"), ("close", "Close"), ("far", "Far (angled)"), ("cine", "Cinematic"), ("fp", "First person"), ("helmet", "Helmet cam")), s => $"The camera you start with.{KeysLine(s, "camera", " ", " cycles them while riding.")}"),
-                Slider("fov", "Field of view", 50, 100, 1, v => GameJson.Number(v) + "°", "How wide the chase camera sees. Wider shows more of the slope and feels faster."),
+                Slider("fov", "Field of view", 50, 100, 1, v => GameJson.Number(v) + "°", "How wide the chase camera sees. Wider shows more of the slope and feels faster. First person has its own, below."),
+                FpFovRow(),
                 Toggle("speedFov", "Widen view with speed", "The view widens as you go faster.").Flag(),
                 Toggle("seeThroughTrees", "See-through trees", "A tree that hides you or your line ahead turns see-through, so you can see where you are going in the glades. Trees off to the side stay solid, and so does a tree you are about to hit. Not in first person or the helmet cam."),
             } },
@@ -450,7 +451,7 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "world", title = "On the mountain", rows = new[] {
                 Toggle("roadsOnSnow", "Roads and trails on snow", "Catwalks and roads drawn on the mountain. Off shows plain snow.").Flag().Over(o => o.RoadsOnSnow ? "roadsOnSnow" : null),
                 Toggle("liftLines", "Lift-line mazes", "Lift-line mazes at the chairlift bases; you board only from inside them."),
-                Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you, and if you touch one you brush past without falling. They ride the lifts too.")
+                Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you. Brush one and you ride on; ride into one fast and you both go down. They ride the lifts too.")
                     .Flag().With(r => r.get = s => s.on("otherRiders")),
                 Seg("riderDensity", "Rider density", O(("few", "Few"), ("normal", "Normal"), ("busy", "Busy")), "How many other riders there are, when they are on. Few is half as many, Busy twice as many, up to 80 around you.")
                     .With(r => { r.get = s => s.str("riderDensity") ?? "normal"; r.cost = "Busy draws up to twice the riders: more instanced meshes and shadows near you."; }),

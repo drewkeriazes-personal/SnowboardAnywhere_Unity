@@ -576,6 +576,8 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(LandingText.Fall(rider, FallReason.Crash, null), Is.Null, "nothing known, nothing said");
             rider.LastHit = "wall";
             Assert.That(LandingText.Fall(rider, FallReason.Crash, null), Is.EqualTo("Hit something solid"));
+            rider.LastHit = "rider";
+            Assert.That(LandingText.Fall(rider, FallReason.Crash, null), Is.EqualTo("Ran into another rider"));
         }
     }
 }

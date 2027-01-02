@@ -86,7 +86,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var rig = Rig(RiderModel.V4);
             var core = Jacket(rig, "body core");
-            var hood = core.Where(e => Mathf.RoundToInt(e.c.b * 8) == 7).ToList();
+            var hood = Jacket(rig, "body head").Where(e => Mathf.RoundToInt(e.c.b * 8) == 7).ToList();
             Assert.Greater(hood.Count, 10, "V4 carries a hood region");
             float lo = hood.Min(e => e.p.y), hi = hood.Max(e => e.p.y);
             var back = core.Where(e => Mathf.RoundToInt(e.c.b * 8) == 0 && e.p.y >= lo && e.p.y <= hi).ToList();

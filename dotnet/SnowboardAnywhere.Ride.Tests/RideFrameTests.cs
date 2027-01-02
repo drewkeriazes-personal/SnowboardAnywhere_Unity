@@ -319,6 +319,17 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void OnTheClockWhileARunOrAChaseIsOn()
+        {
+            Assert.False(_modes.OnTheClock, "free riding");
+            _host.TimeTrials = true;
+            _modes.SettingsChanged("timeTrials");
+            Assert.False(_modes.OnTheClock, "the gates are out and he has not started");
+            _modes.Trial.state = TrialState.running;
+            Assert.True(_modes.OnTheClock);
+        }
+
+        [Test]
         public void UnstrapStopsTheRunButNotTheYeti()
         {
             _host.TimeTrials = true;

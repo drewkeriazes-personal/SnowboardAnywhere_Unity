@@ -132,6 +132,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             CarryArm(0, ref t.lShoulder, ref t.lElbow);
             CarryArm(1, ref t.rShoulder, ref t.rElbow);
+            HandInView(ref t.lShoulder, ref t.lElbow);
+            HandInView(ref t.rShoulder, ref t.rElbow);
         }
 
         /// <summary>the drawn pose's arms toward this tuck's own way (style 0 keeps the table's)</summary>

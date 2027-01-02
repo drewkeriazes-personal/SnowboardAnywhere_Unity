@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -292,7 +293,7 @@ namespace SnowboardAnywhere.Game.UI
             bool on = false;
             if (t != null && t.state != TrialState.idle && t.course != null && cam != null)
             {
-                var v = cam.WorldToViewportPoint(finish);
+                var v = LensView.Viewport(cam, finish);
                 if (!EdgePin.OnScreen(v))
                 {
                     var at = EdgePin.Pin(v, el.layout.size, out float angle);

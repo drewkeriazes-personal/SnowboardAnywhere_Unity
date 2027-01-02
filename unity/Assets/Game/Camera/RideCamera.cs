@@ -33,6 +33,9 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>the DualSense's tilt and swipe for the next <see cref="Frame"/> (the host sets it each ride frame; used once)</summary>
         public PadLook Pad { get; set; }
 
+        /// <summary>a tool's hands on the camera in place of the player's, each frame until it is null again</summary>
+        public CameraInput? Scripted { get; set; }
+
         /// <summary>null until the target has a rider</summary>
         public CameraRig Rig { get; private set; }
         CameraControls _controls;
@@ -90,7 +93,7 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             _controls.LookSpeed = LookSpeed;
             _controls.InvertY = InvertLookY;
-            var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked, Pad);
+            var i = Scripted ?? _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked, Pad);
             Pad = default;
             if (!keys) { i.cycle = false; i.fly = false; }
             if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;

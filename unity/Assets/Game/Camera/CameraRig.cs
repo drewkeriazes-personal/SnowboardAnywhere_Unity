@@ -42,6 +42,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public CameraMode home { get => _core.Home; set => _core.Home = value; }
         /// <summary>base FOV for the chase cameras (TS settings.fov, default 68)</summary>
         public float baseFov { get => _core.BaseFov; set => _core.BaseFov = value; }
+        /// <summary>first person's own FOV, vertical degrees (Unity's: TS has the chase setting + 30)</summary>
+        public float fpFov { get => _core.FpFov; set => _core.FpFov = value; }
         /// <summary>TS settings: Widen view with speed, Camera shake, First person shake (0..1)</summary>
         public bool speedFov { get => _core.SpeedFov; set => _core.SpeedFov = value; }
         public bool camShake { get => _core.CamShake; set => _core.CamShake = value; }

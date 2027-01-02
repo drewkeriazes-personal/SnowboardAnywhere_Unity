@@ -148,7 +148,7 @@ namespace SnowboardAnywhere.Sim
         readonly struct Print
         {
             // tuples: in them a NaN equals itself
-            readonly (double, double, double, double, double) _place;
+            readonly (double, double, double, double, double, double) _place;
             readonly (double, double, double, double, double) _motion;
             readonly int _steps;
             readonly (bool, bool, bool, bool, StrapState) _stance;
@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Sim
 
             public Print(Rider r)
             {
-                _place = (r.Z, r.Heading, r.BoardYaw, r.Crashed, r.FallLine);
+                _place = (r.Z, r.Heading, r.BoardYaw, r.Crashed, r.FallLine, r.LandingShock);
                 _motion = (r.X, r.Y, r.Vx, r.Vy, r.Vz);
                 _steps = r.Steps;
                 _stance = (r.OnGround, r.IsOnFoot, r.Switch, r.Goofy, r.StrapState);

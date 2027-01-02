@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly Material[] worn;
         /// <summary>FEAT-118: the deck's bend (null on skis)</summary>
         public readonly BoardFlex flex;
-        /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
+        /// <summary>the head and torso meshes, which first person may hide (RiderFirstPerson.cs)</summary>
         public readonly SkinnedMeshRenderer head, core;
 
         public Transform this[B b] => bones[(int)b];
@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var headM = new RigMesh();
             var coreM = new RigMesh();
             var limbsM = new RigMesh();
-            Torso(coreM, hip, sp2);
+            Torso(coreM, headM, hip, sp2);
             // neck (in the helmet's shade at the top) and head
             headM.Add((int)M.Skin, RigMesh.Tube(new[] {
                 Mark(R(headY + 0.04f, 0.055f, 0.055f, 0, (B.Head, 1)), occ: 0.4f), R(headY - 0.1f, 0.06f, 0.06f, 0, (B.Neck, 1)),

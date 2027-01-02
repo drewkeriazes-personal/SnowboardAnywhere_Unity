@@ -61,6 +61,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double Drive;
         /// <summary>the board going sideways, and how new that is: 1 as it starts, gone about a second later</summary>
         public double Scrub, FreshScrub;
+        /// <summary>how near a press is to going over: the end he stands on digs in</summary>
+        public double Give;
         /// <summary>1 as an edge sets, gone in about half a second</summary>
         public double Slice;
         /// <summary>how new the push into deep snow is, from an edge or a slide</summary>
@@ -96,7 +98,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double left = f.OnSnow ? SnowShares.Unit(f.SnowLeft) * moving : 0;
             double powder = f.Snow.Powder, groomed = f.Snow.Groomed, ice = f.Snow.Ice, firm = 1 - powder;
             double carve = Geom2D.SmoothStep(f.Edge, 0.15, 0.7) * SnowShares.Unit(f.Speed / 10) * (1 - SnowShares.Unit(f.Scrub * 1.5));
-            double away = 1 + 1.2 * f.Away;
+            double away = 1 + 1.2 * f.Away, push = Math.Max(f.FreshPush, 0.7 * f.Give);
 
             void Put(BoardSlot slot, double level, double corner)
             {
@@ -105,16 +107,16 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             }
 
             Put(BoardSlot.Powder, left * powder * (0.025 + 0.03 * v) * away, 300 + 6 * f.Speed);
-            Put(BoardSlot.PowderPush, left * powder * 0.35 * f.FreshPush * (0.4 + 0.6 * v), 600 + 1000 * f.FreshPush);
+            Put(BoardSlot.PowderPush, left * powder * 0.35 * push * (0.4 + 0.6 * v), 600 + 1000 * push);
             double glide = left * groomed * (0.09 + 0.2 * v) * (1 - 0.8 * carve) * (1 - 0.7 * SnowShares.Unit(f.Scrub)) * away;
             Put(BoardSlot.Groomed, glide, f.Groomed == GroomedSound.Hush ? 380 + 9 * f.Speed
                 : f.Groomed == GroomedSound.Carpet ? 800 + 16 * f.Speed : 3200 + 40 * f.Speed);
             double slice = (0.2 + 0.3 * f.Slice + 0.08 * f.Drive) * carve * (0.4 + 0.6 * v);
             Put(BoardSlot.Carve, left * firm * (1 - 0.9 * ice) * slice,
                 (4200 + 800 * f.Edge + 1000 * f.Drive) * (f.Toe ? 1.12 : 0.88));
-            double grate = Math.Max(carve, SnowShares.Unit(f.Scrub));
+            double grate = Math.Max(carve, SnowShares.Unit(Math.Max(f.Scrub, f.Give)));
             Put(BoardSlot.Ice, left * ice * (0.1 + 0.2 * v + 0.22 * grate) * away, 4200 + 140 * f.Speed + 3000 * grate);
-            double rush = 1.3 * f.FreshScrub + 0.12 * f.Scrub;
+            double rush = Math.Max(1.3 * f.FreshScrub + 0.12 * f.Scrub, f.Give);
             Put(BoardSlot.Brake, left * (1 - 0.9 * powder) * rush * (0.35 + 0.65 * v), 2200 + 3800 * f.FreshScrub + 1200 * ice);
 
             double air = f.OnLift ? 0.25 : f.OnSnow ? 1 - 0.45 * SnowShares.Unit(f.Rock) : 1;

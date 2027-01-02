@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -57,7 +58,7 @@ namespace SnowboardAnywhere.Game.UI
             if (!on) { _flash = 0; return; }
             if (race.Pass != GhostPass.None) _flash = FlashTime;
             else if (_flash > 0) _flash = Mathf.Max(0, _flash - (float)dt);
-            var v = cam.WorldToViewportPoint(ghost.Head);
+            var v = LensView.Viewport(cam, ghost.Head);
             float angle = 0;
             Pinned = !EdgePin.OnScreen(v);
             At = Pinned ? EdgePin.Pin(v, size, out angle) : new Vector2(v.x * size.x, (1 - v.y) * size.y);

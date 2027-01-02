@@ -141,6 +141,8 @@ namespace SnowboardAnywhere.Sim.Tests
             ["the fall line setting"] = r => r.FallLine = 0,
             ["the trigger setting"] = r => r.SnowTriggers = r.SnowTriggers == SnowTriggers.Dig ? SnowTriggers.Swing : SnowTriggers.Dig,
             ["skis"] = r => r.Discipline = Discipline.Ski,
+            ["a hard knock from another rider"] = r => { r.Vx *= 0.7; r.Vy *= 0.7; r.LandingShock = 0.5; },
+            ["run into another rider"] = r => { r.Vx *= 0.5; r.Vy *= 0.5; r.Crash(1.2, 0); },
             ["another board"] = r => r.Board = BoardTune.For(BoardType.PowderSurfer),
         };
         static IEnumerable<string> OutsideNames => Outside.Keys;

@@ -5,7 +5,8 @@
 #   job          runs                                                                  when
 #   dotnet-test  `dotnet test` on every dotnet/*.Tests/*.csproj (net8.0, NUnit 3.x),   always
 #                with the synth/v5 pack in packs/synth for the PackReader parity tests
-#                so a new test project in that pattern is picked up with no edit here
+#                so a new test project in that pattern is picked up with no edit here;
+#                then a build of tools/ride_sounds/render
 #   repo-rules   tools/ci/repo_rules.py on the PR's diff and commits (no em dashes in  PRs and manual runs
 #                added Markdown, plain commit messages, UTF-8, no TS idioms in new
 #                C# files), then the tools/ Python tests
@@ -74,6 +75,9 @@ jobs:
             echo "::endgroup::"
           done
           exit $fails
+      # No test runs it, so a file it lost would go unseen until someone wanted a clip (tools/ride_sounds/listen*.py)
+      - name: The listening clips' renderer builds
+        run: dotnet build tools/ride_sounds/render --configuration Release
 
   repo-rules:
     if: github.event_name != 'push'

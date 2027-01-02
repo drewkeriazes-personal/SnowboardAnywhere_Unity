@@ -28,6 +28,7 @@ namespace SnowboardAnywhere.Packs.Tests.SelfUpdate
         [TestCase("-mapStill dir")]
         [TestCase("-gearStill dir")]
         [TestCase("-pipeStills dir")]
+        [TestCase("-fpStills dir")]
         [TestCase("-pumpStills dir")]
         [TestCase("-gaugeStills dir")]
         [TestCase("-yetiStills dir")]

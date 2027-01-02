@@ -85,6 +85,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public CameraMode Home { get; set; } = CameraMode.chase;
         /// <summary>base FOV for the chase cameras (degrees)</summary>
         public float BaseFov { get; set; } = 68;
+        /// <summary>first person's own vertical FOV (degrees), before the speed widens it; the default is FirstPersonLens's</summary>
+        public float FpFov { get; set; } = 83;
         /// <summary>Widen view with speed, Camera shake, First person shake (0..1)</summary>
         public bool SpeedFov { get; set; }
         public bool CamShake { get; set; }

@@ -171,15 +171,28 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         }
 
         [Test]
-        public void TheBoardIsNotDrawnOver([Values(24, 29)] float degrees)
+        public void TheBoardIsNotDrawnOver([Values(24, 29, 45, 60, 85)] float degrees)
         {
             Track(Groove);
-            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck low in the snow
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck lying on the snow
             var o = WorldFrame.Origin;
             SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
             var deck = See(new Vector3(0, 0.004f, 0.2f), degrees, Vector3.forward);
             Assert.That((deck.g > 0.9f, deck.b < 0.01f), Is.EqualTo((true, true)), $"the deck: {deck}");
             AssertTrack(See(new Vector3(0, 0, -0.1f), degrees, Vector3.forward));
+        }
+
+        /// <summary>a wide board's nose, 2 cm out past the waist the track is kept clear of in the chase cameras</summary>
+        [Test]
+        public void NorIsAWideNoseLookedDownOn([Values(60, 85)] float degrees)
+        {
+            const float nose = 0.1525f;
+            Track(Groove, half: nose);
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, nose);
+            var o = WorldFrame.Origin;
+            SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
+            var edge = See(new Vector3(0.145f, 0.004f, 0.5f), degrees, Vector3.forward);
+            Assert.That((edge.g > 0.9f, edge.b < 0.01f), Is.EqualTo((true, true)), $"the nose's edge: {edge}");
         }
 
         [Test]
@@ -192,6 +205,51 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
             var tail = See(new Vector3(0, Up, 0.02f), degrees, Vector3.back); // the line runs on to the snow behind the tail
             Assert.That((tail.g > 0.9f, tail.b < 0.01f), Is.EqualTo((true, true)), $"the tail's end: {tail}");
+        }
+
+        [Test]
+        public void ABoardSwungAcrossItsHeadingLeavesNoPlainSnowInTheTrack([Values(24, 29)] float degrees)
+        {
+            Track(Groove, half: 0.7f); // a brake's wide track
+            var o = WorldFrame.Origin;
+            SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y, Z = o.z, BoardYaw = Math.PI / 2 });
+            AssertTrack(See(new Vector3(0, 0, -0.4f), degrees, Vector3.forward)); // along his heading, off the board
+            AssertSnow(See(new Vector3(0.4f, 0, 0), degrees, Vector3.forward)); // behind the board, which would cover it
+        }
+
+        [Test]
+        public void ABoardUpOnItsEdgeLeavesNoPlainSnowUnderIt([Values(24, 29)] float degrees)
+        {
+            Track(Groove);
+            var deck = Made(new GameObject("deck")).transform;
+            // on its right edge: seen from behind, the left half of where it would lie flat is open track
+            deck.SetPositionAndRotation(new Vector3(0.03f, 0.1f, 0), Quaternion.Euler(0, 0, -60));
+            SnowTracks.SetBoard(new Rider(null, null), (deck, null, 0.78f, 0));
+            AssertTrack(See(new Vector3(-0.08f, 0, -0.3f), degrees, Vector3.forward));
+        }
+
+        [Test]
+        public void ABoardUnderTheSnowDoesNotBreakTheTrack([Values(24, 29)] float degrees)
+        {
+            Track(0.07f);
+            var deck = Made(new GameObject("deck")).transform;
+            deck.position = new Vector3(0, -0.06f, 0);
+            SnowTracks.SetBoard(new Rider(null, null), (deck, null, 0.78f, 0));
+            AssertTrack(See(new Vector3(0, 0, -0.3f), degrees, Vector3.forward));
+        }
+
+        [Test]
+        public void SkisOnTheirEdgesLeaveNoPlainSnowBetweenThem([Values(24, 29)] float degrees)
+        {
+            Track(Groove, half: 0.3f); // both skis' tracks in one
+            Transform Ski(float x)
+            {
+                var ski = Made(new GameObject("ski")).transform;
+                ski.SetPositionAndRotation(new Vector3(x, 0.02f, 0), Quaternion.Euler(0, 0, -50));
+                return ski;
+            }
+            SnowTracks.SetBoard(new Rider(null, null) { Discipline = Discipline.Ski }, (Ski(-0.12f), Ski(0.12f), 0.78f, 0));
+            AssertTrack(See(new Vector3(0, 0, -0.3f), degrees, Vector3.forward));
         }
 
         [TestCase(false, 0, true)]

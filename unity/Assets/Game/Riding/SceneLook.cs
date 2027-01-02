@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.Riding
         public CameraMode StartCamera { get; private set; }
         /// <summary>degrees</summary>
         public float Fov { get; private set; }
+        /// <summary>first person's own, corner to corner (<see cref="SettingsRows.FpFov"/>)</summary>
+        public double FpFov { get; private set; }
         public bool SpeedFov { get; private set; }
         /// <summary>Reduce motion turns the camera shake off</summary>
         public bool CamShake { get; private set; }
@@ -111,6 +113,7 @@ namespace SnowboardAnywhere.Game.Riding
                 StartCamera = o.Cam == CamOption.FirstPerson ? CameraMode.fp
                     : WireText.ParseOr(s.str("camera"), CameraMode.chase),
                 Fov = (float)s.num("fov"),
+                FpFov = SettingsRows.FpFov(s),
                 SpeedFov = s.on("speedFov"),
                 CamShake = s.on("camShake") && !reduceMotion,
                 GrindCam = SettingsRows.GrindCam(s) && !reduceMotion,

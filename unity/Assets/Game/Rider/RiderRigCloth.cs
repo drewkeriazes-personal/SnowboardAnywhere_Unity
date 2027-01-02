@@ -16,13 +16,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             public readonly Transform Parent;
             public readonly ClothChain Chain;
-            /// <summary>on the torso mesh, which first person hides</summary>
-            public readonly bool OnCore;
+            /// <summary>the mesh it is on, which first person may hide</summary>
+            internal readonly Part On;
             readonly Transform[] segs;
 
-            internal ClothFlap(Transform parent, ClothChain chain, bool onCore, Transform[] segs)
+            internal ClothFlap(Transform parent, ClothChain chain, Part on, Transform[] segs)
             {
-                Parent = parent; Chain = chain; OnCore = onCore; this.segs = segs;
+                Parent = parent; Chain = chain; On = on; this.segs = segs;
             }
 
             /// <summary>the bone on segment <paramref name="j"/> (the skinned renderers' bone list holds it after the rig's)</summary>
@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// a chain under <paramref name="parent"/> through <paramref name="points"/> (the pivot, then each joint, three.js
         /// frame, the body's bind pose), built at rest. Returns each segment's bone index in the skinned bone list.
         /// </summary>
-        int[] Chain(B parent, bool onCore, params Vector3[] points)
+        int[] Chain(B parent, Part on, params Vector3[] points)
         {
             var at = body.InverseTransformPoint(this[parent].position);
             var local = new double[3 * points.Length];
@@ -87,7 +87,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 index[j] = bones.Length + addedBones.Count;
                 addedBones.Add(segs[j]);
             }
-            var flap = new ClothFlap(this[parent], new ClothChain(local), onCore, segs);
+            var flap = new ClothFlap(this[parent], new ClothChain(local), on, segs);
             flap.Rest();
             flaps.Add(flap);
             return index;
@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var (dx, dz) = dirs[q];
                 Vector3 P((float y, float rx, float rz) r) => new Vector3(dx * r.rx, r.y, dz * r.rz);
-                seg[q] = Chain(B.Hips, true, P(pivot), P(mid), P(hem));
+                seg[q] = Chain(B.Hips, Part.Core, P(pivot), P(mid), P(hem));
             }
             return (new RigMesh.Flap(UpperShare, seg[0][0], seg[1][0], seg[2][0], seg[3][0]),
                 new RigMesh.Flap(HemShare, seg[0][1], seg[1][1], seg[2][1], seg[3][1]));
