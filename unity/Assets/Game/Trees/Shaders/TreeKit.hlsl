@@ -14,7 +14,7 @@ struct Tree
     float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
     float stem; // a generated stem's handover draw, 0..1 (TreeGpu.StemDraw); -1 on a detected crown
     float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
-    bool lone; // a conifer on open snow (OpenCrowns.Lone)
+    bool lone; // a conifer on open snow (TreeCell.Lone)
     uint trimBits; // the same 32 bits as packed: an extra kit's own fields
 };
 
