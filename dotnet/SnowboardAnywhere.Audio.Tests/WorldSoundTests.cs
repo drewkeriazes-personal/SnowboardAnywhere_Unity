@@ -335,10 +335,14 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
-        public void EveryWorldSlotHasItsOwnFolderAndReach()
+        public void EveryWorldSlotHasItsFolderAndReach()
         {
             var slots = Enum.GetValues(typeof(WorldSlot)).Cast<WorldSlot>().ToArray();
-            Assert.That(slots.Select(WorldTakes.FolderOf), Is.Unique.And.All.StartsWith("WorldSounds/"));
+            Assert.That(slots.Select(WorldTakes.FolderOf), Is.All.StartsWith("WorldSounds/"));
+            // a mate is the passing rider's recordings, carried further
+            Assert.That(WorldTakes.FolderOf(WorldSlot.MatePass), Is.EqualTo(WorldTakes.FolderOf(WorldSlot.RiderPass)));
+            Assert.That(WorldTakes.CarryOf(WorldSlot.MatePass).Reach, Is.GreaterThan(WorldTakes.CarryOf(WorldSlot.RiderPass).Reach));
+            Assert.That(slots.Where(s => s != WorldSlot.MatePass).Select(WorldTakes.FolderOf), Is.Unique);
             foreach (var slot in slots) Assert.That(WorldTakes.CarryOf(slot).Reach, Is.GreaterThan(WorldTakes.CarryOf(slot).Near));
             foreach (var slot in slots.Take(WorldTakes.Steady)) Assert.That(SnowBand.Of(slot).High, Is.GreaterThan(SnowBand.Of(slot).Low));
         }
