@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.People
         const double BendPull = 5, RollPull = 11, SlowPull = 3;
         /// <summary>bumps this high (m) hold him to this speed</summary>
         const double Bumps = 0.15, BumpSpeed = 12;
-        /// <summary>the forest's trunks are solid only near the player (StemColliders.Reach): what was read from farther is read again</summary>
+        /// <summary>the forest's trunks are solid only near the player (StemColliders.Reach): farther readings are redone</summary>
         const double SolidR = 130;
         /// <summary>another run goes on from this one's end if it passes within JoinR and has JoinRun left</summary>
         const double JoinR = 45, JoinRun = 150;

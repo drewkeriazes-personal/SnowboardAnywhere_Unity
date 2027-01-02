@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.People
     {
         /// <summary>the strip the player has used: his place across the run this often (s), this many of them</summary>
         const double NoteS = 0.15;
-        const int Notes = 40;
+        const int Notes = 28;
         /// <summary>a strip this much wider than the one seen is allowed for where the player is heading (s of his way across)</summary>
         const double HeadsS = 0.6;
         /// <summary>the strip he was riding in is the one up to this many notes ago, and this much past it is a swerve (m)</summary>
@@ -39,7 +39,11 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>he is past when he is this far ahead (m), and cuts across no nearer than this</summary>
         const double PastM = 6, CutM = 9;
         /// <summary>in front he waits for the player at this distance (m), and gives him up at this, after this long (s)</summary>
-        const double RaceM = 16, LostM = 70, LostS = 5, RaceS = 75;
+        const double RaceM = 12, LostM = 70, LostS = 5, RaceS = 75;
+        /// <summary>to get from one side of the player's strip to the other he needs about this long (s)</summary>
+        const double OverS = 4.5;
+        /// <summary>racing, he cuts across again about this often (s), and stops for it when the player would be on him this soon (s)</summary>
+        const double AgainS = 9, TooSoonS = 1.4;
         /// <summary>a swerve is answered from this far off (s), with this much between two bodies (m) past a touch</summary>
         const double SwerveS = 1.3, Clear = 0.55;
         /// <summary>waiting at the side, he sets off when the player is this near above him (m) or has gone by</summary>
@@ -47,7 +51,7 @@ namespace SnowboardAnywhere.Game.People
 
         readonly double[] _notes = new double[Notes];
         int _noted;
-        double _noteIn, _slashT, _lostT, _cutTo;
+        double _noteIn, _slashT, _lostT, _cutTo, _againIn, _raceT;
         int _side;
         bool _busy, _cuts, _slashed;
 
@@ -68,7 +72,7 @@ namespace SnowboardAnywhere.Game.People
         void Meet()
         {
             _noted = 0;
-            _noteIn = _slashT = _lostT = 0;
+            _noteIn = _slashT = _lostT = _raceT = 0;
             _side = 0;
             _busy = _slashed = false;
             _cuts = _rng.next() < Style.Cuts;
@@ -148,6 +152,9 @@ namespace SnowboardAnywhere.Game.People
                 case MatePhase.Race: Race(dt); break;
                 default: Lane = Middle(); break;
             }
+            // whatever he was doing in front, the player coming up on him comes first
+            double comes = _pAlong - Along;
+            if (Phase >= MatePhase.Show && Ahead > 0 && Ahead < 5 + OverS * Math.Max(0, comes) && comes > 0.5) { _slashT = 0; MakeWay(); }
         }
 
         double Middle()
@@ -210,16 +217,15 @@ namespace SnowboardAnywhere.Game.People
             _busy = PhaseT < 2.5 && Ahead < 20;
             if (Ahead < 2) { Hunt(); return; }
             if (!_cuts) { if (PhaseT > 1.5) ToRace(); return; }
-            double faster = Along - _pAlong;
-            bool clear = Ahead > CutM && faster > 1.5;
+            double comes = Math.Max(0.1, _pAlong - Along);
+            bool clear = Ahead > CutM && (Ahead - 3) / comes > 2 * TooSoonS;
             if (PhaseT < 0.05 || (!_slashed && !clear)) { _cutTo = -_side; Lane = LaneOn(_side == 0 ? 1 : _side); }
             if (clear && !_slashed)
             {
                 Lane = _pOff + _cutTo * 4;
                 if (_cutTo * (Track.Off - _pOff) > -1.2) { _slashed = true; _slashT = Style.SlashS; }
             }
-            // slowed to the player's pace with him close behind: no more of it
-            if (faster < 0.5 || Ahead < CutM - 2) _slashT = 0;
+            if (Ahead < CutM - 3 || (Ahead - 3) / comes < TooSoonS) _slashT = 0;
             if ((_slashed && _slashT <= 0) || PhaseT > 5) ToRace();
         }
 
@@ -240,11 +246,13 @@ namespace SnowboardAnywhere.Game.People
             int pick = PickSide(0);
             _side = pick != 0 ? pick : Right >= 0 ? 1 : -1;
             Lane = LaneOn(_side);
+            Want = Math.Min(Style.Top, Math.Max(Want, _pAlong + 2));
         }
 
         void ToRace()
         {
             _lostT = 0;
+            _againIn = AgainS * (0.6 + 0.8 * _rng.next()) / Math.Max(0.3, Style.Cuts);
             Go(MatePhase.Race);
         }
 
@@ -252,16 +260,17 @@ namespace SnowboardAnywhere.Game.People
         void Race(double dt)
         {
             if (Ahead < 1) { Hunt(); return; }
-            double comes = Math.Max(0, _pAlong - Along);
-            Want = Math.Min(Style.Top, Math.Max(8, _pAlong + 0.35 * (RaceM - Ahead)));
-            if (Ahead < 9 + 3 * comes)
+            _raceT += dt;
+            if ((_againIn -= dt) < 0 && Ahead > CutM && Ahead < 2 * RaceM)
             {
-                MakeWay();
-                Want = Math.Max(Want, _pAlong + 2);
+                (_cuts, _slashed, _side) = (true, false, Track.Off >= _pOff ? 1 : -1);
+                Go(MatePhase.Show);
+                return;
             }
-            else { _busy = false; Lane = Middle(); }
+            Want = Math.Min(Style.Top, Math.Max(8, _pAlong + 0.35 * (RaceM - Ahead)));
+            Lane = Middle();
             _lostT = Ahead > LostM || _pAlong < 4 ? _lostT + dt : 0;
-            if (_lostT > LostS || PhaseT > RaceS) Quit();
+            if (_lostT > LostS || _raceT > RaceS) Quit();
         }
 
         /// <summary>others on the run, the two with him among them: round them, and slower when there is no way round</summary>

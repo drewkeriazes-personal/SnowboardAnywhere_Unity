@@ -67,11 +67,13 @@ namespace SnowboardAnywhere.Game.App
             app.Rides.Place();
             yield return PerfRun.Settle(app.Scene, new PerfRow());
             app.Rides.Place();
-            _driving = true;
             var (mates, rider) = (app.Rides.Mates, app.Scene.Session.Rider);
+            mates.Clear(); // whoever came while the mountain was loading
+            int before = mates.Meetings;
+            _driving = true;
             var csv = new StringBuilder("frame,who,phase,ahead,right,speed,player,slash\n");
             double t = 0;
-            for (int frame = 0; t < Longest && (mates.Meetings < Meetings || mates.Out.Count > 0); frame++)
+            for (int frame = 0; t < Longest && (mates.Meetings - before < Meetings || mates.Out.Count > 0); frame++)
             {
                 yield return new WaitForEndOfFrame(); // the frame as drawn: the ride and the camera have both run
                 t += Time.deltaTime;
