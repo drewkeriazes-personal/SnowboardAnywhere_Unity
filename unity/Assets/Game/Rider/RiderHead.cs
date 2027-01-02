@@ -8,10 +8,10 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public sealed class RiderHead : ScriptableObject
     {
-        public GameObject file;
-        public Texture2D colour, normal, mask;
+        public GameObject File;
+        public Texture2D Colour, Normal, Mask;
         /// <summary>how often the rider's weave repeats across the set</summary>
-        public float weaves;
+        public float Weaves;
 
         /// <summary>his asset's name in Resources</summary>
         public static string Resource(RiderModel who) => "RiderHead_" + who;
