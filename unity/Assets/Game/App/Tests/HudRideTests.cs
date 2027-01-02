@@ -117,6 +117,26 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator TheSnowStandsInTheCornerAndTheFrameRateFollowsItsSetting()
+        {
+            yield return Boot();
+            for (int i = 0; i < 10; i++) Frame();
+            yield return null;
+            VisualElement snow = _app.Hud.el.Q("snow"), line = _app.Hud.el.Q("hud"), fps = _app.Hud.el.Q("fps");
+            Assert.True(_app.Hud.snow.Shown, "on the snow");
+            Assert.AreEqual(Session.Rider.Snow.kind.ToString().ToUpperInvariant(), snow.Q<Label>("name").text);
+            Assert.LessOrEqual(line.worldBound.yMax, snow.worldBound.yMin + 1, "the height's text over it");
+            Assert.AreEqual(DisplayStyle.None, fps.resolvedStyle.display, "no frame rate until it is asked for");
+            _app.Settings["showFps"] = true;
+            _app.Settings["riderHud"] = "off";
+            Frame();
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, fps.resolvedStyle.display);
+            StringAssert.EndsWith(" fps", ((Label)fps).text);
+            Assert.False(_app.Hud.snow.Shown, "Rider HUD off: no snow either");
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator LabelsFollowTheSetting()
         {
             yield return Boot();

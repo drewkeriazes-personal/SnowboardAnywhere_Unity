@@ -24,6 +24,10 @@ namespace SnowboardAnywhere.Game.UI
         public readonly BalanceMeter balance = new BalanceMeter();
         /// <summary>the rider's speed, big, and how it sits against a park jump ahead</summary>
         public readonly SpeedReadout speed = new SpeedReadout();
+        /// <summary>the snow under the board and its depth</summary>
+        public readonly SnowReadout snow = new SnowReadout();
+        readonly Label fps = Text("fps");
+        double fpsAt;
         /// <summary>the replay viewer's bar (TS #replay)</summary>
         public readonly ReplayBar replayBar = new ReplayBar();
         /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
@@ -65,6 +69,8 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(line);
             el.Add(help);
             el.Add(speed.el);
+            el.Add(snow.el);
+            el.Add(fps);
             el.Add(balance.el);
             el.Add(toast);
             el.Add(prompt);
@@ -87,7 +93,11 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(restartRing.el);
             el.Add(liftPicker.Root);
             el.Add(replayBar.el);
-            el.RegisterCallback<GeometryChangedEvent>(e => toast.style.maxWidth = HudSpots.MessageWide(e.newRect.width));
+            el.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                toast.style.maxWidth = HudSpots.MessageWide(e.newRect.width);
+                snow.el.style.maxWidth = HudSpots.SongWide(e.newRect.width);
+            });
             Hide();
         }
 
@@ -109,6 +119,8 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             speed.Hide();
+            Snow(0, null, false);
+            Fps(0, false, 0, false);
             balance.Hide();
             trialFlash.Hide();
             replayBar.Hide();
@@ -157,6 +169,24 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string hintsText => help.text;
+
+        /// <summary>the snow's readout, with the bottom-left line lifted over it; null for none</summary>
+        public void Snow(double dt, Rider r, bool metric)
+        {
+            if (r == null) snow.Hide(); else snow.Update(dt, r, metric);
+            el.EnableInClassList("snow-shown", snow.Shown);
+        }
+
+        /// <summary>the frame rate in the top left corner (Settings > Show frame rate), twice a second, under the input display</summary>
+        public void Fps(double dt, bool on, double rate, bool inputShown)
+        {
+            Show(fps, on);
+            if (!on) { fpsAt = 0; return; }
+            fps.EnableInClassList("under-input", inputShown);
+            if ((fpsAt -= dt) > 0) return;
+            fpsAt = 0.5;
+            fps.text = $"{Units.F(rate, 0)} fps";
+        }
 
         /// <summary>
         /// how much of the bottom-left line and of the key hints shows (0..1, <see cref="QuietHud"/>'s; 1 and 1 on the full HUD)

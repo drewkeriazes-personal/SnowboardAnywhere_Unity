@@ -18,12 +18,12 @@
     position: absolute; left: 50%; bottom: 14px; width: 240px; margin-left: -120px; align-items: center;
     -unity-font-definition: url("../../../Fonts/cabin-700.ttf"); -unity-font-style: normal;
 }
-#speed Label {
+#speed Label, #snow Label {
     -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(20, 24, 34, 0.92); text-shadow: 0 1px 3px rgba(20, 24, 34, 0.7);
     -unity-text-align: middle-center; white-space: nowrap;
 }
 /* an outline grows inward and fills letters this small: a tight shadow is their edge */
-#speed #unit, #speed #gauge Label { -unity-text-outline-width: 0; text-shadow: 0 0 4px rgb(20, 24, 34); }
+#speed #unit, #speed #gauge Label, #snow #unit, #snow #words Label { -unity-text-outline-width: 0; text-shadow: 0 0 4px rgb(20, 24, 34); }
 #speed #dial { flex-direction: row; justify-content: center; width: 110px; height: 48px; }
 #speed #digit { width: 28px; height: 48px; font-size: 46px; }
 #speed #unit { position: absolute; left: 89px; bottom: 5px; font-size: 14px; }
@@ -40,6 +40,23 @@
 #speed #word.caution { color: #fbbf24; }
 #speed #word.failed { color: #ff7878; }
 #speed #gauge #live { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* the snow under the board, in the speed's lettering: its kind and what it does over its depth. HudSpots.SnowHigh is its height */
+#snow {
+    position: absolute; left: 16px; bottom: 14px; align-items: flex-start;
+    -unity-font-definition: url("../../../Fonts/cabin-700.ttf"); -unity-font-style: normal;
+}
+#snow #words { flex-direction: row; align-items: flex-end; height: 22px; max-width: 100%; }
+#snow #name { font-size: 18px; flex-shrink: 0; }
+#snow #doing { font-size: 14px; margin-left: 8px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+#snow #dial { flex-direction: row; height: 48px; }
+#snow #depth { height: 48px; font-size: 46px; }
+#snow #unit { font-size: 14px; margin-left: 3px; align-self: flex-end; margin-bottom: 5px; }
+#hud-root.snow-shown #hud { bottom: 92px; }
+
+/* under the key hints, whose two lines can run the whole width */
+#fps { position: absolute; left: 16px; top: 64px; font-size: 14px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+#fps.under-input { top: 130px; }
 
 #toast {
     position: absolute; left: 50%; bottom: 126px; translate: -50% 10px; opacity: 0;
@@ -193,4 +210,4 @@
 /* the viewer's clean view (H) hides what TS's body.eye-mode hides (index.html) */
 #hud-root.clean #hud, #hud-root.clean #prompt, #hud-root.clean #trial, #hud-root.clean #finish-arrow, #hud-root.clean #help,
 #hud-root.clean #labels, #hud-root.clean #goggles, #hud-root.clean #outrun, #hud-root.clean #outrun-vignette,
-#hud-root.clean #minimap, #hud-root.clean #speed, #hud-root.clean #ghost-marker { visibility: hidden; }
+#hud-root.clean #minimap, #hud-root.clean #speed, #hud-root.clean #snow, #hud-root.clean #fps, #hud-root.clean #ghost-marker { visibility: hidden; }

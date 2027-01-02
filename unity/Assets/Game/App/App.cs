@@ -521,7 +521,7 @@ namespace SnowboardAnywhere.Game.App
             Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
                 || view == RideView.Replay && !Rides.Replays.Rewinding;
             _screens.Song.Update(Scene.Music.Showing, view == RideView.Riding || view == RideView.Replay, Rides.Replays.ViewerOpen,
-                Hud.Lines, _panel.Root.layout.width);
+                Hud.Lines, Hud.snow.Shown, _panel.Root.layout.width);
             Rides.AfterCamera();
             Scene.ListenFromCamera();
         }

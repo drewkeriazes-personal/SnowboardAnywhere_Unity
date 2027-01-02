@@ -207,7 +207,7 @@ static const float TREE_PAD_K = 0.75;
 // the side of a trunk the snow sticks to: into the calm wind the flakes fall on (FallingSnow.CalmWind), Unity x, z
 static const float2 TREE_WINDWARD = float2(-0.8944272, 0.4472136);
 // from here to there (m from the camera) the pads and the trunks' side turn into the round patches the far trees wear
-static const float2 TREE_PAD_FADE = float2(20.0, 70.0);
+static const float2 TREE_PAD_FADE = float2(90.0, 200.0);
 
 // the round noise n led by the card's snow map a, with k its weight: spread as n is, so as much snow lies (SnowCatch.Blend)
 float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0.5) + sqrt(1.0 - k * k) * (n - 0.5)); }

@@ -76,6 +76,8 @@ namespace SnowboardAnywhere.Game.App
             // for the setting and never the moment, so the view stays put
             _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
             Speed(dt, r, session.Ground, his, outrunRunning);
+            bool snow = his && Pose == null && _shows != RiderHud.Off;
+            _hud.Snow(dt, snow ? r : null, _settings.metric);
             Balance(dt, Pose != null ? Pose.Balance : his ? Tipping.Of(r) : default);
             var state = new HintState
             {
@@ -90,7 +92,7 @@ namespace SnowboardAnywhere.Game.App
             _hud.Labels(_cam, _settings.ShowLabels && !_scene.Storm, _settings.metric,
                 quiet ? HorizonPick.QuietPeaks : HorizonPick.FullPeaks);
             // a replay moves the rider through the past: what he does there is no news
-            if (!replaying) _quiet.Update(dt, RideMoment.Of(r, stats, state));
+            if (!replaying) _quiet.Update(dt, RideMoment.Of(r, stats, state, snow));
             quiet &= !RunOptions.Current.DebugHud; // the tuning rows stay up to be read
             _hud.Quiet(quiet ? _quiet.Line : 1, quiet ? _quiet.Hints : 1);
         }

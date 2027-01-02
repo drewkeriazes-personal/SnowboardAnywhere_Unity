@@ -15,14 +15,14 @@ namespace SnowboardAnywhere.Game.UI
 
         public SongName() => el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Hud"));
 
-        /// <summary>`name` while it shows, else null; `lines` of the height's text under it on a ride; `wide`: the panel</summary>
-        public void Update(string name, bool riding, bool replayBar, int lines, float wide)
+        /// <summary>`name` while it shows, else null; `lines` of the height's text and the `snow` readout under it on a ride; `wide`: the panel</summary>
+        public void Update(string name, bool riding, bool replayBar, int lines, bool snow, float wide)
         {
             if (_on != (name != null)) el.EnableInClassList("show", _on = !_on);
             if (name == null) return; // it fades out where it was
             SpeedReadout.Set(el, name);
             if (_riding != riding) el.EnableInClassList("riding", _riding = riding);
-            float most = riding ? HudSpots.SongWide(wide) : HudSpots.MessageWide(wide), bottom = riding ? HudSpots.SongBottom(lines, replayBar) : 48;
+            float most = riding ? HudSpots.SongWide(wide) : HudSpots.MessageWide(wide), bottom = riding ? HudSpots.SongBottom(lines, replayBar, snow) : 48;
             if (float.IsNaN(most) || most == _wide && bottom == _bottom) return;
             el.style.maxWidth = _wide = most;
             el.style.bottom = _bottom = bottom;

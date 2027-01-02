@@ -14,6 +14,8 @@ namespace SnowboardAnywhere.Game.UI
         public const float DialHalf = 120, MapFromRight = 16 + 224;
         /// <summary>a message's bottom, over the dial, and the song's while the replay's bar is up</summary>
         public const float MessageBottom = RideGaugeState.Top + 10, OverBar = 110;
+        /// <summary>what the snow's readout takes of the bottom left corner: the height's text and the song stand over it</summary>
+        public const float SnowHigh = 76;
         const float MessageMost = 600, MessageLeast = 240, SongMost = 340;
 
         /// <summary>the widest a message in a panel `wide` gets, clear of the minimap; a longer one takes more lines, upward</summary>
@@ -25,7 +27,7 @@ namespace SnowboardAnywhere.Game.UI
             Math.Max(0, Math.Min(SongMost, (wide - MessageWide(wide)) / 2 - Margin - Gap));
 
         /// <summary>the song's bottom over `lines` lines of the height's text</summary>
-        public static float SongBottom(int lines, bool replayBar) =>
-            Math.Max(replayBar ? OverBar : 0, Margin + (lines > 0 ? lines * LineHigh + Gap : 0));
+        public static float SongBottom(int lines, bool replayBar, bool snow = false) =>
+            Math.Max(replayBar ? OverBar : 0, Margin + (snow ? SnowHigh : 0) + (lines > 0 ? lines * LineHigh + Gap : 0));
     }
 }

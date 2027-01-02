@@ -68,6 +68,10 @@ namespace SnowboardAnywhere.Game.UI
         public bool debug;
         /// <summary>the quiet HUD: no frame rate, position or crowd rows unless `debug`</summary>
         public bool quiet;
+        /// <summary>the snow has its own readout (<see cref="SnowReadout"/>), so the line leaves it out on the board</summary>
+        public bool snowApart;
+        /// <summary>the frame rate has its own setting and label, so the stats row leaves it out</summary>
+        public bool fpsApart;
     }
 
     /// <summary>one run card row: the label, the value, a new personal best</summary>
@@ -132,7 +136,7 @@ namespace SnowboardAnywhere.Game.UI
             if (r.IsOnFoot)
                 s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.Snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')
                     .Append(metric ? Units.F(r.Sink * 100, 0) + " cm" : Units.F(r.Sink * 39.37, 0) + " in");
-            else if (r.OnGround && !r.Unstrapped)
+            else if (r.OnGround && !r.Unstrapped && !st.snowApart)
                 s.Append(Gap).Append(Dim(Raw(conditions.conditionsText(r, metric, now))));
             if (r.IsOnFoot)
                 s.Append(Gap).Append(r.Crawling ? "SCRAMBLING" : "ON FOOT");
@@ -144,7 +148,7 @@ namespace SnowboardAnywhere.Game.UI
                 s.Append('\n').Append(Dim((stats.current != "" ? Raw(stats.current) + Dot : "") +
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
             if (st.quiet && !st.debug) return s.ToString();
-            s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
+            s.Append('\n').Append(Dim((st.fpsApart && !st.debug ? "" : $"{Units.F(st.fps, 0)} fps{Dot}") + $"{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
                 $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
             // its own row: the stats row already runs past a narrow screen's edge
             if (st.crowdOn) s.Append('\n').Append(Dim($"riders {st.crowdLive}/{st.crowdTarget} drawn {st.crowdDrawn}"));
