@@ -338,7 +338,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |
 | The real sun for the date and time; resort default, real time, a fixed hour, the month | done | `G/Sky/Model/Sun.cs`; `dotnet/SnowboardAnywhere.Sky.Tests` | #46 |
-| Clouds, cirrus, contrails; flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
+| Clouds, cirrus (contrails left out on purpose); flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
 | Speed field of view, snow rumble, landing shake | done | `CameraRig.cs` | #49 |
 | First person goggles overlay (frame, frost, drift) | done; look not judged against TS | `G/UI/Hud/GoggleOverlay.cs`, `G/Lens/Model/GoggleArt.cs` and `GoggleFx.cs`; `GoggleTests`, `RideExtrasTests`. Speed lines: `G/UI/Hud/SpeedLines.cs`, `SpeedLinesTests` | #382 |
 | First person legs, board and arms | done: the body is never cut by the near plane and the head keeps its shadow (#176); the torso in view, the lens's own field of view and its curve are past TS (#1104); the view turning over with a flip is past TS (#177) | `G/Rider/RiderFirstPerson.cs`, `CameraRig.FirstPersonNear`; `FirstPersonViewTests`; flip: `G/Camera/ChaseCamera.Views.cs` FollowFlip, `ChaseCameraTests` | #176, #177 |
