@@ -35,7 +35,7 @@ Beyond TS. Each sound is a **slot**: a folder under `unity/Assets/Game/Audio/Res
 | `brake` | a rush as the board goes sideways that dies off in about a second while held |
 | `wind` | the wind of speed, from 4 m/s |
 | `land-powder`, `land-groomed`, `land-ice` | the snow's part of a landing, under a synthesized thump that carries the size |
-| `voice/breath`, `voice/grunt-small`, `voice/grunt-big`, `voice/hard-breathing`, `voice/whoa`, `voice/oof`, `voice/laugh` | the rider. No folders yet: silent until Drew's takes are in (recorded with the booth, below) |
+| `voice/breath`, `voice/grunt-small`, `voice/grunt-big`, `voice/hard-breathing`, `voice/whoa`, `voice/oof`, `voice/laugh` | the rider: Drew's own voice, recorded with the booth, below |
 
 - **The files there now are stand-ins** (CC0, credited in `tools/release/asset-credits.json`), cut by `tools/ride_sounds/make_takes.py` from Freesound's public previews. An empty board slot plays noise in its band.
 - `Dsp/SoundTakes.cs` loads the slots. A steady take is evened out (a knock in the recording is not a knock in the ride) and levelled to -14 dB RMS in its slot's band (`SnowBand`), a hit to a peak of 0.9. `TakePicker` never picks the same take twice running; a voice slot with one take sits out every other time.
