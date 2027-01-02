@@ -5,7 +5,8 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// The snow under the board, in the bottom left corner in the speed's lettering (<see cref="SpeedReadout"/>): its kind and what
-    /// it is doing, over its depth, the slope and the altitude. What it says is <see cref="SnowReadoutState"/>'s; the looks are in Hud.uss (`#snow`).
+    /// it is doing, over its depth, the slope and the altitude. What it says is
+    /// <see cref="SnowReadoutState"/>'s; the looks are in Hud.uss (`#snow`).
     /// </summary>
     public sealed class SnowReadout
     {
