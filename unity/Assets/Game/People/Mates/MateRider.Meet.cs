@@ -62,6 +62,8 @@ namespace SnowboardAnywhere.Game.People
         public double Right { get; private set; }
         /// <summary>the side he goes by on: -1 the player's left, 1 his right, 0 none yet</summary>
         public int Side => _side;
+        /// <summary>the side he has told the player, which he keeps to while there is room on it; 0 none</summary>
+        public int Called { get; set; }
 
         /// <summary>
         /// the player has left the strip he was riding in a moment ago: what comes of it is his doing. One who holds his line, or
@@ -75,7 +77,7 @@ namespace SnowboardAnywhere.Game.People
         {
             _noted = 0;
             _noteIn = _slashT = _lostT = _raceT = 0;
-            _side = 0;
+            _side = Called = 0;
             _busy = _slashed = false;
             _cuts = _rng.next() < Style.Cuts;
         }
@@ -152,7 +154,11 @@ namespace SnowboardAnywhere.Game.People
                 case MatePhase.Hunt: case MatePhase.Pass: Pass(); break;
                 case MatePhase.Show: Show(); break;
                 case MatePhase.Race: Race(dt); break;
-                default: Lane = Middle(); break;
+                default:
+                    Lane = Middle();
+                    // done with him, and behind: he does not come by again unannounced
+                    if (Ahead < 2 && Ahead > -25) Want = Math.Min(Want, Math.Max(3, _pAlong - 3));
+                    break;
             }
             // whatever he was doing in front, the player coming up on him comes first
             double comes = _pAlong - Along;
@@ -212,7 +218,8 @@ namespace SnowboardAnywhere.Game.People
             double right = hi - LaneOn(1), left = LaneOn(-1) - lo;
             if (right < 0 && left < 0) return 0;
             double Score(double spare, int side) => spare < 0 ? double.NegativeInfinity
-                : 4 / (1 + spare) + (side == _side ? 3 : 0) - (Ahead > 0 ? OverCost : 0.3) * Math.Abs(LaneOn(side) - Track.Off)
+                : 4 / (1 + spare) + (side == _side ? 3 : 0) + (side == Called ? 6 : 0)
+                - (Ahead > 0 ? OverCost : 0.3) * Math.Abs(LaneOn(side) - Track.Off)
                 - (Math.Abs(Ahead) < 4 && side * Right < 0 ? 20 : 0); // beside the player already: never back across him
             return Score(right, 1) >= Score(left, -1) ? 1 : -1;
         }

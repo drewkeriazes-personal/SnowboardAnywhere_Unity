@@ -132,6 +132,24 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(came, Is.GreaterThan(0));
         }
 
+        /// <summary>"on your left" and he comes by on the left, whatever room he found on the way</summary>
+        [TestCase(0u)] [TestCase(3u)] [TestCase(8u)]
+        public void HeComesByOnTheSideHeCalled(uint seed)
+        {
+            var ride = new Ride(seed) { Across = Turns };
+            var behind = new HashSet<MateRider>();
+            while (!ride.Over)
+            {
+                ride.Step();
+                foreach (var m in ride.Mates.Out)
+                {
+                    if (m.Ahead < 0 && m.Phase == MatePhase.Pass) behind.Add(m);
+                    else if (behind.Remove(m) && m.Ahead >= 0 && m.Called != 0)
+                        Assert.That(m.Right * m.Called, Is.GreaterThan(0), $"{m.Style.Who} called {m.Called}");
+                }
+            }
+        }
+
         /// <summary>passes and all, a frame of theirs without a touch leaves the player's own ride as it was, bit for bit</summary>
         [Test]
         public void ThePlayersRideIsNotTheirs()

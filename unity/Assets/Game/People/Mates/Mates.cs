@@ -34,8 +34,8 @@ namespace SnowboardAnywhere.Game.People
     /// </summary>
     public sealed class Mates
     {
-        /// <summary>riding time (s) before the first meeting of a ride and between two: a treat, one every few minutes (taste)</summary>
-        const double FirstLeast = 45, FirstMost = 130, NextLeast = 160, NextMost = 340;
+        /// <summary>riding time (s) before the first meeting of a ride and between two: a treat, about eight an hour (taste)</summary>
+        const double FirstLeast = 45, FirstMost = 130, NextLeast = 260, NextMost = 480;
         /// <summary>a place that did not work out is tried again this much later (s)</summary>
         const double AgainS = 3;
         /// <summary>the chance of one alone, and of two; else all three</summary>
@@ -69,7 +69,6 @@ namespace SnowboardAnywhere.Game.People
         readonly List<CrowdSlot> _slots = new List<CrowdSlot>();
         readonly List<Mate> _pick = new List<Mate>();
         readonly MateHits _hits = new MateHits();
-        readonly bool[] _called;
         readonly double[] _mask = new double[4];
         double _nextIn, _lookIn, _lastX = double.NaN, _lastY;
         CrowdLine _playerLine;
@@ -111,20 +110,19 @@ namespace SnowboardAnywhere.Game.People
             _collider = collider;
             _rng = new Rng(seed);
             _all = new MateRider[MateStyle.All.Count];
-            _called = new bool[_all.Length];
             for (int i = 0; i < _all.Length; i++)
                 _all[i] = new MateRider(MateStyle.All[i], lines, ground, collider, rides, seed + 17u * (uint)i + 1);
             Clear();
+            _nextIn = FirstLeast + (FirstMost - FirstLeast) * _rng.next();
         }
 
-        /// <summary>everybody gone at once (a teleport, another start, switched off)</summary>
+        /// <summary>everybody gone at once (a teleport, another start, switched off); the wait for the next goes on</summary>
         public void Clear()
         {
             _out.Clear();
             _calls.Clear();
             _playerLine = null;
             _lastX = double.NaN;
-            _nextIn = FirstLeast + (FirstMost - FirstLeast) * _rng.next();
         }
 
         /// <summary>
@@ -160,14 +158,14 @@ namespace SnowboardAnywhere.Game.People
         void Meet(MateRider m, SimRider player, MatePhase was)
         {
             double behind = -m.Ahead, closing = Geom2D.Length(m.Body.Vx, m.Body.Vy) - player.Speed;
-            int who = (int)m.Style.Who;
-            if (!_called[who] && m.Side != 0 && behind > 0 && behind < CallM + CallS * Math.Max(0, closing))
+            // and again if the room made him change sides
+            if (m.Side != 0 && m.Side != m.Called && behind > 0 && behind < CallM + CallS * Math.Max(0, closing))
             {
-                _called[who] = true;
+                m.Called = m.Side;
                 _calls.Add(new MateCall(m, m.Side < 0 ? MateSay.OnLeft : MateSay.OnRight));
             }
             // passed back: he comes again
-            if (m.Phase == MatePhase.Hunt && was != MatePhase.Hunt && was != MatePhase.Wait) _called[who] = false;
+            if (m.Phase == MatePhase.Hunt && was != MatePhase.Hunt && was != MatePhase.Wait) m.Called = 0;
             if (!_raced && m.Phase == MatePhase.Race && m.PhaseT > KeepsUpS && m.Ahead < 40)
             {
                 _raced = true;
@@ -245,7 +243,6 @@ namespace SnowboardAnywhere.Game.People
                 if (at < 5) break;
                 if (waits) { if (!Side(at, eye, out double off)) break; m.Start(_playerLine, at, off, 0, true); }
                 else m.Start(_playerLine, at, (i % 2 == 0 ? 1 : -1) * 1.5 * i, speed + 4, false);
-                _called[(int)_pick[i]] = false;
                 _out.Add(m);
             }
             return _out.Count > 0;
