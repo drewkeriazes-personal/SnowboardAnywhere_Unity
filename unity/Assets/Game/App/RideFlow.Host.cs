@@ -181,6 +181,7 @@ namespace SnowboardAnywhere.Game.App
             _perf?.Drive(input);
             _pipeStills?.Drive(input, Session.Rider);
             _pumpStills?.Drive(input, Session.Rider);
+            _fpStills?.Drive(input);
         }
 
         void IRideHost.HudFrame(float dt) => HudFrame(dt);

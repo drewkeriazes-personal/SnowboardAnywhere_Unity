@@ -37,7 +37,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 view = new RiderView(transform) { Bumps = new Sim.PackBumps(driver.Session.Ground) };
                 driver.BumpAbsorb = view.Absorb;
             }
-            view.FirstPerson = rideCamera != null && rideCamera.Rig != null && rideCamera.Rig.FirstPerson;
+            var rig = rideCamera != null ? rideCamera.Rig : null;
+            view.FirstPerson = rig != null && rig.FirstPerson;
+            view.HelmetCam = rig?.mode == CameraMode.helmet;
             var sim = driver.Session.Rider;
             var input = driver.LastInput;
             sim.ApplyRenderPose();

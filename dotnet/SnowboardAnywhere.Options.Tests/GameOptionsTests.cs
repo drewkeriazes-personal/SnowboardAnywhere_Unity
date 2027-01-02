@@ -140,6 +140,15 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void FirstPersonsLensIsTunedLive()
+        {
+            var o = GameOptions.Parse(new[] { "-fpLens", "fov=100,curve=0.2", "-fpStills", "out" });
+            Assert.That((o.FpLens, o.FpStills), Is.EqualTo(("fov=100,curve=0.2", "out")));
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "fpLens").Live, Is.True);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "fpStills").Live, Is.False, "a run of its own");
+        }
+
+        [Test]
         public void NoForestSoundIsALiveFlag()
         {
             Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");

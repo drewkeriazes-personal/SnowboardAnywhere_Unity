@@ -15,10 +15,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// <summary>
     /// The first person and helmet cameras on the posed rider, across free look's whole range and look behind: no
     /// triangle of the drawn body, board or poles in view is cut by the near plane (a cut mesh shows its inside, and its
-    /// one-sided faces read as see-through). The sim rides an exact 15 degree plane; each frame poses the view at the
-    /// render pose, then frames the camera on its eye, in the game's order.
+    /// one-sided faces read as see-through), and looking down shows his own torso, never its inside
+    /// (FirstPersonViewTests.LookDown.cs). The sim rides an exact 15 degree plane, or a flat one to push along; each frame
+    /// poses the view at the render pose, then frames the camera on its eye, in the game's order.
     /// </summary>
-    public sealed class FirstPersonViewTests
+    public sealed partial class FirstPersonViewTests
     {
         const float Dt = 1 / 60f;
         /// <summary>free look's mouse gain (rad per unit of look delta) in ChaseCamera; its clamps are yaw 2.1 and pitch 1 rad</summary>
@@ -37,20 +38,25 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// <summary>the sim rider on the plane with the posed view's eye, as RideDriver is to the cameras</summary>
         sealed class Ride : ICameraTarget
         {
-            readonly PlaneGround plane = new PlaneGround(15);
+            readonly PlaneGround plane;
             public readonly Sim.Input Input = new Sim.Input();
             public readonly RiderView View;
             public Rider Rider { get; }
             public bool Tuck => Input.Tuck;
-            public bool OnLift => false;
-            public bool LiftAirborne => false;
+            public bool OnLift { get; }
+            public bool LiftAirborne => OnLift;
 
-            public Ride(RiderView view, Discipline discipline, bool goofy)
+            public Ride(RiderView view, Discipline discipline, bool goofy, Riding how)
             {
                 View = view;
+                OnLift = how == Riding.Seated;
+                plane = new PlaneGround(how == Riding.Skate || OnLift ? 0 : 15);
                 Rider = new Rider(plane, null) { Discipline = discipline, Goofy = goofy };
                 Rider.Surface.Groomed = 1;
                 Rider.Reset(0, 0, 0);
+                if (how == Riding.Skate) Rider.SkateTune = SkateTune.Real;
+                if (how == Riding.Walk) Assert.AreEqual("", Rider.ToggleBoard(), "the board comes off");
+                if (OnLift) Rider.Z = 30;
             }
 
             public bool Eye(out Vector3 eye)
@@ -69,7 +75,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             }
         }
 
-        public enum Riding { Straight, ToeCarve, HeelCarve, Tuck, JumpCharge, Air, Grab, Press, Stopped }
+        public enum Riding { Straight, ToeCarve, HeelCarve, Tuck, JumpCharge, Air, Grab, Press, Stopped, Skate, Walk, Seated }
 
         static readonly Riding[] AllRiding = (Riding[])Enum.GetValues(typeof(Riding));
 
@@ -78,7 +84,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var i = ride.Input;
             i.Steer = how == Riding.ToeCarve ? 1 : how == Riding.HeelCarve ? -1 : Math.Sin(frame * 0.02) * 0.3;
-            i.Tuck = how == Riding.Tuck;
+            i.Tuck = how == Riding.Tuck || how == Riding.Walk; // on foot it walks on
+            i.Skate = how == Riding.Skate;
             i.Brake = how == Riding.Stopped;
             i.Squat = how == Riding.Press;
             i.Grab = how == Riding.Grab && !ride.Rider.OnGround;
@@ -87,18 +94,19 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             i.JumpHeld = held;
         }
 
-        (Ride, CameraRig) Make(CameraMode mode, Discipline discipline, bool goofy, RiderModel model = RiderModel.Original)
+        (Ride, CameraRig) Make(CameraMode mode, Discipline discipline, bool goofy, RiderModel model = RiderModel.Original,
+            Riding how = Riding.Straight, FacePiece face = FacePiece.Bare)
         {
             var root = new GameObject("first person");
             made.Add(root);
             var view = new RiderView(root.transform);
-            view.SetLook(RiderLook.Default.WithModel(model));
-            var ride = new Ride(view, discipline, goofy);
+            view.SetLook(new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, model: model, face: face));
+            var ride = new Ride(view, discipline, goofy, how);
             var go = new GameObject("camera", typeof(Camera));
             made.Add(go);
             var cam = go.GetComponent<Camera>();
             cam.aspect = Aspect;
-            // the speed FOV opens first person widest (to 115 degrees tucked), so the most of the body is in view
+            // the speed FOV opens first person widest (to 100 degrees tucked), so the most of the body is in view
             var rig = new CameraRig(cam, ride) { mode = mode, speedFov = true };
             rig.Snap();
             return (ride, rig);
@@ -108,10 +116,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         static void Frame(Ride ride, CameraRig rig, in CameraInput look)
         {
             var r = ride.Rider;
-            r.Update(Dt, ride.Input);
+            if (!ride.OnLift) r.Update(Dt, ride.Input); // the chair carries him
             ride.View.FirstPerson = rig.FirstPerson;
+            ride.View.HelmetCam = rig.mode == CameraMode.helmet;
             r.ApplyRenderPose();
-            try { ride.View.Update(r, Dt, ride.Input.Tuck, ride.Input.Grab); }
+            try { ride.View.Update(r, Dt, ride.Input.Tuck, ride.Input.Grab, ride.OnLift); }
             finally { r.RestoreSimPose(); }
             rig.Frame(Dt, look);
         }
@@ -208,7 +217,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         void Sweep(CameraMode mode, Discipline discipline, bool goofy, Riding how,
             RiderModel model = RiderModel.Original)
         {
-            var (ride, rig) = Make(mode, discipline, goofy, model);
+            var (ride, rig) = Make(mode, discipline, goofy, model, how);
             int frame = 0, air = 0;
             float worst = float.PositiveInfinity, near = 0;
             string at = "";
@@ -245,9 +254,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void HelmetCamNeverCutsTheBody([ValueSource(nameof(AllRiding))] Riding how) =>
             Sweep(CameraMode.helmet, Discipline.Board, false, how);
 
-        /// <summary>the default rider, in the two poses that bring the most of him near the eye and the most time on the snow</summary>
         [Test]
-        public void TheModelledRiderIsNeverCutEither([Values(Riding.Straight, Riding.Tuck)] Riding how) =>
+        public void TheModelledRiderIsNeverCutEither([ValueSource(nameof(AllRiding))] Riding how) =>
             Sweep(CameraMode.fp, Discipline.Board, false, how, RiderModel.V4);
 
         [TestCase(Discipline.Board, true)]
@@ -259,28 +267,57 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
-        public void TheHeadAndTorsoCastOnlyTheirShadowInFirstPerson()
+        public void FirstPersonHidesTheHeadAndTheHelmetCamTheTorsoToo()
         {
             var (ride, rig) = Make(CameraMode.fp, Discipline.Board, false);
             var view = ride.View;
-            void Expect(ShadowCastingMode want, string when)
+            void Expect(ShadowCastingMode head, ShadowCastingMode torso, string when)
             {
-                Assert.AreEqual(want, view.Rig.head.shadowCastingMode, $"the head {when}");
-                Assert.AreEqual(want, view.Rig.core.shadowCastingMode, $"the torso {when}");
+                Assert.AreEqual(head, view.Rig.head.shadowCastingMode, $"the head {when}");
+                Assert.AreEqual(torso, view.Rig.core.shadowCastingMode, $"the torso {when}");
                 Assert.IsTrue(view.Rig.head.enabled && view.Rig.core.enabled, $"both still cast their shadow {when}");
             }
             for (int i = 0; i < 5; i++) Frame(ride, rig, default);
-            Expect(ShadowCastingMode.ShadowsOnly, "in first person");
+            Expect(ShadowCastingMode.ShadowsOnly, ShadowCastingMode.On, "in first person");
             // a stance and a discipline change rebuild the rig
             ride.Rider.Goofy = true;
             Frame(ride, rig, default);
-            Expect(ShadowCastingMode.ShadowsOnly, "after goofy rebuilds the rig");
+            Expect(ShadowCastingMode.ShadowsOnly, ShadowCastingMode.On, "after goofy rebuilds the rig");
             ride.Rider.Discipline = Discipline.Ski;
             Frame(ride, rig, default);
-            Expect(ShadowCastingMode.ShadowsOnly, "after skis rebuild the rig");
+            Expect(ShadowCastingMode.ShadowsOnly, ShadowCastingMode.On, "after skis rebuild the rig");
             rig.mode = CameraMode.chase;
             Frame(ride, rig, default);
-            Expect(ShadowCastingMode.On, "in the chase camera");
+            Expect(ShadowCastingMode.On, ShadowCastingMode.On, "in the chase camera");
+            rig.mode = CameraMode.fp;
+            Frame(ride, rig, default);
+            rig.mode = CameraMode.helmet;
+            Frame(ride, rig, default);
+            Expect(ShadowCastingMode.ShadowsOnly, ShadowCastingMode.ShadowsOnly, "straight from first person to the helmet cam");
+            rig.mode = CameraMode.fp;
+            Frame(ride, rig, default);
+            Expect(ShadowCastingMode.ShadowsOnly, ShadowCastingMode.On, "and back");
+        }
+
+        /// <summary>a crash throws the eye about the chest: the torso is hidden from the fall until he lets go of the tumble</summary>
+        [Test]
+        public void ACrashHidesTheTorsoUntilHeIsUp()
+        {
+            var (ride, rig) = Make(CameraMode.fp, Discipline.Board, false);
+            var view = ride.View;
+            view.Tumble.random = new System.Random(3).NextDouble;
+            for (int i = 0; i < 60; i++) Frame(ride, rig, default);
+            ride.Rider.Crash(1.3);
+            int tumbled = 0;
+            for (int i = 0; i < 900 && (tumbled == 0 || view.Tumble.active || ride.Rider.Crashed > 0); i++)
+            {
+                Frame(ride, rig, default);
+                if (view.Tumble.active) tumbled++;
+                Assert.AreEqual(view.Tumble.active ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On, view.Rig.core.shadowCastingMode,
+                    $"frame {i}, tumbling {view.Tumble.active}");
+            }
+            Assert.Greater(tumbled, 10, "the ragdoll ran");
+            Assert.False(view.Tumble.active, "and he is up");
         }
 
         /// <summary>

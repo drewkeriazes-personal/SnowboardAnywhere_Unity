@@ -11,8 +11,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// The rig's body from the Blender model (<see cref="RiderModel"/>, tools/rider_model/README.md) instead of the
     /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own bones
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
-    /// same head, torso and limbs renderers the code-built rider has, so first person hides what it hides today. It uses what
-    /// the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
+    /// same head, torso and limbs renderers the code-built rider has, so first person hides the same of it (the
+    /// pieces round the neck whole, RiderRigSewn.cs). It uses what the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
     /// UV1 u the chain's share and v the place along it), the hands' shape keys, Rider_LOD1 for far riders and the Binding.
     /// </summary>
     public sealed partial class RiderRig
@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         enum Region { None, HemFront, HemBack, HemLeft, HemRight, CuffLeft, CuffRight, Hood }
 
         /// <summary>which renderer a triangle goes to, by the bones that carry it</summary>
-        enum Part { Head, Core, Limbs }
+        internal enum Part { Head, Core, Limbs }
 
         /// <summary>
         /// the riders drawn from this far take Rider_LOD1: under this share of the screen's height (about 17 m at 60 degrees,
@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             public BoneWeight[] w;
             /// <summary>the jacket's vertices: what they hang on a thigh hangs on its lap (RiderRigSpread), and is the torso's</summary>
             public bool[] jacket;
+            /// <summary>the renderer of a vertex on a piece sewn on whole (<see cref="SewnOn"/>), null where the bones say</summary>
+            public Part?[] sewn;
             public (int slot, int[] tris)[] subs;
             public (string name, Vector3[] d, Vector3[] n)[] shapes;
         }
@@ -76,6 +78,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
             // a body another rig wears needs only its bones: the meshes and the chains' places are made
             var parts = sharedBody != null ? null : near.Select(r => Import(root, r)).ToList();
+            if (parts != null && Look.Face != FacePiece.Bare) parts.Add(NeckPlug(parts));
             var far = sharedBody != null || lod == null ? null : new List<Source> { Import(root, lod) };
             // the far body has the helmet and the gloves in its one mesh: off with them, and the look's own beside it
             void FarSwap(M slot, string variant)
@@ -184,6 +187,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             s.jacket = new bool[mesh.vertexCount];
             for (int i = 0; i < s.subs.Length; i++)
                 if (mats[i].name == "Jacket") foreach (int v in s.subs[i].tris) s.jacket[v] = true;
+            s.sewn = r.name == "Rider_Jacket" || mats.Any(m => m.name == "Skin") ? SewnOn(s, mesh.triangles) : new Part?[mesh.vertexCount];
             s.shapes = new (string, Vector3[], Vector3[])[mesh.blendShapeCount];
             for (int k = 0; k < s.shapes.Length; k++)
             {
@@ -318,15 +322,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var hem = new[] { Region.HemRight, Region.HemBack, Region.HemLeft, Region.HemFront };
             if (hem.All(g => chainPoints[(int)g] != null))
-                foreach (var g in hem) regionChain[(int)g] = Chain(B.Hips, true, chainPoints[(int)g]);
+                foreach (var g in hem) regionChain[(int)g] = Chain(B.Hips, Part.Core, chainPoints[(int)g]);
             var single = new[]
             {
-                (Region.CuffLeft, B.LeftLeg, false), (Region.CuffRight, B.RightLeg, false), (Region.Hood, B.Spine2, true),
+                (Region.CuffLeft, B.LeftLeg, Part.Limbs), (Region.CuffRight, B.RightLeg, Part.Limbs), (Region.Hood, B.Spine2, Part.Head),
             };
-            foreach (var (g, parent, onCore) in single)
+            foreach (var (g, parent, on) in single)
             {
                 var pts = chainPoints[(int)g];
-                if (pts != null) regionChain[(int)g] = Chain(parent, onCore, pts);
+                if (pts != null) regionChain[(int)g] = Chain(parent, on, pts);
             }
         }
 
@@ -382,6 +386,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>a triangle's renderer: the group carrying most of its three vertices' weight on the rig's bones</summary>
         static Part PartOf(Source s, int a, int b, int c)
         {
+            if (s.sewn[a] is Part whole) return whole;
             var sum = new float[3];
             foreach (int i in new[] { a, b, c })
             {

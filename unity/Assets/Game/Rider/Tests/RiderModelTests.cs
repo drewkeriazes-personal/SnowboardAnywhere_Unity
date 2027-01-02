@@ -295,7 +295,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
-        public void SwitchesLiveAndFirstPersonHidesHeadAndTorso()
+        public void SwitchesLiveAndFirstPersonHidesTheHeadOnly()
         {
             var view = View(Original);
             view.FirstPerson = true;
@@ -303,13 +303,33 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Assert.AreNotSame(original, view.Rig, "a model pick rebuilds the rig");
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, view.Rig.head.shadowCastingMode, "the model's head hidden in first person");
-            Assert.AreEqual(ShadowCastingMode.ShadowsOnly, view.Rig.core.shadowCastingMode, "and its torso");
+            Assert.AreEqual(ShadowCastingMode.On, view.Rig.core.shadowCastingMode, "its torso in view");
             Assert.AreEqual(ShadowCastingMode.On, Part(view.Rig, "body limbs").shadowCastingMode, "the arms and legs stay in view");
             var v4 = view.Rig;
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Assert.AreSame(v4, view.Rig, "the same pick keeps the rig");
             view.SetLook(Original);
             Assert.AreEqual(RiderModel.Original, view.Rig.Look.Model);
+        }
+
+        /// <summary>
+        /// the modelled jacket's hood is the head's, whole, and its collar the torso's: the torso reaches up round the neck,
+        /// and no hood is left on it
+        /// </summary>
+        [Test]
+        public void TheHoodGoesWithTheHeadAndTheCollarStays()
+        {
+            var rig = Rig(RiderModel.V4);
+            var colours = rig.core.sharedMesh.colors;
+            Assert.Zero(rig.core.sharedMesh.GetTriangles((int)RiderRig.M.Jacket).Count(i => Mathf.RoundToInt(colours[i].b * 8) == 7),
+                "no hood on the torso");
+            var head = rig.head.sharedMesh;
+            Assert.Greater(head.GetTriangles((int)RiderRig.M.Jacket).Length / 3, 1500, "the hood whole, its lining with it");
+            float neck = rig.body.InverseTransformPoint(rig[B.Neck].position).y;
+            var v = rig.core.sharedMesh.vertices;
+            float top = rig.core.sharedMesh.GetTriangles((int)RiderRig.M.Jacket).Max(i => v[i].y);
+            Assert.Greater(top, neck + 0.03f, "the collar stands round the neck on the torso");
+            Assert.Greater(rig.core.sharedMesh.GetTriangles((int)RiderRig.M.Skin).Length, 0, "with the gaiter in it");
         }
 
         [Test]

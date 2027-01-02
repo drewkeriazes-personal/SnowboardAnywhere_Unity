@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Sway.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.FirstPerson.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Boards.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
@@ -48,6 +49,7 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Lens/SnowboardAnywhere.Lens.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />

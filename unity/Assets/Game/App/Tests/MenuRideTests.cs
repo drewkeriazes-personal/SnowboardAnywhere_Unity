@@ -100,6 +100,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     yield return null;
                     Assert.AreEqual(AppState.Map, app.State, "Pause > Map opens the map");
                     Assert.False(app.Rides.Paused);
+                    Assert.Zero(Camera.main.GetComponent<Lens.GoggleLens>().Curve, "the map's mountain view is flat, as its clicks read it");
                     app.Map.Close();
                     yield return null;
                     Assert.AreEqual(AppState.Ride, app.State, "the map closes back to the ride");

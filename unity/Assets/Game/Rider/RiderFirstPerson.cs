@@ -7,9 +7,10 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// FEAT-449 (U-60): the first person body pass (TS RiderView.setFirstPerson and eye, riderView/BodyPose's `v.fp`). In
-    /// first person and the helmet cam the head and the torso are hidden (within a few tens of cm of the eye, they would
-    /// fill the view or be seen from inside) but still cast their shadow, so the shadow on the snow keeps its head; the
-    /// arms, legs, boots and the board stay in view, drawn with the camera's close near plane (CameraRig.FirstPersonNear).
+    /// first person and the helmet cam the head is hidden, and the hood with it (the eye is in front of the face, and would see
+    /// them from inside), but still casts its shadow, so the shadow on the snow keeps its head. The torso, arms, legs, boots and
+    /// the board stay in view, drawn with the camera's close near plane (CameraRig.FirstPersonNear). The torso is hidden the
+    /// same way in the helmet cam, and in a crash, where the eye can tumble through the chest.
     /// The arms are held closer to the sides (0.35 of the abduction) and the balance arms' wobble, swing and pop are damped
     /// to 0.35, so the front arm does not hang across the view.
     /// </summary>
@@ -27,9 +28,28 @@ namespace SnowboardAnywhere.Game.RiderBody
             set { firstPerson = value; ShowFirstPerson(); }
         }
 
-        /// <summary>the head and core meshes cast only their shadow in first person; again after a stance change rebuilds the rig</summary>
-        void ShowFirstPerson() =>
-            Rig.head.shadowCastingMode = Rig.core.shadowCastingMode = firstPerson ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+        bool helmetCam;
+
+        /// <summary>of the two first person cameras, the one on the helmet (set beside <see cref="FirstPerson"/>)</summary>
+        public bool HelmetCam
+        {
+            get => helmetCam;
+            set { helmetCam = value; ShowFirstPerson(); }
+        }
+
+        bool TorsoHidden => firstPerson && (helmetCam || Tumble.active);
+
+        /// <summary>what the eye must not see casts only its shadow; again when a rig is rebuilt and a crash starts or ends</summary>
+        void ShowFirstPerson()
+        {
+            Rig.head.shadowCastingMode = Shown(!firstPerson);
+            Rig.core.shadowCastingMode = Shown(!TorsoHidden);
+        }
+
+        static ShadowCastingMode Shown(bool drawn) => drawn ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
+
+        /// <summary>cloth on a mesh the eye does not see, which need not swing</summary>
+        bool Unseen(RiderRig.ClothFlap f) => f.On == RiderRig.Part.Head ? firstPerson : f.On == RiderRig.Part.Core && TorsoHidden;
 
         /// <summary>BodyPose: the balance arms' share in first person</summary>
         float FpDamp => firstPerson ? 0.35f : 1;

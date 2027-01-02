@@ -215,6 +215,8 @@ namespace SnowboardAnywhere.Settings.Tests
         [TestCase("bodySway", "-lead sway=0", "lead")]
         [TestCase("bodySwayTime", "-lead sway=0.5", "lead")]
         [TestCase("bodySwayTime", "-lead upper=0.3", null)]
+        [TestCase("fpFov", "-fpLens fov=100", "fpLens")]
+        [TestCase("fpFov", "-fpLens curve=0", null)]
         [TestCase("yeti", "-yetiodds 1", "yetiodds")]
         [TestCase("treeSnow", "-unload 0", "unload")]
         [TestCase("inputView", "-inputView", "inputView")]
