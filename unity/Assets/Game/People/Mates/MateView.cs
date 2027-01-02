@@ -77,6 +77,7 @@ namespace SnowboardAnywhere.Game.People
 
         public void Destroy()
         {
+            if (_root == null) return; // the game is closing, and Unity took them first
             foreach (var d in _drawn) d?.View.Destroy();
             RiderRig.Gone(_root.gameObject);
         }

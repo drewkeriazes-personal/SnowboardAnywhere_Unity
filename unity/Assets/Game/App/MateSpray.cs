@@ -13,9 +13,9 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class MateSpray
     {
-        /// <summary>particles a second: for a full edge at Fast m/s, and in a slash; no more than Most a frame</summary>
-        const float CarveRate = 90, SlashRate = 700, Fast = 15;
-        const int Most = 40;
+        /// <summary>particles a second: for a full edge at Fast m/s (the player's throws more), and in a slash; Most in a frame</summary>
+        const float CarveRate = 400, SlashRate = 3200, Fast = 15;
+        const int Most = 64;
         /// <summary>no snow is drawn further off than this (m)</summary>
         const float Seen = 150;
 
@@ -54,8 +54,9 @@ namespace SnowboardAnywhere.Game.App
                     ? v * Between(0.25f, 0.6f) + side * Between(1.5f, 6) + Vector3.up * Between(1.5f, 5.5f)
                     : v * Between(0.35f, 0.65f) + side * Between(0.8f, 3) + Vector3.up * Between(0.5f, 2.2f);
                 bool cloud = _rng.next() < 0.45;
-                spray.Emit(from, throwing, cloud ? Between(0.7f, 1.5f) : Between(0.5f, 1),
-                    cloud ? Between(0.25f, slash ? 0.8f : 0.45f) : Between(0.03f, 0.09f), cloud ? SprayKind.Cloud : SprayKind.Clump);
+                spray.Emit(from, throwing, cloud ? Between(0.7f, slash ? 1.9f : 1.2f) : Between(0.5f, 1),
+                    cloud ? Between(0.25f, slash ? 0.9f : 0.45f) : Between(0.12f, slash ? 0.3f : 0.24f),
+                    cloud ? SprayKind.Cloud : SprayKind.Grains);
             }
             return true;
         }

@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>he is past when he is this far ahead (m), and cuts across no nearer than this</summary>
         const double PastM = 6, CutM = 9;
         /// <summary>in front he waits for the player at this distance (m), and gives him up at this, after this long (s)</summary>
-        const double RaceM = 12, LostM = 70, LostS = 5, RaceS = 75;
+        const double RaceM = 12, LostM = 70, LostS = 5, RaceS = 50;
         /// <summary>to get from one side of the player's strip to the other he needs about this long (s)</summary>
         const double OverS = 4.5;
         /// <summary>in front with the player coming, the near side wins: each metre across counts this much against a side</summary>
