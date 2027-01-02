@@ -27,6 +27,16 @@ namespace SnowboardAnywhere.Game.App
             _pad = new HeldPad(_view, shell.Pads[0], seed);
         }
 
+        /// <summary>he is in the room: not while you ride as him, and the game runs on by itself</summary>
+        public bool Here
+        {
+            set
+            {
+                _view.Visible = value;
+                _pad.Show(value);
+            }
+        }
+
         public void Notice() => _manners.Notice();
 
         /// <param name="still">Reduce motion: he only breathes and blinks, and the game waits</param>

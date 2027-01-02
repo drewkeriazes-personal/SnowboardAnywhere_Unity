@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Game.People
 {
-    /// <summary>The three locals who ride the mountain hard, by how each rides; the player reads <see cref="MateStyle.Name"/></summary>
+    /// <summary>The three locals who ride the mountain hard, by how each rides; who each of them is: <c>MateLooks</c></summary>
     public enum Mate { Smooth, Heavy, Playful }
 
     /// <summary>
@@ -11,8 +11,6 @@ namespace SnowboardAnywhere.Game.People
     public sealed class MateStyle
     {
         public Mate Who { get; private set; }
-        /// <summary>what the player reads</summary>
-        public string Name { get; private set; }
         /// <summary>
         /// The fastest he lets it run. More skilled riders' measured top speeds average 17 m/s (61.3 +- 10.2 km/h) with a fastest of
         /// 22.7, and that in slow zones (Carus and Mamaqi-Kapllani 2023, PMC10094303); these three are the best on the hill, on open runs
@@ -41,19 +39,19 @@ namespace SnowboardAnywhere.Game.People
             // long hard carves, and the fastest way down between them
             new MateStyle
             {
-                Who = Mate.Smooth, Name = "Drew", Top = 25, TurnS = 4.6, TurnG = 0.62, Margin = 1.0, Weight = 85,
+                Who = Mate.Smooth, Top = 25, TurnS = 4.6, TurnG = 0.62, Margin = 1.0, Weight = 85,
                 Cuts = 0.6, SlashS = 0.25, PopEvery = 22, TuckUnder = 3,
             },
             // straight down the hill, and what is in the way moves
             new MateStyle
             {
-                Who = Mate.Heavy, Name = "Kyle", Top = 27, TurnS = 7, TurnG = 0.1, Margin = 0.7, Weight = 110,
+                Who = Mate.Heavy, Top = 27, TurnS = 7, TurnG = 0.1, Margin = 0.7, Weight = 110,
                 Cuts = 0.45, SlashS = 0.3, PopEvery = 40, TuckUnder = 1,
             },
             // short quick turns, slashes, pops and snow in your face
             new MateStyle
             {
-                Who = Mate.Playful, Name = "Max", Top = 23, TurnS = 2.8, TurnG = 0.75, Margin = 1.2, Weight = 75,
+                Who = Mate.Playful, Top = 23, TurnS = 2.8, TurnG = 0.75, Margin = 1.2, Weight = 75,
                 Cuts = 0.95, SlashS = 0.45, PopEvery = 7, TuckUnder = 6,
             },
         };

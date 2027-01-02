@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Hear(WorldSound world) => _sounds.Step(Mates, world);
 
-        static string Line(in MateCall call) => call.By.Style.Name + ": " + call.Say switch
+        static string Line(in MateCall call) => MateLooks.Person(call.By.Style.Who).Label + ": " + call.Say switch
         {
             MateSay.OnLeft => "On your left!",
             MateSay.OnRight => "On your right!",

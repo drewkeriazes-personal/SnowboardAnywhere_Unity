@@ -23,7 +23,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             /// <summary>a bough's fall (rad, + is down) at the crown's base, middle and top, and its tip's turn up at the base</summary>
             public double Low, Mid, High, TipUp;
             /// <summary>a bough's width over its reach</summary>
-            public double Width = 1.15;
+            public double Width = 1.2;
+            /// <summary>how far out the shaded middle hangs (shares of the crown)</summary>
+            public double Inside = 0.5;
             /// <summary>how far a LOD1 tier's points hang (crown radii)</summary>
             public double Hang;
             /// <summary>a LOD1 cone's reach over the boughs': a cone is solid where they are ragged, and must cover the same sky</summary>
@@ -35,10 +37,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             TreeForm.Spruce => new Habit { Boughs = 140, Low = 0.85, Mid = 0.8, High = 0.5, TipUp = 0.35, Hang = 0.35 },
             TreeForm.Fir => new Habit
             {
-                Boughs = 165, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Hang = 0.2, Solid = 0.85,
+                Boughs = 160, Low = 0.6, Mid = 0.55, High = 0.25, TipUp = 0.2, Width = 1.4, Inside = 0.6, Hang = 0.2, Solid = 0.88,
             },
-            TreeForm.Douglas => new Habit { Boughs = 140, Low = 0.45, Mid = 0.3, High = -0.3, TipUp = 0.35, Hang = 0.2, Solid = 1.08 },
-            TreeForm.Hemlock => new Habit { Boughs = 150, Low = 0.4, Mid = 0.4, High = 0.2, TipUp = -0.3, Hang = 0.3, Solid = 1.12 },
+            TreeForm.Douglas => new Habit { Boughs = 140, Low = 0.45, Mid = 0.3, High = -0.3, TipUp = 0.35, Width = 1.15, Hang = 0.2, Solid = 1.08 },
+            TreeForm.Hemlock => new Habit { Boughs = 150, Low = 0.4, Mid = 0.4, High = 0.2, TipUp = -0.3, Width = 1.15, Hang = 0.3, Solid = 1.12 },
             TreeForm.Limber => new Habit
             {
                 Boughs = 90, Closer = 0.3, Low = 0.2, Mid = 0, High = -0.5, TipUp = 0.3, Width = 1.05, Hang = 0,
@@ -65,13 +67,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static readonly Character[] Characters =
         {
-            new Character { Spike = 0.05, Waist = 0.05, Ragged = 0.2 },
-            new Character { Spike = 0.035, Waist = 0.24, Ragged = 0.16 },
-            new Character { Spike = 0.06, Bare = 0.04, Waist = 0.1, Ragged = 0.42, Gaps = new[] { 0.3, 0.62 }, Dense = 0.85 },
-            new Character { Spike = 0.13, Waist = 0.12, Flag = 0.4, Ragged = 0.28, Gaps = new[] { 0.48 } },
+            new Character { Spike = 0.035, Waist = 0.02, Ragged = 0.16 },
+            new Character { Spike = 0.03, Waist = 0.14, Ragged = 0.14 },
+            new Character { Spike = 0.045, Bare = 0.03, Waist = 0.05, Ragged = 0.3, Gaps = new[] { 0.62 }, Dense = 0.95 },
+            new Character { Spike = 0.08, Waist = 0.08, Flag = 0.3, Ragged = 0.22, Gaps = new[] { 0.48 } },
         };
 
-        const double GapHalf = 0.035, GapShare = 0.8;
+        /// <summary>the crown swells out from the profile's straight taper by this power, less so toward the fine tip</summary>
+        const double Rounder = 0.82;
+        const double GapHalf = 0.035, GapShare = 0.6;
         /// <summary>the golden angle: no bough stands right over the one below</summary>
         const double Turn = 2.4;
         /// <summary>the crown's share a bough is spaced and drawn by at the least, so the top still has some</summary>
@@ -96,7 +100,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             public double Reach(double y)
             {
                 double t = Clamp01((y - Sp.CrownBase) / (1 - Sp.CrownBase));
-                return R * CrownProfile.At(Sp.Form, t) * (1 - Own.Waist * Math.Sin(Math.PI * Math.Sqrt(t)));
+                double round = Math.Pow(CrownProfile.At(Sp.Form, t), Lerp(Rounder, 1, t * t));
+                return R * round * (1 - Own.Waist * Math.Sin(Math.PI * Math.Sqrt(t)));
             }
             /// <summary>a bough's share of its reach on the side it grows</summary>
             public double Side(double az) => 1 - Own.Flag * (0.5 + 0.5 * Math.Cos(az - FlagAz));
@@ -192,7 +197,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static void Middle(KitBuilder b, Tree tree, Rgb needle)
         {
             const int Tiers = 5, Sides = 3;
-            const double Inside = 0.42, Across = 1.25, Overlap = 1.35, Shade = 0.5;
+            const double Across = 1.5, Overlap = 1.35, Shade = 0.5;
             (b.HoldK, b.Kind) = (0, KitMesh.Plain);
             double foot = tree.Base + 0.02, step = (tree.Top - foot) / Tiers;
             for (int k = 0; k < Tiers; k++)
@@ -200,7 +205,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 {
                     double top = tree.Top - k * step, low = Math.Max(foot, top - step * Overlap), wide = tree.Reach(low);
                     double az = tree.Seed + k * 1.1 + j * Math.PI * 2 / Sides;
-                    double hung = tree.Reach(top) * Inside * 0.5, outward = wide * Inside - hung;
+                    double hung = tree.Reach(top) * tree.Habit.Inside * 0.5, outward = wide * tree.Habit.Inside - hung;
                     var from = new V3(Math.Cos(az) * hung, top, Math.Sin(az) * hung);
                     var dir = new V3(Math.Cos(az) * outward, low - top, Math.Sin(az) * outward);
                     Card(b, from, dir, Math.Sqrt(dir.LengthSq), wide * Across, 0, 0,

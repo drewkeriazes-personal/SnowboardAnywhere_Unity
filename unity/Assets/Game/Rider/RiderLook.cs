@@ -31,8 +31,15 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// The rider's body: Original is the rig built in code (RiderRigClothes.cs), the cheapest; V4 is the textured Blender model
     /// (Model/Rider_v4.fbx, RiderRigModel.cs). A new round of the model replaces it: its value, its file and its texture set.
+    /// The rest are the gear room's people (<see cref="RiderPeople"/>), who have V4's body and heads of their own.
     /// </summary>
-    public enum RiderModel { Original, V4 }
+    public enum RiderModel { Original, V4, Local, Friend, Mate }
+
+    public static class RiderModelKinds
+    {
+        /// <summary>one of the gear room's people, not a plain body</summary>
+        public static bool IsPerson(this RiderModel model) => model > RiderModel.V4;
+    }
 
     /// <summary>
     /// What a body can wear, each list in the order the settings show it, its first entry the one the rig falls back to.
@@ -123,7 +130,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool OnePiece { get; }
         /// <summary>the body the rig is built from</summary>
         public RiderModel Model { get; }
-        /// <summary>the balaclava; always bare on Original, which has none</summary>
+        /// <summary>the balaclava; always bare on Original and on a person, who have none</summary>
         public FacePiece Face { get; }
         public BoardArt Board { get; }
         public BootPick Boots { get; }
@@ -146,7 +153,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Board = board;
             Boots = boots;
             Model = model;
-            Face = model == RiderModel.Original ? FacePiece.Bare : face;
+            Face = model == RiderModel.V4 ? face : FacePiece.Bare;
             FaceTint = Face switch
             {
                 FacePiece.Black => 0x101114,

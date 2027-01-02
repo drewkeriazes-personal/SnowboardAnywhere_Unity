@@ -19,6 +19,7 @@
         "SnowboardAnywhere.Game.Riding",
         "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Local",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.Lens",

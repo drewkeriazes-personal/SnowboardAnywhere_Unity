@@ -104,10 +104,19 @@ Shader "SnowboardAnywhere/RiderSnow"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
+            // Lit's varyings, and a person's second tone after them (the kit's only: everyone else keeps Lit's own)
+            struct RiderVaryings
+            {
+                Varyings lit;
+            #ifdef _RIDER_KIT
+                float2 tone : TEXCOORD11;
+            #endif
+            };
+
             // Lit's LitPassVertex on the vertex moved by the wind. The code-built rider's meshes have no UVs and its _BaseMap
             // is white at scale 1, offset 0 (RiderSnow.mat), so the UV carries the colour stream to the fragment (y: 1 - the
             // baked occlusion) without a Varyings of our own; the textured rider's occlusion is in its mask instead.
-            Varyings RiderLitVertex(RiderAttributes v)
+            RiderVaryings RiderLitVertex(RiderAttributes v)
             {
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
@@ -122,17 +131,23 @@ Shader "SnowboardAnywhere/RiderSnow"
             #endif
                 a.staticLightmapUV = v.staticLightmapUV;
                 a.dynamicLightmapUV = v.dynamicLightmapUV;
-                return LitPassVertex(a);
+                RiderVaryings o;
+                o.lit = LitPassVertex(a);
+            #ifdef _RIDER_KIT
+                o.tone = v.staticLightmapUV; // the rider has no lightmap
+            #endif
+                return o;
             }
 
             // Lit's LitPassFragment with the snow cover applied to the surface and the normal before the lighting, and the
             // rider's style (RiderStyle.hlsl) round the lighting
-            void RiderLitFragment(Varyings input, out half4 outColor : SV_Target0
+            void RiderLitFragment(RiderVaryings all, out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out uint outRenderingLayers : SV_Target1
             #endif
             )
             {
+                Varyings input = all.lit;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 RiderFade(input.positionCS);
@@ -140,7 +155,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
                 half baked = input.uv.y;
             #ifdef _RIDER_KIT
-                baked = RiderKitSurface(input.uv, surfaceData);
+                baked = RiderKitSurface(input.uv, surfaceData, all.tone);
             #endif
             #ifdef LOD_FADE_CROSSFADE
                 LODFadeCrossFade(input.positionCS);

@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.People
     public sealed class Mates
     {
         /// <summary>riding time (s) before the first meeting of a ride and between two: a treat, one every few minutes (taste)</summary>
-        const double FirstLeast = 35, FirstMost = 90, NextLeast = 90, NextMost = 200;
+        const double FirstLeast = 60, FirstMost = 180, NextLeast = 260, NextMost = 500;
         /// <summary>a place that did not work out is tried again this much later (s)</summary>
         const double AgainS = 3;
         /// <summary>the chance of one alone, and of two; else all three</summary>

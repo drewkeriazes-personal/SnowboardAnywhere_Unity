@@ -26,10 +26,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// leave together, so just enough of them, spread in scan order, drop under the cut that the share lands on level
         /// 0's to half a texel; and the kept texels map to halfway from the cut to 255 and up, the rest to half the cut and
         /// down, so an opaque crown stays opaque and no texel sits near the cut, where alpha to coverage gives a share of a
-        /// pixel the alpha test gave whole or not at all.
+        /// pixel the alpha test gave whole or not at all. <paramref name="fill"/>: how many times level 0's share a tile keeps
+        /// at a level (level, tile), for a cutout that should close up far away.
         /// </summary>
         public static List<byte[]> Build(
-            byte[] level0, int width, int height, IReadOnlyList<TexelRect> tiles, byte cut, int minTile, bool exact = false)
+            byte[] level0, int width, int height, IReadOnlyList<TexelRect> tiles, byte cut, int minTile, bool exact = false,
+            Func<int, int, double> fill = null)
         {
             if (level0.Length != width * height * 4) throw new ArgumentException($"{width} x {height} RGBA is not {level0.Length} bytes");
             var target = new double[tiles.Count];
@@ -54,15 +56,25 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     Array.Clear(hist, 0, 256);
                     for (int y = y0; y < y0 + ch; y++) for (int x = x0; x < x0 + cw; x++) hist[o[(y * w + x) * 4 + 3]]++;
                     // the lowest alpha that still leaves the target share at or over it becomes the cut
-                    double want = target[t] * cw * ch, acc = 0;
+                    double want = Math.Min(1, target[t] * (fill?.Invoke(level, t) ?? 1)) * cw * ch, acc = 0;
                     int at = 255;
-                    for (int v = 255; v > 0; v--) { acc += hist[v]; if (acc >= want) { at = v; break; } }
+                    // short of the share with every texel that shows at all, they are all kept
+                    for (int v = 255; v > 0; v--)
+                    {
+                        if (hist[v] == 0) continue;
+                        (acc, at) = (acc + hist[v], v);
+                        if (acc >= want) break;
+                    }
                     if (exact) Remap(o, w, x0, y0, cw, ch, at, (int)hist[at], acc - want, cut);
                     else
                     {
-                        double scale = (double)cut / Math.Max(1, at);
+                        double scale = (double)cut / Math.Max(1, at); // the 1e-6 below: a texel at the new cut must not round under it
                         for (int y = y0; y < y0 + ch; y++)
-                            for (int x = x0; x < x0 + cw; x++) { int p = (y * w + x) * 4 + 3; o[p] = (byte)Math.Min(255, o[p] * scale); }
+                            for (int x = x0; x < x0 + cw; x++)
+                            {
+                                int p = (y * w + x) * 4 + 3;
+                                o[p] = (byte)Math.Min(255, o[p] * scale + 1e-6);
+                            }
                     }
                 }
                 mips.Add(o);

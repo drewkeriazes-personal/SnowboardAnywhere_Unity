@@ -177,6 +177,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             NavScreen.Press(tiles.Q("outfits-done"));
             Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "and it goes with it");
 
+            for (float from = Time.realtimeSinceStartup; Time.realtimeSinceStartup - from < 1;) yield return null; // at the stop by now
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
             Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");
@@ -228,7 +229,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int i = 0; i < 60; i++) yield return null;
             Assert.AreNotEqual(yaw, table.localEulerAngles.y, "and turns by itself");
             var middle = Drawing().WorldToViewportPoint(table.TransformPoint(0, 0.9f, 0));
-            Assert.That(middle.x, Is.EqualTo(0.5f).Within(0.01f), "in the middle of the screen");
+            Assert.That(middle.x, Is.EqualTo(0.52f).Within(0.06f), "between the panel and its card");
             Click("Board_RetroStripes");
             Assert.AreEqual("retroStripes", Worn("boardArt"));
             Click("Board_RetroStripes");

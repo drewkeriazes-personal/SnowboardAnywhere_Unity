@@ -356,6 +356,39 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }
 
+        /// <summary>quick turns from side to side and then the stick let go: the drawn rider stands up, and never swings out to a side first</summary>
+        [Test]
+        public void LetGoAfterQuickTurnsHeStandsStraightUp([Values(12, 18, 24)] int every, [Values(1, 2, 4, 5)] int turns)
+        {
+            var r = OnThePlane(14, SnowTriggers.Dig);
+            var view = View();
+            var input = new Sim.Input();
+            for (int i = 0; i < 30; i++) Step(r, view, input);
+            float Spine()
+            {
+                var line = view.Group.InverseTransformVector(view.Rig[B.Spine2].position - view.Rig[B.Hips].position);
+                return Mathf.Atan2(line.x, line.y) * Mathf.Rad2Deg;
+            }
+            for (int t = 0; t < turns; t++)
+            {
+                input.Steer = t % 2 == 0 ? 1 : -1;
+                for (int i = 0; i < every; i++) Step(r, view, input);
+            }
+            input.Steer = 0;
+            var back = new List<float>();
+            for (int i = 0; i < 120; i++) { Step(r, view, input); back.Add(Spine()); }
+            // he settles a few degrees off plumb when the turns left him across the hill
+            float stands = back[back.Count - 1], least = float.PositiveInfinity, further = 0;
+            foreach (float at in back)
+            {
+                least = Mathf.Min(least, Mathf.Abs(at - stands));
+                further = Mathf.Max(further, Mathf.Abs(at - stands) - least);
+            }
+            TestContext.WriteLine($"{turns} turns of {every} frames: his back {further:F1} deg back out");
+            Assert.LessOrEqual(r.Crashed, 0, "he rode it all");
+            Assert.Less(further, 8, "stands up without leaning out again (deg)");
+        }
+
         // Classic's edge goes from still to full speed in one step, 0.17 rad per frame^2: the board can be on it or smooth, not both
         [TestCase(SnowTriggers.Dig)]
         [TestCase(SnowTriggers.Classic, Ignore = "#474: Classic, Arcade and skis keep TS's board, up to 4.3 deg over; Drew's call")]

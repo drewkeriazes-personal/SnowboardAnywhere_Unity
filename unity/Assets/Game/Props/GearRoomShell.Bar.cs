@@ -6,15 +6,14 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The bar the local's friend stands behind (<see cref="LocalSpot.Bar"/>): a plank counter with a brass foot rail, stools, and
-    /// the record player the room's music comes from, with its speaker.
+    /// The bar the local's friend stands behind (<see cref="LocalSpot.Bar"/>): a plank counter with a brass foot rail and the
+    /// record player the room's music comes from. Its speakers and his laptop have files of their own.
     /// </summary>
     public sealed partial class GearRoomShell
     {
-        const float BarTop = 1.02f, BarZ = 0.46f, BarDeep = 0.36f, BarHalf = 0.56f;
+        const float BarTop = 1.02f, BarZ = 0.46f, BarDeep = 0.36f, BarHalf = 0.50f;
         static readonly Coat Brass = Coat.Of(Surface.Enamel, "#a9792f", true), Record = Coat.Of(Surface.Enamel, "#0b0b0d", true),
-            Label = Coat.Of(Surface.Enamel, "#c8401e", true), Walnut = Coat.Of(Surface.Timber, "#4a2c1c", true),
-            Seated = Coat.Of(Surface.Rubber, "#5a2a1c", true);
+            Label = Coat.Of(Surface.Enamel, "#c8401e", true), Walnut = Coat.Of(Surface.Timber, "#4a2c1c", true);
 
         /// <summary>a box in the bar's own space: x to the right of who is behind it, z to the room</summary>
         void OfBar(Coat coat, Vector3 at, float wide, float tall, float deep, float bevel = 0.006f)
@@ -41,9 +40,7 @@ namespace SnowboardAnywhere.Game.Props
                 Bar(Brass, bar.P(x, 0.17f, front), bar.P(x, 0.17f, rail), 0.010f);
             }
             Bar(Brass, bar.P(0.02f - BarHalf, 0.17f, rail), bar.P(BarHalf - 0.02f, 0.17f, rail), 0.016f, 14);
-            Stool(bar.P(0.1f, 0, front + 0.27f));
-            Player(V(0.02f, BarTop, BarZ));
-            Speaker(V(0.12f - BarHalf, BarTop, BarZ - 0.02f));
+            Player(V(0.24f, BarTop, BarZ));
         }
 
         void Upright(Vector3 at, Coat coat, int sides, params (double, double)[] edge) =>
@@ -61,30 +58,6 @@ namespace SnowboardAnywhere.Game.Props
             Upright(disc, Steel, 12, (0.004, 0.011), (0.004, 0.022), (0, 0.023));
             Upright(On(-0.145f, 0.076f, -0.095f), Steel, 20, (0.018, 0), (0.018, 0.022), (0.010, 0.030), (0, 0.030));
             Bar(Steel, On(-0.145f, 0.100f, -0.095f), On(-0.055f, 0.094f, 0.045f), 0.004f, 8);
-        }
-
-        /// <summary>a wooden box with its two cones to the room</summary>
-        void Speaker(Vector3 at)
-        {
-            OfBar(Walnut, at + V(0, 0.145f, 0), 0.155f, 0.29f, 0.17f, 0.008f);
-            foreach (var (up, r) in new[] { (0.095f, 0.058), (0.215f, 0.030) })
-                _built.Turned(LocalSpot.Bar.P(at.x, at.y + up, at.z + 0.085f).ToFloat3(), LocalSpot.Bar.D(0, 0, 1).ToFloat3(),
-                    new (double, double)[] { (r + 0.008, 0), (r + 0.006, 0.005), (r, 0.005), (r * 0.4, -0.004), (0, 0.004) }, 28, Record);
-        }
-
-        void Stool(Vector3 at)
-        {
-            float x = at.x, z = at.z;
-            const float tall = 0.70f;
-            Upright(V(x, tall, z), Seated, 28, (0.150, -0.045), (0.162, -0.030), (0.160, -0.008), (0.140, 0), (0, 0.004));
-            foreach (int sx in new[] { -1, 1 })
-                foreach (int sz in new[] { -1, 1 })
-                    Bar(Iron, V(x + 0.09f * sx, tall - 0.04f, z + 0.09f * sz), V(x + 0.15f * sx, 0, z + 0.15f * sz), 0.011f);
-            for (int i = 0; i < 24; i++)
-            {
-                Vector3 Round(int k) => V(x + 0.172f * Mathf.Cos(k * Mathf.PI / 12), 0.24f, z + 0.172f * Mathf.Sin(k * Mathf.PI / 12));
-                Bar(Iron, Round(i), Round(i + 1), 0.008f, 6);
-            }
         }
     }
 }

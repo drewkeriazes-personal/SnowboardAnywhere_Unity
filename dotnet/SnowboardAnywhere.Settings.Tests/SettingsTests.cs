@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "mates", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps", "rideInfo" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -173,6 +173,32 @@ namespace SnowboardAnywhere.Settings.Tests
             var store = new MemorySaveStore();
             s.Save(store);
             Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+        }
+
+        /// <summary>Graphics > Frame rate > Show frame rate: off until switched on, saved</summary>
+        [Test]
+        public void TheFrameRateStartsHidden()
+        {
+            var row = SettingsRows.All.Single(r => r.id == "showFps");
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual((RowKind.toggle, (object)false), (row.kind, row.get(s)));
+            row.set(s, true);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)));
+        }
+
+        /// <summary>Map and world > Snow, slope and altitude: on in an old save too, and off stays off</summary>
+        [Test]
+        public void TheSnowSlopeAndAltitudeStartShown()
+        {
+            var row = SettingsRows.All.Single(r => r.id == "rideInfo");
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual(true, row.get(s));
+            row.set(s, false);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)));
         }
 
         /// <summary>Map and world > On the mountain > Rider density: Normal until picked, Few / Normal / Busy, saved</summary>
@@ -324,13 +350,13 @@ namespace SnowboardAnywhere.Settings.Tests
         /// <summary>the model saved in the outfit, null when there is none, as in TS's defaults</summary>
         static object Model(Game.UI.Settings s) => s.Outfit["model"];
 
-        /// <summary>Original and v4 only, and each piece row lists only what the body can wear</summary>
+        /// <summary>Original, v4 and the gear room's people, and each piece row lists only what the body can wear</summary>
         [Test]
-        public void RiderModelsAreOriginalAndV4()
+        public void RiderModelsAreOriginalV4AndThePeople()
         {
             var s = Game.UI.Settings.Defaults();
             var model = SettingsRows.ById("outfit.model");
-            Assert.AreEqual(new[] { "original", "v4" }, Offered("outfit.model", s));
+            Assert.AreEqual(new[] { "original", "v4", "local", "friend", "mate" }, Offered("outfit.model", s));
             Assert.AreEqual("v4", model.get(s), "a new player's rider");
             Assert.IsNull(Model(s), "not in TS's outfit until picked");
             model.set(s, "original");
@@ -424,7 +450,7 @@ namespace SnowboardAnywhere.Settings.Tests
             ("Controls", "Look speed"), ("Controls", "Invert look Y"), ("Controls", "Buttons"), ("Controls", "Input display"),
             ("Controls", "Adaptive triggers"), ("Controls", "Lightbar"), ("Controls", "Gyro look"), ("Controls", "Gyro speed"),
             ("Camera", "Goggle lens"), ("Camera", "Goggle frame"), ("Camera", "See-through trees"), ("Camera", "Camera shake"), ("Camera", "Speed lines"), ("Camera", "Widen view with speed"), ("Camera", "First person shake"), ("Camera", "Default camera"),
-            ("Graphics", "Preset"), ("Graphics", "Frame cap"), ("Graphics", "Detail"), ("Graphics", "Shadows"), ("Graphics", "Cascaded shadows (beta)"), ("Graphics", "Trees"), ("Graphics", "Forest"),
+            ("Graphics", "Preset"), ("Graphics", "Frame cap"), ("Graphics", "Show frame rate"), ("Graphics", "Detail"), ("Graphics", "Shadows"), ("Graphics", "Cascaded shadows (beta)"), ("Graphics", "Trees"), ("Graphics", "Forest"),
             ("Graphics", "Display mode"), ("Graphics", "Screen resolution"), ("Graphics", "Render scale"), ("Graphics", "Snow dents"), ("Graphics", "Apply"), ("Graphics", "Cache resort files"), ("Graphics", "Keep built resort data"), ("Graphics", "Built resort data"),
             ("Conditions", "Weather"), ("Conditions", "Valley fog"), ("Conditions", "Snow conditions"), ("Conditions", "New snow"), ("Conditions", "Time of day"),
             ("Map and world", "Units"), ("Audio", "Station"), ("Accessibility", "UI scale"), ("Accessibility", "Reduce motion"), ("Launcher", "Browser"),

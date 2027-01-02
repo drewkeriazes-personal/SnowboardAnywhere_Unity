@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/QuietHud.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/BalanceMeterState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedReadoutState.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/SnowReadoutState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideGaugeState.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/RideReading.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudSpots.cs" />

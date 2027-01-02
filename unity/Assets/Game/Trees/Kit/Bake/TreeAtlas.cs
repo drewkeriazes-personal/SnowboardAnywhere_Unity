@@ -245,8 +245,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
             // the cells as level-0 rects, row 0 at the bottom; the cards cut at 0.5, and a cell under 4 px keeps its box
             var cells = regions.ConvertAll(q => new TexelRect(q.x, A - q.y - q.h, q.w, q.h));
-            atlas.Mips.AddRange(CoverageMips.Build(bas, A, A, cells, 128, 4));
+            atlas.Mips.AddRange(CoverageMips.Build(bas, A, A, cells, 128, 4, fill: FarFill));
             return atlas;
         }
+
+        /// <summary>
+        /// How much more of a spire's spray is solid at a mip: a real crown has far more twigs behind the front ones than the
+        /// kit has cards, so from afar no sky or snow shows through it. Full size to a 64 px cell is as painted.
+        /// </summary>
+        public static double FarFill(int level, int cell) =>
+            cell > TreeSpecies.DouglasB ? 1 : level switch { 0 or 1 or 2 => 1, 3 => 1.15, 4 => 1.3, _ => 1.45 };
     }
 }

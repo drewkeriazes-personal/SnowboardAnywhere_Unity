@@ -39,6 +39,16 @@ def tee_sheet(cell=.0100):
                     [lambda p: TEE_HEM - p[:, 2], crew, lambda p: past(p, TEE_SLEEVE)])
 
 
+def tee_weights(p):
+    """the jacket's, but a short sleeve ends over the elbow and goes with the upper arm alone, as the skin in it does"""
+    w = C.w_jacket(p).copy()
+    for side in ("Left", "Right"):
+        low = [R.B[side + b] for b in ("ForeArm", "Hand")]
+        w[:, R.B[side + "Arm"]] += w[:, low].sum(1)
+        w[:, low] = 0
+    return w
+
+
 def past(p, sleeve):
     """over 0 beyond a sleeve's end; the flank lies as far down the arm's line, and is none of it"""
     return np.where(C.arm_share(C.left(p)) > .5, C.on_arm(C.left(p))[:, 0] - sleeve, -1)

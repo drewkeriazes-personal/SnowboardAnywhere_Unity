@@ -150,9 +150,9 @@ def helmet_pads():
     return f
 
 
-def helmet_soft():
-    """the pads, the chin strap and its buckle"""
-    skin, pads = face(), helmet_pads()
+def helmet_soft(skin=None):
+    """the pads, the chin strap and its buckle, on `skin` (the rider's own face when none is given)"""
+    skin, pads = skin or face(), helmet_pads()
     return lambda p: np.minimum(pads(p), np.minimum(*chin_strap(p, skin(p))))
 
 
@@ -164,8 +164,8 @@ def helmet_clip(p):
     return np.minimum(clip, dial)
 
 
-def helmet():
-    a, b = helmet_shell(), helmet_soft()
+def helmet(skin=None):
+    a, b = helmet_shell(), helmet_soft(skin)
     return _on_head(lambda p: np.minimum(np.minimum(a(p), b(p)), helmet_clip(p)))
 
 
@@ -261,8 +261,9 @@ def goggle_foam(p):
     return smax(smax(rho - GOG_R + 0.0145, 0.050 - rho, 0.004), smax(o - 0.0005 - 0.0130 * nose, -(o + 0.013), 0.004), 0.004)
 
 
-def goggle_frame():
-    skin = face()
+def goggle_frame(skin=None):
+    """the frame and its foam, fitted to `skin` (the rider's own face when none is given)"""
+    skin = skin or face()
 
     def f(p):
         s = skin(p)

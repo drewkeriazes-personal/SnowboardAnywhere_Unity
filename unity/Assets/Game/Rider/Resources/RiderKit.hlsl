@@ -23,13 +23,21 @@ void RiderFade(float4 positionCS)
 
 static const half KIT_DETAIL = 0.8; // of the tiled map's slope; tools/rider_model/render_rider.py has the same number
 
+// a person's second tone (RiderRigPeople.cs): x is how far into it, 0.5 on its edge, which is drawn a pixel wide at any
+// distance, and y how dark it is against the colour picked; (0, 0) is one colour all over
+half RiderTone(float2 tone)
+{
+    float inside = saturate((tone.x - 0.5) / max(fwidth(tone.x), 1e-4) + 0.5);
+    return lerp(1, tone.y, tone.x > 0.01 ? inside : 0);
+}
+
 // RiderKit_Mask: r occlusion, g smoothness, b 0 grain .. 0.5 neither .. 1 weave, a the accent's share. Returns the occlusion
-half RiderKitSurface(float2 uv, inout SurfaceData s)
+half RiderKitSurface(float2 uv, inout SurfaceData s, float2 tone)
 {
     half4 cloth = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
     half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, uv);
     half4 tile = SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, uv * _DetailAlbedoMap_ST.x) * 2 - 1;
-    s.albedo = cloth.rgb + cloth.a * lerp(_BaseColor.rgb, _SpecColor.rgb, mask.a);
+    s.albedo = cloth.rgb + cloth.a * lerp(_BaseColor.rgb * RiderTone(tone), _SpecColor.rgb, mask.a);
     // the lens is the one slot with any metal: it shines as RiderView.SetLens says, everything else as its mask
     s.smoothness = lerp(mask.g, _Smoothness, saturate(cloth.a) * step(0.01, _Metallic));
     s.metallic = _Metallic * cloth.a; // the lens; the goggles' frame is not

@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var m = Get(model);
             var meshes = m != null ? m.GetComponentsInChildren<SkinnedMeshRenderer>(true) : new SkinnedMeshRenderer[0];
             bool Has(string n) => System.Array.Exists(meshes, r => r.name == n);
-            return variants[model] = (Has(Beanie), Has(Mitts));
+            return variants[model] = (Has(Beanie) && !model.IsPerson(), Has(Mitts)); // a person wears his own helmet
         }
 
         /// <summary>read once: the settings ask on every redraw</summary>
@@ -53,5 +53,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (loaded == null) loaded = Resources.Load<RiderModels>(Resource);
             return loaded != null ? loaded.modelled : null;
         }
+
+        /// <summary>a person's own head, or null for the plain bodies</summary>
+        public static RiderHead HeadOf(RiderModel model) =>
+            model.IsPerson() ? Resources.Load<RiderHead>(RiderHead.Resource(model)) : null;
     }
 }

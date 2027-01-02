@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.Trees
             + "LOD0's reach, never")]
         public float midCards = 150;
         [Tooltip("m: nearer than this the spires draw their close mesh, boughs of several sprays with the snow as lumps on them; 0 off")]
-        public float closeTrees = 16;
+        public float closeTrees = 70;
         [Tooltip("draw a close tree's near boughs first (off: always in the one order)")]
         public bool closeOrder = true;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]

@@ -307,10 +307,12 @@ namespace SnowboardAnywhere.Game.App
                 && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off);
             Mates.Soon = meet != null || _mateStills != null;
             Mates.Only = Enum.TryParse<Mate>(meet, true, out var who) ? who : (Mate?)null;
+            Mates.RiddenAs = MateLooks.Who(RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model);
         }
 
-        /// <summary>Settings > Rider model, which the crowd wears too</summary>
-        RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model;
+        /// <summary>Settings > Rider model, which the crowd wears too; the plain body when you ride as one of the gear room's people</summary>
+        RiderBody.RiderModel RiderModelSetting =>
+            RiderBody.RiderPeople.Crowd(RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model);
 
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
@@ -458,7 +460,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
                 camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = RunOptions.Current.DebugHud,
-                quiet = _rideHud.Quiet,
+                quiet = _rideHud.Quiet, snowApart = true, fpsApart = true,
                 crowdOn = Crowd.Enabled, crowdTarget = Crowd.Target, crowdLive = Crowd.Riders.Count, crowdDrawn = _crowdView.Drawn,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
@@ -473,7 +475,9 @@ namespace SnowboardAnywhere.Game.App
             if (o != null && !_hud.outrunCardOpen && _modes.OutrunCard != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             bool viewer = _replays.ViewerOpen;
-            _hud.input.Update((_args.InputView || _settings.InputView) && !viewer, _controls.Input, Gamepad.current,
+            bool input = (_args.InputView || _settings.InputView) && !viewer;
+            _hud.Fps(dt, _settings.on("showFps"), Fps, input);
+            _hud.input.Update(input, _controls.Input, Gamepad.current,
                 _controls.Dead, _controls.TrigDead);
             _hud.el.EnableInClassList("viewer", viewer);
             _rideHud.Frame(dt, RunStats, OutrunRunning, _modes.Eating, Replaying);

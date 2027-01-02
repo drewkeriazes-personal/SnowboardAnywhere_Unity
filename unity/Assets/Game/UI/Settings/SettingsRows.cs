@@ -111,8 +111,6 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- row makers
         static Func<Settings, string> D(string s) => _ => s;
         static Opt[] O(params (object v, string l)[] o) => o.Select(x => new Opt(x.v, x.l)).ToArray();
-        /// <summary>the bodies the settings offer (Drew, Dec 20: Original and v4)</summary>
-        static readonly Opt[] RIDER_MODELS = O(("original", "Original"), ("v4", "Rider v4"));
         static Row K(RowKind kind, string k, string label, Func<Settings, string> desc) => new Row { kind = kind, id = k, label = label, desc = desc, get = s => s[k], set = (s, v) => s[k] = v };
         static Row Toggle(string k, string label, string desc) => K(RowKind.toggle, k, label, D(desc));
         static Row Toggle(string k, string label, Func<Settings, string> desc) => K(RowKind.toggle, k, label, desc);
@@ -232,8 +230,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>what the outfit has over the face; a word this build does not know is a bare one</summary>
         public static string FaceOf(Outfit outfit) =>
             outfit.Str("face") is string face && IndexOf(FACES, face) >= 0 ? face : "bare";
-        static string FaceOff(Settings s) =>
-            Str(ById("outfit.model").get(s)) == "original" ? "Rider v4 only: pick it under Rider model." : null;
 
         /// <summary>the body the outfit rides (a saved v1 to v3 rides as v4)</summary>
         static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.Outfit).Model;
@@ -397,6 +393,7 @@ namespace SnowboardAnywhere.Game.UI
             } },
             new Section { cat = "graphics", title = "Frame rate", rows = new[] {
                 Seg("targetFps", "Frame cap", O((30.0, "30"), (60.0, "60"), (0.0, "Uncapped")), "The most frames drawn each second. 30 saves battery; Uncapped draws as fast as the display refreshes. Nothing else changes with it: what you set is what is drawn. It applies at once."),
+                Toggle("showFps", "Show frame rate", "The frames drawn each second, in the top left corner while you ride.").With(r => r.get = s => s.on("showFps")),
             } },
             new Section { cat = "graphics", title = "Loading", rows = new[] {
                 Toggle("cachePacks", "Cache resort files", "Keeps the files of the resort in the browser, so loading it again only checks they are current instead of downloading them. A new version of the resort still loads fresh. Off downloads every file each time. It applies on the next load."),
@@ -441,10 +438,12 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "world", title = "Map", rows = new[] {
                 Seg("units", "Units", O(("imperial", "mph, ft"), ("metric", "km/h, m")), "Speed, height, distance and snow depth units on the HUD and the map."),
-                Seg("hud", "HUD", O(("quiet", "Quiet"), ("full", "Full")), "The words round the edge of the screen; your speed has its own row below. Quiet: height, snow and run name show when the run or the snow changes and when you stop, then fade, and the key hints fade after your first minute of riding and come back when you stop, on foot and by a lift. Full keeps all of it up, with the frame rate.")
+                Seg("hud", "HUD", O(("quiet", "Quiet"), ("full", "Full")), "The words round the edge of the screen; your speed has its own row below. Quiet: run name and stats show when the run changes and when you stop, then fade, and the key hints fade after your first minute of riding and come back when you stop, on foot and by a lift. Full keeps all of it up.")
                     .With(r => r.get = s => WireText.Of(s.Words)),
                 Seg("riderHud", "Rider HUD", O(("full", "Full"), ("speed", "Speed only"), ("off", "Off")), "What stands round your speed. Full: an arc and a small board show how much of your edge's grip you use, and when it matters an edge about to catch, the jump ahead, your landing, or the nose in deep snow. Green is good, yellow is close to failing, red has failed. Speed only keeps the number. The balance meter over your head, for presses and rails, is always on.")
                     .With(r => r.get = s => WireText.Of(WireText.ParseOr(s.str("riderHud"), RiderHud.Full))),
+                Toggle("rideInfo", "Snow, slope and altitude", "The bottom left corner: the snow under you, how deep it lies loose and what it is doing, how steep the ground is and how high you are.")
+                    .With(r => r.get = s => s.RideInfo),
                 Toggle("showMarkers", "Lift markers", "Markers over the lift stations."),
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },
@@ -503,12 +502,7 @@ namespace SnowboardAnywhere.Game.UI
                     ? null : "This board has its own colours: pick Plain under Board design."),
                 Gear("boardArt", "Board design", BOARDS, "").With(r => r.desc = BoardLine),
                 Gear("boots", "Boots", BOOTS, "Lace-up boots, or strapless ones with a dial, with the bindings they step into. Worn on a snowboard."),
-                new Row
-                {
-                    kind = RowKind.pick, id = "outfit.model", what = "outfit", label = "Rider model", opts = _ => RIDER_MODELS,
-                    get = s => RiderLook.Key(ModelOf(s)), set = (s, v) => s.Outfit["model"] = v,
-                    desc = D("The rider's body. Original is the simple built-in rider and the lightest to draw; Rider v4 is the modelled snowboarder: real cloth folds, stitching and zips, swinging cloth and modelled bindings, in your outfit's colours. Each shows only the pieces and fits it can wear."),
-                },
+                BodyRow(),
                 Worn("head", "Head",
                     new[] { (HeadPiece.Helmet, "Helmet"), (HeadPiece.Beanie, "Beanie"), (HeadPiece.Hood, "Hood"), (HeadPiece.Bare, "Bare") },
                     p => p.Heads, l => l.Head, "What's on your head. The goggles stay on with each."),

@@ -14,8 +14,8 @@ namespace SnowboardAnywhere.Game.App
     /// each stop, two outfits, every board on the stand and under him, the rows, the colour wheel and the outfits
     /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from
     /// Settings, so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
-    /// the room's frame and GPU times. First comes the local in each of his scenes (<see cref="LocalStill"/>), and with
-    /// -gearScene nothing but that one. It rides the default settings, saves nothing of the player's and quits.
+    /// the room's frame and GPU times. First comes the local in each of his scenes (<see cref="LocalStill"/>), then the
+    /// rider as each of the room's people (<see cref="PeopleStill"/>), and with -gearScene nothing but those in that one. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill
     {
@@ -34,17 +34,26 @@ namespace SnowboardAnywhere.Game.App
             Directory.CreateDirectory(_dir);
             var room = app.Gear;
             var screen = room.Screen;
+            room.Directed = false;
             yield return new WaitForSecondsRealtime(6);
             // the one about the music lies over the board's card
             app.GetComponent<UIDocument>().rootVisualElement.Q("release-toasts").style.display = DisplayStyle.None;
             var local = new LocalStill(this, app);
+            var camera = new GearCameraStill(this, app);
             if (LocalScenes.Named(RunOptions.Current.GearScene) is LocalScene only)
             {
-                yield return local.Visit(only);
+                if (!RunOptions.Current.GearCamera) yield return local.Visit(only);
+                yield return camera.Visit(only);
+                if (!RunOptions.Current.GearCamera) yield return new PeopleStill(this, app).Visit(only);
                 Application.Quit();
                 yield break;
             }
-            foreach (LocalScene scene in System.Enum.GetValues(typeof(LocalScene))) yield return local.Visit(scene);
+            foreach (LocalScene scene in System.Enum.GetValues(typeof(LocalScene)))
+            {
+                yield return local.Visit(scene);
+                yield return camera.Visit(scene);
+            }
+            yield return new PeopleStill(this, app).Visit(LocalScene.Game);
             room.Scene = LocalScene.Cheers; // the one the rest is shot in, so that two runs compare
             yield return Shot("menu-before");
             yield return Watch("into the room from the menu", app.OpenGear, () => room.Ready);
@@ -67,7 +76,7 @@ namespace SnowboardAnywhere.Game.App
             yield return new WaitForSecondsRealtime(0.6f);
             yield return Close(room.Stage, "yeti-looks-over");
             yield return new WaitForSecondsRealtime(2.5f);
-            screen.Change("outfit.model", 1);
+            screen.Change("outfit.model", -1); // Original
             yield return new WaitForSecondsRealtime(2.5f);
             yield return Shot("rider-other-model");
             yield return Boards(app);

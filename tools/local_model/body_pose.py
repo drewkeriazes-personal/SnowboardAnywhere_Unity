@@ -230,10 +230,11 @@ def at_a_game(lean=0.0):
         "Neck": turn("X", -4), "Head": turn("X", -14 - 2 * lean)}
     p = Pose(t, .02 - (.93 - SEAT))
     floor = -p.lift
-    # his left shin is the one in front, his right foot tucked under it
-    for side, s, ankle in (("Left", 1, (-.11, -.395, floor + .062)), ("Right", -1, (.085, -.215, floor + .055))):
-        p.limb(side, "UpLeg", "Leg", "Foot", ankle, (s, -.62, .22), True)
-        p.W[side + "Foot"] = frame((-.86 * s, .46, -.22), (-.62 * s, -.78, -.04))
+    # his knees fall wide and his shins cross at the ankles, the left one in front, each foot by the other knee
+    for side, s, ankle, toes, sole in (("Left", 1, (-.065, -.462, floor + .068), (-.58, -.81, -.05), (-.81, .58, -.10)),
+                                       ("Right", -1, (.078, -.300, floor + .058), (.74, -.66, -.06), (.68, .70, .06))):
+        p.limb(side, "UpLeg", "Leg", "Foot", ankle, (s, -.50, .26), True)
+        p.W[side + "Foot"] = frame(sole, toes)
     for side, s in (("Left", 1), ("Right", -1)):
         p.limb(side, "Arm", "ForeArm", "Hand", (.096 * s, -.300, floor + .345), (.75 * s, .35, -.55)).hand(side, (-.34 * s, -1, .16),
             (-.95 * s, .25, -.25), ROUND_PAD, ON_PAD)

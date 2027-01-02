@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>0..1, how well it goes</summary>
         public float Pleased => Mathf.Max(0, Mathf.Sin(Time * GoodRuns));
 
+        public void Show(bool on) => _pad.gameObject.SetActive(on);
+
         /// <param name="still">Reduce motion: his game waits</param>
         public void Hold(float dt, bool still)
         {

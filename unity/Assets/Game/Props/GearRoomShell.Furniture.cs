@@ -118,20 +118,25 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a big sawn stump by the fire, the yeti's seat</summary>
-        void BuildSeat() => Log(Seat, V(0, SeatHeight, 0), 0.3f, 26);
+        void BuildSeat()
+        {
+            Log(Seat, V(0, SeatHeight, 0), 0.3f, 26);
+            Log(Local.LocalSpot.Of(Local.LocalScene.Cheers).P(0, 0, -0.02f), V(0, 0.44f, 0), 0.2f, 22); // the local's, at his own height
+        }
 
-        /// <summary>the boot bench under the window, by the yeti, where the local sits with his beer, a blanket folded on it</summary>
+        /// <summary>the bench for boots along the left wall by the door, blankets folded at its end</summary>
         void BuildBench()
         {
-            const float top = 0.44f, z = Back - 0.36f;
-            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(-0.02f, top, z - 0.1f + 0.2f * i), V(1.14f, 0, 0), V(0, 0.05f, 0), V(0, 0,
-                0.19f), 0.008f);
-            foreach (float x in new[] { -0.5f, 0.45f }) Slab(Hewn, V(x, top / 2, z), V(0.07f, 0, 0), V(0, top - 0.04f, 0), V(0, 0, 0.36f));
+            const float top = 0.44f, x = -HalfWidth + 0.28f, z = -1.85f;
+            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(x - 0.1f + 0.2f * i, top, z), V(0, 0, 1.14f), V(0, 0.05f, 0), V(0.19f, 0, 0),
+                0.008f);
+            foreach (float along in new[] { -0.47f, 0.47f }) Slab(Hewn, V(x, top / 2, z + along), V(0, 0, 0.07f), V(0, top - 0.04f, 0),
+                V(0.36f, 0, 0));
             for (int i = 0; i < 3; i++)
             {
                 Rect wool = GearRoomPaint.Of(i == 1 ? Tile.Cream : Tile.Red);
-                Box(_cloth, V(-0.41f, top + 0.045f + 0.036f * i, z), V(0.30f - 0.012f * i, 0, 0), V(0, 0.034f, 0),
-                    V(0, 0, 0.33f - 0.01f * i), wool);
+                Box(_cloth, V(x, top + 0.045f + 0.036f * i, z + 0.37f), V(0.33f - 0.01f * i, 0, 0), V(0, 0.034f, 0),
+                    V(0, 0, 0.30f - 0.012f * i), wool);
             }
         }
 

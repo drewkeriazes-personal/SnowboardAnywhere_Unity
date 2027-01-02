@@ -93,6 +93,9 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildDesk();
             s.BuildWorkbench();
             s.BuildBar();
+            s.BuildSpeakers();
+            s.BuildLaptop();
+            s.BuildPlants();
             s.BuildGame();
             s.BuildRail();
             s.BuildSheave();
@@ -164,7 +167,7 @@ namespace SnowboardAnywhere.Game.Props
             Part(parent, "picture", picture, false, PropMaterial.Lit("gear room picture", "#ffffff", 0.6f, 0, mountain, "#ffffff", mountain,
                 0.4f));
             yield return "picture";
-            PlaceScreens(parent, view, mountain, name);
+            PlaceScreens(parent, mountain);
             yield return "screens";
             PlaceGame(parent);
             yield return "game";
@@ -339,7 +342,7 @@ namespace SnowboardAnywhere.Game.Props
                 Boards(Planks, V(x, -0.03f, Front), V(x, -0.03f, Back), V(0.25f, 0, 0), V(0, 0.03f, 0), 1.4f, 3.1f);
             Backing(V(0, -0.09f, 0), 7.2f, 0.08f, 6.6f);
             // a wool runner under the rider: cream, with red bands near its ends
-            const float left = -0.95f, wide = 2.3f, near = -0.55f, stripe = 0.09f;
+            const float left = -0.9f, wide = 2.3f, near = -0.36f, stripe = 0.09f;
             for (int i = 0; i < 18; i++)
             {
                 bool red = i == 2 || i == 3 || i == 5 || i == 12 || i == 14 || i == 15;

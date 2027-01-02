@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         public const string Folder = "Assets/Game/Rider/Model", Gear = "Assets/Game/Rider/Resources/Gear";
         const string Asset = "Assets/Game/Rider/Resources/" + RiderModels.Resource + ".asset";
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         void OnPreprocessModel()
         {
@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         /// </summary>
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Folder + "/RiderKit_") && !assetPath.StartsWith(Gear + "/")) return;
+            if (!assetPath.StartsWith(Folder + "/RiderKit_") && !assetPath.StartsWith(Heads) && !assetPath.StartsWith(Gear + "/")) return;
             var t = (TextureImporter)assetImporter;
             bool normal = assetPath.EndsWith("_Normal.png"), detail = assetPath.EndsWith("_Detail.png");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
@@ -63,8 +63,25 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         }
 
         public const string Model = Folder + "/Rider_v4.fbx";
+        const string Heads = Folder + "/RiderHead_";
 
-        /// <summary>write Resources/RiderModels.asset from the model</summary>
+        /// <summary>
+        /// write a person's Resources asset from his head and its texture set (tools/local_model/build_heads.py), with how often the
+        /// rider's weave repeats across the set, which that build prints
+        /// </summary>
+        static void WriteHead(RiderModel who, float weaves)
+        {
+            Texture2D Map(string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Heads}{who}_{kind}.png");
+            string at = $"Assets/Game/Rider/Resources/{RiderHead.Resource(who)}.asset";
+            var head = AssetDatabase.LoadAssetAtPath<RiderHead>(at);
+            if (head == null) AssetDatabase.CreateAsset(head = ScriptableObject.CreateInstance<RiderHead>(), at);
+            head.file = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/Rider_{who}.fbx");
+            (head.colour, head.normal, head.mask, head.weaves) = (Map("Color"), Map("Normal"), Map("Mask"), weaves);
+            EditorUtility.SetDirty(head);
+            Debug.Log($"RiderModelImport: {at} loads {(head.file == null ? "(missing)" : head.file.name)}");
+        }
+
+        /// <summary>write Resources/RiderModels.asset and the people's heads beside it</summary>
         public static void Write()
         {
             AssetDatabase.Refresh();
@@ -72,6 +89,9 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             bool make = list == null;
             if (make) list = ScriptableObject.CreateInstance<RiderModels>();
             list.Modelled = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
+            WriteHead(RiderModel.Local, 29);
+            WriteHead(RiderModel.Friend, 30);
+            WriteHead(RiderModel.Mate, 29.5f);
             if (make) AssetDatabase.CreateAsset(list, Asset);
             else EditorUtility.SetDirty(list);
             AssetDatabase.SaveAssets();
