@@ -177,7 +177,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(barred.Mates.Meetings, Is.Zero);
 
             var ride = new Ride(3);
-            while (ride.Mates.Out.Count == 0 && !ride.Over) ride.Step();
+            // near him: one still far back and out of sight is let go at once
+            bool Near(MateRider m) => Geom2D.Length(m.Body.X - ride.Player.X, m.Body.Y - ride.Player.Y) < 40;
+            while (!ride.Mates.Out.Any(Near) && !ride.Over) ride.Step();
             ride.Frame = MateFrame.Barred;
             ride.Step();
             ride.Step();
