@@ -229,7 +229,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var level in scene.Session.Pack.Cover.Levels)
                 Assert.True(level.Loaded && level.Pixels == null, "the cover's pixels go once both textures are made");
 
-            Assert.AreEqual((float)LensCurve.Vertical(122), rig.fpFov, 0.01f, "the First person field of view setting's default on the rig");
+            Assert.AreEqual((float)LensCurve.Vertical(122), rig.fpFov, 0.01f, "First person field of view's default on the rig");
             // C's order: each camera frames the rider; the lens only in first person
             var lens = cam.GetComponent<GoggleLens>();
             foreach (var want in new[] { CameraMode.close, CameraMode.far, CameraMode.cine, CameraMode.fp, CameraMode.helmet, CameraMode.free, CameraMode.chase })

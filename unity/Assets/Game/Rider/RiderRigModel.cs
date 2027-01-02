@@ -12,8 +12,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// code-built tubes: each garment mesh moved into the body's frame and bound by bone name to the rig's own bones
     /// (the FBX's bone axes are Blender's, so only their names are used), then split by each triangle's main bone into the
     /// same head, torso and limbs renderers the code-built rider has, so first person hides the same of it (the
-    /// pieces round the neck whole, RiderRigSewn.cs). It uses what the file carries: the texture set's UV0, the variants (RiderModels), the cloth chains (vertex colour B the region,
-    /// UV1 u the chain's share and v the place along it), the hands' shape keys, Rider_LOD1 for far riders and the Binding.
+    /// pieces round the neck whole, RiderRigSewn.cs). It uses what the file carries: the texture set's UV0, the
+    /// variants (RiderModels), the cloth chains (vertex colour B the region, UV1 u the chain's share and v the place along it), the hands' shape keys, Rider_LOD1 for far riders and the Binding.
     /// </summary>
     public sealed partial class RiderRig
     {

@@ -90,7 +90,8 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var at = LensView.Viewport(_cam, ball.position, out float zoom);
                 var drawn = Middle(Shot(), wide, high);
                 float off = new Vector2((drawn.x - at.x) * wide, (drawn.y - at.y) * high).magnitude;
-                TestContext.WriteLine($"{worn} {wide}: ({x}, {y}) shows at {drawn.x:F3}, {drawn.y:F3}, the marker {off:F1} px off, {zoom:F2} times");
+                TestContext.WriteLine($"{worn} {wide}: ({x}, {y}) shows at {drawn.x:F3}, {drawn.y:F3}, {zoom:F2} times; "
+                    + $"the marker {off:F1} px off");
                 Assert.That(off, Is.LessThan(3), $"{worn} at ({x}, {y}): px between the marker and the ball");
                 if (x == 0.5f)
                     Assert.That(Mathf.Abs(at.x - (x + 1) / 2) * wide, Is.GreaterThan(10), "which the flat picture's place would miss");
