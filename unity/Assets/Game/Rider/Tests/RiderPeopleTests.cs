@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             view.FirstPerson = true;
             Assert.AreEqual(ShadowCastingMode.ShadowsOnly, view.Rig.head.shadowCastingMode);
             view.SetLook(RiderLook.Default);
-            Assert.AreNotSame(RiderModels.HeadOf(who).colour, view.Rig.worn[(int)M.Skin].GetTexture("_BaseMap"), "the rider's own again");
+            Assert.AreNotSame(RiderModels.HeadOf(who).Colour, view.Rig.worn[(int)M.Skin].GetTexture("_BaseMap"), "the rider's own again");
         }
     }
 }
