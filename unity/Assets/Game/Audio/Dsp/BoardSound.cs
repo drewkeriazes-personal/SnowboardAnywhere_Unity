@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             RiderVoice.Step(r, dt);
         }
 
-        /// <summary>how near Arcade's press is to going, 0..1 over its last third; Realistic's is <see cref="IRideSounds.tipping"/></summary>
+        /// <summary>Arcade's press nearing its fall, 0..1 over its last third; Realistic's is <see cref="IRideSounds.tipping"/></summary>
         public static double Strain(IRideSounds r) =>
             r.pressing ? SnowShares.Unit((Math.Abs(r.pressBalance) - 0.65) / 0.35) : 0;
 
