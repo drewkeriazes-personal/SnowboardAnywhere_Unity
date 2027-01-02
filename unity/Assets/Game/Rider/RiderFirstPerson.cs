@@ -12,12 +12,20 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// the board stay in view, drawn with the camera's close near plane (CameraRig.FirstPersonNear). The torso is hidden the
     /// same way in the helmet cam, and in a crash, where the eye can tumble through the chest.
     /// The arms are held closer to the sides (0.35 of the abduction) and the balance arms' wobble, swing and pop are damped
-    /// to 0.35, so the front arm does not hang across the view.
+    /// to 0.35, so the front arm does not hang across the view. A snowboarder's hanging hands are brought forward for the eye,
+    /// as a skier's are lifted (RiderSki.cs), so looking down at the board finds his gloves; a pose that has them forward
+    /// already, a fists-forward tuck or a squat, keeps its own, and looking ahead none of him is in the picture.
     /// </summary>
     public sealed partial class RiderView
     {
         /// <summary>BodyPose: the share of the arms' spread kept in first person</summary>
         const float FP_SPREAD = 0.35f;
+        /// <summary>
+        /// first person: the shoulder's swing forward and the elbow's bend with it, and where the swing stops (deg). Measured on
+        /// the modelled body over the riding poses: gloves and forearms come in from 35 degrees down, and past this the hands
+        /// show looking ahead
+        /// </summary>
+        const float HandsForward = 25, HandsBend = 30, HandsMost = 35;
 
         bool firstPerson;
 
@@ -60,6 +68,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (!firstPerson) return;
             t.lShoulder.z *= FP_SPREAD;
             t.rShoulder.z *= FP_SPREAD;
+        }
+
+        /// <summary>a hanging hand brought forward to where the first person eye finds it; the helmet camera's stays</summary>
+        void HandInView(ref Vector3 shoulder, ref float elbow)
+        {
+            if (!firstPerson || helmetCam) return;
+            float share = Mathf.Clamp01((HandsMost - shoulder.x * Mathf.Rad2Deg) / HandsForward);
+            shoulder.x += share * HandsForward * D2R;
+            elbow += share * HandsBend;
         }
 
         /// <summary>the eyes in Unity world, from the posed head (TS RiderView.eye), for <c>ICameraTarget.Eye</c></summary>

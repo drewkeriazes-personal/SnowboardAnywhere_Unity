@@ -80,7 +80,7 @@ Shader "SnowboardAnywhere/Tracks"
                 float away = length(eye);
                 eye /= away;
                 float2 edges = i.cut.y + max(0.0, float2(-i.ground.w, i.ground.w));
-                float pull = CutPull(i.ws, eye, up, across, i.cut.x, i.up.w, edges, i.ground.x) + 0.0015 * away;
+                float pull = CutPull(i.ws, eye, up, across, i.cut.x, i.up.w, edges, i.ground.x, 0.0015 * away);
                 float4 pulled = TransformWorldToHClip(i.ws + eye * pull);
                 depth = pulled.z / pulled.w;
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));

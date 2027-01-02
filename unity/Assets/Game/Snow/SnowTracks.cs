@@ -21,8 +21,8 @@ namespace SnowboardAnywhere.Game.Snow
         public Material StampMaterial => stampMaterial;
 
         static readonly int BoardId = Shader.PropertyToID("_TrackBoard"), BoardHalfId = Shader.PropertyToID("_TrackBoardHalf");
-        /// <summary>half the length and width (m) of what he stands on: the board, or both skis</summary>
-        static readonly Vector4 BoardHalf = new Vector4(0.775f, 0.13f), SkisHalf = new Vector4(0.85f, 0.17f);
+        /// <summary>half the length and width (m) of what he stands on: the longest and widest board, or both skis</summary>
+        static readonly Vector4 BoardHalf = new Vector4(0.8f, 0.155f), SkisHalf = new Vector4(0.85f, 0.185f);
 
         readonly TrackLayer layer;
         readonly Material material, stampMaterial;

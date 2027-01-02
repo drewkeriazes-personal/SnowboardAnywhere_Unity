@@ -38,6 +38,9 @@ namespace SnowboardAnywhere.Game.Riding
             _fpLens = Knobs("fpLens", _options.FpLens, text => FirstPersonLens.Parse(text, set), set);
         }
 
+        /// <summary>a tool's own lens for first person, until a setting or -fpLens changes</summary>
+        public void LookThrough(FirstPersonLens lens) => _fpLens = lens;
+
         /// <summary>
         /// the camera for this frame, the lens over it and the trees faded before it; true when the view is the rider's, not
         /// the menu's

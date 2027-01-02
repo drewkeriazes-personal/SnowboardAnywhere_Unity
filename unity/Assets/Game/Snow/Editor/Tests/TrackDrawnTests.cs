@@ -171,10 +171,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         }
 
         [Test]
-        public void TheBoardIsNotDrawnOver([Values(24, 29)] float degrees)
+        public void TheBoardIsNotDrawnOver([Values(24, 29, 45, 60, 85)] float degrees)
         {
             Track(Groove);
-            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck low in the snow
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck lying on the snow, looked down on by first person
             var o = WorldFrame.Origin;
             SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
             var deck = See(new Vector3(0, 0.004f, 0.2f), degrees, Vector3.forward);
@@ -201,6 +201,16 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         {
             SnowTracks.SetBoard(new Rider(null, null) { IsOnFoot = onFoot, Crashed = crashed });
             Assert.That(Shader.GetGlobalVector("_TrackBoardHalf").x > 0, Is.EqualTo(kept));
+        }
+
+        [TestCase(Discipline.Board, 1.59f, 0.305f)] // the longest and the widest of BoardPlan's
+        [TestCase(Discipline.Ski, 1.7f, 0.368f)] // the modelled pair, outside edge to outside edge
+        public void AllOfWhatHeStandsOnIsKeptClear(Discipline on, float length, float width)
+        {
+            SnowTracks.SetBoard(new Rider(null, null) { Discipline = on });
+            var half = Shader.GetGlobalVector("_TrackBoardHalf");
+            Assert.That(half.x, Is.GreaterThanOrEqualTo(length / 2));
+            Assert.That(half.y, Is.GreaterThanOrEqualTo(width / 2));
         }
 
         [Test]

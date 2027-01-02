@@ -133,6 +133,37 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void LookingDownShowsTheTorso([ValueSource(nameof(AllRiding))] Riding how,
             [Values(RiderModel.Original, RiderModel.V4)] RiderModel model) => LooksDown(how, model);
 
+        /// <summary>cruising, both hands hang forward of where the helmet camera's do, and still under a look ahead</summary>
+        [Test]
+        public void HangingHandsComeForwardForTheEyeAlone()
+        {
+            (float ahead, bool seen)[] Hands(CameraMode mode)
+            {
+                var (ride, rig) = Make(mode, Discipline.Board, false, RiderModel.V4);
+                rig.camera.aspect = (float)Wide / High;
+                rig.speedFov = false;
+                for (int i = 0; i < 90; i++)
+                {
+                    Hold(ride, Riding.Straight, i);
+                    Frame(ride, rig, default);
+                }
+                var ahead = Vector3.ProjectOnPlane(rig.camera.transform.forward, Vector3.up).normalized;
+                return Array.ConvertAll(new[] { RiderRig.B.LeftHand, RiderRig.B.RightHand }, hand =>
+                {
+                    var at = ride.View.Rig[hand].position;
+                    var on = rig.camera.WorldToViewportPoint(at);
+                    return (Vector3.Dot(at - ride.View.Eye(), ahead), on.z > 0 && on.y > 0 && on.y < 1 && on.x > 0 && on.x < 1);
+                });
+            }
+            var eye = Hands(CameraMode.fp);
+            var helmet = Hands(CameraMode.helmet);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.Greater(eye[i].ahead, helmet[i].ahead + 0.08f, $"hand {i} in front of the eye, m");
+                Assert.IsFalse(eye[i].seen, $"hand {i} looking ahead");
+            }
+        }
+
         [Test]
         public void LookingDownShowsTheTorsoGoofyAndOnSkis([Values(Riding.Straight, Riding.Tuck, Riding.ToeCarve)] Riding how,
             [Values(RiderModel.Original, RiderModel.V4)] RiderModel model)
@@ -141,7 +172,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             LooksDown(how, model, Discipline.Ski);
         }
 
-        /// <summary>a balaclava has no gaiter under it: the neck of the jacket is closed all the same</summary>
+        /// <summary>and the same with the knit over the face, which goes with the head</summary>
         [Test]
         public void TheNeckIsClosedUnderABalaclava([Values(FacePiece.Black, FacePiece.Rainbow)] FacePiece face) =>
             LooksDown(Riding.Straight, RiderModel.V4, face: face);

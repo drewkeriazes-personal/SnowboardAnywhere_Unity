@@ -115,6 +115,37 @@ namespace SnowboardAnywhere.Game.EditorTests
             CollectionAssert.AreEqual(own, Shot(), "a view that is not through the goggles has none");
         }
 
+        /// <summary>the curve enlarges the middle 1.26 times: stripes four pixels apart keep their contrast through it</summary>
+        [Test]
+        public void TheEnlargedMiddleStaysSharp([Values("off", "rose")] string worn)
+        {
+            const int wide = 1280, high = 720, most = 200;
+            Target(wide, high);
+            var stripes = new Texture2D(wide, 1, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point };
+            stripes.SetPixels(Enumerable.Range(0, wide).Select(x => Color.white * (0.3f + 0.2f * Mathf.Sin(x * Mathf.PI / 2))).ToArray());
+            stripes.Apply();
+            var look = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            look.SetTexture("_BaseMap", stripes);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            wall.GetComponent<MeshRenderer>().sharedMaterial = look;
+            wall.transform.position = Vector3.forward * Far;
+            float tall = 2 * Far * Mathf.Tan(_cam.fieldOfView * Mathf.Deg2Rad / 2);
+            wall.transform.localScale = new Vector3(tall * _cam.aspect, tall, 1);
+            _lens.Setting = worn;
+            float Contrast()
+            {
+                var row = Shot().Skip(high / 2 * wide + (wide - most) / 2).Take(most).Select(c => Mathf.GammaToLinearSpace(c.g / 255f)).ToArray();
+                float mean = row.Average();
+                return Mathf.Sqrt(row.Average(v => (v - mean) * (v - mean))) / mean;
+            }
+            float flat = Contrast();
+            _lens.Curve = (float)FirstPersonLens.Default.Curve;
+            float kept = Contrast() / flat;
+            TestContext.WriteLine($"{worn}: the middle keeps {kept:P0} of the stripes' contrast (one bilinear tap 82 to 84%)");
+            Assert.That(kept, Is.GreaterThan(0.89f), "of the contrast of stripes four pixels apart");
+            Object.DestroyImmediate(stripes);
+        }
+
         [Test]
         public void APointBehindTheCameraIsLeftAsItIs()
         {

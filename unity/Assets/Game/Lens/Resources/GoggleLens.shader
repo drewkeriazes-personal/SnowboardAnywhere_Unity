@@ -4,7 +4,7 @@
 // target holds it (TS's mips and blur taps average encoded values); pass 1 is TS's FRAG on that target; pass 2 runs the
 // same maths on fixture rows (LensCheck.Pixels: row 0 the pixel, rows 1 and 2 its two blurs, all encoded).
 // Past TS: pass 1 adds the sun's glare (LensGlare.cs) over the lens's own picture and curves it (LensCurve.cs); pass 3 is the
-// curve alone, for a view with no tint.
+// curve alone, for a view with no tint. Both sample the curved picture with Catmull-Rom, as its middle is enlarged.
 Shader "Hidden/SnowboardAnywhere/GoggleLens"
 {
     SubShader
@@ -22,6 +22,8 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
         float4 _SA_Lens3; // xy, zw the texel sizes at the two levels
         float4 _SA_LensBend; // LensCurve.Uniform: xy to the curve's own lengths, z 1 / k, w the gain; 0 for a flat picture
 
+        float4 _SA_LensSize; // xy the picture's pixels
+
         // where the camera drew what the curved lens shows at uv (LensCurve.ToSource)
         float2 Source(float2 uv)
         {
@@ -29,6 +31,34 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
             float2 p = 2.0 * uv - 1.0;
             float r = max(length(p * _SA_LensBend.xy), 1e-4);
             return 0.5 + 0.5 * p * _SA_LensBend.w * tan(atan(r) * _SA_LensBend.z) / r;
+        }
+
+        // The picture at uv, which the curve shows up to 1.26 times its size: Catmull-Rom over the 4 x 4 texels round it, in
+        // nine bilinear taps, and held within the four nearest so that a hard edge on snow gets no dark or bright line. On a
+        // texel's middle it is the texel, so a flat picture is the camera's own
+        float3 Sharp(float2 uv)
+        {
+            float2 size = _SA_LensSize.xy, at = uv * size, mid = floor(at - 0.5) + 0.5, f = at - mid;
+            float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (1.5 * f - 2.5);
+            float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (0.5 * f - 0.5), w12 = w1 + w2;
+            float2 uvs[3] = { (mid - 1.0) / size, (mid + w2 / w12) / size, (mid + 2.0) / size }, weigh[3] = { w0, w12, w3 };
+            float3 sum = 0.0;
+            [unroll] for (int j = 0; j < 3; j++)
+            {
+                [unroll] for (int i = 0; i < 3; i++)
+                {
+                    float2 tap = float2(uvs[i].x, uvs[j].y);
+                    sum += weigh[i].x * weigh[j].y * SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, tap, 0).rgb;
+                }
+            }
+            float3 low = 1e9, high = -1e9;
+            [unroll] for (int k = 0; k < 4; k++)
+            {
+                float2 beside = (mid + float2(k & 1, k >> 1)) / size;
+                float3 c = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, beside, 0).rgb;
+                low = min(low, c); high = max(high, c);
+            }
+            return clamp(sum, low, high);
         }
 
         // TS dec: the target holds sRGB-encoded display values
@@ -173,7 +203,7 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
             {
                 Varyings i = v.blit;
                 float2 uv = Source(i.texcoord);
-                float3 s = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_TrilinearClamp, uv, 0).rgb;
+                float3 s = _SA_LensBend.z > 0.0 ? Sharp(uv) : SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_TrilinearClamp, uv, 0).rgb;
                 float3 c = Lens(s, Blur(uv, _SA_Lens2.x, _SA_Lens3.xy), Blur(uv, _SA_Lens2.y, _SA_Lens3.zw));
                 return float4(v.glare > 0.0 ? AddGlare(c, uv, v.glare) : c, 1);
             }
@@ -203,7 +233,7 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
             #pragma fragment Frag
             float4 Frag(Varyings i) : SV_Target
             {
-                return float4(SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, Source(i.texcoord), 0).rgb, 1);
+                return float4(Sharp(Source(i.texcoord)), 1);
             }
             ENDHLSL
         }

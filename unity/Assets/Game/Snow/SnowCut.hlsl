@@ -42,6 +42,8 @@ float CutSky(float2 left, float2 right)
 // m: the least a track's depth is pulled toward the eye, and how far past the snow in front of it the floor is
 #define CUT_PULL 0.09
 #define CUT_CLEAR 0.02
+// m: how far past the snow the floor is drawn under his own board: under a deck lying on it, from straight above too
+#define CUT_UNDER 0.002
 // m: how far the terrain's triangles can stand over the height the track was laid on
 #define CUT_TERRAIN 0.02
 // the lowest a sight line runs to the snow (the sine) that the floor is pulled out for in full
@@ -56,15 +58,17 @@ bool OnBoard(float2 xz)
 // How far (m) toward the eye to take the depth of a track's point `high` m over the snow, `off` m across it. The snow as
 // drawn has no hole in it, so it covers the floor unless that is taken out along the sight line to where the line leaves
 // the snow: through the track's own opening (`open2`: its left and right edge, m), and not under the board, which it would
-// draw over. `over`: how far (m) the snow as drawn stands over the ribbon's straight run
-float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float high, float2 open2, float over)
+// draw over. `over`: how far (m) the snow as drawn stands over the ribbon's straight run. `range`: what depth's own steps
+// take at this distance (m)
+float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float high, float2 open2, float over, float range)
 {
     float rise = max(dot(eye, up), CUT_GRAZING), below = max(-high, 0.0);
     float leaves = off + below * dot(eye, across) / rise;
     float past = max(leaves - open2.y, -open2.x - leaves);
     float reach = (below + over + CUT_TERRAIN) / rise;
-    if (OnBoard(ws.xz + eye.xz * (below / rise)) || OnBoard(ws.xz + eye.xz * reach)) return CUT_PULL;
-    return max(CUT_PULL, CUT_CLEAR + reach * (1.0 - smoothstep(0.02, 0.06, past)));
+    if (OnBoard(ws.xz + eye.xz * (below / rise)) || OnBoard(ws.xz + eye.xz * reach))
+        return min(CUT_PULL + range, (below + over + CUT_UNDER) / rise); // the steeper the look, the less of the line is under the snow
+    return max(CUT_PULL, CUT_CLEAR + reach * (1.0 - smoothstep(0.02, 0.06, past))) + range;
 }
 
 // 1 on a cut's floor and low on its walls, 0 at the snow's height

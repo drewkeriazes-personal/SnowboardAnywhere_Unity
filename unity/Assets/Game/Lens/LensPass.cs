@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Lens
         static readonly int SunId = Shader.PropertyToID("_SA_GlareSun"), ColourId = Shader.PropertyToID("_SA_GlareColour"),
             HaloId = Shader.PropertyToID("_SA_GlareHalo"), GhostsId = Shader.PropertyToID("_SA_Ghosts"),
             DepthId = Shader.PropertyToID("_SA_Depth"), DepthMsId = Shader.PropertyToID("_SA_DepthMS"),
-            BendId = Shader.PropertyToID("_SA_LensBend");
+            BendId = Shader.PropertyToID("_SA_LensBend"), SizeId = Shader.PropertyToID("_SA_LensSize");
         /// <summary>the shader's passes: to the encoded target, the lens from it, and the curve alone</summary>
         const int Encode = 0, Lens = 1, Curve = 3;
         /// <summary>draw the sun's glare</summary>
@@ -115,6 +115,7 @@ namespace SnowboardAnywhere.Game.Lens
             if (res.isActiveTargetBackBuffer) return;
             var src = res.activeColorTexture;
             var desc = graph.GetTextureDesc(src);
+            Material.SetVector(SizeId, new Vector4(desc.width, desc.height));
             if (!Tints)
             {
                 res.cameraColor = Drawn(graph, src, desc, Curve);

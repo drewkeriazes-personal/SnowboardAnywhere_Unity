@@ -34,13 +34,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         RiderRig Rig(RiderModel model, Discipline d = Discipline.Board, HeadPiece head = HeadPiece.Helmet,
-            HandPiece hands = HandPiece.Gloves, bool farOnly = false)
+            HandPiece hands = HandPiece.Gloves, bool farOnly = false, FacePiece face = FacePiece.Bare)
         {
             var root = new GameObject("model check");
             made.Add(root);
             var mats = RiderRig.DefaultMaterials();
             made.AddRange(mats);
-            var rig = new RiderRig(root.transform, mats, false, d, new RiderLook(head, hands).WithModel(model), farOnly);
+            var rig = new RiderRig(root.transform, mats, false, d, new RiderLook(head, hands, model: model, face: face), farOnly);
             rigs.Add(rig);
             return rig;
         }
@@ -329,7 +329,35 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var v = rig.core.sharedMesh.vertices;
             float top = rig.core.sharedMesh.GetTriangles((int)RiderRig.M.Jacket).Max(i => v[i].y);
             Assert.Greater(top, neck + 0.03f, "the collar stands round the neck on the torso");
-            Assert.Greater(rig.core.sharedMesh.GetTriangles((int)RiderRig.M.Skin).Length, 0, "with the gaiter in it");
+            Assert.LessOrEqual(rig.core.sharedMesh.subMeshCount, (int)M.Skin, "and no gaiter, which goes with the head");
+        }
+
+        /// <summary>first person looks over the collar with the head away: a lid meets its lip all round, whatever covers the face</summary>
+        [Test]
+        public void TheCollarIsClosedAtItsLip([Values(FacePiece.Bare, FacePiece.Black, FacePiece.Rainbow)] FacePiece face)
+        {
+            var rig = Rig(RiderModel.V4, face: face);
+            var mesh = rig.core.sharedMesh;
+            var v = mesh.vertices;
+            var tris = mesh.GetTriangles((int)M.Jacket);
+            float neck = rig.body.InverseTransformPoint(rig[B.Neck].position).y;
+            for (int way = 0; way < 12; way++)
+                foreach (float out_ in new[] { 0f, 0.03f, 0.055f })
+                {
+                    float a = way * Mathf.PI / 6, x = Mathf.Cos(a) * out_, z = Mathf.Sin(a) * out_, top = 0;
+                    bool up = false;
+                    for (int t = 0; t < tris.Length; t += 3)
+                    {
+                        Vector3 p = v[tris[t]], q = v[tris[t + 1]] - p, r = v[tris[t + 2]] - p;
+                        float area = q.x * r.z - q.z * r.x;
+                        if (Mathf.Abs(area) < 1e-12f) continue;
+                        float s = ((x - p.x) * r.z - (z - p.z) * r.x) / area, u = (q.x * (z - p.z) - q.z * (x - p.x)) / area;
+                        if (s < 0 || u < 0 || s + u > 1 || p.y + s * q.y + u * r.y <= top) continue;
+                        (top, up) = (p.y + s * q.y + u * r.y, area < 0);
+                    }
+                    Assert.Greater(top, neck + 0.045f, $"{face}: under the lip {way * 30} degrees round, {out_ * 100:F1} cm out");
+                    Assert.IsTrue(up, $"{face}: and it faces the eye over it, {way * 30} degrees round, {out_ * 100:F1} cm out");
+                }
         }
 
         [Test]

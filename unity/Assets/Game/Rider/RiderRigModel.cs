@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
             // a body another rig wears needs only its bones: the meshes and the chains' places are made
             var parts = sharedBody != null ? null : near.Select(r => Import(root, r)).ToList();
-            if (parts != null && Look.Face != FacePiece.Bare) parts.Add(NeckPlug(parts));
+            if (parts != null) parts.Add(CollarLid(parts));
             var far = sharedBody != null || lod == null ? null : new List<Source> { Import(root, lod) };
             // the far body has the helmet and the gloves in its one mesh: off with them, and the look's own beside it
             void FarSwap(M slot, string variant)
