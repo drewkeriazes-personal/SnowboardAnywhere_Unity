@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.People
         const double BendPull = 5, RollPull = 11, SlowPull = 3;
         /// <summary>bumps this high (m) hold him to this speed</summary>
         const double Bumps = 0.15, BumpSpeed = 12;
-        /// <summary>the trunks of the drawn forest are solid only near the player (StemColliders.Reach): looked at from farther, look again</summary>
+        /// <summary>the forest's trunks are solid only near the player (StemColliders.Reach): what was read from farther is read again</summary>
         const double SolidR = 130;
         /// <summary>another run goes on from this one's end if it passes within JoinR and has JoinRun left</summary>
         const double JoinR = 45, JoinRun = 150;
@@ -195,7 +195,8 @@ namespace SnowboardAnywhere.Game.People
             st.Cap = Math.Min(st.Cap, double.IsNaN(middle) ? 0 : trees ? TreeSpeed : 8 + 1.7 * (st.Hi - st.Lo));
             double cx = x + ty * (st.Lo + st.Hi) / 2, cy = y - tx * (st.Lo + st.Hi) / 2;
             double z = _ground.groundHeight(cx, cy);
-            double up = _ground.groundHeight(cx - tx * StepM, cy - ty * StepM), down = _ground.groundHeight(cx + tx * StepM, cy + ty * StepM);
+            double up = _ground.groundHeight(cx - tx * StepM, cy - ty * StepM);
+            double down = _ground.groundHeight(cx + tx * StepM, cy + ty * StepM);
             double over = (2 * z - up - down) / (StepM * StepM);
             if (over > 0) st.Cap = Math.Min(st.Cap, Math.Sqrt(RollPull / over));
             st.Roll = over > 0.008;

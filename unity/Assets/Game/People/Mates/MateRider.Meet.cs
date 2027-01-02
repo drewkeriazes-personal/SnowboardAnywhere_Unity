@@ -289,7 +289,8 @@ namespace SnowboardAnywhere.Game.People
             Track.Room(Track.S, Track.S + ahead + 10, EdgeM, out double lo, out double hi);
             bool toRight = Track.Off > off ? off + wide <= hi : off - wide < lo;
             Lane = off + (toRight ? wide : -wide);
-            if (Math.Abs(right) < wide * 0.7 && ahead > 1 && closing > 0) Want = Math.Min(Want, Along - closing + 0.8 * Math.Max(0, ahead - 4));
+            if (Math.Abs(right) < wide * 0.7 && ahead > 1 && closing > 0)
+                Want = Math.Min(Want, Along - closing + 0.8 * Math.Max(0, ahead - 4));
         }
 
         /// <summary>

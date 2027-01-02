@@ -141,12 +141,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var (tx, ty) = ride.Move();
                 var p = ride.Player;
-                var was = (p.X, p.Y, p.Z, p.Vx, p.Vy, p.Vz, p.Speed, p.Heading, p.Edge, p.LandingShock, p.Crashed, p.LastHit, p.HitSpeed);
+                var was = State(p);
                 ride.Mates.Step(Dt, p, tx, ty, MateFrame.Live, null);
-                Assert.AreEqual(was, (p.X, p.Y, p.Z, p.Vx, p.Vy, p.Vz, p.Speed, p.Heading, p.Edge, p.LandingShock, p.Crashed, p.LastHit, p.HitSpeed));
+                Assert.AreEqual(was, State(p));
             }
             Assert.That(ride.Mates.Meetings, Is.GreaterThan(0));
         }
+
+        static object State(SimRider p) => (p.X, p.Y, p.Z, p.Vx, p.Vy, p.Vz, p.Speed, p.Heading, p.Edge, p.LandingShock, p.Crashed,
+            p.LastHit, p.HitSpeed);
 
         [Test]
         public void NobodyComesInATrialAndThoseOutRideOff()

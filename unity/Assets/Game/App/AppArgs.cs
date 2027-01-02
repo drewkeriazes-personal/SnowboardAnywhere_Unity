@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.App
     /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-gearStill` is <see cref="GearStill"/>;
     /// `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
     /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>;
-    /// `-pipeStills` is <see cref="PipeStills"/>, `-pumpStills` <see cref="PumpStills"/>, `-meetStills` <see cref="MateStills"/> and `-gaugeStills` <see cref="GaugeStills"/>;
+    /// `-pipeStills` is <see cref="PipeStills"/>, `-pumpStills` <see cref="PumpStills"/>,
+    /// `-meetStills` <see cref="MateStills"/> and `-gaugeStills` <see cref="GaugeStills"/>;
     /// `-yetiStills` is <see cref="YetiStills"/>; `-loadFrames` is
     /// <see cref="LoadFrames"/>.
     /// </summary>

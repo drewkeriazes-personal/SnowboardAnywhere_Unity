@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Game.People
 {
-    /// <summary>The three locals who ride the mountain hard, by how each rides; who they are to the player is <see cref="MateStyle.Name"/></summary>
+    /// <summary>The three locals who ride the mountain hard, by how each rides; the player reads <see cref="MateStyle.Name"/></summary>
     public enum Mate { Smooth, Heavy, Playful }
 
     /// <summary>

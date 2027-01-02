@@ -148,7 +148,8 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var section = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain");
             Assert.AreEqual("world", section.cat);
-            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "mates", "yeti" }, section.rows.Select(r => r.id).ToArray());
+            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "mates", "yeti" },
+                section.rows.Select(r => r.id).ToArray());
             var row = section.rows.Single(r => r.id == "otherRiders");
             Assert.AreEqual(RowKind.toggle, row.kind);
             var s = Game.UI.Settings.Defaults();

@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.App
         const int Fps = 60, Every = 6, Meetings = 3;
         /// <summary>the longest it rides (s), and a picture is taken with one of them this near (m)</summary>
         const double Longest = 240, NearM = 45;
-        /// <summary>he rides at this speed (m/s), at a point this far down the run (m), and a full push of the stick pulls this (m/s^2)</summary>
+        /// <summary>his speed (m/s), how far down the run he aims (m), and what a full push of the stick pulls (m/s^2)</summary>
         const double Pace = 13, LookM = 14, Pull = 9;
 
         readonly string _dir;
@@ -85,8 +85,8 @@ namespace SnowboardAnywhere.Game.App
                 if (near && frame % Every == 0) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{frame:D5}.png"));
             }
             File.WriteAllText(Path.Combine(_dir, "meet.csv"), csv.ToString());
-            Debug.Log($"MateStills: {mates.Meetings} meetings in {t:F0} s, {mates.Bails} bails, {mates.Shoves} shoves, {mates.Falls} falls, "
-                + $"wrote {_dir}");
+            Debug.Log($"MateStills: {mates.Meetings} meetings in {t:F0} s, {mates.Bails} bails, {mates.Shoves} shoves, {mates.Falls} falls"
+                + $", wrote {_dir}");
             Application.Quit(mates.Meetings > 0 && mates.Shoves + mates.Falls == 0 ? 0 : 1);
         }
     }

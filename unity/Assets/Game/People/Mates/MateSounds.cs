@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Game.People
                 var m = mates.Out[i];
                 var b = m.Body;
                 if (!b.OnGround || b.Speed < 1) continue;
-                double level = Level * Geom2D.SmoothStep(b.Speed, 0, Fast) * (1 + Edge * Math.Min(1, Math.Abs(b.EdgeAngle)) + (m.Slashing ? Slash : 0));
+                double level = Level * Geom2D.SmoothStep(b.Speed, 0, Fast) *
+                    (1 + Edge * Math.Min(1, Math.Abs(b.EdgeAngle)) + (m.Slashing ? Slash : 0));
                 world.Keep((int)m.Style.Who, WorldSlot.MatePass, At(b), level, Pitch * Math.Pow(Kg / m.Style.Weight, 0.3));
             }
             for (int i = 0; i < mates.Calls.Count; i++)

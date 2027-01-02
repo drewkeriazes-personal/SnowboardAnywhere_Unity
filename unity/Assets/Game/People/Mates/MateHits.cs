@@ -4,7 +4,7 @@ using SimRider = SnowboardAnywhere.Sim.Rider;
 
 namespace SnowboardAnywhere.Game.People
 {
-    /// <summary>how the player and one of the three met: not at all, the other throwing himself clear, a shove, or both of them down</summary>
+    /// <summary>how the player and one of the three met: not at all, the other going down to miss him, a shove, or both down</summary>
     public enum MateTouch { None, Bail, Shove, Down }
 
     /// <summary>
@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.People
     /// </summary>
     public sealed class MateHits
     {
-        /// <summary>closing faster than this (m/s) is hard: Collision.RideCollide's own line between a graze and a fall is 7 head on</summary>
+        /// <summary>closing faster than this (m/s) is hard: where Collision.RideCollide, head on, goes from a graze to a fall</summary>
         const double Hard = 7;
         const double PlayerWeight = 85, Bounce = 0.2;
         /// <summary>what each keeps of his speed in a shove, and the stagger it gives (Rider.LandingShock)</summary>

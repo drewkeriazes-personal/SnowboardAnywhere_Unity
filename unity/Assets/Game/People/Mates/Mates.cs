@@ -112,7 +112,8 @@ namespace SnowboardAnywhere.Game.People
             _rng = new Rng(seed);
             _all = new MateRider[MateStyle.All.Count];
             _called = new bool[_all.Length];
-            for (int i = 0; i < _all.Length; i++) _all[i] = new MateRider(MateStyle.All[i], lines, ground, collider, rides, seed + 17u * (uint)i + 1);
+            for (int i = 0; i < _all.Length; i++)
+                _all[i] = new MateRider(MateStyle.All[i], lines, ground, collider, rides, seed + 17u * (uint)i + 1);
             Clear();
         }
 
@@ -165,7 +166,8 @@ namespace SnowboardAnywhere.Game.People
                 _called[who] = true;
                 _calls.Add(new MateCall(m, m.Side < 0 ? MateSay.OnLeft : MateSay.OnRight));
             }
-            if (m.Phase == MatePhase.Hunt && was != MatePhase.Hunt && was != MatePhase.Wait) _called[who] = false; // passed back: he comes again
+            // passed back: he comes again
+            if (m.Phase == MatePhase.Hunt && was != MatePhase.Hunt && was != MatePhase.Wait) _called[who] = false;
             if (!_raced && m.Phase == MatePhase.Race && m.PhaseT > KeepsUpS && m.Ahead < 40)
             {
                 _raced = true;
@@ -278,7 +280,7 @@ namespace SnowboardAnywhere.Game.People
             if (_pick.Count > many) _pick.RemoveRange(many, _pick.Count - many);
         }
 
-        /// <summary>the nearest place up or down the run from the player that he does not see and that the snow is in for; NaN: none</summary>
+        /// <summary>the nearest place up or down the run that the player does not see and whose snow is loaded; NaN: none</summary>
         double Hidden(in CrowdEye eye, int way, double least, double most)
         {
             for (double d = least; d <= most; d += SearchM)
@@ -288,7 +290,8 @@ namespace SnowboardAnywhere.Game.People
                 _playerLine.At(s, out double x, out double y, out double tx, out double ty);
                 double down = _ground.groundHeight(x - tx * 10, y - ty * 10) - _ground.groundHeight(x + tx * 10, y + ty * 10);
                 if (double.IsNaN(down) || (way > 0 && down < 3)) continue; // one who waits needs a slope to drop in on
-                if (!eye.Sees(x, y) && !eye.Sees(x - tx * Spaced * 2 * (way < 0 ? 1 : 0), y - ty * Spaced * 2 * (way < 0 ? 1 : 0))) return s;
+                double tail = way < 0 ? 2 * Spaced : 0; // the last of the group
+                if (!eye.Sees(x, y) && !eye.Sees(x - tx * tail, y - ty * tail)) return s;
             }
             return double.NaN;
         }

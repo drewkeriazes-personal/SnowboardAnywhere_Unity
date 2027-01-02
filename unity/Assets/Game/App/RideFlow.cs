@@ -218,7 +218,8 @@ namespace SnowboardAnywhere.Game.App
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;
             var passing = new CrowdSounds();
-            _mates = new MateFlow(Session, Crowd.Lines, _scene, _cam, _hud, _mateStills != null ? MateStills.Seed : (uint)Environment.TickCount);
+            _mates = new MateFlow(Session, Crowd.Lines, _scene, _cam, _hud,
+                _mateStills != null ? MateStills.Seed : (uint)Environment.TickCount);
             SetMates();
             _scene.HearOthers = world => { passing.Step(Crowd.Riders, world); _mates.Hear(world); };
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
