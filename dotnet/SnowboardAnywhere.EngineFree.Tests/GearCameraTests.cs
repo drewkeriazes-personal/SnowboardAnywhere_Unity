@@ -124,8 +124,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var at = arm.View;
             Assert.That(Distance(at, Way(k - 0.01f)), Is.LessThan(1e-3f), "it is where it was carried");
             float speed = Distance(Way(k - 0.01f), Way(k - 0.02f)) / Dt;
-            arm.Follow(Front, Dt);
-            Assert.That(Distance(arm.View, at) / Dt, Is.EqualTo(speed).Within(speed * 0.35f), "no jolt as it takes over");
+            // over a moment, not a frame: the arm is meant to pick up speed from here, but not to start from another one
+            const float moment = 1e-3f;
+            arm.Follow(Front, moment);
+            Assert.That(Distance(arm.View, at) / moment, Is.EqualTo(speed).Within(speed * 0.1f), "no jolt as it takes over");
         }
 
         static float Distance(CameraView a, CameraView b) => (float)Math.Sqrt((a.EyeX - b.EyeX) * (a.EyeX - b.EyeX)

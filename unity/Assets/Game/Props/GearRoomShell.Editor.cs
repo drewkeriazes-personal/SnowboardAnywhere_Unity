@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Props
@@ -78,11 +79,11 @@ namespace SnowboardAnywhere.Game.Props
                 float y = tabs + 12 + line * i, from = side + 62;
                 if (i == AtLine) c.FillRect(from - 6, y, map - from, line, Canvas2D.Hex("#2a2d2e"));
                 c.Text(mono, 18, FontStyle.Normal, (i + 1).ToString(), side + 42, y + 18, i == AtLine ? ink : dim, "right");
-                Inked(Code[i], (at, text, colour) =>
+                foreach (var (at, text, colour) in Inked(Code[i]))
                 {
                     c.Text(mono, size, FontStyle.Normal, text, from + at * column, y + 18, colour);
                     c.FillRect(map + 8 + at * 1.9f, tabs + 12 + 5 * i, text.Length * 1.9f, 2.5f, Color32.Lerp(ground, colour, 0.7f));
-                });
+                }
                 if (i == AtLine) c.FillRect(from + Code[i].Length * column + 1, y + 2, 2.5f, line - 4, Color.white);
             }
 
@@ -102,7 +103,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>a line of code word by word, each with the column it starts at and its colour in the editor</summary>
-        static void Inked(string line, Action<int, string, Color32> draw)
+        static IEnumerable<(int At, string Text, Color32 Colour)> Inked(string line)
         {
             for (int i = 0; i < line.Length;)
             {
@@ -125,7 +126,7 @@ namespace SnowboardAnywhere.Game.Props
                     colour = Array.IndexOf(Words, word) >= 0 ? "#569cd6" : Array.IndexOf(Types, word) >= 0 ? "#4ec9b0"
                         : end < line.Length && line[end] == '(' ? "#dcdcaa" : "#9cdcfe";
                 }
-                draw(i, line.Substring(i, end - i), Canvas2D.Hex(colour));
+                yield return (i, line.Substring(i, end - i), Canvas2D.Hex(colour));
                 i = end;
             }
         }
