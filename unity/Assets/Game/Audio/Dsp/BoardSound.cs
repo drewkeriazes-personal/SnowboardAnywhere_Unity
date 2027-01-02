@@ -68,6 +68,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 Toe = side > 0,
                 Drive = SnowShares.Unit(r.hardCarve) * SnowShares.Unit(Math.Abs(r.lateralG) / 2.5),
                 Scrub = scrub,
+                Give = Math.Max(Strain(r), SnowShares.Unit(r.tipping)),
                 FreshScrub = _brake.Step(onSnow ? scrub : 0, dt),
                 FreshPush = _push.Step(onSnow ? Math.Max(scrub, edge * (0.35 + 0.65 * pull)) : 0, dt),
                 Slice = Slice(onSnow ? edge : 0, side, dt),
@@ -86,6 +87,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _air = r.onGround || r.onLift ? 0 : _air + dt;
             RiderVoice.Step(r, dt);
         }
+
+        /// <summary>how near Arcade's press is to going, 0..1 over its last third; Realistic's is <see cref="IRideSounds.tipping"/></summary>
+        public static double Strain(IRideSounds r) =>
+            r.pressing ? SnowShares.Unit((Math.Abs(r.pressBalance) - 0.65) / 0.35) : 0;
 
         /// <summary>1 as the edge sets, on either side, then fading; the board turning round keeps its side of the hill</summary>
         double Slice(double edge, double side, double dt)

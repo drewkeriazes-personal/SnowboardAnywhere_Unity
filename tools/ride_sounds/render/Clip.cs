@@ -90,6 +90,13 @@ namespace SnowboardAnywhere.RideSounds
             },
         };
 
+        /// <summary>a nose press that goes: fine for a second, then nearer and nearer to over the front</summary>
+        static Clip Press(string name, string snow) => new Clip
+        {
+            Name = name, Seconds = 4,
+            Ride = (r, t) => { Snow(r, snow); r.speed = 10; r.tipping = t < 3.2 ? Math.Max(0, (t - 1) / 2.2) : 0; },
+        };
+
         static Clip Turning(string name, string snow, double seconds) => new Clip
         {
             Name = name, Seconds = seconds,
@@ -116,6 +123,9 @@ namespace SnowboardAnywhere.RideSounds
             Landing("landing-groomed-big", "groomed", 0.85, 1.4),
             Landing("landing-ice-small", "ice", 0.15, 0.5),
             Landing("landing-ice-big", "ice", 0.85, 1.4),
+            Press("press-lost", "groomed"),
+            Press("press-lost-powder", "powder"),
+            Press("press-lost-ice", "ice"),
             Chair("lift-chair"),
             OnAndOff("lift-on-off"),
         };
@@ -154,7 +164,7 @@ namespace SnowboardAnywhere.RideSounds
         public Discipline discipline => Discipline.Board;
         public bool pressing => false;
         public double pressBalance => 0;
-        public double tipping => 0;
+        public double tipping { get; set; }
         public JibType? grind => null;
     }
 }
