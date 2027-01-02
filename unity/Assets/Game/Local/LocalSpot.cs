@@ -12,17 +12,18 @@ namespace SnowboardAnywhere.Game.Local
 
         public static LocalSpot Of(LocalScene scene) => scene switch
         {
-            LocalScene.Cheers => new LocalSpot(0.12f, 2.62f, 166), // the near end of the boot bench, turned a little to the yeti
-            LocalScene.Desk => new LocalSpot(-2.68f, 1.66f, 104),
+            LocalScene.Cheers => new LocalSpot(0.12f, 2.62f, 166), // his stump beside the yeti's, turned a little to him
+            LocalScene.Desk => new LocalSpot(-2.85f, 0.35f, 90),
             LocalScene.Game => new LocalSpot(2.05f, -2.25f, 172),
-            _ => new LocalSpot(-1.05f, 2.01f, 0),
+            _ => new LocalSpot(-0.82f, 2.01f, 0),
         };
 
-        /// <summary>behind the bar along the left wall, behind the menu's panel: its middle, facing the room</summary>
-        public static LocalSpot Bar => new LocalSpot(-3.02f, 0.15f, 90);
+        /// <summary>behind the bar across the corner left of the window, in sight beside the menu's panel: its middle, facing the
+        /// fire, as the desk does</summary>
+        public static LocalSpot Bar => new LocalSpot(-2.78f, 2.42f, 135);
 
         /// <summary>his friend behind it, turned a little to the room</summary>
-        public static LocalSpot Friend => new LocalSpot(-3.02f, 0.13f, 72);
+        public static LocalSpot Friend => new LocalSpot(-2.78f, 2.42f, 142);
 
         /// <summary>the floor before the television, right of the board on its stand, facing the glass; and his other friend, sat
         /// at the wall's side of it so that there is room for two</summary>

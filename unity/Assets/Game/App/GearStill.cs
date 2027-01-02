@@ -34,17 +34,24 @@ namespace SnowboardAnywhere.Game.App
             Directory.CreateDirectory(_dir);
             var room = app.Gear;
             var screen = room.Screen;
+            room.Directed = false;
             yield return new WaitForSecondsRealtime(6);
             // the one about the music lies over the board's card
             app.GetComponent<UIDocument>().rootVisualElement.Q("release-toasts").style.display = DisplayStyle.None;
             var local = new LocalStill(this, app);
+            var camera = new GearCameraStill(this, app);
             if (LocalScenes.Named(RunOptions.Current.GearScene) is LocalScene only)
             {
-                yield return local.Visit(only);
+                if (!RunOptions.Current.GearCamera) yield return local.Visit(only);
+                yield return camera.Visit(only);
                 Application.Quit();
                 yield break;
             }
-            foreach (LocalScene scene in System.Enum.GetValues(typeof(LocalScene))) yield return local.Visit(scene);
+            foreach (LocalScene scene in System.Enum.GetValues(typeof(LocalScene)))
+            {
+                yield return local.Visit(scene);
+                yield return camera.Visit(scene);
+            }
             room.Scene = LocalScene.Cheers; // the one the rest is shot in, so that two runs compare
             yield return Shot("menu-before");
             yield return Watch("into the room from the menu", app.OpenGear, () => room.Ready);

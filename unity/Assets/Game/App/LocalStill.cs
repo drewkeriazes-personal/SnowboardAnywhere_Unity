@@ -36,9 +36,10 @@ namespace SnowboardAnywhere.Game.App
             yield return GearStill.Cost($"{name}, the same without him");
             Him.Visible = true;
             yield return About(name);
+            yield return Above(name);
             LocalSpot friend = LocalSpot.Friend, gamer = LocalSpot.Gamer, tube = LocalSpot.Television;
             yield return _still.From(Stage, Inside(friend.P(0.1f, 1.6f, 1.0f)), friend.P(0, 1.5f, 0), $"{name}-friend");
-            yield return _still.From(Stage, gamer.P(0.75f, 0.72f, 0.5f), gamer.P(0, 0.55f, 0.05f), $"{name}-mate");
+            yield return _still.From(Stage, gamer.P(0.1f, 0.95f, 0.85f), gamer.P(0, 0.55f, 0.05f), $"{name}-mate");
             yield return _still.From(Stage, tube.P(0.05f, 0.85f, -0.45f), tube.P(0, 0.35f, 0.6f), $"{name}-game");
             yield return _still.From(Stage, GearRoomShell.Fire + GearRoomShell.FireFacing * 0.9f + Vector3.up * 0.15f, GearRoomShell.Fire,
                 $"{name}-fire");
@@ -57,6 +58,17 @@ namespace SnowboardAnywhere.Game.App
             }
             yield return GearStill.Watch($"out of the room, {name}", _app.Gear.Leave, () => !_app.Gear.Open);
             _app.Gear.Scene = null;
+        }
+
+        /// <summary>the floor plan: straight down and without perspective, the roof and its beams cut away</summary>
+        IEnumerator Above(string name)
+        {
+            const float high = 6, cut = 2.35f, behindMenu = 0.9f;
+            var camera = Stage.Camera;
+            float near = camera.nearClipPlane;
+            (camera.orthographic, camera.orthographicSize, camera.nearClipPlane) = (true, 3.35f, high - cut);
+            yield return _still.From(Stage, new Vector3(-behindMenu, high, -0.11f), new Vector3(-behindMenu, 0, -0.1f), $"{name}-above");
+            (camera.orthographic, camera.nearClipPlane) = (false, near);
         }
 
         /// <summary>his face from the front and both sides, and all of him</summary>
@@ -104,7 +116,7 @@ namespace SnowboardAnywhere.Game.App
             yield return _still.From(Stage, spot.P(-0.35f, 1.3f, 0.15f), spot.P(0, 0.75f, 0.5f), $"{name}-typing");
             yield return Until(() => Him.Manners.Mousing > 0.97f, 40);
             yield return _still.From(Stage, spot.P(0.5f, 1.2f, 0.1f), spot.P(0.2f, 0.75f, 0.5f), $"{name}-mouse");
-            yield return _still.From(Stage, GearRoomShell.MenuScreen + spot.D(-0.1f, 0.05f, -0.75f), GearRoomShell.MenuScreen,
+            yield return _still.From(Stage, GearRoomShell.MenuScreen + spot.D(0.34f, 0.16f, -0.42f), GearRoomShell.MenuScreen,
                 $"{name}-menu-screen");
             yield return _still.From(Stage, GearRoomShell.MountainScreen + new Vector3(-0.1f, 0.05f, -0.8f), GearRoomShell.MountainScreen,
                 $"{name}-mountain-screen");

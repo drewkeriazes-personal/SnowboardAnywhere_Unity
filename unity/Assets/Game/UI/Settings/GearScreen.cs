@@ -27,6 +27,11 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a click on the room, not a drag: where, 0..1 across and up the screen</summary>
         public Action<Vector2> pointed;
         public Action done;
+        /// <summary>
+        /// the player did something, a press (true) or only a move of the mouse, before it does anything here; true when it only
+        /// woke the menu and is to do no more
+        /// </summary>
+        public Func<bool, bool> touched;
         public readonly NavScreen nav;
         public GearStop stop { get; private set; }
         public ColourSheet Colours { get; } = new ColourSheet();
@@ -41,14 +46,24 @@ namespace SnowboardAnywhere.Game.UI
         readonly Label placeEl, descEl;
         /// <summary>how far a press moves and is still a click (px)</summary>
         const float ClickWithin = 6;
+        /// <summary>the left stick this far over, squared, is the player's hand and not its rest</summary>
+        const float StickUsed = 0.1f;
         float dragX;
-        Vector2 pressedAt;
-        bool moved;
+        Vector2 pressedAt, mouseAt;
+        bool moved, swallow;
 
         public GearScreen(Settings settings)
         {
             this.settings = settings;
             el.styleSheets.Add(UnityEngine.Resources.Load<StyleSheet>("SnowboardAnywhere/Gear"));
+            el.RegisterCallback<PointerDownEvent>(e => Waking(e, true), TrickleDown.TrickleDown);
+            el.RegisterCallback<WheelEvent>(e => Waking(e, true), TrickleDown.TrickleDown);
+            el.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (Vector2.Distance(e.position, mouseAt) < ClickWithin) return; // a knock of the desk
+                mouseAt = e.position;
+                Waking(e, false);
+            }, TrickleDown.TrickleDown);
             turn = SettingsScreen.Add(el, "turn");
             turn.RegisterCallback<PointerDownEvent>(e =>
             {
@@ -70,7 +85,7 @@ namespace SnowboardAnywhere.Game.UI
                 turn.ReleasePointer(e.pointerId);
                 var room = el.worldBound;
                 // a piece picked under a sheet would save what is only being tried
-                if (!moved && !Colours.IsOpen && !Outfits.IsOpen && room.width > 0 && room.height > 0)
+                if (!moved && !SheetOpen && room.width > 0 && room.height > 0)
                     pointed?.Invoke(new Vector2((e.position.x - room.x) / room.width, 1 - (e.position.y - room.y) / room.height));
             });
 
@@ -108,8 +123,23 @@ namespace SnowboardAnywhere.Game.UI
                 onIntent = Intend,
                 onFocus = _ => Look(),
                 onInputKind = Hints,
+                onFrame = (d, _) => Devices(d),
             };
             el.style.display = DisplayStyle.None;
+        }
+
+        void Waking(EventBase e, bool press)
+        {
+            if (touched != null && touched(press)) e.StopImmediatePropagation();
+        }
+
+        /// <summary>a key or button that only wakes the menu is kept from it, and a direction held waits to be let go</summary>
+        void Devices(in DeviceSnapshot d)
+        {
+            bool press = d.AnyKeyPressed || d.DpadMoved || d.StickX * d.StickX + d.StickY * d.StickY > StickUsed;
+            for (int i = 0; i < Settings.PAD.BUTTONS; i++) press |= d.PadPressed(i);
+            swallow = press && touched != null && touched(true);
+            if (swallow) MenuNav.Settle();
         }
 
         void BuildRow(VisualElement page, string id)
@@ -205,6 +235,7 @@ namespace SnowboardAnywhere.Game.UI
 
         bool Intend(Intent i, bool down)
         {
+            if (swallow) return true;
             if (!down) return false;
             if (i == Intent.prevCat || i == Intent.nextCat)
             {
@@ -333,6 +364,12 @@ namespace SnowboardAnywhere.Game.UI
             panel.style.visibility = on ? Visibility.Visible : Visibility.Hidden;
             turn.style.visibility = cardAt.style.visibility = panel.style.visibility;
         }
+
+        /// <summary>the colour wheel or the outfits are open</summary>
+        public bool SheetOpen => Colours.IsOpen || Outfits.IsOpen;
+
+        /// <summary>how much of the panel and the card is there, 0..1: they fade while nobody is at them</summary>
+        public void Menu(float k) => panel.style.opacity = cardAt.style.opacity = k;
 
         /// <summary>how black the screen is, 0..1</summary>
         public void Black(float k) => black.style.opacity = k;

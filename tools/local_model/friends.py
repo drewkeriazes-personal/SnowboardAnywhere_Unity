@@ -10,7 +10,7 @@ import kit_shapes as S
 from sdf import smax, smin, smoothstep
 
 SLATE, ORANGE = np.array([.050, .054, .062]), np.array([.520, .120, .022])  # the first one's helmet and trousers
-RUST, COAL, SANDY = np.array([.300, .085, .035]), np.array([.022, .023, .026]), np.array([.235, .135, .070])  # the second's
+GREEN, COAL, SANDY = np.array([.014, .095, .027]), np.array([.036, .038, .043]), np.array([.430, .270, .125])  # the second's
 
 
 def slate_helmet(p, n):
@@ -34,26 +34,20 @@ def red_lens(p, n):
     return c
 
 
-def rust(paint):
+def green(paint):
     """one of the local's own knits in another colour"""
     def f(p, n):
         c = paint(p, n)
-        c.own *= RUST / G.TEE
+        c.own *= GREEN / G.TEE
         return c
     return f
-
-
-def black_joggers(p, n):
-    c = G.joggers(p, n)
-    c.own *= COAL / G.JOGGERS
-    return c
 
 
 def socks(p):
     """thick wool socks, up under the cuffs of his joggers"""
     q = C.left(p)
     foot, _, _ = G.slipper(q + [0, 0, .004])
-    leg = smax(np.hypot(q[:, 0] - .100, q[:, 1] - .018) - .043, np.abs(q[:, 2] - .105) - .055, .01)
+    leg = smax(np.hypot(q[:, 0] - .100, q[:, 1] - .018) - .036, np.abs(q[:, 2] - .105) - .055, .01)
     return smin(foot + .004, leg, .025)
 
 

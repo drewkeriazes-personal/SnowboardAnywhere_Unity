@@ -19,8 +19,10 @@ import numpy as np  # noqa: E402
 import body_pose as B  # noqa: E402
 import head_shape as H  # noqa: E402  (puts rider_model on the path)
 import clothes as G  # noqa: E402
+import crossed  # noqa: E402
 import cloth_cut as C  # noqa: E402
 import drape as D  # noqa: E402
+import ease as E  # noqa: E402
 import flesh as F  # noqa: E402
 import friends as M  # noqa: E402
 import gear_shapes  # noqa: E402
@@ -121,14 +123,15 @@ class Scene:
         own[:, R.B["Head"]] += w[:, [B.AT[n] for n in B.FACE_BONES]].sum(1)
         return D.moved(v, R.limit(own), self.m)
 
-    def cloth(self, name, sheet, weights, paint, tris, pin, relief=None, calm=None, panels=None, over=(), lined=None, stiff=None, **hang):
+    def cloth(self, name, sheet, weights, paint, tris, pin, relief=None, calm=None, panels=None, over=(), lined=None, stiff=None,
+              off=None, **hang):
         """a sheet hung on him in his pose, its folds kept in a file. `stiff`: one that stands on its own goes
-        with his trunk unhung, from this shape of its pattern"""
+        with his trunk unhung, from this shape of its pattern. `off`: points of it moved clear of what is under it"""
         pattern, quads = sheet
         file = os.path.join(self.cache, f"{self.name}_{name}.npy")
         w = spread.weights(R.limit(weights(pattern)))
         if stiff:
-            hung = even_rim(quads, self.place(stiff(pattern), wide(weights(pattern))))
+            hung = E.even_rim(quads, self.place(stiff(pattern), wide(weights(pattern))))
         elif os.path.exists(file) and len(np.load(file)) == len(pattern):
             hung = np.load(file)
         else:
@@ -136,25 +139,27 @@ class Scene:
             np.save(file, hung)
         if calm:
             hung = calm(pattern, quads, hung)
+        if off:
+            hung = off(pattern, quads, hung)
         levels = 1 if QUICK else 2
         hv, hf = P.finer(hung, quads, levels)
         hp, _ = P.finer(pattern, quads, levels, True)
         if relief is not None:
             hv = hv + T.vertex_normals(hv, hf) * relief(hp)[:, None]
         self.worn.append((pattern, quads, w))
-        self.sewn = (pattern, quads, hung)
+        self.sewn = (pattern, quads, hung, weights)
         part = Part(name, paint, hv, hf, hp, tris, lambda p: wide(R.limit(weights(p))), panels=panels)
         return self.add(part.lined(lined) if lined else part)
 
     def bands(self, paint, high=.0165):
         """the doubled knit sewn round each open edge of the cloth hung last: its neck's rib and its hems"""
-        pattern, quads, hung = self.sewn
+        pattern, quads, hung, weights = self.sewn
         lift = T.vertex_normals(hung, T.triangles(quads))
-        for loop in rims(quads):
+        for loop in E.rims(quads):
             near = quads[np.isin(quads, loop).any(1)]
             middle = hung[np.setdiff1d(near, loop)]
             n = max(24, round(np.linalg.norm(np.diff(hung[loop], axis=0), axis=1).sum() / .006))
-            on_him, flat, up = (even_loop(a[loop], hung[loop], n) for a in (hung, pattern, lift))
+            on_him, flat, up = (E.even_loop(a[loop], hung[loop], n) for a in (hung, pattern, lift))
             along = np.roll(on_him, -1, 0) - np.roll(on_him, 1, 0)
             into = T.unit(np.cross(along, up))
             inner = np.array([middle[np.linalg.norm(middle - x, axis=1).argmin()] for x in on_him])
@@ -170,7 +175,7 @@ class Scene:
             f = T.triangles(q)
             if (T.vertex_normals(v, f)[2 * n:3 * n] * up).sum() < 0:
                 f = f[:, ::-1]
-            self.add(Part("band", paint, v, f, p, len(f), lambda p: wide(R.limit(C.w_jacket(p)))))
+            self.add(Part("band", paint, v, f, p, len(f), lambda p: wide(R.limit(weights(p)))))
 
     def yoke(self, inset, outer, inner, paint, laid=True):
         """a knit's neck (clothes.yoke), carried into his pose and `laid` at its foot on the cloth hung last"""
@@ -203,13 +208,6 @@ class Scene:
         q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
         return v, q, lambda t: v + [0, .7 * (1 - smoothstep(.45, .95, t)), -.06 * (1 - smoothstep(.9, 1.0, t))]
 
-    def floor(self):
-        """what he sits on with his legs crossed, come up under him once they are"""
-        top = .93 - B.SEAT
-        v = np.array([[x, y, z] for x in (-.7, .7) for y in (-.8, .5) for z in (top - .2, top)], float)
-        q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
-        return v, q, lambda t: v - [0, 0, .9 * (1 - smoothstep(.55, 1.0, t))]
-
     # ---------------------------------------------------------------- himself
 
     def head(self, stubble, hidden=None, beard=False, rest=face.smiling(.5), iris=DARK_BROWN):
@@ -232,7 +230,8 @@ class Scene:
         v, q = sdf.surface_nets(H.near(H.head, (-.11, -.135, 1.56), (.11, .13, 1.85)), (-.11, -.135, 1.56), (.11, .13, 1.85), .0025)
         f = T.triangles(q)
         near = H.near(H.head, (-.15, -.18, 1.48), (.15, .18, 1.92), .004)
-        sets = [(A.scalp(v, f, rnd, under=under), 3, 2, .10), (A.fringe(v, f, rnd, under=under), 2, 2, 0)] if kind else []
+        top = (A.long_scalp(v, f, rnd), 7, 2, .75) if kind == "long" else (A.scalp(v, f, rnd, under=under), 3, 2, .10)
+        sets = [top, (A.fringe(v, f, rnd, under=under), 2, 2, 0)] if kind else []
         sets += [(x, 2, 2, 0) for x in A.brows(rnd)] + [(x, 1, 2, 0) for x in A.lashes(rnd)]
         if stache:
             sets += [(x, 3, 2, .1) for x in A.moustache(rnd)]
@@ -305,8 +304,21 @@ def at_ease(s, tee, joggers, over):
     s.cloth("joggers", G.jogger_sheet(), R.w_pants, joggers, 6500,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8
                 * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=over, grow=.035, bend=7, weight=.9)
-    s.cloth("tee", G.tee_sheet(), C.w_jacket, tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
-            over=s.worn[-1:], calm=soft, grow=.004, bend=34, mass=.2,
+    hung_tee(s, tee, s.worn[-1:], E.soft)
+
+
+def cross_legged(s, tee, colour):
+    """the same sat on the floor with his legs crossed: the joggers drawn round them, the tee hung over and eased, as he stoops in it"""
+    j = crossed.Joggers(s.pose, lambda v, w: s.place(v, wide(w)))
+    s.solid("joggers", j, j.paint(colour), *j.box(), .0026, 6500, j.weights, posed=True, hidden=j.under_tee)
+    pattern, quads = G.jogger_sheet()
+    under = (pattern, quads, spread.weights(R.limit(R.w_pants(pattern))))
+    hung_tee(s, tee, [under], lambda p, quads, hung: E.eased(quads, E.soft(p, quads, hung), 120), laid=True)
+
+
+def hung_tee(s, paint, over, calm, laid=False):
+    s.cloth("tee", G.tee_sheet(), G.tee_weights, paint, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
+            over=over, calm=calm, off=E.clear_of(s, laid), grow=.004, bend=34, mass=.2,
             lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:,
                 2] < G.TEE_HEM + .04))
 
@@ -328,7 +340,7 @@ def desk(s):
 
 def game(s):
     """on the floor beside his friend, in what he works in but the headphones"""
-    at_ease(s, G.tee, G.joggers, [s.floor()])
+    cross_legged(s, G.tee, G.JOGGERS)
     s.bands(G.band_paint)
     s.chest()
     slippers(s)
@@ -385,70 +397,16 @@ def friend(s):
 
 
 def mate(s):
-    """another friend, sat on the floor at a game: sandy hair, blue eyes and a smile, a rust tee, black joggers, wool socks"""
-    A.BROWN, A.BROW_COLOUR = M.SANDY, M.SANDY * .75  # his colours, in this build alone
+    """another friend, sat on the floor at a game: sandy, smiling, a forest green tee, black joggers, wool socks"""
+    A.BROWN, A.BROW_COLOUR = M.SANDY, M.SANDY * .55  # his colours, in this build alone
     skin.MOLES = []
-    at_ease(s, M.rust(G.tee), M.black_joggers, [s.floor()])
-    s.bands(M.rust(G.band_paint))
+    cross_legged(s, M.green(G.tee), M.COAL)
+    s.bands(M.green(G.band_paint))
     s.chest()
     s.solid("socks", M.socks, M.sock_paint, (-.17, -.235, -.03), (.17, .10, .18), .0016, 1800, lambda p: wide(R.w_boots(p)))
     s.head(.5, hidden=lambda p: p[:, 2] < 1.47, rest=face.smiling(1), iris=CLEAR_BLUE)
-    s.hair(np.random.default_rng(9), True)
+    s.hair(np.random.default_rng(9), "long")
     s.hands(bare=True)
-
-
-def _eased(v, a, b, held, rounds, back=0.0):
-    """
-    points drawn toward the middle of their neighbours (edges a to b and back), the `held` ones left; `back`: and out again by
-    this after each round, which takes out the small lumps without drawing the whole in (Taubin 1995)
-    """
-    a, b = np.concatenate([a, b]), np.concatenate([b, a])
-    n = np.bincount(a, minlength=len(v))[:, None]
-    for _ in range(rounds):
-        for by in (.6, -back) if back else (.6,):
-            near = np.stack([np.bincount(a, v[b, k], len(v)) for k in range(3)], 1) / np.maximum(n, 1)
-            v = np.where(held[:, None] | (n == 0), v, v + by * (near - v))
-    return v
-
-
-def even_rim(quads, v, rounds=12):
-    """a garment's cut edges run smooth, as sewn ones do"""
-    a, b = quads.ravel(), np.roll(quads, -1, 1).ravel()
-    key = np.minimum(a, b).astype(np.int64) * len(v) + np.maximum(a, b)
-    _, at, times = np.unique(key, return_index=True, return_counts=True)
-    at = at[times == 1]
-    return _eased(v, a[at], b[at], np.zeros(len(v), bool), rounds)
-
-
-def rims(quads):
-    """a sheet's open edges, each as its points in order"""
-    a, b = quads.ravel(), np.roll(quads, -1, 1).ravel()
-    edges = set(zip(a.tolist(), b.tolist()))
-    after = {i: j for i, j in edges if (j, i) not in edges}
-    loops = []
-    while after:
-        at, loop = next(iter(after)), []
-        while at in after:
-            loop.append(at)
-            at = after.pop(at)
-        loops.append(np.array(loop))
-    return loops
-
-
-def even_loop(a, along, n, waves=7):
-    """`n` values round a closed line, evenly by its length, with only its broad bends kept"""
-    step = np.linalg.norm(np.roll(along, -1, 0) - along, axis=1)
-    s = np.concatenate([[0], np.cumsum(step)])
-    t = np.arange(n) * s[-1] / n
-    v = np.column_stack([np.interp(t, s, np.append(a[:, k], a[0, k])) for k in range(3)])
-    return np.real(np.fft.ifft(np.fft.fft(v, axis=0) * (np.abs(np.fft.fftfreq(n) * n) < waves)[:, None], axis=0))
-
-
-def soft(p, quads, hung):
-    """a worn knit: its finest creases fallen out, and its shoulders let down onto his"""
-    rim = np.bincount(quads.ravel(), minlength=len(hung)) < 4
-    hung = _eased(even_rim(quads, hung), quads.ravel(), np.roll(quads, -1, 1).ravel(), rim, 90, .62)
-    return hung + G.settled(p) - p
 
 
 def on_trunk(p):

@@ -143,6 +143,9 @@ namespace SnowboardAnywhere.Game.UI
             intents.Settle();
         }
 
+        /// <summary>a direction held now waits for its release before it moves anything</summary>
+        public static void Settle() => intents.Settle();
+
         /// <summary>which kind of controller the glyphs show (TS PadKind; 'ps' with none, as TS)</summary>
         public static string padKind => Gamepad.current is XInputController ? "xbox" : Gamepad.current == null || Gamepad.current is DualShockGamepad ? "ps" : "generic";
 

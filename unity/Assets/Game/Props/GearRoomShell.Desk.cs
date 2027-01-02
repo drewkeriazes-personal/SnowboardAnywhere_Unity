@@ -7,7 +7,7 @@ using Tile = SnowboardAnywhere.Game.Props.GearRoomPaint.Tile;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The local's desk by the window, where the game is made: two screens, one on its main menu and one on the whole mountain,
+    /// The local's desk by the window, where the game is made: two screens, one on its code (.Editor.cs) and one on the whole mountain,
     /// keys, a mouse, a coffee and his chair. In his own space (<see cref="LocalSpot"/>): x to his right, z ahead.
     /// </summary>
     public sealed partial class GearRoomShell
@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        void PlaceScreens(Transform parent, Texture view, Texture mountain, string name)
+        void PlaceScreens(Transform parent, Texture mountain)
         {
             void Glass(string what, bool menu, float out_, Material mat, float tall)
             {
@@ -146,44 +146,13 @@ namespace SnowboardAnywhere.Game.Props
                 Part(parent, what, sheet, false, mat);
             }
             const float bright = 0.85f;
-            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room menu screen", "#000000", 0.35f, 0, null, "#ffffff", view,
-                bright), Crop(view));
-            var words = PropMaterial.Banner("gear room menu words", Made(MenuWords(name)));
-            words.SetColor("_EmissionColor", Color.white * bright);
-            words.SetColor("_BaseColor", Color.black);
-            Glass("menu words", true, 0.002f, words, 1);
-            Glass("mountain screen", false, 0.0005f, PropMaterial.Lit("gear room mountain screen", "#000000", 0.35f, 0, null, "#ffffff",
+            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room code screen", "#000000", 0.8f, 0, null, "#ffffff",
+                Made(CodeEditor()), bright), 1);
+            Glass("mountain screen", false, 0.0005f, PropMaterial.Lit("gear room mountain screen", "#000000", 0.8f, 0, null, "#ffffff",
                 mountain, bright), Crop(mountain));
         }
 
         /// <summary>the share of a picture's height a 16 to 9 screen shows</summary>
         static float Crop(Texture t) => Math.Min(1, t.width * 9f / 16 / t.height);
-
-        /// <summary>the main menu's words and cards, clear where its picture shows through</summary>
-        static Texture2D MenuWords(string resort)
-        {
-            const int w = 1280, h = 720;
-            var c = new Canvas2D(w, h);
-            Font big = Canvas2D.Family("Barlow Condensed", "Bahnschrift", "Arial Narrow", "Arial"), small = Canvas2D.Family("Barlow",
-                "Segoe UI", "Arial");
-            Color32 accent = Canvas2D.Hex("#ffd166"), ink = Canvas2D.Hex("#161a24"), panel = Canvas2D.Hex("#141b2b"),
-                dim = Canvas2D.Hex("#aab4c6");
-            c.Text(big, 92, FontStyle.Bold, (resort ?? "").ToUpperInvariant(), 56, 138, Color.white);
-            c.Text(small, 24, FontStyle.Bold, "SNOWBOARD ANYWHERE", 58, 54, accent);
-            c.Text(small, 22, FontStyle.Bold, "GEAR     SETTINGS     CONTROLS", w - 56, 54, Color.white, "right");
-            c.FillRect(56, 356, 300, 92, accent);
-            c.Text(big, 50, FontStyle.Bold, "RIDE", 206, 402, ink, "center", "middle");
-            var cards = new[] { ("FREE RIDE", "Ride anywhere on the mountain."), ("TIME TRIAL", "Race a real run against your best."),
-                ("OUTRUN", "A snow monster chases you down.") };
-            for (int i = 0; i < cards.Length; i++)
-            {
-                float x = 56 + 296 * i;
-                c.FillRect(x, 540, 280, 124, panel);
-                if (i == 0) c.StrokeRect(x + 2, 542, 276, 120, 4, accent);
-                c.Text(big, 36, FontStyle.Bold, cards[i].Item1, x + 20, 590, Color.white);
-                c.Text(small, 16, FontStyle.Normal, cards[i].Item2, x + 20, 626, dim);
-            }
-            return c.ToTexture("gear room menu words", 4);
-        }
     }
 }
