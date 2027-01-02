@@ -3,7 +3,7 @@
 // tone mapping (ACESFilmic at the exposure, then sRGB), which this pass also does. The input is URP's linear HDR colour;
 // the output is linear again so URP's final sRGB write gives TS's display value.
 // _SA_Atmo is TS's uAtmo (SkyLight.Atmo) with the sun direction in Unity world; its heights are pack z (TS three.js y).
-// U-57: the weather on the sky as TS's sky dome draws it (the overcast deck, cirrus and contrails, the storm dome's flat
+// U-57: the weather on the sky as TS's sky dome draws it (the overcast deck, cirrus, the storm dome's flat
 // grey), and the cumulus from SkyClouds.shader composited over sky pixels as TS's cloud dome does.
 // Past TS: the night (SkyLight.Night.cs). The sky blends to a dark gradient, with a full moon's disc and the stars.
 Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
@@ -101,7 +101,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 else if (_SA_Weather.x > 0.5 && rd.y > 0.0)
                 {
                     // FEAT-084 thin high cloud: the sky goes a touch milky, with streaky cirrus on a layer far above
-                    // (mapped onto a plane, so streaks converge toward the horizon) and two faint straight contrails
+                    // (mapped onto a plane, so streaks converge toward the horizon)
                     float up = rd.y;
                     float2 p = float2(rd.x, -rd.z) / max(up, 0.06); // TS's three.js xz (z south)
                     d = lerp(d, float3(0.86, 0.9, 0.95), 0.1 * (1.0 - smoothstep(0.0, 0.9, up)));
@@ -112,12 +112,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                     float streak = CFbm(q * float2(0.9, 2.8) + float2(warp * 3.0, warp * 1.5));
                     float patchy = smoothstep(0.45, 0.68, CFbm(q * 0.3 + 11.0));
                     float cir = smoothstep(0.52, 0.8, streak) * patchy;
-                    // contrails: thin straight lines on the layer, softened and broken along their length
-                    float2 n1 = normalize(float2(-0.3, 1.0)), n2 = normalize(float2(1.0, 0.45));
-                    float d1 = abs(dot(p - float2(0.4, -0.6), n1)), d2 = abs(dot(p - float2(-1.2, 0.9), n2));
-                    float con = exp(-d1 * d1 / 0.0016) * smoothstep(0.35, 0.6, CNoise(float2(dot(p, float2(n1.y, -n1.x)) * 1.5, 1.0)));
-                    con += 0.7 * exp(-d2 * d2 / 0.003) * smoothstep(0.3, 0.6, CNoise(float2(dot(p, float2(n2.y, -n2.x)) * 1.2, 7.0)));
-                    float a = clamp(cir * 0.45 + con * 0.45, 0.0, 0.6) * smoothstep(0.02, 0.15, up);
+                    float a = cir * 0.45 * smoothstep(0.02, 0.15, up);
                     float sunGlow = pow(max(dot(rd, s), 0.0), 8.0);
                     d = lerp(d, float3(0.97, 0.98, 1.0) + float3(0.25, 0.2, 0.1) * sunGlow, a);
                 }
