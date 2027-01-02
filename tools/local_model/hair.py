@@ -76,6 +76,12 @@ class Locks:
         self.curl, self.roll = rnd.normal(0, curl, k), rnd.normal(0, .30, k)
         self.col, self.flip = rnd.integers(0, COLUMNS, k), rnd.uniform(size=k) < .5
 
+    def kept(self, pick):
+        """these locks with only the ones picked, by place or as a mask"""
+        for k in ("root", "n", "width", "length", "comb", "lift", "colour", "curl", "roll", "col", "flip"):
+            setattr(self, k, getattr(self, k)[pick])
+        return self
+
     def grow(self, dist, segs, clear=.0010, fall=0.0, columns=2):
         """(verts, normals, uv, height up it, colour, faces, root of each vert)"""
         k = len(self.root)

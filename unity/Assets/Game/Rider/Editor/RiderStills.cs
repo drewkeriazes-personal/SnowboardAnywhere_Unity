@@ -3,7 +3,8 @@
 // GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
 //     [-size 960x720] [-out docs/compare/unity/rider] [-model v4] [-only squat,tuck] [-farbody] [-skis]
-// -model draws the modelled rider (Settings > Rider model) instead of Original; -only shoots those states;
+// -model draws the modelled rider (Settings > Rider model) instead of Original, and local, friend or mate one of the
+// people in his own clothes, with two views of his face (face, face-close); -only shoots those states;
 // -farbody draws the body he has from 17 m on; -skis puts him on skis, on snow, and adds the close views of them
 // (gear, gear-tip, gear-side, gear-top). Not with the crash and skating states, which are the board's.
 // Writes unity-<state>-<toe|heel|back|chase>.png and .jpg (back: from behind and above, as the close camera; chase: from
@@ -94,12 +95,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             var look = RiderLook.FromOutfit(new Outfit { ["model"] = Args.Get("-model") ?? "original" });
             var only = Args.Get("-only")?.Split(',');
             if (only != null) states = Array.FindAll(states, st => Array.IndexOf(only, st.name) >= 0);
-            int code = 0;
+            int code = 0, shot = 0;
             foreach (var s in states)
             {
                 var root = new GameObject("rider " + s.name).transform;
                 var view = new RiderView(root);
-                view.SetLook(look);
+                if (RiderPeople.Of(look.Model) is RiderPerson person) view.Wear(person);
+                else view.SetLook(look);
                 if (Args.Has("-farbody")) view.Rig.body.GetComponent<LODGroup>().ForceLOD(1);
                 Vector3 at = Vector3.zero;
                 float lookY = 0.9f;
@@ -157,6 +159,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     ("toe", new Vector3(toe, 1.2f, 0.8f), hip), ("heel", new Vector3(-toe, 1.2f, 0.8f), hip),
                     ("back", new Vector3(0, 2.6f, -3), new Vector3(0, 1.2f, 0)), ("chase", new Vector3(0, 4, -4.5f), new Vector3(0, 1, 10)),
                 };
+                if (look.Model.IsPerson())
+                {
+                    var head = view.Rig[RiderRig.B.Head];
+                    Vector3 face = head.TransformPoint(0, 0.1f, 0) - at;
+                    foreach (var (label, off) in new[] { ("face", 2f), ("face-close", 0.7f) })
+                        views.Add((label, face + off * (head.forward * 0.95f + head.right * 0.3f), face));
+                }
                 if (skis)
                 {
                     views.Add(("gear", new Vector3(0.75f, 0.65f, 1.25f), new Vector3(0, 0.03f, 0.1f)));
@@ -166,6 +175,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 }
                 foreach (var (label, from, to) in views)
                 {
+                    shot++;
                     cam.transform.position = at + from;
                     cam.transform.LookAt(at + to);
                     var tex = StillCapture.Still(cam, rt);
@@ -179,7 +189,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 if (slope) { Object.DestroyImmediate(slope.GetComponent<Renderer>().sharedMaterial); Object.DestroyImmediate(slope); }
             }
             rt.Release();
-            Debug.Log($"RiderStills: wrote {states.Length * (skis ? 8 : 4)} stills to {outDir}");
+            Debug.Log($"RiderStills: wrote {shot} stills to {outDir}");
             return code;
         }
 

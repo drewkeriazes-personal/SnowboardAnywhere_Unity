@@ -99,7 +99,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             model = RiderModels.Get(Look.Model);
             boardMesh = BoardMeshName(farOnly);
             boots = BootsWorn(farOnly);
-            worn = model != null && !farOnly ? RiderKit.Over(mats) : mats; // the crowd bakes each slot's plain colour
+            person = model != null ? RiderModels.HeadOf(Look.Model) : null;
+            worn = model != null && !farOnly ? Dressed() : mats; // the crowd bakes each slot's plain colour
             if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
             shared &= model != null && !farOnly && !Strapless; // those boots are meshes of the rig's own

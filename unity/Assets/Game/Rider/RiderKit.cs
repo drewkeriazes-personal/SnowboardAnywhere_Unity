@@ -55,13 +55,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (!Textured(mats, out bool outdoors)) return null;
             var k = new Material(Resources.Load<Material>(Template)) { name = colour.name };
-            k.SetTexture("_BaseMap", colour);
-            k.SetTexture("_BumpMap", normal);
-            k.SetTexture("_MetallicGlossMap", mask);
-            k.SetTextureScale("_DetailAlbedoMap", new Vector2(tiles, tiles));
+            Retexture(k, colour, normal, mask, tiles);
             k.SetFloat(Metallic, 0);
             k.SetFloat(Indoors, outdoors ? 0 : 1);
             return k;
+        }
+
+        /// <summary>another texture set on a kit material, the weave repeating `tiles` times across it</summary>
+        public static void Retexture(Material kit, Texture colour, Texture normal, Texture mask, float tiles)
+        {
+            kit.SetTexture("_BaseMap", colour);
+            kit.SetTexture("_BumpMap", normal);
+            kit.SetTexture("_MetallicGlossMap", mask);
+            kit.SetTextureScale("_DetailAlbedoMap", new Vector2(tiles, tiles));
         }
 
         /// <summary>the outfit's board colour and its accent onto a board's own material</summary>

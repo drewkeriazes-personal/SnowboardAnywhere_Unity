@@ -111,8 +111,6 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- row makers
         static Func<Settings, string> D(string s) => _ => s;
         static Opt[] O(params (object v, string l)[] o) => o.Select(x => new Opt(x.v, x.l)).ToArray();
-        /// <summary>the bodies the settings offer (Drew, Dec 20: Original and v4)</summary>
-        static readonly Opt[] RIDER_MODELS = O(("original", "Original"), ("v4", "Rider v4"));
         static Row K(RowKind kind, string k, string label, Func<Settings, string> desc) => new Row { kind = kind, id = k, label = label, desc = desc, get = s => s[k], set = (s, v) => s[k] = v };
         static Row Toggle(string k, string label, string desc) => K(RowKind.toggle, k, label, D(desc));
         static Row Toggle(string k, string label, Func<Settings, string> desc) => K(RowKind.toggle, k, label, desc);
@@ -232,8 +230,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>what the outfit has over the face; a word this build does not know is a bare one</summary>
         public static string FaceOf(Outfit outfit) =>
             outfit.Str("face") is string face && IndexOf(FACES, face) >= 0 ? face : "bare";
-        static string FaceOff(Settings s) =>
-            Str(ById("outfit.model").get(s)) == "original" ? "Rider v4 only: pick it under Rider model." : null;
 
         /// <summary>the body the outfit rides (a saved v1 to v3 rides as v4)</summary>
         static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.Outfit).Model;
@@ -505,12 +501,7 @@ namespace SnowboardAnywhere.Game.UI
                     ? null : "This board has its own colours: pick Plain under Board design."),
                 Gear("boardArt", "Board design", BOARDS, "").With(r => r.desc = BoardLine),
                 Gear("boots", "Boots", BOOTS, "Lace-up boots, or strapless ones with a dial, with the bindings they step into. Worn on a snowboard."),
-                new Row
-                {
-                    kind = RowKind.pick, id = "outfit.model", what = "outfit", label = "Rider model", opts = _ => RIDER_MODELS,
-                    get = s => RiderLook.Key(ModelOf(s)), set = (s, v) => s.Outfit["model"] = v,
-                    desc = D("The rider's body. Original is the simple built-in rider and the lightest to draw; Rider v4 is the modelled snowboarder: real cloth folds, stitching and zips, swinging cloth and modelled bindings, in your outfit's colours. Each shows only the pieces and fits it can wear."),
-                },
+                BodyRow(),
                 Worn("head", "Head",
                     new[] { (HeadPiece.Helmet, "Helmet"), (HeadPiece.Beanie, "Beanie"), (HeadPiece.Hood, "Hood"), (HeadPiece.Bare, "Bare") },
                     p => p.Heads, l => l.Head, "What's on your head. The goggles stay on with each."),

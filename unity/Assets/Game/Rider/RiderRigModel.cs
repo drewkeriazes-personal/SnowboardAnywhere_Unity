@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             public Vector3[] pos, nrm;
             public Color[] col;
             public Vector2[] uv, cloth;
+            /// <summary>a person's second tone (RiderRigPeople), null for one colour a slot</summary>
+            public Vector2[] tone;
             public Vector4[] tan;
             public BoneWeight[] w;
             /// <summary>the jacket's vertices: what they hang on a thigh hangs on its lap (RiderRigSpread), and is the torso's</summary>
@@ -71,8 +73,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 near.RemoveAll(r => r.name == piece);
                 near.Add(v);
             }
+            if (person != null) near.RemoveAll(r => Array.IndexOf(Replaced, r.name) >= 0);
             if (boots != null) near.RemoveAll(r => r.name == "Rider_Boots");
-            if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
+            if (Look.Head == HeadPiece.Beanie && person == null) Swap("Rider_Helmet", RiderModels.Beanie);
             if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             if (Look.Face != FacePiece.Bare)
                 Swap("Rider_Skin", Look.Face == FacePiece.Rainbow ? RiderModels.Rainbow : RiderModels.Balaclava);
@@ -80,6 +83,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var parts = sharedBody != null ? null : near.Select(r => Import(root, r)).ToList();
             if (parts != null) parts.Add(CollarLid(parts));
             var far = sharedBody != null || lod == null ? null : new List<Source> { Import(root, lod) };
+            if (person != null && parts != null) PutOnHead(parts, far);
             // the far body has the helmet and the gloves in its one mesh: off with them, and the look's own beside it
             void FarSwap(M slot, string variant)
             {
@@ -96,7 +100,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Skin(name, sharedBody != null ? sharedBody.Meshes[name] : Assemble(from, only));
             if (farOnly)
             {
-                if (Look.Head == HeadPiece.Beanie) FarSwap(M.Helmet, RiderModels.Beanie);
+                if (Look.Head == HeadPiece.Beanie && person == null) FarSwap(M.Helmet, RiderModels.Beanie);
                 if (Look.Hands == HandPiece.Mitts) FarSwap(M.Gloves, RiderModels.Mitts);
                 var one = Worn("body far", far ?? parts, null);
                 HangBoots(true, true);
@@ -413,6 +417,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var nrm = new List<Vector3>();
             var col = new List<Color>();
             var uv = new List<Vector2>();
+            var tone = new List<Vector2>();
             var tan = new List<Vector4>();
             var w = new List<BoneWeight>();
             var subs = new List<int>[Enum.GetValues(typeof(M)).Length];
@@ -426,7 +431,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     if (map.TryGetValue(i, out int o)) return o;
                     map[i] = o = pos.Count;
                     pos.Add(s.pos[i]); nrm.Add(s.nrm[i]); col.Add(s.col[i]); w.Add(Clothed(s, i));
-                    uv.Add(s.uv[i]); tan.Add(s.tan[i]);
+                    uv.Add(s.uv[i]); tan.Add(s.tan[i]); tone.Add(s.tone?[i] ?? default);
                     return o;
                 }
                 foreach (var (slot, tris) in s.subs)
@@ -448,6 +453,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             mesh.SetNormals(nrm);
             mesh.SetColors(col);
             mesh.SetUVs(0, uv);
+            if (person != null) mesh.SetUVs(1, tone);
             mesh.SetTangents(tan);
             mesh.boneWeights = w.ToArray();
             int count = Array.FindLastIndex(subs, l => l != null) + 1;
@@ -490,7 +496,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// the model's binding, in the binding transform's frame (tools/rider_model/binding.py: the same ankle anchor,
-        /// so no IK change): the plate and the straps in the boots' material, the highback in the helmet's (taste call).
+        /// so no IK change): the plate and the straps in the boots' material, the highback in the helmet's (taste call), or
+        /// the boots' for a person, whose helmet is on a texture set of his own.
         /// Null when the model has none.
         /// </summary>
         (Mesh mesh, Material[] mats)? ModelBinding()
@@ -499,7 +506,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (f == null) return null;
             var mesh = Copied(model, f);
             var slots = Array.ConvertAll(f.GetComponent<MeshRenderer>().sharedMaterials,
-                m => worn[m.name == "BindingHighback" ? (int)M.Helmet : (int)M.Boots]);
+                m => worn[m.name == "BindingHighback" && person == null ? (int)M.Helmet : (int)M.Boots]);
             return (mesh, slots);
         }
 

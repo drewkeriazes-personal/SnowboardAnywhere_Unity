@@ -11,6 +11,7 @@
     <Compile Include="../../unity/Assets/Game/Rider/ArmCarriage.cs" Link="ArmCarriage.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RagdollBody.cs" Link="RagdollBody.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/RiderPeople.cs" Link="RiderPeople.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" Link="Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BoardShape.cs" Link="BoardShape.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BoardPlan.cs" Link="BoardPlan.cs" />

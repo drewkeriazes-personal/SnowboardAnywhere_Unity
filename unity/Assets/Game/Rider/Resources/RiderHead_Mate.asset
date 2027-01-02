@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65ab57449afe3a448babe362e4d4f4f5, type: 3}
+  m_Name: RiderHead_Mate
+  m_EditorClassIdentifier: SnowboardAnywhere.Game.Rider::SnowboardAnywhere.Game.RiderBody.RiderHead
+  File: {fileID: 919132149155446097, guid: 6dd012fbe5dd327469d858cb0e524f00, type: 3}
+  Colour: {fileID: 2800000, guid: c7ab913e148f01c478032f875fe8b01e, type: 3}
+  Normal: {fileID: 2800000, guid: 4190c696728284341addc4be220e438d, type: 3}
+  Mask: {fileID: 2800000, guid: b079febc9c2d52f40a4226045701ba64, type: 3}
+  Weaves: 29.5

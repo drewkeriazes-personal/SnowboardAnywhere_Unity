@@ -295,8 +295,9 @@ namespace SnowboardAnywhere.Game.App
 
         bool CrowdWanted => _settings.on("otherRiders") && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off;
 
-        /// <summary>Settings > Rider model, which the crowd wears too</summary>
-        RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model;
+        /// <summary>Settings > Rider model, which the crowd wears too; the plain body when you ride as one of the gear room's people</summary>
+        RiderBody.RiderModel RiderModelSetting =>
+            RiderBody.RiderPeople.Crowd(RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model);
 
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
