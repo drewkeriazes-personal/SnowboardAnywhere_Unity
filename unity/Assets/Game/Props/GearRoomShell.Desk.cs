@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.Props
                 Part(parent, what, sheet, false, mat);
             }
             const float bright = 0.85f;
-            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room code screen", "#000000", 0.8f, 0, null, "#ffffff",
+            Glass("menu screen", true, 0.0005f, PropMaterial.Lit("gear room code screen", "#000000", 1, 0, null, "#ffffff",
                 Made(CodeEditor()), bright), 1);
             Glass("mountain screen", false, 0.0005f, PropMaterial.Lit("gear room mountain screen", "#000000", 0.8f, 0, null, "#ffffff",
                 mountain, bright), Crop(mountain));

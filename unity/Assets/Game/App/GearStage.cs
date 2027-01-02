@@ -65,7 +65,6 @@ namespace SnowboardAnywhere.Game.App
         RiderRig _layered;
         GearStop _stop;
         GearPart _part;
-        public static float? TryFacing; // TEMP
         float _facing, _turned, _time, _changedAt = -10, _side = 1;
 
         /// <summary>Settings > Reduce motion: the camera cuts, he stays facing you and the fire does not flicker</summary>
@@ -317,7 +316,7 @@ namespace SnowboardAnywhere.Game.App
             _time += dt;
             Eye.Frame(dt, hold, Local.Toast != null && Local.Toast.Look > 0);
 
-            float since = _time - _changedAt, facing = TryFacing ?? _facing;
+            float since = _time - _changedAt, facing = _facing;
             if (!Still && since < ShowSeconds) facing += _side * ShowTurn;
             _heading.Spring(facing + _turned, TurnLag, dt, TurnRate);
             _rider.Heading = _heading.x;

@@ -31,7 +31,6 @@ namespace SnowboardAnywhere.Game.App
             _app.Gear.Scene = scene;
             yield return GearStill.Watch($"into the room, {name}", _app.OpenGear, () => _app.Gear.Ready);
             yield return new WaitForSecondsRealtime(Settle);
-            yield return Try(); // TEMP
             yield return _still.Shot($"{name}-stop-rider");
             foreach (var (row, part) in new[] { ("outfit.head", "head"), ("outfit.jacket", "top"), ("outfit.gloves", "hands"),
                 ("outfit.pants", "legs") })
@@ -60,7 +59,8 @@ namespace SnowboardAnywhere.Game.App
                     yield return At(Stage.Eye.OnTour(i, along), $"{name}-tour-{i}-{tour[i].Name}-{along * 2:0}");
             }
             if (scene == LocalScene.Desk)
-                yield return _still.From(Stage, GearRoomShell.MenuScreen + new Vector3(-0.48f, 0.01f, 0), GearRoomShell.MenuScreen, "desk-editor");
+                yield return _still.From(Stage, GearRoomShell.MenuScreen + new Vector3(-0.48f, 0.01f, 0), GearRoomShell.MenuScreen,
+                    "desk-editor");
             Near(name, scene);
             yield return GearStill.Watch($"out of the room, {name}", _app.Gear.Leave, () => !_app.Gear.Open);
             _app.Gear.Scene = null;
@@ -91,33 +91,6 @@ namespace SnowboardAnywhere.Game.App
                 var (m, of) = room.Nearest(views);
                 Debug.Log(FormattableString.Invariant($"GearStill: near, {name}, {path}: {m * 100:0} cm from {of}"));
             }
-        }
-
-        IEnumerator Try() // TEMP
-        {
-            string file = Environment.GetEnvironmentVariable("SBA_TRY");
-            if (string.IsNullOrEmpty(file)) yield break;
-            string here = Stage.Scene.ToString().ToLowerInvariant();
-            foreach (string line in System.IO.File.ReadAllLines(file))
-            {
-                var w = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-                if (w.Length < 10 || w[0] != here && w[0] != "*") continue;
-                float F(int i) => float.Parse(w[i], System.Globalization.CultureInfo.InvariantCulture);
-                if (w[2] == "-") Screen.Panel(false);
-                else
-                {
-                    Screen.Panel(true);
-                    var stop = (GearStop)Enum.Parse(typeof(GearStop), w[2]);
-                    if (Screen.stop != stop) Screen.Go(stop);
-                }
-                GearStage.TryFacing = w.Length > 10 ? F(10) : (float?)null;
-                if (w.Length > 10) yield return new WaitForSecondsRealtime(1.5f);
-                yield return null;
-                yield return At(new CameraView(F(3), F(4), F(5), F(6), F(7), F(8), F(9)), "try-" + w[1]);
-            }
-            GearStage.TryFacing = null;
-            Application.Quit();
-            yield return new WaitForSecondsRealtime(99);
         }
     }
 }

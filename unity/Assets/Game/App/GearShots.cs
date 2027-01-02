@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.App
         public readonly string Name;
         public readonly CameraView From, To;
         public readonly float Seconds;
-        public GearTake(string name, float seconds, CameraView from, CameraView to) => (Name, Seconds, From, To) = (name, seconds, from, to);
+        public GearTake(string name, float seconds, CameraView from, CameraView to) =>
+            (Name, Seconds, From, To) = (name, seconds, from, to);
         public CameraView At(float along) => CameraView.Between(From, To, along);
     }
 
@@ -100,7 +101,7 @@ namespace SnowboardAnywhere.Game.App
         {
             LocalScene.Cheers => new[] { Toast, Friend, Fire, Rafters, Rack, Speaker },
             LocalScene.Desk => new[] { Code, Speaker, Hero, Fire, Corner, Friend },
-            LocalScene.Game => new[] { Pads, Friend, Side, Fire, Rafters, Rack },
+            LocalScene.Game => new[] { Pads, Friend, Fire, Rafters, Rack },
             _ => new[] { Work, Speaker, Outside, Fire, Rafters, Friend },
         };
 
@@ -131,8 +132,6 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the two of them from over the television, and from beside it</summary>
         static GearTake Pads => new GearTake("pads", 7, See(Television, V(0, 1.25f, -0.78f), V(0, 0.3f, 0), 60),
             See(Television, V(0, 1.08f, -0.74f), V(0, 0.36f, 0), 60));
-        static GearTake Side => new GearTake("side", 7, See(Television, V(0.75f, 0.62f, -0.65f), V(-0.7f, 0.62f, 0.2f), 60),
-            See(Television, V(0.68f, 0.74f, -0.66f), V(-0.7f, 0.64f, 0.2f), 60));
         /// <summary>from the window's end of the bench, with the bar beyond</summary>
         static GearTake Work => new GearTake("work", 8, See(Bench, V(0.72f, 1.2f, 0.67f), V(-0.48f, 1.12f, 0.24f), 50),
             See(Bench, V(0.6f, 1.26f, 0.69f), V(-0.48f, 1.12f, 0.24f), 50));
