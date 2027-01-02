@@ -408,6 +408,7 @@ namespace SnowboardAnywhere.Settings.Tests
                     if (r.kind == RowKind.toggle) nv = !(v is bool b && b);
                     else if (r.kind == RowKind.slider) nv = Math.Abs((double)v - r.min) > 1e-9 ? r.min : r.max;
                     else if (r.kind == RowKind.color) nv = "#123456";
+                    else if (r.id == "outfit.model") nv = "original"; // not a person: he brings his own outfit, below
                     else { var o = r.opts(s); nv = o[(SettingsRows.IndexOf(o, v) + 1) % o.Length].v; }
                     r.set(s, nv);
                     want[r.id] = SettingsRows.Str(nv);
@@ -415,8 +416,21 @@ namespace SnowboardAnywhere.Settings.Tests
                 Assert.Greater(want.Count, 60);
                 s.Save(new FileSaveStore(dir));
                 var back = Game.UI.Settings.Load(new FileSaveStore(dir));
-                foreach (var kv in want) Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key);
+                void AllAsWanted(string when)
+                {
+                    foreach (var kv in want)
+                        Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key + when);
+                }
+                AllAsWanted("");
                 Assert.AreEqual(s.json, back.json);
+                // a person's own outfit and lens go over the player's, through a save, and every row is the player's again after him
+                var model = SettingsRows.ById("outfit.model");
+                model.set(back, "local");
+                back.Save(new FileSaveStore(dir));
+                back = Game.UI.Settings.Load(new FileSaveStore(dir));
+                Assert.AreEqual(("local", RiderPeople.Of(RiderModel.Local).Lens), (model.get(back), back.GoggleLens));
+                model.set(back, want["outfit.model"]);
+                AllAsWanted(" after riding as a person");
                 // the key and controller slots
                 var keys = back.KeyMap["left"];
                 keys[0] = "KeyJ";
