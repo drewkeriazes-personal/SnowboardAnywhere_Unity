@@ -15,7 +15,11 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
         public override uint GetVersion() => 1;
 
         [System.Serializable]
-        sealed class Sizes { public float weaves = 0; }
+        sealed class Sizes
+        {
+            [SerializeField] float weaves = 0;
+            public float Weaves => weaves;
+        }
 
         /// <summary>-executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect: Resources/Local_*.asset from what is in
         /// Model/</summary>
@@ -40,7 +44,7 @@ namespace SnowboardAnywhere.Game.Local.EditorTools
                 Set<Texture2D>("locks", Folder + "Local_Locks.png");
                 Set<Texture2D>("weave", AssetDatabase.GUIDToAssetPath("60ce2f50116f4fd5c1a4d1d076a59882")); // the rider's
                 Set<Shader>("shader", "Assets/Game/Local/Resources/LocalSkin.shader");
-                o.FindProperty("weaves").floatValue = JsonUtility.FromJson<Sizes>(File.ReadAllText(from + ".json")).weaves;
+                o.FindProperty("weaves").floatValue = JsonUtility.FromJson<Sizes>(File.ReadAllText(from + ".json")).Weaves;
                 o.ApplyModifiedPropertiesWithoutUndo();
             }
             AssetDatabase.SaveAssets();
