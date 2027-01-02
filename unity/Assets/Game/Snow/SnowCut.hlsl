@@ -9,9 +9,10 @@
 #include "Assets/Game/Terrain/Shaders/TerrainDetail.hlsl"
 
 float4 _TerrainPackOrigin;
-// the player's board or skis on their track (SnowTracks.SetBoard): the middle and the way it points (Unity x, z), and half its
-// length and width, 0 with none
-float4 _TrackBoard, _TrackBoardHalf;
+// the player's board or skis as drawn (SnowTracks.SetBoard): world to deck (x across, y up, z along), and half its length, half
+// its width and how far along its middle is (m), 0 with none
+float4x4 _TrackBoardFrom;
+float4 _TrackBoardHalf;
 
 // how far a wall's shadow eases at its edge: a base (m) and a share of the wall's height, as snow scatters light into it
 #define CUT_SOFT 0.004
@@ -47,15 +48,26 @@ float CutSky(float2 left, float2 right)
 // the lowest a sight line runs to the snow (the sine) that the floor is pulled out for in full
 #define CUT_GRAZING 0.2
 
-bool OnBoard(float2 xz)
+// m: the deck's top over its base
+#define BOARD_TOP 0.022
+
+// Whether the sight line from a track's point, `high` m over the snow, meets the board as drawn, round ends and all, where the
+// board is not under the snow: there the snow as drawn hides it, and the track goes on
+bool BehindBoard(float3 ws, float3 eye, float3 up, float high)
 {
-    float2 d = xz - _TrackBoard.xy;
-    return all(abs(float2(dot(d, _TrackBoard.zw), d.x * _TrackBoard.w - d.y * _TrackBoard.z)) < _TrackBoardHalf.xy);
+    if (_TrackBoardHalf.x <= 0.0) return false;
+    float3 from = mul(_TrackBoardFrom, float4(ws, 1.0)).xyz, way = mul((float3x3)_TrackBoardFrom, eye);
+    float2 t = (float2(0.0, BOARD_TOP) - from.y) / (abs(way.y) < 0.001 ? 0.001 : way.y); // at its base and its top
+    float4 at = abs(float4(from.xz + way.xz * t.x, from.xz + way.xz * t.y) - float4(0.0, _TrackBoardHalf.z, 0.0, _TrackBoardHalf.z));
+    at.yw = max(at.yw - (_TrackBoardHalf.x - _TrackBoardHalf.y), 0.0);
+    bool2 meets = float2(length(at.xy), length(at.zw)) < _TrackBoardHalf.y;
+    bool2 seen = high + t * dot(eye, up) > -CUT_TERRAIN;
+    return (meets.x && t.x > 0.0 && seen.x) || (meets.y && t.y > 0.0 && seen.y);
 }
 
 // How far (m) toward the eye to take the depth of a track's point `high` m over the snow, `off` m across it. The snow as
 // drawn has no hole in it, so it covers the floor unless that is taken out along the sight line to where the line leaves
-// the snow: through the track's own opening (`open2`: its left and right edge, m), and not under the board, which it would
+// the snow: through the track's own opening (`open2`: its left and right edge, m), and not behind the board, which it would
 // draw over. `over`: how far (m) the snow as drawn stands over the ribbon's straight run
 float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float high, float2 open2, float over)
 {
@@ -63,7 +75,7 @@ float CutPull(float3 ws, float3 eye, float3 up, float3 across, float off, float 
     float leaves = off + below * dot(eye, across) / rise;
     float past = max(leaves - open2.y, -open2.x - leaves);
     float reach = (below + over + CUT_TERRAIN) / rise;
-    if (OnBoard(ws.xz + eye.xz * (below / rise)) || OnBoard(ws.xz + eye.xz * reach)) return CUT_PULL;
+    if (BehindBoard(ws, eye, up, high)) return CUT_PULL;
     return max(CUT_PULL, CUT_CLEAR + reach * (1.0 - smoothstep(0.02, 0.06, past)));
 }
 
