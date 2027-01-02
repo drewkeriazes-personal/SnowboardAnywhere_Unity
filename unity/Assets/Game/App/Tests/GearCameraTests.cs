@@ -24,11 +24,18 @@ namespace SnowboardAnywhere.Game.App.Tests
         const float Clear = 0.08f;
         App _app;
         Keyboard _keys;
+        InputSettings.BackgroundBehavior _background;
+        InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
         [SetUp]
         public void Profile()
         {
             App.TestProfile = true;
+            _background = InputSystem.settings.backgroundBehavior;
+            _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _keys = InputSystem.AddDevice<Keyboard>();
         }
 
@@ -38,6 +45,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             App.TestProfile = false;
             RunOptions.Current = null;
             InputSystem.RemoveDevice(_keys);
+            InputSystem.settings.backgroundBehavior = _background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }
 
         VisualElement Ui => _app.GetComponent<UIDocument>().rootVisualElement;

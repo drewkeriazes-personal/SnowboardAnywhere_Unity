@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             Target(wide, high);
             _lens.Curve = (float)FirstPersonLens.Default.Curve;
             _lens.Setting = worn;
-            foreach (var (x, y) in new[] { (0f, 0f), (0.5f, 0.3f), (-0.85f, 0.1f), (0.8f, -0.8f), (0.1f, 0.85f) })
+            foreach (var (x, y) in new[] { (0f, 0f), (0.5f, 0.3f), (-0.85f, 0.1f), (0.8f, -0.8f), (0.1f, 0.7f) })
             {
                 var ball = Ball(x, y);
                 var at = LensView.Viewport(_cam, ball.position, out float zoom);

@@ -94,7 +94,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 }
         }
 
-        /// <summary>settled into the riding: the torso is in the picture looking all the way down, and no look shows its inside</summary>
+        /// <summary>
+        /// settled into the riding: on a board the torso is in the picture looking all the way down, and no look shows its inside.
+        /// A skier's eye is ahead of his chest: he finds his gloves and his skis
+        /// </summary>
         void LooksDown(Riding how, RiderModel model, Discipline discipline = Discipline.Board, bool goofy = false,
             FacePiece face = FacePiece.Bare)
         {
@@ -125,7 +128,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var behind = Look(new CameraInput { glance = true }, 60);
             TestContext.WriteLine($"{who}: the torso {down.torso:P1} of the picture looking down; its inside {down.inside:P2}, "
                 + $"{left.inside:P2} and {right.inside:P2} over each shoulder, {behind.inside:P2} behind");
-            Assert.Greater(down.torso, how == Riding.Straight ? 0.02f : 0.005f, $"{who}: his own torso, looking down");
+            if (discipline == Discipline.Board)
+                Assert.Greater(down.torso, model == RiderModel.V4 ? 0.02f : 0.005f, $"{who}: his own torso, looking down");
             Assert.Less(Mathf.Max(down.inside, behind.inside, left.inside, right.inside), 0.001f, $"{who}: no inside of it");
         }
 

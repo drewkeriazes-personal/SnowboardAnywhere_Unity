@@ -38,10 +38,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return v;
         }
 
-        static Mesh Far(RiderRig rig) =>
-            rig.body.GetComponent<LODGroup>().GetLODs()[1].renderers.Single().GetComponent<SkinnedMeshRenderer>().sharedMesh;
+        static Mesh Far(RiderRig rig) => rig.body.GetComponent<LODGroup>().GetLODs()[1].renderers.Single(r => r.name == "body far")
+            .GetComponent<SkinnedMeshRenderer>().sharedMesh;
 
-        static int Tris(Mesh mesh, M slot) => mesh.GetTriangles((int)slot).Length / 3;
+        static int[] In(Mesh mesh, M slot) => (int)slot < mesh.subMeshCount ? mesh.GetTriangles((int)slot) : new int[0];
+
+        static int Tris(Mesh mesh, M slot) => In(mesh, slot).Length / 3;
 
         [Test]
         public void HasHisOwnHeadNearAndFar([ValueSource(nameof(People))] RiderModel who, [Values] Discipline discipline)
@@ -68,7 +70,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var rig = View(RiderPeople.Of(who).Look).Rig;
             bool Toned(M slot) => rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMesh)
-                .Any(m => m.uv2.Length > 0 && m.GetTriangles((int)slot).Any(i => m.uv2[i].x > 0.5f));
+                .Any(m => m.uv2.Length > 0 && In(m, slot).Any(i => m.uv2[i].x > 0.5f));
             Assert.AreEqual(who == RiderModel.Local, Toned(M.Jacket), "navy over the local's chest");
             Assert.AreEqual(who == RiderModel.Local, Toned(M.Pants), "and his knees");
             foreach (var slot in new[] { M.Skin, M.Helmet, M.Goggles, M.Gloves }) Assert.IsFalse(Toned(slot), $"{slot}");

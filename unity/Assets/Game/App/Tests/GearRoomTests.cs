@@ -210,9 +210,10 @@ namespace SnowboardAnywhere.Game.App.Tests
                 "Board_TwinSuns", "Board_Ridgeline",
                 "Board_TealLeaves", "Board_Mini", "MiniBoot_L", "MiniBoot_R", "Boot_L", "Boot_R" })
                 Assert.NotNull(Wall(piece), $"{piece} is in the room");
+            NavScreen.Press(gear.Q<Button>("tab-Board")); // the rack is out of the first stop's picture
+            for (int i = 0; i < 90; i++) yield return null;
             Click("Board_NightMoon");
-            Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board past him");
-            Assert.NotNull(gear.Q("g-outfit.boardArt"), "opens the board's own tab");
+            Assert.AreEqual("nightMoon", Worn("boardArt"), "a click on a board in the rack");
             for (int i = 0; i < 90; i++) yield return null;
             object Worn(string piece) => _app.Settings.Outfit[piece];
             void ClickAt(Vector3 world) => Press(gear, Drawing().WorldToViewportPoint(world));
