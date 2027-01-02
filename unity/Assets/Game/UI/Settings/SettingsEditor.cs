@@ -145,6 +145,7 @@ namespace SnowboardAnywhere.Game.UI
         public string[] Reset(string what)
         {
             var d = Settings.Defaults();
+            if (what == "all" || what == "rider") OwnOutfits.TakeBack(Live); // first: his rows are put back over it
             if (what == "all")
             {
                 var applied = SettingsRows.HELD_FIELDS.ToDictionary(f => f, f => Live[f]);

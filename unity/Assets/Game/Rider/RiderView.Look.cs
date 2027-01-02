@@ -71,6 +71,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rig.Paint();
         }
 
+        /// <summary>
+        /// dressed as one of the gear room's people in his own colours and lens, for a rider who is not the player; built with
+        /// <see cref="RiderPerson.Look"/>, this makes no second rig. Past 17 m he is drawn with his far body, as anyone
+        /// </summary>
+        public void Wear(RiderPerson who)
+        {
+            var o = who.Outfit;
+            SetOutfit(o.Jacket, o.Pants, o.Helmet, o.Board, o.Gloves);
+            SetLook(who.Look);
+            SetLens(who.Lens);
+        }
+
         /// <summary>the outfit's own board colour, which a plain board and skis take</summary>
         Color plainBoard;
 

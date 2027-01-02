@@ -26,6 +26,8 @@ What it takes from `tools/rider_model/`: the jacket and pants patterns, the clot
 
 **His friends** (`Friend`, `Mate`) are the same man underneath in other clothes and colours (`friends.py`), one bearded behind his goggles, one smiling with sandy hair in a tee and joggers, always built at the `--quick` size.
 
+**Riding as them.** `build_heads.py -- Local|Friend|Mate` builds the head each of the three rides with on the modelled rider's body (`docs/dev/rider.md` > The modelled rider): his face from here with the mouth shut, a helmet and goggles fitted to it, his hair or beard and his neck tube, near and far, as `Rider_<Person>.fbx` and `RiderHead_<Person>_*.png` in `unity/Assets/Game/Rider/Model/`. Put the `weaves` it prints in `RiderModelImport.Write` and run that. `people.py` is who they are; `show_people.py` renders one on the rider in the rider's own shots. Hair there is solid, a swollen head under pointed locks, not the cards of `hair.py`'s rooms. His clothes' colours are in `RiderPeople.cs` (`show_people.py` has a copy).
+
 **Not every garment hangs.** A knit sleeve hung by the solver crumples on a bent arm, so the long sleeve is a distance field on the posed arm, its folds placed where a sleeve gathers; the vest stands by itself; a hung tee gets its neck and hems sewn on after (`Scene.bands`), because the cloth's own edge is as coarse as its cells.
 
 **His rest is the pose he is seen in.** The cloth hangs and the folds are baked there, so the game only moves him a little from it. A new scene is a new pose and a new build, not an animation.

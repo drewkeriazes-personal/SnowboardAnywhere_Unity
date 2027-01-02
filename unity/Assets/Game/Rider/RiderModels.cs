@@ -10,11 +10,24 @@ namespace SnowboardAnywhere.Game.RiderBody
     {
         public const string Resource = "RiderModels";
 
+        /// <summary>what one of the gear room's people wears over the modelled body's neck, and its texture set</summary>
+        [System.Serializable]
+        public sealed class PersonHead
+        {
+            public RiderModel who;
+            public GameObject file;
+            public Texture2D colour, normal, mask;
+            /// <summary>how often the rider's weave repeats across the set</summary>
+            public float weaves;
+        }
+
         [SerializeField] GameObject modelled;
+        [SerializeField] PersonHead[] people = new PersonHead[0];
 
         static RiderModels loaded;
 
         public GameObject Modelled { get => modelled; set => modelled = value; }
+        public PersonHead[] People { get => people; set => people = value; }
 
         /// <summary>
         /// the variant meshes the model carries, worn in place of its helmet, its gloves and its face (RiderRigModel); the
@@ -39,7 +52,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var m = Get(model);
             var meshes = m != null ? m.GetComponentsInChildren<SkinnedMeshRenderer>(true) : new SkinnedMeshRenderer[0];
             bool Has(string n) => System.Array.Exists(meshes, r => r.name == n);
-            return variants[model] = (Has(Beanie), Has(Mitts));
+            return variants[model] = (Has(Beanie) && !model.IsPerson(), Has(Mitts)); // a person wears his own helmet
         }
 
         /// <summary>read once: the settings ask on every redraw</summary>
@@ -50,8 +63,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static GameObject Get(RiderModel model)
         {
             if (model == RiderModel.Original) return null;
-            if (loaded == null) loaded = Resources.Load<RiderModels>(Resource);
-            return loaded != null ? loaded.modelled : null;
+            return Loaded != null ? Loaded.modelled : null;
         }
+
+        /// <summary>a person's own head, or null for the plain bodies</summary>
+        public static PersonHead HeadOf(RiderModel model) =>
+            model.IsPerson() && Loaded != null ? System.Array.Find(Loaded.people, p => p.who == model && p.file != null) : null;
+
+        static RiderModels Loaded => loaded != null ? loaded : loaded = Resources.Load<RiderModels>(Resource);
     }
 }

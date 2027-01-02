@@ -308,6 +308,10 @@ namespace SnowboardAnywhere.Game.App
             _wall.Dress(s);
             _stand.Wear(RiderLook.BoardOf(s.Outfit), _rider.Discipline == Discipline.Ski, _wall, Still);
             _goal = ShotOf(_stop, _part);
+            var who = RiderLook.FromOutfit(s.Outfit).Model; // he can't stand here and sit there
+            Local.Here = who != RiderModel.Local;
+            _friend.Here = who != RiderModel.Friend;
+            _gamer.Here = who != RiderModel.Mate;
         }
 
         /// <summary>a piece changed: he dips his knees and turns to show it, the other way from the last time</summary>

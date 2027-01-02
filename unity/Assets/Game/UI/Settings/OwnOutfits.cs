@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.UI
     /// is read back is checked entry by entry: a broken one is left out and the rest stay. An outfit does not carry the
     /// rider's body, which is a choice of its own. Plain C#, no UnityEngine.
     /// </summary>
-    public static class OwnOutfits
+    public static partial class OwnOutfits
     {
         public const int Max = 12, MaxName = 24, MaxRecent = 8;
         /// <summary>the setting that names the outfit of your own last picked</summary>
@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.UI
             foreach (var entry in s[ListKey] as JArray ?? new JArray())
             {
                 if (kept.Count == Max) break;
-                if (!(entry is JObject saved) || !TryRead(GameJson.To<Outfit>(saved), out var o)) continue;
+                if (!(entry is JObject saved) || !TryRead(GameJson.To<Outfit>(saved), out var o) || o.Name == null) continue;
                 o.Name = Unique(o.Name, kept.Select(k => k.Name));
                 kept.Add(o);
             }
@@ -53,7 +53,6 @@ namespace SnowboardAnywhere.Game.UI
         static bool TryRead(Outfit saved, out OwnOutfit o)
         {
             o = new OwnOutfit { Name = CleanName(saved.Str("name")), Lens = Lens(saved.Str("lens")) };
-            if (o.Name == null) return false;
             foreach (string k in ColourKeys)
             {
                 if (!Hsv.TryHex(saved.Str(k), out var hex)) return false;
@@ -125,6 +124,13 @@ namespace SnowboardAnywhere.Game.UI
         {
             var o = Find(All(s), name);
             if (o == null) return false;
+            PutOn(s, o);
+            s[PickKey] = name;
+            return true;
+        }
+
+        static void PutOn(Settings s, OwnOutfit o)
+        {
             var next = s.Outfit.Copy();
             foreach (var c in o.Colours) next[c.Key] = c.Value;
             foreach (string k in PieceKeys)
@@ -132,8 +138,6 @@ namespace SnowboardAnywhere.Game.UI
                 else next.Remove(k);
             s.Outfit = next;
             if (o.Lens != null) s.GoggleLens = o.Lens;
-            s[PickKey] = name;
-            return true;
         }
 
         /// <summary>a preset was put on: the row reads as that preset, whichever of your own looks like it</summary>
@@ -175,14 +179,16 @@ namespace SnowboardAnywhere.Game.UI
             return true;
         }
 
-        static void Write(Settings s, List<OwnOutfit> all) => s[ListKey] = new JArray(all.Select(o =>
+        static void Write(Settings s, List<OwnOutfit> all) => s[ListKey] = new JArray(all.Select(Saved));
+
+        static JObject Saved(OwnOutfit o)
         {
             var saved = new JObject { ["name"] = o.Name };
             foreach (var c in o.Colours) saved[c.Key] = c.Value;
             foreach (string k in o.Pieces.Names) saved[k] = new JValue(o.Pieces[k]);
             if (o.Lens != null) saved["lens"] = o.Lens;
             return saved;
-        }));
+        }
 
         // ---------------------------------------------------------------- names
 

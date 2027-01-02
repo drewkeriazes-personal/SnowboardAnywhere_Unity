@@ -14,6 +14,9 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 `--ski` only the ski boots (`ski_boot.py`, about two minutes), `--crowd` only the crowd's light binding (seconds).
 After a full build put its texels a metre in `RiderRigGear.GearTiles`, and the ski boots' in `SkiBootTiles`. `render_gear.py` renders them.
 
+The gear room's people ride on this body with heads of their own, which [`../local_model`](../local_model/README.md) builds
+(`build_heads.py`) from the helmet, goggles, neck tube, atlas and bake here: after a change to those, build the heads again.
+
 | Step | Where |
 | --- | --- |
 | The jacket and pants are cut as flat panels in an arms-out pose, dropped on a manikin by Blender's cloth solver and moved into a soft riding pose, so the folds are real ones; skinned back to the bind pose | `cloth_cut.py`, `drape.py`, `poses.py` |

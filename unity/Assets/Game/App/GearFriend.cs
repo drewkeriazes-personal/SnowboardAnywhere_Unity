@@ -36,6 +36,9 @@ namespace SnowboardAnywhere.Game.App
             _mug = new HeldMug(_view, mug);
         }
 
+        /// <summary>he is in the room, his mug with him: not while you ride as him</summary>
+        public bool Here { set => _view.Visible = value; }
+
         public void Notice() => _manners.Notice();
 
         /// <param name="still">Reduce motion: he only breathes</param>

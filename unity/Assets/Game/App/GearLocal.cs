@@ -19,7 +19,9 @@ namespace SnowboardAnywhere.Game.App
 
         readonly Transform _room, _tool;
         readonly HeldMug _mug;
+        bool _here = true;
         readonly HeldPad _pad;
+        readonly Toast _toast;
         readonly LocalScene _scene;
         readonly LocalView _view;
         readonly RoomMix _mix;
@@ -40,16 +42,16 @@ namespace SnowboardAnywhere.Game.App
             _random = new System.Random(seed);
             if (scene == LocalScene.Game) _pad = new HeldPad(_view, shell.Pads[1], seed);
             if (shell.Pint == null) return;
-            Toast = new Toast(seed);
+            _toast = new Toast(seed);
             _mug = new HeldMug(_view, shell.Pint);
         }
 
         /// <summary>what he is doing just now</summary>
         public LocalManners Manners { get; }
         /// <summary>the toast he shares with the yeti (null but in Cheers)</summary>
-        public Toast Toast { get; }
+        public Toast Toast => _here ? _toast : null;
         /// <summary>his eyes (world)</summary>
-        public Vector3 Head => _view.Eyes;
+        public Vector3 Head => _here ? _view.Eyes : _room.TransformPoint(GearRoomShell.Fire); // nobody looks at an empty stool
         /// <summary>drawn: off only to measure what he costs</summary>
         public bool Visible { set => _view.Visible = value; }
 
@@ -72,10 +74,22 @@ namespace SnowboardAnywhere.Game.App
 
         public void Notice() => Manners.Notice();
 
+        /// <summary>he is in the room: not while you ride as him</summary>
+        public bool Here
+        {
+            set
+            {
+                _here = Visible = value;
+                if (_tool != null) _tool.gameObject.SetActive(value);
+                _pad?.Show(value);
+            }
+        }
+
         /// <param name="still">Reduce motion: he only breathes and blinks</param>
         /// <param name="rider">the rider's head (world), or you when he is at the game with his back to them</param>
         public void Frame(float dt, bool still, Vector3 rider, GearYeti yeti)
         {
+            if (!_here) return; // none of his sounds either
             _time += dt;
             if (still) Manners.Eyes(dt);
             else

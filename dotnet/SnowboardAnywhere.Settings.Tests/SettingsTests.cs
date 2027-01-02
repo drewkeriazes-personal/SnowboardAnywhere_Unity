@@ -309,13 +309,13 @@ namespace SnowboardAnywhere.Settings.Tests
         /// <summary>the model saved in the outfit, null when there is none, as in TS's defaults</summary>
         static object Model(Game.UI.Settings s) => s.Outfit["model"];
 
-        /// <summary>Original and v4 only, and each piece row lists only what the body can wear</summary>
+        /// <summary>Original, v4 and the gear room's people, and each piece row lists only what the body can wear</summary>
         [Test]
-        public void RiderModelsAreOriginalAndV4()
+        public void RiderModelsAreOriginalV4AndThePeople()
         {
             var s = Game.UI.Settings.Defaults();
             var model = SettingsRows.ById("outfit.model");
-            Assert.AreEqual(new[] { "original", "v4" }, Offered("outfit.model", s));
+            Assert.AreEqual(new[] { "original", "v4", "local", "friend", "mate" }, Offered("outfit.model", s));
             Assert.AreEqual("v4", model.get(s), "a new player's rider");
             Assert.IsNull(Model(s), "not in TS's outfit until picked");
             model.set(s, "original");

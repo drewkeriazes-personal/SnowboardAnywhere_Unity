@@ -307,14 +307,14 @@ def build_binding(coll, made):
     return ob
 
 
-def export_fbx(rig, meshes):
+def export_fbx(rig, meshes, path=FBX):
     for o in bpy.context.scene.objects:
         o.select_set(False)
     for o in [rig] + meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
     res = bpy.ops.export_scene.fbx(
-        filepath=FBX, use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_ALL",
+        filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_ALL",
         axis_forward="-Z", axis_up="Y", bake_space_transform=False, use_mesh_modifiers=False, mesh_smooth_type="FACE",
         use_triangles=True, use_tspace=False, colors_type="LINEAR", add_leaf_bones=False,
         use_armature_deform_only=True, armature_nodetype="NULL", primary_bone_axis="Y", secondary_bone_axis="X",
@@ -365,4 +365,5 @@ def main():
                                        seconds=round(time.time() - t0))))
 
 
-main()
+if __name__ == "__main__":
+    main()
