@@ -160,6 +160,8 @@ namespace SnowboardAnywhere.Game.Vfx
 
         /// <summary>off the planted foot at each footfall; 10 + floor(speed) particles (TS MonsterView.updateChase)</summary>
         public static readonly PuffBurst Gallop = Of(10, Snow, 0.5f, 2.5f, 2.5f, 0.7f);
+        /// <summary>another rider knocked down</summary>
+        public static readonly PuffBurst Tumble = Of(24, Snow, 0.9f, 2, 1.2f, 0.9f);
         /// <summary>off a trunk a monster bounds past, 2 to 5 m up it, with a little green (TS Monsters.update)</summary>
         public static readonly PuffBurst Tree = Of(25, new uint[] { 0xffffff, 0xdde8f5, 0x9ec1a0 }, 1.2f, 1.5f, 1.0f, 1.2f, 1.5f);
         /// <summary>the out of bounds yeti gone, 1.6 m over where it stood (TS YetiEgg.end)</summary>

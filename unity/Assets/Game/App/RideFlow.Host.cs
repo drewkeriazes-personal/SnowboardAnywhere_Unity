@@ -206,6 +206,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Crowd == null) return;
             var view = _cam.transform.forward;
+            Crowd.Gentle = _modes.OnTheClock;
             Crowd.Step(dt, Session.Rider, view.x, view.z, live);
             var tracks = _scene.Tracks;
             if (tracks == null) return;

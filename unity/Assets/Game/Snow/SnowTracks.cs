@@ -20,9 +20,11 @@ namespace SnowboardAnywhere.Game.Snow
         public SnowDeform Deform => deform;
         public Material StampMaterial => stampMaterial;
 
-        static readonly int BoardId = Shader.PropertyToID("_TrackBoard"), BoardHalfId = Shader.PropertyToID("_TrackBoardHalf");
-        /// <summary>half the length and width (m) of what he stands on: the longest and widest board, or both skis</summary>
-        static readonly Vector4 BoardHalf = new Vector4(0.8f, 0.155f), SkisHalf = new Vector4(0.85f, 0.185f);
+        static readonly int BoardId = Shader.PropertyToID("_TrackBoardFrom"), SkiId = Shader.PropertyToID("_TrackSkiFrom"),
+            BoardHalfId = Shader.PropertyToID("_TrackBoardHalf");
+        /// <summary>half the length and width (m) of what he stands on: the plain board, or both skis in one; and of each ski</summary>
+        static readonly Vector4 BoardHalf = new Vector4(0.78f, 0.13f), SkisHalf = new Vector4(0.85f, 0.17f),
+            SkiHalf = new Vector4(0.85f, 0.06f, 0, 1);
 
         readonly TrackLayer layer;
         readonly Material material, stampMaterial;
@@ -77,7 +79,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             foreach (var l in lanes) l.Tick(dt * fillRate);
             foreach (var l in bootLanes) l.Tick(dt * fillRate);
-            SetBoard(r);
+            SetBoard(r, Deck);
             layer.BootSkid(r, bootLanes);
             layer.Lay(r, riding, lanes);
             foreach (var l in lanes) l.Flush();
@@ -89,13 +91,33 @@ namespace SnowboardAnywhere.Game.Snow
             }
         }
 
-        /// <summary>where the player's board is, so that the track under it is not drawn over the deck (SnowCut.hlsl)</summary>
-        public static void SetBoard(Rider r)
+        /// <summary>
+        /// the player's board as drawn this frame: its deck, or a ski and the other one, half the board's length and how far
+        /// its middle is along the deck's z (m). Unset, it lies flat on the snow where the sim has it
+        /// </summary>
+        public (Transform At, Transform Other, float Half, float Ahead) Deck { get; set; }
+
+        /// <summary>where the player's board is, so that the track behind it is not drawn over the deck (SnowCut.hlsl)</summary>
+        public static void SetBoard(Rider r, (Transform At, Transform Other, float Half, float Ahead) deck = default)
         {
-            var at = WorldFrame.ToUnity(r.X, r.Y, r.Z);
-            Shader.SetGlobalVector(BoardId, new Vector4(at.x, at.z, (float)Math.Sin(r.Heading), (float)Math.Cos(r.Heading)));
-            bool on = !r.Unstrapped && r.Crashed <= 0;
-            Shader.SetGlobalVector(BoardHalfId, !on ? Vector4.zero : r.Discipline == Discipline.Ski ? SkisHalf : BoardHalf);
+            bool on = !r.Unstrapped && r.Crashed <= 0, drawn = deck.At != null;
+            var half = r.Discipline == Discipline.Ski ? SkisHalf : BoardHalf;
+            if (drawn && deck.Other != null)
+            {
+                half = SkiHalf;
+                Shader.SetGlobalMatrix(SkiId, deck.Other.worldToLocalMatrix);
+            }
+            else if (drawn) (half.x, half.z) = (deck.Half, deck.Ahead);
+            Shader.SetGlobalMatrix(BoardId, drawn ? deck.At.worldToLocalMatrix : OnSnow(r));
+            Shader.SetGlobalVector(BoardHalfId, on ? half : Vector4.zero);
+        }
+
+        /// <summary>world to a board flat on the snow at the rider's, along its own yaw: in a brake that is not his heading</summary>
+        static Matrix4x4 OnSnow(Rider r)
+        {
+            var n = WorldFrame.Dir(r.Normal).normalized;
+            var along = Vector3.ProjectOnPlane(new Vector3((float)Math.Sin(r.BoardYaw), 0, (float)Math.Cos(r.BoardYaw)), n);
+            return Matrix4x4.TRS(WorldFrame.ToUnity(r.X, r.Y, r.Z), Quaternion.LookRotation(along, n), Vector3.one).inverse;
         }
 
         /// <summary>the ride recording's clock (s): the player's sections laid from here on carry it</summary>

@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// the density by grade over half an hour, spawning out of sight, joining or stopping at a line's end, the forward look,
     /// the soft bump and the switch. No pack needed.
     /// </summary>
-    public sealed class CrowdTests
+    public sealed partial class CrowdTests
     {
         const double Deg = 15;
         static readonly PlaneGround Plane = new PlaneGround(Deg);
@@ -416,26 +416,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 "boards a little slower than skis");
             Assert.That(blue.Count(g => g.Cruise > 11), Is.InRange(4, 60), "a few quick ones");
             Assert.That(blue.All(g => (Crowd.G * Math.Tan(Crowd.MaxLean)) <= Crowd.G * Math.Tan(Crowd.MaxLean) + 1e-9 && (Crowd.G * Math.Tan(Crowd.MaxLean)) >= Crowd.G * Math.Tan((20 * Math.PI / 180)) - 1e-9));
-        }
-
-        [Test]
-        public void BumpIsAGraze()
-        {
-            var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
-            crowd.Cap = 0;
-            var g = crowd.Add(crowd.Lines.Lines[0], 1000);
-            g.Vx = 0; // straight down its line
-            var p = PlayerAt(g.X - 0.5, g.Y);
-            p.Vx = 12; // straight into it from its left
-            p.Vy = g.Vy;
-            Assert.True(Crowd.Bump(g, p));
-            Assert.That(Geom2D.Length(p.X - g.X, p.Y - g.Y), Is.EqualTo(Crowd.ContactM).Within(1e-9), "back at contact distance");
-            Assert.That(p.Vx - g.Vx, Is.LessThanOrEqualTo(1e-9), "no longer closing on it");
-            Assert.That((p.LastHit, p.Crashed), Is.EqualTo(("graze", 0.0)), "a graze, never a crash");
-            Assert.That(p.HitSpeed, Is.GreaterThan(0));
-            var air = PlayerAt(g.X - 0.5, g.Y);
-            air.Z = g.Z + 2;
-            Assert.False(Crowd.Bump(g, air), "over its head in the air: no bump");
         }
 
         [Test]

@@ -62,6 +62,9 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>the park's meshes still to bake, and the tricks they are asked for already: one a frame, before he needs them</summary>
         readonly Queue<(bool skis, Look look, ParkBody body)> _toBake = new Queue<(bool, Look, ParkBody)>();
         readonly HashSet<(bool, ParkAir, int)> _asked = new HashSet<(bool, ParkAir, int)>();
+        bool _askedFallen;
+        /// <summary>knocked down he lies with his arms out and his knees bent, as he flies</summary>
+        static readonly ParkBody Fallen = ParkBody.InAir(0.5, 1.4, default);
         readonly Pose _pose = new Pose();
         (bool, int, int, int, int) _logged = (false, -1, -1, -1, -1);
         float _logIn;
@@ -140,6 +143,12 @@ namespace SnowboardAnywhere.Game.People
         void BakeAhead()
         {
             if (!_crowd.Enabled) return;
+            if (!_askedFallen)
+            {
+                _askedFallen = true;
+                _toBake.Enqueue((true, Look.Park, Fallen));
+                _toBake.Enqueue((false, Look.Park, Fallen));
+            }
             foreach (var g in _crowd.Riders)
                 if (g.Park != null && _asked.Add((g.Skis, g.Park.Trick.Air, Math.Sign(g.Park.Trick.Spin))))
                     foreach (var body in ParkBody.Through(g.Park.Trick.Air, g.Park.Trick.Spin))
@@ -266,14 +275,15 @@ namespace SnowboardAnywhere.Game.People
         }
 
         static (bool skis, Look look, ParkBody body) KeyOf(CrowdRider g) =>
-            g.Park != null && !Sits(g) && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
+            g.State == CrowdState.Down && g.Fallen > 0.5 ? (g.Skis, Look.Park, Fallen)
+            : g.Park != null && !Sits(g) && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
                 ? (g.Skis, Look.Park, g.Park.Body)
                 : (g.Skis, LookOf(g), default);
 
         static bool Sits(CrowdRider g) => g.Park != null && g.Park.Sits;
 
         static Look LookOf(CrowdRider g) =>
-            g.State == CrowdState.Stand || Sits(g) ? Look.Stopped
+            g.State == CrowdState.Stand || (g.State == CrowdState.Down && g.Stood) || Sits(g) ? Look.Stopped
             : Math.Abs(g.Lean) < CarveFrom ? Look.Ride
             : g.Lean > 0 == Math.Abs(g.Turned) < 90 ? Look.CarveToe // riding switch, the edges change sides
             : Look.CarveHeel;
@@ -285,9 +295,12 @@ namespace SnowboardAnywhere.Game.People
             var face = Quaternion.LookRotation(new Vector3((float)g.Hx, 0, (float)g.Hy));
             if (g.State == CrowdState.Stand || Sits(g)) return Matrix4x4.TRS(pos, face, Vector3.one);
             var up = new Vector3((float)g.Nx, (float)g.Nz, (float)g.Ny);
+            float over = g.State == CrowdState.Down ? Mathf.SmoothStep(0, 1, (float)g.Fallen) : 0;
+            if (g.State == CrowdState.Down && g.Stood) up = Vector3.Slerp(Vector3.up, up, over);
             var lean = Quaternion.AngleAxis(-(float)(g.Lean * Mathf.Rad2Deg), Vector3.forward);
             var q = Quaternion.FromToRotation(Vector3.up, up) * face * lean;
-            return Turned(pos, q, (float)g.Turned, (float)g.Flipped, (float)g.Tipped);
+            if (g.State != CrowdState.Down) return Turned(pos, q, (float)g.Turned, (float)g.Flipped, (float)g.Tipped);
+            return Turned(pos - up * (LiesM * over), q, (float)g.Turned, 0, FlatDeg * over * (float)g.FallSide);
         }
 
         /// <summary>a rider at `pos` travelling `q`'s way, turned round his length, flipped and tipped about his middle (deg)</summary>
@@ -301,6 +314,8 @@ namespace SnowboardAnywhere.Game.People
 
         /// <summary>a folded rider's middle over the board's base (m)</summary>
         const float MiddleM = 0.6f;
+        /// <summary>how far over a fallen rider lies (deg), and how much lower his middle is then (m)</summary>
+        const float FlatDeg = 82, LiesM = 0.35f;
 
         void Bake((bool skis, Look look, ParkBody body) key, Batch b)
         {
@@ -351,6 +366,7 @@ namespace SnowboardAnywhere.Game.People
                 if (b.Mesh != null) { RiderRig.Gone(b.Mesh); b.Mesh = null; }
             _toBake.Clear();
             _asked.Clear();
+            _askedFallen = false;
         }
 
         void OnDestroy()

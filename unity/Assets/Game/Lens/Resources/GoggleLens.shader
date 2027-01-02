@@ -21,7 +21,6 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
         float4 _SA_Lens2; // x, y the two blur mip levels, z the mid-tone exponent
         float4 _SA_Lens3; // xy, zw the texel sizes at the two levels
         float4 _SA_LensBend; // LensCurve.Uniform: xy to the curve's own lengths, z 1 / k, w the gain; 0 for a flat picture
-
         float4 _SA_LensSize; // xy the picture's pixels
 
         // where the camera drew what the curved lens shows at uv (LensCurve.ToSource)
