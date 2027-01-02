@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.App
         public string OutrunCard => _outrunMode?.EndCard;
         public IOutrunView OutrunView => _outrunMode?.View;
         public bool OutrunRunning => _mode is OutrunMode && Outrun.active;
+        /// <summary>a chase is on or a trial's clock runs: another rider knocks nobody down then</summary>
+        public bool OnTheClock => OutrunRunning || Trial?.state == TrialState.running;
         /// <summary>Outrun is the mode on the cards (its HUD panel shows), running or not</summary>
         public Outrun ModeOutrun => _mode is OutrunMode ? _outrunMode.Outrun : null;
         /// <summary>the eat sequence holds the rider</summary>

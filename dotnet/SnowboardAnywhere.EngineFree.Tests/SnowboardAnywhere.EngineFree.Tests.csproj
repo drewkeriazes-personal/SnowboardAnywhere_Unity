@@ -36,6 +36,7 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftSpans.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftKit.Surface.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Crowd.Hits.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.Park.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdSounds.cs" />

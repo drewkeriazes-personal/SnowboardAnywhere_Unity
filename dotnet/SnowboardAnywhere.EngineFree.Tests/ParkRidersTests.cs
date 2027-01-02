@@ -262,6 +262,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void RiddenIntoHardNobodyInTheParkLiesOnALanding()
+        {
+            var crowd = On();
+            crowd.Step(1.0 / 30, Watcher(), 1, 0, true);
+            var g = crowd.Riders.First(r => r.Park != null);
+            var player = PlayerAt(g.X + 0.4, g.Y);
+            (player.Vx, player.Vy) = (g.Vx - 12, g.Vy);
+            Assert.That(Crowd.Bump(g, player), Is.True);
+            Assert.That((g.State == CrowdState.Down, player.Crashed), Is.EqualTo((false, 0.0)), "neither, so it is fair");
+            Assert.That(player.LandingShock, Is.GreaterThan(0), "but felt");
+        }
+
+        [Test]
         public void TwoLinesThatMeetOnOneJumpNeverMeetInTheAir()
         {
             _plane = ParkPlane.Falling(Deg);

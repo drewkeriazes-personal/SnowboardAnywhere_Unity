@@ -10,13 +10,13 @@ namespace SnowboardAnywhere.Game.People
     public enum CrowdDensity { Few, Normal, Busy }
 
     /// <summary>
-    /// what a crowd rider is doing: riding its line, giving way to someone below it, stopped at a line's end, or in a park
-    /// (<see cref="ParkRiders"/>) waiting to drop in or in the air
+    /// what a crowd rider is doing: riding its line, giving way to someone below it, stopped at a line's end, in a park
+    /// (<see cref="ParkRiders"/>) waiting to drop in or in the air, or knocked down
     /// </summary>
-    public enum CrowdState { Ride, Yield, Stand, Wait, Air }
+    public enum CrowdState { Ride, Yield, Stand, Wait, Air, Down }
 
     /// <summary>One rider of the crowd: its line and how it rides it, and where it is this frame (pack metres).</summary>
-    public sealed class CrowdRider
+    public sealed partial class CrowdRider
     {
         /// <summary>its own for as long as the crowd lives, whoever else comes and goes</summary>
         public int Id;
@@ -97,8 +97,8 @@ namespace SnowboardAnywhere.Game.People
 
     /// <summary>
     /// Other riders on the runs round the player: a crowd whose size follows the runs in reach (<see cref="CrowdLines"/>),
-    /// spawned out of sight, each a light path follower down its line with turns, a forward look that gives way, and a
-    /// soft bump. Engine-free; <see cref="CrowdView"/> draws it.
+    /// spawned out of sight, each a light path follower down its line with turns, a forward look that gives way, and hits
+    /// with the player. Engine-free; <see cref="CrowdView"/> draws it.
     /// </summary>
     public sealed partial class Crowd
     {
@@ -150,10 +150,6 @@ namespace SnowboardAnywhere.Game.People
         /// or SkateAcc on the flat (pushing along), and brakes no harder than its grip.
         /// </summary>
         public const double BoardPace = 0.92, FastShare = 0.1, FastPace = 1.25, SpeedCap = 13.8, SkateAcc = 0.5;
-        /// <summary>two bodies touch at this distance (2 x Tuning.BodyR, about), within this height (m)</summary>
-        public const double ContactM = 0.85, ContactDz = 1.5;
-        /// <summary>a graze keeps this much of the speed along the rider (Collision.RideCollide's graze)</summary>
-        public const double GrazeKeep = 0.85;
         /// <summary>a line's end joins another line within JoinR that runs on at least JoinRun (m)</summary>
         public const double JoinR = 30, JoinRun = 100;
 
@@ -241,8 +237,8 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>
-        /// One frame: the crowd's size, spawns and drops round the player, every rider moved on, and (live) the player bumped
-        /// softly by any it touches. <paramref name="viewX"/>, <paramref name="viewY"/> is the camera's forward on the map;
+        /// One frame: the crowd's size, spawns and drops round the player, every rider moved on, and (live) the player hit
+        /// by any it touches. <paramref name="viewX"/>, <paramref name="viewY"/> is the camera's forward on the map;
         /// not live (a replay, a rewind, the map, a lift) the crowd moves on but never touches the player.
         /// </summary>
         public void Step(double dt, SimRider player, double viewX, double viewY, bool live)
@@ -256,6 +252,7 @@ namespace SnowboardAnywhere.Game.People
                 _riders.RemoveAll(g => Geom2D.Length(g.X - px, g.Y - py) > DropR); // a teleport's old crowd, before the fill counts it
             }
             _started = true;
+            _riding = live && !warm ? _riding + dt : 0;
             _lastX = px;
             _lastY = py;
             _redrawIn -= dt;
@@ -287,10 +284,11 @@ namespace SnowboardAnywhere.Game.People
                 var g = _riders[i];
                 double d = Geom2D.Length(g.X - px, g.Y - py);
                 bool near = d < PerceiveR;
-                if (g.Park == null) Move(g, dt, near ? player : null);
+                if (g.State == CrowdState.Down) Tumble(g, dt);
+                else if (g.Park == null) Move(g, dt, near ? player : null);
                 else if (!Park.Move(g, dt, near ? player : null, _riders)) LeavePark(g);
-                if (g.State != CrowdState.Air) g.ComeRound(dt, g.Park != null && g.Park.Committed);
-                if (near && live) Bump(g, player);
+                if (g.State != CrowdState.Air && g.State != CrowdState.Down) g.ComeRound(dt, g.Park != null && g.Park.Committed);
+                if (near && live) Meet(g, player, dt);
                 d = Geom2D.Length(g.X - px, g.Y - py);
                 bool done = g.NoPlace || (g.State == CrowdState.Stand && g.StandLeft <= 0);
                 bool gone = d > DropR || (done && !InView(g.X - px, g.Y - py, fx, fy));
@@ -557,34 +555,5 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>how well a skill suits a grade: greens suit the new, blues the middle, blacks the strong</summary>
         public static double Fit(double skill, Grade grade) =>
             grade == Grade.Green ? 1 - 0.6 * skill : grade == Grade.Blue ? 1 - Math.Abs(skill - 0.55) : 1.4 * skill - 0.5;
-
-        /// <summary>
-        /// The player touching a rider: put back at contact distance, the closing part of the speed between them taken out
-        /// and the rest kept at GrazeKeep, as a graze off a trunk; never a crash. The rider slows and steps aside.
-        /// </summary>
-        public static bool Bump(CrowdRider g, SimRider player)
-        {
-            if (!g.Grounded) return false;
-            double dx = player.X - g.X, dy = player.Y - g.Y, d = Geom2D.Length(dx, dy);
-            if (d >= ContactM || Math.Abs(player.Z - g.Z) >= ContactDz) return false;
-            double nx = d > 1e-4 ? dx / d : g.Hy, ny = d > 1e-4 ? dy / d : -g.Hx;
-            player.X = g.X + nx * ContactM;
-            player.Y = g.Y + ny * ContactM;
-            double closing = (player.Vx - g.Vx) * nx + (player.Vy - g.Vy) * ny;
-            if (closing < 0)
-            {
-                player.Vx -= closing * nx;
-                player.Vy -= closing * ny;
-                player.Vx *= GrazeKeep;
-                player.Vy *= GrazeKeep;
-                player.LastHit = "graze";
-                player.HitSpeed = Math.Max(player.HitSpeed, -closing);
-            }
-            if (g.Park != null && g.Park.Committed) return true; // slowed on a run-in he would come down on the knuckle
-            g.Speed *= 0.5;
-            double side = nx * g.Hy - ny * g.Hx; // + when the player is on its right
-            g.AsideTarget = Math.Max(-AsideMax, Math.Min(AsideMax, g.Aside - Math.Sign(side == 0 ? 1 : side) * 2));
-            return true;
-        }
     }
 }
