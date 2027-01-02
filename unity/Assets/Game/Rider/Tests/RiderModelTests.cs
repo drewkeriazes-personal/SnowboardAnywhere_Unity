@@ -332,7 +332,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.LessOrEqual(rig.core.sharedMesh.subMeshCount, (int)M.Skin, "and no gaiter, which goes with the head");
         }
 
-        /// <summary>first person looks over the collar with the head away: a lid meets its lip all round, whatever covers the face</summary>
+        /// <summary>first person looks over the collar, the head away: a lid meets its lip all round, whatever the face wears</summary>
         [Test]
         public void TheCollarIsClosedAtItsLip([Values(FacePiece.Bare, FacePiece.Black, FacePiece.Rainbow)] FacePiece face)
         {

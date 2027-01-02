@@ -174,7 +174,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         public void TheBoardIsNotDrawnOver([Values(24, 29, 45, 60, 85)] float degrees)
         {
             Track(Groove);
-            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck lying on the snow, looked down on by first person
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck lying on the snow
             var o = WorldFrame.Origin;
             SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
             var deck = See(new Vector3(0, 0.004f, 0.2f), degrees, Vector3.forward);

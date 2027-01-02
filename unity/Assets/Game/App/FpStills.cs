@@ -95,6 +95,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Directory.CreateDirectory(_dir);
             Time.captureDeltaTime = 1f / Fps;
+            app.Settings["otherRiders"] = false; // out differently each time, and one could knock him down
             app.OnRide(Mode.free);
             if (!_ownStart && app.PackSlug == Pitch.pack) app.Rides.Modes.GoTo(Pitch.x, Pitch.y, Pitch.heading);
             ShowHud(false);
