@@ -87,8 +87,8 @@ namespace SnowboardAnywhere.Game.App
                 if (near && frame % Every == 0) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{frame:D5}.png"));
             }
             File.WriteAllText(Path.Combine(_dir, "meet.csv"), csv.ToString());
-            Debug.Log($"MateStills: {mates.Meetings - before} meetings in {t:F0} s, {mates.Bails} bails, {mates.Shoves} shoves, {mates.Falls} falls"
-                + $", wrote {_dir}");
+            Debug.Log($"MateStills: {mates.Meetings - before} meetings in {t:F0} s, {mates.Bails} bails, "
+                + $"{mates.Shoves} shoves, {mates.Falls} falls, wrote {_dir}");
             Application.Quit(mates.Meetings > before && mates.Shoves + mates.Falls == 0 ? 0 : 1);
         }
     }
