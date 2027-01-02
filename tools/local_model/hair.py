@@ -154,6 +154,27 @@ def scalp(v, f, rnd, count=26000, under=None):
     return Locks(p, n, length, width, top_comb(p), lift, c, rnd, shape=(1, .95, .45))
 
 
+def long_scalp(v, f, rnd, count=26000):
+    """a longer head of hair: back off the forehead from a parting on his left, over the tops of his ears and down to his collar"""
+    p = scatter(v, f, count, rnd)
+    d = hairline(p)
+    k = (d > 0) & (H.ear(np.column_stack([np.abs(p[:, 0]), p[:, 1:]])) > .002)
+    p, d = p[k], d[k]
+    n = normals(H.head, p, .003)
+    x, y, z = p.T
+    high, back = smoothstep(1.760, 1.805, z), smoothstep(-.02, .07, y)
+    length = (.064 + .030 * high + .006 * back) * (.55 + .45 * smoothstep(0, .016, d))
+    width = .0085 + .0025 * high
+    pick = thinned(p, width * .62)
+    p, n, high, back, length, width, x = (a[pick] for a in (p, n, high, back, length, width, x))
+    part = np.clip((x - .028) / .022, -1, 1)  # none at the parting itself: hair straight back covers it
+    top = np.column_stack([.55 * part, .80 + 0 * x, .05 + 0 * x])
+    side = np.column_stack([0 * x, .62 - .50 * back, -1 + 0 * x])
+    comb = top * high[:, None] + side * (1 - high[:, None])
+    front = smoothstep(-.040, -.075, p[:, 1]) * high
+    return Locks(p, n, length, width, comb, .07 + .05 * high + .26 * front, np.tile(BROWN, (len(p), 1)), rnd, .16, .12, shape=(1, 1, .35))
+
+
 def fringe(v, f, rnd, count=60000, under=None):
     """the short fine hairs along the edge, sparser the further out: it has no line of its own"""
     p = scatter(v, f, count, rnd)

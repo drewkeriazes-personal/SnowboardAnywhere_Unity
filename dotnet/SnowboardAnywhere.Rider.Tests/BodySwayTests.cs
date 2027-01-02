@@ -113,5 +113,37 @@ namespace SnowboardAnywhere.Rider.Tests
             TestContext.WriteLine($"worst change of speed {worst:F4} rad a frame");
             Assert.That(worst, Is.LessThan(0.05f));
         }
+
+        /// <summary>quick turns from side to side and then the stick let go: he stands up from where he is, and never out to a side first</summary>
+        [Test]
+        public void LetGoAfterQuickTurnsHeStandsStraightUp([Values(0.15f, 0.25f, 0.4f, 0.6f)] float every, [Values(0.3f, 0.8f, 1)] float time,
+            [Values(1, 2, 4, 5)] int turns)
+        {
+            const float deep = 1.05f, upright = 0.03f;
+            var s = Leaning(time, 0);
+            var asked = new Follow();
+            for (int turn = 0; turn < turns; turn++)
+                for (float t = Frame; t < every; t += Frame)
+                {
+                    asked.Ease(turn % 2 == 0 ? deep : -deep, 0.09f, Frame, 8, BodySway.Push);
+                    s.Lean(asked.x, 1, Frame);
+                    s.Shoulders(asked.x / deep, Frame);
+                }
+            float least = float.NaN, further = 0, edgeLeast = float.NaN, edgeOut = 0, last = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                asked.Ease(0, 0.09f, Frame, 8, BodySway.Push);
+                float chest = Math.Abs(last = s.Lean(asked.x, 1, Frame) + s.Chest), edge = Math.Abs(s.Shoulders(asked.x / deep, Frame));
+                if (float.IsNaN(least) && Math.Abs(asked.x) > upright) continue; // the turn is still coming up itself
+                least = float.IsNaN(least) ? chest : Math.Min(least, chest);
+                edgeLeast = float.IsNaN(edgeLeast) ? edge : Math.Min(edgeLeast, edge);
+                further = Math.Max(further, chest - least);
+                edgeOut = Math.Max(edgeOut, edge - edgeLeast);
+            }
+            TestContext.WriteLine($"{turns} turns of {every} s, {time} s: his chest {further * 57.3f:F1} deg back out, his shoulders' edge {edgeOut:F2}");
+            Assert.That(further, Is.LessThan(0.035f), "his chest (rad)");
+            Assert.That(edgeOut, Is.LessThan(0.05f), "his shoulders' edge");
+            Assert.That(last, Is.EqualTo(0).Within(0.01f), "upright in the end");
+        }
     }
 }

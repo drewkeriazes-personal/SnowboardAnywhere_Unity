@@ -19,4 +19,4 @@ MonoBehaviour:
   locks: {fileID: 2800000, guid: 9b13d57082bc1d846b634a2a0ef71012, type: 3}
   weave: {fileID: 2800000, guid: 60ce2f50116f4fd5c1a4d1d076a59882, type: 3}
   shader: {fileID: 4800000, guid: d4fd16e00ea1ca84d8a48606ce5e4718, type: 3}
-  weaves: 54.82
+  weaves: 57.34

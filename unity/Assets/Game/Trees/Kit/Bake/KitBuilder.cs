@@ -32,6 +32,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static Rgb Hex(uint h) => new Rgb(Lin((h >> 16 & 255) / 255.0), Lin((h >> 8 & 255) / 255.0), Lin((h & 255) / 255.0));
         public Rgb Lerp(Rgb o, double t) => new Rgb(R + (o.R - R) * t, G + (o.G - G) * t, B + (o.B - B) * t);
         public static Rgb operator *(Rgb a, double k) => new Rgb(a.R * k, a.G * k, a.B * k);
+        public static Rgb operator *(Rgb a, double[] k) => new Rgb(a.R * k[0], a.G * k[1], a.B * k[2]);
     }
 
     /// <summary>

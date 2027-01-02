@@ -14,6 +14,7 @@ struct Tree
     float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
     float stem; // a generated stem's handover draw, 0..1 (TreeGpu.StemDraw); -1 on a detected crown
     float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
+    bool lone; // a conifer on open snow (TreeCell.Lone)
     uint trimBits; // the same 32 bits as packed: an extra kit's own fields
 };
 
@@ -24,13 +25,25 @@ struct Tree
 #define TREE_EXTRA_KITS 21u
 uint TreeExtraKit(TreeGpu g) { return (g.bits >> 16) & 255u; }
 
+// the camera the bands are measured from (also in the shadow pass)
+float3 _TreeLodCam;
+
+#include "TreeLone.hlsl"
+
 Tree UnpackTree(TreeGpu g)
 {
     Tree t;
     t.pos = g.pos;
-    t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32(g.hr >> 16);
+    t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32((g.hr >> 16) & 0x7fffu);
+    t.lone = (g.hr >> 31) != 0u;
     t.yaw = (g.bits & 1023u) * (6.2831853 / 1024.0);
     t.species = (g.bits >> 10) & 15u; t.variant = (g.bits >> 14) & 3u;
+    if (t.species < TREE_EXTRA_SPECIES)
+    {
+        float away = distance(t.pos, _TreeLodCam);
+        float2 grown = t.lone ? TreeLoneGrowth(away) : TreeStandGrowth(away);
+        t.r *= grown.x; t.h *= grown.y;
+    }
     t.thin = ((g.bits >> 16) & 255u) / 256.0;
     t.grow = (g.bits >> 24) / 16.0;
     t.tint = 0.85 + 0.3 / 255.0 * float3(g.tint & 255u, (g.tint >> 8) & 255u, (g.tint >> 16) & 255u);
@@ -77,8 +90,6 @@ float4 TreeNearBand(uint species)
 }
 // past this (m from the camera) a LOD0 tree casts its shadow as LOD1's cones (TreeRenderer.fullCasters)
 float _TreeFullCasters;
-// the camera the bands are measured from (also in the shadow pass)
-float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)
 float _TreeThin;
 float2 _TreeFarEdge, _TreeLeanFar;
@@ -196,7 +207,7 @@ static const float TREE_PAD_K = 0.75;
 // the side of a trunk the snow sticks to: into the calm wind the flakes fall on (FallingSnow.CalmWind), Unity x, z
 static const float2 TREE_WINDWARD = float2(-0.8944272, 0.4472136);
 // from here to there (m from the camera) the pads and the trunks' side turn into the round patches the far trees wear
-static const float2 TREE_PAD_FADE = float2(20.0, 70.0);
+static const float2 TREE_PAD_FADE = float2(90.0, 200.0);
 
 // the round noise n led by the card's snow map a, with k its weight: spread as n is, so as much snow lies (SnowCatch.Blend)
 float TreePadNoise(float n, float a, float k) { return saturate(0.5 + k * (a - 0.5) + sqrt(1.0 - k * k) * (n - 0.5)); }

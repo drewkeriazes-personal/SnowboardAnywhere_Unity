@@ -41,6 +41,7 @@ namespace SnowboardAnywhere.Game.App
         RenderTexture _shot;
         Coroutine _moving;
         bool _leaving;
+        float _black;
 
         public GearScreen Screen { get; }
         /// <summary>the room itself, null while it is shut</summary>
@@ -49,7 +50,9 @@ namespace SnowboardAnywhere.Game.App
         public bool Open { get; private set; }
         /// <summary>the room's camera draws the screen, not the game's</summary>
         public bool Shown { get; private set; }
-        /// <summary>open, faded in and taking the keys</summary>
+        /// <summary>off for the stills: no way in, no tour and no hand in the camera</summary>
+        public bool Directed { get; set; } = true;
+        /// <summary>open and faded in</summary>
         public bool Ready => Open && Shown && _moving == null;
 
         /// <param name="picture">the picked resort's menu still, or null when it has none (the room then takes its own)</param>
@@ -72,6 +75,7 @@ namespace SnowboardAnywhere.Game.App
                 if (Stage?.At(share, app.Settings) is (string row, string value)) Screen.Pick(row, value);
             };
             Screen.dragged = share => Stage?.Turn(-share * DragTurn);
+            Screen.touched = press => Stage != null && Stage.Eye.Director.Touch(press);
             panel.Root.Insert(panel.Root.IndexOf(screens.Toasts.el), Screen.el);
         }
 
@@ -83,10 +87,12 @@ namespace SnowboardAnywhere.Game.App
             _moving = _app.StartCoroutine(Entering());
         }
 
+        /// <summary>from the first frame the room is seen in, faded in or not</summary>
         public void Leave()
         {
-            if (!Ready || _leaving) return;
+            if (!Open || !Shown || _leaving) return;
             _leaving = true;
+            if (_moving != null) _app.StopCoroutine(_moving);
             _moving = _app.StartCoroutine(Leaving());
         }
 
@@ -127,6 +133,7 @@ namespace SnowboardAnywhere.Game.App
             }
             for (int i = 0; i < WarmFrames; i++) yield return null;
             Screen.Panel(true);
+            Stage.Eye.Rolling = Directed;
             for (float t = 0; t < FadeIn; t += Time.unscaledDeltaTime)
             {
                 Fade(1 - t / FadeIn);
@@ -144,11 +151,12 @@ namespace SnowboardAnywhere.Game.App
             yield return null; // a frame each for the two pictures
             foreach (var _ in Stage.Place(View(), mountain, _resort)) yield return null;
             Stage.Dress(_app.Settings, _app.Scene);
+            if (Directed) Stage.Eye.Arrive();
         }
 
         IEnumerator Leaving()
         {
-            for (float t = 0; t < FadeOut; t += Time.unscaledDeltaTime)
+            for (float t = _black * FadeOut; t < FadeOut; t += Time.unscaledDeltaTime)
             {
                 Fade(t / FadeOut);
                 yield return null;
@@ -172,6 +180,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the picture and the sound together: how black it is, 0..1</summary>
         void Fade(float black)
         {
+            _black = black;
             Screen.Black(black);
             var s = _app.Settings;
             Stage.Music = !s.Muted && s.MusicVolume > 0;
@@ -193,6 +202,7 @@ namespace SnowboardAnywhere.Game.App
             SwitchTo(_game);
             Stage.Dispose();
             Stage = null;
+            UnityEngine.Cursor.visible = true;
             if (_shot != null) RenderTexture.ReleaseTemporary(_shot);
             _shot = null;
             if (_app.Scene != null) _app.Scene.LeaveRoom();
@@ -220,8 +230,14 @@ namespace SnowboardAnywhere.Game.App
             if (!Shown || Stage == null) return;
             var pad = Gamepad.current;
             float stick = pad != null ? pad.rightStick.x.ReadUnprocessedValue() : 0;
-            if (Mathf.Abs(stick) > StickDead) Stage.Turn(-stick * StickTurn * dt);
-            Stage.Frame(Mathf.Min(dt, 0.1f));
+            var camera = Stage.Eye;
+            if (Mathf.Abs(stick) > StickDead && !camera.Director.Touch(true)) Stage.Turn(-stick * StickTurn * dt);
+            camera.Lean = MenuNav.lastWasPad || Mouse.current == null ? Vector2.zero
+                : 2 * Mouse.current.position.ReadValue() / new Vector2(UnityEngine.Screen.width, UnityEngine.Screen.height) - Vector2.one;
+            Stage.Frame(Mathf.Min(dt, 0.1f), !Ready || Screen.SheetOpen);
+            Screen.Menu(camera.Director.Menu);
+            UnityEngine.Cursor.visible = !camera.Director.Away;
+            if (Ready) Screen.Black(camera.Director.Dark);
         }
 
         /// <summary>after the ride scene's frame, whose sky may have set its own ambient</summary>
@@ -239,6 +255,7 @@ namespace SnowboardAnywhere.Game.App
             if (Stage == null) return;
             if (Stage.Camera != null) Stage.Dispose();
             Stage = null;
+            UnityEngine.Cursor.visible = true;
             if (_shot != null) RenderTexture.ReleaseTemporary(_shot);
             _shot = null;
         }

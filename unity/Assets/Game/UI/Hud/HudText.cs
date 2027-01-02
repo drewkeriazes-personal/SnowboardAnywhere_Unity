@@ -68,6 +68,10 @@ namespace SnowboardAnywhere.Game.UI
         public bool debug;
         /// <summary>the quiet HUD: no frame rate, position or crowd rows unless `debug`</summary>
         public bool quiet;
+        /// <summary>height, slope and snow have their own readout (<see cref="SnowReadout"/>): the line leaves them out</summary>
+        public bool snowApart;
+        /// <summary>the frame rate has its own setting and label, so the stats row leaves it out</summary>
+        public bool fpsApart;
     }
 
     /// <summary>one run card row: the label, the value, a new personal best</summary>
@@ -127,30 +131,34 @@ namespace SnowboardAnywhere.Game.UI
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {
             var s = new System.Text.StringBuilder();
-            s.Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
+            if (!st.snowApart) s.Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
             // FEAT-053: what the snow is here; on foot, how deep the boots sink in it. FEAT-221: on the board, what it is doing to you
             if (r.IsOnFoot)
                 s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.Snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')
                     .Append(metric ? Units.F(r.Sink * 100, 0) + " cm" : Units.F(r.Sink * 39.37, 0) + " in");
-            else if (r.OnGround && !r.Unstrapped)
+            else if (r.OnGround && !r.Unstrapped && !st.snowApart)
                 s.Append(Gap).Append(Dim(Raw(conditions.conditionsText(r, metric, now))));
             if (r.IsOnFoot)
                 s.Append(Gap).Append(r.Crawling ? "SCRAMBLING" : "ON FOOT");
             if (r.Switch && !r.Unstrapped) s.Append(Gap).Append("SWITCH"); // FEAT-139
             if (!(r.OnGround || r.IsOnFoot)) s.Append(Gap).Append($"AIR {Units.F(r.AirTime, 1)}s");
             if (r.Crashed > 0) s.Append(Gap).Append("CRASH");
+            if (st.snowApart) s.Remove(0, Math.Min(s.Length, Gap.Length)); // what came first is gone
             // FEAT-055: the run so far
             if (stats.active)
-                s.Append('\n').Append(Dim((stats.current != "" ? Raw(stats.current) + Dot : "") +
+                NewRow(s).Append(Dim((stats.current != "" ? Raw(stats.current) + Dot : "") +
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
             if (st.quiet && !st.debug) return s.ToString();
-            s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
-                $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
+            string fps = st.fpsApart && !st.debug ? "" : $"{Units.F(st.fps, 0)} fps{Dot}";
+            NewRow(s).Append(Dim($"{fps}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}" +
+                $"{Dot}cam {st.camMode}{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
             // its own row: the stats row already runs past a narrow screen's edge
             if (st.crowdOn) s.Append('\n').Append(Dim($"riders {st.crowdLive}/{st.crowdTarget} drawn {st.crowdDrawn}"));
             if (st.debug) s.Append('\n').Append(Dim(EdgeLine(r))).Append('\n').Append(Dim(SnowLine(r)));
             return s.ToString();
         }
+
+        static System.Text.StringBuilder NewRow(System.Text.StringBuilder s) => s.Length > 0 ? s.Append('\n') : s;
 
         /// <summary>
         /// BUG-053 -debug: the edge model's numbers for tuning (edge angle, the lateral acceleration it balances, turn radius

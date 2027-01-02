@@ -93,8 +93,11 @@ namespace SnowboardAnywhere.Game.Trees
             // Color(hex).convertSRGBToLinear() converts twice, three's colour management having converted the hex already)
             var top = mix[0];
             foreach (var m in mix) if (m[1] > top[1]) top = m;
-            var c0 = ((Color)ColorOf(TreeSpecies.All[(int)top[0]].Needles[0])).linear.linear * 0.8f;
-            var fills = new[] { new Vector4(c0.r, c0.g, c0.b, 0), new Vector4(0.5f, 0.8f, 0.8f, 0.5f), new Vector4(0.3f, 0.6f, 0.5f, 0.5f) };
+            var main = TreeSpecies.All[(int)top[0]];
+            var c0 = ((Color)ColorOf(main.Needles[0])).linear.linear * 0.8f;
+            var deep = TreeSpecies.NeedleDepth(main.Form);
+            var fills = new[] { new Vector4(c0.r * (float)deep[0], c0.g * (float)deep[1], c0.b * (float)deep[2], 0),
+                new Vector4(0.5f, 0.8f, 0.8f, 0.5f), new Vector4(0.3f, 0.6f, 0.5f, 0.5f) };
             float eye = (float)Clumps.Eye;
             var camPos = new Vector3(0, 200 * Mathf.Sin(eye), -200 * Mathf.Cos(eye));
             var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(camPos, Quaternion.LookRotation(-camPos, Vector3.up), Vector3.one).inverse;
