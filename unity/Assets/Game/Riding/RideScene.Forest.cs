@@ -37,6 +37,9 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public Func<double> RecordingClock { get; set; }
 
+        /// <summary>the ride's spray, which the locals on the run throw their snow into</summary>
+        public Spray Spray => _vfx.Spray;
+
         void BuildForest()
         {
             Session.Trees.Cut = LiftCut.Of(Session.Pack, ShippedContract.Value).Clear; // solid where the forest draws them

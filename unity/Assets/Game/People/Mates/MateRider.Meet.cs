@@ -25,6 +25,9 @@ namespace SnowboardAnywhere.Game.People
         const int Notes = 40;
         /// <summary>a strip this much wider than the one seen is allowed for where the player is heading (s of his way across)</summary>
         const double HeadsS = 0.6;
+        /// <summary>the strip he was riding in is the one up to this many notes ago, and this much past it is a swerve (m)</summary>
+        const int Before = 7;
+        const double SwerveM = 0.8;
         /// <summary>this near the edge of his strip (m) a rider in linked turns is turning back</summary>
         const double Turning = 0.3;
         /// <summary>he makes his mind up about a side from this far back (s at the speed he closes, and m)</summary>
@@ -53,6 +56,12 @@ namespace SnowboardAnywhere.Game.People
         public double Right { get; private set; }
         /// <summary>the side he goes by on: -1 the player's left, 1 his right, 0 none yet</summary>
         public int Side => _side;
+
+        /// <summary>
+        /// the player has left the strip he was riding in a moment ago: what comes of it is his doing. One who holds his line, or
+        /// his rhythm from side to side, never has
+        /// </summary>
+        public bool Swerved { get; private set; }
 
         double _pOff, _pAlong, _pAcross, _pLo, _pHi;
 
@@ -84,15 +93,25 @@ namespace SnowboardAnywhere.Game.People
                 _noteIn = NoteS;
                 _notes[_noted++ % Notes] = _pOff;
             }
-            _pLo = _pHi = _pOff;
-            for (int i = 0; i < Math.Min(_noted, Notes); i++)
-            {
-                _pLo = Math.Min(_pLo, _notes[i]);
-                _pHi = Math.Max(_pHi, _notes[i]);
-            }
+            Strip(0, out _pLo, out _pHi);
+            Strip(Before, out double lo, out double hi);
+            Swerved = _noted > 2 * Before && (_pOff < lo - SwerveM || _pOff > hi + SwerveM);
+            _pLo = Math.Min(_pLo, _pOff);
+            _pHi = Math.Max(_pHi, _pOff);
             double heads = Heads(HeadsS);
             _pLo = Math.Min(_pLo, heads);
             _pHi = Math.Max(_pHi, heads);
+        }
+
+        /// <summary>where across the run the player has been, but for the last `but` notes</summary>
+        void Strip(int but, out double lo, out double hi)
+        {
+            (lo, hi) = (double.PositiveInfinity, double.NegativeInfinity);
+            for (int i = _noted - but - 1; i >= Math.Max(0, _noted - Notes); i--)
+            {
+                lo = Math.Min(lo, _notes[i % Notes]);
+                hi = Math.Max(hi, _notes[i % Notes]);
+            }
         }
 
         /// <summary>
@@ -248,10 +267,13 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>others on the run, the two with him among them: round them, and slower when there is no way round</summary>
         void Dodge(IReadOnlyList<MateRider> mates, IReadOnlyList<CrowdRider> crowd)
         {
-            foreach (var m in mates) if (m != this) Dodge(m.Body.X, m.Body.Y, m.Body.Vx, m.Body.Vy, 1.9);
-            if (crowd == null) return;
-            foreach (var g in crowd)
+            for (int i = 0; i < mates.Count; i++) // by index: foreach over the interface makes garbage every frame
+                if (mates[i] != this) Dodge(mates[i].Body.X, mates[i].Body.Y, mates[i].Body.Vx, mates[i].Body.Vy, 1.9);
+            for (int i = 0; i < (crowd?.Count ?? 0); i++)
+            {
+                var g = crowd[i];
                 if (Math.Abs(g.X - Body.X) < 60 && Math.Abs(g.Y - Body.Y) < 60) Dodge(g.X, g.Y, g.Vx, g.Vy, 2.4);
+            }
         }
 
         void Dodge(double x, double y, double vx, double vy, double wide)

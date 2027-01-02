@@ -6,7 +6,7 @@ using SimRider = SnowboardAnywhere.Sim.Rider;
 namespace SnowboardAnywhere.Game.People
 {
     /// <summary>something one of the three has to say, for the HUD and the whistle that goes with it</summary>
-    public enum MateSay { OnLeft, OnRight, Race, Sorry, Ouch }
+    public enum MateSay { OnLeft, OnRight, Race, Bailed, Sorry, Ouch }
 
     /// <summary>who says what</summary>
     public readonly struct MateCall
@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.People
     public sealed class Mates
     {
         /// <summary>riding time (s) before the first meeting of a ride and between two: a treat, one every few minutes (taste)</summary>
-        const double FirstLeast = 50, FirstMost = 120, NextLeast = 130, NextMost = 270;
+        const double FirstLeast = 35, FirstMost = 90, NextLeast = 90, NextMost = 200;
         /// <summary>a place that did not work out is tried again this much later (s)</summary>
         const double AgainS = 3;
         /// <summary>the chance of one alone, and of two; else all three</summary>
@@ -85,8 +85,9 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>a tester is waiting: meetings come one after the other, by these or (null) whoever</summary>
         public bool Soon { get; set; }
         public Mate? Only { get; set; }
-        /// <summary>meetings started since the ride began, and how the last touch went</summary>
+        /// <summary>since the session began: meetings, and how those that touched the player went (<see cref="MateTouch"/>)</summary>
         public int Meetings { get; private set; }
+        public int Bails { get; private set; }
         public int Shoves { get; private set; }
         public int Falls { get; private set; }
 
@@ -120,7 +121,6 @@ namespace SnowboardAnywhere.Game.People
         {
             _out.Clear();
             _calls.Clear();
-            _hits.Forget();
             _playerLine = null;
             _lastX = double.NaN;
             _nextIn = FirstLeast + (FirstMost - FirstLeast) * _rng.next();
@@ -143,7 +143,7 @@ namespace SnowboardAnywhere.Game.People
             var seen = new MatePlayer(px, py, player.Z, player.Vx, player.Vy, _playerLine, frame != MateFrame.Barred);
             double vl = Geom2D.Length(viewX, viewY);
             var eye = new CrowdEye(_ground, px, py, player.Z, vl > 0 ? viewX / vl : 0, vl > 0 ? viewY / vl : 0);
-            if (live) _hits.Note(dt, player);
+            if (live) _hits.Step(dt);
             for (int i = _out.Count - 1; i >= 0; i--)
             {
                 var m = _out[i];
@@ -173,8 +173,10 @@ namespace SnowboardAnywhere.Game.People
             }
             var touch = _hits.Touch(m, player);
             if (touch == MateTouch.None) return;
-            if (touch == MateTouch.Shove) Shoves++; else Falls++;
-            _calls.Add(new MateCall(m, touch == MateTouch.Shove ? MateSay.Sorry : MateSay.Ouch));
+            if (touch == MateTouch.Bail) Bails++;
+            else if (touch == MateTouch.Shove) Shoves++;
+            else Falls++;
+            _calls.Add(new MateCall(m, touch == MateTouch.Bail ? MateSay.Bailed : touch == MateTouch.Shove ? MateSay.Sorry : MateSay.Ouch));
         }
 
         static void CopySnow(SnowWorld from, SnowWorld to)
@@ -264,8 +266,8 @@ namespace SnowboardAnywhere.Game.People
         void Pick()
         {
             _pick.Clear();
-            foreach (var style in MateStyle.All)
-                if (style.Who != RiddenAs && (Only == null || style.Who == Only)) _pick.Add(style.Who);
+            foreach (var m in _all)
+                if (m.Style.Who != RiddenAs && (Only == null || m.Style.Who == Only)) _pick.Add(m.Style.Who);
             for (int i = _pick.Count - 1; i > 0; i--)
             {
                 int j = (int)(_rng.next() * (i + 1));

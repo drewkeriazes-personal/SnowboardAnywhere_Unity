@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             WorldSlot.LodgeMusic => new SnowBand(60, 6000, 0),
             // each recording swells as somebody goes by; here the place does that
             WorldSlot.RiderPass => new SnowBand(250, 6500, 0.85),
+            // lower than the crowd's hiss: a board with weight on it
+            WorldSlot.MatePass => new SnowBand(160, 5200, 0.8),
             _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "a hit has no band"),
         };
 

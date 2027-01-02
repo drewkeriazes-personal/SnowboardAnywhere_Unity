@@ -181,6 +181,7 @@ namespace SnowboardAnywhere.Game.App
             _perf?.Drive(input);
             _pipeStills?.Drive(input, Session.Rider);
             _pumpStills?.Drive(input, Session.Rider);
+            _mateStills?.Drive(input, Session.Rider, Crowd.Lines);
         }
 
         void IRideHost.HudFrame(float dt) => HudFrame(dt);
@@ -206,6 +207,7 @@ namespace SnowboardAnywhere.Game.App
             if (Crowd == null) return;
             var view = _cam.transform.forward;
             Crowd.Step(dt, Session.Rider, view.x, view.z, live);
+            _mates.Frame(dt, MatesIn(live), Replaying, Crowd.Riders);
             var tracks = _scene.Tracks;
             if (tracks == null) return;
             _crowdWriters.Clear();
@@ -215,8 +217,17 @@ namespace SnowboardAnywhere.Game.App
                     Key = g, X = g.X, Y = g.Y, Vx = g.Vx, Vy = g.Vy, Lean = g.Lean, Skis = g.Skis,
                     Riding = g.OnSnow,
                 });
+            if (!Replaying) _mates.AddWriters(_crowdWriters);
             tracks.LayCrowd(_crowdWriters, Session.Rider.X, Session.Rider.Y);
         }
+        /// <summary>a trial from its start gate on, and Outrun, are the player's alone</summary>
+        MateFrame MatesIn(bool live)
+        {
+            var trial = TrialsOn ? _modes.Trial : null;
+            if (OutrunRunning || _modes.ModeOutrun != null || (trial != null && trial.state != TrialState.idle)) return MateFrame.Barred;
+            return live ? MateFrame.Live : MateFrame.Aside;
+        }
+
         readonly List<CrowdTrackWriter> _crowdWriters = new List<CrowdTrackWriter>();
         void IRideHost.MaintainPeople() => People.Maintain(Session.Rider.X, Session.Rider.Y);
     }
