@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed class SnowReadout
     {
-        public readonly VisualElement el = SpeedReadout.Part("snow");
+        public readonly VisualElement El = SpeedReadout.Part("snow");
         readonly Label _name = SpeedReadout.Words("name"), _doing = SpeedReadout.Words("doing");
         readonly Label _depth = SpeedReadout.Words("depth"), _unit = SpeedReadout.Words("unit");
         readonly Label _slope = SpeedReadout.Words("slope"), _altitude = SpeedReadout.Words("altitude");
@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Game.UI
             words.Add(_name); words.Add(_doing);
             var dial = SpeedReadout.Part("dial");
             dial.Add(_depth); dial.Add(_unit); dial.Add(_slope); dial.Add(_altitude);
-            el.Add(words);
-            el.Add(dial);
+            El.Add(words);
+            El.Add(dial);
             Hide();
         }
 
@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             State.Update(dt, r, metric);
             Shown = State.Name != "";
-            el.style.display = Shown ? DisplayStyle.Flex : DisplayStyle.None;
+            El.style.display = Shown ? DisplayStyle.Flex : DisplayStyle.None;
             SpeedReadout.Set(_name, State.Name);
             SpeedReadout.Set(_doing, State.Doing);
             SpeedReadout.Set(_unit, State.Unit);
@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Game.UI
         public void Hide()
         {
             Shown = false;
-            el.style.display = DisplayStyle.None;
+            El.style.display = DisplayStyle.None;
             State.Clear();
         }
     }

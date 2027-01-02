@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(line);
             el.Add(help);
             el.Add(speed.el);
-            el.Add(snow.el);
+            el.Add(snow.El);
             el.Add(fps);
             el.Add(balance.el);
             el.Add(toast);
@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.UI
             el.RegisterCallback<GeometryChangedEvent>(e =>
             {
                 toast.style.maxWidth = HudSpots.MessageWide(e.newRect.width);
-                snow.el.style.maxWidth = HudSpots.SongWide(e.newRect.width);
+                snow.El.style.maxWidth = HudSpots.SongWide(e.newRect.width);
             });
             Hide();
         }
