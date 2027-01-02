@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Game.UI
                 case FallReason.Catch:
                     string edge = r.Discipline == Discipline.Ski ? "an edge" : r.CatchSide * r.ToeSign > 0 ? "your toe edge" : "your heel edge";
                     return wrong != null ? $"{wrong}, caught {edge}" : $"Caught {edge}";
-                case FallReason.Crash: return wrong ?? (r.LastHit == "wall" ? "Hit something solid" : null);
+                case FallReason.Crash: return wrong ?? (r.LastHit == "wall" ? "Hit something solid" : r.LastHit == "rider" ? "Ran into another rider" : null);
                 default: return null;
             }
         }
