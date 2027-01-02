@@ -485,6 +485,7 @@ namespace SnowboardAnywhere.Game.App
             DualSenseService.Feedback.Stop(); // TS Session dispose: motors and triggers off, the next session starts fresh
             _controls?.Dispose();
             _inputLog?.Dispose();
+            _mates?.Dispose();
             UnityEngine.Object.Destroy(_actions);
         }
     }

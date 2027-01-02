@@ -57,6 +57,8 @@ namespace SnowboardAnywhere.Game.App
                 });
         }
 
+        public void Dispose() => _view.Destroy();
+
         public void Hear(WorldSound world) => _sounds.Step(Mates, world);
 
         static string Line(in MateCall call) => call.By.Style.Name + ": " + call.Say switch

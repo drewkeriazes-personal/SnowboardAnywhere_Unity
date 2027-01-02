@@ -34,16 +34,9 @@ namespace SnowboardAnywhere.Game.People
             _root = new GameObject("Mates").transform;
         }
 
-        /// <summary>how many are shown, for the log and the tests</summary>
-        public int Count { get; private set; }
-
-        /// <summary>the body drawn for him, null until he has been out</summary>
-        public RiderView Body(Mate who) => _drawn[(int)who]?.View;
-
         public void Draw(IReadOnlyList<MateRider> mates, Vector3 eye, float dt)
         {
             _frame++;
-            Count = mates.Count;
             foreach (var d in _drawn) if (d != null) d.Shown = false;
             for (int i = 0; i < mates.Count; i++) Draw(mates[i], eye, dt);
             foreach (var d in _drawn)
@@ -79,7 +72,6 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>nobody shown (the replay viewer, switched off)</summary>
         public void Hide()
         {
-            Count = 0;
             foreach (var d in _drawn) if (d != null && d.View.Group.gameObject.activeSelf) d.View.Group.gameObject.SetActive(false);
         }
 
