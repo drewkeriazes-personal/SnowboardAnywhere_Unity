@@ -15,7 +15,7 @@ from kit_paint import KNIT, LEATHER, MM, PLASTIC, RUBBER, Coat, noise
 from sdf import Loft, capsule, ellipsoid, rbox, smax, smin, smoothstep
 
 NAVY, BLUE, KHAKI, KNEE = (np.array(c) for c in ((.020, .030, .078), (.008, .150, .360), (.215, .150, .078), (.026, .029, .038)))
-LIME, WHITE, PADS = np.array([.40, .58, .070]), np.array([.72, .74, .74]), np.array([.060, .062, .068])
+LIME, PADS = np.array([.40, .58, .070]), np.array([.060, .062, .068])
 TEE, JOGGERS, CHESTNUT, WOOL = (np.array(c) for c in ((.175, .215, .225), (.062, .066, .078), (.235, .100, .038), (.60, .49, .35)))
 VEST, SLEEVE, TAN, SHOE = (np.array(c) for c in ((.016, .017, .019), (.030, .066, .044), (.395, .262, .132), (.120, .078, .048)))
 
@@ -316,15 +316,8 @@ def trousers(p, n):
     return c
 
 
-def helmet_colour(p):
-    """lime, white over the crown"""
-    q = S.head_space(p)
-    k = smoothstep(1.800, 1.803, q[:, 2] + .25 * q[:, 1])
-    return LIME + (WHITE - LIME) * k[:, None]
-
-
 def helmet_paint(p, n):
-    c = dyed(K.helmet, helmet_colour, (.03, .03, .03))(p, n)
+    c = dyed(K.helmet, LIME, (.03, .03, .03))(p, n)
     q = S.head_space(p)
     shell, pads = _helmet_parts()
     soft = pads(q) < np.minimum(shell(q), S.helmet_clip(q))

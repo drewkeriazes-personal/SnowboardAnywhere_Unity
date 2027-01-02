@@ -263,7 +263,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             yield return Boot(true);
             string before = Borrowed();
-            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("game", "second pad"), ("wax", "tool"), ("bolts", "tool") })
+            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("game", "second pad"),
+                ("wax", "tool"), ("bolts", "tool") })
             {
                 RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
                 yield return Enter(_app.Menu.el.Q<Button>("gear-link"));

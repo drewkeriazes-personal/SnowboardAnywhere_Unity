@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// The local in the gear room, at whichever of his scenes this visit found: a beer with the yeti, his desk, a game on the
-    /// floor, or the bench. He is made with the room and goes with it. His model is posed for its scene, so this only breathes, looks and moves his hands;
-    /// what they hold is placed first and the hand brought to it.
+    /// floor, or the bench. He is made with the room and goes with it. His model is posed for its scene, so this only breathes,
+    /// looks and moves his hands; what they hold is placed first and the hand brought to it.
     /// </summary>
     sealed class GearLocal
     {

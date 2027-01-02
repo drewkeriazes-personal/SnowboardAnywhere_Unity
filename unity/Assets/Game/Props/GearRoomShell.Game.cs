@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.Props
             }
             var behind = Coarse(Two ? GamePictures.Slope() : GamePictures.Field());
             Sheet("game screen", TubeWide, TubeTall,
-                PropMaterial.Lit("gear room game", "#000000", 0.3f, 0, null, "#ffffff", behind, bright));
+                PropMaterial.Lit("gear room game", "#000000", 0.9f, 0, null, "#ffffff", behind, bright));
             const float one = Sprite * 1.15f;
             _players[0] = Sheet("game player", one, one, Cut("game player", Two ? GamePictures.Boarder(true) : GamePictures.Hero()));
             if (Two) _players[1] = Sheet("game player", one, one, Cut("game player", GamePictures.Boarder(false)));

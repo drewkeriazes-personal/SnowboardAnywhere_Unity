@@ -118,14 +118,17 @@ namespace SnowboardAnywhere.Game.Local
 
         /// <summary>
         /// what his face does, after his head is turned: the corners of his mouth up and out by `smile` (0..1), which narrows his
-        /// eyes a little, and his brows up by `brows` (-1..1). The model is made with a slight smile already
+        /// eyes a little, and his brows up by `brows` (-1..1). The model is made with a slight smile already, which
+        /// the room's light from over him hides, so he keeps a little more of it than he shows
         /// </summary>
         public void Face(float smile, float brows, float blink)
         {
+            const float atEase = 0.3f;
+            float corners = Mathf.Lerp(atEase, 1, smile);
             Vector3 ahead = Ahead.normalized, right = Vector3.Cross(Root.up, ahead).normalized, up = Vector3.Cross(ahead, right);
             foreach (var (side, out_) in new[] { ("Left", -1), ("Right", 1) })
             {
-                _bones[side + "Mouth"].position += smile * (0.0036f * out_ * right + 0.0062f * up - 0.0016f * ahead);
+                _bones[side + "Mouth"].position += corners * (0.0036f * out_ * right + 0.0062f * up - 0.0016f * ahead);
                 _bones[side + "Brow"].position += 0.0034f * brows * up;
             }
             Blink(Mathf.Max(blink, 0.2f * smile));
