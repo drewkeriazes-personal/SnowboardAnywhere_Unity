@@ -136,6 +136,7 @@ Cloth swing and helper bones are looks, not posing: see `R/ClothChain.cs:19` and
 | Dec 23 | "it didnt feel like my body was pulling the weight of the balance" | The weight moves first, the board answers | #842 |
 | Dec 23 | "it should be more fluid and follow the same rules for the leaning and body weight shifting" | One balance rule across moves | #849 |
 | Dec 23 | "the rider body should recognize how to spin with its torso rotaional axis" | Turn from the trunk, not the whole block | #833 |
+| Jan 1 | "if you go left right left right when you stand up straight the rider leans over and pops out the side before standing up straight" | A body that lags must still come home: test the let-go, not only the turn | #1108 |
 
 No words of his were found on how grabs, landings, crashes or skating **look**. #886 gives the order he wants for skating (slow, bend, unclip, push, clip in, as one smooth motion), but in someone else's wording.
 
