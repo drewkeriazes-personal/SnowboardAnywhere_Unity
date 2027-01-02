@@ -27,15 +27,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var kit = RiderKit.Over(mats);
             if (person != null && kit != mats)
-                foreach (var slot in OwnSlots) RiderKit.Retexture(kit[(int)slot], person.colour, person.normal, person.mask, person.weaves);
+                foreach (var slot in OwnSlots) RiderKit.Retexture(kit[(int)slot], person.Colour, person.Normal, person.Mask, person.Weaves);
             return kit;
         }
 
         Source OwnHead(string mesh)
         {
-            var root = person.file.transform;
-            var r = Array.Find(person.file.GetComponentsInChildren<SkinnedMeshRenderer>(true), m => m.name == mesh);
-            return Import(root, r != null ? r : throw new InvalidDataException($"{person.file.name} has no {mesh}"));
+            var root = person.File.transform;
+            var r = Array.Find(person.File.GetComponentsInChildren<SkinnedMeshRenderer>(true), m => m.name == mesh);
+            return Import(root, r != null ? r : throw new InvalidDataException($"{person.File.name} has no {mesh}"));
         }
 
         /// <summary>the near body's parts and the far one with his head on them in place of the rider's</summary>

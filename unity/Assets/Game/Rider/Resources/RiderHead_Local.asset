@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65ab57449afe3a448babe362e4d4f4f5, type: 3}
   m_Name: RiderHead_Local
   m_EditorClassIdentifier: SnowboardAnywhere.Game.Rider::SnowboardAnywhere.Game.RiderBody.RiderHead
-  file: {fileID: 919132149155446097, guid: ec011edd41ed77e41b3036ccf6cf2c48, type: 3}
-  colour: {fileID: 2800000, guid: 45562af82ad8eea44a0fff3969c94534, type: 3}
-  normal: {fileID: 2800000, guid: b4ce116b912b1454ebb918a1fd444d83, type: 3}
-  mask: {fileID: 2800000, guid: 85c79bbbbdad7064280d4577ffbb75a1, type: 3}
-  weaves: 29
+  File: {fileID: 919132149155446097, guid: ec011edd41ed77e41b3036ccf6cf2c48, type: 3}
+  Colour: {fileID: 2800000, guid: 45562af82ad8eea44a0fff3969c94534, type: 3}
+  Normal: {fileID: 2800000, guid: b4ce116b912b1454ebb918a1fd444d83, type: 3}
+  Mask: {fileID: 2800000, guid: 85c79bbbbdad7064280d4577ffbb75a1, type: 3}
+  Weaves: 29

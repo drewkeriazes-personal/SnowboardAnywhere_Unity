@@ -75,10 +75,10 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             string at = $"Assets/Game/Rider/Resources/{RiderHead.Resource(who)}.asset";
             var head = AssetDatabase.LoadAssetAtPath<RiderHead>(at);
             if (head == null) AssetDatabase.CreateAsset(head = ScriptableObject.CreateInstance<RiderHead>(), at);
-            head.file = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/Rider_{who}.fbx");
-            (head.colour, head.normal, head.mask, head.weaves) = (Map("Color"), Map("Normal"), Map("Mask"), weaves);
+            head.File = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/Rider_{who}.fbx");
+            (head.Colour, head.Normal, head.Mask, head.Weaves) = (Map("Color"), Map("Normal"), Map("Mask"), weaves);
             EditorUtility.SetDirty(head);
-            Debug.Log($"RiderModelImport: {at} loads {(head.file == null ? "(missing)" : head.file.name)}");
+            Debug.Log($"RiderModelImport: {at} loads {(head.File == null ? "(missing)" : head.File.name)}");
         }
 
         /// <summary>write Resources/RiderModels.asset and the people's heads beside it</summary>
