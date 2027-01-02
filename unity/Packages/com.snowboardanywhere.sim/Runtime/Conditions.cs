@@ -21,6 +21,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>smoothing time (s) on the bump size: the slope swings over each bump face</summary>
         const double MOGUL_TAU = 1.5;
 
+        readonly bool _namesSnow;
+        /// <summary><paramref name="namesSnow"/> false: the bumps and the tags alone, for a readout that names the snow itself</summary>
+        public Conditions(bool namesSnow = true) => _namesSnow = namesSnow;
+
         /// <summary>the tags in order, first match wins, at most two shown</summary>
         static readonly (string tag, Func<Rider, bool> when)[] TAGS =
         {
@@ -57,7 +61,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the readout for one instant, no hold; `mogulM` the bump height to name (m), NaN for mogulHeightAt</summary>
-        public static string conditionsNow(Rider r, bool metric, double mogulM = double.NaN)
+        public static string conditionsNow(Rider r, bool metric, double mogulM = double.NaN, bool namesSnow = true)
         {
             if (double.IsNaN(mogulM)) mogulM = mogulHeightAt(r);
             var parts = new List<string>();
@@ -75,7 +79,7 @@ namespace SnowboardAnywhere.Sim
                 double n = metric ? Math.Floor(d * 100 / 5 + 0.5) * 5 : Math.Floor(d * 39.3701 / 2 + 0.5) * 2;
                 if (n > 0) snow += " " + n.ToString(inv) + (metric ? " cm" : " in");
             }
-            parts.Add(snow);
+            if (namesSnow) parts.Add(snow);
             var tags = conditionTags(r);
             if (tags.Count > 0) parts.Add(string.Join(", ", tags));
             return string.Join(" · ", parts);
@@ -100,7 +104,7 @@ namespace SnowboardAnywhere.Sim
             last = now;
             double target = mogulHeightAt(r);
             mogulM = fresh || r.Surface.Moguls < MOGUL_SHOW ? target : mogulM + (target - mogulM) * (1 - Math.Exp(-dt / MOGUL_TAU));
-            string text = conditionsNow(r, metric, mogulM);
+            string text = conditionsNow(r, metric, mogulM, _namesSnow);
             if (fresh || shown == "") { shown = text; pending = ""; return shown; }
             if (text == shown) { pending = ""; return shown; }
             if (text != pending) { pending = text; pendingSince = now; return shown; }

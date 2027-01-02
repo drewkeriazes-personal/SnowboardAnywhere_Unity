@@ -12,6 +12,14 @@ static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
 // the sun and brighten one with the sun behind you
 #define FAR_CROWN_SIDE 0.35
 
+// The share of a far tree's needles under snow at a load, from its baked masks: half is the cover at half a load, full at a whole
+// one. Under the half it follows the near trees' own cover (TreeSnowCovOver), which starts late: a straight line would leave
+// the far forest pale on a day when the trees beside you are dark.
+float TreeFarSnow(float half01, float full, float load)
+{
+    return load < 0.5 ? half01 * pow(saturate(load * 2.0), 2.2) : lerp(half01, full, load * 2.0 - 1.0);
+}
+
 // the mean over many trees of TreeSnowLoad (TreeKit.hlsl) at world height up (m)
 float TreeSnowMean(float up)
 {

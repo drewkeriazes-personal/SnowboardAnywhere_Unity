@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Hud.Tests
             float text = lines * HudSpots.LineHigh + HudSpots.Margin;
             Assert.That(HudSpots.SongBottom(lines, false), Is.GreaterThanOrEqualTo(text).And.LessThan(text + 20));
             Assert.That(HudSpots.SongBottom(lines, true), Is.GreaterThanOrEqualTo(110));
+            Assert.That(HudSpots.SongBottom(lines, false, snow: true), Is.EqualTo(HudSpots.SongBottom(lines, false) + HudSpots.SnowHigh));
         }
 
         [Test]
@@ -57,6 +58,9 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(Px(uss, "#speed", "bottom") + Px(uss, "#speed #gauge", "height"), Is.LessThanOrEqualTo(RideGaugeState.Top + 2));
             Assert.That(Px(uss, "#minimap", "width") + Px(uss, "#minimap", "right"), Is.EqualTo(HudSpots.MapFromRight));
             Assert.That(Px(uss, "#hud", "bottom"), Is.EqualTo(HudSpots.Margin));
+            Assert.That(Px(uss, "#hud-root.snow-shown #hud", "bottom"), Is.EqualTo(HudSpots.Margin + HudSpots.SnowHigh));
+            Assert.That(Px(uss, "#snow", "bottom") + Px(uss, "#snow #words", "height") + Px(uss, "#snow #dial", "height"),
+                Is.LessThanOrEqualTo(HudSpots.Margin + HudSpots.SnowHigh), "the height's text stands clear over the snow");
             Assert.That(Px(uss, "#hud Label", "height"), Is.EqualTo(HudSpots.LineHigh));
             Assert.That(Px(uss, "#hud-root.viewer #speed", "bottom"), Is.EqualTo(HudSpots.OverBar));
         }

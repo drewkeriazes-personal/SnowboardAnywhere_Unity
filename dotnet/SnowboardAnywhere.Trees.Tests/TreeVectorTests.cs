@@ -51,7 +51,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
             var pack = PackReader.Load(dir);
             Assert.That(pack.Meta.Build, Is.EqualTo(fx["build"]), $"{slug}: the pack is not the build the vectors were printed from");
-            return gens[slug] = new TreeGenerator(pack, Contract, liftCut: false); // TS leaves the trees in the lifts' way
+            // TS leaves the trees in the lifts' way, and a lone one narrow
+            return gens[slug] = new TreeGenerator(pack, Contract, liftCut: false, openCrowns: false);
         }
 
         /// <summary>FNV-1a 32 over the bytes, as the generator script</summary>

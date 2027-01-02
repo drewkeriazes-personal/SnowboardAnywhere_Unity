@@ -14,10 +14,12 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>on bumps big enough for the snow's words to name</summary>
         public bool Moguls;
 
-        public static RideMoment Of(Rider r, RunStats stats, in HintState now) => new RideMoment
+        /// <summary>`snowApart`: the snow has its own readout, so a new one is no news for the line</summary>
+        public static RideMoment Of(Rider r, RunStats stats, in HintState now, bool snowApart = false) => new RideMoment
         {
             Speed = r.Speed, OnFoot = now.OnFoot, OnGround = now.OnGround, OnLift = now.OnLift, LiftNearby = now.LiftNearby,
-            Run = stats.active ? stats.current : "", Snow = r.Snow.kind, Moguls = r.Surface.Moguls >= Conditions.MOGUL_SHOW,
+            Run = stats.active ? stats.current : "", Snow = snowApart ? default : r.Snow.kind,
+            Moguls = !snowApart && r.Surface.Moguls >= Conditions.MOGUL_SHOW,
         };
     }
 

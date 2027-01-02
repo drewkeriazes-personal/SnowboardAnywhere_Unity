@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Trees
         public const double Reach = 400;
         /// <summary>m: the ground's slope under each tree comes from heights on this grid</summary>
         public const double SlopeStep = 20;
-        /// <summary>floats per tree in <see cref="Instances"/>: (x, y, height, crown radius), (species, dz/dx, dz/dy, 0)</summary>
+        /// <summary>floats per tree in <see cref="Instances"/>: (x, y, height, crown radius), (species, dz/dx, dz/dy, lone)</summary>
         public const int Floats = 8;
         /// <summary>m past the shadow distance the trees still cast into the shadow map, so a crown's shadow reaching in lands</summary>
         public const float CasterMargin = 20;
@@ -200,6 +200,7 @@ namespace SnowboardAnywhere.Game.Trees
                 o[b + 4] = c.Species[t];
                 o[b + 5] = (float)(((h10 - h00) * (1 - ty) + (h11 - h01) * ty) / SlopeStep);
                 o[b + 6] = (float)(((h01 - h00) * (1 - tx) + (h11 - h10) * tx) / SlopeStep);
+                o[b + 7] = c.Lone[t] ? 1 : 0;
             }
             return o;
         }
