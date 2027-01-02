@@ -10,6 +10,7 @@ using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -105,6 +106,7 @@ namespace SnowboardAnywhere.Game.App
         readonly PipeStills _pipeStills;
         readonly PumpStills _pumpStills;
         readonly MateStills _mateStills;
+        readonly FpStills _fpStills;
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
         readonly RideOverlays _overlays;
@@ -143,6 +145,7 @@ namespace SnowboardAnywhere.Game.App
             _pipeStills = args.PipeStills;
             _pumpStills = args.PumpStills;
             _mateStills = args.MateStills;
+            _fpStills = args.FpStills;
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);
@@ -214,6 +217,7 @@ namespace SnowboardAnywhere.Game.App
             Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount, parks)
             {
                 Enabled = CrowdWanted, Density = CrowdDensitySetting,
+                Fell = g => _scene.Puffs.Emit(g.X, g.Y, g.Z + 0.3, PuffBurst.Tumble),
             };
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;

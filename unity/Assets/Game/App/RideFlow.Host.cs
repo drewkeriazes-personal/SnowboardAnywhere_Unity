@@ -182,6 +182,7 @@ namespace SnowboardAnywhere.Game.App
             _pipeStills?.Drive(input, Session.Rider);
             _pumpStills?.Drive(input, Session.Rider);
             _mateStills?.Drive(input, Session.Rider, Crowd.Lines);
+            _fpStills?.Drive(input);
         }
 
         void IRideHost.HudFrame(float dt) => HudFrame(dt);
@@ -206,6 +207,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Crowd == null) return;
             var view = _cam.transform.forward;
+            Crowd.Gentle = _modes.OnTheClock;
             Crowd.Step(dt, Session.Rider, view.x, view.z, live);
             _mates.Frame(dt, MatesIn(live), Replaying, Crowd.Riders);
             var tracks = _scene.Tracks;

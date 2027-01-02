@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
@@ -47,7 +48,7 @@ namespace SnowboardAnywhere.Game.UI
             }
             bool View(double x, double y, double z, out double nx, out double ny)
             {
-                var v = cam.WorldToViewportPoint(WorldFrame.ToUnity(x, y, z));
+                var v = LensView.Viewport(cam, WorldFrame.ToUnity(x, y, z));
                 nx = v.x * 2 - 1;
                 ny = v.y * 2 - 1;
                 return v.z >= cam.nearClipPlane && v.z <= cam.farClipPlane;

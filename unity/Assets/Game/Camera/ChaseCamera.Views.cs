@@ -143,7 +143,7 @@ namespace SnowboardAnywhere.Game.Cameras
             // the helmet cam is a fixed wide lens; first person opens with speed
             float fov = helmet
                 ? BaseFov + 40
-                : (float)((double)BaseFov + 30 + (SpeedFov ? (double)UnityMath.Min(14, (float)r.Speed * 0.4f) + (tuck ? 3 : 0) : 0)
+                : (float)((double)FpFov + (SpeedFov ? (double)UnityMath.Min(14, (float)r.Speed * 0.4f) + (tuck ? 3 : 0) : 0)
                     - (double)(float)r.LandingShock * 6);
             fovNow = (float)(fovNow + ((double)fov - fovNow) * UnityMath.Min(1, dt * 5));
             return new CameraPose { Aim = CameraAim.Euler, Position = p, Euler = euler, Fov = fovNow };

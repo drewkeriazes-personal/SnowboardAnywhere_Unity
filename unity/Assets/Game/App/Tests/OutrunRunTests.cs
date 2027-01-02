@@ -156,6 +156,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var eat = app.Rides.Eat;
             Assert.True(eat.active, "caught starts the eat sequence");
             float clock0 = 0;
+            app.Scene.Rig.mode = Cameras.CameraMode.fp; // whose curve, torso and lens the eat's picture must not take
             for (int i = 0; i < 60 * 8 && app.Rides.OutrunCard == null; i++) {
                 app.Rides.Step(dt, Script(99));
                 if (i == 0) clock0 = eat.Clock;
@@ -211,6 +212,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(Vector3.ProjectOnPlane(to, Vector3.up).magnitude, Is.InRange(3.6f, 4.7f),
                 $"{at}: 4.3 to 5.2 m out, less the look's 0.6");
             Assert.AreEqual(60f, cam.fieldOfView, 1e-3f, $"{at}: fov");
+            Assert.False(cam.GetComponent<Lens.GoggleLens>().Bend.Bends, $"{at}: a flat picture, whatever he rode in");
             foreach (var r in app.Scene.RiderBody.GetComponentsInChildren<SkinnedMeshRenderer>())
                 Assert.AreNotEqual(UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, r.shadowCastingMode,
                     $"{at}: {r.name} seen, not first person");

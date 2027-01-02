@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var kick = Vector3.down * (ClothLandKick * landRise);
             foreach (var f in Rig.Flaps)
             {
-                if (firstPerson && f.OnCore) { f.Rest(); continue; }
+                if (Unseen(f)) { f.Rest(); continue; }
                 if (reset) continue;
                 var la = f.Parent.InverseTransformDirection(a);
                 if (landRise > 0)

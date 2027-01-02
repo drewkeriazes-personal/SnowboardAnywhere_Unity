@@ -105,6 +105,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 }
                 SetPose(sim, f.rp);
                 view.FirstPerson = firstPerson;
+                view.HelmetCam = f.mode == "helmet";
                 view.Update(sim, f.dt, false, false);
                 if (!at.TryGetValue(i, out var hit)) continue;
                 if (hit.what == "fades") worstFade = Math.Max(worstFade, CompareFades(hit.s, probe, cam, fade, outDir));

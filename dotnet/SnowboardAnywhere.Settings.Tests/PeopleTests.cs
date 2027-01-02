@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Settings.Tests
         static Game.UI.Settings Mine()
         {
             var s = Game.UI.Settings.Defaults();
-            (s.Outfit.Jacket, s.Outfit["face"], s.Outfit["boots"], s.GoggleLens) = ("#123456", "custom", "strapless", "violet");
+            (s.Outfit.Jacket, s.Outfit["face"], s.Outfit["boots"], s.GoggleLens) = ("#123456", "custom", "strapless", "purple");
             return s;
         }
 
@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Settings.Tests
             }
             Model.set(s, body);
             Assert.That((s.Outfit.Jacket, s.Outfit["face"], s.Outfit["boots"], s.GoggleLens, s.Outfit["model"]),
-                Is.EqualTo(("#123456", (object)"custom", (object)"strapless", "violet", (object)body)));
+                Is.EqualTo(("#123456", (object)"custom", (object)"strapless", "purple", (object)body)));
             Model.set(s, body == "v4" ? "original" : "v4");
             Assert.That(s.Outfit.Jacket, Is.EqualTo("#123456"), "and it comes back once");
         }
@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var d = Game.UI.Settings.Defaults();
             Assert.That(Colours(e.Live.Outfit), Is.EqualTo(Colours(d.Outfit)));
             Assert.That(Model.get(e.Live), Is.EqualTo("v4"));
-            Assert.That(e.Live.GoggleLens, Is.EqualTo("violet"), "the lens worn before him: Camera's setting");
+            Assert.That(e.Live.GoggleLens, Is.EqualTo("purple"), "the lens worn before him: Camera's setting");
         }
 
         [Test]

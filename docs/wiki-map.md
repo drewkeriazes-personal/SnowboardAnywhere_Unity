@@ -95,6 +95,8 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The eye camera's keys, P and the menu shot form: `unity/Assets/Game/App/EyeFlow.cs#EyeFlow`, the walk `unity/Assets/Game/World/EyeWalk.cs#EyeWalk`, the files `unity/Assets/Game/App/EyeShotFiles.cs#EyeShotFiles` and `unity/Assets/Game/App/MenuShotFiles.cs#MenuShotFiles`, the form `unity/Assets/Game/UI/MenuShotForm.cs#MenuShotForm`
 - The `-debug` menu take (I / O / L in the replay viewer): `unity/Assets/Game/App/ReplayFlow.cs#SaveTake`, the file and its index.json `unity/Assets/Game/App/TakeFiles.cs#TakeFiles`; the `-lead` knobs `unity/Assets/Game/Rider/LeadTune.cs#LeadTune`
 - What the settings make of the ride scene's look (fov, lens, trees, flakes, sky clock, weather, new snow): `unity/Assets/Game/Riding/SceneLook.cs#SceneLook`
+- First person's lens (how wide, its curve, where the HUD's markers go): `unity/Assets/Game/Lens/Model/FirstPersonLens.cs#FirstPersonLens`, `unity/Assets/Game/Lens/Model/LensCurve.cs#LensCurve`, `unity/Assets/Game/Lens/LensView.cs#LensView`
+- What of his own body first person shows: `unity/Assets/Game/Rider/RiderFirstPerson.cs#RiderView`, `unity/Assets/Game/Rider/RiderRigSewn.cs#RiderRig`
 - The line assist through the baked glade lines (pull, speed check, `-lineAssist`): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/LineAssist.cs#LineAssist`, its walk ahead `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/TreeLines.cs#TreeLines`
 - What holding jump costs (the loaded ollie on the press balance, the flat charge's bleed, the press button's cancel, `-jumpHold`): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/JumpHold.cs#JumpHold`
 - Spins, flips and pops started late, ramp speed and the kicker's launch (`-airTrick`): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/AirTune.cs#AirTune`, used in `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#Jumps`
@@ -121,6 +123,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 ## Sound
 - The board's sounds and the rider's voice (a folder of recordings a slot): the slots `unity/Assets/Game/Audio/Dsp/SoundTakes.cs#FolderOf`, the levels `unity/Assets/Game/Audio/Dsp/BoardMix.cs#Of`, landings `unity/Assets/Game/Audio/Dsp/BoardSound.cs#Lands`, what the rider says `unity/Assets/Game/Audio/Dsp/RiderVoice.cs#Maybe`
 - Sounds with a place on the mountain (side, distance, how many at once): `unity/Assets/Game/Audio/Dsp/WorldSound.cs#Keep`, the slots `unity/Assets/Game/Audio/Dsp/WorldTakes.cs#CarryOf`, the lifts' motors and tower clunks `unity/Assets/Game/Lifts/LiftSounds.cs#Motor`, birds `unity/Assets/Game/Audio/Dsp/Birds.cs#Birds`, lodges `unity/Assets/Game/Buildings/LodgeSounds.cs#LodgeSounds`, other riders `unity/Assets/Game/People/CrowdSounds.cs#CrowdSounds`
+- Recording the rider's voice: `tools/ride_sounds/booth/booth.mjs#voiceLevel`, its slots and cutting `tools/ride_sounds/booth/takes.mjs#SLOTS`
 - Hearing them outside the game: `tools/ride_sounds/listen.py#measure`, the clips in `docs/compare/unity/audio/ride/`
 
 ## Build it (the maintainer's resort search and builds)

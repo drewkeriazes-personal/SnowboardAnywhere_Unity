@@ -226,7 +226,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
             if (r.Crashed > 0 && Ragdoll && !seated)
             {
-                if (!Tumble.active) Tumble.Start(Rig, r);
+                if (!Tumble.active)
+                {
+                    Tumble.Start(Rig, r);
+                    ShowFirstPerson();
+                }
                 Tumble.Update(Rig, r, dt);
                 return;
             }
@@ -234,6 +238,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 // the bones ease back from the ragdoll in Recover; the pose eases on from where it was before the crash
                 Tumble.Stop(Rig);
+                ShowFirstPerson();
                 Blend.Clear();
                 balance.Reset();
                 ResetLanding();

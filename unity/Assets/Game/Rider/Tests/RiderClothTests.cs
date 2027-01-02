@@ -205,11 +205,31 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var view = View();
             view.FirstPerson = true;
             Run(view, r, 0.5f);
-            Assert.True(Hem(view).All(AtRest), "the hidden torso's hem is held at rest");
+            Assert.True(Hem(view).Any(f => !AtRest(f)), "the hem, in view on the torso, swings");
+            Assert.True(Cuffs(view).Any(f => !AtRest(f)), "and the cuffs");
+            view.HelmetCam = true;
+            Run(view, r, 0.5f);
+            Assert.True(Hem(view).All(AtRest), "the helmet cam's hidden torso's hem is held at rest");
             Assert.True(Cuffs(view).Any(f => !AtRest(f)), "the cuffs, in view, swing");
-            view.FirstPerson = false;
+            view.FirstPerson = view.HelmetCam = false;
             view.Update(r, Dt, false, false);
-            Assert.Less(Hem(view).Max(Off), 0.01f, "leaving first person, the hem starts from rest");
+            Assert.Less(Hem(view).Max(Off), 0.01f, "leaving it, the hem starts from rest");
+        }
+
+        [TestCase(RiderModel.Original)]
+        [TestCase(RiderModel.V4)]
+        public void TheHoodHidesWithTheHeadAndRests(RiderModel model)
+        {
+            var r = Held();
+            r.LateralG = 1;
+            var view = View(new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Hoodie, BottomFit.Baggy, model: model));
+            var hood = view.Rig.Flaps.Where(f => f.Parent == view.Rig[B.Spine2]).ToList();
+            Assert.AreEqual(1, hood.Count, "one hood");
+            Run(view, r, 0.5f);
+            Assert.False(AtRest(hood[0]), "it swings in the chase view");
+            view.FirstPerson = true;
+            Run(view, r, 0.5f);
+            Assert.True(AtRest(hood[0]), "and is held at rest in first person, where it is not seen");
         }
 
         [Test]

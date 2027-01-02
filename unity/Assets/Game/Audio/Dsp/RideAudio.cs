@@ -158,6 +158,17 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Burst(FilterType.bandpass, 700 + 500 * k, 0.12, 0.04 + 0.05 * k, 3);
         }
 
+        /// <summary>TS's, for the parity tests: with recordings the board digs in (<see cref="BoardFrame.Give"/>)</summary>
+        void Creaks(IRideSounds r, bool onSnow, double dt)
+        {
+            creakT -= dt;
+            double ck = onSnow ? BoardSound.Strain(r) : 0;
+            if (ck > 0 && creakT <= 0) { creakT = 0.45 - 0.25 * ck + random() * 0.12; Creak(ck); }
+            double tip = r.tipping;
+            // the board gives under him from the amber on, quicker and harder as he goes
+            if (tip > 0 && creakT <= 0) { creakT = 0.5 - 0.38 * tip + random() * 0.08; Creak(1.5 * tip); }
+        }
+
         static readonly double[,] CrashThump = { { 110, 0.55, 1.0 }, { 130, 0.5, 0.95 }, { 95, 0.6, 1.0 } };
         static readonly double[,] GrazeThump = { { 420, 0.16, 0.4 }, { 380, 0.18, 0.4 }, { 460, 0.15, 0.38 } };
         static readonly double[,] PuffThump = { { 220, 0.22, 0.3 }, { 190, 0.25, 0.32 }, { 250, 0.2, 0.28 } };
@@ -453,7 +464,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double scrub = Math.Max(r.skid, r.scrape);
             Lerp(G(Synth.L.skidL), layers ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
-            if (r.grind is JibType jib) Grind(jib, spd, r.scrape, r.tipping, dt); else RockScrape(r, onSnow, dt);
+            // about to come off a rail, the recorded board scrapes where TS's creaks
+            if (r.grind is JibType jib) Grind(jib, spd, Recorded ? Math.Max(r.scrape, r.tipping) : r.scrape, r.tipping, dt);
+            else RockScrape(r, onSnow, dt);
             // wind
             double windV = Recorded ? 0 : (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
@@ -489,12 +502,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (r.lastHit == "ramp") Ramp();
             else if (r.lastHit == "graze") Thump(GrazeThump);
             brushT -= dt;
-            creakT -= dt;
-            double pb = r.pressing && onSnow ? Math.Abs(r.pressBalance) : 0;
-            if (pb > 0.65 && creakT <= 0) { double ck = Math.Min(1, (pb - 0.65) / 0.35); creakT = 0.45 - 0.25 * ck + random() * 0.12; Creak(ck); }
-            double tip = r.tipping;
-            // the board gives under him from the amber on, quicker and harder as he goes
-            if (tip > 0 && creakT <= 0) { creakT = 0.5 - 0.38 * tip + random() * 0.08; Creak(1.5 * tip); }
+            if (!Recorded) Creaks(r, onSnow, dt);
             double shrub = onSnow && spd > 1.5 ? s.Shrub : 0;
             if (spd > 1.5) shrub = Math.Max(shrub, Boughs); // a crown is brushed in the air too
             Boughs = 0;

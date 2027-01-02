@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (all) RideCamera.StartMode = look.StartCamera;
             if (what == "camera" || what == "reset") RideCamera.SetMode(look.StartCamera);
             _fov = look.Fov;
+            ApplyFpLens();
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
             _fpShake = look.FpShake;
@@ -150,6 +151,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "farRock": TerrainRelief.SetFarRock(WinterRockMap.Parse(_options.FarRock)); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
+                case "fpLens": ApplyFpLens(); break;
                 case "grindCam": RideCamera.GrindView = GrindCamOption(); break;
                 case "lead": ApplyLead(); break;
             }

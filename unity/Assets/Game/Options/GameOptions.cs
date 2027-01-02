@@ -97,6 +97,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pumpStills", OptionKind.Text, false,
                 "with -pumpTest: ride the rollers by script in the chase camera and in first person, by himself and with the squat timed, "
                 + "save the ride over them and a row per frame into this folder, and quit"),
+            new OptionSpec("fpStills", OptionKind.Text, false,
+                "save first person looking ahead, down and behind, riding, tucked, carving and in the air, on both riders, board and "
+                + "skis, with the lens and without, at 16:9 and 21:9, into this folder, and quit"),
             new OptionSpec("gaugeStills", OptionKind.Text, false,
                 "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
             new OptionSpec("meet", OptionKind.FlagOrText, false,
@@ -142,6 +145,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("closeCam", OptionKind.Text, true,
                 "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,side=0,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
                 + "(any subset, metres; Cameras.Framing)"),
+            new OptionSpec("fpLens", OptionKind.Text, true,
+                "first person's lens over its setting, e.g. fov=122,curve=0.4 (either or both: degrees corner to corner, 90 to 130; the "
+                + "curve 0 flat to 1; Lens.FirstPersonLens)"),
             new OptionSpec("grindCam", OptionKind.Text, true,
                 "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
                 + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
@@ -469,6 +475,7 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the run the test rollers go down: "" when bare (the longest with room), null when absent</summary>
         public string PumpTest => Text("pumpTest");
         public string PumpStills => Text("pumpStills");
+        public string FpStills => Text("fpStills");
         public string GaugeStills => Text("gaugeStills");
         /// <summary>who of the fast locals is to come soon: "" when bare (anybody), null when absent</summary>
         public string Meet => Text("meet");
@@ -498,6 +505,8 @@ namespace SnowboardAnywhere.Game.Options
         public string Wind => Text("wind");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string CloseCam => Text("closeCam");
+        /// <summary>as given; Lens.FirstPersonLens.Parse reads it</summary>
+        public string FpLens => Text("fpLens");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string GrindCam => Text("grindCam");
         /// <summary>as given; RiderBody.LeadTune.Parse reads it</summary>

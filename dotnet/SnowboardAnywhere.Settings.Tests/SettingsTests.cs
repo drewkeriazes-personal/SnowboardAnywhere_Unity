@@ -28,15 +28,15 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "mates", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps", "rideInfo" };
+            "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "fpFov", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps", "rideInfo" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "gameplay/Time trial", "gameplay/Tips", "graphics/Display" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
-        /// a setting of Unity's own, or a season that also buries the rock</summary>
+        /// a setting of Unity's own (first person's view beside the chase view's), or a season that also buries the rock</summary>
         static readonly string[] OwnDesc =
-            { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion", "quality", "pixelRatio", "month" };
+            { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion", "quality", "pixelRatio", "month", "fov" };
         /// <summary>Unity has a real screen resolution, so TS's Resolution says what it is: the render scale against it</summary>
         static readonly Dictionary<string, string> OwnLabel = new Dictionary<string, string> { ["pixelRatio"] = "Render scale" };
 
@@ -234,6 +234,27 @@ namespace SnowboardAnywhere.Settings.Tests
             StringAssert.Contains("Reduce motion", row.note(s));
         }
 
+        /// <summary>Camera > First person field of view: the smart glasses' 122 degrees until moved, saved, and held to its range</summary>
+        [Test]
+        public void FirstPersonHasItsOwnFieldOfView()
+        {
+            var rows = SettingsRows.SECTIONS.Single(x => x.rows.Any(r => r.id == "fpFov")).rows.ToList();
+            var row = rows.Single(r => r.id == "fpFov");
+            Assert.AreEqual(rows.FindIndex(r => r.id == "fov") + 1, rows.IndexOf(row), "right under the chase view's");
+            var s = Game.UI.Settings.Defaults();
+            Assert.False(s.json.Contains("fpFov"), "not in TS's defaults");
+            Assert.AreEqual(122.0, row.get(s), "an old save has none");
+            row.set(s, 100.0);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(100.0, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            foreach (var (edit, held) in new[] { (500.0, 130.0), (10.0, 90.0), (-5.0, 122.0) })
+            {
+                s["fpFov"] = edit; // by hand
+                Assert.AreEqual(held, SettingsRows.FpFov(s));
+            }
+        }
+
         [Test]
         public void CategoriesAreTs()
         {
@@ -423,6 +444,7 @@ namespace SnowboardAnywhere.Settings.Tests
                     if (r.kind == RowKind.toggle) nv = !(v is bool b && b);
                     else if (r.kind == RowKind.slider) nv = Math.Abs((double)v - r.min) > 1e-9 ? r.min : r.max;
                     else if (r.kind == RowKind.color) nv = "#123456";
+                    else if (r.id == "outfit.model") nv = "original"; // not a person: he brings his own outfit, below
                     else { var o = r.opts(s); nv = o[(SettingsRows.IndexOf(o, v) + 1) % o.Length].v; }
                     r.set(s, nv);
                     want[r.id] = SettingsRows.Str(nv);
@@ -430,8 +452,21 @@ namespace SnowboardAnywhere.Settings.Tests
                 Assert.Greater(want.Count, 60);
                 s.Save(new FileSaveStore(dir));
                 var back = Game.UI.Settings.Load(new FileSaveStore(dir));
-                foreach (var kv in want) Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key);
+                void AllAsWanted(string when)
+                {
+                    foreach (var kv in want)
+                        Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key + when);
+                }
+                AllAsWanted("");
                 Assert.AreEqual(s.json, back.json);
+                // a person's own outfit and lens go over the player's, through a save, and every row is the player's again after him
+                var model = SettingsRows.ById("outfit.model");
+                model.set(back, "local");
+                back.Save(new FileSaveStore(dir));
+                back = Game.UI.Settings.Load(new FileSaveStore(dir));
+                Assert.AreEqual(("local", RiderPeople.Of(RiderModel.Local).Lens), (model.get(back), back.GoggleLens));
+                model.set(back, want["outfit.model"]);
+                AllAsWanted(" after riding as a person");
                 // the key and controller slots
                 var keys = back.KeyMap["left"];
                 keys[0] = "KeyJ";

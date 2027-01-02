@@ -79,6 +79,32 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(knocks.Select(k => k.rate).Distinct().Count(), Is.EqualTo(12), "nor at the same pitch");
         }
 
+        /// <summary>a press or a rail about to go is heard in the board's own scrape, rising all the way, never as a tone</summary>
+        [Test]
+        public void LosingABalanceScrapesHarderAndNeverBeeps(
+            [Values(BoardSlot.Groomed, BoardSlot.Powder, BoardSlot.Ice)] BoardSlot snow, [Values] bool rail)
+        {
+            var audio = Audio();
+            var r = On(snow, 8);
+            if (rail) r.grind = JibType.Rail;
+            var slot = snow == BoardSlot.Powder ? BoardSlot.PowderPush : BoardSlot.Brake;
+            float Heard() => rail ? audio.synth.p[Synth.SGAIN + Synth.SKID] : Level(audio, slot);
+            Ride(audio, r, 1);
+            audio.log.Clear();
+            float was = Heard();
+            foreach (double tip in new[] { 0.3, 0.6, 1 })
+            {
+                r.tipping = tip;
+                Ride(audio, r, 1);
+                Assert.That(Heard(), Is.GreaterThan(was + 0.02f), $"at {tip}");
+                was = Heard();
+            }
+            Assert.That(audio.log, Is.Empty, "no creak");
+            r.tipping = 0;
+            Ride(audio, r, 1);
+            Assert.That(Heard(), Is.LessThan(0.01f), "he has it back");
+        }
+
         [Test]
         public void GettingOnAndOffALiftPlaysRecordingsAndNeverBeeps()
         {

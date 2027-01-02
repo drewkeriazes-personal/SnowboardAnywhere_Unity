@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var root = new GameObject("split check");
             made.Add(root);
-            var view = new RiderView(root.transform) { FirstPerson = true };
+            var view = new RiderView(root.transform) { FirstPerson = true, HelmetCam = true };
             view.Rig[B.LeftArm].localRotation = Quaternion.Euler(0, 0, 40); // a pose the copy must keep
             var top = view.SplitCopy(RiderHalf.Top, root.transform, out var topGrip);
             var legs = view.SplitCopy(RiderHalf.Legs, root.transform, out var legsGrip);
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             {
                 var t = Part(top, live);
                 Assert.True(t.enabled, $"{live.name} on the top half");
-                Assert.AreEqual(ShadowCastingMode.On, t.shadowCastingMode, $"{live.name} drawn, though the catch was in first person");
+                Assert.AreEqual(ShadowCastingMode.On, t.shadowCastingMode, $"{live.name} drawn, though the catch was in the helmet cam");
                 Assert.False(Part(legs, live).enabled, $"{live.name} off on the legs");
                 Assert.AreEqual(ShadowCastingMode.ShadowsOnly, live.shadowCastingMode, $"the live {live.name} untouched");
             }
