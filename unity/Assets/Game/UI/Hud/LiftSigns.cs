@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -53,7 +54,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             _time += dt;
             if (!visible || cam == null || !(size.x > 0 && size.y > 0)) { Hide(); return; } // off, or the HUD not laid out yet
-            // a sign of k m at view depth z is k / (2 z tan(fov / 2)) of the view's height, as a three.js sprite
+            // a sign of k m at view depth z is k / (2 z tan(fov / 2)) of the view's height, as a three.js sprite, before the lens's zoom
             double pxPerMetreDepth = size.y / (2 * Math.Tan(cam.fieldOfView * 0.5 * Math.PI / 180));
             Pulsing = null;
             ShownCount = 0;
@@ -64,7 +65,7 @@ namespace SnowboardAnywhere.Game.UI
                 var b = l.bottom;
                 double d = Geom2D.Length(b[0] - riderX, b[1] - riderY);
                 double z = b[2] + LiftSignLook.Height + LiftSignLook.Bob(_time, b[0]);
-                var v = cam.WorldToViewportPoint(WorldFrame.ToUnity(b[0], b[1], z));
+                var v = LensView.Viewport(cam, WorldFrame.ToUnity(b[0], b[1], z), out float zoom);
                 if (!LiftSignLook.Shown(d) || v.z <= cam.nearClipPlane) // out of range, or behind the camera
                 {
                     s.style.display = DisplayStyle.None;
@@ -73,7 +74,8 @@ namespace SnowboardAnywhere.Game.UI
                 bool on = l == boardable;
                 s.style.left = v.x * size.x;
                 s.style.top = (1 - v.y) * size.y;
-                s.style.scale = new Scale(Vector2.one * (float)(LiftSignLook.Size(d, on, _time) * pxPerMetreDepth / v.z / CanvasHeight));
+                float px = (float)(LiftSignLook.Size(d, on, _time) * pxPerMetreDepth * zoom / v.z);
+                s.style.scale = new Scale(Vector2.one * px / CanvasHeight);
                 s.style.opacity = (float)LiftSignLook.Opacity(on);
                 s.style.display = DisplayStyle.Flex;
                 ShownCount++;

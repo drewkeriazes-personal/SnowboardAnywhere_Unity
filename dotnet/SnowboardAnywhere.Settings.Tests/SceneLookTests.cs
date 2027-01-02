@@ -21,6 +21,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var l = SceneLook.Of(S(), None, null);
             Assert.AreEqual(CameraMode.chase, l.StartCamera);
             Assert.AreEqual(68f, l.Fov);
+            Assert.AreEqual(122.0, l.FpFov);
             Assert.AreEqual("rose", l.Lens);
             Assert.AreEqual(0.6f, l.TreeDensity);
             Assert.True(l.Deform);
@@ -34,6 +35,16 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(SnowDay.mid, l.Day);
             Assert.AreEqual(0, l.NewSnow);
             Assert.AreEqual(0.8f, l.BodySway);
+        }
+
+        [Test]
+        public void EachFieldOfViewMovesItsOwnCamera()
+        {
+            var s = S();
+            s["fov"] = 90.0;
+            s["fpFov"] = 110.0;
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual((90f, 110.0), (l.Fov, l.FpFov));
         }
 
         [Test]

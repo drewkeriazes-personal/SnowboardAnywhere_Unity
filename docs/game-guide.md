@@ -219,8 +219,10 @@ C (D-pad up) cycles chase, close, far, cinematic, first person, helmet cam and f
 
 1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast; on a controller the sticks, L2 / R2 down / up, L3 fast.
 2. G (R3) looks behind, in every camera. Alt, the right mouse button or the right stick look around. A click in first person or free fly locks the mouse to look.
-3. Settings > Camera holds the start camera, Field of view and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
+3. Settings > Camera holds the start camera, Field of view (the chase cameras'), First person field of view (90 to 130 degrees corner to corner, 122 to start with) and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
 4. Camera shake, speed lines, Widen view with speed and first person shake start off, and the goggle frame barely shows (the lens tint stays); turn them on under Camera.
+
+**First person** sees like the camera in a pair of smart glasses: wide, with the picture curving a little toward its edges. Look down and you see your own jacket, arms, legs and board.
 
 **Goggle lens.** First person looks through the lens set in Settings > Camera > Goggle lens; the helmet cam is untinted. In flat light (a storm most of all, less so overcast and deep shade) the snow's bumps, rollers and dips are hard to see. A warm lens (Rose, Orange, Yellow) cuts the blue and brings their shape back, Yellow most of all in a storm. The mirrored lenses (Green, Blue, Purple) darken the view for sunny days, Clear is for night, and Auto picks one for the weather and the time of day. Lens strength scales the effect. Look toward the sun and a tinted lens catches a faint glare; it goes when a tree, a ridge or a cloud is in front of the sun. Your rider wears the same lens, and the outfit presets each come with one.
 

@@ -79,6 +79,31 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual(15 + (68 - 15) * Math.Min(1, Dt * 4), next.Fov, 1e-4, "eases from 15, not from its last pose");
         }
 
+        /// <summary>first person has a lens of its own; the camera on the helmet is still 40 degrees past the chase view</summary>
+        [Test]
+        public void FirstPersonsFovIsItsOwn()
+        {
+            float Settled(CameraMode mode, float baseFov, float fpFov, bool speedFov = false)
+            {
+                var p = new Plane();
+                var cam = new ChaseCamera(p, () => 0.5f) { Mode = mode, BaseFov = baseFov, FpFov = fpFov, SpeedFov = speedFov };
+                cam.Snap(70);
+                CameraPose pose = default;
+                for (int i = 0; i < 300; i++)
+                {
+                    p.Rider.Update(Dt, new Sim.Input());
+                    pose = cam.Update(Dt, default, i == 0 ? 70 : pose.Fov);
+                }
+                return pose.Fov;
+            }
+            Assert.AreEqual(83, Settled(CameraMode.fp, 68, 83), 0.5);
+            Assert.AreEqual(83, Settled(CameraMode.fp, 95, 83), 0.5, "the chase setting leaves it alone");
+            Assert.AreEqual(95, Settled(CameraMode.fp, 68, 95), 0.5, "its own moves it, and the boost and zoom in it");
+            Assert.Greater(Settled(CameraMode.fp, 68, 83, speedFov: true), 86, "and speed still widens it");
+            Assert.AreEqual(108, Settled(CameraMode.helmet, 68, 83), 0.5);
+            Assert.AreEqual(108, Settled(CameraMode.helmet, 68, 95), 0.5, "the helmet cam keeps TS's");
+        }
+
         [Test]
         public void ARiderPosedForTheFrameIsPutBackEvenWhenTheFrameThrows()
         {

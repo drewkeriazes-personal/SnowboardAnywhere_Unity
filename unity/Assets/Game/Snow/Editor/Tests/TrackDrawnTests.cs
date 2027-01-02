@@ -171,15 +171,28 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         }
 
         [Test]
-        public void TheBoardIsNotDrawnOver([Values(24, 29)] float degrees)
+        public void TheBoardIsNotDrawnOver([Values(24, 29, 45, 60, 85)] float degrees)
         {
             Track(Groove);
-            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck low in the snow
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, BoardHalf); // a deck lying on the snow
             var o = WorldFrame.Origin;
             SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
             var deck = See(new Vector3(0, 0.004f, 0.2f), degrees, Vector3.forward);
             Assert.That((deck.g > 0.9f, deck.b < 0.01f), Is.EqualTo((true, true)), $"the deck: {deck}");
             AssertTrack(See(new Vector3(0, 0, -0.1f), degrees, Vector3.forward));
+        }
+
+        /// <summary>a wide board's nose, 2 cm out past the waist the track is kept clear of in the chase cameras</summary>
+        [Test]
+        public void NorIsAWideNoseLookedDownOn([Values(60, 85)] float degrees)
+        {
+            const float nose = 0.1525f;
+            Track(Groove, half: nose);
+            Sheet(Color.green, new[] { (0.004f, 0f), (0.004f, 1.55f) }, nose);
+            var o = WorldFrame.Origin;
+            SnowTracks.SetBoard(new Rider(null, null) { X = o.x, Y = o.y + 0.775, Z = o.z });
+            var edge = See(new Vector3(0.145f, 0.004f, 0.5f), degrees, Vector3.forward);
+            Assert.That((edge.g > 0.9f, edge.b < 0.01f), Is.EqualTo((true, true)), $"the nose's edge: {edge}");
         }
 
         [Test]

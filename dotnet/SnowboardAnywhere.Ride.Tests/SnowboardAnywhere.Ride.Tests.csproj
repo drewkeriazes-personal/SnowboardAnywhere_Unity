@@ -44,6 +44,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Sway.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.FirstPerson.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Boards.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
@@ -56,6 +57,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/ILiftPickerView.cs" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Lens/SnowboardAnywhere.Lens.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sky/SnowboardAnywhere.Sky.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />

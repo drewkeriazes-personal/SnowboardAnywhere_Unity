@@ -102,6 +102,17 @@ namespace SnowboardAnywhere.Game.App.Tests
             o.Reset("nogoggleglare");
             Check(lens.Glare, "reset nogoggleglare");
 
+            // first person's lens, off and back to the setting's
+            float curve = lens.Curve;
+            Set(o, "-fpLens", "curve=0");
+            yield return null;
+            yield return null;
+            Check(curve > 0 && lens.Curve == 0, $"-fpLens curve=0 (curve {curve} to {lens.Curve})");
+            o.Reset("fpLens");
+            yield return null;
+            yield return null;
+            Check(lens.Curve == curve, $"reset fpLens (curve {lens.Curve})");
+
             // the lens: live, then a Goggle lens pick ends it
             Set(o, "-lens", "yellow");
             Check(lens.Setting == "yellow", $"-lens yellow (got {lens.Setting})");

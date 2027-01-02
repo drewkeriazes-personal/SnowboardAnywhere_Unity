@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// below it, lower and wider by the fit, its sides swinging with the thighs; baggy drops the crotch. The rings below
         /// the hips hang on the hem's cloth chains, from the ring at the hips
         /// </summary>
-        void Torso(RigMesh coreM, float hip, float sp2)
+        void Torso(RigMesh coreM, RigMesh headM, float hip, float sp2)
         {
             var fit = Look.Fit;
             float t = fit.Torso, crotch = fit.DropCrotch ? 0.16f : 0.11f;
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (drop > 0) rings.Add(On(Mark(R(mid.y, mid.rx, mid.rz, 0, (B.Hips, 1)), sway: 0.4f, split: 0.25f), upper));
             rings.Add(On(Mark(R(hem.y, hem.rx, hem.rz, 0, (B.Hips, 1)), sway: 1, split: drop > 0 ? 0.4f : 0.25f), free));
             coreM.Add((int)M.Jacket, RigMesh.Tube(rings.ConvertAll(Top).ToArray()));
-            if (fit.Hood) coreM.Add((int)M.Jacket, HoodBump(sp2));
+            if (fit.Hood) headM.Add((int)M.Jacket, HoodBump(sp2)); // first person hides it with the head
         }
 
         /// <summary>
@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             const float r = 0.085f, half = 0.8f * r;
             var at = new Vector3(0, sp2 + 0.17f, 0.1f);
-            var seg = Chain(B.Spine2, true, at + new Vector3(0, half, 0), at, at - new Vector3(0, half, 0));
+            var seg = Chain(B.Spine2, Part.Head, at + new Vector3(0, half, 0), at, at - new Vector3(0, half, 0));
             var p = RigMesh.Sphere(r, 12, 8).Scale(new Vector3(1.1f, 0.8f, 0.7f));
             var free = new List<float>();
             foreach (var v in p.pos)
@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 float u = BindY(U), k = BindY(Kn), an = BindY(Ft), x = BindX(U);
                 // the cuff hangs on a chain down the shin's middle, from below the knee
-                var seg = Chain(Kn, false, new Vector3(x, k - 0.09f, 0), new Vector3(x, an + 0.16f, 0), new Vector3(x, an + 0.08f, 0));
+                var seg = Chain(Kn, Part.Limbs, new Vector3(x, k - 0.09f, 0), new Vector3(x, an + 0.16f, 0), new Vector3(x, an + 0.08f, 0));
                 var rings = new List<RigMesh.Ring> {
                     Mark(R(u + 0.07f, 0.09f * th, 0.09f * th, x, (B.Hips, 1)), occ: 0.3f),
                     R(u, 0.098f * th, 0.098f * th, x, (B.Hips, 0.45f), (U, 0.55f)),

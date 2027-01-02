@@ -137,7 +137,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             Assert.AreEqual(EyeCamera.Near, rig.camera.nearClipPlane, "a restart's snap behind the rider");
         }
 
-        [TestCase(CameraMode.fp, 98)]
+        [TestCase(CameraMode.fp, 83)]
         [TestCase(CameraMode.helmet, 108)]
         public void FirstPersonRidesOnTheHead(CameraMode mode, float fov)
         {
