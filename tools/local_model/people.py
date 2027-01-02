@@ -147,11 +147,11 @@ class Friend(Person):
 
     def locks(self, v, f, rnd):
         beard = A.full_beard(v, f, rnd, lambda p: self.beard_share(p))
-        keep = A.thinned(beard.root, np.full(len(beard.root), .0036))
+        keep = A.thinned(beard.root, np.full(len(beard.root), .0031))
         beard = beard.kept(keep)
         beard = beard.kept(H.near(S.gaiter(), (-.13, -.14, 1.44), (.13, .14, 1.66), .005)(beard.root) > .010)  # its tips lie on the knit
         beard.root = beard.root + beard.n * self.beard_off * .6
-        beard.width, beard.lift = beard.width * 1.35, beard.lift * .6
+        beard.width, beard.length, beard.lift = beard.width * .8, beard.length * 1.5, beard.lift * .6
         return [(self.nape(v, f, rnd, .018, .0056, .12), 2, .1, 0), (beard, 2, .25, 1)]
 
 

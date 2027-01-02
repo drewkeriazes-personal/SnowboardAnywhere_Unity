@@ -87,7 +87,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             bool make = list == null;
             if (make) list = ScriptableObject.CreateInstance<RiderModels>();
             list.Modelled = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
-            list.People = new[] { Head(RiderModel.Local, 28.5f), Head(RiderModel.Friend, 28.5f), Head(RiderModel.Mate, 28.5f) };
+            list.People = new[] { Head(RiderModel.Local, 29), Head(RiderModel.Friend, 30), Head(RiderModel.Mate, 29.5f) };
             if (make) AssetDatabase.CreateAsset(list, Asset);
             else EditorUtility.SetDirty(list);
             AssetDatabase.SaveAssets();
