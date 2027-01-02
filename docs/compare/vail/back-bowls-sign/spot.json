@@ -45,6 +45,20 @@
         "speed": 8.0
       },
       "note": "FEAT-575, the forest check: Drew's view by the Back Bowls sign (BUG-131), the chase camera at the game's 68 degrees behind a rider here at 8 m/s; fixtures/forest/vail.json holds the lidar canopy share here"
+    },
+    {
+      "id": "photo",
+      "heading": 113.6,
+      "pitch": -8.5,
+      "fov": 52.8,
+      "photo": "real-photo.jpg",
+      "photo_capture": "unknown: a screenshot of the photo, no EXIF",
+      "x": -709.2,
+      "y": 513.2,
+      "h": 114.5,
+      "weather": "cirrus",
+      "note": "FEAT-927: Drew's photo from 19 m beside the gateway; pose fitted to its ridgelines (notes.md), not GPS or a compass",
+      "game": "http://localhost:5173/?pack=vail&x=-709.2&y=513.2&h=114.5&pitch=-8.5&fov=52.8&cam=eye&spot=back-bowls-sign/photo&weather=cirrus"
     }
   ]
 }
