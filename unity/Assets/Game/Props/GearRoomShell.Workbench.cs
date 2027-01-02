@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The bench the local works at, under the window: a board in its two vises (App's GearWall lays it there), what he waxes or
+    /// The bench the local works at under the window, looking out of it: a board in its two vises (App's GearWall lays it there), what he waxes or
     /// screws with, and a lamp over it. In his own space (<see cref="LocalSpot"/>): x to his right, z ahead.
     /// </summary>
     public sealed partial class GearRoomShell

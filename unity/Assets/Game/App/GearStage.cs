@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.App
             if (stop == GearStop.Board && _rider?.Discipline != Discipline.Ski) return new Shot(-1.2f, 1.3f, -1.38f, 1.6f, 1.02f, -1.3f,
                 50);
             if (stop == GearStop.Board) stop = GearStop.Rider;
-            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, Scene == LocalScene.Desk ? -0.5f : -0.2f, 1.1f, 0.6f, 48.5f);
+            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, Scene == LocalScene.Desk ? -0.68f : -0.2f, 1.1f, 0.6f, 48.5f);
             if (stop == GearStop.Goggles) return Aside(new Shot(-0.65f, 1.62f, -1, -0.38f, 1.55f, 1.5f, 42));
             return Aside(Close(part));
         }
@@ -156,7 +156,8 @@ namespace SnowboardAnywhere.Game.App
             _fill.shadows = LightShadows.None;
             Lights();
             // most of it from well outside, or it burns whoever is by the sill
-            Glow("sill", GearRoomShell.Window - Vector3.forward * 0.7f, 0.9f, new Color(0.6f, 0.76f, 1));
+            float sill = Scene >= LocalScene.Wax ? 0.1f : 0.7f; // he faces it at the bench: not between the two
+            Glow("sill", GearRoomShell.Window - Vector3.forward * sill, 0.9f, new Color(0.6f, 0.76f, 1));
             Glow("window", GearRoomShell.Window + Vector3.forward * 1.6f, 5.5f, new Color(0.6f, 0.76f, 1));
 
             // plain Lit, never the ride's RiderSnow, whose snow, wind and hands are global shader values
@@ -241,7 +242,7 @@ namespace SnowboardAnywhere.Game.App
             Glow("screens", GearRoomShell.ScreenGlow, 0.16f, new Color(0.62f, 0.78f, 1));
             var lamp = Spot("bench lamp", GearRoomShell.BenchLamp, GearRoomShell.BenchBoard, 120, 0.18f, new Color(1, 0.8f, 0.56f));
             lamp.shadows = LightShadows.None;
-            Glow("bench glow", GearRoomShell.BenchBoard + new Vector3(0, 0.45f, -0.2f), 0.16f, new Color(1, 0.8f, 0.56f));
+            Glow("bench glow", GearRoomShell.BenchBoard + new Vector3(0, 0.45f, 0.2f), 0.16f, new Color(1, 0.8f, 0.56f));
         }
 
         /// <summary>the day through the window, high and to the left, falling across the floor to his feet</summary>

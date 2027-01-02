@@ -180,7 +180,10 @@ namespace SnowboardAnywhere.Game.App
 
             _view.Turn("Spine", 0, waxing ? 4 * stroke : 0, 0);
             _view.Turn("Spine", 2.5f * (1 - lifted) - 3 * lifted, 0, 0);
-            _view.LookAt(Vector3.Lerp(_room.TransformPoint(at), rider, Manners.Glance), Mathf.Lerp(0.8f, 1, Manners.Glance));
+            // he looks up at the mountain while the tool is off the board
+            var outside = _room.TransformPoint(spot.P(0.4f, 1.75f, 6));
+            var to = Vector3.Lerp(_room.TransformPoint(at), outside, lifted);
+            _view.LookAt(Vector3.Lerp(to, rider, Manners.Glance), Mathf.Lerp(0.8f, 1, Manners.Glance));
             _view.Reach(false, _tool.TransformPoint(0, GearRoomShell.ToolGrip, 0), Quaternion.Euler(0, turn, 0));
             _view.Reach(true, World(_view.RestGrip(true)), Quaternion.identity);
             // heard as it sets off either way
