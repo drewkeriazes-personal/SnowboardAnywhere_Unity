@@ -102,6 +102,12 @@ namespace SnowboardAnywhere.Game.Options
                 + "skis, with the lens and without, at 16:9 and 21:9, into this folder, and quit"),
             new OptionSpec("gaugeStills", OptionKind.Text, false,
                 "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
+            new OptionSpec("meet", OptionKind.FlagOrText, false,
+                "one of the fast locals comes a few seconds into each run, and again when he has gone, whatever the setting; bare: any of "
+                + "them, alone or together; or smooth, heavy or playful for the one who rides like that"),
+            new OptionSpec("meetStills", OptionKind.Text, false,
+                "ride the run at the start by script and save a picture every sixth frame while the fast locals are near, and a row per "
+                + "frame, into this folder, and quit"),
             new OptionSpec("yetiStills", OptionKind.Text, false,
                 "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
@@ -471,6 +477,9 @@ namespace SnowboardAnywhere.Game.Options
         public string PumpStills => Text("pumpStills");
         public string FpStills => Text("fpStills");
         public string GaugeStills => Text("gaugeStills");
+        /// <summary>who of the fast locals is to come soon: "" when bare (anybody), null when absent</summary>
+        public string Meet => Text("meet");
+        public string MeetStills => Text("meetStills");
         public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");

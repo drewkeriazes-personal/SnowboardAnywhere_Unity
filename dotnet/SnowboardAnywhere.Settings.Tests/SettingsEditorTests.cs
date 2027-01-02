@@ -94,7 +94,8 @@ namespace SnowboardAnywhere.Settings.Tests
             var e = Editor();
             var picks = new (string id, object v)[]
             {
-                ("ghostStyle", "fire"), ("ghostAbilities", true), ("otherRiders", true), ("riderDensity", "busy"), ("dayClock", 60.0),
+                ("ghostStyle", "fire"), ("ghostAbilities", true), ("otherRiders", true), ("mates", false),
+                ("riderDensity", "busy"), ("dayClock", 60.0),
                 ("outfit.model", "original"), ("outfit.head", "beanie"),
             };
             foreach (var (id, v) in picks) R(id).set(e.Live, v);

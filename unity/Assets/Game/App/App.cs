@@ -305,6 +305,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
                 if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
                 if (_args.PumpStills is { } pump) StartCoroutine(pump.Run(this));
+                if (_args.MateStills is { } mates) StartCoroutine(mates.Run(this));
                 if (_args.FpStills is { } fp) StartCoroutine(fp.Run(this));
                 if (_args.GaugeStills is { } gauge) StartCoroutine(gauge.Run(this));
                 if (_args.GearStill is { } gear) StartCoroutine(gear.Run(this));

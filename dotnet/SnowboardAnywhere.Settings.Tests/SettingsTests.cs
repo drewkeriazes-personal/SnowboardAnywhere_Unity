@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "mates", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
             "outfit.own", "outfit.face", "outfit.faceColor", "outfit.boardArt", "outfit.boots", "dayClock", "snowTriggers", "spinBite", "grindSlow", "grindCam", "lineAssist", "bodySway", "bodySwayTime", "fpFov", "yeti", "riderVoice", "ambience", "treeSnow", "riderHud", "hud", "displayMode", "screenSize", "liftTips", "showFps", "rideInfo" };
         /// <summary>TS rows Unity grows on purpose: Time of day adds the day's presets to TS's hours, Weather adds sunny snow</summary>
         static readonly string[] Grown = { "timeOfDay", "clouds" };
@@ -148,7 +148,8 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var section = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain");
             Assert.AreEqual("world", section.cat);
-            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "yeti" }, section.rows.Select(r => r.id).ToArray());
+            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "mates", "yeti" },
+                section.rows.Select(r => r.id).ToArray());
             var row = section.rows.Single(r => r.id == "otherRiders");
             Assert.AreEqual(RowKind.toggle, row.kind);
             var s = Game.UI.Settings.Defaults();
@@ -158,6 +159,20 @@ namespace SnowboardAnywhere.Settings.Tests
             s.Save(store);
             Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
             Assert.False(Game.UI.Settings.Defaults().json.Contains("otherRiders"), "not in TS's defaults");
+        }
+
+        /// <summary>the three fast locals: out until switched off, whatever Other riders is</summary>
+        [Test]
+        public void TheFastLocalsStartOn()
+        {
+            var s = Game.UI.Settings.Defaults();
+            var row = SettingsRows.All.Single(r => r.id == "mates");
+            Assert.AreEqual(true, row.get(s));
+            Assert.False(s.json.Contains("mates"), "not in TS's defaults");
+            row.set(s, false);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
         }
 
         /// <summary>Graphics > Frame rate > Show frame rate: off until switched on, saved</summary>

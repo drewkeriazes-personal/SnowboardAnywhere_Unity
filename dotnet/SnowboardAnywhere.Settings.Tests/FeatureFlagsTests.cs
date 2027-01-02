@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 "Controls: inputView, padTriggers, padGyro",
                 "Camera: speedFov, camShake, speedLines, grindCam",
                 "Conditions: valleyFog, treeSnow, dayClock",
-                "Map and world: roadsOnSnow, otherRiders, yeti",
+                "Map and world: roadsOnSnow, otherRiders, mates, yeti",
             }, SettingsRows.SectionsOf(SettingsRows.Flags).Select(s => $"{s.title}: {string.Join(", ", s.rows.Select(r => r.id))}").ToArray());
             Assert.AreEqual("Gameplay > Feel", SettingsRows.HomeOf(R("grindSlow")));
         }

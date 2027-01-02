@@ -455,6 +455,8 @@ namespace SnowboardAnywhere.Game.UI
                     .Flag().With(r => r.get = s => s.on("otherRiders")),
                 Seg("riderDensity", "Rider density", O(("few", "Few"), ("normal", "Normal"), ("busy", "Busy")), "How many other riders there are, when they are on. Few is half as many, Busy twice as many, up to 80 around you.")
                     .With(r => { r.get = s => s.str("riderDensity") ?? "normal"; r.cost = "Busy draws up to twice the riders: more instanced meshes and shadows near you."; }),
+                Toggle("mates", "Drew, Kyle and Max", "Three friends who ride this mountain faster than anyone. Every few minutes one or more of them comes past you, close, and races you if you keep up. Hold your line and they miss you. Never in a time trial, a challenge or Outrun.")
+                    .Flag().With(r => r.get = s => s.Mates),
                 Choice("yeti", "Yeti", FlagOptions.Yeti, "How often something notices when you duck the boundary rope. Rare is 1 time in 30, Often 1 in 5. After it wakes it leaves you alone for 2 minutes.")
                     .Flag().Over(o => o.YetiOdds != null ? "yetiodds" : null),
             } },

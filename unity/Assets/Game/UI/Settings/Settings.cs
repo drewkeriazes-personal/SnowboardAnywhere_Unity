@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Settings > Audio > Ambience, 0..1 under the effects: full until moved, and not in the saved settings until then</summary>
         public double AmbienceVolume => this["ambience"] is double d ? Math.Max(0, Math.Min(1, d)) : 1;
         /// <summary>Settings > Audio > Rider voice: on until switched off, and not in the saved settings until then</summary>
+        /// <summary>the three fast locals are out on the mountain: on until switched off</summary>
+        public bool Mates => !(this["mates"] is false);
         public bool RiderVoice => !(this["riderVoice"] is false);
         /// <summary>Settings > Gameplay > Lift tips: on until switched off, and not in the saved settings until then</summary>
         public bool LiftTips => !(this["liftTips"] is false);

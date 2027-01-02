@@ -44,6 +44,13 @@
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdSounds.cs" />
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateHits.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateRider.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateRider.Meet.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/Mates.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateSounds.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateStyle.cs" />
+    <Compile Include="../../unity/Assets/Game/People/Mates/MateTrack.cs" />
     <Compile Include="../../unity/Assets/Game/People/ParkDetour.cs" />
     <Compile Include="../../unity/Assets/Game/People/ParkDraft.cs" />
     <Compile Include="../../unity/Assets/Game/People/ParkGround.cs" />

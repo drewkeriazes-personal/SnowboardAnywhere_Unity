@@ -33,6 +33,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the other riders on the runs round the rider (Settings > Map and world > Other riders), made with the session</summary>
         public Crowd Crowd { get; private set; }
         CrowdView _crowdView;
+        MateFlow _mates;
+        /// <summary>the three fast locals (Settings > Map and world), made with the session</summary>
+        public Mates Mates => _mates?.Mates;
         /// <summary>the run so far and the run card's summary, made with the session</summary>
         public RunStats RunStats { get; private set; }
         /// <summary>the map drop-in the next ride starts at (`spawn:&lt;slug&gt;`), [x, y, heading], or null</summary>
@@ -102,6 +105,7 @@ namespace SnowboardAnywhere.Game.App
         readonly PerfRun _perf;
         readonly PipeStills _pipeStills;
         readonly PumpStills _pumpStills;
+        readonly MateStills _mateStills;
         readonly FpStills _fpStills;
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
@@ -140,6 +144,7 @@ namespace SnowboardAnywhere.Game.App
             _perf = args.Perf;
             _pipeStills = args.PipeStills;
             _pumpStills = args.PumpStills;
+            _mateStills = args.MateStills;
             _fpStills = args.FpStills;
             _args = args;
             OutrunSeed = args.OutrunSeed;
@@ -217,7 +222,10 @@ namespace SnowboardAnywhere.Game.App
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;
             var passing = new CrowdSounds();
-            _scene.HearOthers = world => passing.Step(Crowd.Riders, world);
+            _mates = new MateFlow(Session, Crowd.Lines, _scene, _cam, _hud,
+                _mateStills != null ? MateStills.Seed : (uint)Environment.TickCount);
+            SetMates();
+            _scene.HearOthers = world => { passing.Step(Crowd.Riders, world); _mates.Hear(world); };
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             _ = new FallLog(r, line => UnityEngine.Debug.Log(line));
@@ -281,10 +289,6 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey() => _modes.BoostKey();
 
-        /// <summary>
-        /// Other riders on, and not `-people off`. Nature mode (not in Unity yet) belongs here too, beside StaticPeople's
-        /// hidden hook.
-        /// </summary>
         /// <summary>Settings > Rider density (Normal until picked)</summary>
         CrowdDensity CrowdDensitySetting => _settings.str("riderDensity") switch
         {
@@ -293,7 +297,22 @@ namespace SnowboardAnywhere.Game.App
             _ => CrowdDensity.Normal,
         };
 
+        /// <summary>
+        /// Other riders on, and not `-people off`. Nature mode (not in Unity yet) belongs here too, beside StaticPeople's
+        /// hidden hook.
+        /// </summary>
         bool CrowdWanted => _settings.on("otherRiders") && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off;
+
+        /// <summary>the three locals, with or without the crowd; a scripted run meets them only when it is about them</summary>
+        void SetMates()
+        {
+            string meet = RunOptions.Current.Meet;
+            Mates.Enabled = meet != null || _mateStills != null || (_settings.Mates && !_args.Scripted
+                && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off);
+            Mates.Soon = meet != null || _mateStills != null;
+            Mates.Only = Enum.TryParse<Mate>(meet, true, out var who) ? who : (Mate?)null;
+            Mates.RiddenAs = MateLooks.Who(RiderBody.RiderLook.FromOutfit(_settings.Outfit).Model);
+        }
 
         /// <summary>Settings > Rider model, which the crowd wears too; the plain body when you ride as one of the gear room's people</summary>
         RiderBody.RiderModel RiderModelSetting =>
@@ -320,6 +339,7 @@ namespace SnowboardAnywhere.Game.App
                 if (Crowd.Density != CrowdDensitySetting) Crowd.Density = CrowdDensitySetting;
                 _crowdView.Model = RiderModelSetting;
             }
+            if (_mates != null) SetMates();
             _modes.SettingsChanged(what);
             if (_controls != null)
             {
@@ -473,6 +493,7 @@ namespace SnowboardAnywhere.Game.App
             DualSenseService.Feedback.Stop(); // TS Session dispose: motors and triggers off, the next session starts fresh
             _controls?.Dispose();
             _inputLog?.Dispose();
+            _mates?.Dispose();
             UnityEngine.Object.Destroy(_actions);
         }
     }
