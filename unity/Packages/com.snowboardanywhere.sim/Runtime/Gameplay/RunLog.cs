@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Sim
             readonly (bool, bool, bool, bool, StrapState) _stance;
             readonly (Discipline, JumpMode, PressMode, SnowTriggers, SpinBite) _modes;
             readonly (object, object, object, object, object, object) _air;
-            readonly (object, object, object, object, object, object) _world;
+            readonly (object, object, object, object, object, object, object) _world;
 
             public Print(Rider r)
             {
@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Sim
                 _stance = (r.OnGround, r.IsOnFoot, r.Switch, r.Goofy, r.StrapState);
                 _modes = (r.Discipline, r.JumpMode, r.PressMode, r.SnowTriggers, r.SpinBite);
                 _air = (r.HoldKnobs, r.AirKnobs, r.LandKnobs, r.GrindKnobs, r.SpinTune, r.SkateTune);
-                _world = (r.PumpTune, r.LineAssist, r.Lines, r.Jibs, r.Pipes, r.SnowPatch);
+                _world = (r.PumpTune, r.LineAssist, r.Lines, r.Jibs, r.Pipes, r.SnowPatch, r.Board);
             }
 
             /// <summary>nothing differs but what a <see cref="NudgeAt"/> holds</summary>

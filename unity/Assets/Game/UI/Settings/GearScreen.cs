@@ -6,8 +6,9 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// The gear room's screen: a panel down the left with the stops (Rider, Outfit, Goggles) and the stop's rows, the room
-    /// itself clear to its right, where a drag turns the rider. It writes the settings as Settings > Rider does and tells
+    /// The gear room's screen: a panel down the left with the stops (Rider, Board, Outfit, Goggles) and the stop's rows, the
+    /// room itself clear to its right, where a drag turns the rider or the board, whose card is on the far side. It writes the settings
+    /// as Settings > Rider does and tells
     /// the room what moved; the room (App's GearRoom) draws it. Keys and pad through <see cref="MenuNav"/>.
     /// </summary>
     public sealed class GearScreen
@@ -31,10 +32,11 @@ namespace SnowboardAnywhere.Game.UI
         public ColourSheet Colours { get; } = new ColourSheet();
         public OutfitSheet Outfits { get; } = new OutfitSheet();
 
-        static readonly string[] StopLabel = { "RIDER", "OUTFIT", "GOGGLES" };
+        static readonly string[] StopLabel = { "RIDER", "BOARD", "OUTFIT", "GOGGLES" };
 
         readonly Settings settings;
-        readonly VisualElement panel, tabs, hintBar, black, turn;
+        readonly VisualElement panel, tabs, hintBar, black, turn, cardAt;
+        readonly BoardCard card = new BoardCard();
         readonly VisualElement[] pages = new VisualElement[StopLabel.Length];
         readonly Label placeEl, descEl;
         /// <summary>how far a press moves and is still a click (px)</summary>
@@ -93,6 +95,9 @@ namespace SnowboardAnywhere.Game.UI
             finish.AddToClassList("nav");
             FocusRing.Add(finish, FocusLook.Gap);
             hintBar = SettingsScreen.Add(panel, "hintbar");
+            cardAt = SettingsScreen.Add(el, "card");
+            cardAt.pickingMode = PickingMode.Ignore;
+            cardAt.Add(card.Root);
             black = SettingsScreen.Add(el, "black");
             black.pickingMode = PickingMode.Ignore;
 
@@ -231,7 +236,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a piece taken off the wall: its row set to `value`, and shown with the focus on it</summary>
         public void Pick(string id, object value)
         {
-            if (stop != GearStop.Rider) Go(GearStop.Rider);
+            if (stop != GearRows.StopOf(id)) Go(GearRows.StopOf(id));
             nav.Focus(pages[(int)stop].Q("g-" + id), false);
             Set(id, value);
         }
@@ -280,6 +285,8 @@ namespace SnowboardAnywhere.Game.UI
                 row.Q<Label>(className: "val").text = GearRows.Value(settings, id);
                 if (hex != null) FillSwatches(row, id, hex);
             }
+            cardAt.style.display = stop == GearStop.Board ? StyleKeyword.Null : new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (stop == GearStop.Board) card.Show(settings);
             nav.Refresh();
             if (nav.focused?.userData is string at) Describe(at);
         }
@@ -302,8 +309,10 @@ namespace SnowboardAnywhere.Game.UI
             string id = nav?.focused?.userData as string;
             var open = id == null || !GearRows.Opens(id) ? ("", "")
                 : ("select", id == SettingsRows.Outfit ? "All outfits" : "Colour wheel");
-            MenuNav.Hints(hintBar, ("move", "Move"), ("adjust", "Change"), open, ("cat", "Rider / Outfit / Goggles"), ("back", "Done"));
-            SettingsScreen.Text(hintBar, "hint-text", MenuNav.lastWasPad ? "Right stick turns the rider" : "Drag to turn the rider");
+            MenuNav.Hints(hintBar, ("move", "Move"), ("adjust", "Change"), open, ("cat", "Rider / Board / Outfit / Goggles"), ("back",
+                "Done"));
+            SettingsScreen.Text(hintBar, "hint-text", (MenuNav.lastWasPad ? "Right stick turns the " : "Drag to turn the ")
+                + (stop == GearStop.Board && settings.str("discipline") != "ski" ? "board" : "rider"));
         }
 
         /// <summary>up at the Rider stop with the panel away, taking the keys (the room opens under black)</summary>
@@ -322,7 +331,7 @@ namespace SnowboardAnywhere.Game.UI
         public void Panel(bool on)
         {
             panel.style.visibility = on ? Visibility.Visible : Visibility.Hidden;
-            turn.style.visibility = panel.style.visibility;
+            turn.style.visibility = cardAt.style.visibility = panel.style.visibility;
         }
 
         /// <summary>how black the screen is, 0..1</summary>

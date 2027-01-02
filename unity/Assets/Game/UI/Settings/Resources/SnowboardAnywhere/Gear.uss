@@ -1,4 +1,4 @@
-/* The gear room (GearScreen.cs): a panel on the left, the room clear to its right. Tokens from Theme.uss. */
+/* The gear room (GearScreen.cs): a panel on the left, the room clear to its right, the board's card over its far side. Tokens from Theme.uss. */
 #gear { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: row; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
 #gear Button, #gear Label { margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); -unity-text-align: middle-left; white-space: normal; }
 #gear .turn, #gear .black { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
@@ -45,6 +45,9 @@
 #gear .hintbar { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
 #gear .hint { flex-direction: row; flex-shrink: 0; align-items: center; margin: 2px var(--sp-3) 2px 0; }
 #gear .hint-text { font-size: var(--fs-xs); color: var(--dim); }
+#gear .card { position: absolute; right: var(--sp-6); top: 0; bottom: 0; justify-content: center; }
+#gear .card > #board-card { width: 312px; padding: var(--sp-4) 20px; border-radius: var(--r-lg); background-color: rgba(16, 10, 6, 0.72); }
+.short #gear .card, .narrow #gear .card { display: none; }
 .short #gear .panel { padding: var(--sp-3) var(--sp-4); }
 .short #gear .title { margin-bottom: var(--sp-1); font-size: var(--fs-xl); }
 .short #gear .row { min-height: 32px; }

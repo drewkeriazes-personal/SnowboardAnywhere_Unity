@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" Link="Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/BoardShape.cs" Link="BoardShape.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BoardPlan.cs" Link="BoardPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/ClothChain.cs" Link="ClothChain.cs" />
     <Compile Include="../SnowboardAnywhere.Sim.Tests/PipeRun.cs" Link="PipeRun.cs" />
     <Compile Include="../SnowboardAnywhere.Sim.Tests/ParkPlane.cs" Link="ParkPlane.cs" />

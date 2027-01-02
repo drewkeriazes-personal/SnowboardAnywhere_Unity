@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Game.App
         readonly AppScreens _screens;
         readonly Camera _game;
         readonly SettingsFlow _settings;
-        readonly Func<Texture> _picture;
+        readonly Func<Texture> _picture, _mountain;
         readonly string _resort;
         readonly List<(VisualElement el, StyleEnum<DisplayStyle> display)> _hidden =
             new List<(VisualElement, StyleEnum<DisplayStyle>)>();
@@ -47,10 +47,12 @@ namespace SnowboardAnywhere.Game.App
         public bool Ready => Open && Shown && _moving == null;
 
         /// <param name="picture">the picked resort's menu still, or null when it has none (the room then takes its own)</param>
+        /// <param name="mountain">makes the picture of the whole mountain that hangs on the wall, the room's to destroy</param>
         public GearRoom(App app, UiPanel panel, AppScreens screens, Camera game, SettingsFlow settings, Func<Texture> picture,
-            string resort)
+            Func<Texture> mountain, string resort)
         {
-            (_app, _panel, _screens, _game, _settings, _picture, _resort) = (app, panel, screens, game, settings, picture, resort);
+            (_app, _panel, _screens, _game, _settings, _picture, _mountain, _resort) =
+                (app, panel, screens, game, settings, picture, mountain, resort);
             Screen = new GearScreen(app.Settings) { onChange = settings.Changed, done = Leave };
             Screen.changed = (_, __) =>
             {
@@ -131,7 +133,9 @@ namespace SnowboardAnywhere.Game.App
         {
             while (!making.IsCompleted) yield return null;
             Stage = new GearStage(making.Result) { Still = _app.Settings.on("reduceMotion") };
-            foreach (var _ in Stage.Place(View(), _resort)) yield return null;
+            var mountain = _mountain();
+            yield return null; // a frame each for the two pictures
+            foreach (var _ in Stage.Place(View(), mountain, _resort)) yield return null;
             Stage.Dress(_app.Settings, _app.Scene);
         }
 

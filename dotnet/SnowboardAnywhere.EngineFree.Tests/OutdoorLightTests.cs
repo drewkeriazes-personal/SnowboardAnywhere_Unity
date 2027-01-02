@@ -21,6 +21,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             ["LiftGlass.shader"] = "see-through glass: a tint and a glint",
             ["GhostBody.shader"] = "a ghost glows",
             ["GhostGlow.shader"] = "a ghost glows",
+            ["GearRoomLit.shader"] = "indoors: its lamps and the window light it, never the sun",
         };
 
         static readonly Regex TakesSun = new Regex(@"\b(GetMainLight|UniversalFragmentPBR|UniversalFragmentBlinnPhong|_MainLightColor)\b");

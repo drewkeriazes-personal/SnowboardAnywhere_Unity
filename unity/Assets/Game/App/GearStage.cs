@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The gear room in the scene, made on opening and destroyed on closing: the shell, its lights, its camera, its sounds
     /// and the rider standing in it in your gear, all on a layer of their own that no other camera draws and that is all
-    /// this one draws. The light is motivated: a warm key from the stove, a cool one through the window, the lantern
-    /// filling the front. The camera swings between the stops on a critically damped spring and never cuts, except with
+    /// this one draws. The light is motivated: a warm key from the stove, a cool one through the window, the lamp over
+    /// the board's stand. The camera swings between the stops on a critically damped spring and never cuts, except with
     /// Reduce motion on.
     /// </summary>
     sealed class GearStage : IDisposable
@@ -47,12 +47,16 @@ namespace SnowboardAnywhere.Game.App
                 (Eye, Look, Fov) = (new Vector3(ex, ey, ez), new Vector3(lx, ly, lz), fov);
         }
 
-        /// <summary>he stands right of the middle in every shot: the panel covers the left</summary>
-        static Shot ShotOf(GearStop stop, GearPart part)
+        /// <summary>
+        /// he stands right of the middle in every shot of him: the panel covers the left. The board stands in the very middle, the
+        /// rack behind it; on skis there is none, and its stop is his
+        /// </summary>
+        Shot ShotOf(GearStop stop, GearPart part)
         {
-            // him and the boards along the right wall
-            if (part == GearPart.Board) return new Shot(-2.3f, 1.35f, -2.1f, 2.11f, 1.12f, 0.247f, 46);
-            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.36f, 1.1f, 0.6f, 47);
+            if (stop == GearStop.Board && _rider?.Discipline != Discipline.Ski) return new Shot(-1.2f, 1.3f, -1.38f, 1.6f, 1.02f, -1.3f,
+                50);
+            if (stop == GearStop.Board) stop = GearStop.Rider;
+            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.28f, 1.1f, 0.6f, 47);
             if (stop == GearStop.Goggles) return new Shot(-0.65f, 1.62f, -1, -0.38f, 1.55f, 1.5f, 42);
             switch (part)
             {
@@ -71,6 +75,8 @@ namespace SnowboardAnywhere.Game.App
         readonly Transform _root;
         readonly GearRoomShell _shell;
         readonly GearWall _wall;
+        readonly Light _lamp, _fill;
+        GearStand _stand;
         readonly GoggleLens _lens;
         readonly Material[] _riderMats;
         readonly RiderView _view;
@@ -80,8 +86,9 @@ namespace SnowboardAnywhere.Game.App
         readonly Follow _heading = new Follow(), _through = new Follow();
         readonly Saved _saved = Saved.Now();
         RiderRig _layered;
-        Shot _goal = ShotOf(GearStop.Rider, GearPart.Whole);
+        Shot _goal;
         GearStop _stop;
+        GearPart _part;
         float _lensStrength = 1, _turned, _time, _changedAt = -10, _side = 1;
 
         /// <summary>Settings > Reduce motion: the camera cuts, he stays facing you and the fire does not flicker</summary>
@@ -109,8 +116,15 @@ namespace SnowboardAnywhere.Game.App
             var fire = GearRoomShell.Fire + GearRoomShell.FireFacing * 0.12f + Vector3.up * 0.12f;
             _stove = Spot("stove", fire, new Vector3(StandX, 1, 0.2f), 150, 8, new Color(1, 0.5f, 0.18f));
             Glow("stove glow", GearRoomShell.Fire + GearRoomShell.FireFacing * 0.5f + Vector3.up * 0.4f, 1.6f, new Color(1, 0.5f, 0.2f));
-            Glow("lantern", GearRoomShell.Lantern, 2.6f, new Color(1, 0.68f, 0.36f));
-            Glow("window", GearRoomShell.Window - Vector3.forward * 0.7f, 1.4f, new Color(0.6f, 0.76f, 1));
+            // its shade throws the light down; a little comes back up off the floor and the boards
+            _lamp = Spot("lamp", GearStand.LampFrom, GearStand.LampTo, 52, 0, new Color(1, 0.84f, 0.62f));
+            _lamp.shadowNearPlane = GearStand.ShadowFrom;
+            Glow("lamp glow", GearRoomShell.Lantern + new Vector3(-0.9f, -0.1f, 0.3f), 0.45f, new Color(1, 0.76f, 0.5f));
+            Glow("rack glow", new Vector3(2.3f, 2.15f, -1.75f), 0.75f, new Color(1, 0.78f, 0.54f));
+            // from over your shoulder, for the board's face: the lamp above only grazes it
+            _fill = Spot("board fill", new Vector3(-0.5f, 2.1f, -2), GearRoomShell.Stand + Vector3.up, 42, 0, new Color(1, 0.86f, 0.7f));
+            _fill.shadows = LightShadows.None;
+            Glow("window", GearRoomShell.Window - Vector3.forward * 0.7f, 2.2f, new Color(0.6f, 0.76f, 1));
 
             // plain Lit, never the ride's RiderSnow, whose snow, wind and hands are global shader values
             _riderMats = RiderRig.DefaultMaterials();
@@ -121,6 +135,7 @@ namespace SnowboardAnywhere.Game.App
             _rider.Z = 0;
             _rider.IsOnFoot = true;
             _heading.Snap(Facing);
+            _goal = ShotOf(GearStop.Rider, GearPart.Whole);
 
             Sounds = Child("Room sounds").gameObject.AddComponent<RoomSounds>();
             Snap();
@@ -134,10 +149,11 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the shell onto the GPU, a step a frame, then the rider posed and everything on the room's layer</summary>
-        public IEnumerable<string> Place(Texture view, string resort)
+        public IEnumerable<string> Place(Texture view, Texture mountain, string resort)
         {
-            foreach (string step in _shell.Place(_root, view, resort)) yield return step;
+            foreach (string step in _shell.Place(_root, view, mountain, resort)) yield return step;
             foreach (string step in _wall.Hang()) yield return step;
+            _stand = new GearStand(_root, _shell.Built, _lamp, _fill);
             Yeti = new GearYeti(_root, _shell.Mug, Camera);
             for (int i = 0; i < 40; i++) Yeti.Frame(1 / 30f, true, _root.position); // his hair hangs still, his face at ease
             yield return "yeti";
@@ -177,7 +193,7 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>the day through the window, high and to the left, falling across the floor to his feet</summary>
         void Sun() =>
-            Spot("daylight", new Vector3(-1.6f, 4.4f, 7.6f), new Vector3(0.1f, 0.7f, 0.6f), 46, 70, new Color(0.72f, 0.85f, 1));
+            Spot("daylight", new Vector3(-1.6f, 4.4f, 7.6f), new Vector3(0.1f, 0.7f, 0.6f), 46, 105, new Color(0.72f, 0.85f, 1));
 
         /// <summary>
         /// The ride's fog, ambient and reflections put aside for the room's. Every frame, after the ride scene's, since the
@@ -236,6 +252,8 @@ namespace SnowboardAnywhere.Game.App
             ride.WearLens(_lens);
             _lensStrength = _lens.Strength;
             _wall.Dress(s);
+            _stand.Wear(RiderLook.BoardOf(s.Outfit), _rider.Discipline == Discipline.Ski, _wall, Still);
+            _goal = ShotOf(_stop, _part);
         }
 
         /// <summary>a piece changed: he dips his knees and turns to show it, the other way from the last time</summary>
@@ -252,16 +270,22 @@ namespace SnowboardAnywhere.Game.App
         {
             var ray = Camera.ViewportPointToRay(share);
             var him = new Bounds(_root.TransformPoint(StandX, 0.95f, StandZ), new Vector3(0.5f, 1.9f, 0.5f));
-            return _wall.At(ray, him.IntersectRay(ray, out float d) ? d : float.MaxValue, s);
+            float near = him.IntersectRay(ray, out float d) ? d : float.MaxValue;
+            return _wall.At(ray, Mathf.Min(near, _stand.Before(ray) ?? near), s);
         }
 
-        /// <summary>turned by hand (rad), kept until the camera moves to another stop</summary>
-        public void Turn(float by) => _turned += by;
+        /// <summary>he or the board turned by hand (rad), he until the camera moves to another stop</summary>
+        public void Turn(float by)
+        {
+            if (_stop == GearStop.Board && _rider.Discipline != Discipline.Ski) _stand.Turn(by);
+            else _turned += by;
+        }
 
         public void Look(GearStop stop, GearPart part)
         {
+            _part = part;
             var to = ShotOf(stop, part);
-            if (to.Eye == _goal.Eye) return;
+            if (to.Eye == _goal.Eye && stop == _stop) return;
             _goal = to;
             if (stop != _stop)
             {
@@ -269,6 +293,7 @@ namespace SnowboardAnywhere.Game.App
                 Yeti?.Pass();
             }
             _stop = stop;
+            _stand.Near = stop == GearStop.Board;
             Sounds.Mix.Swing();
             if (Still) Snap();
         }
@@ -307,6 +332,7 @@ namespace SnowboardAnywhere.Game.App
             _rider.Heading = _heading.x;
             _rider.Squat = !Still && since < DipSeconds ? Dip * Mathf.Sin(Mathf.PI * since / DipSeconds) : 0;
             _view.Update(_rider, dt, false, false);
+            _stand.Frame(dt, Still);
             Yeti.Frame(dt, Still, _root.TransformPoint(StandX, 1.6f, StandZ));
             // new pieces are new objects, made on the default layer
             if (_view.Rig != _layered)
@@ -320,6 +346,7 @@ namespace SnowboardAnywhere.Game.App
         public void Dispose()
         {
             Yeti?.Destroy();
+            _stand?.Destroy();
             _view.Destroy();
             _wall.Destroy();
             _shell.Destroy();

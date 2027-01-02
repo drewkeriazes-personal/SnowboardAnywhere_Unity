@@ -448,7 +448,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>how far a point (board frame) sits under the deck clearance plus `pad`, on the bend; 0 or less off the board</summary>
-        float UnderDeck(Vector3 x, float pad) => Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L + Rig.BoardLonger
+        float UnderDeck(Vector3 x, float pad) => Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z - Rig.BoardAhead) > DECK_HALF_L + Rig.BoardLonger
             ? 0 : Rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR + pad - x.y; // the bend is in three.js z
 
         /// <summary>FEAT-126 / FEAT-148: a hand that would dip into the snow rests on it; in a hard carve the inside hand drags</summary>

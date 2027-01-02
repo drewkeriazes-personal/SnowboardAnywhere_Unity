@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim
         const double Slow = 0.385, PerSpeed = 0.002, Loose = 0.1, Fastest = 30;
 
         internal static double OnSnow(Rider r) =>
-            (Slow + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Loose * Math.Min(1, Math.Max(0, r.Snow.powder)));
+            (Slow + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Loose * Math.Min(1, Math.Max(0, r.Snow.powder))) * r.Feel.Swing;
 
         /// <summary>how far across (a share; under 0 is the other side) a step from `now` toward `to`</summary>
         internal static double Step(double now, double to, double swing, double dt)

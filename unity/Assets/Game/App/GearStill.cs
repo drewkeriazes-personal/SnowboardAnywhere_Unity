@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// `-gearStill &lt;dir&gt;`: the gear room for judging its look and its cost. Over the live menu: the menu before, the room at
-    /// each stop, two outfits, the boards on the wall and under him, the rows, the colour wheel and the outfits
+    /// each stop, two outfits, every board on the stand and under him, the rows, the colour wheel and the outfits
     /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from
     /// Settings, so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
     /// the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
@@ -32,6 +32,8 @@ namespace SnowboardAnywhere.Game.App
             var room = app.Gear;
             var screen = room.Screen;
             yield return new WaitForSecondsRealtime(6);
+            // the one about the music lies over the board's card
+            app.GetComponent<UIDocument>().rootVisualElement.Q("release-toasts").style.display = DisplayStyle.None;
             yield return Shot("menu-before");
             yield return Watch("into the room from the menu", app.OpenGear, () => room.Ready);
             yield return new WaitForSecondsRealtime(Settle);
@@ -108,6 +110,9 @@ namespace SnowboardAnywhere.Game.App
             app.SettingsScreen.OpenCat("rider", false);
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Shot("settings-rider");
+            app.SettingsScreen.screen.Focus(app.SettingsScreen.el.Q("row-outfit.boardArt"));
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot("settings-board");
             app.SettingsScreen.PickColour(SettingsRows.ById("outfit.jacket"));
             app.SettingsScreen.Colours.Try("#7c3aed");
             yield return new WaitForSecondsRealtime(0.5f);
@@ -122,40 +127,61 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// the walls with the boards up, then every board under both riders and v4's plain one, each held in the room and
-        /// close up; the strapless boots; a click on a board in the rack
+        /// the board's stop with every board on the stand, a quarter turn of one, and each under him; the rack, the shelf, the lamp
+        /// and the strapless boots close; a click on a board in the rack; the stop on skis, with Reduce motion and at UI scale 1.5
         /// </summary>
         IEnumerator Boards(App app)
         {
             var (room, screen) = (app.Gear, app.Gear.Screen);
-            var worn = app.Settings.Outfit;
+            var (worn, stage) = (app.Settings.Outfit, room.Stage);
             worn["boardArt"] ??= "plain"; // an outfit saved before the boards has none
-            screen.nav.Focus(screen.el.Q("g-outfit.boardArt"));
+            worn["model"] = "v4";
+            screen.Go(GearStop.Board);
             yield return new WaitForSecondsRealtime(Settle);
-            yield return Shot("boards-on-the-wall");
-            yield return Cost("the room, the boards' view");
-            yield return From(room.Stage, new Vector3(0.9f, 1.3f, -1.9f), new Vector3(3.4f, 1.2f, -1.95f), "boards-close");
-            yield return From(room.Stage, new Vector3(1.9f, 1.05f, -2.4f), new Vector3(3.4f, 1, -2.45f), "mini-board-close");
-            yield return From(room.Stage, new Vector3(1.7f, 0.9f, -1.5f), new Vector3(2.88f, 0.15f, -1.5f), "strapless-boots-close");
-            foreach (string model in new[] { "original", "v4" })
+            yield return Cost("the room, the board's stop");
+            stage.Still = true; // every board from the same side
+            int boards = System.Enum.GetValues(typeof(BoardArt)).Length - 1;
+            for (int i = 0; i < boards; i++)
             {
-                worn["model"] = model;
-                screen.Pick("outfit.boots", model == "v4" ? "strapless" : "standard");
-                for (int i = 0; i < 5; i++)
-                {
-                    if (i > 0 || model == "v4") screen.Change("outfit.boardArt", 1);
-                    yield return new WaitForSecondsRealtime(2.5f);
-                    string name = $"{model}-{worn["boardArt"]}";
-                    yield return Shot("board-" + name);
-                    if (model == "v4") yield return From(room.Stage, new Vector3(-0.5f, 1.2f, -1), new Vector3(0, 0.9f, 0.45f), "held-" + name);
-                }
+                screen.Change("outfit.boardArt", 1);
+                yield return new WaitForSecondsRealtime(1);
+                yield return Shot($"stand-{worn["boardArt"]}");
+                yield return From(stage, new Vector3(-0.5f, 1.2f, -1), new Vector3(0, 0.9f, 0.45f), $"held-{worn["boardArt"]}");
             }
-            screen.Pick("outfit.boardArt", "plain");
-            var at = room.Stage.Camera.WorldToViewportPoint(room.Stage.Camera.transform.parent.TransformPoint(3.39f, 1.2f, -2.01f));
-            screen.pointed(at);
-            if ((string)worn["boardArt"] != "nightMoon") Debug.LogError($"GearStill: a click on the moon board gave {worn["boardArt"]}");
-            screen.Pick("outfit.boardArt", "plain");
+            stage.Still = false;
+            screen.Pick("outfit.boardArt", "mountainRepair");
+            for (int i = 0; i < 8; i++)
+            {
+                yield return new WaitForSecondsRealtime(0.35f);
+                yield return Shot($"spin-{i}");
+            }
+            yield return From(stage, new Vector3(0.9f, 1.3f, -1.9f), new Vector3(3.4f, 1.2f, -1.95f), "rack-close");
+            yield return From(stage, new Vector3(1.3f, 1.3f, -0.45f), new Vector3(3.4f, 1.12f, -0.3f), "shelf-close");
+            yield return From(stage, new Vector3(2.1f, 1.9f, -0.35f), new Vector3(3.4f, 1.9f, -0.3f), "picture-close");
+            yield return From(stage, new Vector3(2.3f, 1.75f, 0.2f), new Vector3(1.85f, 0.5f, 1.75f), "yeti-and-stove-close");
+            yield return From(stage, new Vector3(0.1f, 1.75f, -2), new Vector3(1.3f, 1.9f, -1.3f), "lamp-close");
+            yield return From(stage, new Vector3(0.9f, 1.5f, 0.1f), new Vector3(2.6f, 0.7f, 2), "stove-close");
+            screen.Pick("outfit.boots", "strapless");
+            yield return From(stage, new Vector3(1.7f, 0.9f, -1.5f), new Vector3(2.88f, 0.15f, -1.5f), "strapless-boots-close");
             screen.Pick("outfit.boots", "standard");
+            screen.Pick("outfit.boardArt", "plain");
+            yield return new WaitForSecondsRealtime(Settle);
+            screen.pointed(stage.Camera.WorldToViewportPoint(stage.Camera.transform.parent.TransformPoint(3.39f, 1.2f, -2.01f)));
+            if ((string)worn["boardArt"] != "nightMoon") Debug.LogError($"GearStill: a click on the moon board gave {worn["boardArt"]}");
+            app.Settings["uiScale"] = 1.5;
+            screen.onChange("uiScale");
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("stand-scale-150");
+            app.Settings["uiScale"] = 1.0;
+            screen.onChange("uiScale");
+            app.Settings["discipline"] = "ski";
+            screen.Go(GearStop.Board);
+            stage.Dress(app.Settings, app.Scene);
+            yield return new WaitForSecondsRealtime(Settle);
+            yield return Shot("stand-on-skis");
+            app.Settings["discipline"] = "board";
+            stage.Dress(app.Settings, app.Scene);
+            screen.Pick("outfit.boardArt", "plain");
         }
 
         /// <summary>a still from a place in the room's metres, the camera put there for a frame</summary>

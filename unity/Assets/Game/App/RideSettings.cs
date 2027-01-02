@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 
@@ -24,6 +25,8 @@ namespace SnowboardAnywhere.Game.App
         public double FallLine { get; private set; }
         public JumpMode JumpMode { get; private set; }
         public Discipline Discipline { get; private set; }
+        /// <summary>what the board picked is built for</summary>
+        public BoardType Board { get; private set; }
         /// <summary>what L2 and R2 do on the snow, in Realistic</summary>
         public SnowTriggers SnowTriggers { get; private set; }
         /// <summary>how soon the edge bites in the spin on the snow</summary>
@@ -61,6 +64,7 @@ namespace SnowboardAnywhere.Game.App
             FallLine = FallLineOf(s.str("fallLine")),
             JumpMode = WireText.ParseOr(s.str("jumpMode"), JumpMode.Real),
             Discipline = WireText.ParseOr(s.str("discipline"), Discipline.Board),
+            Board = BoardShape.TypeOf(RiderLook.BoardOf(s.Outfit)),
             GrindSlow = FlagOptions.Pick(FlagOptions.GrindSlow, s.str("grindSlow")).Value,
             LineAssist = s.on("lineAssist"),
             Challenge = s.on("ghostAbilities") ? GhostStyles.Parse(s.str("ghostStyle")) : (GhostStyle?)null,
@@ -81,7 +85,7 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>the live command-line options the two ApplyTo read</summary>
         static readonly HashSet<string> Read = new HashSet<string>
-            { "lineAssist", "jumpHold", "airTrick", "landing", "autoSkate", "pump", "grind", "spin", "yetiodds" };
+            { "lineAssist", "jumpHold", "airTrick", "landing", "autoSkate", "pump", "grind", "spin", "board", "yetiodds" };
         /// <summary>the option changed mid-game is one the ride reads, so it wants the settings applied again</summary>
         public static bool Reads(string option) => Read.Contains(option);
 
@@ -103,6 +107,7 @@ namespace SnowboardAnywhere.Game.App
             r.GrindKnobs = Tune("grind", slow, o.Grind, GrindTune.Parse, warn);
             r.SpinTune = Tune("spin", "", o.Spin, SpinTune.Parse, warn);
             r.Discipline = Discipline;
+            r.Board = Tune("board", "", o.Board, (text, _) => BoardTune.Parse(text, Board), warn);
             r.SnowTriggers = SnowTriggers;
             r.SpinBite = SpinBite;
         }

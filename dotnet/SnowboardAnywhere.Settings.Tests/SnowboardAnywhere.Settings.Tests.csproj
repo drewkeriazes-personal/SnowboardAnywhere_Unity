@@ -13,10 +13,12 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.Fields.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Sway.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.Boards.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/LeadTune.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GameDisplay.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/GearRows.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/BoardStats.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/ColourPick.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/OwnOutfits.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/OutfitTryOn.cs" />
@@ -28,6 +30,8 @@
     <Compile Include="../../unity/Assets/Game/Riding/SceneLook.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/ShotHold.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BoardShape.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/BoardPlan.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/Outfit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/ShotConditions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />

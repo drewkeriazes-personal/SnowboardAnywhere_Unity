@@ -19,9 +19,10 @@ namespace SnowboardAnywhere.Game.App
         const float RailX = 3.39f, LedgeY = 0.385f;
         static readonly (BoardArt art, float z)[] Rack =
         {
-            (BoardArt.MountainRepair, -1.25f), (BoardArt.RetroStripes, -1.63f), (BoardArt.NightMoon, -2.01f), (BoardArt.TealLeaves, -2.39f),
+            (BoardArt.TwinSuns, -0.86f), (BoardArt.MountainRepair, -1.2f), (BoardArt.Ridgeline, -1.54f), (BoardArt.RetroStripes, -1.88f),
+            (BoardArt.NightMoon, -2.22f), (BoardArt.TealLeaves, -2.55f),
         };
-        const float MiniY = 1.5f, MiniZ = -2.76f;
+        const float MiniY = 1.5f, MiniZ = -2.84f;
 
         readonly struct Piece
         {
@@ -34,6 +35,7 @@ namespace SnowboardAnywhere.Game.App
         readonly Material[] _mats;
         readonly List<Piece> _pieces = new List<Piece>();
         readonly List<Object> _made = new List<Object>();
+        readonly Dictionary<BoardArt, (Mesh mesh, Material mat)> _boards = new Dictionary<BoardArt, (Mesh, Material)>();
         Material _plain, _gear;
 
         /// <param name="mats">the room rider's plain materials, whose board colour the plain board takes</param>
@@ -76,10 +78,15 @@ namespace SnowboardAnywhere.Game.App
         Material Board(BoardArt art, Vector3 at, Quaternion turn, string value)
         {
             var mat = Made(RiderRig.BoardMaterial(_mats, art));
-            var r = Put(RiderRig.BoardMesh(art), mat, at, turn);
+            var mesh = RiderRig.BoardMesh(art);
+            var r = Put(mesh, mat, at, turn);
+            _boards[art] = (mesh, mat);
             if (value != null) Click(r, "outfit.boardArt", value);
             return mat;
         }
+
+        /// <summary>a board's mesh and pictures, for the one on the stand to share</summary>
+        public (Mesh mesh, Material mat) Of(BoardArt art) => _boards[art];
 
         void Click(Renderer on, string row, string value) => _pieces.Add(new Piece(on, row, value));
 
@@ -106,7 +113,7 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// the row and the word that a click along `ray` picks, or null; one he has on gives the row's plain word. Nothing
-        /// farther off than `to` counts: he stands before it
+        /// farther off than `to` counts: he or the board on its stand is before it
         /// </summary>
         public (string row, string value)? At(Ray ray, float to, Settings s)
         {

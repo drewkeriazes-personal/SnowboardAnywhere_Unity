@@ -143,7 +143,7 @@ class Side:
 
     def slots(self, colour="#26282c", at=None):
         """the two channels the bindings slide in, sunk with a steel lip"""
-        for x in at or (self.mm / 2 - 285, self.mm / 2 + 285):
+        for x in at or (self.shape.stance - 285, self.shape.stance + 285):
             for w, c, deep, smooth in ((8.5, "#8b9096", 0, .75), (6.5, colour, -1.6, .3)):
                 o = np.vstack([ribbon([(x - 125, 0), (x + 125, 0)], w)])
                 self.fill(o, c)

@@ -1,0 +1,21 @@
+/* A board's card (BoardCard.cs): in the gear room on the right, in Settings in the detail panel. Tokens from Theme.uss. */
+#board-card { width: 272px; flex-shrink: 0; color: var(--text); }
+#board-card Label { margin: 0; padding: 0; white-space: normal; color: var(--text); }
+#board-card .kind { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--accent); }
+#board-card .name { margin: 0 0 var(--sp-2) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 26px; letter-spacing: 0.7px; }
+#board-card .sizes { flex-direction: row; flex-wrap: wrap; padding: var(--sp-1) 0; border-top-width: 1px; border-bottom-width: 1px; border-color: var(--line); }
+#board-card .size { width: 50%; padding: 3px 0; }
+#board-card .k { font-size: var(--fs-xs); color: var(--dim); }
+#board-card .v { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); }
+#board-card .head { flex-direction: row; justify-content: space-between; align-items: flex-end; margin-top: var(--sp-2); }
+#board-card .head > .v { font-size: var(--fs-sm); }
+#board-card .shape { width: 272px; height: 56px; }
+#board-card .profile { width: 272px; height: 26px; }
+#board-card .flex { width: 272px; height: 8px; margin-top: 3px; }
+#board-card .said { font-size: var(--fs-xs); color: var(--dim); }
+#board-card .ride { margin-top: var(--sp-3); padding-top: var(--sp-2); border-top-width: 1px; border-color: var(--line); }
+#board-card .bar { flex-direction: row; align-items: center; height: 20px; }
+#board-card .bar > .k { width: 88px; flex-shrink: 0; font-size: var(--fs-sm); color: var(--text); }
+#board-card .track { flex-grow: 1; height: 8px; border-radius: 4px; background-color: var(--fill-hi); }
+#board-card .fill { height: 8px; border-radius: 4px; background-color: var(--accent); }
+#board-card .mark { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background-color: var(--text); }

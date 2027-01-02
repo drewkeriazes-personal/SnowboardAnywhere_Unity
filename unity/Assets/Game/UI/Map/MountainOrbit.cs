@@ -71,6 +71,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>the camera's vertical field of view, degrees</summary>
         public const float Fov = 50;
         public const double PitchMin = -1.45, PitchMax = -0.2, DistMin = 250, HomePitch = -0.7;
+        const double PortraitShare = 0.8, PortraitPitch = -0.32;
         const double CamClear = 40, HoverDist = 220, HoverPitch = -0.95;
         const double ChaseBack = 5.5, ChaseUp = 4.2, ChaseLook = 1.2;
         const double LandS = 1.2, WaitMaxS = 8;
@@ -127,6 +128,10 @@ namespace SnowboardAnywhere.Game.UI.Map
         }
 
         public CameraPose Pose() => PoseAt(TargetX, TargetY, Ground(TargetX, TargetY), Distance, Yaw, Pitch);
+
+        /// <summary>the overview for a picture on a wall, wherever the view is: nearer and lower, for some sky</summary>
+        public CameraPose Portrait() =>
+            PoseAt(_home.x, _home.y, Ground(_home.x, _home.y), _home.dist * PortraitShare, _home.yaw, PortraitPitch);
 
         /// <summary>the camera orbiting (tx, ty, tz) at <paramref name="dist"/>, kept 40 m over the ground under it</summary>
         public CameraPose PoseAt(double tx, double ty, double tz, double dist, double yaw, double pitch)

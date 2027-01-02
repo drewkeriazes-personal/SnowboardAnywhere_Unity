@@ -183,7 +183,8 @@ namespace SnowboardAnywhere.Game.App
                     System.IO.Path.Combine(_profile.Dir, "shots"));
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
-                _gear = new GearRoom(this, _panel, _screens, cam, _settings, () => Menu.Picture, _resort.Name);
+                _gear = new GearRoom(this, _panel, _screens, cam, _settings, () => Menu.Picture,
+                    () => _maps.Picture(1152, 768), _resort.Name);
                 _fun = new FunFlow(this, _resort, _maps, _settings);
                 Rides.Replays.TakeSaved += take => Ghosts?.Add(take); // -debug's L: the new take rides behind the menu at once
                 _menu.Menu.el.Add(_picker.el);
