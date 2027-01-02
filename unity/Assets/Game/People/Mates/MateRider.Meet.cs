@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.People
         const double OverS = 4.5;
         /// <summary>in front with the player coming, the near side wins: each metre across counts this much against a side</summary>
         const double OverCost = 1.5;
-        /// <summary>racing, he cuts across again about this often (s), and stops for it when the player would be on him this soon (s)</summary>
+        /// <summary>racing, he cuts across again about this often (s), but not with the player this near on his tail (s)</summary>
         const double AgainS = 9, TooSoonS = 1.4;
         /// <summary>a swerve is answered from this far off (s), with this much between two bodies (m) past a touch</summary>
         const double SwerveS = 1.3, Clear = 0.55;
