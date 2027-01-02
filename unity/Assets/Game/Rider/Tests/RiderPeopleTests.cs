@@ -54,8 +54,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.Greater(Tris(rig.head.sharedMesh, slot), 300, $"near {slot}");
                 Assert.AreNotEqual(Tris(plain.head.sharedMesh, slot), Tris(rig.head.sharedMesh, slot), $"{slot}: not the rider's too");
                 Assert.Greater(Tris(Far(rig), slot), 20, $"far {slot}");
-                Assert.AreSame(own.colour, rig.worn[(int)slot].GetTexture("_BaseMap"), $"{slot} on his own set");
-                Assert.AreEqual(own.weaves, rig.worn[(int)slot].GetTextureScale("_DetailAlbedoMap").x, 1e-3f);
+                Assert.AreSame(own.Colour, rig.worn[(int)slot].GetTexture("_BaseMap"), $"{slot} on his own set");
+                Assert.AreEqual(own.Weaves, rig.worn[(int)slot].GetTextureScale("_DetailAlbedoMap").x, 1e-3f);
             }
             Assert.AreSame(plain.worn[(int)M.Jacket].GetTexture("_BaseMap"), rig.worn[(int)M.Jacket].GetTexture("_BaseMap"));
             Assert.Less(Far(rig).triangles.Length / 3, 4500);
