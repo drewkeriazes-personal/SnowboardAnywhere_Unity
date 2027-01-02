@@ -119,6 +119,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 ## Sound
 - The board's sounds and the rider's voice (a folder of recordings a slot): the slots `unity/Assets/Game/Audio/Dsp/SoundTakes.cs#FolderOf`, the levels `unity/Assets/Game/Audio/Dsp/BoardMix.cs#Of`, landings `unity/Assets/Game/Audio/Dsp/BoardSound.cs#Lands`, what the rider says `unity/Assets/Game/Audio/Dsp/RiderVoice.cs#Maybe`
 - Sounds with a place on the mountain (side, distance, how many at once): `unity/Assets/Game/Audio/Dsp/WorldSound.cs#Keep`, the slots `unity/Assets/Game/Audio/Dsp/WorldTakes.cs#CarryOf`, the lifts' motors and tower clunks `unity/Assets/Game/Lifts/LiftSounds.cs#Motor`, birds `unity/Assets/Game/Audio/Dsp/Birds.cs#Birds`, lodges `unity/Assets/Game/Buildings/LodgeSounds.cs#LodgeSounds`, other riders `unity/Assets/Game/People/CrowdSounds.cs#CrowdSounds`
+- Recording the rider's voice: `tools/ride_sounds/booth/booth.mjs#voiceGain`, its slots and cutting `tools/ride_sounds/booth/takes.mjs#SLOTS`
 - Hearing them outside the game: `tools/ride_sounds/listen.py#measure`, the clips in `docs/compare/unity/audio/ride/`
 
 ## Build it (the maintainer's resort search and builds)

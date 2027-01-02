@@ -17,48 +17,92 @@
   li span { flex: 1; }
   ul { padding: 0; margin: .5rem 0 0; }
   meter { width: 100%; }
+  label { cursor: pointer; text-decoration: underline; margin-left: .6rem; }
+  label input { position: absolute; opacity: 0; width: 1px; }
+  label:focus-within { outline: 2px solid; }
+  .wrong { color: var(--go); }
   #note { min-height: 1.5em; color: var(--go); }
 </style>
 <h1>Rider voice booth</h1>
-<p class="dim">Press Record, do the sound four or five times with a pause between each, press Stop. Keep the ones you like. Nothing leaves this PC.</p>
+<p class="dim">Press Record, wait a beat, do the sound four or five times with a pause between each, wait a beat, press Stop. Play one in the ride to hear it as the game plays it. Keep the ones you like.</p>
+<p class="dim">Nothing leaves this PC until you push. This repo is public, so a pushed take is too.</p>
+<p>Microphone: <select id="mic"><option>picked when you first record</option></select></p>
 <meter id="level" min="0" max="1" low="0.1" high="0.9" optimum="0.5" value="0"></meter>
 <p id="note" role="status"></p>
 <main></main>
 <script type="module">
-import { SLOTS, cut, wav } from './takes.mjs';
+import { SLOTS, WANTED, cut, wav } from './takes.mjs';
 
 const note = (s) => { document.getElementById('note').textContent = s; };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // the browser's own clean-up is for calls: it swallows breaths and squashes shouts
-const MIC = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } };
+const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+const PRESS = 0.25; // s at each end of a recording: the click or key that started and stopped it
 const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
   process([[x]]) { if (x) this.port.postMessage(x.slice()); return true; } });`;
 
-let ctx, parts, recording = null;
+const ctx = new AudioContext(), pick = document.getElementById('mic');
+let tap, mic, parts, recording = null;
 
-async function openMic() {
-  if (ctx) return;
-  const mic = await navigator.mediaDevices.getUserMedia(MIC);
-  ctx = new AudioContext();
+async function openTap() {
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })));
-  const tap = new AudioWorkletNode(ctx, 'tap');
+  tap = new AudioWorkletNode(ctx, 'tap');
   let peak = 0;
   tap.port.onmessage = ({ data }) => {
     for (const v of data) peak = Math.max(peak, Math.abs(v));
     if (recording) parts.push(data);
   };
   setInterval(() => { document.getElementById('level').value = peak; peak = 0; }, 80);
-  ctx.createMediaStreamSource(mic).connect(tap);
 }
 
-function play(samples) {
-  const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
-  buffer.copyToChannel(samples, 0);
-  const src = new AudioBufferSourceNode(ctx, { buffer });
-  src.connect(ctx.destination);
-  src.start();
+async function openMic(deviceId) {
+  await ctx.resume();
+  if (!tap) await openTap();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...RAW, ...(deviceId && { deviceId: { exact: deviceId } }) } });
+  mic?.mediaStream.getTracks().forEach((t) => t.stop());
+  mic?.disconnect();
+  mic = ctx.createMediaStreamSource(stream);
+  mic.connect(tap);
+  const [track] = stream.getAudioTracks();
+  track.onended = () => { mic = null; note('The microphone went away.'); };
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  pick.replaceChildren(...all.map((d) => el('option', { value: d.deviceId, textContent: d.label, selected: d.deviceId === track.getSettings().deviceId })));
 }
+pick.onchange = () => openMic(pick.value).catch((e) => note(e.message));
+
+let sounding = [];
+function play(from, buffer, at = 0, to = ctx.destination) {
+  const src = new AudioBufferSourceNode(ctx, { buffer });
+  src.connect(to);
+  src.start(from + at);
+  sounding.push(src);
+}
+
+const load = async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+
+/** a take alone, or as the game plays it: at its own quiet level, over the ride */
+async function hear(buffer, s, inRide) {
+  await ctx.resume();
+  const gain = inRide && await ask('/gain'), ride = inRide && s.ride && await load(`/ride/${s.ride[0]}`);
+  sounding.splice(0).forEach((src) => src.stop());
+  const now = ctx.currentTime + 0.05;
+  if (!inRide) return play(now, buffer);
+  const level = new GainNode(ctx, { gain }), air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 9000 });
+  level.connect(air).connect(ctx.destination);
+  if (ride) play(now, ride);
+  play(now, buffer, s.ride?.[1] ?? 0, level);
+}
+
+/** deaf while it works: a second click on Keep is not a second take */
+function button(textContent, act) {
+  const b = el('button', { textContent, onclick: async () => {
+    b.disabled = true;
+    try { await act(); } catch (e) { note(e.message); } finally { b.disabled = false; }
+  } });
+  return b;
+}
+const plays = (s, get) => [button('Play', async () => hear(await get(), s, false)), button('In the ride', async () => hear(await get(), s, true))];
 
 async function ask(url, options) {
   const res = await fetch(url, options), body = await res.json();
@@ -66,48 +110,61 @@ async function ask(url, options) {
   return body;
 }
 
+function takeRow(s, t, i) {
+  const buffer = ctx.createBuffer(1, t.samples.length, ctx.sampleRate);
+  buffer.copyToChannel(t.samples, 0);
+  const row = el('li', {}, el('span', {}, `Take ${i + 1}, ${t.seconds.toFixed(1)} s `, el('span', { className: 'wrong', textContent: t.wrong })),
+    ...plays(s, () => buffer),
+    button('Keep', async () => {
+      refresh(await ask(`/take/${s.slot}`, { method: 'POST', body: wav(t.samples, ctx.sampleRate) }));
+      row.remove();
+    }),
+    button('Drop', () => row.remove()));
+  return row;
+}
+
 const sections = SLOTS.map((s) => {
-  const button = el('button', { textContent: 'Record' }), fresh = el('ul'), saved = el('ul');
-  const show = (names) => saved.replaceChildren(...names.map((name) => {
-    const url = `/take/${s.slot}/${name}`;
-    return el('li', {}, el('span', { textContent: `In the game: ${name}` }),
-      el('button', { textContent: 'Play', onclick: () => new Audio(url).play() }),
-      el('button', { textContent: 'Delete', onclick: async () => refresh(await ask(url, { method: 'DELETE' })) }));
-  }));
-  button.onclick = async () => {
-    try {
-      if (recording === s) {
-        recording = null;
-        button.textContent = 'Record';
-        button.className = '';
-        const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-        let at = 0;
-        for (const p of parts) { all.set(p, at); at += p.length; }
-        const takes = cut(all, ctx.sampleRate, s.gap);
-        note(takes.length ? '' : 'Nothing heard. Is the right microphone on?');
-        fresh.replaceChildren(...takes.map((t, i) => {
-          const row = el('li', {}, el('span', { textContent: `Take ${i + 1}, ${t.seconds.toFixed(1)} s` }),
-            el('button', { textContent: 'Play', onclick: () => play(t.samples) }),
-            el('button', { textContent: 'Keep', onclick: async () => {
-              refresh(await ask(`/take/${s.slot}`, { method: 'POST', body: wav(t.samples, ctx.sampleRate) }));
-              row.remove();
-            } }),
-            el('button', { textContent: 'Drop', onclick: () => row.remove() }));
-          return row;
-        }));
-        return;
-      }
-      if (recording) return note('Stop the other one first.');
-      await openMic();
-      parts = [];
-      recording = s;
-      button.textContent = 'Stop';
-      button.className = 'rec';
-      note('');
-    } catch (e) { note(e.message); }
+  const fresh = el('ul'), saved = el('ul'), count = el('span', { className: 'dim' });
+  const show = (names) => {
+    count.textContent = ` ${names.length} of ${WANTED}`;
+    saved.replaceChildren(...names.map((name) => {
+      const url = `/take/${s.slot}/${encodeURIComponent(name)}`;
+      return el('li', {}, el('span', { textContent: `In the game: ${name}` }), ...plays(s, () => load(url)),
+        button('Delete', async () => refresh(await ask(url, { method: 'DELETE' }))));
+    }));
   };
-  document.querySelector('main').append(el('section', { id: s.slot }, el('h2', { textContent: s.title }),
-    el('p', { textContent: s.say }), el('p', { className: 'dim', textContent: `Plays when: ${s.when}` }), button, fresh, saved));
+  const offer = (samples) => {
+    const takes = cut(samples, ctx.sampleRate, s.gap);
+    note(takes.length ? '' : 'Nothing heard. Is the right microphone picked?');
+    fresh.append(...takes.map((t, i) => takeRow(s, t, i)));
+  };
+  const stop = async () => {
+    recording = null;
+    record.textContent = 'Record';
+    record.className = '';
+    pick.disabled = false;
+    const press = Math.round(PRESS * ctx.sampleRate);
+    offer(new Float32Array(await new Blob(parts).arrayBuffer()).subarray(press, -press));
+  };
+  const record = button('Record', async () => {
+    if (recording === s) return stop();
+    if (recording) return note('Stop the other one first.');
+    if (!mic) await openMic();
+    sounding.splice(0).forEach((src) => src.stop());
+    parts = [];
+    recording = s;
+    record.textContent = 'Stop';
+    record.className = 'rec';
+    pick.disabled = true;
+    note('');
+  });
+  const file = el('input', { type: 'file', accept: 'audio/*,video/mp4', onchange: async () => {
+    try { offer((await ctx.decodeAudioData(await file.files[0].arrayBuffer())).getChannelData(0)); } catch { note('That file has no sound this browser can read.'); }
+    file.value = '';
+  } });
+  document.querySelector('main').append(el('section', { id: s.slot }, el('h2', {}, s.title, count),
+    el('p', { textContent: s.say }), el('p', { className: 'dim', textContent: `Plays when: ${s.when}` }), record,
+    el('label', {}, 'or use a recording from your phone', file), fresh, saved));
   return { s, show };
 });
 const refresh = (all) => sections.forEach(({ s, show }) => show(all[s.slot]));

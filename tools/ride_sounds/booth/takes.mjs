@@ -1,25 +1,61 @@
 // The rider's seven voice slots, and the sound work between a microphone and a take: shared by the page (index.html), the
 // server (booth.mjs) and the tests. Plain functions on Float32Array samples, mono.
 
+/** takes a slot wants: with one he says it only every other time, with two they alternate */
+export const WANTED = 4;
+
 /**
  * slot: its folder under RideSounds/voice (SoundTakes.cs VoiceFolders, same order); gap: s of quiet that ends a take, longer
- * where a take has quiet inside it
+ * where a take has quiet inside it; ride: the clip in docs/compare/unity/audio/ride to hear it over, and the s into it the
+ * game would say it (RiderVoice.cs); on foot there is none, so he is heard alone
  */
 export const SLOTS = [
-  { slot: 'breath', title: 'Breath', gap: 0.6, when: 'You stop after a long stretch of hard riding.', say: 'One breath out through the mouth, like letting go of a run.' },
-  { slot: 'grunt-small', title: 'Small grunt', gap: 0.4, when: 'A firm landing you ride away from.', say: 'A short "hm" or "hup" from the chest, mouth nearly closed.' },
-  { slot: 'grunt-big', title: 'Big grunt', gap: 0.4, when: 'A heavy landing you ride away from.', say: 'A hard "HUH" as the air is pushed out of you.' },
-  { slot: 'hard-breathing', title: 'Hard breathing', gap: 1.5, when: 'Hiking uphill on foot, out of breath.', say: 'Three or four quick breaths, in and out, as one take.' },
-  { slot: 'whoa', title: 'Whoa', gap: 0.5, when: 'You nearly go over and save it.', say: 'A quiet "whoa", to yourself, not to a friend.' },
-  { slot: 'oof', title: 'Oof', gap: 0.5, when: 'You fall.', say: 'An "oof" as you hit the snow.' },
-  { slot: 'laugh', title: 'Laugh', gap: 0.9, when: 'You land a big jump.', say: 'A short, surprised laugh.' },
+  {
+    slot: 'breath', ride: ['brake', 3.6], title: 'Breath', gap: 0.6,
+    when: 'You stop after a long stretch of hard riding.',
+    say: 'One breath out through the mouth, like letting go of a run.',
+  },
+  {
+    slot: 'grunt-small', ride: ['landing-groomed-medium', 1.93], title: 'Small grunt', gap: 0.4,
+    when: 'A firm landing you ride away from.',
+    say: 'A short "hm" or "hup" from the chest, mouth nearly closed.',
+  },
+  {
+    slot: 'grunt-big', ride: ['landing-groomed-big', 2.43], title: 'Big grunt', gap: 0.4,
+    when: 'A heavy landing you ride away from.',
+    say: 'A hard "HUH" as the air is pushed out of you.',
+  },
+  {
+    slot: 'hard-breathing', title: 'Hard breathing', gap: 1.5,
+    when: 'Hiking uphill on foot, out of breath.',
+    say: 'Three or four quick breaths, in and out, as one take.',
+  },
+  {
+    slot: 'whoa', ride: ['carve', 2], title: 'Whoa', gap: 0.5,
+    when: 'You nearly go over and save it.',
+    say: 'A quiet "whoa", to yourself, not to a friend.',
+  },
+  {
+    slot: 'oof', ride: ['brake', 1], title: 'Oof', gap: 0.5,
+    when: 'You fall.',
+    say: 'An "oof" as you hit the snow.',
+  },
+  {
+    slot: 'laugh', ride: ['landing-groomed-small', 2.4], title: 'Laugh', gap: 0.9,
+    when: 'You land a big jump.',
+    say: 'A short, surprised laugh.',
+  },
 ];
 
 const FRAME = 0.01; // s
 const SHORTEST = 0.08; // s: anything less is a click
 const BEFORE = 0.03, AFTER = 0.15; // s kept round a take
 
-const db = (x) => 20 * Math.log10(Math.max(x, 1e-7));
+const CLIPPED = 0.985; // a peak here has hit the microphone's ceiling
+const FAINT = 0.02; // -34 dB: levelled up, so is the hiss
+const CLEAR = 10; // 20 dB: how far a take stands over the room
+
+const peakOf = (x) => x.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
 
 /** the level of each 10 ms */
 function levels(x, rate) {
@@ -47,13 +83,10 @@ export function highpass(x, rate, hz = 80) {
   return y;
 }
 
-/** where each take is, [from, to) in samples: the parts well over the room, a pause of `gap` s between them */
-export function findTakes(x, rate, gap) {
-  const level = levels(x, rate);
-  if (!level.length) return [];
-  const room = Float32Array.from(level).sort()[Math.floor(level.length * 0.1)];
-  const loud = Math.max(...level);
-  const over = Math.max(room * 4, loud * 0.02);
+/** where each take is, [from, to) in samples: the parts well over the `room`'s level, a pause of `gap` s between them */
+function findTakes(x, rate, gap, level, room) {
+  const loud = peakOf(level);
+  const over = Math.min(Math.max(room * 4, loud * 0.02), loud * 0.25); // a recording with hardly a pause has no room to measure
   const found = [];
   level.forEach((v, f) => {
     if (v <= over) return;
@@ -68,16 +101,21 @@ export function findTakes(x, rate, gap) {
 /** a take ready for the game: faded at both ends, its peak at 0.9 */
 export function finish(x, rate) {
   const y = Float32Array.from(x), fadeIn = Math.round(0.005 * rate), fadeOut = Math.round(0.06 * rate);
-  let peak = 0;
-  for (const v of y) peak = Math.max(peak, Math.abs(v));
+  const peak = peakOf(y);
   for (let i = 0; i < y.length; i++) y[i] *= 0.9 / (peak || 1) * Math.min(1, i / fadeIn, (y.length - 1 - i) / fadeOut);
   return y;
 }
 
-/** a whole recording cut into takes */
+/** a whole recording cut into takes, each with what is wrong with it ('' for nothing) */
 export function cut(x, rate, gap) {
-  const clean = highpass(x, rate);
-  return findTakes(clean, rate, gap).map(([a, b]) => ({ at: a / rate, seconds: (b - a) / rate, peakDb: db(Math.max(...x.subarray(a, b).map(Math.abs))), samples: finish(clean.subarray(a, b), rate) }));
+  const clean = highpass(x, rate), level = levels(clean, rate);
+  const room = Float32Array.from(level).sort()[Math.floor(level.length * 0.1)] ?? 0;
+  return findTakes(clean, rate, gap, level, room).map(([a, b]) => {
+    const peak = peakOf(x.subarray(a, b)), loud = peakOf(levels(clean.subarray(a, b), rate));
+    const wrong = peak >= CLIPPED ? 'too loud, it broke up: move back' : peak < FAINT ? 'very quiet: move closer'
+      : loud < room * CLEAR ? 'the room is noisy behind it' : '';
+    return { seconds: (b - a) / rate, wrong, samples: finish(clean.subarray(a, b), rate) };
+  });
 }
 
 /** 16 bit mono WAV */
