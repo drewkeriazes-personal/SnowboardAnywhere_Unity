@@ -17,16 +17,18 @@
   li span { flex: 1; }
   ul { padding: 0; margin: .5rem 0 0; }
   meter { width: 100%; }
-  label { cursor: pointer; text-decoration: underline; margin-left: .6rem; }
-  label input { position: absolute; opacity: 0; width: 1px; }
-  label:focus-within { outline: 2px solid; }
+  section label { cursor: pointer; text-decoration: underline; margin-left: .6rem; }
+  section label input { position: absolute; opacity: 0; width: 1px; }
+  section label:focus-within { outline: 2px solid; }
   .wrong { color: var(--go); }
   #note { min-height: 1.5em; color: var(--go); }
 </style>
 <h1>Rider voice booth</h1>
-<p class="dim">Press Record, wait a beat, do the sound four or five times with a pause between each, wait a beat, press Stop. Play one in the ride to hear it as the game plays it. Keep the ones you like.</p>
+<p class="dim">Press Record, wait a beat, do the sound four or five times with a pause between each,
+  wait a beat, press Stop. Play one in the ride to hear it as the game plays it. Keep the ones you like.</p>
 <p class="dim">Nothing leaves this PC until you push. This repo is public, so a pushed take is too.</p>
 <p>Microphone: <select id="mic"><option>picked when you first record</option></select></p>
+<p><label for="loud">Voice level in the ride</label> <input type="range" id="loud" min="0.05" max="1" step="0.01"> <output id="loudness"></output></p>
 <meter id="level" min="0" max="1" low="0.1" high="0.9" optimum="0.5" value="0"></meter>
 <p id="note" role="status"></p>
 <main></main>
@@ -59,7 +61,8 @@ async function openTap() {
 async function openMic(deviceId) {
   await ctx.resume();
   if (!tap) await openTap();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...RAW, ...(deviceId && { deviceId: { exact: deviceId } }) } });
+  const audio = deviceId ? { ...RAW, deviceId: { exact: deviceId } } : RAW;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio });
   mic?.mediaStream.getTracks().forEach((t) => t.stop());
   mic?.disconnect();
   mic = ctx.createMediaStreamSource(stream);
@@ -67,11 +70,22 @@ async function openMic(deviceId) {
   const [track] = stream.getAudioTracks();
   track.onended = () => { mic = null; note('The microphone went away.'); };
   const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-  pick.replaceChildren(...all.map((d) => el('option', { value: d.deviceId, textContent: d.label, selected: d.deviceId === track.getSettings().deviceId })));
+  pick.replaceChildren(...all.map((d) => el('option', { value: d.deviceId, textContent: d.label })));
+  pick.value = track.getSettings().deviceId;
 }
 pick.onchange = () => openMic(pick.value).catch((e) => note(e.message));
 
-let sounding = [];
+const EFFECTS = 0.8; // the game's default Effects volume, which the ride's clips are rendered at
+const loud = document.getElementById('loud'), inGame = await ask('/level');
+const tell = () => {
+  document.getElementById('loudness').textContent = Number(loud.value) === inGame ? `${inGame}, as in the game`
+    : `${loud.value} (the game has ${inGame}; RiderVoice.Quiet is the number to change)`;
+};
+loud.value = inGame;
+loud.oninput = tell;
+tell();
+
+const sounding = [];
 function play(from, buffer, at = 0, to = ctx.destination) {
   const src = new AudioBufferSourceNode(ctx, { buffer });
   src.connect(to);
@@ -84,11 +98,11 @@ const load = async (url) => ctx.decodeAudioData(await (await fetch(url)).arrayBu
 /** a take alone, or as the game plays it: at its own quiet level, over the ride */
 async function hear(buffer, s, inRide) {
   await ctx.resume();
-  const gain = inRide && await ask('/gain'), ride = inRide && s.ride && await load(`/ride/${s.ride[0]}`);
+  const ride = inRide && s.ride && await load(`/ride/${s.ride[0]}`);
   sounding.splice(0).forEach((src) => src.stop());
   const now = ctx.currentTime + 0.05;
   if (!inRide) return play(now, buffer);
-  const level = new GainNode(ctx, { gain }), air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 9000 });
+  const level = new GainNode(ctx, { gain: EFFECTS * loud.value }), air = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 9000 });
   level.connect(air).connect(ctx.destination);
   if (ride) play(now, ride);
   play(now, buffer, s.ride?.[1] ?? 0, level);
@@ -159,7 +173,9 @@ const sections = SLOTS.map((s) => {
     note('');
   });
   const file = el('input', { type: 'file', accept: 'audio/*,video/mp4', onchange: async () => {
-    try { offer((await ctx.decodeAudioData(await file.files[0].arrayBuffer())).getChannelData(0)); } catch { note('That file has no sound this browser can read.'); }
+    try {
+      offer((await ctx.decodeAudioData(await file.files[0].arrayBuffer())).getChannelData(0));
+    } catch { note('That file has no sound this browser can read.'); }
     file.value = '';
   } });
   document.querySelector('main').append(el('section', { id: s.slot }, el('h2', {}, s.title, count),

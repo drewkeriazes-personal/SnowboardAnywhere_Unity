@@ -49,14 +49,15 @@ DefaultImporter:
 function meta(asset, kind) {
   if (fs.existsSync(asset + '.meta')) return;
   const guid = randomUUID().replaceAll('-', '');
-  fs.writeFileSync(asset + '.meta', `fileFormatVersion: 2\nguid: ${guid}\n${IMPORT[kind]}  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
+  const end = '  userData: \n  assetBundleName: \n  assetBundleVariant: \n';
+  fs.writeFileSync(`${asset}.meta`, `fileFormatVersion: 2\nguid: ${guid}\n${IMPORT[kind]}${end}`);
 }
 
-/** how loud the game plays a take, its peak at 0.9, at the default Effects volume (0.8, as the clips in RIDES) */
-export function voiceGain() {
+/** the game's own level for the rider's voice */
+export function voiceLevel() {
   const quiet = /const double Quiet = ([\d.]+);/.exec(fs.readFileSync(path.join(AUDIO, 'Dsp/RiderVoice.cs'), 'utf8'));
-  if (!quiet) throw new Error('RiderVoice.cs has no Quiet level: point voiceGain at its new name');
-  return 0.8 * Number(quiet[1]);
+  if (!quiet) throw new Error('RiderVoice.cs has no Quiet level: point voiceLevel at its new name');
+  return Number(quiet[1]);
 }
 
 /** the request handler over a voice folder; `port` is the one it is reached on, `bin` where deleted takes go */
@@ -74,11 +75,13 @@ export function booth(voice, bin, port) {
     // only this page may write here: another site open in the browser can reach a local port too
     const mine = [`localhost:${port}`, `127.0.0.1:${port}`];
     const from = req.headers.origin;
-    if (!mine.includes(req.headers.host) || (from && !mine.some((h) => from === `http://${h}`))) return say(403, { error: 'not this page' });
+    const ours = mine.includes(req.headers.host) && (!from || mine.some((h) => from === `http://${h}`));
+    if (!ours) return say(403, { error: 'not this page' });
     const url = new URL(req.url, 'http://booth');
-    if (req.method === 'GET' && PAGE[url.pathname]) return say(200, fs.readFileSync(path.join(HERE, PAGE[url.pathname][0])), PAGE[url.pathname][1]);
+    const [page, type] = PAGE[url.pathname] ?? [];
+    if (req.method === 'GET' && page) return say(200, fs.readFileSync(path.join(HERE, page)), type);
     if (req.method === 'GET' && url.pathname === '/takes') return say(200, all());
-    if (req.method === 'GET' && url.pathname === '/gain') return say(200, voiceGain());
+    if (req.method === 'GET' && url.pathname === '/level') return say(200, voiceLevel());
     const [root, slot, file] = url.pathname.split('/').slice(1).map(decodeURIComponent);
     if (req.method === 'GET' && root === 'ride' && SLOTS.some((s) => s.ride?.[0] === slot))
       return say(200, fs.readFileSync(path.join(RIDES, `${slot}.mp3`)), 'audio/mpeg');
@@ -131,7 +134,8 @@ function main() {
   const voice = path.join(AUDIO, 'Resources/RideSounds/voice'), bin = path.join(REPO, 'raw/voice-booth');
   const server = http.createServer(booth(voice, bin, port));
   server.on('error', (e) => {
-    console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken: the booth may be open already. If not, add --port ${port + 1}.` : e.message);
+    const taken = `Port ${port} is taken: the booth may be open already. If not, add --port ${port + 1}.`;
+    console.error(e.code === 'EADDRINUSE' ? taken : e.message);
     process.exit(1);
   });
   server.listen(port, '127.0.0.1', () => {

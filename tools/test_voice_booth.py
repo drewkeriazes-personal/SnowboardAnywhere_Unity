@@ -56,7 +56,7 @@ class TakesTests(unittest.TestCase):
                          [[], [], []])
 
     def test_a_bad_take_says_what_is_wrong(self):
-        wrong = js("[[1, .001], [.01, .0001], [.1, .03]].map(([level, hiss]) => cuts(recording(3, [[1, 1.5, level]], hiss), .5)[0][1])")
+        wrong = js("[[.97, .001], [.01, .0001], [.1, .03]].map(([level, hiss]) => cuts(recording(3, [[1, 1.5, level]], hiss), .5)[0][1])")
         for said, expected in zip(wrong, ("too loud", "very quiet", "noisy")):
             self.assertIn(expected, said)
 
@@ -67,9 +67,11 @@ class BoothTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.voice = pathlib.Path(self.tmp.name) / "voice"
         script = f"""import http from 'node:http'; import {{ booth }} from '{(BOOTH / 'booth.mjs').as_uri()}';
-            const s = http.createServer((q, r) => booth({json.dumps(str(self.voice))}, {json.dumps(self.tmp.name + '/bin')}, s.address().port)(q, r));
+            const [voice, bin] = {json.dumps([str(self.voice), self.tmp.name + '/bin'])};
+            const s = http.createServer((q, r) => booth(voice, bin, s.address().port)(q, r));
             s.listen(0, '127.0.0.1', () => console.log(s.address().port));"""
-        self.server = subprocess.Popen(["node", "--input-type=module", "-e", script], stdout=subprocess.PIPE, text=True)
+        self.server = subprocess.Popen(["node", "--input-type=module", "-e", script], stdout=subprocess.PIPE,
+                                       stderr=subprocess.DEVNULL, text=True)
         self.addCleanup(self.server.stdout.close)
         self.addCleanup(self.server.wait)
         self.addCleanup(self.server.kill)
@@ -116,7 +118,7 @@ class BoothTests(unittest.TestCase):
     def test_the_page_its_ride_and_the_games_level_are_served(self):
         self.assertIn(b"voice booth", self.ask("GET", "/")[1])
         quiet = float(re.search(r"Quiet = ([\d.]+);", (DSP / "RiderVoice.cs").read_text(encoding="utf-8"))[1])
-        self.assertAlmostEqual(json.loads(self.ask("GET", "/gain")[1]), 0.8 * quiet)
+        self.assertAlmostEqual(json.loads(self.ask("GET", "/level")[1]), quiet)
         for clip, _ in js("m.SLOTS.filter(s => s.ride).map(s => s.ride)"):
             self.assertEqual(self.ask("GET", f"/ride/{clip}")[0], 200, clip)
         self.assertEqual(self.ask("GET", "/ride/ice")[0], 404)

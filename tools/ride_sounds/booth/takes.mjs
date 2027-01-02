@@ -51,7 +51,7 @@ const FRAME = 0.01; // s
 const SHORTEST = 0.08; // s: anything less is a click
 const BEFORE = 0.03, AFTER = 0.15; // s kept round a take
 
-const CLIPPED = 0.985; // a peak here has hit the microphone's ceiling
+const CLIPPED = 0.95; // at the microphone's ceiling, less what the browser's resampling takes off a flattened peak
 const FAINT = 0.02; // -34 dB: levelled up, so is the hiss
 const CLEAR = 10; // 20 dB: how far a take stands over the room
 
