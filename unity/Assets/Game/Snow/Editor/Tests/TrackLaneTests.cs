@@ -100,6 +100,44 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             AssertBroken(AssertCopiesMatch(), 2);
         }
 
+        /// <summary>
+        /// laying a section may upload part of the lane at once, and a frame can be drawn before the next Flush: no quad of it may
+        /// run from the new section to one far off that had joined the section it replaced
+        /// </summary>
+        [Test]
+        public void NothingUploadedEarlyJoinsANewSectionToAnOldOne()
+        {
+            // snow 4 cm over every run between two sections, so that each join carries it
+            _lane.Dispose();
+            _lane = new TrackLane("test lane", _material, _material, (x, z) => 0.04f * Mathf.Abs(Mathf.Sin(Mathf.PI * 2 * z)), null);
+            long a = -1, b = -1;
+            for (int k = 0; k < TrackRing.Max + 20; k++)
+            {
+                if (k % 2 == 0) a = _lane.Add(OnSnow(k / 2), a);
+                else b = _lane.Add(OnSnow(1000 + k / 2), b); // the other writer, half a kilometre on
+                if (k < TrackRing.Max - 2) continue;
+                AssertShort(_lane.mesh, k);
+            }
+
+            static TrackSection OnSnow(int k)
+            {
+                var s = Section(k);
+                s.Z = WorldFrame.Origin.z;
+                return s;
+            }
+        }
+
+        /// <summary>no triangle of the mesh as uploaded is longer than two sections</summary>
+        static void AssertShort(Mesh mesh, int laid)
+        {
+            var at = mesh.vertices;
+            var ribbon = mesh.GetIndices(0);
+            float longest = 0;
+            for (int i = 0; i < ribbon.Length; i += 3)
+                longest = Mathf.Max(longest, Mathf.Abs(at[ribbon[i]].z - at[ribbon[i + 2]].z));
+            Assert.That(longest, Is.LessThan(1.1f), $"m, after section {laid}");
+        }
+
         [Test]
         public void ClearEmptiesBothCopies()
         {

@@ -168,7 +168,6 @@ namespace SnowboardAnywhere.Game.Snow
             }
             else Array.Clear(idx, q, (P - 1) * 6);
             DirtyIdx(q, q + (P - 1) * 6);
-            if (joined >= 0) Bulge(joined, s);
             // the quads of the section that joined the one just overwritten would join this one: break them
             if (orphan >= 0)
             {
@@ -176,6 +175,8 @@ namespace SnowboardAnywhere.Game.Snow
                 Array.Clear(idx, nq, (P - 1) * 6);
                 DirtyIdx(nq, nq + (P - 1) * 6);
             }
+            // last: it may upload the lane, and a frame can be drawn before the rest of it is
+            if (joined >= 0) Bulge(joined, s);
             SnowDeform.MarkDirty();
         }
 
