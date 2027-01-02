@@ -292,7 +292,7 @@ MonoBehaviour:
   forest: 1
   lod0: 1
   midCards: 150
-  closeTrees: 16
+  closeTrees: 70
   castShadows: 1
   fullCasters: 150
   uploadBudget: 131072

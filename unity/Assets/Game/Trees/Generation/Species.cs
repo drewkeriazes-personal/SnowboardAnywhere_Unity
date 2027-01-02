@@ -71,6 +71,15 @@ namespace SnowboardAnywhere.Game.Trees
         public static int Count => All.Length;
 
         /// <summary>
+        /// What the <see cref="Species.Needles"/> colours are multiplied by (linear red, green, blue) wherever a needle is drawn,
+        /// near or far: a winter conifer across open snow is close to black, its green more blue than yellow
+        /// </summary>
+        public static double[] NeedleDepth(TreeForm form) => form == TreeForm.Lodgepole ? PineDepth : SpruceDepth;
+
+        /// <summary>lodgepole's own green is yellow in the hand; across a valley its stands are as blue as the spruce</summary>
+        static readonly double[] SpruceDepth = { 0.5, 0.56, 0.72 }, PineDepth = { 0.36, 0.46, 0.8 };
+
+        /// <summary>
         /// How much of the sun a crown of this form takes (TS world/TreeShade.ts DARK): leafless aspen, bare hardwood and
         /// snags let most of it through, lodgepole and limber pine's open crowns some
         /// </summary>

@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
-        /// the close trees' crossfade as a share of their reach: 13.6 to 18.4 m at 16 m. Both forms draw in it, and most of the
+        /// the close trees' crossfade as a share of their reach: 59.5 to 80.5 m at 70 m. Both forms draw in it, and most of the
         /// trees within the far end of a wide one stand in it
         /// </summary>
         public const float CloseFade = 0.3f;

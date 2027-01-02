@@ -56,7 +56,7 @@ Shader "Game/Trees/Far"
                 if (keep < 1.0) o.lod.x *= saturate((keep - t.thin) * 12.0 / max(keep, 1e-4));
                 o.lod.x *= TreeStemVis(dxz, t.stem); // the stems hand over to the grown crowns
                 float grow = TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz);
-                hw *= grow * TreeFatAt(t.pos, dxz);
+                hw *= grow * (t.lone ? 1.0 : TreeFatAt(t.pos, dxz)); // a lone tree has grown already (TreeLoneGrowth)
                 float2 toCam = _WorldSpaceCameraPos.xz - t.pos.xz;
                 float2 w = toCam / max(length(toCam), 1e-3);
                 float3 right = float3(-w.y, 0, w.x); // Unity's camera right seen from that side
@@ -131,7 +131,7 @@ Shader "Game/Trees/Far"
                 Light sun = GetMainLight();
                 sun.color *= lit.sun;
                 float load = i.snow.x * (1.0 - _TreeSnow.y * saturate(dot(n.xz, sun.direction.xz) * 1.5) * (1.0 - i.snow.y));
-                float cov = load < 0.5 ? m.r * load * 2.0 : lerp(m.r, m.g, load * 2.0 - 1.0);
+                float cov = TreeFarSnow(m.r, m.g, load);
                 cov = a.a > 0.5 ? lerp(cov, m.b, i.snow.y) : 1.0;
                 cov = lerp(cov, 1.0, BareSeeThrough(i.positionWS - _WorldSpaceCameraPos));
                 float3 needle = a.rgb * i.tint * FAR_GAIN;

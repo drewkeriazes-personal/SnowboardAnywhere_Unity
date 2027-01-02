@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Quiet unless the player picked Full; TS's defaults have no word saved, which is the full one</summary>
         public HudWords Words => WireText.ParseOr(str("hud"), HudWords.Full);
         public bool QuietHud => Words == HudWords.Quiet;
+        /// <summary>the snow, slope and altitude in the corner: on until switched off, in a save from before it too</summary>
+        public bool RideInfo => !Has("rideInfo") || on("rideInfo");
         /// <summary>Settings > Audio > Ambience, 0..1 under the effects: full until moved, and not in the saved settings until then</summary>
         public double AmbienceVolume => this["ambience"] is double d ? Math.Max(0, Math.Min(1, d)) : 1;
         /// <summary>Settings > Audio > Rider voice: on until switched off, and not in the saved settings until then</summary>

@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Trees.Tests
         {
             // x, y, z, height, radius, kind: two trees
             Records = new float[] { 120.5f, -340.25f, 2210.75f, 18.3f, 0, 0, -50, 60, 1900, 31.7f, 0, 0 },
-            Crown = new[] { 2.4f, 4.1f },
+            Crown = new[] { 2.4f, 4.1f }, Lone = new[] { false, true },
             Yaw = new[] { 1.1f, -2.9f },
             Species = new byte[] { 3, 9 },
             Variant = new byte[] { 1, 3 },
@@ -53,7 +53,8 @@ namespace SnowboardAnywhere.Trees.Tests
                 int o = i * 6;
                 Assert.That(t.Pos, Is.EqualTo(WorldFrame.Point(c.Records[o], c.Records[o + 1], c.Records[o + 2] - 0.3)), "sunk 0.3 m, Unity's axes");
                 Assert.That(Half(t.Hr & 0xFFFF), Is.EqualTo(c.Records[o + 3]).Within(c.Records[o + 3] / 1024), "height");
-                Assert.That(Half(t.Hr >> 16), Is.EqualTo(c.Crown[i]).Within(c.Crown[i] / 1024), "crown");
+                Assert.That(Half(t.Hr >> 16 & 0x7FFF), Is.EqualTo(c.Crown[i]).Within(c.Crown[i] / 1024), "crown");
+                Assert.That(t.Hr >> 31 != 0, Is.EqualTo(c.Lone[i]), "alone, in the crown's sign");
                 double turns = -c.Yaw[i] / (2 * Math.PI);
                 Assert.That((t.Bits & 1023) / 1024.0, Is.EqualTo(turns - Math.Floor(turns)).Within(0.5 / 1024), "yaw, flipped to Unity's z");
                 Assert.That((t.Bits >> 10) & 15, Is.EqualTo(c.Species[i]));
@@ -100,7 +101,7 @@ namespace SnowboardAnywhere.Trees.Tests
             for (int i = 0; i < n; i++) { rec[i * 6] = i % 200 * 3.7f; rec[i * 6 + 1] = i / 200 * 4.1f; rec[i * 6 + 3] = 10; }
             var c = new TreeCell
             {
-                Records = rec, Crown = new float[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
+                Records = rec, Crown = new float[n], Lone = new bool[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
                 Thin = new float[n], Grow = new float[n], Tint = new float[n * 3], Trim = new float[n * 3], Lean = new float[n * 2],
             };
             double sum = 0;

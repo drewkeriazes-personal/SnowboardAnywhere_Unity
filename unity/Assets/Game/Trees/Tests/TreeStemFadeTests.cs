@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             int n = Grows.Length + 255;
             var cell = new TreeCell
             {
-                Records = new float[n * 6], Crown = new float[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
+                Records = new float[n * 6], Crown = new float[n], Lone = new bool[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
                 Thin = new float[n], Grow = new float[n], Tint = new float[n * 3], Trim = new float[n * 3], Lean = new float[n * 2],
                 CrownCount = Grows.Length,
             };
