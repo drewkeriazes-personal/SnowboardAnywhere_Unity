@@ -189,6 +189,10 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
             new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
+            new OptionSpec("gearScene", OptionKind.Text, true, "what the local is at in the gear room, for every visit; another each time without it",
+                new[] { "cheers", "computer", "game", "wax", "bolts" }),
+            new OptionSpec("gearCamera", OptionKind.Flag, false,
+                "with -gearStill, only its camera: every stop, the way in, two moves and the tour of the scene, and how near each comes to anything"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic as its setting): off, on, or knobs "
@@ -555,6 +559,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
         public string GearStill => Text("gearStill");
+        public string GearScene => Text("gearScene");
+        public bool GearCamera => Has("gearCamera");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public string Updated => Text("updated");
         public string UpdateFailed => Text("updateFailed");

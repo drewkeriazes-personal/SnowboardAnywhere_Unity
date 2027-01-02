@@ -138,19 +138,22 @@ def chin_strap(p, skin):
     return band, np.where(p[:, 0] > 0.012, buckle, 1.0)
 
 
-def helmet_soft():
-    """the ear pads and the liner that shows at the shell's edge, the chin strap and its buckle"""
-    skin = face()
-
+def helmet_pads():
+    """the ear pads and the liner that shows at the shell's edge"""
     def f(p):
         y, z = p[:, 1], p[:, 2]
         pad_z = np.interp(y, [-0.055, -0.040, -0.02, 0.015, 0.045, 0.07], [1.76, 1.700, 1.650, 1.628, 1.640, 1.68])
         pad = smax(smax(_shell(p) + 0.006, -(_shell(p) + 0.022), 0.004), pad_z - z, 0.010)
         pad = smax(pad, np.maximum(-y - 0.052, y - 0.075), 0.008)
         liner = smax(smax(_shell(p) + 0.005, -(_shell(p) + 0.016), 0.003), helmet_edge(p) - 0.0045 - z, 0.003)
-        band, buckle = chin_strap(p, skin(p))
-        return np.minimum(smin(pad, liner, 0.004), np.minimum(band, buckle))
+        return smin(pad, liner, 0.004)
     return f
+
+
+def helmet_soft():
+    """the pads, the chin strap and its buckle"""
+    skin, pads = face(), helmet_pads()
+    return lambda p: np.minimum(pads(p), np.minimum(*chin_strap(p, skin(p))))
 
 
 def helmet_clip(p):

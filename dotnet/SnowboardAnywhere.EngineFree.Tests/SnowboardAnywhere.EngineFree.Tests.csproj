@@ -15,6 +15,9 @@
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />
     <Compile Include="../../unity/Assets/Game/App/EyeShotFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/App/CameraArm.cs" />
+    <Compile Include="../../unity/Assets/Game/App/GearDirector.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/Follow.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingDress.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingKit.Near.cs" />
@@ -140,6 +143,9 @@
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/LodgeManners.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/LocalManners.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/LocalScene.cs" />
+    <Compile Include="../../unity/Assets/Game/Local/Toast.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/CrowdTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/RiderReadout.cs" />

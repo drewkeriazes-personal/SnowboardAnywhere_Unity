@@ -38,11 +38,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             UnityEngine.Cursor.lockState = CursorLockMode.None;
         }
 
-        IEnumerator Boot(bool live)
+        IEnumerator Boot(bool live, string scene = "cheers")
         {
             if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
                 Assert.Ignore("no synth pack (set SBA_PACKS)");
-            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
             SceneManager.LoadScene("Main");
             yield return null;
             _app = Object.FindAnyObjectByType<App>();
@@ -118,6 +118,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         static Color32 Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
             .First(m => m.name == "goggles kit").GetColor("_BaseColor");
 
+        static int Locals() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("local "));
+
         static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
 
         static string Probe(SphericalHarmonicsL2 p) => $"{p[0, 0]:F4} {p[1, 0]:F4} {p[2, 0]:F4} {p[0, 1]:F4}";
@@ -175,6 +177,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             NavScreen.Press(tiles.Q("outfits-done"));
             Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "and it goes with it");
 
+            for (float from = Time.realtimeSinceStartup; Time.realtimeSinceStartup - from < 1;) yield return null; // at the stop by now
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
             Assert.Less(Vector3.Distance(mug.parent.parent.position, mug.position), 0.4f, "in his fist");
@@ -226,7 +229,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int i = 0; i < 60; i++) yield return null;
             Assert.AreNotEqual(yaw, table.localEulerAngles.y, "and turns by itself");
             var middle = Drawing().WorldToViewportPoint(table.TransformPoint(0, 0.9f, 0));
-            Assert.That(middle.x, Is.EqualTo(0.5f).Within(0.01f), "in the middle of the screen");
+            Assert.That(middle.x, Is.EqualTo(0.52f).Within(0.06f), "between the panel and its card");
             Click("Board_RetroStripes");
             Assert.AreEqual("retroStripes", Worn("boardArt"));
             Click("Board_RetroStripes");
@@ -250,6 +253,68 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(DisplayStyle.Flex, _app.Menu.el.style.display.value, "the menu is back");
             Assert.AreSame(_app.Menu.nav, MenuNav.top, "and has the keys");
             Assert.AreEqual(before, Borrowed(), "nothing leaks out of the room");
+        }
+
+        /// <summary>between the middles of the two mugs with their glass touching, and 2 cm (m)</summary>
+        const float MugsTouch = 0.171f;
+
+        /// <summary>what each scene has in the room that the others do not, and his hand on it</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheLocalIsAtEachOfHisScenes()
+        {
+            yield return Boot(true);
+            string before = Borrowed();
+            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("game", "second pad"),
+                ("wax", "tool"), ("bolts", "tool") })
+            {
+                RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
+                yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
+                var room = GameObject.Find(RoomObject).transform;
+                var bones = room.Find("local").GetComponentsInChildren<Transform>();
+                for (int i = 0; i < 120; i++) yield return null;
+                foreach (string always in new[] { "menu screen", "game screen", "flames", "pad" })
+                    Assert.NotNull(room.Find(always), $"{scene}: the room is furnished the same whatever he is at ({always})");
+                Assert.AreEqual(scene == "game" ? 2 : 1, room.Cast<Transform>().Count(t => t.name == "game player"), $"{scene}: players");
+                if (scene == "game")
+                {
+                    Vector3 Grip(string side) => bones.Single(t => t.name == side + "Grip").position;
+                    Assert.That((room.Find(holds).position - (Grip("Left") + Grip("Right")) / 2).magnitude, Is.LessThan(0.02f),
+                        "the pad is between his hands");
+                }
+                else if (holds != null)
+                {
+                    var thing = room.GetComponentsInChildren<Transform>().Single(t => t.name == holds);
+                    var grip = bones.Single(t => t.name == (holds == "pint" ? "LeftGrip" : "RightGrip")).position;
+                    var held = holds == "pint" ? thing.position : thing.TransformPoint(0, GearRoomShell.ToolGrip, 0);
+                    Assert.That((held - grip).magnitude, Is.LessThan(holds == "pint" ? 0.12f : 0.01f), $"{scene}: in his hand");
+                }
+                Assert.AreEqual(2, room.Cast<Transform>().Count(t => t.name == "local friend"), $"{scene}: his friends are there too");
+                if (scene == "cheers") yield return Clinks(room);
+                var board = room.Find("wall Board_MountainRepair").GetComponent<Renderer>().bounds.center;
+                Press(Room, Drawing().WorldToViewportPoint(board));
+                yield return Leave();
+                yield return null;
+                Assert.Zero(Locals(), $"{scene}: his materials went with him");
+                Assert.AreEqual(before, Borrowed(), $"{scene}: nothing leaks out of the room");
+            }
+        }
+
+        /// <summary>the two mugs meet glass to glass, and he drinks with his tipped to him and not away</summary>
+        static IEnumerator Clinks(Transform room)
+        {
+            var things = room.GetComponentsInChildren<Transform>();
+            Transform his = things.Single(t => t.name == "pint"), yetis = things.Single(t => t.name == "mug");
+            float nearest = 9, end = Time.time + 90;
+            while (nearest > MugsTouch && Time.time < end)
+            {
+                nearest = Mathf.Min(nearest, Vector3.Distance(his.position, yetis.position));
+                yield return null;
+            }
+            Assert.That(nearest, Is.LessThan(MugsTouch), "the mugs touch");
+            while (Vector3.Angle(his.up, Vector3.up) < 35 && Time.time < end) yield return null;
+            var toHim = things.Single(t => t.name == "local").position - his.position;
+            toHim.y = 0;
+            Assert.That(Vector3.Dot(his.up, toHim.normalized), Is.GreaterThan(0.4f), "tipped to him");
         }
 
         [UnityTest, Timeout(600000)]

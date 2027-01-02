@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Local",
         "SnowboardAnywhere.Game.Ride"
     ],
     "autoReferenced": true

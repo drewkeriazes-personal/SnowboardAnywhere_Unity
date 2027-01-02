@@ -1,5 +1,7 @@
 using System.Collections;
 using System.IO;
+using SnowboardAnywhere.Game.Local;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
@@ -12,7 +14,8 @@ namespace SnowboardAnywhere.Game.App
     /// each stop, two outfits, every board on the stand and under him, the rows, the colour wheel and the outfits
     /// as tiles at two UI scales, a swing in ten frames, three lenses, the menu after. Then a ride: paused, in the room, back, and the wheel from
     /// Settings, so the before and after pairs show anything the room leaves behind. The log has the worst frame of each way in and out and
-    /// the room's frame and GPU times. It rides the default settings, saves nothing of the player's and quits.
+    /// the room's frame and GPU times. First comes the local in each of his scenes (<see cref="LocalStill"/>), and with
+    /// -gearScene nothing but that one. It rides the default settings, saves nothing of the player's and quits.
     /// </summary>
     sealed class GearStill
     {
@@ -31,9 +34,25 @@ namespace SnowboardAnywhere.Game.App
             Directory.CreateDirectory(_dir);
             var room = app.Gear;
             var screen = room.Screen;
+            room.Directed = false;
             yield return new WaitForSecondsRealtime(6);
             // the one about the music lies over the board's card
             app.GetComponent<UIDocument>().rootVisualElement.Q("release-toasts").style.display = DisplayStyle.None;
+            var local = new LocalStill(this, app);
+            var camera = new GearCameraStill(this, app);
+            if (LocalScenes.Named(RunOptions.Current.GearScene) is LocalScene only)
+            {
+                if (!RunOptions.Current.GearCamera) yield return local.Visit(only);
+                yield return camera.Visit(only);
+                Application.Quit();
+                yield break;
+            }
+            foreach (LocalScene scene in System.Enum.GetValues(typeof(LocalScene)))
+            {
+                yield return local.Visit(scene);
+                yield return camera.Visit(scene);
+            }
+            room.Scene = LocalScene.Cheers; // the one the rest is shot in, so that two runs compare
             yield return Shot("menu-before");
             yield return Watch("into the room from the menu", app.OpenGear, () => room.Ready);
             yield return new WaitForSecondsRealtime(Settle);
@@ -185,7 +204,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>a still from a place in the room's metres, the camera put there for a frame</summary>
-        IEnumerator From(GearStage stage, Vector3 eye, Vector3 to, string name)
+        internal IEnumerator From(GearStage stage, Vector3 eye, Vector3 to, string name)
         {
             var cam = stage.Camera.transform;
             cam.localPosition = eye;
@@ -266,7 +285,7 @@ namespace SnowboardAnywhere.Game.App
             yield return Shot(name);
         }
 
-        IEnumerator Shot(string name)
+        internal IEnumerator Shot(string name)
         {
             string path = Path.Combine(_dir, $"{_n++:D2}-{name}.png");
             ScreenCapture.CaptureScreenshot(path);
@@ -276,7 +295,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the longest frame from `go` until `done`: a hitch shows here</summary>
-        static IEnumerator Watch(string what, System.Action go, System.Func<bool> done)
+        internal static IEnumerator Watch(string what, System.Action go, System.Func<bool> done)
         {
             float worst = 0, from = Time.realtimeSinceStartup;
             go();
@@ -290,7 +309,7 @@ namespace SnowboardAnywhere.Game.App
             if (!done()) throw new System.TimeoutException($"GearStill: {what} never finished");
         }
 
-        static IEnumerator Cost(string what)
+        internal static IEnumerator Cost(string what)
         {
             var row = new PerfRow();
             using var probe = new PerfProbe(new string[0]);

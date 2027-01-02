@@ -94,7 +94,7 @@ def unwrap(made):
     """the piece's own charts, (faces, 3, 2), at no scale yet"""
     f = made.lf[~made.lining]
     ob = _linked(made.lv, f)
-    ids = P.charts(made)
+    ids = made.panels if hasattr(made, "panels") else P.charts(made)
     if ids is None:
         ids = charts(made.lp, f)
     side = {}
@@ -106,6 +106,23 @@ def unwrap(made):
     _edit(ob, (bpy.ops.uv.unwrap, dict(method="ANGLE_BASED", margin=0.0)), (bpy.ops.uv.minimize_stretch, dict(iterations=60, blend=0.0)))
     uv = _uv(ob)
     bpy.data.objects.remove(ob)
+    return flattened(made.lv[f], ids, uv)
+
+
+def flattened(t, ids, uv, most=3.0):
+    """
+    a chart the unwrap blew up (a finger's tube it found no flat for: some of it over `most` times the size of the rest) laid flat
+    as it looks from its front instead, which every chart nearly faces
+    """
+    n, e, g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
+    scale = np.sqrt(np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]) / np.maximum(np.linalg.norm(n, axis=1), 1e-12))
+    for k in np.unique(ids):
+        own = ids == k
+        if np.percentile(scale[own], 98) < most * np.median(scale[own]):
+            continue
+        front = T.unit(n[own].sum(0)[None])[0]
+        across = T.unit(np.cross(np.eye(3)[np.abs(front).argmin()], front)[None])[0]
+        uv[own] = np.stack([t[own] @ across, t[own] @ np.cross(front, across)], axis=-1)
     return uv
 
 

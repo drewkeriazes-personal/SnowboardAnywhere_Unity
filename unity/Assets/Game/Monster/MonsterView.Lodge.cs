@@ -19,6 +19,11 @@ namespace SnowboardAnywhere.Game.Monster
         /// </summary>
         public Transform MugHand { get; }
 
+        /// <summary>how far round he turns his fist to hold the mug out, so that it is the glass that leads (deg)</summary>
+        const float ToastTurn = 92;
+        float _toast;
+        Vector3 _meet;
+
         Transform Socket()
         {
             var t = new GameObject("mug hand").transform;
@@ -33,8 +38,11 @@ namespace SnowboardAnywhere.Game.Monster
         /// brings the mug to his mouth.
         /// </summary>
         /// <param name="seatHeight">the seat over the floor (m), for <see cref="LodgePose.Seated"/></param>
-        public void Lodge(LodgePose pose, Vector3 at, Quaternion facing, float dt, float sip = 0, float seatHeight = 0.42f)
+        /// <param name="toast">0..1, the mug held out to `meet` (world, its middle)</param>
+        public void Lodge(LodgePose pose, Vector3 at, Quaternion facing, float dt, float sip = 0, float seatHeight = 0.42f,
+            float toast = 0, Vector3 meet = default)
         {
+            (_toast, _meet) = (toast, meet);
             root.SetPositionAndRotation(at, facing);
             idleT += dt;
             // breathing, and his head following the fire a little
@@ -98,9 +106,11 @@ namespace SnowboardAnywhere.Game.Monster
         /// </summary>
         void Mug(Vector3 to, Vector3 elbow, float sip)
         {
-            rHand = Limb(MB.RArm, MB.RFore, MB.RHand, Local(to.x, to.y, to.z), LocalDir(elbow.x, elbow.y, elbow.z));
-            var back = -LocalDir(0.2f + 0.1f * sip, 0.05f + 0.5f * sip, -0.98f);
-            this[MB.RHand].rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0), back), back);
+            var back = Quaternion.AngleAxis(ToastTurn * _toast, Vector3.up) * -LocalDir(0.2f + 0.1f * sip, 0.05f + 0.5f * sip, -0.98f);
+            var turn = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0), back), back);
+            var hand = Vector3.Lerp(Local(to.x, to.y, to.z), _meet - turn * MugHand.localPosition, _toast);
+            rHand = Limb(MB.RArm, MB.RFore, MB.RHand, hand, LocalDir(elbow.x, elbow.y, elbow.z));
+            this[MB.RHand].rotation = turn;
         }
     }
 }

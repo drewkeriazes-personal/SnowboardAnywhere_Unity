@@ -10,6 +10,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 # Engine-free files that can't compile without the Unity side, each with why.
 EXEMPT = {
+    "unity/Assets/Game/App/GearCameraPaths.cs": "walks GearShots, which places its shots with UnityEngine vectors",
     "unity/Assets/Game/App/OutOfBoundsYeti.cs": "uses Monster, which needs UnityEngine",
     "unity/Assets/Game/App/RideFlow.Replay.cs": "part of RideFlow, whose other parts use UnityEngine",
     "unity/Assets/Game/Riding/RideScene.Forest.cs": "part of RideScene, whose other parts use UnityEngine",
