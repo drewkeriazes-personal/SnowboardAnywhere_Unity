@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void HasHisOwnHeadNearAndFar([ValueSource(nameof(People))] RiderModel who, [Values] Discipline discipline)
         {
             var own = RiderModels.HeadOf(who);
-            Assert.IsNotNull(own, "his file is in Resources/RiderModels");
+            Assert.IsNotNull(own, "his file is in Resources");
             RiderRig rig = View(RiderPeople.Of(who).Look, discipline).Rig, plain = View(RiderLook.Default, discipline).Rig;
             foreach (var slot in new[] { M.Skin, M.Helmet, M.Goggles })
             {

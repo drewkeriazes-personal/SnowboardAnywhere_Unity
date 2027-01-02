@@ -13,22 +13,3 @@ MonoBehaviour:
   m_Name: RiderModels
   m_EditorClassIdentifier: SnowboardAnywhere.Game.Rider::SnowboardAnywhere.Game.RiderBody.RiderModels
   modelled: {fileID: 919132149155446097, guid: 60edc7e74e65b3ab2da9d25f50849c83, type: 3}
-  people:
-  - who: 2
-    file: {fileID: 919132149155446097, guid: ec011edd41ed77e41b3036ccf6cf2c48, type: 3}
-    colour: {fileID: 2800000, guid: 45562af82ad8eea44a0fff3969c94534, type: 3}
-    normal: {fileID: 2800000, guid: b4ce116b912b1454ebb918a1fd444d83, type: 3}
-    mask: {fileID: 2800000, guid: 85c79bbbbdad7064280d4577ffbb75a1, type: 3}
-    weaves: 28.5
-  - who: 3
-    file: {fileID: 919132149155446097, guid: 1736c396d79e3c14a9537f3d0acbc898, type: 3}
-    colour: {fileID: 2800000, guid: a2ada8945fe6d714e95a186ef40369e4, type: 3}
-    normal: {fileID: 2800000, guid: 8b2c875d04fe2c64aad9d68a540b95cb, type: 3}
-    mask: {fileID: 2800000, guid: d5dcac938de1952458882b0786da60a9, type: 3}
-    weaves: 28.5
-  - who: 4
-    file: {fileID: 919132149155446097, guid: 6dd012fbe5dd327469d858cb0e524f00, type: 3}
-    colour: {fileID: 2800000, guid: c7ab913e148f01c478032f875fe8b01e, type: 3}
-    normal: {fileID: 2800000, guid: 4190c696728284341addc4be220e438d, type: 3}
-    mask: {fileID: 2800000, guid: b079febc9c2d52f40a4226045701ba64, type: 3}
-    weaves: 28.5

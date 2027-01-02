@@ -66,20 +66,22 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         const string Heads = Folder + "/RiderHead_";
 
         /// <summary>
-        /// a person's head and its texture set (tools/local_model/build_heads.py), and how often the rider's weave repeats across
-        /// the set, which that build prints
+        /// write a person's Resources asset from his head and its texture set (tools/local_model/build_heads.py), with how often the
+        /// rider's weave repeats across the set, which that build prints
         /// </summary>
-        static RiderModels.PersonHead Head(RiderModel who, float weaves)
+        static void WriteHead(RiderModel who, float weaves)
         {
             Texture2D Map(string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Heads}{who}_{kind}.png");
-            return new RiderModels.PersonHead
-            {
-                who = who, file = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/Rider_{who}.fbx"),
-                colour = Map("Color"), normal = Map("Normal"), mask = Map("Mask"), weaves = weaves,
-            };
+            string at = $"Assets/Game/Rider/Resources/{RiderHead.Resource(who)}.asset";
+            var head = AssetDatabase.LoadAssetAtPath<RiderHead>(at);
+            if (head == null) AssetDatabase.CreateAsset(head = ScriptableObject.CreateInstance<RiderHead>(), at);
+            head.file = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/Rider_{who}.fbx");
+            (head.colour, head.normal, head.mask, head.weaves) = (Map("Color"), Map("Normal"), Map("Mask"), weaves);
+            EditorUtility.SetDirty(head);
+            Debug.Log($"RiderModelImport: {at} loads {(head.file == null ? "(missing)" : head.file.name)}");
         }
 
-        /// <summary>write Resources/RiderModels.asset from the model</summary>
+        /// <summary>write Resources/RiderModels.asset and the people's heads beside it</summary>
         public static void Write()
         {
             AssetDatabase.Refresh();
@@ -87,12 +89,13 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             bool make = list == null;
             if (make) list = ScriptableObject.CreateInstance<RiderModels>();
             list.Modelled = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
-            list.People = new[] { Head(RiderModel.Local, 29), Head(RiderModel.Friend, 30), Head(RiderModel.Mate, 29.5f) };
+            WriteHead(RiderModel.Local, 29);
+            WriteHead(RiderModel.Friend, 30);
+            WriteHead(RiderModel.Mate, 29.5f);
             if (make) AssetDatabase.CreateAsset(list, Asset);
             else EditorUtility.SetDirty(list);
             AssetDatabase.SaveAssets();
-            Debug.Log($"RiderModelImport: {Asset} loads {(list.Modelled == null ? "(missing)" : list.Modelled.name)}, "
-                + string.Join(", ", System.Array.ConvertAll(list.People, p => p.file == null ? $"{p.who} (missing)" : p.file.name)));
+            Debug.Log($"RiderModelImport: {Asset} loads {(list.Modelled == null ? "(missing)" : list.Modelled.name)}");
         }
     }
 }

@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         static readonly string[] Replaced = { "Rider_Skin", "Rider_Helmet", "Rider_Goggles" };
 
         /// <summary>the head worn over the model's (null: its own)</summary>
-        readonly RiderModels.PersonHead person;
+        readonly RiderHead person;
 
         /// <summary>the kit materials this rig is drawn in, his head's on its own textures</summary>
         Material[] Dressed()
