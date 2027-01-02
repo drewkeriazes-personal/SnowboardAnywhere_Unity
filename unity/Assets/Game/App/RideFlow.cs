@@ -10,6 +10,7 @@ using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -209,6 +210,7 @@ namespace SnowboardAnywhere.Game.App
             Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount, parks)
             {
                 Enabled = CrowdWanted, Density = CrowdDensitySetting,
+                Fell = g => _scene.Puffs.Emit(g.X, g.Y, g.Z + 0.3, PuffBurst.Tumble),
             };
             _crowdView = CrowdView.Create(Crowd, null, _scene.Lifts); // and its riders seated on the lifts
             _crowdView.Model = RiderModelSetting;

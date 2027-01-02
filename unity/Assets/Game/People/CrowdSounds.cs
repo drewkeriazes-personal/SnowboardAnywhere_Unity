@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.People
             double least = double.PositiveInfinity, next = double.PositiveInfinity;
             foreach (var g in riders)
             {
-                if (!g.OnSnow) continue;
+                if (!g.OnSnow && !(g.Grounded && g.State == CrowdState.Down)) continue; // sliding along on his side he is heard too
                 double metres = (new V3(g.X, g.Y, g.Z) - world.At).Length;
                 if (metres < least) (second, next, first, least) = (first, least, g, metres);
                 else if (metres < next) (second, next) = (g, metres);

@@ -252,6 +252,7 @@ namespace SnowboardAnywhere.Game.People
                 _riders.RemoveAll(g => Geom2D.Length(g.X - px, g.Y - py) > DropR); // a teleport's old crowd, before the fill counts it
             }
             _started = true;
+            _riding = live && !warm ? _riding + dt : 0;
             _lastX = px;
             _lastY = py;
             _redrawIn -= dt;
@@ -286,8 +287,8 @@ namespace SnowboardAnywhere.Game.People
                 if (g.State == CrowdState.Down) Tumble(g, dt);
                 else if (g.Park == null) Move(g, dt, near ? player : null);
                 else if (!Park.Move(g, dt, near ? player : null, _riders)) LeavePark(g);
-                if (g.State != CrowdState.Air) g.ComeRound(dt, g.Park != null && g.Park.Committed);
-                if (near && live) Bump(g, player);
+                if (g.State != CrowdState.Air && g.State != CrowdState.Down) g.ComeRound(dt, g.Park != null && g.Park.Committed);
+                if (near && live) Meet(g, player, dt);
                 d = Geom2D.Length(g.X - px, g.Y - py);
                 bool done = g.NoPlace || (g.State == CrowdState.Stand && g.StandLeft <= 0);
                 bool gone = d > DropR || (done && !InView(g.X - px, g.Y - py, fx, fy));

@@ -211,7 +211,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             var deck = Made(new GameObject("deck")).transform;
             // on its right edge: seen from behind, the left half of where it would lie flat is open track
             deck.SetPositionAndRotation(new Vector3(0.03f, 0.1f, 0), Quaternion.Euler(0, 0, -60));
-            SnowTracks.SetBoard(new Rider(null, null), (deck, 0.78f, 0));
+            SnowTracks.SetBoard(new Rider(null, null), (deck, null, 0.78f, 0));
             AssertTrack(See(new Vector3(-0.08f, 0, -0.3f), degrees, Vector3.forward));
         }
 
@@ -221,7 +221,21 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             Track(0.07f);
             var deck = Made(new GameObject("deck")).transform;
             deck.position = new Vector3(0, -0.06f, 0);
-            SnowTracks.SetBoard(new Rider(null, null), (deck, 0.78f, 0));
+            SnowTracks.SetBoard(new Rider(null, null), (deck, null, 0.78f, 0));
+            AssertTrack(See(new Vector3(0, 0, -0.3f), degrees, Vector3.forward));
+        }
+
+        [Test]
+        public void SkisOnTheirEdgesLeaveNoPlainSnowBetweenThem([Values(24, 29)] float degrees)
+        {
+            Track(Groove, half: 0.3f); // both skis' tracks in one
+            Transform Ski(float x)
+            {
+                var ski = Made(new GameObject("ski")).transform;
+                ski.SetPositionAndRotation(new Vector3(x, 0.02f, 0), Quaternion.Euler(0, 0, -50));
+                return ski;
+            }
+            SnowTracks.SetBoard(new Rider(null, null) { Discipline = Discipline.Ski }, (Ski(-0.12f), Ski(0.12f), 0.78f, 0));
             AssertTrack(See(new Vector3(0, 0, -0.3f), degrees, Vector3.forward));
         }
 

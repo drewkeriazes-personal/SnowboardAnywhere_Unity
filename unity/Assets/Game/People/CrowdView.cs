@@ -275,7 +275,7 @@ namespace SnowboardAnywhere.Game.People
         }
 
         static (bool skis, Look look, ParkBody body) KeyOf(CrowdRider g) =>
-            g.State == CrowdState.Down ? (g.Skis, Look.Park, Fallen)
+            g.State == CrowdState.Down && g.Fallen > 0.5 ? (g.Skis, Look.Park, Fallen)
             : g.Park != null && !Sits(g) && !(g.Park.Body.From == ParkPose.Ride && g.Park.Body.To == ParkPose.Ride)
                 ? (g.Skis, Look.Park, g.Park.Body)
                 : (g.Skis, LookOf(g), default);
@@ -283,7 +283,7 @@ namespace SnowboardAnywhere.Game.People
         static bool Sits(CrowdRider g) => g.Park != null && g.Park.Sits;
 
         static Look LookOf(CrowdRider g) =>
-            g.State == CrowdState.Stand || Sits(g) ? Look.Stopped
+            g.State == CrowdState.Stand || (g.State == CrowdState.Down && g.Stood) || Sits(g) ? Look.Stopped
             : Math.Abs(g.Lean) < CarveFrom ? Look.Ride
             : g.Lean > 0 == Math.Abs(g.Turned) < 90 ? Look.CarveToe // riding switch, the edges change sides
             : Look.CarveHeel;
@@ -295,11 +295,12 @@ namespace SnowboardAnywhere.Game.People
             var face = Quaternion.LookRotation(new Vector3((float)g.Hx, 0, (float)g.Hy));
             if (g.State == CrowdState.Stand || Sits(g)) return Matrix4x4.TRS(pos, face, Vector3.one);
             var up = new Vector3((float)g.Nx, (float)g.Nz, (float)g.Ny);
+            float over = g.State == CrowdState.Down ? Mathf.SmoothStep(0, 1, (float)g.Fallen) : 0;
+            if (g.State == CrowdState.Down && g.Stood) up = Vector3.Slerp(Vector3.up, up, over);
             var lean = Quaternion.AngleAxis(-(float)(g.Lean * Mathf.Rad2Deg), Vector3.forward);
             var q = Quaternion.FromToRotation(Vector3.up, up) * face * lean;
             if (g.State != CrowdState.Down) return Turned(pos, q, (float)g.Turned, (float)g.Flipped, (float)g.Tipped);
-            float over = Mathf.SmoothStep(0, 1, (float)g.Fallen);
-            return Turned(pos - up * (LiesM * over), q, 0, 0, FlatDeg * over * (float)g.FallSide);
+            return Turned(pos - up * (LiesM * over), q, (float)g.Turned, 0, FlatDeg * over * (float)g.FallSide);
         }
 
         /// <summary>a rider at `pos` travelling `q`'s way, turned round his length, flipped and tipped about his middle (deg)</summary>

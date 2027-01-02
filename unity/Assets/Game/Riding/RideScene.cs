@@ -587,7 +587,7 @@ namespace SnowboardAnywhere.Game.Riding
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
             var rig = _view.Rig; // a change of gear makes a new one
-            _tracks.Deck = (rig.deck != null ? rig.deck : rig.board, rig.BoardHalf, rig.BoardAhead);
+            _tracks.Deck = (rig.carriers[0], rig.deck == null ? rig.carriers[1] : null, rig.BoardHalf, rig.BoardAhead);
             _drawnFrame = Time.frameCount;
         }
 
