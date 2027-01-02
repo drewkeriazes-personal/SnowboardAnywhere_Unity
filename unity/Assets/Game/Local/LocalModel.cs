@@ -4,9 +4,9 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Local
 {
     /// <summary>
-    /// The local's model for one scene, its textures and shader, in Resources/Local_(Cheers, Desk or Tune).asset, or his friend's: a
-    /// scene loads
-    /// only its own outfit. tools/local_model/build_local.py writes the files in Model/. Loaded with a clear error when a piece is missing.
+    /// The local's model for one scene, its textures and shader, in Resources/Local_(Cheers, Desk, Game or Tune).asset, or a
+    /// friend's: a scene loads only its own outfit. tools/local_model/build_local.py writes the files in Model/. Loaded with a
+    /// clear error when a piece is missing.
     /// </summary>
     public sealed class LocalModel : ScriptableObject
     {
@@ -18,12 +18,12 @@ namespace SnowboardAnywhere.Game.Local
 
         public GameObject Model => model;
 
-        /// <summary>his two friends', the same in every scene</summary>
+        /// <summary>his two friends', the same in every scene: the one at the bar and the one at the game</summary>
         public const string Friend = "Local_Friend", Mate = "Local_Mate";
 
         /// <summary>the name of the local's for a scene</summary>
         public static string Of(LocalScene scene) => "Local_"
-            + (scene == LocalScene.Cheers || scene == LocalScene.Desk ? scene.ToString() : "Tune");
+            + (scene < LocalScene.Wax ? scene.ToString() : "Tune");
 
         public static LocalModel Load(string name)
         {

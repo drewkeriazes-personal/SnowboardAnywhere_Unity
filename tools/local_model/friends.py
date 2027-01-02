@@ -1,17 +1,16 @@
 """
-The local's two friends, seen across the room: what they wear in other colours, and how the second one's face differs.
+The local's two friends, one at the bar and one on the floor at a game: what they wear, in other colours.
 """
 import numpy as np
 
 import clothes as G
 import cloth_cut as C
-import head_shape as H
 import kit_paint as K
 import kit_shapes as S
-from sdf import smoothstep
+from sdf import smax, smin, smoothstep
 
 SLATE, ORANGE = np.array([.050, .054, .062]), np.array([.520, .120, .022])  # the first one's helmet and trousers
-OLIVE, COAL, SANDY = np.array([.070, .066, .036]), np.array([.022, .023, .026]), np.array([.235, .135, .070])  # the second's
+RUST, COAL, SANDY = np.array([.300, .085, .035]), np.array([.022, .023, .026]), np.array([.235, .135, .070])  # the second's
 
 
 def slate_helmet(p, n):
@@ -35,23 +34,34 @@ def red_lens(p, n):
     return c
 
 
-def olive_collar(p, n):
-    c = G.vest_yoke(p, n)
-    c.own[:] = OLIVE
+def rust(paint):
+    """one of the local's own knits in another colour"""
+    def f(p, n):
+        c = paint(p, n)
+        c.own *= RUST / G.TEE
+        return c
+    return f
+
+
+def black_joggers(p, n):
+    c = G.joggers(p, n)
+    c.own *= COAL / G.JOGGERS
     return c
 
 
-def smoke_lens(p, n):
-    """a clear brown lens, pushed up on a dark helmet"""
-    return G.dyed(K.goggle_lens, (.085, .060, .052))(p, n)
+def socks(p):
+    """thick wool socks, up under the cuffs of his joggers"""
+    q = C.left(p)
+    foot, _, _ = G.slipper(q + [0, 0, .004])
+    leg = smax(np.hypot(q[:, 0] - .100, q[:, 1] - .018) - .043, np.abs(q[:, 2] - .105) - .055, .01)
+    return smin(foot + .004, leg, .025)
 
 
-def smile(p):
-    """points of a smiling face, taken back to the face at rest: the corners of the mouth up and out, the cheeks with them"""
-    x = np.abs(p[:, 0])
-    near = smoothstep(.030, .010, np.abs(p[:, 2] - H.MOUTH_Z - .004)) * (p[:, 1] < -.03)
-    corner = smoothstep(.004, .024, x) * smoothstep(.060, .034, x) * near
-    q = p.copy()
-    q[:, 2] -= .0075 * corner
-    q[:, 0] *= 1 - .20 * smoothstep(.0, .020, x) * smoothstep(.060, .034, x) * near
-    return q
+def sock_paint(p, n):
+    """cream wool, ribbed up the leg, grey at the toe"""
+    c = G.Coat(len(p), tint=0, smooth=.10, weave=G.KNIT)
+    q = C.left(p)
+    c.own[:] = G.WOOL * (1 + .06 * G.noise(p, .005, 4))[:, None]
+    c.fill(smoothstep(-.150, -.154, q[:, 1]), SLATE * 2.2)
+    G._rib(c, smoothstep(.070, .076, q[:, 2]), np.arctan2(q[:, 0] - .1, q[:, 1] - .018) * .043)
+    return c

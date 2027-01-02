@@ -1,7 +1,7 @@
 """
 Builds the local for one scene of the gear room (Blender 5.3, headless):
 
-    blender --background --factory-startup --python build_local.py -- Cheers|Desk|Tune|Friend|Mate [--quick] [--drape <dir>] [--sheet out.png]
+    blender --background --factory-startup --python build_local.py -- <Scene> [--quick] [--drape <dir>] [--sheet out.png]
 
 and writes Local_<Scene>.fbx with its three textures and the locks' own into unity/Assets/Game/Local/Model/. README.md has the steps.
 """
@@ -15,7 +15,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
 
 import body_pose as B  # noqa: E402
 import head_shape as H  # noqa: E402  (puts rider_model on the path)
@@ -26,6 +25,8 @@ import flesh as F  # noqa: E402
 import friends as M  # noqa: E402
 import gear_shapes  # noqa: E402
 import hair as A  # noqa: E402
+import face  # noqa: E402
+import into_file  # noqa: E402
 import kit_atlas  # noqa: E402
 import kit_bake as T  # noqa: E402
 import kit_paint as K  # noqa: E402
@@ -202,25 +203,24 @@ class Scene:
         q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
         return v, q, lambda t: v + [0, .7 * (1 - smoothstep(.45, .95, t)), -.06 * (1 - smoothstep(.9, 1.0, t))]
 
+    def floor(self):
+        """what he sits on with his legs crossed, come up under him once they are"""
+        top = .93 - B.SEAT
+        v = np.array([[x, y, z] for x in (-.7, .7) for y in (-.8, .5) for z in (top - .2, top)], float)
+        q = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
+        return v, q, lambda t: v - [0, 0, .9 * (1 - smoothstep(.55, 1.0, t))]
+
     # ---------------------------------------------------------------- himself
 
-    def head(self, stubble, hidden=None, beard=False, rest=lambda p: p, iris=DARK_BROWN):
+    def head(self, stubble, hidden=None, beard=False, rest=face.smiling(.5), iris=DARK_BROWN):
         """`rest`: the points of another look on his face, taken back to this one"""
-        def w(p):
-            out = wide(R.w_head_skin(p))
-            q = np.column_stack([np.abs(p[:, 0]), p[:, 1:]]) - H.EYE
-            r = np.linalg.norm(q, axis=1)
-            lid = smoothstep(.0175, .0146, r) * smoothstep(-.0012, .0012, q[:, 2] - .05 * q[:, 0]) * (q[:, 1] < .002) * smoothstep(.0125,
-                .0060, q[:, 2])
-            out *= (1 - lid)[:, None]
-            out[:, B.AT["LeftLid"]], out[:, B.AT["RightLid"]] = lid * (p[:, 0] > 0), lid * (p[:, 0] <= 0)
-            return out
         def paint(p):
             p = rest(p)
             c, smooth, h = skin.head(p, stubble, (A.hairline, A.BROWN))
             return skin.mix(c, A.DARK, .88 * skin.full(p)) if beard else c, smooth, h
-        self.solid("head", lambda p: H.head(rest(p)), G.fleshed(paint), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, w, 2.7,
-                   hidden=hidden)
+        self.solid("head", lambda p: H.head(rest(p)), G.fleshed(paint), (-.11, -.135, 1.46), (.11, .13, 1.85), .0011, 11000, face.weights,
+                   2.7, hidden=hidden)
+        self.rest = rest
         both = lambda p: H.eyes(np.column_stack([np.abs(p[:, 0]), p[:, 1:]]))
         eye = lambda p: np.where((p[:, 0] > 0)[:, None], on("LeftEye")(p), on("RightEye")(p))
         v, q = sdf.surface_nets(both, H.EYE * [-1, 1, 1] - .016, H.EYE + .016, .0006 if not QUICK else .001, relax=2)
@@ -232,14 +232,16 @@ class Scene:
         v, q = sdf.surface_nets(H.near(H.head, (-.11, -.135, 1.56), (.11, .13, 1.85)), (-.11, -.135, 1.56), (.11, .13, 1.85), .0025)
         f = T.triangles(q)
         near = H.near(H.head, (-.15, -.18, 1.48), (.15, .18, 1.92), .004)
-        sets = [(A.scalp(v, f, rnd, under=under), 3, 2, .10)] if kind else []
+        sets = [(A.scalp(v, f, rnd, under=under), 3, 2, .10), (A.fringe(v, f, rnd, under=under), 2, 2, 0)] if kind else []
         sets += [(x, 2, 2, 0) for x in A.brows(rnd)] + [(x, 1, 2, 0) for x in A.lashes(rnd)]
         if stache:
-            sets += [(x, 2, 2, .1) for x in A.moustache(rnd)]
+            sets += [(x, 3, 2, .1) for x in A.moustache(rnd)]
         if beard:
             sets.append((A.full_beard(v, f, rnd, skin.full), 2, 2, .2))
         for locks, segs, cols, fall in sets:
-            self.locks.append(locks.grow(near, segs, .0006, fall, cols))
+            at, *grown, root = locks.grow(near, segs, .0006, fall, cols)
+            # combed on the face at rest and carried with its smile
+            self.locks.append((2 * at - self.rest(at), *grown, root))
 
     def hands(self, bare=False):
         for side in ("Left", "Right"):
@@ -298,21 +300,40 @@ def cheers(s):
     s.hands()
 
 
-def desk(s):
-    seat = [s.seat()]
-    s.cloth("joggers", G.jogger_sheet(), R.w_pants, G.joggers, 6500,
+def at_ease(s, tee, joggers, over):
+    """a tee and joggers, hung over what he sits on"""
+    s.cloth("joggers", G.jogger_sheet(), R.w_pants, joggers, 6500,
             lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .8
-                * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=seat, grow=.035, bend=7, weight=.9)
-    s.cloth("tee", G.tee_sheet(), C.w_jacket, G.tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
-            over=s.worn[-1:], calm=soft, grow=.012, bend=9, mass=.2,
+                * (p[:, 2] < G.JOGGER_HEM + .05)), panels=legs, over=over, grow=.035, bend=7, weight=.9)
+    s.cloth("tee", G.tee_sheet(), C.w_jacket, tee, 7000, lambda p: smoothstep(-.022, -.004, G.crew(p)), panels=trunk_and_arms,
+            over=s.worn[-1:], calm=soft, grow=.004, bend=34, mass=.2,
             lined=lambda p: (G.crew(p) > -.03) | (C.on_arm(C.left(p))[:, 0] > G.TEE_SLEEVE - .05) & (P.trunk(p) < .5) | (p[:,
                 2] < G.TEE_HEM + .04))
+
+
+def slippers(s):
+    s.solid("slippers", G.slippers, G.slipper_paint, (-.17, -.235, -.03), (.17, .10, .14), .0016, 2600, lambda p: wide(R.w_boots(p)), 1.1)
+
+
+def desk(s):
+    at_ease(s, G.tee, G.joggers, [s.seat()])
     s.bands(G.band_paint)
     s.chest()
-    s.solid("slippers", G.slippers, G.slipper_paint, (-.17, -.235, -.03), (.17, .10, .14), .0016, 2600, lambda p: wide(R.w_boots(p)), 1.1)
+    slippers(s)
     s.head(.60, hidden=lambda p: p[:, 2] < 1.47)
     s.hair(np.random.default_rng(1), True)
     s.solid("headphones", G.headphones, G.headphone_paint, (-.13, -.05, 1.64), (.13, .06, 1.88), .0012, 2600, HEAD, 1.2)
+    s.hands(bare=True)
+
+
+def game(s):
+    """on the floor beside his friend, in what he works in but the headphones"""
+    at_ease(s, G.tee, G.joggers, [s.floor()])
+    s.bands(G.band_paint)
+    s.chest()
+    slippers(s)
+    s.head(.60, hidden=lambda p: p[:, 2] < 1.47)
+    s.hair(np.random.default_rng(1), True)
     s.hands(bare=True)
 
 
@@ -364,36 +385,29 @@ def friend(s):
 
 
 def mate(s):
-    """another friend, warming himself at the stove: black helmet, goggles pushed up, sandy stubble and a smile, olive parka"""
+    """another friend, sat on the floor at a game: sandy hair, blue eyes and a smile, a rust tee, black joggers, wool socks"""
     A.BROWN, A.BROW_COLOUR = M.SANDY, M.SANDY * .75  # his colours, in this build alone
     skin.MOLES = []
-    boots(s, G.dyed(K.boots, (.05, .05, .055)))
-    s.cloth("trousers", C.pants_sheet(), R.w_pants, G.dyed(K.pants, M.COAL), 7000,
-            lambda p: np.maximum(smoothstep(.98, 1.01, p[:, 2]), .5 * (p[:, 2] < C.leg_hem(p) + .012)), K.pants_relief,
-            panels=legs, grow=.03, bend=20, weight=.8, lined=P.edge_pants)
-    s.cloth("shell", C.jacket_sheet(), C.w_jacket, G.dyed(K.jacket, M.OLIVE), 9000, jacket_pin, panels=trunk_and_arms,
-            over=s.worn[-1:], grow=.014, bend=20, lined=P.edge_jacket)
-    s.solid("collar", G.open_collar, M.olive_collar, (-.15, -.17, 1.44), (.15, .16, 1.65), .0020, 1100,
-            lambda p: wide(P.w_collar(p)))
-    s.solid("hood", S.hood(), G.dyed(K.hood, M.OLIVE), (-.20, -.12, 1.30), (.20, .26, 1.64), .0026, 1800, lambda p: wide(P.w_hood(p)))
-    edge, up = lambda p: p[:, 2] - S.helmet_edge(S.head_space(p)), tipped(34, .0155, .012)
-    s.solid("helmet", S.helmet(), G.dyed(K.helmet, M.COAL, (.03, .03, .03)), (-.13, -.15, 1.53), (.13, .19, 1.89), .0014, 4200, HEAD, 1.1)
-    s.solid("frame", lambda p: S.goggle_frame()(up(p)), lambda p, n: G.dyed(K.goggle_frame, (.02, .02, .022))(up(p), n),
-            (-.15, -.19, 1.68), (.15, .07, 1.92), .0013, 1300, HEAD, 1.1)
-    s.solid("lens", lambda p: S.goggle_lens()(up(p)), lambda p, n: M.smoke_lens(up(p), n), (-.15, -.19, 1.68), (.15, .07, 1.92),
-            .0013, 420, HEAD, 1.4)
-    s.head(.5, hidden=lambda p: (edge(p) > .02) | (p[:, 2] < 1.44), rest=M.smile, iris=CLEAR_BLUE)
-    s.hair(np.random.default_rng(9), True, under=lambda p: edge(p) < -.003)
-    s.hands()
+    at_ease(s, M.rust(G.tee), M.black_joggers, [s.floor()])
+    s.bands(M.rust(G.band_paint))
+    s.chest()
+    s.solid("socks", M.socks, M.sock_paint, (-.17, -.235, -.03), (.17, .10, .18), .0016, 1800, lambda p: wide(R.w_boots(p)))
+    s.head(.5, hidden=lambda p: p[:, 2] < 1.47, rest=face.smiling(1), iris=CLEAR_BLUE)
+    s.hair(np.random.default_rng(9), True)
+    s.hands(bare=True)
 
 
-def _eased(v, a, b, held, rounds):
-    """points drawn toward the middle of their neighbours (edges a to b and back), the `held` ones left"""
+def _eased(v, a, b, held, rounds, back=0.0):
+    """
+    points drawn toward the middle of their neighbours (edges a to b and back), the `held` ones left; `back`: and out again by
+    this after each round, which takes out the small lumps without drawing the whole in (Taubin 1995)
+    """
     a, b = np.concatenate([a, b]), np.concatenate([b, a])
     n = np.bincount(a, minlength=len(v))[:, None]
     for _ in range(rounds):
-        near = np.stack([np.bincount(a, v[b, k], len(v)) for k in range(3)], 1) / np.maximum(n, 1)
-        v = np.where(held[:, None] | (n == 0), v, v + .6 * (near - v))
+        for by in (.6, -back) if back else (.6,):
+            near = np.stack([np.bincount(a, v[b, k], len(v)) for k in range(3)], 1) / np.maximum(n, 1)
+            v = np.where(held[:, None] | (n == 0), v, v + by * (near - v))
     return v
 
 
@@ -433,7 +447,7 @@ def even_loop(a, along, n, waves=7):
 def soft(p, quads, hung):
     """a worn knit: its finest creases fallen out, and its shoulders let down onto his"""
     rim = np.bincount(quads.ravel(), minlength=len(hung)) < 4
-    hung = _eased(even_rim(quads, hung), quads.ravel(), np.roll(quads, -1, 1).ravel(), rim, 7)
+    hung = _eased(even_rim(quads, hung), quads.ravel(), np.roll(quads, -1, 1).ravel(), rim, 90, .62)
     return hung + G.settled(p) - p
 
 
@@ -471,92 +485,6 @@ def tipped(deg, up, out):
 
 # ---------------------------------------------------------------- into the file
 
-def armature(s):
-    arm = bpy.data.armatures.new("Local")
-    ob = bpy.data.objects.new("Local", arm)
-    bpy.context.scene.collection.objects.link(ob)
-    bpy.context.view_layer.objects.active = ob
-    ob.select_set(True)
-    bpy.ops.object.mode_set(mode="EDIT")
-    parent = {R.BONES[i]: None if R.PARENT[i] is None else R.BONES[R.PARENT[i]] for i in R.ORDER}
-    for n in B.HAND_BONES:
-        parent[n] = n[:-1] + str(int(n[-1]) - 1) if n[-1] != "1" else ("Left" if n.startswith("Left") else "Right") + "Hand"
-    parent.update({n: "Head" for n in B.FACE_BONES})
-    parent.update({n: up for n, (up, _) in s.pose.marks().items()})
-    made = {}
-    for n, up in parent.items():
-        b = made[n] = arm.edit_bones.new(n)
-        at, down = (s.pose.P[n], -s.pose.W[n][:, 2]) if n in s.pose.P else (s.pose.marks()[n][1], np.array([0, 0, -1.0]))
-        b.head = at + [0, 0, s.pose.lift]
-        b.tail = b.head + Vector(down * .03)
-        b.roll = 0
-        b.parent = made[up] if up else None
-    bpy.ops.object.mode_set(mode="OBJECT")
-    return ob
-
-
-def skinned(s, rig, name, v, n, f, uv, w, col, uv2=None):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata((v + [0, 0, s.pose.lift]).tolist(), [], np.asarray(f).tolist())
-    me.materials.append(bpy.data.materials.get(name) or bpy.data.materials.new(name))
-    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.ravel())
-    me.shade_smooth()
-    me.normals_split_custom_set_from_vertices(n.tolist())
-    a = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-    a.data.foreach_set("color", col.ravel())
-    me.color_attributes.active_color = a
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
-    ob.parent = rig
-    ob.modifiers.new("Armature", "ARMATURE").object = rig
-    for b, bone in enumerate(B.NAMES):
-        P_group(ob, bone, w[:, b])
-    return ob
-
-
-def P_group(ob, name, values):
-    idx = np.nonzero(values > 0)[0]
-    if len(idx):
-        g = ob.vertex_groups.new(name=name)
-        for i in idx:
-            g.add([int(i)], float(values[i]), "REPLACE")
-
-
-def joined(s, rig, name, parts):
-    base, got = 0, {k: [] for k in "vnfuwc"}
-    for m in parts:
-        for k, a in zip("vnfuwc", (m.lv, m.ln, m.lf + base, m.uv, m.w, np.stack([m.sky, m.sky, m.sky, np.ones(len(m.lv))], 1))):
-            got[k].append(a)
-        base += len(m.lv)
-    return skinned(s, rig, name, *(np.concatenate(got[k]) for k in "vnfuwc"))
-
-
-def hair_object(s, rig):
-    base, got = 0, {k: [] for k in "vnfuwc"}
-    for v, n, uv, up, colour, f, root in s.locks:
-        gap = np.maximum(H.head(v), 0)
-        shade = np.clip(.40 + gap / .016, .40, 1) * (.72 + .28 * up)
-        head = s.pose.carry("Head", v)
-        for k, a in zip("vnfuwc", (head, n @ s.pose.W["Head"].T, f + base, uv[f], on("Head")(v),
-            np.column_stack([np.sqrt(np.clip(colour, 0, 1)), shade]))):
-            got[k].append(a)
-        base += len(v)
-    return skinned(s, rig, "Hair", *(np.concatenate(got[k]) for k in "vnfuwc"))
-
-
-def export(path, rig, meshes):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in [rig] + meshes:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.export_scene.fbx(
-        filepath=path, use_selection=True, object_types={"ARMATURE",
-            "MESH"}, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
-        bake_space_transform=False, use_mesh_modifiers=False, mesh_smooth_type="FACE", use_triangles=True, use_tspace=False, colors_type="LINEAR",
-        add_leaf_bones=False, use_armature_deform_only=False, armature_nodetype="NULL", primary_bone_axis="Y", secondary_bone_axis="X", bake_anim=False,
-        use_custom_props=False, path_mode="AUTO")
-
-
 WEAVE = .05  # m, one repeat of the rider's weave (RiderKit_Detail)
 
 
@@ -564,7 +492,7 @@ def main():
     global QUICK, LIGHT
     args = sys.argv[sys.argv.index("--") + 1:]
     name, t0 = args[0], time.time()
-    far = name in ("Friend", "Mate")  # they stand at the back of the room
+    far = name in ("Friend", "Mate")  # never seen close
     QUICK = "--quick" in args or far
     LIGHT = .55 if far else 1
     cache = args[args.index("--drape") + 1] if "--drape" in args else os.path.join(HERE, "drapes")
@@ -573,18 +501,18 @@ def main():
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = Scene(name, cache)
-    {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend, "Mate": mate}[name](s)
+    {"Cheers": cheers, "Desk": desk, "Tune": tune, "Game": game, "Friend": friend, "Mate": mate}[name](s)
     print(f"made in {time.time() - t0:.0f}s", flush=True)
     size = SIZE // 2 if QUICK else SIZE
     texels, lining = kit_atlas.pack(s.parts, size)
     print(f"packed: {texels:.0f} texels a metre ({time.time() - t0:.0f}s)", flush=True)
     kit_atlas.bake(s.parts, lining, size, out, over=1 if QUICK else 2, rays=20 if QUICK else 40, name=f"Local_{name}")
     A.locks_png(os.path.join(out, "Local_Locks.png"))
-    rig = armature(s)
-    meshes = [joined(s, rig, "Kit", [p for p in s.parts if p.piece.name != "lens"]), hair_object(s, rig)]
+    rig = into_file.armature(s)
+    meshes = [into_file.joined(s, rig, "Kit", [p for p in s.parts if p.piece.name != "lens"]), into_file.hair_object(s, rig)]
     if any(p.piece.name == "lens" for p in s.parts):
-        meshes.append(joined(s, rig, "Lens", [p for p in s.parts if p.piece.name == "lens"]))
-    export(os.path.join(out, f"Local_{name}.fbx"), rig, meshes)
+        meshes.append(into_file.joined(s, rig, "Lens", [p for p in s.parts if p.piece.name == "lens"]))
+    into_file.export(os.path.join(out, f"Local_{name}.fbx"), rig, meshes)
     with open(os.path.join(out, f"Local_{name}.json"), "w", newline="\n") as f:
         json.dump(dict(weaves=round(size / texels / WEAVE, 2)), f)
     count = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes}

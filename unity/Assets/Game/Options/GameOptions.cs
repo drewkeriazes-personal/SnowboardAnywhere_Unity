@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
             new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("gearScene", OptionKind.Text, true, "what the local is at in the gear room, for every visit; another each time without it",
-                new[] { "cheers", "computer", "wax", "bolts" }),
+                new[] { "cheers", "computer", "game", "wax", "bolts" }),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic as its setting): off, on, or knobs "

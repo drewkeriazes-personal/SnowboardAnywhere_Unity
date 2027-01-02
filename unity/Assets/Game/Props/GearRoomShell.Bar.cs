@@ -6,17 +6,17 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The bar the local's friends stand behind (<see cref="LocalSpot.Bar"/>): a plank counter with a brass foot rail, stools, and
+    /// The bar the local's friend stands behind (<see cref="LocalSpot.Bar"/>): a plank counter with a brass foot rail, stools, and
     /// the record player the room's music comes from, with its speaker.
     /// </summary>
     public sealed partial class GearRoomShell
     {
-        const float BarTop = 1.02f, BarZ = 0.46f, BarDeep = 0.36f, BarHalf = 0.66f;
+        const float BarTop = 1.02f, BarZ = 0.46f, BarDeep = 0.36f, BarHalf = 0.56f;
         static readonly Coat Brass = Coat.Of(Surface.Enamel, "#a9792f", true), Record = Coat.Of(Surface.Enamel, "#0b0b0d", true),
             Label = Coat.Of(Surface.Enamel, "#c8401e", true), Walnut = Coat.Of(Surface.Timber, "#4a2c1c", true),
             Seated = Coat.Of(Surface.Rubber, "#5a2a1c", true);
 
-        /// <summary>a box in the bar's own space: x to the right of those behind it, z to the room</summary>
+        /// <summary>a box in the bar's own space: x to the right of who is behind it, z to the room</summary>
         void OfBar(Coat coat, Vector3 at, float wide, float tall, float deep, float bevel = 0.006f)
         {
             var bar = LocalSpot.Bar;
@@ -39,10 +39,10 @@ namespace SnowboardAnywhere.Game.Props
                 float x = side * (BarHalf - 0.06f);
                 OfBar(Hewn, V(x, mid, BarZ - 0.02f), 0.045f, 2 * mid, BarDeep - 0.1f);
                 Bar(Brass, bar.P(x, 0.17f, front), bar.P(x, 0.17f, rail), 0.010f);
-                Stool(bar.P(side * 0.34f, 0, front + 0.40f));
             }
             Bar(Brass, bar.P(0.02f - BarHalf, 0.17f, rail), bar.P(BarHalf - 0.02f, 0.17f, rail), 0.016f, 14);
-            Player(V(0, BarTop, BarZ));
+            Stool(bar.P(0.1f, 0, front + 0.27f));
+            Player(V(0.02f, BarTop, BarZ));
             Speaker(V(0.12f - BarHalf, BarTop, BarZ - 0.02f));
         }
 

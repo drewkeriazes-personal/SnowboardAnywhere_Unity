@@ -1,12 +1,14 @@
 """The colour, smoothness and fine relief of the local's skin at points of his head (head_shape.py's frame). Linear colour."""
 import numpy as np
 
+import hair as A
 import head_shape as H
 from kit_paint import noise
 from sdf import smoothstep
 
-BASE = np.array([.560, .315, .225])
-RED, PALE, LIP, SHADOW = np.array([.52, .215, .150]), np.array([.625, .385, .290]), np.array([.43, .165, .135]), np.array([.30, .215, .175])
+BASE = np.array([.500, .290, .205])
+RED, PALE, LIP, SHADOW = np.array([.48, .200, .140]), np.array([.560, .345, .255]), np.array([.40, .150,
+    .120]), np.array([.215, .135, .095])
 MOLES = [(-.0440, 1.6560, .0014), (-.0405, 1.6240, .0015), (-.0180, 1.6120, .0008)]  # (x, z, radius) on his right
 
 
@@ -37,6 +39,15 @@ def beard(p):
     return k * (1 - .5 * blob(p * [1, 0, 1], (0, 0, 1.6290), (.020, 1, .004)))
 
 
+def brow(s):
+    """0..1: the skin's shade under the left brow's hairs, soft at its edges"""
+    line = np.array(A.BROW)
+    off = np.abs(s[:, 2] - np.interp(s[:, 0], line[:, 0], line[:, 1]))
+    half = np.interp(s[:, 0], [.007, .014, .030, .044, .053], [.0022, .0042, .0040, .0028, .0008])
+    along = smoothstep(.0055, .0105, s[:, 0]) * smoothstep(.0535, .0470, s[:, 0])
+    return smoothstep(1.25, .35, off / half) * along * (s[:, 1] < -.03)
+
+
 def head(p, stubble=.55, scalp=None):
     """(linear colour, smoothness, relief in metres) of the bare skin; `scalp` over 0 where hair stands on it, and its colour"""
     n = len(p)
@@ -52,17 +63,20 @@ def head(p, stubble=.55, scalp=None):
     c = mix(c, c * (1.12, .90, .86), .5 * np.clip(noise(p, .018, 4), 0, 1))
     grow = beard(p)
     dots = np.clip(noise(p, .00085, 5) * 1.5 + .35, 0, 1) * (.65 + .35 * noise(p, .006, 6))
-    c = mix(c, SHADOW * .62, grow * stubble * (.38 + .62 * dots))
+    c = mix(c, SHADOW * .62, grow * stubble * (.24 + .76 * dots))
     m = np.maximum(s[:, 0] / .0262, 1e-6)
-    lips = smoothstep(1.10, .90, np.hypot(m, (p[:, 2] - H.MOUTH_Z + .0008) / np.maximum(.0076 * (1 - .55 * np.clip(m, 0, 1) ** 2),
-        .001))) * (p[:, 1] < -.07)
-    c = mix(c, LIP, .80 * lips)
-    c = mix(c, LIP * .35, .85 * np.exp(-((p[:, 2] - H.MOUTH_Z + 1.2 * p[:, 0] ** 2) / .0009) ** 2) * (s[:, 0] < .026) * (p[:, 1] < -.07))
+    edge = np.where(p[:, 2] > H.MOUTH_Z, .0078 - .0010 * np.exp(-(p[:, 0] / .0035) ** 2), .0098)  # a dip in the bow's middle
+    tall = np.maximum(edge * (1 - np.clip(m, 0, 1) ** 2.4) ** .8, .0006)
+    lips = smoothstep(1.12, .78, np.abs(p[:, 2] - H.MOUTH_Z) / tall) * smoothstep(1.02, .90, m) * (p[:, 1] < -.07)
+    c = mix(c, LIP, .62 * lips)
+    c = mix(c, LIP * .35, .70 * np.exp(-((p[:, 2] - H.MOUTH_Z - .6 * p[:, 0] ** 2) / .0009) ** 2) * (s[:, 0] < .026) * (p[:, 1] < -.07))
+    c = mix(c, A.BROW_COLOUR * 1.6, .62 * brow(s) * (.55 + .45 * dots))
     for x, z, r in MOLES:
         c = mix(c, np.array([.10, .040, .025]), .88 * smoothstep(1.25, .75, np.hypot(p[:, 0] - x, p[:, 2] - z) / r) * (p[:, 1] < 0))
     if scalp is not None:
         above, colour = scalp
-        c = mix(c, colour * .8, .94 * smoothstep(-.001, .006, above(p)) * smoothstep(.002, .006, H.ear(s)))
+        thick = smoothstep(-.004, .012, above(p) + .004 * (dots - .5))
+        c = mix(c, colour * .55, .97 * thick * smoothstep(.002, .006, H.ear(s)))
     rough = .40 + .10 * blob(p, (0, -.10, 1.70), (.018, .03, .04)) + .06 * blob(p, (0, -.09, 1.77), (.05, .04,
         .03)) + .16 * lips - .10 * grow * stubble
     relief = .00010 * noise(p, .0011, 7) + .00006 * noise(p, .0006, 8) + .00005 * grow * stubble * dots

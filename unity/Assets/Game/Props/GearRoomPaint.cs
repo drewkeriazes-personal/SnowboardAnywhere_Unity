@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// The gear room's one painted texture: a row of plain tiles (cloth, snow, fire) for what the built surfaces do not
+    /// The gear room's one painted texture: a row of plain tiles (cloth, snow, lamplight) for what the built surfaces do not
     /// have. Painted from noise on the CPU, off the main thread; no picture ships.
     /// </summary>
     static class GearRoomPaint
@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>kept clear at a tile's edges, so the mips do not bleed in the one beside it (px)</summary>
         const float Inset = 3;
 
-        public enum Tile { Fire, Glow, Cream, Red, Rubber, Snow }
+        public enum Tile { Glow, Cream, Red, Rubber, Snow }
 
         /// <summary>a tile, or the share of it from (u, v) `w` by `h` (each 0..1)</summary>
         public static Rect Of(Tile t, float u = 0, float v = 0, float w = 1, float h = 1)
@@ -42,13 +42,6 @@ namespace SnowboardAnywhere.Game.Props
             float weave = 0.86f + 0.14f * ((x / 3 + y / 3) % 2);
             switch (t)
             {
-                case Tile.Fire:
-                {
-                    // hottest low in the middle, licking up in tongues
-                    float u = x / (TileW - 1f), v = y / (TileW - 1f), tongue = Noise(x / 14f, y / 34f, 300, 9);
-                    float heat = Mathf.Clamp01((1.25f - v * 1.35f) * (0.55f + 0.9f * tongue) - Math.Abs(u - 0.5f) * 0.9f);
-                    return Rgb(new Vector3(255 * heat * 2.6f, 215 * (heat * 1.7f - 0.25f), 120 * (heat * 1.6f - 0.75f)));
-                }
                 case Tile.Glow: return new Color32(255, 214, 150, 255);
                 case Tile.Cream: return Rgb(new Vector3(214, 200, 172) * weave * (0.9f + 0.14f * n));
                 case Tile.Red: return Rgb(new Vector3(142, 40, 34) * weave * (0.88f + 0.2f * n));

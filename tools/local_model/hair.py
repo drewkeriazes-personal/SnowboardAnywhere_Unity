@@ -66,8 +66,9 @@ def thinned(p, r):
 class Locks:
     """cards: where each grows, its length, width, comb, lift off the skin (0..1), colour"""
 
-    def __init__(self, root, n, length, width, comb, lift, colour, rnd, curl=.20, spread=.14):
+    def __init__(self, root, n, length, width, comb, lift, colour, rnd, curl=.20, spread=.14, shape=(.6, 1, .1)):
         k = len(root)
+        self.shape = shape  # its width at the root, half way and the tip: a fine one is pointed, or from afar it is a block
         self.root, self.n, self.width = root, n, width * rnd.uniform(.8, 1.25, k)
         self.length = length * rnd.uniform(.78, 1.18, k)
         self.comb, self.lift = flat(comb + rnd.normal(0, spread, (k, 3)), n), np.clip(lift + rnd.normal(0, .07, k), .03, .95)
@@ -97,7 +98,7 @@ class Locks:
             face = unit(g - d * (g * d).sum(1, keepdims=True))
             side = np.cross(d, face)
             side = unit(side * np.cos(self.roll)[:, None] + face * np.sin(self.roll)[:, None])
-            w = (self.width * (1 - .25 * t))[:, None]
+            w = (self.width * np.interp(t, [0, .5, 1], self.shape))[:, None]
             for c in range(columns):
                 a = c / (columns - 1) * 2 - 1
                 V.append(q + side * w * .5 * a + face * w * .16 * (1 - a * a) * (columns > 2))
@@ -139,15 +140,32 @@ def scalp(v, f, rnd, count=26000, under=None):
     front = smoothstep(-.035, -.072, p[:, 1]) * high
     length = .0115 + .0265 * high + .0050 * front
     length *= .45 + .55 * smoothstep(0, .012, d)
-    width = .0046 + .0058 * high
-    pick = thinned(p, width * .52)
+    width = .0038 + .0044 * high
+    pick = thinned(p, width * .66)
     p, n, d, high, front, length, width = (a[pick] for a in (p, n, d, high, front, length, width))
     lift = .08 + .05 * high + .20 * front
     c = BROWN + (DARK - BROWN) * (.55 * (1 - high))[:, None]
-    return Locks(p, n, length, width, top_comb(p), lift, c, rnd)
+    return Locks(p, n, length, width, top_comb(p), lift, c, rnd, shape=(1, .95, .45))
 
 
-BROW = [(.0085, 1.7282), (.0160, 1.7300), (.0270, 1.7330), (.0380, 1.7345), (.0460, 1.7325), (.0515,
+def fringe(v, f, rnd, count=60000, under=None):
+    """the short fine hairs along the edge, sparser the further out: it has no line of its own"""
+    p = scatter(v, f, count, rnd)
+    d = hairline(p)
+    k = (d > -.0035) & (d < .011) & (rnd.uniform(size=count) < smoothstep(-.0045, .003, d)) \
+        & (H.ear(np.column_stack([np.abs(p[:, 0]), p[:, 1:]])) > .003)
+    if under is not None:
+        k &= under(p)
+    p, d = p[k], d[k]
+    pick = thinned(p, np.full(len(p), .0021))
+    p, d = p[pick], d[pick]
+    high = smoothstep(1.760, 1.800, p[:, 2])
+    length = .0042 + (.0030 + .0060 * high) * smoothstep(-.003, .008, d)
+    return Locks(p, normals(H.head, p, .003), length, np.full(len(p), .0021), top_comb(p), .10 + .14 * high,
+                 np.tile(BROWN * .85, (len(p), 1)), rnd, .15, .22)
+
+
+BROW = [(.0090, 1.7306), (.0160, 1.7320), (.0270, 1.7341), (.0380, 1.7349), (.0460, 1.7325), (.0515,
     1.7285)]  # the left one's middle, (x, z)
 
 
@@ -160,57 +178,59 @@ def on_face(x, z):
     return np.column_stack([x, y, z])
 
 
-BROW_COLOUR = np.array([.066, .037, .022])
+BROW_COLOUR = np.array([.082, .046, .027])
 
 
-def brows(rnd, count=620):
+def brows(rnd, count=420):
     out = []
     b = np.array(BROW)
     for s in (1, -1):
         t = rnd.uniform(0, 1, count) ** .9
         x = np.interp(t, np.linspace(0, 1, len(b)), b[:, 0])
-        half = np.interp(t, [0, .12, .5, .8, 1], [.0030, .0044, .0040, .0029, .0010])
+        half = np.interp(t, [0, .12, .5, .8, 1], [.0022, .0036, .0034, .0025, .0009])
         off = np.clip(rnd.normal(0, .55, count), -1.35, 1.35)
         z = np.interp(x, b[:, 0], b[:, 1]) + off * half
         p = on_face(x * s, z)
         n = normals(H.head, p)
         up = np.interp(t, [0, .25, .6, 1], [1.1, .35, -.05, -.30]) - off * .25
         comb = np.column_stack([np.full(count, s * 1.0), .5 * x / .05, up])
-        out.append(Locks(p, n, np.full(count, .0080), np.full(count, .0012), comb, np.full(count, .14), np.tile(BROW_COLOUR, (count, 1)),
+        out.append(Locks(p, n, np.full(count, .0068), np.full(count, .0009), comb, np.full(count, .10), np.tile(BROW_COLOUR, (count, 1)),
             rnd, .15, .12))
     return out
 
 
-def lashes(rnd, count=46):
+def lashes(rnd, count=54):
     out = []
     for s in (1, -1):
         for upper in (True, False):
             u = np.linspace(-.0135, .0140, count)
             w = np.clip(1 - np.abs(u / .0146) ** 2.1, 0, 1)
-            z = (.0040 * w ** .62 if upper else -.0042 * w ** .80) + .05 * u - .0004
+            z = (.0044 * w ** .62 if upper else -.0045 * w ** .80) + .05 * u - .0004
             y = -np.sqrt(np.maximum(.0136 ** 2 - u ** 2 - z ** 2, 1e-8))
             p = H.EYE + np.column_stack([u, y, z])
             n = unit(p - H.EYE)
             comb = np.column_stack([u * 40, 0 * u - .25, np.full(count, .9 if upper else -.9)])
             p, n, comb = (a * [s, 1, 1] for a in (p, n, comb))
-            out.append(Locks(p, n, np.full(count, .0054 if upper else .0026), np.full(count, .0010 if upper else .0007), comb,
+            out.append(Locks(p, n, np.full(count, .0042 if upper else .0018), np.full(count, .0007 if upper else .0005), comb,
                 np.full(count, .62),
                              np.tile(DARK * .6, (count, 1)), rnd, .1, .1))
     return out
 
 
-def moustache(rnd, count=1500):
+def moustache(rnd, count=2100):
     """a full one, wider than the mouth and turning down a little at its ends, parted under the nose, ginger in the brown"""
     x = rnd.uniform(-1, 1, count)
     a = np.abs(x)
     top = np.interp(a, [0, .15, .5, .8, 1], [1.6600, 1.6630, 1.6615, 1.6570, 1.6500])
-    low = np.interp(a, [0, .5, .8, 1], [1.6535, 1.6520, 1.6490, 1.6470])
+    low = np.interp(a, [0, .5, .8, 1], [1.6530, 1.6510, 1.6480, 1.6465])
     v = rnd.uniform(0, 1, count)
     p = on_face(x * .0330, low + (top - low) * v)
     n = normals(H.head, p)
     comb = np.column_stack([np.sign(x) * (.20 + 1.25 * a), 0 * x, -1 + .45 * a])
     c = DARK + (GINGER - DARK) * rnd.uniform(.25, 1, count)[:, None] ** 1.3
-    return [Locks(p, n, np.full(count, .0086), np.full(count, .0027), comb, .22 + .12 * v, c, rnd, .22, .16)]
+    # the ones that grow lowest are short, so it thins out over the lip and at its ends
+    length = (.0042 + .0050 * v) * (1 - .35 * smoothstep(.75, 1, a))
+    return [Locks(p, n, length, np.full(count, .0019), comb, .16 + .12 * v, c, rnd, .20, .16)]
 
 
 def full_beard(v, f, rnd, grows, count=14000):

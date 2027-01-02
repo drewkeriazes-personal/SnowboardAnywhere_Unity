@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.Game.Local
         /// <summary>and to lift his tool: off the board before his eyes are (s)</summary>
         const float LiftShift = 0.17f;
         const float WaxTime = 4.2f, TurnTime = 1.3f;
+        const float SmileComes = 0.2f, SmileGoes = 1.1f;
         /// <summary>strokes before he lifts the tool and looks his work over, and for how long (s)</summary>
         const int Strokes = 4;
         const float Checks = 2.6f;
@@ -44,6 +45,12 @@ namespace SnowboardAnywhere.Game.Local
         public float Stroke { get; private set; } = -1;
         public float Lifted { get; private set; }
 
+        /// <summary>0..1, how good the moment is, told from outside: the toast, or the talk at the bar</summary>
+        public float Pleased { private get; set; }
+        /// <summary>0..1, and his brows from drawn together over his work (-1) to up (1)</summary>
+        public float Smile { get; private set; }
+        public float Brows { get; private set; }
+
         /// <summary>a toast is on: he starts nothing of his own</summary>
         public bool Held { get; set; }
         /// <summary>neither drinking nor looking over</summary>
@@ -67,7 +74,18 @@ namespace SnowboardAnywhere.Game.Local
             Glances(dt);
             if (_scene == LocalScene.Cheers) Drinks(dt);
             else if (_scene == LocalScene.Desk) Works(dt);
-            else Tunes(dt);
+            else if (_scene >= LocalScene.Wax) Tunes(dt);
+            Feels(dt);
+        }
+
+        /// <summary>a smile comes quicker than it goes</summary>
+        void Feels(float dt)
+        {
+            bool working = _scene != LocalScene.Cheers;
+            float smile = Math.Max(Pleased, 0.8f * Glance);
+            Smile = Toward(Smile, smile, dt, smile > Smile ? SmileComes : SmileGoes);
+            float brows = Math.Max(Math.Max(0.9f * Glance, 0.5f * Pleased), 0.5f * Leaning);
+            Brows = Toward(Brows, brows > 0.1f ? brows : working ? -0.5f : 0, dt, SmileComes);
         }
 
         /// <summary>the blink alone: all he does beside breathing with Reduce motion</summary>

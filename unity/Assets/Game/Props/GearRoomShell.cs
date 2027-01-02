@@ -25,13 +25,13 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the middle of the window's glass</summary>
         public static readonly Vector3 Window = new Vector3((WindowLeft + WindowRight) / 2, (Sill + WindowTop) / 2, Back);
         /// <summary>the fire's mouth, the way it faces, and the lamp's flame</summary>
-        public static readonly Vector3 Fire = new Vector3(2.2f, 0.5f, 1.3f), FireFacing = new Vector3(-0.8f, 0, -0.6f),
+        public static readonly Vector3 Fire = new Vector3(2.45f, 0.5f, 1.42f), FireFacing = new Vector3(-0.8f, 0, -0.6f),
             Lantern = new Vector3(1.14f, 2.06f, -1.3f);
         /// <summary>where the stand for the board he rides is, on the floor: the lamp hangs a little in front of it, to light its
         /// face</summary>
         public static readonly Vector3 Stand = new Vector3(1.6f, 0, -1.3f);
         /// <summary>the foot of the yeti's stump, clear of the stove by his knee and its hair, and its height (m)</summary>
-        public static readonly Vector3 Seat = new Vector3(1.34f, 0, 2.45f);
+        public static readonly Vector3 Seat = new Vector3(1.56f, 0, 2.45f);
         public const float SeatHeight = 0.42f;
         /// <summary>the yeti's mug made for a man's hand</summary>
         public const float PintSize = 0.36f;
@@ -40,13 +40,14 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a wall board's width and the gap between two</summary>
         const float Course = 0.19f, Gap = 0.006f;
 
-        readonly SolidMesh _cloth = new SolidMesh(), _lit = new SolidMesh(),
-            _outside = new SolidMesh(), _mug = BeerMug.Glass(), _beer = BeerMug.Beer(), _foam = BeerMug.Head(), _lens = new SolidMesh();
-        readonly BuiltMesh _room = new BuiltMesh(), _tool = new BuiltMesh();
-        /// <summary>what is being built: the room, or the tool that moves in it</summary>
+        readonly SolidMesh _cloth = new SolidMesh(), _lit = new SolidMesh(), _outside = new SolidMesh(), _fire = new SolidMesh(),
+            _lens = new SolidMesh(), _mug = BeerMug.Glass(), _beer = BeerMug.Beer(), _foam = BeerMug.Head();
+        readonly BuiltMesh _room = new BuiltMesh(), _tool = new BuiltMesh(), _pad = new BuiltMesh();
+        /// <summary>what is being built: the room, or a thing that moves in it</summary>
         BuiltMesh _built;
         readonly LocalScene _scene;
-        readonly LocalSpot _spot;
+        /// <summary>whose space <see cref="Own(Coat, float, float, float, float, float, float, float)"/> builds in</summary>
+        LocalSpot _spot;
         // old honey pine, a walked dark floor, a paler roof, hewn beams, blackened iron
         static readonly Coat Pine = Coat.Of(Surface.Timber, "#b8966b", true), Planks = Coat.Of(Surface.Timber, "#64493a", true),
             Roof = Coat.Of(Surface.Timber, "#c3a079", true), Hewn = Coat.Of(Surface.Timber, "#694a30", true),
@@ -57,7 +58,7 @@ namespace SnowboardAnywhere.Game.Props
         Color32[] _pixels;
         int _seed;
 
-        GearRoomShell(LocalScene scene) => (_scene, _spot, _built) = (scene, LocalSpot.Of(scene), _room);
+        GearRoomShell(LocalScene scene) => (_scene, _built) = (scene, _room);
 
         /// <summary>what the local is at in it</summary>
         public LocalScene Scene => _scene;
@@ -68,8 +69,10 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the local's mug (null but in Cheers), and his tool at the bench, its foot at its origin and the bar he holds at
         /// <see cref="ToolGrip"/> over it, along z (null but there)</summary>
         public Transform Pint { get; private set; }
-        /// <summary>his friend's mug</summary>
-        public Transform[] FriendsPints { get; private set; }
+        /// <summary>his friend's mug, and the two pads of the game on the floor: his other friend's, and the one that
+        /// lies by the console until the local takes it</summary>
+        public Transform FriendsPint { get; private set; }
+        public Transform[] Pads { get; private set; }
         public Transform Tool { get; private set; }
 
         /// <summary>what its wood, stone and iron are drawn with (null until placed)</summary>
@@ -86,10 +89,11 @@ namespace SnowboardAnywhere.Game.Props
             s.BuildStove();
             s.BuildLogs();
             s.BuildSeat();
-            if (scene == LocalScene.Cheers) s.BuildBench();
-            else if (scene == LocalScene.Desk) s.BuildDesk();
-            else s.BuildWorkbench();
+            s.BuildBench();
+            s.BuildDesk();
+            s.BuildWorkbench();
             s.BuildBar();
+            s.BuildGame();
             s.BuildRail();
             s.BuildSheave();
             s.BuildLantern();
@@ -135,9 +139,16 @@ namespace SnowboardAnywhere.Game.Props
             foam.SetFloat("_Head", 1);
             Part(Mug, "head", _foam, true, foam);
             if (_scene == LocalScene.Cheers) Pint = SmallMug(parent, "pint");
-            FriendsPints = new[] { SmallMug(parent, "friend's pint"), SmallMug(parent, "friend's pint") };
+            FriendsPint = SmallMug(parent, "friend's pint");
+            SmallMug(parent, "floor pint").localPosition = GamersBeer;
+            var pad = Part(parent, "pad", BuiltLook.ToMesh(_pad, "gear room pad"), true, built).transform;
+            Pads = new[] { pad, UnityEngine.Object.Instantiate(pad.gameObject, parent, false).transform };
+            Pads[1].name = "second pad";
+            Pads[1].SetLocalPositionAndRotation(SpareAt, Local.LocalSpot.Television.Turn * Quaternion.Euler(0, 24, 0));
             if (_tool.Tri.Count > 0) Tool = Part(parent, "tool", BuiltLook.ToMesh(_tool, "gear room tool"), true, built).transform;
             Part(parent, "lens", _lens, false, PropMaterial.Lit("gear room lens", "#2468c8", 0.1f, 0.3f));
+            _flames = new Material(Resources.Load<Shader>("StoveFire")) { name = "gear room flames" };
+            Part(parent, "flames", _fire, false, _flames);
             Part(parent, "lit", _lit, false, PropMaterial.Lit("gear room fire", "#000000", 1, 0, null, "#ffffff", texture, 2.2f));
             // brighter than the picture is on the screen: from a dim room the snow outside is the brightest thing there
             Part(parent, "view", _outside, false, PropMaterial.Lit("gear room view", "#000000", 1, 0, null, "#ffffff", view, 1.25f));
@@ -153,10 +164,17 @@ namespace SnowboardAnywhere.Game.Props
             Part(parent, "picture", picture, false, PropMaterial.Lit("gear room picture", "#ffffff", 0.6f, 0, mountain, "#ffffff", mountain,
                 0.4f));
             yield return "picture";
-            if (_scene != LocalScene.Desk) yield break;
             PlaceScreens(parent, view, mountain, name);
             yield return "screens";
+            PlaceGame(parent);
+            yield return "game";
         }
+
+        Material _flames;
+        static readonly int Clock = Shader.PropertyToID("_Clock");
+
+        /// <param name="time">s the fire has burnt; held still with Reduce motion</param>
+        public void Burn(float time) => _flames.SetFloat(Clock, time);
 
         /// <summary>free the meshes, textures and materials</summary>
         public void Destroy()
@@ -358,7 +376,10 @@ namespace SnowboardAnywhere.Game.Props
                 _cloth.Quad(a + low, a, b, b + low, snow);
                 _cloth.Quad(a, a + away, b + away, b, snow);
             }
-            _outside.Sheet(V(mid - 4.8f, Window.y - 2.9f, Back + 3.2f), V(9.6f, 0, 0), V(0, 5.4f, 0), new Rect(0, 0, 1, 1));
+            // and mirrored either side of itself, for an eye close to the wall
+            for (int i = -2; i <= 2; i++)
+                _outside.Sheet(V(mid - 4.8f + 9.6f * i, Window.y - 2.9f, Back + 3.2f), V(9.6f, 0, 0), V(0, 5.4f, 0),
+                    i % 2 == 0 ? new Rect(0, 0, 1, 1) : new Rect(1, 0, -1, 1));
         }
     }
 }

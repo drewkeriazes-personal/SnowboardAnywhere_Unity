@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.Props
 
         void BuildDesk()
         {
+            _spot = Local.LocalSpot.Of(Local.LocalScene.Desk);
             const float thick = 0.036f, mid = (DeskNear + DeskFar) / 2, deep = DeskFar - DeskNear;
             for (int i = 0; i < 4; i++)
                 Own(Own(Pine).Times(0.8f), 0, DeskTop - thick / 2, DeskNear + deep * (i + 0.5f) / 4, 2 * DeskHalf, thick, deep / 4
@@ -71,13 +72,14 @@ namespace SnowboardAnywhere.Game.Props
         void Monitor(Vector3 at, Vector3 front)
         {
             Vector3 right = Vector3.Cross(Vector3.up, front), up = Vector3.up;
-            Slab(Dark, at - front * 0.014f, right * (ScreenWide + 0.014f), up * (ScreenTall + 0.014f), front * 0.022f, 0.003f);
-            Slab(Dark, at - front * 0.035f - up * 0.02f, right * 0.26f, up * 0.2f, front * 0.026f, 0.008f);
+            Coat shell = Coat.Of(Surface.Rubber, "#14161c", true), stand = Coat.Of(Surface.Rubber, "#3e434e", true);
+            Slab(shell, at - front * 0.014f, right * (ScreenWide + 0.014f), up * (ScreenTall + 0.014f), front * 0.022f, 0.003f);
+            Slab(shell, at - front * 0.035f - up * 0.02f, right * 0.26f, up * 0.2f, front * 0.026f, 0.008f);
             var foot = at - front * 0.075f;
             foot.y = DeskTop;
-            Slab(Steel, foot + up * 0.20f, right * 0.05f, up * 0.40f, front * 0.014f);
-            Slab(Steel, foot + up * 0.36f + front * 0.03f, right * 0.05f, up * 0.05f, front * 0.05f);
-            Slab(Steel, foot + up * 0.006f + front * 0.05f, right * 0.24f, up * 0.01f, front * 0.19f);
+            Slab(stand, foot + up * 0.20f, right * 0.05f, up * 0.40f, front * 0.014f);
+            Slab(stand, foot + up * 0.36f + front * 0.03f, right * 0.05f, up * 0.05f, front * 0.05f);
+            Slab(stand, foot + up * 0.006f + front * 0.05f, right * 0.24f, up * 0.01f, front * 0.19f);
         }
 
         void Keys()

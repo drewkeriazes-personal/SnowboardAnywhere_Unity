@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = -1; i <= 1; i++) Plate(0.095f * i, 0.5f, 0.268f, 0.012f, 0.36f, 0.012f);
             var handle = foot - right * 0.25f + f * 0.3f;
             Bar(Steel, handle + up * 0.44f, handle + up * 0.58f, 0.012f);
-            _lit.Sheet(foot - right * 0.18f + f * 0.2525f + up * 0.32f, right * 0.36f, up * 0.36f, GearRoomPaint.Of(Tile.Fire));
+            _fire.Sheet(foot - right * 0.18f + f * 0.2525f + up * 0.32f, right * 0.36f, up * 0.36f, new Rect(0, 0, 1, 1));
             // the flue up through the roof, with its collars
             var pipe = foot - f * 0.12f;
             Bar(Iron, pipe + up * 0.85f, pipe + up * 3.6f, 0.075f, 18);
@@ -120,17 +120,17 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a big sawn stump by the fire, the yeti's seat</summary>
         void BuildSeat() => Log(Seat, V(0, SeatHeight, 0), 0.3f, 26);
 
-        /// <summary>the boot bench under the window, where the local sits with his beer, a blanket folded on it</summary>
+        /// <summary>the boot bench under the window, by the yeti, where the local sits with his beer, a blanket folded on it</summary>
         void BuildBench()
         {
             const float top = 0.44f, z = Back - 0.36f;
-            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(-0.8f, top, z - 0.1f + 0.2f * i), V(2.3f, 0, 0), V(0, 0.05f, 0), V(0, 0,
+            for (int i = 0; i < 2; i++) Slab(Own(Pine), V(-0.02f, top, z - 0.1f + 0.2f * i), V(1.14f, 0, 0), V(0, 0.05f, 0), V(0, 0,
                 0.19f), 0.008f);
-            foreach (float x in new[] { -1.75f, 0.15f }) Slab(Hewn, V(x, top / 2, z), V(0.07f, 0, 0), V(0, top - 0.04f, 0), V(0, 0, 0.36f));
+            foreach (float x in new[] { -0.5f, 0.45f }) Slab(Hewn, V(x, top / 2, z), V(0.07f, 0, 0), V(0, top - 0.04f, 0), V(0, 0, 0.36f));
             for (int i = 0; i < 3; i++)
             {
                 Rect wool = GearRoomPaint.Of(i == 1 ? Tile.Cream : Tile.Red);
-                Box(_cloth, V(-1.55f, top + 0.045f + 0.036f * i, z), V(0.5f - 0.015f * i, 0, 0), V(0, 0.034f, 0),
+                Box(_cloth, V(-0.41f, top + 0.045f + 0.036f * i, z), V(0.30f - 0.012f * i, 0, 0), V(0, 0.034f, 0),
                     V(0, 0, 0.33f - 0.01f * i), wool);
             }
         }

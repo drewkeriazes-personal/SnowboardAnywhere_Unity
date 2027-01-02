@@ -3,7 +3,7 @@
 The man in the gear room, built by script in Blender 5.3 and posed by `unity/Assets/Game/Local/`. No scan, download or photo is in it: his face is a distance field whose numbers were read off photos that stay out of this repo.
 
 ```
-blender --background --factory-startup --python tools/local_model/build_local.py -- Cheers|Desk|Tune|Friend|Mate [--quick] [--drape dir] [--out dir] [--sheet path]
+blender --background --factory-startup --python tools/local_model/build_local.py -- Cheers|Desk|Game|Tune|Friend|Mate [--quick] [--drape dir] [--out dir] [--sheet path]
 Unity -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Local.EditorTools.LocalImport.Collect
 ```
 
@@ -12,17 +12,19 @@ The first writes `Local_<Scene>.fbx`, its colour, normal and mask maps and `Loca
 | File | What |
 | --- | --- |
 | `head_shape.py` | His skull, face, ears and eyes as one distance field, with the measured proportions beside it |
+| `face.py` | The bones that smile and move the brows, and the smile he rests in |
 | `skin.py` | Skin colour, pores, stubble |
 | `hair.py` | Hair, brows, lashes and moustache: locks combed over the head, and the picture they share |
-| `body_pose.py` | The three poses and his friends', on the rider's bones plus fingers, eyes and lids, and the grips the game reaches with |
+| `body_pose.py` | His four poses and his friends', on the rider's bones plus fingers, eyes and lids, and the grips the game reaches with |
 | `flesh.py` | Hands and bare arms |
 | `clothes.py` | Patterns, slippers, cap, headphones, and how each garment is sewn and coloured |
-| `build_local.py` | Hangs the cloth on the pose, unwraps, bakes and exports |
+| `build_local.py` | Hangs the cloth on the pose, unwraps and bakes |
+| `into_file.py` | Puts the parts on the bones and writes the files |
 | `sheet.py`, `look.py` | The review renders |
 
 What it takes from `tools/rider_model/`: the jacket and pants patterns, the cloth solver, the helmet, goggles and boots, the atlas and the bake. So a change there can change him: build a scene and look.
 
-**His friends** (`Friend`, `Mate`) are the same man underneath in other clothes and colours (`friends.py`), one bearded behind his goggles, one smiling with sandy hair, always built at the `--quick` size.
+**His friends** (`Friend`, `Mate`) are the same man underneath in other clothes and colours (`friends.py`), one bearded behind his goggles, one smiling with sandy hair in a tee and joggers, always built at the `--quick` size.
 
 **Not every garment hangs.** A knit sleeve hung by the solver crumples on a bent arm, so the long sleeve is a distance field on the posed arm, its folds placed where a sleeve gathers; the vest stands by itself; a hung tee gets its neck and hems sewn on after (`Scene.bands`), because the cloth's own edge is as coarse as its cells.
 

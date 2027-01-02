@@ -21,7 +21,7 @@ BONE_LENGTH = {"Index": (.0420, .0250, .0200), "Middle": (.0460, .0290, .0210), 
     .0185)}
 THUMB_AT, THUMB_LENGTH = (-.0060, -.0230, -.0260), (.0440, .0330, .0260)
 HAND_BONES = [s + f + str(k) for s in ("Left", "Right") for f in ("Thumb",) + FINGERS for k in (1, 2, 3)]
-FACE_BONES = ["LeftEye", "RightEye", "LeftLid", "RightLid"]
+FACE_BONES = [side + part for part in ("Eye", "Lid", "Mouth", "Brow") for side in ("Left", "Right")]
 NAMES = R.BONES + HAND_BONES + FACE_BONES
 AT = {n: i for i, n in enumerate(NAMES)}
 SEAT = .105  # m: the seat under the hip joints
@@ -163,6 +163,8 @@ ROUND = [(-.62, -.52, -.60), (-.80, -.05, -.60), (-.62, .62, -.48)]  # its thumb
 REST = {"Index": (18, 24, 14), "Middle": (22, 28, 16), "Ring": (26, 30, 18), "Pinky": (28, 30, 18)}
 ALONG = [(-.45, -.60, -.66), (-.28, -.35, -.89), (-.20, -.12, -.97)]
 KEYS = {"Index": (20, 34, 22), "Middle": (24, 38, 24), "Ring": (26, 38, 24), "Pinky": (24, 32, 20)}
+ROUND_PAD = {"Index": (34, 62, 40), "Middle": (48, 74, 44), "Ring": (54, 78, 46), "Pinky": (58, 78, 46)}  # a game pad's prongs
+ON_PAD = [(-.55, -.62, -.56), (-.52, -.34, -.78), (-.48, -.10, -.87)]  # its thumbs, over the top
 UNDER = [(-.50, -.58, -.64), (-.42, -.20, -.88), (-.35, .05, -.93)]
 
 
@@ -222,16 +224,20 @@ def friend():
     return p.face()
 
 
-def mate():
-    """stood the other way, leaning a little, his head to one side, the same mug held lower"""
-    t = {"Hips": turn("Z", -5) @ turn("Y", -3), "Spine": turn("X", 2), "Spine1": turn("Y", 3), "Spine2": turn("X", 3),
-        "Neck": turn("X", 2) @ turn("Y", 3), "Head": turn("X", -2) @ turn("Y", 5)}
-    p = Pose(t, -.014)
+def at_a_game(lean=0.0):
+    """cross-legged on the floor at a game, leaning in to it, the pad in both hands over his lap and his eyes on the screen"""
+    t = {"Hips": turn("X", -8), "Spine": turn("X", 12 + lean), "Spine1": turn("X", 13 + lean), "Spine2": turn("X", 8),
+        "Neck": turn("X", -4), "Head": turn("X", -14 - 2 * lean)}
+    p = Pose(t, .02 - (.93 - SEAT))
+    floor = -p.lift
+    # his left shin is the one in front, his right foot tucked under it
+    for side, s, ankle in (("Left", 1, (-.11, -.395, floor + .062)), ("Right", -1, (.085, -.215, floor + .055))):
+        p.limb(side, "UpLeg", "Leg", "Foot", ankle, (s, -.62, .22), True)
+        p.W[side + "Foot"] = frame((-.86 * s, .46, -.22), (-.62 * s, -.78, -.04))
     for side, s in (("Left", 1), ("Right", -1)):
-        p.limb(side, "UpLeg", "Leg", "Foot", (.14 * s - .01, -.03 + .06 * s, .10 - p.lift), (.2 * s, -1, .1), True).foot(side, 18)
-    p.limb("Left", "Arm", "ForeArm", "Hand", (.200, -.320, 1.160), (.6, .5, -.7)).hand("Left", (-.30, -1, .10), (-1, .30, 0), FIST, ROUND)
-    p.limb("Right", "Arm", "ForeArm", "Hand", (-.300, -.030, .900), (-.5, .9, 0)).hand("Right", (.06, -.30, -1), (1, .25, 0), REST, ALONG)
+        p.limb(side, "Arm", "ForeArm", "Hand", (.096 * s, -.300, floor + .345), (.75 * s, .35, -.55)).hand(side, (-.34 * s, -1, .16),
+            (-.95 * s, .25, -.25), ROUND_PAD, ON_PAD)
     return p.face()
 
 
-SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend, "Mate": mate}
+SCENES = {"Cheers": cheers, "Desk": desk, "Tune": tune, "Friend": friend, "Mate": at_a_game, "Game": lambda: at_a_game(-3)}

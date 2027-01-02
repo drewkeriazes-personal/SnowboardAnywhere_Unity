@@ -75,7 +75,7 @@ def baffles(p):
     """how far the vest's down stands off its lining (m): rows of it between level seams"""
     row = ((p[:, 2] - 1.02) / .062) % 1
     puff = np.sin(np.pi * np.clip(row, 0, 1)) ** .55
-    plain = smoothstep(.030, .018, np.abs(p[:, 0])) * (p[:, 1] < -.04)
+    plain = smoothstep(.017, .009, np.abs(p[:, 0])) * (p[:, 1] < -.04)
     edge = smoothstep(.0, .016, np.minimum(-armhole(p), p[:, 2] - VEST_HEM))
     return .0125 * puff * (1 - plain) * edge * smoothstep(.0, .030, -C.neck_cut(p))
 
@@ -489,10 +489,12 @@ def vest(p, n):
     row = ((p[:, 2] - 1.02) / .062) % 1
     d = (np.minimum(row, 1 - row)) * .062
     front = p[:, 1] < -.04
-    plain = smoothstep(.030, .018, np.abs(p[:, 0])) * front
+    plain = smoothstep(.017, .009, np.abs(p[:, 0])) * front
     c.seam(d, p[:, 0] + p[:, 1], 1 - plain, stitch=0, width=1.2)
     c.h += .55 * MM * noise(p * [1, 1, 2.2], .011, 5) * (1 - plain) * smoothstep(.0, .012, d)
     c.zip(p[:, 0], p[:, 2] - 1.19, .34, front * 1.0, tape=7.5 * MM)
+    teeth = smoothstep(2.4 * MM, 1.5 * MM, np.abs(p[:, 0])) * (np.sin(p[:, 2] * 2 * np.pi / (4.2 * MM)) > -.3)
+    c.fill(teeth * front, np.array([.20, .21, .22]), 0, .6)  # bright enough to find on black down
     c.stitches(armhole(p) + .006, p[:, 2], 1)
     ink = smoothstep(.4 * MM, -.4 * MM, K.peaks(p[:, 0] - .085, p[:, 2] - 1.372, .34)) * front
     c.fill(ink, np.array([.42, .44, .45]), 0, .4)

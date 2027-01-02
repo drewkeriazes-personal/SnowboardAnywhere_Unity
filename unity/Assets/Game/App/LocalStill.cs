@@ -36,12 +36,16 @@ namespace SnowboardAnywhere.Game.App
             yield return GearStill.Cost($"{name}, the same without him");
             Him.Visible = true;
             yield return About(name);
-            foreach (var (who, at) in new[] { ("friend", LocalSpot.Friend(0)), ("mate", LocalSpot.Friend(1)) })
-                yield return _still.From(Stage, Inside(at.P(0.1f, 1.6f, 1.0f)), at.P(0, 1.5f, 0), $"{name}-{who}");
+            LocalSpot friend = LocalSpot.Friend, gamer = LocalSpot.Gamer, tube = LocalSpot.Television;
+            yield return _still.From(Stage, Inside(friend.P(0.1f, 1.6f, 1.0f)), friend.P(0, 1.5f, 0), $"{name}-friend");
+            yield return _still.From(Stage, gamer.P(0.75f, 0.72f, 0.5f), gamer.P(0, 0.55f, 0.05f), $"{name}-mate");
+            yield return _still.From(Stage, tube.P(0.05f, 0.85f, -0.45f), tube.P(0, 0.35f, 0.6f), $"{name}-game");
+            yield return _still.From(Stage, GearRoomShell.Fire + GearRoomShell.FireFacing * 0.9f + Vector3.up * 0.15f, GearRoomShell.Fire,
+                $"{name}-fire");
             yield return _still.From(Stage, LocalSpot.Bar.P(0.9f, 1.6f, 2.5f), LocalSpot.Bar.P(0, 1.05f, 0.2f), $"{name}-bar");
             if (scene == LocalScene.Cheers) yield return Toast(name);
             else if (scene == LocalScene.Desk) yield return Desk(name);
-            else yield return Bench(name);
+            else if (scene >= LocalScene.Wax) yield return Bench(name);
             _app.Gear.Screen.Change("outfit.preset", 1);
             yield return Until(() => Him.Manners.Glance > 0.97f, 14);
             yield return Face(name + "-looks-over", -12);
@@ -61,7 +65,7 @@ namespace SnowboardAnywhere.Game.App
             foreach (var (from, deg) in new[] { ("front", 0), ("three-quarter", -40), ("left", -85), ("right", 60) })
                 yield return Face($"{name}-face-{from}", deg);
             var spot = LocalSpot.Of(Stage.Scene);
-            foreach (var (from, x, z) in new[] { ("front", 0.5f, 2.3f), ("side", -1.9f, 0.9f) })
+            foreach (var (from, x, z) in new[] { ("front", 0.5f, 2.3f), ("side", Stage.Scene == LocalScene.Cheers ? 1.5f : -1.9f, 0.9f) })
                 yield return _still.From(Stage, Inside(spot.P(x, 1.4f, z)), spot.P(0, 0.8f, 0.2f), $"{name}-whole-{from}");
         }
 
@@ -90,7 +94,7 @@ namespace SnowboardAnywhere.Game.App
             yield return Until(() => Him.Toast.Sip < 0.01f && Him.Manners.Sip > 0.97f, 60);
             yield return Face($"{name}-sip-side", -80);
             yield return Until(() => Him.Toast.Raise > 0.985f, 90);
-            yield return _still.From(Stage, new Vector3(0.45f, 1.45f, 1.1f), new Vector3(0.62f, 1.15f, 2.2f), $"{name}-clink-close");
+            yield return _still.From(Stage, new Vector3(0.67f, 1.45f, 1.1f), new Vector3(0.84f, 1.15f, 2.2f), $"{name}-clink-close");
         }
 
         IEnumerator Desk(string name)

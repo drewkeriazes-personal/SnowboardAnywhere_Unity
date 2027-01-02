@@ -12,14 +12,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
         const float Dt = 1 / 60f;
 
         [Test]
-        public void NoVisitFindsHimInTheClothesOfTheLast([Values(1, 2, 3)] int seed)
+        public void HalfTheVisitsFindHimAtTheGameAndTheRestChange([Values(1, 2, 3)] int seed)
         {
             var scenes = new LocalScenes(seed);
             var seen = Enumerable.Range(0, 400).Select(_ => scenes.Next()).ToList();
             static int Clothes(LocalScene s) => Math.Min((int)s, (int)LocalScene.Wax);
-            for (int i = 1; i < seen.Count; i++) Assert.That(Clothes(seen[i]), Is.Not.EqualTo(Clothes(seen[i - 1])), $"visit {i}");
+            Assert.That(seen.Count(s => s == LocalScene.Game), Is.InRange(160, 240), "about half of 400");
+            var rest = seen.Where(s => s != LocalScene.Game).ToList();
+            for (int i = 1; i < rest.Count; i++) Assert.That(Clothes(rest[i]), Is.Not.EqualTo(Clothes(rest[i - 1])), $"visit {i}");
             foreach (LocalScene s in Enum.GetValues(typeof(LocalScene)))
-                Assert.That(seen.Count(x => x == s), Is.GreaterThan(30), $"{s} comes round");
+                Assert.That(seen.Count(x => x == s), Is.GreaterThan(15), $"{s} comes round");
         }
 
         [Test]
@@ -45,6 +47,34 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(seen[i].raise, Is.EqualTo(seen[i - 1].raise).Within(0.05), $"raise {i}");
                 Assert.That(seen[i].sip, Is.EqualTo(seen[i - 1].sip).Within(0.05), $"sip {i}");
             }
+        }
+
+        [Test]
+        public void HeSmilesAtTheToastAndItOutlastsIt()
+        {
+            var him = new LocalManners(LocalScene.Cheers, 2);
+            void Run(float seconds) { for (int i = 0; i < seconds / Dt; i++) him.Frame(Dt); }
+            Run(1);
+            Assert.That(him.Smile, Is.Zero, "the model's own slight one is all he has by himself");
+            him.Pleased = 1;
+            Run(0.8f);
+            Assert.That(him.Smile, Is.GreaterThan(0.95f));
+            him.Pleased = 0;
+            Run(0.8f);
+            Assert.That(him.Smile, Is.InRange(0.3f, 0.7f), "it goes slower than it came");
+            Run(6);
+            Assert.That(him.Smile, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void HisBrowsAreOnHisWorkUntilHeLooksOver()
+        {
+            var him = new LocalManners(LocalScene.Wax, 2);
+            for (int i = 0; i < 2 / Dt; i++) him.Frame(Dt);
+            Assert.That(him.Brows, Is.EqualTo(-0.5f).Within(0.01f));
+            him.Notice();
+            for (int i = 0; i < 1.6f / Dt; i++) him.Frame(Dt);
+            Assert.That((him.Brows > 0.8f, him.Smile > 0.7f), Is.EqualTo((true, true)), "and smiles at what you picked");
         }
 
         [Test]

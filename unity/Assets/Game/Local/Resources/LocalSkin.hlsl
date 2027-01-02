@@ -22,6 +22,10 @@ CBUFFER_END
 
 // how far light creeps round skin past the edge of the lit side, red furthest: what keeps a face from looking like clay
 static const half3 CREEP = half3(0.34, 0.13, 0.07);
+// how far an eye used to the room takes a lamp's colour off a face: firelight alone would turn it orange
+static const half USED_TO = 0.5;
+// where the light starts to run out of screen (the room has no film curve): over it, colours close on 1 and keep their hue
+static const half SHOULDER = 0.55;
 static const half WEAVE = 0.8; // of the tiled map's slope, as the rider's (RiderKit.hlsl)
 static const half HAIR_BRIGHT = 1.9; // the locks' picture is dark on average: the albedo is the vertices'
 
@@ -76,6 +80,7 @@ struct LocalSurface
 half3 LocalLight(LocalSurface s, Light l)
 {
     half3 light = l.color * l.distanceAttenuation * l.shadowAttenuation;
+    light = lerp(light, Luminance(light), USED_TO * s.skin);
     half facing = dot(s.normal, l.direction);
 #ifdef _HAIR
     // Kajiya and Kay 1989, as the yeti's coat: a white highlight off the surface and a wide one in the hair's own colour
@@ -128,6 +133,8 @@ half4 LocalFragment(LocalVaryings i, bool front : SV_IsFrontFace) : SV_Target
         col += LocalLight(s, GetAdditionalLight(lightIndex, i.positionWS, half4(1, 1, 1, 1))) * lerp(1, occlusion, 0.5);
     LIGHT_LOOP_END
 #endif
+    half most = max(col.r, max(col.g, col.b)), over = max(0, most - SHOULDER) / (1 - SHOULDER);
+    col *= (min(most, SHOULDER) + (1 - SHOULDER) * (1 - exp(-over))) / max(most, 1e-4);
     return half4(col, cover);
 }
 

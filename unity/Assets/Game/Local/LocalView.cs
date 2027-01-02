@@ -116,8 +116,23 @@ namespace SnowboardAnywhere.Game.Local
         static float Yaw(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
         static float Pitch(Vector3 v) => -Mathf.Atan2(v.y, Mathf.Sqrt(v.x * v.x + v.z * v.z)) * Mathf.Rad2Deg;
 
+        /// <summary>
+        /// what his face does, after his head is turned: the corners of his mouth up and out by `smile` (0..1), which narrows his
+        /// eyes a little, and his brows up by `brows` (-1..1). The model is made with a slight smile already
+        /// </summary>
+        public void Face(float smile, float brows, float blink)
+        {
+            Vector3 ahead = Ahead.normalized, right = Vector3.Cross(Root.up, ahead).normalized, up = Vector3.Cross(ahead, right);
+            foreach (var (side, out_) in new[] { ("Left", -1), ("Right", 1) })
+            {
+                _bones[side + "Mouth"].position += smile * (0.0036f * out_ * right + 0.0062f * up - 0.0016f * ahead);
+                _bones[side + "Brow"].position += 0.0034f * brows * up;
+            }
+            Blink(Mathf.Max(blink, 0.2f * smile));
+        }
+
         /// <summary>both lids down over the eyes, 0..1</summary>
-        public void Blink(float w)
+        void Blink(float w)
         {
             const float shut = 38;
             foreach (string lid in new[] { "LeftLid", "RightLid" }) Turn(lid, shut * w, 0, 0);

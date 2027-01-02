@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.Props
         /// (body_pose.tune)</summary>
         const float BenchTop = 0.905f, BoardTop = 0.985f;
         /// <summary>the bench's middle and the line of the board along it, from him, and where he works on the board</summary>
-        const float BenchX = -0.14f, BenchZ = 0.47f, UnderZ = 0.58f, BoardZ = 0.455f, WorkX = 0.15f;
+        const float BenchX = -0.13f, BenchZ = 0.47f, UnderZ = 0.58f, BoardZ = 0.455f, WorkX = 0.15f;
         /// <summary>the bar of his tool over its foot</summary>
         public const float ToolGrip = 0.105f;
         /// <summary>from one binding's middle to the other's</summary>
@@ -29,7 +29,8 @@ namespace SnowboardAnywhere.Game.Props
 
         void BuildWorkbench()
         {
-            const float half = 0.80f, deep = 0.50f, thick = 0.055f;
+            _spot = Local.LocalSpot.Of(Local.LocalScene.Wax);
+            const float half = 0.56f, deep = 0.50f, thick = 0.055f;
             for (int i = 0; i < 3; i++)
                 Own(Own(Sawn).Times(0.72f), BenchX, BenchTop - thick / 2, BenchZ + deep * ((i + 0.5f) / 3 - 0.5f), 2 * half, thick,
                     deep / 3 - 0.003f, 0.006f);
@@ -49,18 +50,26 @@ namespace SnowboardAnywhere.Game.Props
                 Own(Iron, x, BenchTop + 0.032f, BoardZ, 0.045f, 0.05f, 0.09f, 0.006f);
                 Own(Dark, x, BoardTop - 0.019f, BoardZ, 0.07f, 0.018f, 0.16f);
             }
-            _built = _tool;
-            if (_scene == Local.LocalScene.Wax) WaxIron(Vector3.zero);
-            else
-            {
-                Bar(Steel, Vector3.zero, V(0, ToolGrip, 0), 0.0045f, 10);
-                Bar(Iron, V(0, ToolGrip - 0.022f, 0), V(0, ToolGrip, 0), 0.011f, 14);
-                Bar(Coat.Of(Surface.Rubber, "#c8501e", true), V(0, ToolGrip, -0.056f), V(0, ToolGrip, 0.056f), 0.0135f, 16);
-            }
+            // each tool is in his hand at its own job, and else lies where he left it
+            bool waxes = _scene == Local.LocalScene.Wax, screws = _scene == Local.LocalScene.Bolts;
+            _built = waxes ? _tool : _room;
+            WaxIron(waxes ? Vector3.zero : _spot.P(-0.52f, BenchTop, 0.35f));
+            _built = screws ? _tool : _room;
+            if (screws) Driver(Vector3.zero, Vector3.up, Vector3.forward);
+            else Driver(_spot.P(0.20f, BenchTop + 0.0135f, 0.285f), _spot.D(-1, 0, 0), _spot.D(0, 0, 1));
             _built = _room;
             Shavings();
             Discs();
             Lamp();
+        }
+
+        /// <summary>a T-handled screwdriver from its tip, along its shaft and across its handle</summary>
+        void Driver(Vector3 tip, Vector3 along, Vector3 across)
+        {
+            var top = tip + along * ToolGrip;
+            Bar(Steel, tip, top, 0.0045f, 10);
+            Bar(Iron, top - along * 0.022f, top, 0.011f, 14);
+            Bar(Coat.Of(Surface.Rubber, "#c8501e", true), top - across * 0.056f, top + across * 0.056f, 0.0135f, 16);
         }
 
         /// <summary>wax by temperature, a plexi scraper and a roll of rag on the bench, and boxes under it</summary>
@@ -68,14 +77,14 @@ namespace SnowboardAnywhere.Game.Props
         {
             string[] waxes = { "#d8433a", "#3f7fd0", "#e9b93a" };
             for (int i = 0; i < waxes.Length; i++)
-                Own(Coat.Of(Surface.Rubber, waxes[i], true), 0.50f + 0.012f * (i % 2), BenchTop + 0.016f, 0.33f + 0.085f * i, 0.1f,
+                Own(Coat.Of(Surface.Rubber, waxes[i], true), 0.34f + 0.012f * (i % 2), BenchTop + 0.016f, 0.33f + 0.085f * i, 0.1f,
                     0.032f, 0.06f, 0.006f);
-            Own(Coat.Of(Surface.Enamel, "#9fc3cf", true), 0.38f, BenchTop + 0.003f, 0.655f, 0.15f, 0.005f, 0.065f, 0.001f);
-            _cloth.Rod(_spot.P(-0.80f, BenchTop + 0.045f, 0.60f), _spot.P(-0.60f, BenchTop + 0.045f, 0.64f), 0.045f, 24,
+            Own(Coat.Of(Surface.Enamel, "#9fc3cf", true), 0.16f, BenchTop + 0.003f, 0.665f, 0.15f, 0.005f, 0.065f, 0.001f);
+            _cloth.Rod(_spot.P(-0.50f, BenchTop + 0.045f, 0.64f), _spot.P(-0.30f, BenchTop + 0.045f, 0.67f), 0.045f, 24,
                 GearRoomPaint.Point(GearRoomPaint.Tile.Cream), true);
-            Own(Coat.Of(Surface.Enamel, "#7d2a20", true), -0.55f, 0.22f + 0.115f, UnderZ, 0.42f, 0.2f, 0.20f, 0.008f);
-            Bar(Steel, _spot.P(-0.63f, 0.46f, UnderZ), _spot.P(-0.47f, 0.46f, UnderZ), 0.009f);
-            Own(Own(Pine).Times(0.7f), 0.1f, 0.22f + 0.1f, UnderZ, 0.5f, 0.17f, 0.22f, 0.006f);
+            Own(Coat.Of(Surface.Enamel, "#7d2a20", true), -0.40f, 0.22f + 0.115f, UnderZ, 0.38f, 0.2f, 0.20f, 0.008f);
+            Bar(Steel, _spot.P(-0.48f, 0.46f, UnderZ), _spot.P(-0.32f, 0.46f, UnderZ), 0.009f);
+            Own(Own(Pine).Times(0.7f), 0.13f, 0.22f + 0.1f, UnderZ, 0.46f, 0.17f, 0.22f, 0.006f);
         }
 
         /// <summary>both bindings' discs, each with its four screws, when he is at those: the plates are off to be seen to</summary>
@@ -96,7 +105,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a clamp lamp on the bench's far corner, bent over the board</summary>
         void Lamp()
         {
-            Vector3 foot = _spot.P(-0.88f, BenchTop, 0.64f), knee = _spot.P(-0.98f, 1.40f, 0.68f), head = BenchLamp + V(0, 0.06f, 0),
+            Vector3 foot = _spot.P(-0.63f, BenchTop, 0.66f), knee = _spot.P(-0.80f, 1.38f, 0.70f), head = BenchLamp + V(0, 0.06f, 0),
                 down = (_spot.P(-0.1f, BoardTop, BoardZ) - head).normalized;
             Slab(Iron, foot + V(0, 0.01f, 0), V(0.07f, 0, 0), V(0, 0.05f, 0), V(0, 0, 0.07f));
             Bar(Iron, foot, knee, 0.008f);

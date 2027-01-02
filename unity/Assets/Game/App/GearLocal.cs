@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
-    /// The local in the gear room, at whichever of his scenes this visit found: a beer with the yeti, his desk, or the bench. He
-    /// is made with the room and goes with it. His model is posed for its scene, so this only breathes, looks and moves his hands;
+    /// The local in the gear room, at whichever of his scenes this visit found: a beer with the yeti, his desk, a game on the
+    /// floor, or the bench. He is made with the room and goes with it. His model is posed for its scene, so this only breathes, looks and moves his hands;
     /// what they hold is placed first and the hand brought to it.
     /// </summary>
     sealed class GearLocal
@@ -19,6 +19,7 @@ namespace SnowboardAnywhere.Game.App
 
         readonly Transform _room, _tool;
         readonly HeldMug _mug;
+        readonly HeldPad _pad;
         readonly LocalScene _scene;
         readonly LocalView _view;
         readonly RoomMix _mix;
@@ -37,6 +38,7 @@ namespace SnowboardAnywhere.Game.App
             _view.Root.localRotation = spot.Turn;
             Manners = new LocalManners(scene, seed);
             _random = new System.Random(seed);
+            if (scene == LocalScene.Game) _pad = new HeldPad(_view, shell.Pads[1], seed);
             if (shell.Pint == null) return;
             Toast = new Toast(seed);
             _mug = new HeldMug(_view, shell.Pint);
@@ -65,10 +67,13 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>how far short of the meeting his mug stops, and the yeti's (m)</summary>
         public (float His, float Yetis) Short(GearYeti yeti) => (Vector3.Distance(_mug.At, Meets), Vector3.Distance(yeti.Mug, YetiMeets));
 
+        /// <summary>the turn he asks of the game, -1 left to 1 right (0 but at it)</summary>
+        public float Steers => _pad?.Turn ?? 0;
+
         public void Notice() => Manners.Notice();
 
         /// <param name="still">Reduce motion: he only breathes and blinks</param>
-        /// <param name="rider">the rider's head (world)</param>
+        /// <param name="rider">the rider's head (world), or you when he is at the game with his back to them</param>
         public void Frame(float dt, bool still, Vector3 rider, GearYeti yeti)
         {
             _time += dt;
@@ -76,6 +81,7 @@ namespace SnowboardAnywhere.Game.App
             else
             {
                 Manners.Held = Toast != null && Toast.On;
+                Manners.Pleased = Toast != null ? Mathf.Max(Toast.Look, Toast.Raise) : _pad?.Pleased ?? 0;
                 Manners.Frame(dt);
                 Toast?.Frame(dt, Manners.Free && yeti.Free);
                 if (Toast != null && Toast.Clinked) _mix.Clink();
@@ -86,8 +92,14 @@ namespace SnowboardAnywhere.Game.App
             _view.Turn("Neck", 0.35f * breath, 0, 0);
             if (_scene == LocalScene.Cheers) Drink(rider, yeti);
             else if (_scene == LocalScene.Desk) Work(dt, still, rider);
+            else if (_scene == LocalScene.Game)
+            {
+                _view.LookAt(Vector3.Lerp(_room.TransformPoint(GearRoomShell.GameScreen), rider, Manners.Glance),
+                    Mathf.Lerp(0.8f, 1, Manners.Glance));
+                _pad.Hold(dt, still);
+            }
             else Tune(still, rider);
-            _view.Blink(Manners.Blink);
+            _view.Face(Manners.Smile, Manners.Brows, Manners.Blink);
         }
 
         Vector3 World(Vector3 own) => _view.Root.TransformPoint(own);

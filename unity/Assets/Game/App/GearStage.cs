@@ -42,6 +42,8 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         const float ShowTurn = 0.65f, ShowSeconds = 1.8f, TurnRate = 3, DipSeconds = 0.45f, Dip = 0.3f;
 
+        const float FireLight = 9.5f;
+
         readonly struct Shot
         {
             public readonly Vector3 Eye, Look;
@@ -51,15 +53,16 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// he stands right of the middle in every shot of him: the panel covers the left. The board stands in the very middle, the
-        /// rack behind it; on skis there is none, and its stop is his
+        /// he stands right of the middle in every shot of him: the panel covers the left, and with the local at his desk the
+        /// shot takes in more of that side. The board stands in the very middle, the rack behind it; on skis there is none, and
+        /// its stop is his
         /// </summary>
         Shot ShotOf(GearStop stop, GearPart part)
         {
             if (stop == GearStop.Board && _rider?.Discipline != Discipline.Ski) return new Shot(-1.2f, 1.3f, -1.38f, 1.6f, 1.02f, -1.3f,
                 50);
             if (stop == GearStop.Board) stop = GearStop.Rider;
-            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, -0.28f, 1.1f, 0.6f, 47);
+            if (stop == GearStop.Rider) return new Shot(0.05f, 1.5f, -3, Scene == LocalScene.Desk ? -0.5f : -0.2f, 1.1f, 0.6f, 48.5f);
             if (stop == GearStop.Goggles) return Aside(new Shot(-0.65f, 1.62f, -1, -0.38f, 1.55f, 1.5f, 42));
             return Aside(Close(part));
         }
@@ -86,11 +89,13 @@ namespace SnowboardAnywhere.Game.App
         public RoomSounds Sounds { get; }
         /// <summary>the yeti by the stove (null until placed)</summary>
         public GearYeti Yeti { get; private set; }
-        /// <summary>the local at his beer, his desk or the bench (null until placed)</summary>
+        /// <summary>the local at his beer, his desk, a game or the bench (null until placed)</summary>
         public GearLocal Local { get; private set; }
-        readonly List<GearFriend> _friends = new List<GearFriend>();
+        /// <summary>the local's friends: one at the bar, one at a game on the floor</summary>
+        GearFriend _friend;
+        GearGamer _gamer;
         public LocalScene Scene { get; }
-        /// <summary>there is music to hear: the two at the bar nod to it</summary>
+        /// <summary>there is music to hear: the one at the bar nods to it</summary>
         public bool Music { private get; set; }
 
         readonly Transform _root;
@@ -138,7 +143,7 @@ namespace SnowboardAnywhere.Game.App
 
             Sun();
             var fire = GearRoomShell.Fire + GearRoomShell.FireFacing * 0.12f + Vector3.up * 0.12f;
-            _stove = Spot("stove", fire, new Vector3(_standX, 1, 0.2f), 150, 8, new Color(1, 0.5f, 0.18f));
+            _stove = Spot("stove", fire, new Vector3(_standX, 1, 0.2f), 150, FireLight, new Color(1, 0.5f, 0.18f));
             Glow("bar glow", LocalSpot.Bar.P(0, 1.95f, 0.75f), 2.2f, new Color(1, 0.72f, 0.42f));
             Glow("stove glow", GearRoomShell.Fire + GearRoomShell.FireFacing * 0.5f + Vector3.up * 0.4f, 1.6f, new Color(1, 0.5f, 0.2f));
             // its shade throws the light down; a little comes back up off the floor and the boards
@@ -150,7 +155,9 @@ namespace SnowboardAnywhere.Game.App
             _fill = Spot("board fill", new Vector3(-0.5f, 2.1f, -2), GearRoomShell.Stand + Vector3.up, 42, 0, new Color(1, 0.86f, 0.7f));
             _fill.shadows = LightShadows.None;
             Lights();
-            Glow("window", GearRoomShell.Window - Vector3.forward * 0.7f, 2.2f, new Color(0.6f, 0.76f, 1));
+            // most of it from well outside, or it burns whoever is by the sill
+            Glow("sill", GearRoomShell.Window - Vector3.forward * 0.7f, 0.9f, new Color(0.6f, 0.76f, 1));
+            Glow("window", GearRoomShell.Window + Vector3.forward * 1.6f, 5.5f, new Color(0.6f, 0.76f, 1));
 
             // plain Lit, never the ride's RiderSnow, whose snow, wind and hands are global shader values
             _riderMats = RiderRig.DefaultMaterials();
@@ -187,14 +194,12 @@ namespace SnowboardAnywhere.Game.App
             Local = new GearLocal(_root, Scene, _shell, Sounds.Mix, seed);
             Local.Frame(0, true, Camera.transform.position, Yeti);
             yield return "local";
-            foreach (var (model, spot) in new[] { (LocalModel.Friend, LocalSpot.Friend(0)),
-                (LocalModel.Mate, LocalSpot.Friend(1)) })
-            {
-                var friend = new GearFriend(_root, model, spot, _shell.FriendsPints[_friends.Count], seed + 1 + _friends.Count);
-                friend.Frame(0, true, Camera.transform.position, Local, null, false);
-                _friends.Add(friend);
-                yield return "friend";
-            }
+            _friend = new GearFriend(_root, _shell.FriendsPint, seed + 1);
+            _friend.Frame(0, true, Camera.transform.position, Local, null, false);
+            yield return "friend";
+            _gamer = new GearGamer(_root, _shell, seed + 2);
+            _gamer.Frame(0, true, Camera.transform.position, 0);
+            yield return "gamer";
             for (int i = 0; i < 40; i++) _view.Update(_rider, 1 / 30f, false, false); // settled before anyone sees him
             foreach (var t in _root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             _layered = _view.Rig;
@@ -229,11 +234,11 @@ namespace SnowboardAnywhere.Game.App
             return l;
         }
 
-        /// <summary>what lights the local: his screens, or the lamp on his bench; the fire does with the yeti</summary>
+        /// <summary>the desk's screens, the lamp on the bench and the game on the floor</summary>
         void Lights()
         {
-            if (Scene == LocalScene.Desk) Glow("screens", GearRoomShell.ScreenGlow, 0.16f, new Color(0.62f, 0.78f, 1));
-            if (Scene < LocalScene.Wax) return;
+            Glow("game", GearRoomShell.GameGlow, 0.10f, new Color(0.55f, 0.75f, 1));
+            Glow("screens", GearRoomShell.ScreenGlow, 0.16f, new Color(0.62f, 0.78f, 1));
             var lamp = Spot("bench lamp", GearRoomShell.BenchLamp, GearRoomShell.BenchBoard, 120, 0.18f, new Color(1, 0.8f, 0.56f));
             lamp.shadows = LightShadows.None;
             Glow("bench glow", GearRoomShell.BenchBoard + new Vector3(0, 0.45f, -0.2f), 0.16f, new Color(1, 0.8f, 0.56f));
@@ -311,7 +316,8 @@ namespace SnowboardAnywhere.Game.App
             _side = -_side;
             Yeti?.Notice();
             Local?.Notice();
-            foreach (var friend in _friends) friend.Notice();
+            _friend?.Notice();
+            _gamer?.Notice();
             Sounds.Mix.Rustle();
         }
 
@@ -384,9 +390,10 @@ namespace SnowboardAnywhere.Game.App
             _view.Update(_rider, dt, false, false);
             _stand.Frame(dt, Still);
             var rider = _root.TransformPoint(_standX, 1.6f, StandZ);
-            Local.Frame(dt, Still, rider, Yeti);
-            for (int i = 0; i < _friends.Count; i++) _friends[i].Other = _friends[1 - i].Head;
-            foreach (var friend in _friends) friend.Frame(dt, Still, rider, Local, Still ? null : Local.Toast, Music);
+            Local.Frame(dt, Still, Scene == LocalScene.Game ? Camera.transform.position : rider, Yeti);
+            _friend.Frame(dt, Still, rider, Local, Still ? null : Local.Toast, Music);
+            _gamer.Frame(dt, Still, Camera.transform.position, Local.Steers);
+            if (!Still) _shell.Burn(_time);
             Yeti.Frame(dt, Still, rider, Still ? null : Local.Toast, Local.YetiMeets, Local.Head);
             // new pieces are new objects, made on the default layer
             if (_view.Rig != _layered)
@@ -394,14 +401,15 @@ namespace SnowboardAnywhere.Game.App
                 _layered = _view.Rig;
                 foreach (var t in _view.Group.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             }
-            if (!Still) _stove.intensity = 8 * (0.86f + 0.28f * Mathf.PerlinNoise(_time * 5, 0.3f));
+            if (!Still) _stove.intensity = FireLight * (0.86f + 0.28f * Mathf.PerlinNoise(_time * 5, 0.3f));
         }
 
         public void Dispose()
         {
             Yeti?.Destroy();
             Local?.Destroy();
-            foreach (var friend in _friends) friend.Destroy();
+            _friend?.Destroy();
+            _gamer?.Destroy();
             _stand?.Destroy();
             _view.Destroy();
             _wall.Destroy();

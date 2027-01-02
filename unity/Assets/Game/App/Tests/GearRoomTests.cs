@@ -263,15 +263,23 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             yield return Boot(true);
             string before = Borrowed();
-            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("wax", "tool"), ("bolts", "tool") })
+            foreach (var (scene, holds) in new[] { ("cheers", "pint"), ("computer", null), ("game", "second pad"), ("wax", "tool"), ("bolts", "tool") })
             {
                 RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-gearScene", scene });
                 yield return Enter(_app.Menu.el.Q<Button>("gear-link"));
                 var room = GameObject.Find(RoomObject).transform;
                 var bones = room.Find("local").GetComponentsInChildren<Transform>();
                 for (int i = 0; i < 120; i++) yield return null;
-                Assert.AreEqual(scene == "computer", room.Find("menu screen") != null, $"{scene}: his screens");
-                if (holds != null)
+                foreach (string always in new[] { "menu screen", "game screen", "flames", "pad" })
+                    Assert.NotNull(room.Find(always), $"{scene}: the room is furnished the same whatever he is at ({always})");
+                Assert.AreEqual(scene == "game" ? 2 : 1, room.Cast<Transform>().Count(t => t.name == "game player"), $"{scene}: players");
+                if (scene == "game")
+                {
+                    Vector3 Grip(string side) => bones.Single(t => t.name == side + "Grip").position;
+                    Assert.That((room.Find(holds).position - (Grip("Left") + Grip("Right")) / 2).magnitude, Is.LessThan(0.02f),
+                        "the pad is between his hands");
+                }
+                else if (holds != null)
                 {
                     var thing = room.GetComponentsInChildren<Transform>().Single(t => t.name == holds);
                     var grip = bones.Single(t => t.name == (holds == "pint" ? "LeftGrip" : "RightGrip")).position;
